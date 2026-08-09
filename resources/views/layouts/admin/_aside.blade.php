@@ -1,0 +1,23 @@
+<!-- Sidebar menu-->
+<div class="app-sidebar__overlay" data-toggle="sidebar"></div>
+
+<aside class="app-sidebar">
+    <div class="app-sidebar__user">
+        <div>
+            <p class="app-sidebar__user-name">{{ auth('web')->user()->name }}</p>
+            <p class="app-sidebar__user-designation">{{ auth('web')->user()->email }}</p>
+        </div>
+    </div>
+
+    <ul class="app-menu">
+
+        <li><a class="app-menu__item" href="{{ route('admin.dashboard') }}"><i class="app-menu__icon fa fa-home"></i>
+                <span class="app-menu__label">{{ __('admins.home') }}</span></a></li>
+
+        @can('admins')
+        <li><a class="app-menu__item" href="{{ route('admin.admins.index') }}"><i class="app-menu__icon fa fa-user"></i>
+                <span class="app-menu__label">{{ __('admins.admins') }}</span></a></li>
+        @endcan
+
+    </ul>
+</aside>

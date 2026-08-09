@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'admins' => 'المشرفين',
+    'create_admin' => 'انشاء مشرف',
+    'edit_admin' => 'تعديل مشرف',
+    'full_name' => 'الاسم بالكامل',
+    'email' => 'البريد الإلكتروني',
+    'password' => 'كلمة المرور',
+    'old_password' => 'الرقم السري القديم',
+    'new_password' => 'الرقم السري الجديد',
+    'phone' => 'رقم الهاتف',
+    'status' => 'حالة المشرف',
+    'active' => 'مفعل',
+    'inactive' => 'معطل',
+    'save' => 'حفظ',
+    'edit' => 'تعديل',
+    'delete' => 'حذف',
+    'actions' => 'العمليات',
+    'create_new_admin' => 'انشاء مشرف جديد',
+    'home' => 'الرئيسية',
+    'suspended' => 'موقوف',
+    'success_add' => 'تم إضافة مشرف بنجاح',
+    'success_edit' => 'تم التعديل على المشرف بنجاح',
+    'success_delete' => 'تم الحذف بنجاح',
+];

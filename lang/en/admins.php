@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'admins' => 'Admins',
+    'create_admin' => 'Create Admin',
+    'edit_admin' => 'Edit Admin',
+    'full_name' => 'Full Name',
+    'email' => 'Email',
+    'password' => 'Password',
+    'old_password' => 'Old Password',
+    'new_password' => 'New Password',
+    'phone' => 'Phone Number',
+    'status' => 'Admin Status',
+    'active' => 'Active',
+    'inactive' => 'Inactive',
+    'save' => 'Save',
+    'edit' => 'Edit',
+    'delete' => 'Delete',
+    'actions' => 'Actions',
+    'create_new_admin' => 'Create New Admin',
+    'home' => 'Home',
+    'suspended' => 'Suspended',
+    'success_add' => 'Admin added successfully',
+    'success_edit' => 'Admin updated successfully',
+    'success_delete' => 'Admin deleted successfully',
+];
