@@ -50,30 +50,9 @@
     @endif
 
     {{-- jquery --}}
-    <script src="{{ asset('admin/js/jquery-3.3.1.min.js') }}"></script>
-    <script src="{{ asset('admin/js/jquery-ui.js') }}"></script>
-
-    {{-- noty --}}
-    <link rel="stylesheet" href="{{ asset('admin/plugins/noty/noty.css') }}">
-    <script src="{{ asset('admin/plugins/noty/noty.min.js') }}"></script>
-
-    {{-- datatable --}}
-    <script type="text/javascript" src="{{ asset('admin/plugins/jquery.dataTables/jquery.dataTables.min.js') }}">
-    </script>
-    <script type="text/javascript"
-        src="{{ asset('admin/plugins/dataTables.bootstrap/dataTables.bootstrap.min.js') }}"></script>
-
-    {{-- magnific-popup --}}
-    <link rel="stylesheet" href="{{ asset('admin/plugins/magnific-popup/magnific-popup.css') }}">
-
-
-    <script src="https://cdn.datatables.net/select/1.3.1/js/dataTables.select.min.js"></script>
+    <script src="{{ asset('admin/js/jquery-3.2.1.min.js') }}"></script>
 
     <link rel="stylesheet" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
-
-    {{-- drop zone --}}
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/file-uploaders/dropzone.min.css') }}">
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/uploaders/dropzone.css') }}">
 
 
     <style>
@@ -160,7 +139,6 @@
     </main><!-- end of main -->
 
 
-    <script src="{{ asset('admin/js/jquery-3.2.1.min.js') }}"></script>
     <script src="{{ asset('admin/js/popper.min.js') }}"></script>
     <script src="{{ asset('admin/js/bootstrap.min.js') }}"></script>
     <script src="{{ asset('admin/js/main.js') }}"></script>
@@ -168,29 +146,14 @@
     <script src="{{ asset('admin/js/plugins/pace.min.js') }}"></script>
     <!-- Page specific javascripts-->
     <script type="text/javascript" src="{{ asset('admin/js/plugins/chart.js') }}"></script>
-    <script type="text/javascript"></script>
-
-    {{-- custom --}}
-    <script src="{{ asset('admin/js/custom/index.js') }}"></script>
-    <script src="{{ asset('admin/js/custom/roles.js') }}"></script>
-
-
-    {{-- ckeditor --}}
-    <script src="{{ asset('admin/plugins/ckeditor/ckeditor.js') }}"></script>
 
     <!-- Data table plugin-->
     <script type="text/javascript" src="{{ asset('admin/js/plugins/jquery.dataTables.min.js') }}"></script>
     <script type="text/javascript" src="{{ asset('admin/js/plugins/dataTables.bootstrap.min.js') }}"></script>
-
-
-    {{-- DropZone --}}
-    <script src="{{ asset('admin/js/dropzone.min.js') }}"></script>
+    <script src="https://cdn.datatables.net/select/1.3.1/js/dataTables.select.min.js"></script>
 
     {{-- ckeditor --}}
-    {{--  <script src="https://cdn.ckeditor.com/ckeditor5/37.0.1/classic/ckeditor.js"></script>  --}}
     <script src="https://cdn.ckeditor.com/ckeditor5/37.1.0/classic/ckeditor.js"></script>
-
-
 
     @stack('scripts')
 
