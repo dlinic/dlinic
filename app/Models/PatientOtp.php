@@ -11,6 +11,16 @@ class PatientOtp extends Model
 
     protected $table = 'patient_otps';
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'phone',
+        'otp_code',
+        'channel',
+        'expires_at',
+        'verified_at',
+    ];
 
+    protected $casts = [
+        'expires_at' => 'datetime',
+        'verified_at' => 'datetime',
+    ];
 }

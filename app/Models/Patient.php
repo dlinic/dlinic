@@ -2,60 +2,43 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Patient extends Authenticatable
 {
-    use HasFactory, HasApiTokens;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $table = 'patients';
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'clinic_id',
+        'name',
+        'phone',
+        'phone_verified_at',
+        'date_of_birth',
+        'gender',
+        'address',
+        'medical_history',
+        'allergies',
+    ];
 
     protected $hidden = [
         'remember_token',
     ];
 
+    protected $casts = [
+        'phone_verified_at' => 'datetime',
+        'date_of_birth' => 'date',
+    ];
+
+    /**
+     * Relationship: Patient belongs to Clinic.
+     */
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);
     }
-
-    public function appointments()
-    {
-        return $this->hasMany(Appointment::class);
-    }
-
-    public function waitlists()
-    {
-        return $this->hasMany(Waitlist::class);
-    }
-
-    public function payments()
-    {
-        return $this->hasMany(Payment::class);
-    }
-
-    public function chatConversations()
-    {
-        return $this->hasMany(ChatConversation::class);
-    }
-
-    public function videoCalls()
-    {
-        return $this->hasMany(VideoCall::class);
-    }
-
-    public function reviews()
-    {
-        return $this->hasMany(Review::class);
-    }
-
-    public function deviceTokens()
-    {
-        return $this->morphMany(DeviceToken::class, 'tokenable');
-    }
-
 }

@@ -11,6 +11,11 @@ return [
     'admins.edit'            => 'تعديل على مشرف',
     'admins.destroy'         => 'حذف مشرف',
 
+    'specialties'            => 'مشاهدة التخصصات الطبية',
+    'specialties.create'     => 'انشاء تخصص طبي جديد',
+    'specialties.edit'       => 'تعديل على تخصص طبي',
+    'specialties.destroy'    => 'حذف تخصص طبي',
+
     'mainCategories'         => 'مشاهدة الاقسام الرئيسية',
     'mainCategories.create'  => 'انشاء قسم رئيسي جديد',
     'mainCategories.edit'    => ' تعديل على قسم رئيسي',

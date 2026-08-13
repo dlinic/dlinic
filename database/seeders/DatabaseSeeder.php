@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminTableSeeder::class,
             UserTableSeeder::class,
-            ClinicSystemSeeder::class,
+            SpecialtyTableSeeder::class,
         ]);
     }
 }

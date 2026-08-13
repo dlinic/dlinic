@@ -9,15 +9,20 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | API Routes
 |--------------------------------------------------------------------------
+|
+| Here is where you can register API routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "api" middleware group. Make something great!
+|
 */
 
-// --- STAFF AUTHENTICATION ---
+// --- STAFF AUTHENTICATION (Doctors & Secretaries) ---
 Route::post('/staff/login', [StaffAuthController::class, 'login']);
 
 Route::middleware('auth:staff')->group(function () {
     Route::post('/staff/logout', [StaffAuthController::class, 'logout']);
     
-    // Testing Endpoint
+    // me test endpoint
     Route::get('/staff/me', function (Request $request) {
         return response()->json([
             'staff' => $request->user()
@@ -32,7 +37,7 @@ Route::post('/patient/otp/verify', [PatientAuthController::class, 'verifyOtp']);
 Route::middleware('auth:patient')->group(function () {
     Route::post('/patient/logout', [PatientAuthController::class, 'logout']);
 
-    // Testing Endpoint
+    // me test endpoint
     Route::get('/patient/me', function (Request $request) {
         return response()->json([
             'patient' => $request->user()
