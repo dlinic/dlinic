@@ -4,115 +4,162 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
+use App\Models\PatientOtp;
 use App\Services\OtpSenderService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class PatientAuthController extends Controller
 {
-    protected $otpSender;
+    protected $otpSenderService;
 
-    public function __construct(OtpSenderService $otpSender)
+    public function __construct(OtpSenderService $otpSenderService)
     {
-        $this->otpSender = $otpSender;
+        $this->otpSenderService = $otpSenderService;
     }
 
     /**
-     * Request a new OTP code.
+     * Request an OTP code sent via WhatsApp or SMS.
+     *
+     * POST /api/patient/otp/request
      */
     public function requestOtp(Request $request)
     {
-        $request->validate([
-            'phone' => 'required|string|regex:/^01[0-2,5]\d{8}$/',
-            'clinic_id' => 'required|integer|exists:clinics,id',
-            'channel' => 'nullable|string|in:whatsapp,sms',
+        $validator = Validator::make($request->all(), [
+            'phone' => 'required|string',
+            'channel' => 'nullable|in:whatsapp,sms',
+        ], [
+            'phone.required' => 'رقم الهاتف مطلوب.',
+            'channel.in' => 'قناة الاتصال غير صالحة.',
         ]);
 
-        $code = strval(mt_rand(100000, 999999));
-        $channel = $request->input('channel', 'whatsapp');
-
-        // Store OTP in database
-        DB::table('patient_otps')->insert([
-            'phone' => $request->phone,
-            'otp_code' => $code,
-            'channel' => $channel,
-            'expires_at' => Carbon::now()->addMinutes(10),
-            'created_at' => Carbon::now(),
-            'updated_at' => Carbon::now(),
-        ]);
-
-        // Send OTP
-        $this->otpSender->send($request->phone, $code, $channel);
-
-        return response()->json([
-            'message' => 'تم إرسال كود التحقق بنجاح.'
-        ]);
-    }
-
-    /**
-     * Verify OTP and log in / register patient.
-     */
-    public function verifyOtp(Request $request)
-    {
-        $request->validate([
-            'phone' => 'required|string|regex:/^01[0-2,5]\d{8}$/',
-            'otp_code' => 'required|string|size:6',
-            'clinic_id' => 'required|integer|exists:clinics,id',
-        ]);
-
-        $otp = DB::table('patient_otps')
-            ->where('phone', $request->phone)
-            ->where('otp_code', $request->otp_code)
-            ->where('expires_at', '>', Carbon::now())
-            ->whereNull('verified_at')
-            ->orderBy('id', 'desc')
-            ->first();
-
-        if (!$otp) {
+        if ($validator->fails()) {
             return response()->json([
-                'message' => 'كود التحقق غير صحيح أو منتهي الصلاحية.'
+                'errors' => $validator->errors()
             ], 422);
         }
 
-        // Mark OTP as verified
-        DB::table('patient_otps')
-            ->where('id', $otp->id)
-            ->update(['verified_at' => Carbon::now()]);
+        $phone = $request->phone;
+        $channel = $request->input('channel', 'whatsapp');
 
-        // Find or create patient
+        // Generate a 6-digit random code
+        $otpCode = (string) rand(100000, 999999);
+
+        // Save OTP code in database with 10 minutes expiry
+        PatientOtp::create([
+            'phone' => $phone,
+            'otp_code' => $otpCode,
+            'channel' => $channel,
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        // Send OTP code via the sender service
+        $sent = $this->otpSenderService->send($phone, $otpCode, $channel);
+
+        if (!$sent) {
+            return response()->json([
+                'message' => 'عذراً، فشل إرسال كود التحقق. يرجى المحاولة مرة أخرى.'
+            ], 500);
+        }
+
+        return response()->json([
+            'message' => 'تم إرسال كود التحقق بنجاح.'
+        ], 200);
+    }
+
+    /**
+     * Verify OTP code, register new patients automatically, or login existing patients.
+     *
+     * POST /api/patient/otp/verify
+     */
+    public function verifyOtp(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'phone' => 'required|string',
+            'otp_code' => 'required|string|size:6',
+            'clinic_id' => 'required|integer',
+        ], [
+            'phone.required' => 'رقم الهاتف مطلوب.',
+            'otp_code.required' => 'كود التحقق مطلوب.',
+            'otp_code.size' => 'كود التحقق يجب أن يتكون من 6 أرقام.',
+            'clinic_id.required' => 'رقم العيادة مطلوب.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        // Find the latest matching unverified OTP code
+        $otpRecord = PatientOtp::where('phone', $request->phone)
+            ->where('otp_code', $request->otp_code)
+            ->where('expires_at', '>', now())
+            ->whereNull('verified_at')
+            ->latest()
+            ->first();
+
+        if (!$otpRecord) {
+            return response()->json([
+                'message' => 'كود التحقق غير صحيح أو منتهي الصلاحية.'
+            ], 400);
+        }
+
+        // Mark OTP code as verified
+        $otpRecord->update([
+            'verified_at' => now()
+        ]);
+
+        // Check if patient exists for this specific clinic
         $patient = Patient::where('clinic_id', $request->clinic_id)
             ->where('phone', $request->phone)
             ->first();
 
-        $isNew = false;
+        $isNewRegister = false;
+
         if (!$patient) {
-            $isNew = true;
+            // Register new patient automatically (Register/Login combo)
             $patient = Patient::create([
                 'clinic_id' => $request->clinic_id,
-                'name' => 'مريض جديد',
                 'phone' => $request->phone,
-                'phone_verified_at' => Carbon::now(),
+                'name' => 'مريض جديد', // default placeholder name
+                'phone_verified_at' => now(),
             ]);
+            $isNewRegister = true;
+        } else {
+            // Ensure verified datetime is set if not already
+            if (!$patient->phone_verified_at) {
+                $patient->update([
+                    'phone_verified_at' => now()
+                ]);
+            }
         }
 
-        // Generate Sanctum Token
-        $token = $patient->createToken('patient-token', ['patient-access'])->plainTextToken;
+        // Generate Sanctum access token
+        $tokenName = "patient_token_" . $patient->id;
+        $token = $patient->createToken($tokenName)->plainTextToken;
 
         return response()->json([
+            'message' => 'تم تسجيل الدخول بنجاح.',
+            'is_new_register' => $isNewRegister,
             'token' => $token,
-            'is_new_patient' => $isNew,
             'patient' => [
                 'id' => $patient->id,
+                'clinic_id' => $patient->clinic_id,
                 'name' => $patient->name,
                 'phone' => $patient->phone,
-                'clinic_id' => $patient->clinic_id,
+                'phone_verified_at' => $patient->phone_verified_at,
+                'date_of_birth' => $patient->date_of_birth,
+                'gender' => $patient->gender,
+                'address' => $patient->address,
             ]
-        ]);
+        ], 200);
     }
 
     /**
-     * Log out patient.
+     * Handle patient logout.
+     *
+     * POST /api/patient/logout
      */
     public function logout(Request $request)
     {
@@ -120,6 +167,6 @@ class PatientAuthController extends Controller
 
         return response()->json([
             'message' => 'تم تسجيل الخروج بنجاح.'
-        ]);
+        ], 200);
     }
 }

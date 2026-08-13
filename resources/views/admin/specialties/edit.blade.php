@@ -1,0 +1,72 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('specialties.edit') }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-stethoscope"></i> {{ __('specialties.specialties') }}</h1>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.specialties.index') }}">{{ __('specialties.specialties') }}</a></li>
+            <li class="breadcrumb-item active"><a href="{{ route('admin.specialties.edit', $specialty) }}">{{ __('specialties.edit') }}</a></li>
+        </ul>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <h3 class="tile-title">{{ __('specialties.edit') }}</h3>
+                <div class="tile-body">
+                    <form action="{{ route('admin.specialties.update', $specialty) }}" method="POST">
+                        @csrf
+                        @method('PUT')
+
+                        <div class="form-group">
+                            <label for="name" class="control-label"><strong>{{ __('specialties.name') }} <span class="text-danger">*</span></strong></label>
+                            <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" type="text" placeholder="{{ __('specialties.name') }}" value="{{ old('name', $specialty->name) }}" required>
+                            @error('name')
+                            <span class="invalid-feedback" role="alert">
+                                <strong>{{ $message }}</strong>
+                            </span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description" class="control-label"><strong>{{ __('specialties.description') }}</strong></label>
+                            <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4" placeholder="{{ __('specialties.description') }}">{{ old('description', $specialty->description) }}</textarea>
+                            @error('description')
+                            <span class="invalid-feedback" role="alert">
+                                <strong>{{ $message }}</strong>
+                            </span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label class="control-label d-block"><strong>{{ __('specialties.status') }}</strong></label>
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', $specialty->is_active ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('specialties.active') }}</label>
+                            </div>
+                            @error('is_active')
+                            <span class="text-danger" role="alert">
+                                <small><strong>{{ $message }}</strong></small>
+                            </span>
+                            @enderror
+                        </div>
+
+                        <div class="tile-footer">
+                            <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('specialties.save') }}</button>
+                            <a class="btn btn-secondary" href="{{ route('admin.specialties.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('specialties.cancel') }}</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+@endsection

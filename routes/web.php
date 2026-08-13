@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LoginController;
+use App\Http\Controllers\Admin\SpecialtyController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
@@ -44,6 +45,10 @@ Route::group([
 
             // admins
             Route::resource('admins', AdminController::class);
+
+            // specialties
+            Route::resource('specialties', SpecialtyController::class);
+            Route::post('specialties/toggle-status/{id}', [SpecialtyController::class, 'toggleStatus'])->name('specialties.toggle-status');
         });
 
 });
