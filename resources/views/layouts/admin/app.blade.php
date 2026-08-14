@@ -49,8 +49,10 @@
         </style>
     @endif
 
-    {{-- jquery --}}
+    {{-- jquery & bootstrap --}}
     <script src="{{ asset('admin/js/jquery-3.2.1.min.js') }}"></script>
+    <script src="{{ asset('admin/js/popper.min.js') }}"></script>
+    <script src="{{ asset('admin/js/bootstrap.min.js') }}"></script>
 
     <link rel="stylesheet" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
 
@@ -136,6 +138,35 @@
             </div>
         </div>
 
+        <!-- Global Delete Confirmation Modal -->
+        <div class="modal fade" id="deleteConfirmModal" tabindex="-1" role="dialog" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title" id="deleteConfirmModalLabel">
+                            <i class="fa fa-exclamation-triangle mr-1 ml-1"></i> {{ __('admins.confirm_delete') }}
+                        </h5>
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body text-center py-4">
+                        <i class="fa fa-trash fa-3x text-danger mb-3"></i>
+                        <h5 class="mb-2">{{ __('admins.delete_confirm_msg') }}</h5>
+                        <p class="text-muted small mb-0">{{ __('admins.delete_warning_msg') }}</p>
+                    </div>
+                    <div class="modal-footer justify-content-center">
+                        <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">
+                            <i class="fa fa-times mr-1 ml-1"></i> {{ __('admins.cancel') }}
+                        </button>
+                        <button type="button" class="btn btn-danger px-4" id="confirmDeleteBtn">
+                            <i class="fa fa-trash mr-1 ml-1"></i> {{ __('admins.delete') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </main><!-- end of main -->
 
 
@@ -154,6 +185,68 @@
 
     {{-- ckeditor --}}
     <script src="https://cdn.ckeditor.com/ckeditor5/37.1.0/classic/ckeditor.js"></script>
+
+    <!-- Global Delete Handler Script -->
+    <script type="text/javascript">
+        $(document).ready(function() {
+            let deleteFormToSubmit = null;
+
+            function openDeleteModal(form) {
+                deleteFormToSubmit = form;
+                var $modal = $('#deleteConfirmModal');
+                if (typeof $.fn.modal === 'function') {
+                    $modal.modal('show');
+                } else {
+                    $modal.addClass('show').css('display', 'block').removeAttr('aria-hidden');
+                    if ($('.delete-modal-backdrop').length === 0 && $('.modal-backdrop').length === 0) {
+                        $('body').append('<div class="delete-modal-backdrop modal-backdrop fade show"></div>');
+                    }
+                }
+            }
+
+            function closeDeleteModal() {
+                deleteFormToSubmit = null;
+                var $modal = $('#deleteConfirmModal');
+                if (typeof $.fn.modal === 'function') {
+                    try { $modal.modal('hide'); } catch(err) {}
+                }
+                $modal.removeClass('show').css('display', 'none').attr('aria-hidden', 'true');
+                $('.delete-modal-backdrop').remove();
+            }
+
+            $(document).on('click', '#deleteConfirmModal [data-dismiss="modal"]', function() {
+                closeDeleteModal();
+            });
+
+            $(document).on('click', '.delete, .delete-btn, form.delete-form button[type="submit"], form.delete button[type="submit"]', function(e) {
+                let form = $(this).closest('form');
+                if (form.length > 0) {
+                    if (form.data('confirmed')) {
+                        return true;
+                    }
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openDeleteModal(form);
+                }
+            });
+
+            $(document).on('submit', '.delete-form, form.delete', function(e) {
+                if ($(this).data('confirmed')) {
+                    return true;
+                }
+                e.preventDefault();
+                openDeleteModal($(this));
+            });
+
+            $('#confirmDeleteBtn').on('click', function() {
+                if (deleteFormToSubmit) {
+                    deleteFormToSubmit.data('confirmed', true);
+                    deleteFormToSubmit.submit();
+                    closeDeleteModal();
+                }
+            });
+        });
+    </script>
 
     @stack('scripts')
 

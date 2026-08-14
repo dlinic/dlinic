@@ -46,10 +46,12 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="control-label d-block"><strong>{{ __('specialties.status') }}</strong></label>
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', '1') == '1' ? 'checked' : '' }}>
-                                <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('specialties.active') }}</label>
+                            <div class="d-flex align-items-center">
+                                <label class="control-label mb-0 mr-3"><strong>{{ __('specialties.status') }}:</strong></label>
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', '1') == '1' ? 'checked' : '' }}>
+                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('specialties.active') }}</label>
+                                </div>
                             </div>
                             @error('is_active')
                             <span class="text-danger" role="alert">

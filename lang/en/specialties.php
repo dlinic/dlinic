@@ -4,7 +4,7 @@ return [
     'specialties' => 'Medical Specialties',
     'specialty' => 'Medical Specialty',
     'create_new' => 'Create New Specialty',
-    'edit' => 'Edit Specialty',
+    'edit' => 'Edit',
     'name' => 'Specialty Name',
     'description' => 'Description',
     'status' => 'Status',

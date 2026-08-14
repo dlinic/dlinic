@@ -4,7 +4,7 @@ return [
     'specialties' => 'التخصصات الطبية',
     'specialty' => 'تخصص طبي',
     'create_new' => 'إنشاء تخصص جديد',
-    'edit' => 'تعديل تخصص',
+    'edit' => 'تعديل',
     'name' => 'اسم التخصص',
     'description' => 'الوصف',
     'status' => 'الحالة',

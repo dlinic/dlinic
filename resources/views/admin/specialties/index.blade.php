@@ -168,13 +168,6 @@
                 }
             });
         });
-
-        // Deletion confirmation
-        $('.delete-form').on('submit', function(e) {
-            if (!confirm("{{ __('specialties.delete_confirm') }}")) {
-                e.preventDefault();
-            }
-        });
     });
 </script>
 @endpush

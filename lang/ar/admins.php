@@ -23,4 +23,8 @@ return [
     'success_add' => 'تم إضافة مشرف بنجاح',
     'success_edit' => 'تم التعديل على المشرف بنجاح',
     'success_delete' => 'تم الحذف بنجاح',
+    'confirm_delete' => 'تأكيد الحذف',
+    'delete_confirm_msg' => 'هل أنت تأكد من إجراء عملية الحذف؟',
+    'delete_warning_msg' => 'لا يمكن التراجع عن هذا الإجراء بعد الاتمام.',
+    'cancel' => 'إلغاء',
 ];
