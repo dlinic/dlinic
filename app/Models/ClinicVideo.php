@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ClinicVideo extends Model
+{
+    use HasFactory;
+
+    protected $table = 'clinic_videos';
+
+    protected $fillable = [
+        'clinic_id',
+        'branch_id',
+        'video_path',
+        'description',
+        'duration_seconds',
+        'uploaded_at',
+        'expires_at',
+    ];
+
+    protected $casts = [
+        'duration_seconds' => 'integer',
+        'uploaded_at' => 'datetime',
+        'expires_at' => 'datetime',
+    ];
+
+    /**
+     * Relationship: ClinicVideo belongs to Clinic.
+     */
+    public function clinic()
+    {
+        return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: ClinicVideo belongs to Branch.
+     */
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
+    }
+}

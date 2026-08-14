@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Waitlist extends Model
+{
+    use HasFactory;
+
+    protected $table = 'waitlist';
+
+    protected $fillable = [
+        'clinic_id',
+        'branch_id',
+        'patient_id',
+        'preferred_date',
+        'status',
+    ];
+
+    protected $casts = [
+        'preferred_date' => 'date',
+    ];
+
+    /**
+     * Relationship: Waitlist belongs to Clinic.
+     */
+    public function clinic()
+    {
+        return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: Waitlist belongs to Branch.
+     */
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Relationship: Waitlist belongs to Patient.
+     */
+    public function patient()
+    {
+        return $this->belongsTo(Patient::class);
+    }
+}

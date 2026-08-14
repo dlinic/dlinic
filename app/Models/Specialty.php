@@ -22,7 +22,7 @@ class Specialty extends Model
     ];
 
     /**
-     * Relationship: A specialty can be shared by multiple clinics.
+     * Relationship: A specialty has many clinics.
      */
     public function clinics()
     {

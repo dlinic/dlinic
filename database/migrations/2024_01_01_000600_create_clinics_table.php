@@ -1,0 +1,44 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * جدول: clinics
+ * الوصف: العيادات المشتركة في المنصة
+ */
+return new class extends Migration
+{
+    /**
+     * تشغيل الـ Migration — إنشاء الجدول.
+     */
+    public function up(): void
+    {
+        Schema::create('clinics', function (Blueprint $table) {
+            $table->id(); // المعرف الفريد
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete(); // معرف Master Admin الذي أنشأ العيادة
+            $table->foreignId('specialty_id')->constrained(); // معرف التخصص الطبي
+            $table->string('doctor_name'); // اسم الطبيب
+            $table->string('doctor_phone')->unique(); // رقم جوال الطبيب
+            $table->string('doctor_email')->nullable(); // البريد الإلكتروني للطبيب
+            $table->string('name'); // اسم العيادة
+            $table->text('description')->nullable(); // وصف العيادة
+            $table->string('logo')->nullable(); // مسار شعار العيادة
+            $table->string('primary_color'); // اللون الأساسي للهوية البصرية (HEX)
+            $table->string('secondary_color')->nullable(); // اللون الثانوي للهوية البصرية (HEX)
+            $table->enum('status', ['active', 'suspended'])->default('active'); // حالة العيادة
+            $table->enum('app_store_status', ['under_review', 'published', 'needs_update'])->nullable(); // حالة نشر التطبيق على App Store
+            $table->enum('google_play_status', ['under_review', 'published', 'needs_update'])->nullable(); // حالة نشر التطبيق على Google Play
+            $table->timestamps(); // تاريخ الإنشاء والتحديث
+        });
+    }
+
+    /**
+     * التراجع عن الـ Migration — حذف الجدول.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('clinics');
+    }
+};

@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Branch extends Model
+{
+    use HasFactory;
+
+    protected $table = 'branches';
+
+    protected $fillable = [
+        'clinic_id',
+        'name',
+        'phone',
+        'address',
+        'google_maps_url',
+        'latitude',
+        'longitude',
+        'status',
+    ];
+
+    protected $casts = [
+        'latitude' => 'decimal:7',
+        'longitude' => 'decimal:7',
+    ];
+
+    /**
+     * Relationship: Branch belongs to Clinic.
+     */
+    public function clinic()
+    {
+        return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: Branch has many Staff members.
+     */
+    public function staff()
+    {
+        return $this->belongsToMany(ClinicStaff::class, 'staff_branches')->withTimestamps();
+    }
+
+    /**
+     * Relationship: Branch has many Schedules.
+     */
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
+    /**
+     * Relationship: Branch has many ScheduleExceptions.
+     */
+    public function scheduleExceptions()
+    {
+        return $this->hasMany(ScheduleException::class);
+    }
+
+    /**
+     * Relationship: Branch has many Appointments.
+     */
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    /**
+     * Relationship: Branch has many Waitlists.
+     */
+    public function waitlists()
+    {
+        return $this->hasMany(Waitlist::class);
+    }
+
+    /**
+     * Relationship: Branch has many ClinicVideos.
+     */
+    public function videos()
+    {
+        return $this->hasMany(ClinicVideo::class);
+    }
+}

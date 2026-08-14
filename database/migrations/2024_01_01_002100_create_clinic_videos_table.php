@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * جدول: clinic_videos
+ * الوصف: الفيديوهات التعريفية القصيرة للعيادة
+ */
+return new class extends Migration
+{
+    /**
+     * تشغيل الـ Migration — إنشاء الجدول.
+     */
+    public function up(): void
+    {
+        Schema::create('clinic_videos', function (Blueprint $table) {
+            $table->id(); // المعرف الفريد
+            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
+            $table->foreignId('branch_id')->nullable()->constrained()->nullOnDelete(); // معرف الفرع (إن كان الفيديو خاصًا بفرع معيّن)
+            $table->string('video_path'); // مسار ملف الفيديو المخزّن
+            $table->text('description')->nullable(); // وصف الفيديو
+            $table->unsignedInteger('duration_seconds'); // مدة الفيديو بالثواني (حد أقصى 60)
+            $table->timestamp('uploaded_at')->useCurrent(); // تاريخ رفع الفيديو
+            $table->timestamp('expires_at')->nullable(); // تاريخ انتهاء صلاحية الفيديو (يُحسب تلقائيًا: تاريخ الرفع + 7 أيام)
+            $table->timestamps(); // تاريخ الإنشاء والتحديث
+        });
+    }
+
+    /**
+     * التراجع عن الـ Migration — حذف الجدول.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('clinic_videos');
+    }
+};

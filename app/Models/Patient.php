@@ -17,21 +17,11 @@ class Patient extends Authenticatable
         'clinic_id',
         'name',
         'phone',
-        'phone_verified_at',
-        'date_of_birth',
-        'gender',
-        'address',
-        'medical_history',
-        'allergies',
+        'email',
     ];
 
     protected $hidden = [
         'remember_token',
-    ];
-
-    protected $casts = [
-        'phone_verified_at' => 'datetime',
-        'date_of_birth' => 'date',
     ];
 
     /**
@@ -40,5 +30,61 @@ class Patient extends Authenticatable
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: Patient has many PatientOtps.
+     */
+    public function otps()
+    {
+        return $this->hasMany(PatientOtp::class);
+    }
+
+    /**
+     * Relationship: Patient has many Appointments.
+     */
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    /**
+     * Relationship: Patient has many Waitlists.
+     */
+    public function waitlists()
+    {
+        return $this->hasMany(Waitlist::class);
+    }
+
+    /**
+     * Relationship: Patient has many Payments.
+     */
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Relationship: Patient has many ChatConversations.
+     */
+    public function chatConversations()
+    {
+        return $this->hasMany(ChatConversation::class);
+    }
+
+    /**
+     * Relationship: Patient has many DeviceTokens.
+     */
+    public function deviceTokens()
+    {
+        return $this->morphMany(DeviceToken::class, 'tokenable');
+    }
+
+    /**
+     * Relationship: Patient has many Reviews.
+     */
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
     }
 }

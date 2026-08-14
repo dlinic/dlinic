@@ -1,7 +1,7 @@
 <?php
+
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -11,12 +11,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        \Illuminate\Support\Facades\DB::table('users')->delete();
-
         $this->call([
             AdminTableSeeder::class,
             UserTableSeeder::class,
             SpecialtyTableSeeder::class,
+            FeatureSeeder::class,
+            PermissionSeeder::class,
+            PackageSeeder::class,
+            ClinicSeeder::class,
         ]);
     }
 }

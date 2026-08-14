@@ -1,0 +1,36 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * جدول: users
+ * الوصف: المستخدمون (Master Admin - لوحة التحكم المركزية)
+ */
+return new class extends Migration
+{
+    /**
+     * تشغيل الـ Migration — إنشاء الجدول.
+     */
+    public function up(): void
+    {
+        Schema::create('users', function (Blueprint $table) {
+            $table->id(); // المعرف الفريد
+            $table->string('name'); // الاسم
+            $table->string('email')->unique(); // البريد الإلكتروني
+            $table->timestamp('email_verified_at')->nullable(); // تاريخ توثيق البريد الإلكتروني
+            $table->string('password'); // كلمة المرور
+            $table->rememberToken(); // توكن تذكرني
+            $table->timestamps(); // تاريخ الإنشاء والتحديث
+        });
+    }
+
+    /**
+     * التراجع عن الـ Migration — حذف الجدول.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('users');
+    }
+};

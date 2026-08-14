@@ -14,10 +14,140 @@ class Clinic extends Model
     protected $guarded = ['id'];
 
     /**
+     * Relationship: Clinic belongs to Master Admin User.
+     */
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
      * Relationship: Clinic belongs to Specialty.
      */
     public function specialty()
     {
         return $this->belongsTo(Specialty::class);
+    }
+
+    /**
+     * Relationship: Clinic belongs to many Features.
+     */
+    public function features()
+    {
+        return $this->belongsToMany(Feature::class, 'clinic_features')
+            ->withPivot(['is_enabled', 'price', 'enabled_at', 'disabled_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * Relationship: Clinic has many ClinicFeatures.
+     */
+    public function clinicFeatures()
+    {
+        return $this->hasMany(ClinicFeature::class);
+    }
+
+    /**
+     * Relationship: Clinic has many ClinicBillings.
+     */
+    public function billings()
+    {
+        return $this->hasMany(ClinicBilling::class);
+    }
+
+    /**
+     * Relationship: Clinic has one ClinicApp build config.
+     */
+    public function app()
+    {
+        return $this->hasOne(ClinicApp::class);
+    }
+
+    /**
+     * Relationship: Clinic has many Branches.
+     */
+    public function branches()
+    {
+        return $this->hasMany(Branch::class);
+    }
+
+    /**
+     * Relationship: Clinic has many Roles.
+     */
+    public function roles()
+    {
+        return $this->hasMany(Role::class);
+    }
+
+    /**
+     * Relationship: Clinic has many ClinicStaff members.
+     */
+    public function staff()
+    {
+        return $this->hasMany(ClinicStaff::class);
+    }
+
+    /**
+     * Relationship: Clinic has many Patients.
+     */
+    public function patients()
+    {
+        return $this->hasMany(Patient::class);
+    }
+
+    /**
+     * Relationship: Clinic has many Appointments.
+     */
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    /**
+     * Relationship: Clinic has many Waitlist entries.
+     */
+    public function waitlists()
+    {
+        return $this->hasMany(Waitlist::class);
+    }
+
+    /**
+     * Relationship: Clinic has many ClinicVideos.
+     */
+    public function videos()
+    {
+        return $this->hasMany(ClinicVideo::class);
+    }
+
+    /**
+     * Relationship: Clinic has many ChatConversations.
+     */
+    public function conversations()
+    {
+        return $this->hasMany(ChatConversation::class);
+    }
+
+    /**
+     * Relationship: Clinic has many Reviews.
+     */
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /**
+     * Relationship: Clinic has many ActivityLogs.
+     */
+    public function activityLogs()
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
+    /**
+     * Relationship: Clinic has many SupportTickets.
+     */
+    public function supportTickets()
+    {
+        return $this->hasMany(SupportTicket::class);
     }
 }
