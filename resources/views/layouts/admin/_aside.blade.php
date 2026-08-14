@@ -14,15 +14,11 @@
         <li><a class="app-menu__item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="app-menu__icon fa fa-home"></i>
                 <span class="app-menu__label">{{ __('admins.home') }}</span></a></li>
 
-        @can('admins')
         <li><a class="app-menu__item {{ request()->routeIs('admin.admins.*') ? 'active' : '' }}" href="{{ route('admin.admins.index') }}"><i class="app-menu__icon fa fa-user"></i>
                 <span class="app-menu__label">{{ __('admins.admins') }}</span></a></li>
-        @endcan
 
-        @can('specialties')
         <li><a class="app-menu__item {{ request()->routeIs('admin.specialties.*') ? 'active' : '' }}" href="{{ route('admin.specialties.index') }}"><i class="app-menu__icon fa fa-stethoscope"></i>
                 <span class="app-menu__label">{{ __('specialties.specialties') }}</span></a></li>
-        @endcan
 
         <li><a class="app-menu__item {{ request()->routeIs('admin.features.*') ? 'active' : '' }}" href="{{ route('admin.features.index') }}"><i class="app-menu__icon fa fa-cubes"></i>
                 <span class="app-menu__label">{{ __('features.features') }}</span></a></li>

@@ -24,9 +24,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h3 class="tile-title mb-0"><i class="fa fa-archive text-primary"></i> {{ $package->name }}</h3>
                     <div>
-                        @can('packages.edit')
                         <a href="{{ route('admin.packages.edit', $package) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('packages.edit') }}</a>
-                        @endcan
                         <a href="{{ route('admin.packages.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('packages.cancel') }}</a>
                     </div>
                 </div>

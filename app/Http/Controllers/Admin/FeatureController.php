@@ -100,10 +100,6 @@ class FeatureController extends Controller
      */
     public function toggleStatus(Request $request, Feature $feature)
     {
-        if (Gate::has('features.edit') && !Gate::allows('features.edit')) {
-            return response()->json(['success' => false, 'message' => 'غير مسموح'], 403);
-        }
-
         $updatedFeature = $this->featureService->toggleStatus($feature, (bool) $request->is_active);
 
         return response()->json([

@@ -16,11 +16,9 @@
         </ul>
     </div>
 
-    @can('specialties.create')
     <div class="mb-3">
         <a class="btn btn-primary btn-sm" href="{{ route('admin.specialties.create') }}"><i class="fa fa-plus"></i> {{ __('specialties.create_new') }}</a>
     </div>
-    @endcan
 
     <!-- Filters Section -->
     <div class="tile mb-4">
@@ -84,17 +82,13 @@
                                         </div>
                                     </td>
                                     <td>
-                                        @can('specialties.edit')
                                         <a class="btn btn-sm btn-dark" href="{{ route('admin.specialties.edit', $specialty) }}"><i class="fa fa-edit"></i> {{ __('specialties.edit') }}</a>
-                                        @endcan
 
-                                        @can('specialties.destroy')
                                         <form action="{{ route('admin.specialties.destroy', $specialty) }}" method="POST" class="delete-form" style="display: inline-block">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('admins.delete') }}</button>
                                         </form>
-                                        @endcan
                                     </td>
                                 </tr>
                                 @empty

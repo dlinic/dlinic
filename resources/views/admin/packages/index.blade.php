@@ -16,11 +16,9 @@
         </ul>
     </div>
 
-    @can('packages.create')
     <div class="mb-3">
         <a class="btn btn-primary btn-sm" href="{{ route('admin.packages.create') }}"><i class="fa fa-plus"></i> {{ __('packages.create_new') }}</a>
     </div>
-    @endcan
 
     <div class="row">
         <div class="col-md-12">
@@ -96,17 +94,13 @@
                                     <td>
                                         <a class="btn btn-sm btn-info" href="{{ route('admin.packages.show', $package) }}"><i class="fa fa-eye"></i> {{ __('packages.show') }}</a>
 
-                                        @can('packages.edit')
                                         <a class="btn btn-sm btn-dark" href="{{ route('admin.packages.edit', $package) }}"><i class="fa fa-edit"></i> {{ __('packages.edit') }}</a>
-                                        @endcan
 
-                                        @can('packages.destroy')
                                         <form action="{{ route('admin.packages.destroy', $package) }}" method="POST" class="delete-form" style="display: inline-block">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('packages.delete') }}</button>
                                         </form>
-                                        @endcan
                                     </td>
                                 </tr>
                                 @empty

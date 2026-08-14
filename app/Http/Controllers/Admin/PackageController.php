@@ -104,10 +104,6 @@ class PackageController extends Controller
      */
     public function toggleStatus(Request $request, Package $package)
     {
-        if (Gate::has('packages.edit') && !Gate::allows('packages.edit')) {
-            return response()->json(['success' => false, 'message' => 'غير مسموح'], 403);
-        }
-
         $updatedPackage = $this->packageService->toggleStatus($package, (bool) $request->is_active);
 
         return response()->json([
