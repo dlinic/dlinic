@@ -15,14 +15,16 @@ class AdminTableSeeder extends Seeder
         $admins = [
             [
                 'id'       => 1,
-                'name'     => 'المدير العام',
-                'email'    => 'super_admin@gmail.com',
+                'name'     => 'islam khaled',
+                'email'    => 'islam.hegazy72@gmail.com',
+                'phone'    => '01015949894',
                 'password' => bcrypt('123456789'),
             ],
             [
                 'id'       => 2,
-                'name'     => 'محمد العباسي',
-                'email'    => 'mohamed.elabasy@gmail.com',
+                'name'     => 'محمد صابر',
+                'email'    => 'dm305233@gmail.com',
+                'phone'    => '01099248764',
                 'password' => bcrypt('123456789'),
             ],
         ];

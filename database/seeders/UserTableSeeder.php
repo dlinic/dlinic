@@ -16,21 +16,25 @@ class UserTableSeeder extends Seeder
             [
                 'name'      => 'أحمد محمود مصطفى',
                 'email'     => 'ahmed.mustafa@gmail.com',
+                'phone'     => '01012345678',
                 'password'  => bcrypt('123456789'),
             ],
             [
                 'name'      => 'محمد علي عبد الرحمن',
                 'email'     => 'mohamed.ali@gmail.com',
+                'phone'     => '01123456789',
                 'password'  => bcrypt('123456789'),
             ],
             [
                 'name'      => 'سارة أحمد حسن',
                 'email'     => 'sara.ahmed@gmail.com',
+                'phone'     => '01234567890',
                 'password'  => bcrypt('123456789'),
             ],
             [
                 'name'      => 'رنا محمود ابراهيم',
                 'email'     => 'rana.mahmoud@gmail.com',
+                'phone'     => '01545678901',
                 'password'  => bcrypt('123456789'),
             ],
         ];
