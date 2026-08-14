@@ -15,15 +15,14 @@ class ClinicStaff extends Authenticatable
 
     protected $fillable = [
         'clinic_id',
+        'role_id',
+        'staff_type',
         'name',
-        'email',
         'phone',
+        'email',
         'password',
-        'role',
-        'specialization',
-        'profile_photo',
-        'permissions',
         'is_active',
+        'last_login_at',
     ];
 
     protected $hidden = [
@@ -32,8 +31,8 @@ class ClinicStaff extends Authenticatable
     ];
 
     protected $casts = [
-        'permissions' => 'array',
         'is_active' => 'boolean',
+        'last_login_at' => 'datetime',
         'password' => 'hashed',
     ];
 
@@ -43,5 +42,61 @@ class ClinicStaff extends Authenticatable
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: ClinicStaff belongs to Role.
+     */
+    public function role()
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    /**
+     * Relationship: ClinicStaff belongs to many Branches.
+     */
+    public function branches()
+    {
+        return $this->belongsToMany(Branch::class, 'staff_branches')->withTimestamps();
+    }
+
+    /**
+     * Relationship: ClinicStaff has many Schedules.
+     */
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
+    /**
+     * Relationship: ClinicStaff has many ScheduleExceptions.
+     */
+    public function scheduleExceptions()
+    {
+        return $this->hasMany(ScheduleException::class);
+    }
+
+    /**
+     * Relationship: ClinicStaff (as doctor) has many Appointments.
+     */
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    /**
+     * Relationship: ClinicStaff has many ChatConversations.
+     */
+    public function chatConversations()
+    {
+        return $this->hasMany(ChatConversation::class);
+    }
+
+    /**
+     * Relationship: ClinicStaff has many DeviceTokens.
+     */
+    public function deviceTokens()
+    {
+        return $this->morphMany(DeviceToken::class, 'tokenable');
     }
 }

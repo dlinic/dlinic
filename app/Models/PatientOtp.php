@@ -12,15 +12,23 @@ class PatientOtp extends Model
     protected $table = 'patient_otps';
 
     protected $fillable = [
+        'patient_id',
         'phone',
-        'otp_code',
-        'channel',
+        'code',
         'expires_at',
-        'verified_at',
+        'is_used',
     ];
 
     protected $casts = [
         'expires_at' => 'datetime',
-        'verified_at' => 'datetime',
+        'is_used' => 'boolean',
     ];
+
+    /**
+     * Relationship: PatientOtp belongs to Patient.
+     */
+    public function patient()
+    {
+        return $this->belongsTo(Patient::class);
+    }
 }

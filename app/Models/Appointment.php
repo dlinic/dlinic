@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Appointment extends Model
+{
+    use HasFactory;
+
+    protected $table = 'appointments';
+
+    protected $fillable = [
+        'clinic_id',
+        'branch_id',
+        'patient_id',
+        'clinic_staff_id',
+        'appointment_date',
+        'start_time',
+        'end_time',
+        'status',
+        'notes',
+        'rejection_reason',
+    ];
+
+    protected $casts = [
+        'appointment_date' => 'date',
+    ];
+
+    /**
+     * Relationship: Appointment belongs to Clinic.
+     */
+    public function clinic()
+    {
+        return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: Appointment belongs to Branch.
+     */
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Relationship: Appointment belongs to Patient.
+     */
+    public function patient()
+    {
+        return $this->belongsTo(Patient::class);
+    }
+
+    /**
+     * Relationship: Appointment belongs to ClinicStaff (doctor).
+     */
+    public function doctor()
+    {
+        return $this->belongsTo(ClinicStaff::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Relationship: Appointment has many Payments.
+     */
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Relationship: Appointment has one VideoCall.
+     */
+    public function videoCall()
+    {
+        return $this->hasOne(VideoCall::class);
+    }
+
+    /**
+     * Relationship: Appointment has one Review.
+     */
+    public function review()
+    {
+        return $this->hasOne(Review::class);
+    }
+}

@@ -1,0 +1,30 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\Clinic;
+use App\Models\Patient;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+class PatientFactory extends Factory
+{
+    protected $model = Patient::class;
+
+    public function definition(): array
+    {
+        $arabicFirstNames = ['محمود', 'إسلام', 'خالد', 'فاطمة', 'مي', 'هدى', 'عبد الرحمن', 'علي', 'دينا', 'رانيا'];
+        $arabicLastNames = ['السيد', 'كمال', 'عفيفي', 'رمضان', 'شحاتة', 'فاروق', 'عثمان', 'عبد اللطيف'];
+
+        $name = fake()->randomElement($arabicFirstNames) . ' ' . fake()->randomElement($arabicLastNames);
+
+        $egyptPhones = ['010', '011', '012', '015'];
+        $phone = fake()->randomElement($egyptPhones) . fake()->numerify('#######');
+
+        return [
+            'clinic_id' => Clinic::factory(),
+            'name' => $name,
+            'phone' => $phone,
+            'email' => fake()->safeEmail(),
+        ];
+    }
+}
