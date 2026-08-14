@@ -23,4 +23,8 @@ return [
     'success_add' => 'Admin added successfully',
     'success_edit' => 'Admin updated successfully',
     'success_delete' => 'Admin deleted successfully',
+    'confirm_delete' => 'Confirm Deletion',
+    'delete_confirm_msg' => 'Are you sure you want to delete this item?',
+    'delete_warning_msg' => 'This action cannot be undone.',
+    'cancel' => 'Cancel',
 ];
