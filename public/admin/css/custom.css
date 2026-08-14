@@ -40,26 +40,55 @@ html[dir="rtl"] .app-sidebar {
 
 html[dir="rtl"] .app-sidebar__user {
     text-align: right !important;
+    padding: 15px 20px !important;
 }
 
 html[dir="rtl"] .app-menu__item {
-    flex-direction: row-reverse !important;
-    justify-content: flex-end !important;
+    display: flex !important;
+    align-items: center !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    padding: 12px 20px !important;
+    border-right: 4px solid transparent !important;
+    border-left: none !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+html[dir="rtl"] .app-menu__item.active,
+html[dir="rtl"] .app-menu__item:hover,
+html[dir="rtl"] .app-menu__item:focus {
+    border-right-color: #009688 !important;
+    border-left-color: transparent !important;
+    background: #0d1218 !important;
+    color: #ffffff !important;
 }
 
 html[dir="rtl"] .app-menu__icon {
-    margin-left: 10px !important;
+    order: 1 !important;
+    margin-left: 12px !important;
     margin-right: 0 !important;
+    font-size: 18px !important;
+    min-width: 24px !important;
+    text-align: center !important;
+}
+
+html[dir="rtl"] .app-menu__label {
+    order: 2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
 }
 
 html[dir="rtl"] .treeview-menu {
     margin-right: 0 !important;
-    padding-right: 15px !important;
+    padding-right: 20px !important;
     padding-left: 0 !important;
 }
 
 html[dir="rtl"] .treeview-menu .app-menu__icon {
-    margin-left: 5px !important;
+    margin-left: 8px !important;
     margin-right: 0 !important;
 }
 

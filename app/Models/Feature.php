@@ -26,6 +26,30 @@ class Feature extends Model
     ];
 
     /**
+     * Get the route key for the model (uses key slug instead of ID).
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'key';
+    }
+
+    /**
+     * Scope to return only system-active features.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Check if feature is currently in use by packages or clinics.
+     */
+    public function inUse(): bool
+    {
+        return $this->packages()->exists() || $this->clinicFeatures()->exists();
+    }
+
+    /**
      * Relationship: Feature belongs to many Packages.
      */
     public function packages()

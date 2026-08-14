@@ -21,6 +21,25 @@ class User extends Authenticatable implements JWTSubject
     protected $guarded = ['id'];
 
     /**
+     * Get the route key for the model (uses uuid instead of ID).
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($user) {
+            if (empty($user->uuid)) {
+                $user->uuid = (string) \Illuminate\Support\Str::uuid();
+            }
+        });
+    }
+
+    /**
      * The attributes that should be hidden for serialization.
      *
      * @var list<string>

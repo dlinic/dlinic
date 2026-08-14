@@ -17,6 +17,7 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
+            $table->uuid('uuid')->unique(); // المعرف الـ UUID الفريد
             $table->string('name'); // الاسم
             $table->string('email')->unique(); // البريد الإلكتروني
             $table->string('phone')->nullable()->unique(); // رقم الهاتف

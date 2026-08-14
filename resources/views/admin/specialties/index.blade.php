@@ -73,11 +73,11 @@
                                     <td>
                                         <div class="custom-control custom-switch">
                                             <input type="checkbox" class="custom-control-input toggle-status" 
-                                                   id="statusSwitch-{{ $specialty->id }}" 
-                                                   data-id="{{ $specialty->id }}" 
+                                                   id="statusSwitch-{{ $specialty->slug }}" 
+                                                   data-slug="{{ $specialty->slug }}" 
                                                    {{ $specialty->is_active ? 'checked' : '' }}>
-                                            <label class="custom-control-label" for="statusSwitch-{{ $specialty->id }}" style="cursor: pointer;">
-                                                <span class="badge {{ $specialty->is_active ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $specialty->id }}">
+                                            <label class="custom-control-label" for="statusSwitch-{{ $specialty->slug }}" style="cursor: pointer;">
+                                                <span class="badge {{ $specialty->is_active ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $specialty->slug }}">
                                                     {{ $specialty->is_active ? __('specialties.active') : __('specialties.inactive') }}
                                                 </span>
                                             </label>
@@ -123,10 +123,10 @@
         // Toggle status handler via AJAX
         $('.toggle-status').on('change', function() {
             var is_active = $(this).prop('checked') ? 1 : 0;
-            var id = $(this).data('id');
-            var url = "{{ route('admin.specialties.toggle-status', ':id') }}".replace(':id', id);
+            var slug = $(this).data('slug');
+            var url = "{{ route('admin.specialties.toggle-status', ':slug') }}".replace(':slug', slug);
             var switchInput = $(this);
-            var badge = $('#statusBadge-' + id);
+            var badge = $('#statusBadge-' + slug);
 
             $.ajax({
                 type: "POST",
