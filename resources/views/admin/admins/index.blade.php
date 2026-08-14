@@ -11,17 +11,13 @@
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"
                     title="{{ __('admins.home') }}"></a></li>
-            @can('admins')
             <li class="breadcrumb-item active"><a href="{{ route('admin.admins.index') }}" title="{{ __('admins.admins') }}">{{ __('admins.admins') }}</a>
             </li>
-            @endcan
         </ul>
     </div>
-    @can('admins.create')
     <div>
         <a class="btn btn-primary btn-sm" href="{{ route('admin.admins.create') }}" title="{{ __('admins.create_new_admin') }}">{{ __('admins.create_new_admin') }}</a>
     </div>
-    @endcan
 
     <div class="row">
         <div class="col-md-12">
@@ -49,11 +45,8 @@
                                 <td>{{ $admin->phone }}</td>
                                 <td>{{ $admin->suspend == 1 ? __('admins.suspended') : __('admins.active') }}</td>
                                 <td>
-                                    @can('admins.edit')
                                     <a class="btn btn-sm btn-dark" href="{{ route('admin.admins.edit', $admin) }}"
                                         title="{{ __('admins.edit') }}">{{ __('admins.edit') }}</a>
-                                    @endcan
-                                    @can('admins.destroy')
                                     <form action="{{ route('admin.admins.destroy', $admin) }}" title="{{ __('admins.delete') }}" method="post"
                                         style="display: inline-block">
                                         @csrf
@@ -61,8 +54,6 @@
                                         <button type="submit" class="btn btn-danger delete btn-sm"><i
                                                 class="fa fa-trash"></i>{{ __('admins.delete') }}</button>
                                     </form>
-                                    @endcan
-
                                 </td>
                             </tr>
                             @endforeach

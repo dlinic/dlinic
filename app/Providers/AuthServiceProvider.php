@@ -23,16 +23,5 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
         auth()->shouldUse('web');
-
-        // Automatically grant ALL permissions to Admins for existing and new features
-        Gate::before(function ($user, $ability) {
-            return true;
-        });
-
-        foreach (config('permissions', []) as $code => $label) {
-            Gate::define($code, function ($user) use ($code) {
-                return true;
-            });
-        }
     }
 }

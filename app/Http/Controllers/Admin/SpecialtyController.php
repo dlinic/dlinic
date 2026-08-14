@@ -95,10 +95,6 @@ class SpecialtyController extends Controller
      */
     public function toggleStatus(Request $request, Specialty $specialty)
     {
-        if (!Gate::allows('specialties.edit')) {
-            return response()->json(['success' => false, 'message' => 'غير مسموح'], 403);
-        }
-
         $updatedSpecialty = $this->specialtyService->toggleStatus($specialty, (bool) $request->is_active);
 
         return response()->json([
