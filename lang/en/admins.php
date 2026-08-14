@@ -27,4 +27,6 @@ return [
     'delete_confirm_msg' => 'Are you sure you want to delete this item?',
     'delete_warning_msg' => 'This action cannot be undone.',
     'cancel' => 'Cancel',
+    'search' => 'Search',
+    'all' => 'All',
 ];

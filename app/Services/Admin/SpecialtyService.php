@@ -15,7 +15,7 @@ class SpecialtyService
      * @param int $perPage
      * @return LengthAwarePaginator
      */
-    public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
+    public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
         $query = Specialty::query();
 

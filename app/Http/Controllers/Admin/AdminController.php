@@ -6,11 +6,30 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminRequest;
 use App\Models\User;
 
+use Illuminate\Http\Request;
+
 class AdminController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $admins = User::get();
+        $query = User::query();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $status = $request->status === 'suspended' ? 1 : 0;
+            $query->where('suspend', $status);
+        }
+
+        $admins = $query->latest('id')->paginate(5)->withQueryString();
+
         return view('admin.admins.index', compact('admins'));
     } //end of index
 

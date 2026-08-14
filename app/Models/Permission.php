@@ -23,6 +23,30 @@ class Permission extends Model
     ];
 
     /**
+     * Get the route key for the model (uses key instead of ID).
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'key';
+    }
+
+    /**
+     * Scope to return active permissions.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Check if permission is currently assigned to any clinic roles.
+     */
+    public function inUse(): bool
+    {
+        return $this->roles()->exists();
+    }
+
+    /**
      * Relationship: Permission belongs to many Roles.
      */
     public function roles()

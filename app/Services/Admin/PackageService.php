@@ -14,7 +14,7 @@ class PackageService
      * @param int $perPage
      * @return LengthAwarePaginator
      */
-    public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
+    public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
         $query = Package::query()
             ->withCount(['billings as clinics_count'])
