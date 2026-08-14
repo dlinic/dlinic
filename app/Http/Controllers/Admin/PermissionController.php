@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\PermissionRequest;
+use App\Models\Permission;
+use App\Services\Admin\PermissionService;
+use Illuminate\Http\Request;
+
+class PermissionController extends Controller
+{
+    protected PermissionService $permissionService;
+
+    public function __construct(PermissionService $permissionService)
+    {
+        $this->permissionService = $permissionService;
+    }
+
+    /**
+     * Display a listing of system permissions catalog.
+     */
+    public function index(Request $request)
+    {
+        $permissions = $this->permissionService->getPaginated([
+            'search' => $request->search,
+            'status' => $request->status,
+        ]);
+
+        return view('admin.permissions.index', compact('permissions'));
+    }
+
+    /**
+     * Show the form for creating a new system permission in the catalog.
+     */
+    public function create()
+    {
+        return view('admin.permissions.create');
+    }
+
+    /**
+     * Store a newly created system permission in storage.
+     */
+    public function store(PermissionRequest $request)
+    {
+        $this->permissionService->store($request->validated());
+
+        toastr()->success(__('permissions.success_add'));
+        return redirect()->route('admin.permissions.index');
+    }
+
+    /**
+     * Display the specified permission details and associated clinic roles.
+     */
+    public function show(Permission $permission)
+    {
+        $permission->load(['roles.clinic', 'roles.staff']);
+        return view('admin.permissions.show', compact('permission'));
+    }
+
+    /**
+     * Show the form for editing the administrative details of a permission.
+     */
+    public function edit(Permission $permission)
+    {
+        return view('admin.permissions.edit', compact('permission'));
+    }
+
+    /**
+     * Update administrative fields of a permission.
+     */
+    public function update(PermissionRequest $request, Permission $permission)
+    {
+        $this->permissionService->update($permission, $request->validated());
+
+        toastr()->success(__('permissions.success_edit'));
+        return redirect()->route('admin.permissions.index');
+    }
+
+    /**
+     * Remove the specified permission from storage if not assigned to any clinic roles.
+     */
+    public function destroy(Permission $permission)
+    {
+        $deleted = $this->permissionService->delete($permission);
+
+        if (!$deleted) {
+            toastr()->error(__('permissions.cannot_delete_in_use'));
+            return redirect()->route('admin.permissions.index');
+        }
+
+        toastr()->success(__('permissions.success_delete'));
+        return redirect()->route('admin.permissions.index');
+    }
+
+    /**
+     * Toggle status of a system permission via AJAX.
+     */
+    public function toggleStatus(Request $request, Permission $permission)
+    {
+        $updatedPermission = $this->permissionService->toggleStatus($permission, (bool) $request->is_active);
+
+        return response()->json([
+            'success'   => true,
+            'message'   => __('permissions.status_updated'),
+            'is_active' => $updatedPermission->is_active,
+        ]);
+    }
+}

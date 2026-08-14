@@ -222,6 +222,33 @@ html[dir="rtl"] .select2-container {
     text-align: right !important;
 }
 
+/* Pagination RTL styling */
+.pagination {
+    display: flex;
+    padding-left: 0;
+    list-style: none;
+    border-radius: 0.25rem;
+}
+
+html[dir="rtl"] .pagination .page-item:first-child .page-link {
+    border-top-right-radius: 0.25rem !important;
+    border-bottom-right-radius: 0.25rem !important;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+html[dir="rtl"] .pagination .page-item:last-child .page-link {
+    border-top-left-radius: 0.25rem !important;
+    border-bottom-left-radius: 0.25rem !important;
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+html[dir="rtl"] .page-link {
+    margin-right: -1px;
+    margin-left: 0;
+}
+
 /* Notifications and dropdown alignment */
 html[dir="rtl"] .dropdown-menu-right {
     right: auto !important;
