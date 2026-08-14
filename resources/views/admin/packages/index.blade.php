@@ -1,0 +1,177 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('packages.packages') }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-archive"></i> {{ __('packages.packages') }}</h1>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item active"><a href="{{ route('admin.packages.index') }}">{{ __('packages.packages') }}</a></li>
+        </ul>
+    </div>
+
+    @can('packages.create')
+    <div class="mb-3">
+        <a class="btn btn-primary btn-sm" href="{{ route('admin.packages.create') }}"><i class="fa fa-plus"></i> {{ __('packages.create_new') }}</a>
+    </div>
+    @endcan
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <div class="tile-body">
+                    <!-- Search & Filter Form -->
+                    <form method="GET" action="{{ route('admin.packages.index') }}" class="mb-4">
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <input type="text" name="search" class="form-control" placeholder="{{ __('packages.search') }}" value="{{ request('search') }}">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <select name="status" class="form-control">
+                                    <option value="">{{ __('packages.all_statuses') }}</option>
+                                    <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>{{ __('packages.active') }}</option>
+                                    <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>{{ __('packages.inactive') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <select name="billing_cycle" class="form-control">
+                                    <option value="">{{ __('packages.all_billing_cycles') }}</option>
+                                    <option value="monthly" {{ request('billing_cycle') === 'monthly' ? 'selected' : '' }}>{{ __('packages.monthly') }}</option>
+                                    <option value="yearly" {{ request('billing_cycle') === 'yearly' ? 'selected' : '' }}>{{ __('packages.yearly') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('packages.search_btn') }}</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Packages Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>{{ __('packages.name') }}</th>
+                                    <th>{{ __('packages.price') }}</th>
+                                    <th>{{ __('packages.billing_cycle') }}</th>
+                                    <th>{{ __('packages.clinics_count') }}</th>
+                                    <th>{{ __('packages.status') }}</th>
+                                    <th style="width: 240px;">{{ __('packages.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($packages as $package)
+                                <tr>
+                                    <td>{{ $loop->iteration + ($packages->currentPage() - 1) * $packages->perPage() }}</td>
+                                    <td><strong>{{ $package->name }}</strong></td>
+                                    <td><strong>{{ number_format($package->price, 2) }}</strong> LE</td>
+                                    <td>
+                                        <span class="badge {{ $package->billing_cycle === 'monthly' ? 'badge-info' : 'badge-primary' }}">
+                                            {{ $package->billing_cycle === 'monthly' ? __('packages.monthly') : __('packages.yearly') }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-secondary">{{ $package->clinics_count }} {{ __('packages.clinics_unit') }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="custom-control custom-switch">
+                                            <input type="checkbox" class="custom-control-input toggle-status" 
+                                                   id="statusSwitch-{{ $package->slug }}" 
+                                                   data-slug="{{ $package->slug }}" 
+                                                   {{ $package->is_active ? 'checked' : '' }}>
+                                            <label class="custom-control-label" for="statusSwitch-{{ $package->slug }}" style="cursor: pointer;">
+                                                <span class="badge {{ $package->is_active ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $package->slug }}">
+                                                    {{ $package->is_active ? __('packages.active') : __('packages.inactive') }}
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.packages.show', $package) }}"><i class="fa fa-eye"></i> {{ __('packages.show') }}</a>
+
+                                        @can('packages.edit')
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.packages.edit', $package) }}"><i class="fa fa-edit"></i> {{ __('packages.edit') }}</a>
+                                        @endcan
+
+                                        @can('packages.destroy')
+                                        <form action="{{ route('admin.packages.destroy', $package) }}" method="POST" class="delete-form" style="display: inline-block">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('packages.delete') }}</button>
+                                        </form>
+                                        @endcan
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">{{ __('packages.no_records') }}</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Links -->
+                    <div class="d-flex justify-content-center mt-3">
+                        {{ $packages->links() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        // Toggle status handler via AJAX
+        $('.toggle-status').on('change', function() {
+            var is_active = $(this).prop('checked') ? 1 : 0;
+            var slug = $(this).data('slug');
+            var url = "{{ route('admin.packages.toggle-status', ':slug') }}".replace(':slug', slug);
+            var switchInput = $(this);
+            var badge = $('#statusBadge-' + slug);
+
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    is_active: is_active
+                },
+                success: function(data) {
+                    if (data.success) {
+                        if (typeof toastr !== "undefined") {
+                            toastr.success(data.message);
+                        }
+                        if (is_active) {
+                            badge.removeClass('badge-danger').addClass('badge-success').text("{{ __('packages.active') }}");
+                        } else {
+                            badge.removeClass('badge-success').addClass('badge-danger').text("{{ __('packages.inactive') }}");
+                        }
+                    } else {
+                        if (typeof toastr !== "undefined") {
+                            toastr.error(data.message);
+                        }
+                        switchInput.prop('checked', !is_active);
+                    }
+                },
+                error: function(xhr) {
+                    if (typeof toastr !== "undefined") {
+                        toastr.error("حدث خطأ أثناء الاتصال بالخادم.");
+                    }
+                    switchInput.prop('checked', !is_active);
+                }
+            });
+        });
+    });
+</script>
+@endpush

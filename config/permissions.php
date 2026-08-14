@@ -21,6 +21,11 @@ return [
     'features.edit'          => 'تعديل على ميزة في الكتالوج',
     'features.destroy'       => 'حذف ميزة من الكتالوج',
 
+    'packages'               => 'مشاهدة إدارة الباقات',
+    'packages.create'        => 'انشاء باقة جديدة',
+    'packages.edit'          => 'تعديل على باقة',
+    'packages.destroy'       => 'حذف باقة',
+
     'mainCategories'         => 'مشاهدة الاقسام الرئيسية',
     'mainCategories.create'  => 'انشاء قسم رئيسي جديد',
     'mainCategories.edit'    => ' تعديل على قسم رئيسي',

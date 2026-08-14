@@ -13,6 +13,7 @@ class Package extends Model
 
     protected $fillable = [
         'name',
+        'slug',
         'description',
         'price',
         'billing_cycle',
@@ -23,6 +24,59 @@ class Package extends Model
         'price' => 'decimal:2',
         'is_active' => 'boolean',
     ];
+
+    /**
+     * Get the route key for the model (uses slug instead of ID).
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * Scope to return active packages.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Check if package is used in active clinic subscriptions.
+     */
+    public function inUse(): bool
+    {
+        return $this->billings()->exists();
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($package) {
+            if (empty($package->slug)) {
+                $baseSlug = \Illuminate\Support\Str::slug($package->name) ?: 'package';
+                $slug = $baseSlug;
+                $count = 1;
+                while (static::where('slug', $slug)->exists()) {
+                    $slug = $baseSlug . '-' . $count++;
+                }
+                $package->slug = $slug;
+            }
+        });
+
+        static::updating(function ($package) {
+            if ($package->isDirty('name') && empty($package->slug)) {
+                $baseSlug = \Illuminate\Support\Str::slug($package->name) ?: 'package';
+                $slug = $baseSlug;
+                $count = 1;
+                while (static::where('slug', $slug)->where('id', '!=', $package->id)->exists()) {
+                    $slug = $baseSlug . '-' . $count++;
+                }
+                $package->slug = $slug;
+            }
+        });
+    }
 
     /**
      * Relationship: Package has many Features.
