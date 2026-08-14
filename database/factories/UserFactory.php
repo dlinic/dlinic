@@ -20,10 +20,13 @@ class UserFactory extends Factory
         $arabicLastNames = ['السيد', 'عبد الرحمن', 'مصطفى', 'إبراهيم', 'عثمان', 'الشريف', 'منصور', 'صالح'];
 
         $name = fake()->randomElement($arabicFirstNames) . ' ' . fake()->randomElement($arabicLastNames);
+        $egyptPhones = ['010', '011', '012', '015'];
+        $phone = fake()->randomElement($egyptPhones) . fake()->numerify('########');
 
         return [
             'name' => $name,
             'email' => fake()->unique()->safeEmail(),
+            'phone' => $phone,
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
