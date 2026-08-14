@@ -18,6 +18,7 @@ return new class extends Migration
         Schema::create('specialties', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('name'); // اسم التخصص
+            $table->string('slug')->unique(); // الـ Slug الفريد في الـ URL
             $table->text('description')->nullable(); // وصف التخصص
             $table->boolean('is_active')->default(true); // الحالة (نشط / موقوف)
             $table->timestamps(); // تاريخ الإنشاء والتحديث

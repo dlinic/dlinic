@@ -24,5 +24,7 @@
                 <span class="app-menu__label">{{ __('specialties.specialties') }}</span></a></li>
         @endcan
 
+        <li><a class="app-menu__item {{ request()->routeIs('admin.features.*') ? 'active' : '' }}" href="{{ route('admin.features.index') }}"><i class="app-menu__icon fa fa-cubes"></i>
+                <span class="app-menu__label">{{ __('features.features') }}</span></a></li>
     </ul>
 </aside>

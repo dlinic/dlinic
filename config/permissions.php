@@ -16,6 +16,11 @@ return [
     'specialties.edit'       => 'تعديل على تخصص طبي',
     'specialties.destroy'    => 'حذف تخصص طبي',
 
+    'features'               => 'مشاهدة كتالوج الميزات',
+    'features.create'        => 'انشاء ميزة جديدة في الكتالوج',
+    'features.edit'          => 'تعديل على ميزة في الكتالوج',
+    'features.destroy'       => 'حذف ميزة من الكتالوج',
+
     'mainCategories'         => 'مشاهدة الاقسام الرئيسية',
     'mainCategories.create'  => 'انشاء قسم رئيسي جديد',
     'mainCategories.edit'    => ' تعديل على قسم رئيسي',

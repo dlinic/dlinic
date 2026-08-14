@@ -74,17 +74,13 @@ class SpecialtyService
     /**
      * Toggle the status of a specialty.
      *
-     * @param int $id
+     * @param Specialty $specialty
      * @param bool $isActive
-     * @return Specialty|null
+     * @return Specialty
      */
-    public function toggleStatus(int $id, bool $isActive): ?Specialty
+    public function toggleStatus(Specialty $specialty, bool $isActive): Specialty
     {
-        $specialty = Specialty::find($id);
-        if ($specialty) {
-            $specialty->update(['is_active' => $isActive]);
-            return $specialty;
-        }
-        return null;
+        $specialty->update(['is_active' => $isActive]);
+        return $specialty;
     }
 }

@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LoginController;
+use App\Http\Controllers\Admin\FeatureController;
 use App\Http\Controllers\Admin\SpecialtyController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -48,8 +49,11 @@ Route::group([
 
             // specialties
             Route::resource('specialties', SpecialtyController::class);
-            Route::post('specialties/toggle-status/{id}', [SpecialtyController::class, 'toggleStatus'])->name('specialties.toggle-status');
+            Route::post('specialties/toggle-status/{specialty}', [SpecialtyController::class, 'toggleStatus'])->name('specialties.toggle-status');
+
+            // features catalog
+            Route::resource('features', FeatureController::class);
+            Route::post('features/toggle-status/{feature}', [FeatureController::class, 'toggleStatus'])->name('features.toggle-status');
         });
 
 });
-

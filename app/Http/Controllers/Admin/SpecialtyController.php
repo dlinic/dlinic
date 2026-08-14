@@ -93,22 +93,18 @@ class SpecialtyController extends Controller
     /**
      * Toggle the specialty status (Active / Inactive) via AJAX.
      */
-    public function toggleStatus(Request $request, $id)
+    public function toggleStatus(Request $request, Specialty $specialty)
     {
         if (!Gate::allows('specialties.edit')) {
             return response()->json(['success' => false, 'message' => 'غير مسموح'], 403);
         }
 
-        $specialty = $this->specialtyService->toggleStatus($id, (bool) $request->is_active);
-
-        if (!$specialty) {
-            return response()->json(['success' => false, 'message' => 'التخصص الطبي غير موجود.'], 404);
-        }
+        $updatedSpecialty = $this->specialtyService->toggleStatus($specialty, (bool) $request->is_active);
 
         return response()->json([
             'success' => true,
             'message' => 'تم تغيير الحالة بنجاح',
-            'is_active' => $specialty->is_active,
+            'is_active' => $updatedSpecialty->is_active,
         ]);
     }
 }
