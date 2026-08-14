@@ -18,6 +18,7 @@ return new class extends Migration
         Schema::create('packages', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('name'); // اسم الباقة
+            $table->string('slug')->unique(); // الـ Slug الفريد في الـ URL
             $table->text('description')->nullable(); // وصف الباقة
             $table->decimal('price', 10, 2); // سعر الباقة
             $table->enum('billing_cycle', ['monthly', 'yearly']); // دورة الفوترة (شهري / سنوي)

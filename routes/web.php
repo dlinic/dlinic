@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\FeatureController;
+use App\Http\Controllers\Admin\PackageController;
 use App\Http\Controllers\Admin\SpecialtyController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -54,6 +55,10 @@ Route::group([
             // features catalog
             Route::resource('features', FeatureController::class);
             Route::post('features/toggle-status/{feature}', [FeatureController::class, 'toggleStatus'])->name('features.toggle-status');
+
+            // packages management
+            Route::resource('packages', PackageController::class);
+            Route::post('packages/toggle-status/{package}', [PackageController::class, 'toggleStatus'])->name('packages.toggle-status');
         });
 
 });
