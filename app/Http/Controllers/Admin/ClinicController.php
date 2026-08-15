@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ClinicRequest;
+use App\Models\Clinic;
+use App\Models\ClinicFeature;
+use App\Models\Feature;
+use App\Models\Package;
+use App\Models\Specialty;
+use App\Services\Admin\ClinicService;
+use Illuminate\Http\Request;
+
+class ClinicController extends Controller
+{
+    protected ClinicService $clinicService;
+
+    public function __construct(ClinicService $clinicService)
+    {
+        $this->clinicService = $clinicService;
+    }
+
+    /**
+     * Display listing of clinics with search, filters and pagination.
+     */
+    public function index(Request $request)
+    {
+        $clinics = $this->clinicService->getPaginated([
+            'search'            => $request->search,
+            'status'            => $request->status,
+            'specialty_id'      => $request->specialty_id,
+            'package_id'        => $request->package_id,
+            'subscription_date' => $request->subscription_date,
+        ]);
+
+        $specialties = Specialty::active()->get();
+        $packages = Package::active()->get();
+
+        return view('admin.clinics.index', compact('clinics', 'specialties', 'packages'));
+    }
+
+    /**
+     * Show form for creating a new clinic.
+     */
+    public function create()
+    {
+        $specialties = Specialty::active()->get();
+        $packages = Package::active()->get();
+
+        return view('admin.clinics.create', compact('specialties', 'packages'));
+    }
+
+    /**
+     * Store newly created clinic and associated Doctor Owner.
+     */
+    public function store(ClinicRequest $request)
+    {
+        $this->clinicService->store($request->validated(), $request->file('logo'));
+
+        toastr()->success(__('clinics.success_add'));
+        return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Display detailed tabs view for a clinic (Overview, Branches, Staff, Patients, Appointments, Features, Subscription, App, Activity).
+     */
+    public function show(Clinic $clinic)
+    {
+        $clinic->load([
+            'specialty',
+            'user',
+            'billings.package',
+            'app',
+            'branches',
+            'staff.role',
+            'patients',
+            'appointments.patient',
+            'clinicFeatures.feature',
+            'activityLogs.user',
+        ]);
+
+        $allFeatures = Feature::active()->get();
+
+        return view('admin.clinics.show', compact('clinic', 'allFeatures'));
+    }
+
+    /**
+     * Show form for editing clinic & doctor owner details.
+     */
+    public function edit(Clinic $clinic)
+    {
+        $clinic->load(['activeSubscription']);
+        $specialties = Specialty::active()->get();
+        $packages = Package::active()->get();
+
+        return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages'));
+    }
+
+    /**
+     * Update clinic & doctor owner details.
+     */
+    public function update(ClinicRequest $request, Clinic $clinic)
+    {
+        $this->clinicService->update($clinic, $request->validated(), $request->file('logo'));
+
+        toastr()->success(__('clinics.success_edit'));
+        return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Delete clinic if no operational data exists.
+     */
+    public function destroy(Clinic $clinic)
+    {
+        $deleted = $this->clinicService->delete($clinic);
+
+        if (!$deleted) {
+            toastr()->error(__('clinics.cannot_delete_has_data'));
+            return redirect()->route('admin.clinics.index');
+        }
+
+        toastr()->success(__('clinics.success_delete'));
+        return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Toggle status (active/suspended) of clinic via AJAX.
+     */
+    public function toggleStatus(Request $request, Clinic $clinic)
+    {
+        $status = $request->status === 'active' ? 'active' : 'suspended';
+        $updatedClinic = $this->clinicService->toggleStatus($clinic, $status);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('clinics.status_updated'),
+            'status'  => $updatedClinic->status,
+        ]);
+    }
+
+    /**
+     * Toggle a specific Feature Flag for a clinic from clinic details view.
+     */
+    public function toggleFeature(Request $request, Clinic $clinic, Feature $feature)
+    {
+        $clinicFeature = ClinicFeature::firstOrNew([
+            'clinic_id'  => $clinic->id,
+            'feature_id' => $feature->id,
+        ]);
+
+        $isEnabled = (bool) $request->is_enabled;
+        $clinicFeature->is_enabled = $isEnabled;
+        $clinicFeature->price = $clinicFeature->price ?? $feature->price;
+        if ($isEnabled) {
+            $clinicFeature->enabled_at = now();
+        } else {
+            $clinicFeature->disabled_at = now();
+        }
+        $clinicFeature->save();
+
+        return response()->json([
+            'success'    => true,
+            'message'    => __('clinics.feature_status_updated'),
+            'is_enabled' => $clinicFeature->is_enabled,
+        ]);
+    }
+}

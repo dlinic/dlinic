@@ -1,0 +1,414 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('clinics.show_clinic') }} - {{ $clinic->name }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-hospital-o"></i> {{ $clinic->name }}</h1>
+            <p class="text-muted mb-0"><i class="fa fa-user-md"></i> {{ $clinic->doctor_name }} - <span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></p>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.clinics.index') }}">{{ __('clinics.clinics') }}</a></li>
+            <li class="breadcrumb-item active"><a href="#">{{ $clinic->name }}</a></li>
+        </ul>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="mb-3 d-flex justify-content-between align-items-center">
+        <div>
+            <span class="badge {{ $clinic->status === 'active' ? 'badge-success' : 'badge-danger' }} p-2" style="font-size: 14px;">
+                <i class="fa fa-circle"></i> {{ $clinic->status === 'active' ? __('clinics.active') : __('clinics.suspended') }}
+            </span>
+        </div>
+        <div>
+            <a href="{{ route('admin.clinics.edit', $clinic) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('clinics.edit') }}</a>
+            <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('clinics.cancel') }}</a>
+        </div>
+    </div>
+
+    <!-- Details Tabs Container -->
+    <div class="tile">
+        <div class="tile-body">
+            <!-- Nav Tabs -->
+            <ul class="nav nav-tabs border-bottom mb-4" id="clinicTabs" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" id="overview-tab" data-toggle="tab" href="#overview" role="tab"><i class="fa fa-info-circle"></i> {{ __('clinics.tab_overview') }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="branches-tab" data-toggle="tab" href="#branches" role="tab"><i class="fa fa-map-marker"></i> {{ __('clinics.tab_branches') }} ({{ $clinic->branches->count() }})</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="staff-tab" data-toggle="tab" href="#staff" role="tab"><i class="fa fa-users"></i> {{ __('clinics.tab_staff') }} ({{ $clinic->staff->count() }})</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="patients-tab" data-toggle="tab" href="#patients" role="tab"><i class="fa fa-user-plus"></i> {{ __('clinics.tab_patients') }} ({{ $clinic->patients->count() }})</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="appointments-tab" data-toggle="tab" href="#appointments" role="tab"><i class="fa fa-calendar"></i> {{ __('clinics.tab_appointments') }} ({{ $clinic->appointments->count() }})</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="features-tab" data-toggle="tab" href="#features" role="tab"><i class="fa fa-cubes"></i> {{ __('clinics.tab_features') }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="subscription-tab" data-toggle="tab" href="#subscription" role="tab"><i class="fa fa-credit-card"></i> {{ __('clinics.tab_subscription') }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="app-tab" data-toggle="tab" href="#app" role="tab"><i class="fa fa-mobile fa-lg"></i> {{ __('clinics.tab_app') }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="activity-tab" data-toggle="tab" href="#activity" role="tab"><i class="fa fa-history"></i> {{ __('clinics.tab_activity') }}</a>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content" id="clinicTabsContent">
+
+                <!-- Tab 1: Overview -->
+                <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="text-primary border-bottom pb-2 mb-3"><i class="fa fa-user-md"></i> {{ __('clinics.doctor_owner_info') }}</h5>
+                            <table class="table table-striped table-bordered">
+                                <tr><th>{{ __('clinics.doctor_name') }}:</th><td><strong>{{ $clinic->doctor_name }}</strong></td></tr>
+                                <tr><th>{{ __('clinics.doctor_phone') }}:</th><td><dir dir="ltr" class="text-right">{{ $clinic->doctor_phone }}</dir></td></tr>
+                                <tr><th>{{ __('clinics.doctor_email') }}:</th><td>{{ $clinic->doctor_email ?: '-' }}</td></tr>
+                            </table>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5 class="text-primary border-bottom pb-2 mb-3"><i class="fa fa-building"></i> {{ __('clinics.clinic_info') }}</h5>
+                            <table class="table table-striped table-bordered">
+                                <tr><th>{{ __('clinics.name') }}:</th><td><strong>{{ $clinic->name }}</strong></td></tr>
+                                <tr><th>{{ __('clinics.specialty') }}:</th><td><span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></td></tr>
+                                <tr><th>الهوية البصرية:</th>
+                                    <td>
+                                        <span class="badge p-2 text-white" style="background-color: {{ $clinic->primary_color }};">الرئيسي ({{ $clinic->primary_color }})</span>
+                                        @if($clinic->secondary_color)
+                                            <span class="badge p-2 text-dark border" style="background-color: {{ $clinic->secondary_color }};">الثانوي ({{ $clinic->secondary_color }})</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                                <tr><th>تاريخ الإنشاء:</th><td>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d H:i') : '-' }}</td></tr>
+                            </table>
+                        </div>
+
+                        <div class="col-md-12 mt-3">
+                            <h5 class="text-primary border-bottom pb-2 mb-3"><i class="fa fa-align-right"></i> {{ __('clinics.description') }}</h5>
+                            <div class="alert alert-light border">
+                                {{ $clinic->description ?: 'لا يوجد وصف مدخل للعيادة.' }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Branches -->
+                <div class="tab-pane fade" id="branches" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-map-marker"></i> قائمة فروع العيادة</h5>
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>اسم الفرع</th>
+                                <th>رقم الهاتف</th>
+                                <th>العنوان</th>
+                                <th>تاريخ الإضافة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($clinic->branches as $branch)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><strong>{{ $branch->name }}</strong></td>
+                                <td>{{ $branch->phone ?: '-' }}</td>
+                                <td>{{ $branch->address ?: '-' }}</td>
+                                <td>{{ $branch->created_at ? $branch->created_at->format('Y-m-d') : '-' }}</td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="5" class="text-center text-muted">لا توجد فروع مضافة لهذه العيادة بعد.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tab 3: Staff -->
+                <div class="tab-pane fade" id="staff" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-users"></i> قائمة الموظفين والأطباء بالعيادة</h5>
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>اسم الموظف</th>
+                                <th>النوع</th>
+                                <th>رقم الجوال</th>
+                                <th>البريد الإلكتروني</th>
+                                <th>الدور (Role)</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($clinic->staff as $member)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><strong>{{ $member->name }}</strong></td>
+                                <td>
+                                    <span class="badge {{ $member->staff_type === 'doctor' ? 'badge-primary' : ($member->staff_type === 'nurse' ? 'badge-info' : 'badge-secondary') }}">
+                                        {{ $member->staff_type === 'doctor' ? 'طبيب' : ($member->staff_type === 'nurse' ? 'تمريض' : 'سكرتارية/موظف') }}
+                                    </span>
+                                </td>
+                                <td>{{ $member->phone }}</td>
+                                <td>{{ $member->email ?: '-' }}</td>
+                                <td><span class="badge badge-dark">{{ $member->role ? $member->role->name : '-' }}</span></td>
+                                <td>
+                                    <span class="badge {{ $member->is_active ? 'badge-success' : 'badge-danger' }}">
+                                        {{ $member->is_active ? 'نشط' : 'موقوف' }}
+                                    </span>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="7" class="text-center text-muted">لا يوجد موظفون مسجلون بالعيادة.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tab 4: Patients -->
+                <div class="tab-pane fade" id="patients" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-user-plus"></i> قائمة مرضى العيادة</h5>
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>اسم المريض</th>
+                                <th>الجوال</th>
+                                <th>النوع</th>
+                                <th>تاريخ التسجيل</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($clinic->patients as $patient)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><strong>{{ $patient->name }}</strong></td>
+                                <td>{{ $patient->phone }}</td>
+                                <td>{{ $patient->gender === 'male' ? 'ذكر' : 'أنثى' }}</td>
+                                <td>{{ $patient->created_at ? $patient->created_at->format('Y-m-d') : '-' }}</td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="5" class="text-center text-muted">لا يوجد مرضى مسجلون بهذه العيادة.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tab 5: Appointments -->
+                <div class="tab-pane fade" id="appointments" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-calendar"></i> سجل حجوزات العيادة</h5>
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>المريض</th>
+                                <th>تاريخ الموعد</th>
+                                <th>الوقت</th>
+                                <th>النوع</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($clinic->appointments as $appointment)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><strong>{{ $appointment->patient ? $appointment->patient->name : '-' }}</strong></td>
+                                <td>{{ $appointment->appointment_date }}</td>
+                                <td>{{ $appointment->start_time }}</td>
+                                <td><span class="badge badge-light border">{{ $appointment->type }}</span></td>
+                                <td><span class="badge badge-info">{{ $appointment->status }}</span></td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="6" class="text-center text-muted">لا توجد حجوزات مسجلة بهذه العيادة.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tab 6: Features -->
+                <div class="tab-pane fade" id="features" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-cubes"></i> إدارة الـ Feature Flags للعيادة</h5>
+                    <p class="text-muted">التحكم في تفعيل وتجميد ميزات النظام لهذه العيادة بشكل منفصل:</p>
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>الميزة (Feature Name)</th>
+                                <th>المفتاح التقني (Key)</th>
+                                <th>السعر وقت التفعيل</th>
+                                <th>الحالة بالعيادة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($allFeatures as $feature)
+                            @php
+                                $clinicFeature = $clinic->clinicFeatures->where('feature_id', $feature->id)->first();
+                                $isEnabled = $clinicFeature ? $clinicFeature->is_enabled : false;
+                            @endphp
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><strong>{{ $feature->name }}</strong></td>
+                                <td><code>{{ $feature->key }}</code></td>
+                                <td>{{ number_format($clinicFeature ? $clinicFeature->price : $feature->price, 2) }} ج.م</td>
+                                <td>
+                                    <div class="custom-control custom-switch">
+                                        <input type="checkbox" class="custom-control-input feature-toggle" 
+                                               id="featureSwitch-{{ $feature->id }}" 
+                                               data-feature-id="{{ $feature->id }}" 
+                                               {{ $isEnabled ? 'checked' : '' }}>
+                                        <label class="custom-control-label" for="featureSwitch-{{ $feature->id }}" style="cursor: pointer;">
+                                            <span class="badge {{ $isEnabled ? 'badge-success' : 'badge-secondary' }}" id="featureBadge-{{ $feature->id }}">
+                                                {{ $isEnabled ? 'مفعّلة' : 'معطّلة' }}
+                                            </span>
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tab 7: Subscription & Billing -->
+                <div class="tab-pane fade" id="subscription" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-credit-card"></i> سجل اشتراكات وفواتير العيادة</h5>
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>الباقة المشترك بها</th>
+                                <th>المبلغ</th>
+                                <th>دورية الفوترة</th>
+                                <th>بداية الاشتراك</th>
+                                <th>نهاية الاشتراك</th>
+                                <th>حالة الدفع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($clinic->billings as $billing)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><strong>{{ $billing->package ? $billing->package->name : '-' }}</strong></td>
+                                <td>{{ number_format($billing->amount, 2) }} ج.م</td>
+                                <td><span class="badge badge-info">{{ $billing->billing_cycle === 'yearly' ? 'سنوي' : 'شهري' }}</span></td>
+                                <td>{{ $billing->starts_at }}</td>
+                                <td>{{ $billing->ends_at }}</td>
+                                <td><span class="badge badge-success">{{ $billing->payment_status }}</span></td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="7" class="text-center text-muted">لا يوجد سجل اشتراكات سابق لهذه العيادة.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tab 8: Application -->
+                <div class="tab-pane fade" id="app" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-mobile fa-lg"></i> إعدادات وحالة بناء تطبيق العيادة</h5>
+                    @if($clinic->app)
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-bordered">
+                                <tr><th>اسم التطبيق:</th><td><strong>{{ $clinic->app->app_name }}</strong></td></tr>
+                                <tr><th>حالة البناء:</th><td><span class="badge badge-warning">{{ $clinic->app->status }}</span></td></tr>
+                                <tr><th>أندرويد Package:</th><td><code>{{ $clinic->app->android_package_name ?: 'قيد الإعداد' }}</code></td></tr>
+                                <tr><th>iOS Bundle ID:</th><td><code>{{ $clinic->app->ios_bundle_id ?: 'قيد الإعداد' }}</code></td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    @else
+                    <p class="text-muted">لا تتوفر بيانات بناء مخصصة لهذا التطبيق حتى الآن.</p>
+                    @endif
+                </div>
+
+                <!-- Tab 9: Activity Log -->
+                <div class="tab-pane fade" id="activity" role="tabpanel">
+                    <h5 class="text-primary mb-3"><i class="fa fa-history"></i> سجل النشاطات الحساسة للعيادة</h5>
+                    <table class="table table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>العملية (Action)</th>
+                                <th>الوصف</th>
+                                <th>القائم بالعملية</th>
+                                <th>التاريخ والوقت</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($clinic->activityLogs as $log)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><code>{{ $log->action }}</code></td>
+                                <td>{{ $log->description }}</td>
+                                <td>{{ $log->user ? $log->user->name : 'النظام' }}</td>
+                                <td>{{ $log->created_at ? $log->created_at->format('Y-m-d H:i') : '-' }}</td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="5" class="text-center text-muted">لا يوجد سجل نشاطات مسجل لهذه العيادة بعد.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('.feature-toggle').on('change', function() {
+            var is_enabled = $(this).prop('checked') ? 1 : 0;
+            var featureId = $(this).data('feature-id');
+            var url = "{{ route('admin.clinics.toggle-feature', ['clinic' => $clinic->slug, 'feature' => ':featureId']) }}".replace(':featureId', featureId);
+            var switchInput = $(this);
+            var badge = $('#featureBadge-' + featureId);
+
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    is_enabled: is_enabled
+                },
+                success: function(data) {
+                    if (data.success) {
+                        if (typeof toastr !== "undefined") {
+                            toastr.success(data.message);
+                        }
+                        if (is_enabled) {
+                            badge.removeClass('badge-secondary').addClass('badge-success').text("مفعّلة");
+                        } else {
+                            badge.removeClass('badge-success').addClass('badge-secondary').text("معطّلة");
+                        }
+                    } else {
+                        if (typeof toastr !== "undefined") {
+                            toastr.error(data.message);
+                        }
+                        switchInput.prop('checked', !is_enabled);
+                    }
+                },
+                error: function(xhr) {
+                    if (typeof toastr !== "undefined") {
+                        toastr.error("حدث خطأ أثناء تعديل ميزة العيادة.");
+                    }
+                    switchInput.prop('checked', !is_enabled);
+                }
+            });
+        });
+    });
+</script>
+@endpush

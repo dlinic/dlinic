@@ -23,6 +23,7 @@ return new class extends Migration
             $table->string('doctor_phone')->unique(); // رقم جوال الطبيب
             $table->string('doctor_email')->nullable(); // البريد الإلكتروني للطبيب
             $table->string('name'); // اسم العيادة
+            $table->string('slug')->unique(); // الرابط الفريد للعيادة
             $table->text('description')->nullable(); // وصف العيادة
             $table->string('logo')->nullable(); // مسار شعار العيادة
             $table->string('primary_color'); // اللون الأساسي للهوية البصرية (HEX)

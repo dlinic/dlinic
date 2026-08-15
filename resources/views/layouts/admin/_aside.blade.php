@@ -28,5 +28,8 @@
 
         <li><a class="app-menu__item {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.packages.index') }}"><i class="app-menu__icon fa fa-archive"></i>
                 <span class="app-menu__label">{{ __('packages.packages') }}</span></a></li>
+
+        <li><a class="app-menu__item {{ request()->routeIs('admin.clinics.*') ? 'active' : '' }}" href="{{ route('admin.clinics.index') }}"><i class="app-menu__icon fa fa-hospital-o"></i>
+                <span class="app-menu__label">{{ __('clinics.clinics') }}</span></a></li>
     </ul>
 </aside>

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Clinic extends Model
 {
@@ -12,6 +13,67 @@ class Clinic extends Model
     protected $table = 'clinics';
 
     protected $guarded = ['id'];
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * Auto-generate slug on model creating event.
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::creating(function ($clinic) {
+            if (empty($clinic->slug)) {
+                $baseSlug = Str::slug($clinic->name) ?: 'clinic';
+                $slug = $baseSlug;
+                $count = 1;
+                while (static::where('slug', $slug)->exists()) {
+                    $slug = $baseSlug . '-' . $count++;
+                }
+                $clinic->slug = $slug;
+            }
+        });
+    }
+
+    /**
+     * Helper: Get Doctor Owner staff member.
+     */
+    public function doctorOwner()
+    {
+        return $this->staff()->where('staff_type', 'doctor')->first();
+    }
+
+    /**
+     * Helper: Get active subscription / billing.
+     */
+    public function activeSubscription()
+    {
+        return $this->billings()->latest('id')->first();
+    }
+
+    /**
+     * Helper: Get active current package.
+     */
+    public function currentPackage()
+    {
+        $billing = $this->activeSubscription();
+        return $billing ? $billing->package : null;
+    }
+
+    /**
+     * Helper: Check if clinic has active operational data (appointments, patients, waitlists).
+     */
+    public function hasOperationalData(): bool
+    {
+        return $this->appointments()->exists() || $this->patients()->exists() || $this->waitlists()->exists();
+    }
 
     /**
      * Relationship: Clinic belongs to Master Admin User.

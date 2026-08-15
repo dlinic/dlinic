@@ -30,6 +30,14 @@ class Specialty extends Model
         return 'slug';
     }
 
+    /**
+     * Scope a query to only include active specialties.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     protected static function boot()
     {
         parent::boot();
