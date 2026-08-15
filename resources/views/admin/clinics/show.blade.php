@@ -108,31 +108,57 @@
 
                 <!-- Tab 2: Branches -->
                 <div class="tab-pane fade" id="branches" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-map-marker"></i> قائمة فروع العيادة</h5>
-                    <table class="table table-hover table-bordered">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>اسم الفرع</th>
-                                <th>رقم الهاتف</th>
-                                <th>العنوان</th>
-                                <th>تاريخ الإضافة</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($clinic->branches as $branch)
-                            <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <td><strong>{{ $branch->name }}</strong></td>
-                                <td>{{ $branch->phone ?: '-' }}</td>
-                                <td>{{ $branch->address ?: '-' }}</td>
-                                <td>{{ $branch->created_at ? $branch->created_at->format('Y-m-d') : '-' }}</td>
-                            </tr>
-                            @empty
-                            <tr><td colspan="5" class="text-center text-muted">لا توجد فروع مضافة لهذه العيادة بعد.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="text-primary mb-0"><i class="fa fa-map-marker"></i> قائمة فروع العيادة</h5>
+                        <a href="{{ route('admin.branches.create', ['clinic_id' => $clinic->id, 'redirect_to_clinic' => 1]) }}" class="btn btn-primary btn-sm">
+                            <i class="fa fa-plus"></i> {{ __('branches.create_new') }}
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>اسم الفرع</th>
+                                    <th>رقم الهاتف</th>
+                                    <th>العنوان</th>
+                                    <th>الحالة</th>
+                                    <th>الموقع الجغرافي</th>
+                                    <th>العمليات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($clinic->branches as $branch)
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td><strong>{{ $branch->name }}</strong></td>
+                                    <td><dir dir="ltr" class="text-right d-inline-block">{{ $branch->phone ?: '-' }}</dir></td>
+                                    <td>{{ $branch->address ?: '-' }}</td>
+                                    <td>
+                                        <span class="badge {{ $branch->status === 'active' ? 'badge-success' : 'badge-danger' }}">
+                                            {{ $branch->status === 'active' ? __('branches.active') : __('branches.inactive') }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if($branch->google_maps_url)
+                                            <a href="{{ $branch->google_maps_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                <i class="fa fa-map-pin"></i> الخريطة
+                                            </a>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <a href="{{ route('admin.branches.show', $branch) }}" class="btn btn-sm btn-info" title="عرض التفاصيل"><i class="fa fa-eye"></i></a>
+                                        <a href="{{ route('admin.branches.edit', $branch) }}" class="btn btn-sm btn-dark" title="تعديل"><i class="fa fa-edit"></i></a>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr><td colspan="7" class="text-center text-muted p-4">لا توجد فروع مضافة لهذه العيادة بعد.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <!-- Tab 3: Staff -->
