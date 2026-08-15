@@ -138,4 +138,12 @@ class ClinicAppController extends Controller
         $app->load(['clinic.clinicFeatures.feature']);
         return view('admin.clinic_apps.show', compact('app'));
     }
+
+    /**
+     * Download generated physical build artifact (AAB, IPA, or JSON Config).
+     */
+    public function downloadArtifact(ClinicApp $clinic_app, string $type)
+    {
+        return $this->clinicAppService->downloadArtifact($clinic_app, $type);
+    }
 }

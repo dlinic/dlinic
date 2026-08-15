@@ -6,8 +6,22 @@ use App\Models\Specialty;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
+use Illuminate\Support\Facades\Cache;
+
 class SpecialtyService
 {
+    /**
+     * Get all active specialties cached for select dropdowns.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getAllActive()
+    {
+        return Cache::remember('all_active_specialties', 600, function () {
+            return Specialty::where('is_active', true)->orderBy('name')->get();
+        });
+    }
+
     /**
      * Get paginated specialties with filters.
      *
@@ -41,7 +55,9 @@ class SpecialtyService
      */
     public function store(array $data): Specialty
     {
-        return Specialty::create($data);
+        $specialty = Specialty::create($data);
+        Cache::forget('all_active_specialties');
+        return $specialty;
     }
 
     /**
@@ -53,7 +69,9 @@ class SpecialtyService
      */
     public function update(Specialty $specialty, array $data): bool
     {
-        return $specialty->update($data);
+        $result = $specialty->update($data);
+        Cache::forget('all_active_specialties');
+        return $result;
     }
 
     /**
@@ -68,7 +86,12 @@ class SpecialtyService
             return false;
         }
 
-        return (bool) $specialty->delete();
+        $result = (bool) $specialty->delete();
+        if ($result) {
+            Cache::forget('all_active_specialties');
+        }
+
+        return $result;
     }
 
     /**
@@ -81,6 +104,7 @@ class SpecialtyService
     public function toggleStatus(Specialty $specialty, bool $isActive): Specialty
     {
         $specialty->update(['is_active' => $isActive]);
+        Cache::forget('all_active_specialties');
         return $specialty;
     }
 }

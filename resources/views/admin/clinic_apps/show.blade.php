@@ -199,7 +199,7 @@
                             <i class="fa fa-android fa-3x text-success mb-2"></i>
                             <h6 class="font-weight-bold">Android App Bundle (AAB)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.android_aab_desc') }}</small>
-                            <a href="{{ $app->build_artifacts['android_aab_url'] ?? '#' }}" class="btn btn-sm btn-success" download><i class="fa fa-download"></i> {{ __('apps.download_aab') }}</a>
+                            <a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab']) }}" class="btn btn-sm btn-success"><i class="fa fa-download"></i> {{ __('apps.download_aab') }}</a>
                         </div>
                     </div>
 
@@ -208,7 +208,7 @@
                             <i class="fa fa-apple fa-3x text-primary mb-2"></i>
                             <h6 class="font-weight-bold">iOS Package (IPA)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.ios_ipa_desc') }}</small>
-                            <a href="{{ $app->build_artifacts['ios_ipa_url'] ?? '#' }}" class="btn btn-sm btn-primary" download><i class="fa fa-download"></i> {{ __('apps.download_ipa') }}</a>
+                            <a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa']) }}" class="btn btn-sm btn-primary"><i class="fa fa-download"></i> {{ __('apps.download_ipa') }}</a>
                         </div>
                     </div>
 
@@ -217,7 +217,7 @@
                             <i class="fa fa-code fa-3x text-dark mb-2"></i>
                             <h6 class="font-weight-bold">App Config (JSON)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.app_config_json_desc') }}</small>
-                            <a href="{{ route('api.v1.clinic-app.config', ['clinic_id' => $app->clinic_id]) }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa fa-external-link"></i> {{ __('apps.preview_api_config') }}</a>
+                            <a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json']) }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa fa-external-link"></i> {{ __('apps.download_config') }}</a>
                         </div>
                     </div>
                 </div>

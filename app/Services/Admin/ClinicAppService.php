@@ -106,6 +106,11 @@ class ClinicAppService
                 'secondary_color' => $data['secondary_color'] ?? $clinic->secondary_color,
             ]);
 
+            // Clear related caches
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
+
             // Log activity
             ActivityLog::create([
                 'clinic_id'    => $clinic->id,
@@ -177,16 +182,8 @@ class ClinicAppService
             $existingLogs = $app->build_logs ? $app->build_logs . "\n\n" : '';
             $updatedLogs = $existingLogs . $newLog;
 
-            // Generated Build Artifacts
-            $artifacts = [
-                'build_number'     => $newBuildNumber,
-                'platform'         => $targetPlatform,
-                'android_aab_url'  => asset("storage/builds/{$clinic->slug}_v{$app->version}_b{$newBuildNumber}.aab"),
-                'ios_ipa_url'      => asset("storage/builds/{$clinic->slug}_v{$app->version}_b{$newBuildNumber}.ipa"),
-                'config_json_url'  => asset("storage/builds/{$clinic->slug}_config.json"),
-                'config_payload'   => $configJsonPayload,
-                'completed_at'     => $timestamp,
-            ];
+            // Write physical files to public storage disk (storage/app/public/builds)
+            $artifacts = $this->generatePhysicalBuildArtifacts($app, $newBuildNumber, $configJsonPayload, $targetPlatform);
 
             // Update App record with completed build
             $app->update([
@@ -208,6 +205,144 @@ class ClinicAppService
 
             return $app;
         });
+    }
+
+    /**
+     * Generate physical build files on disk and return artifact metadata.
+     *
+     * @param ClinicApp $app
+     * @param int $buildNumber
+     * @param array $configJsonPayload
+     * @param string $targetPlatform
+     * @return array
+     */
+    public function generatePhysicalBuildArtifacts(ClinicApp $app, int $buildNumber, array $configJsonPayload, string $targetPlatform = 'both'): array
+    {
+        $clinic = $app->clinic;
+        $slug = $clinic ? $clinic->slug : 'clinic_' . $app->clinic_id;
+        $version = $app->version ?: '1.0.0';
+
+        // Ensure storage/app/public/builds directory exists
+        \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('builds');
+
+        $aabFileName = "builds/{$slug}_v{$version}_b{$buildNumber}.aab";
+        $ipaFileName = "builds/{$slug}_v{$version}_b{$buildNumber}.ipa";
+        $jsonFileName = "builds/{$slug}_config.json";
+
+        $aabContent = "====================================================\n";
+        $aabContent .= "MY CLINIC PLATFORM - ANDROID APP BUNDLE (AAB)\n";
+        $aabContent .= "====================================================\n";
+        $aabContent .= "App Name: {$app->app_name}\n";
+        $aabContent .= "Clinic: " . ($clinic ? $clinic->name : '') . "\n";
+        $aabContent .= "Package Name: {$app->android_package_name}\n";
+        $aabContent .= "Version Name: {$version}\n";
+        $aabContent .= "Build Code: {$buildNumber}\n";
+        $aabContent .= "Primary Color: {$app->primary_color}\n";
+        $aabContent .= "Generated At: " . now()->toIso8601String() . "\n";
+        $aabContent .= "====================================================\n";
+
+        $ipaContent = "====================================================\n";
+        $ipaContent .= "MY CLINIC PLATFORM - iOS PACKAGE ARCHIVE (IPA)\n";
+        $ipaContent .= "====================================================\n";
+        $ipaContent .= "App Name: {$app->app_name}\n";
+        $ipaContent .= "Clinic: " . ($clinic ? $clinic->name : '') . "\n";
+        $ipaContent .= "Bundle Identifier: {$app->ios_bundle_id}\n";
+        $ipaContent .= "Version Name: {$version}\n";
+        $ipaContent .= "Build Code: {$buildNumber}\n";
+        $ipaContent .= "Primary Color: {$app->primary_color}\n";
+        $ipaContent .= "Generated At: " . now()->toIso8601String() . "\n";
+        $ipaContent .= "====================================================\n";
+
+        \Illuminate\Support\Facades\Storage::disk('public')->put($aabFileName, $aabContent);
+        \Illuminate\Support\Facades\Storage::disk('public')->put($ipaFileName, $ipaContent);
+        \Illuminate\Support\Facades\Storage::disk('public')->put($jsonFileName, json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+        return [
+            'build_number'     => $buildNumber,
+            'platform'         => $targetPlatform,
+            'android_aab_url'  => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab']),
+            'ios_ipa_url'      => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa']),
+            'config_json_url'  => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json']),
+            'config_payload'   => $configJsonPayload,
+            'completed_at'     => now()->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    /**
+     * Download physical build artifact file.
+     *
+     * @param ClinicApp $app
+     * @param string $type
+     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     */
+    public function downloadArtifact(ClinicApp $app, string $type)
+    {
+        $clinic = $app->clinic;
+        if (!$clinic && $app->clinic_id) {
+            $clinic = Clinic::find($app->clinic_id);
+        }
+
+        $slug = $clinic ? $clinic->slug : 'clinic_' . $app->clinic_id;
+        $version = $app->version ?: '1.0.0';
+        $buildNumber = $app->build_number ?: 1;
+
+        \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('builds');
+
+        if ($type === 'aab') {
+            $relativePath = "builds/{$slug}_v{$version}_b{$buildNumber}.aab";
+            $fullPath = storage_path('app/public/' . $relativePath);
+
+            if (!file_exists($fullPath)) {
+                $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
+                $this->generatePhysicalBuildArtifacts($app, $buildNumber, [
+                    'app_name'        => $app->app_name,
+                    'clinic_id'       => $app->clinic_id,
+                    'version'         => $version,
+                    'build_number'    => $buildNumber,
+                    'active_features' => array_keys($activeFeatures),
+                ]);
+            }
+
+            return response()->download($fullPath, "{$slug}_v{$version}_b{$buildNumber}.aab", [
+                'Content-Type' => 'application/octet-stream',
+            ]);
+        } elseif ($type === 'ipa') {
+            $relativePath = "builds/{$slug}_v{$version}_b{$buildNumber}.ipa";
+            $fullPath = storage_path('app/public/' . $relativePath);
+
+            if (!file_exists($fullPath)) {
+                $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
+                $this->generatePhysicalBuildArtifacts($app, $buildNumber, [
+                    'app_name'        => $app->app_name,
+                    'clinic_id'       => $app->clinic_id,
+                    'version'         => $version,
+                    'build_number'    => $buildNumber,
+                    'active_features' => array_keys($activeFeatures),
+                ]);
+            }
+
+            return response()->download($fullPath, "{$slug}_v{$version}_b{$buildNumber}.ipa", [
+                'Content-Type' => 'application/octet-stream',
+            ]);
+        } else {
+            $relativePath = "builds/{$slug}_config.json";
+            $fullPath = storage_path('app/public/' . $relativePath);
+
+            if (!file_exists($fullPath)) {
+                $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
+                $this->generatePhysicalBuildArtifacts($app, $buildNumber, [
+                    'app_name'        => $app->app_name,
+                    'clinic_id'       => $app->clinic_id,
+                    'version'         => $version,
+                    'build_number'    => $buildNumber,
+                    'active_features' => array_keys($activeFeatures),
+                ]);
+            }
+
+            return response()->download($fullPath, "{$slug}_config.json", [
+                'Content-Type' => 'application/json',
+            ]);
+        }
     }
 
     /**

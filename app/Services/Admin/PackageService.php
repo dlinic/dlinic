@@ -5,8 +5,22 @@ namespace App\Services\Admin;
 use App\Models\Package;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
+use Illuminate\Support\Facades\Cache;
+
 class PackageService
 {
+    /**
+     * Get all active packages cached for select dropdowns and forms.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getAllActive()
+    {
+        return Cache::remember('all_active_packages', 600, function () {
+            return Package::where('is_active', true)->orderBy('name')->get();
+        });
+    }
+
     /**
      * Get paginated packages with search, status, and billing cycle filters.
      *
@@ -56,6 +70,9 @@ class PackageService
             $package->features()->sync($features);
         }
 
+        Cache::forget('all_active_packages');
+        Cache::forget('admin_dashboard_stats_v3');
+
         return $package;
     }
 
@@ -74,6 +91,9 @@ class PackageService
         $package->update($data);
         $package->features()->sync($features);
 
+        Cache::forget('all_active_packages');
+        Cache::forget('admin_dashboard_stats_v3');
+
         return $package;
     }
 
@@ -89,7 +109,14 @@ class PackageService
             return false;
         }
 
-        return (bool) $package->delete();
+        $result = (bool) $package->delete();
+
+        if ($result) {
+            Cache::forget('all_active_packages');
+            Cache::forget('admin_dashboard_stats_v3');
+        }
+
+        return $result;
     }
 
     /**
@@ -102,6 +129,10 @@ class PackageService
     public function toggleStatus(Package $package, bool $isActive): Package
     {
         $package->update(['is_active' => $isActive]);
+
+        Cache::forget('all_active_packages');
+        Cache::forget('admin_dashboard_stats_v3');
+
         return $package;
     }
 }

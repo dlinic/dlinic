@@ -179,6 +179,8 @@ class ClinicService
                 'description'  => "تم إنشاء العيادة '{$clinic->name}' وحساب الطبيب المالك '{$clinic->doctor_name}' بنجاح مع تفعيل ميزات الباقة الأولى.",
             ]);
 
+            $this->clearClinicCaches($clinic);
+
             return $clinic;
         });
     }
@@ -242,6 +244,8 @@ class ClinicService
                 'action'       => 'update_clinic',
                 'description'  => "تم تحديث بيانات العيادة '{$clinic->name}' والطبيب المالك بواسطة Master Admin.",
             ]);
+
+            $this->clearClinicCaches($clinic);
 
             return $clinic;
         });
@@ -346,6 +350,8 @@ class ClinicService
                 'description'  => "تم تطبيق قالب الباقة '{$newPackage->name}' للعيادة. {$addedText} {$disabledText}",
             ]);
 
+            $this->clearClinicCaches($clinic);
+
             return true;
         });
     }
@@ -372,6 +378,8 @@ class ClinicService
             'description'  => "تم تغيير حالة العيادة '{$clinic->name}' إلى '{$status}'.",
         ]);
 
+        $this->clearClinicCaches($clinic);
+
         return $clinic;
     }
 
@@ -391,6 +399,25 @@ class ClinicService
             $this->fileUploadService->delete($clinic->logo);
         }
 
+        $this->clearClinicCaches($clinic);
+
         return (bool) $clinic->delete();
+    }
+
+    /**
+     * Clear all cached keys for a clinic.
+     *
+     * @param Clinic $clinic
+     * @return void
+     */
+    protected function clearClinicCaches(Clinic $clinic): void
+    {
+        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
+        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_active_features");
+        \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
+        if (!empty($clinic->slug)) {
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+        }
+        \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
     }
 }
