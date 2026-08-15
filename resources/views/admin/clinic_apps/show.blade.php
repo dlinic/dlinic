@@ -1,0 +1,267 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('apps.app_details') }} - {{ $app->app_name }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-mobile text-primary"></i> {{ $app->app_name }}</h1>
+            <p class="text-muted mb-0">{{ __('apps.clinic') }}: <strong>{{ $app->clinic ? $app->clinic->name : '' }}</strong> ({{ $app->clinic ? $app->clinic->doctor_name : '' }})</p>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a></li>
+            <li class="breadcrumb-item active"><a href="#">{{ $app->app_name }}</a></li>
+        </ul>
+    </div>
+
+    <!-- App Header & Quick Actions -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="tile">
+                <div class="d-flex align-items-center">
+                    @if($app->icon)
+                        <img src="{{ asset('storage/' . $app->icon) }}" class="rounded shadow mr-3" style="width: 80px; height: 80px; object-fit: cover;">
+                    @else
+                        <div class="rounded d-flex align-items-center justify-content-center bg-primary text-white font-weight-bold mr-3" style="width: 80px; height: 80px;">
+                            <i class="fa fa-mobile fa-3x"></i>
+                        </div>
+                    @endif
+                    <div>
+                        <h3 class="mb-1 text-primary">{{ $app->app_name }}</h3>
+                        <p class="text-muted mb-1"><i class="fa fa-hospital-o"></i> {{ $app->clinic ? $app->clinic->name : '-' }} | {{ __('apps.doctor_owner') }}: <strong>{{ $app->clinic ? $app->clinic->doctor_name : '-' }}</strong></p>
+                        <div>
+                            <span class="badge badge-info p-1">v{{ $app->version ?: '1.0.0' }}</span>
+                            <span class="badge badge-secondary p-1">Build #{{ $app->build_number ?: 1 }}</span>
+                            @php
+                                $statusBadges = [
+                                    'draft'     => 'badge-secondary',
+                                    'building'  => 'badge-warning',
+                                    'ready'     => 'badge-info',
+                                    'submitted' => 'badge-primary',
+                                    'in_review' => 'badge-dark',
+                                    'published' => 'badge-success',
+                                    'rejected'  => 'badge-danger',
+                                ];
+                            @endphp
+                            <span class="badge {{ $statusBadges[$app->status] ?? 'badge-secondary' }} p-1">
+                                {{ __('apps.status_' . $app->status) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="tile text-center">
+                <h5 class="text-secondary mb-3"><i class="fa fa-cogs"></i> {{ __('apps.build_factory_col') }}</h5>
+                <form id="showBuildForm" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id]) }}" method="POST" class="d-none">
+                    @csrf
+                </form>
+                <button type="button" class="btn btn-block btn-success btn-lg font-weight-bold py-2 mb-2" id="triggerShowBuildModal">
+                    <i class="fa fa-play mr-1"></i> {{ __('apps.trigger_build') }}
+                </button>
+                <a href="{{ route('admin.clinic-apps.edit', $app) }}" class="btn btn-block btn-outline-warning">
+                    <i class="fa fa-pencil mr-1"></i> {{ __('apps.edit_config') }}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Store Links & Metadata -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="tile">
+                <h4 class="tile-title text-secondary"><i class="fa fa-android"></i> <i class="fa fa-apple"></i> {{ __('apps.identifiers_and_stores') }}</h4>
+                <table class="table table-bordered">
+                    <tr>
+                        <th style="width: 40%;">Android Package Name</th>
+                        <td><code>{{ $app->android_package_name }}</code></td>
+                    </tr>
+                    <tr>
+                        <th>iOS Bundle ID</th>
+                        <td><code>{{ $app->ios_bundle_id }}</code></td>
+                    </tr>
+                    <tr>
+                        <th>Google Play Store</th>
+                        <td>
+                            @if($app->google_play_url)
+                                <a href="{{ $app->google_play_url }}" target="_blank" class="btn btn-sm btn-outline-success"><i class="fa fa-external-link"></i> {{ __('apps.open_store') }}</a>
+                            @else
+                                <span class="text-muted">{{ __('apps.not_available') }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Apple App Store</th>
+                        <td>
+                            @if($app->app_store_url)
+                                <a href="{{ $app->app_store_url }}" target="_blank" class="btn btn-sm btn-outline-dark"><i class="fa fa-external-link"></i> {{ __('apps.open_store') }}</a>
+                            @else
+                                <span class="text-muted">{{ __('apps.not_available') }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                    @if($app->status === 'rejected' && $app->rejection_reason)
+                    <tr class="table-danger">
+                        <th class="text-danger">{{ __('apps.rejection_reason') }}</th>
+                        <td class="text-danger font-weight-bold">{{ $app->rejection_reason }}</td>
+                    </tr>
+                    @endif
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="tile">
+                <h4 class="tile-title text-secondary"><i class="fa fa-paint-brush"></i> {{ __('apps.colors_and_description') }}</h4>
+                <div class="d-flex align-items-center mb-3">
+                    <strong class="mr-2">{{ __('apps.primary_color') }}:</strong>
+                    <span class="d-inline-block rounded border px-3 py-1 text-white font-weight-bold" style="background-color: {{ $app->primary_color }}">
+                        {{ $app->primary_color }}
+                    </span>
+                    @if($app->secondary_color)
+                        <strong class="mr-3 ml-3">{{ __('apps.secondary_color') }}:</strong>
+                        <span class="d-inline-block rounded border px-3 py-1 text-white font-weight-bold" style="background-color: {{ $app->secondary_color }}">
+                            {{ $app->secondary_color }}
+                        </span>
+                    @endif
+                </div>
+                <div class="mb-2">
+                    <strong>{{ __('apps.store_description') }}:</strong>
+                    <p class="text-muted small border rounded p-2 bg-light">{{ $app->store_description ?: '-' }}</p>
+                </div>
+                <div>
+                    <strong>{{ __('apps.store_keywords') }}:</strong>
+                    <p class="text-muted small border rounded p-2 bg-light mb-0">{{ $app->store_keywords ?: '-' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Injected Active Feature Flags Section (From 1.5) -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <h4 class="tile-title text-primary"><i class="fa fa-flag"></i> {{ __('apps.injected_active_features') }}</h4>
+                <p class="text-muted small mb-3">{{ __('apps.injected_features_desc') }}</p>
+                @if($app->clinic && $app->clinic->clinicFeatures->count() > 0)
+                <div class="row">
+                    @foreach($app->clinic->clinicFeatures as $cf)
+                        @if($cf->is_enabled && $cf->feature && $cf->feature->is_active)
+                        <div class="col-md-4 mb-2">
+                            <div class="border rounded p-2 d-flex justify-content-between align-items-center bg-light">
+                                <div>
+                                    <strong>{{ $cf->feature->name }}</strong>
+                                    <br><small class="text-muted"><code>{{ $cf->feature->key }}</code></small>
+                                </div>
+                                <span class="badge badge-success"><i class="fa fa-check-circle"></i> {{ __('features.enabled') }}</span>
+                            </div>
+                        </div>
+                        @endif
+                    @endforeach
+                </div>
+                @else
+                <div class="alert alert-warning py-2 mb-0 small">
+                    <i class="fa fa-warning"></i> {{ __('apps.no_active_features') }}
+                </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <!-- Build Logs & Console Output Component -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h4 class="tile-title text-dark mb-0"><i class="fa fa-terminal"></i> {{ __('apps.live_build_logs') }}</h4>
+                    <span class="badge badge-dark">Console Log</span>
+                </div>
+                <pre class="bg-dark text-success p-3 rounded font-monospace" style="max-height: 350px; overflow-y: auto; white-space: pre-wrap; font-size: 13px;">{{ $app->build_logs ?: __('apps.no_build_logs_yet') }}</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generated Build Artifacts & Downloads -->
+    @if($app->build_artifacts)
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile border-left border-success">
+                <h4 class="tile-title text-success"><i class="fa fa-download"></i> {{ __('apps.build_artifacts_title') }}</h4>
+                <div class="row text-center">
+                    <div class="col-md-4 mb-2">
+                        <div class="card p-3 shadow-sm border-success">
+                            <i class="fa fa-android fa-3x text-success mb-2"></i>
+                            <h6 class="font-weight-bold">Android App Bundle (AAB)</h6>
+                            <small class="text-muted mb-2 d-block">{{ __('apps.android_aab_desc') }}</small>
+                            <a href="{{ $app->build_artifacts['android_aab_url'] ?? '#' }}" class="btn btn-sm btn-success" download><i class="fa fa-download"></i> {{ __('apps.download_aab') }}</a>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 mb-2">
+                        <div class="card p-3 shadow-sm border-primary">
+                            <i class="fa fa-apple fa-3x text-primary mb-2"></i>
+                            <h6 class="font-weight-bold">iOS Package (IPA)</h6>
+                            <small class="text-muted mb-2 d-block">{{ __('apps.ios_ipa_desc') }}</small>
+                            <a href="{{ $app->build_artifacts['ios_ipa_url'] ?? '#' }}" class="btn btn-sm btn-primary" download><i class="fa fa-download"></i> {{ __('apps.download_ipa') }}</a>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 mb-2">
+                        <div class="card p-3 shadow-sm border-dark">
+                            <i class="fa fa-code fa-3x text-dark mb-2"></i>
+                            <h6 class="font-weight-bold">App Config (JSON)</h6>
+                            <small class="text-muted mb-2 d-block">{{ __('apps.app_config_json_desc') }}</small>
+                            <a href="{{ route('api.v1.clinic-app.config', ['clinic_id' => $app->clinic_id]) }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa fa-external-link"></i> {{ __('apps.preview_api_config') }}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+</main>
+
+<!-- Modal: Build Confirmation Bootstrap Modal -->
+<div class="modal fade" id="buildConfirmModal" tabindex="-1" role="dialog" aria-labelledby="buildConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="buildConfirmModalLabel"><i class="fa fa-cogs mr-1 ml-1"></i> {{ __('apps.trigger_build') }}</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fa fa-cogs fa-3x text-success mb-3"></i>
+                <h5 class="mb-2">{{ __('apps.confirm_build_prompt') }}</h5>
+                <p class="text-primary font-weight-bold mb-1">{{ $app->app_name }}</p>
+                <small class="text-muted">سيتم تسجيل جلسة بناء جديدة وتوليد كافة ملفات الـ AAB / IPA / JSON ومطابقة ميزات العيادة المفعّلة.</small>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
+                <button type="button" class="btn btn-success px-4" id="confirmShowBuildBtn"><i class="fa fa-play mr-1 ml-1"></i> تأكيد بدء البناء</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#triggerShowBuildModal').on('click', function() {
+            $('#buildConfirmModal').modal('show');
+        });
+
+        $('#confirmShowBuildBtn').on('click', function() {
+            $('#showBuildForm').submit();
+        });
+    });
+</script>
+@endpush

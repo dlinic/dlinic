@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ClinicAppRequest;
+use App\Models\Clinic;
+use App\Models\ClinicApp;
+use App\Services\Admin\ClinicAppService;
+use Illuminate\Http\Request;
+
+class ClinicAppController extends Controller
+{
+    protected ClinicAppService $clinicAppService;
+
+    public function __construct(ClinicAppService $clinicAppService)
+    {
+        $this->clinicAppService = $clinicAppService;
+    }
+
+    /**
+     * Display the White-label Apps Build Factory dashboard.
+     */
+    public function index(Request $request)
+    {
+        $filters = $request->only(['search', 'clinic_id', 'status']);
+        $apps = $this->clinicAppService->getPaginated($filters, 10);
+
+        $clinics = Clinic::orderBy('name')->get();
+
+        return view('admin.clinic_apps.index', compact('apps', 'clinics', 'filters'));
+    }
+
+    /**
+     * Show form for creating a new white-label app configuration.
+     */
+    public function create(Request $request)
+    {
+        $clinics = Clinic::orderBy('name')->get();
+        $selectedClinicId = $request->get('clinic_id');
+        $clinic = $selectedClinicId ? Clinic::find($selectedClinicId) : null;
+
+        return view('admin.clinic_apps.create', compact('clinics', 'selectedClinicId', 'clinic'));
+    }
+
+    /**
+     * Store a newly created or updated app configuration.
+     */
+    public function store(ClinicAppRequest $request)
+    {
+        $iconFile = $request->file('icon');
+        $splashFile = $request->file('splash_screen');
+
+        $this->clinicAppService->storeOrUpdate($request->validated(), $iconFile, $splashFile);
+
+        toastr()->success(__('apps.success_save'));
+        return redirect()->route('admin.clinic-apps.index');
+    }
+
+    /**
+     * Show form for editing an existing white-label app configuration.
+     */
+    public function edit(ClinicApp $clinic_app)
+    {
+        $app = $clinic_app;
+        $app->load('clinic');
+        $clinics = Clinic::orderBy('name')->get();
+
+        return view('admin.clinic_apps.edit', compact('app'));
+    }
+
+    /**
+     * Update specified app configuration.
+     */
+    public function update(ClinicAppRequest $request, ClinicApp $clinic_app)
+    {
+        $iconFile = $request->file('icon');
+        $splashFile = $request->file('splash_screen');
+
+        $this->clinicAppService->storeOrUpdate(array_merge($request->validated(), ['clinic_id' => $clinic_app->clinic_id]), $iconFile, $splashFile);
+
+        toastr()->success(__('apps.success_edit'));
+        return redirect()->route('admin.clinic-apps.index');
+    }
+
+    /**
+     * Trigger a new Automated Build (Android AAB / iOS IPA / App Config JSON).
+     */
+    public function triggerBuild(ClinicApp $clinic_app, Request $request)
+    {
+        $targetPlatform = $request->input('platform', 'both');
+        $this->clinicAppService->triggerBuild($clinic_app, $targetPlatform);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => __('apps.build_started_success'),
+                'app'     => $clinic_app->fresh(),
+            ]);
+        }
+
+        toastr()->success(__('apps.build_started_success'));
+        return redirect()->back();
+    }
+
+    /**
+     * Update publishing status (Draft, Building, Ready, Submitted, In Review, Published, Rejected).
+     */
+    public function updatePublishingStatus(Request $request, ClinicApp $clinic_app)
+    {
+        $request->validate([
+            'status'           => ['required', 'in:draft,building,ready,submitted,in_review,published,rejected'],
+            'google_play_url'  => ['nullable', 'url', 'max:500'],
+            'app_store_url'    => ['nullable', 'url', 'max:500'],
+            'rejection_reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $this->clinicAppService->updatePublishingStatus($clinic_app, $request->only(['status', 'google_play_url', 'app_store_url', 'rejection_reason']));
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => __('apps.status_updated_success'),
+                'app'     => $clinic_app->fresh(),
+            ]);
+        }
+
+        toastr()->success(__('apps.status_updated_success'));
+        return redirect()->back();
+    }
+
+    /**
+     * Display details and Build Logs / Artifacts for a specific app.
+     */
+    public function show(ClinicApp $clinic_app)
+    {
+        $app = $clinic_app;
+        $app->load(['clinic.clinicFeatures.feature']);
+        return view('admin.clinic_apps.show', compact('app'));
+    }
+}

@@ -25,10 +25,16 @@ class ClinicApp extends Model
         'store_description',
         'store_keywords',
         'status',
+        'google_play_url',
+        'app_store_url',
+        'rejection_reason',
+        'build_logs',
+        'build_artifacts',
     ];
 
     protected $casts = [
-        'build_number' => 'integer',
+        'build_number'    => 'integer',
+        'build_artifacts' => 'array',
     ];
 
     /**
