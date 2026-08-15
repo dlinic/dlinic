@@ -10,6 +10,8 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+use Illuminate\Support\Facades\Cache;
+
 class ClinicFeatureService
 {
     /**
@@ -54,41 +56,46 @@ class ClinicFeatureService
 
     /**
      * Get feature flags matrix for a specific clinic (showing all system features and clinic status).
+     * Cached for high performance with automatic invalidation.
      *
      * @param Clinic $clinic
      * @return array
      */
     public function getClinicFeaturesMatrix(Clinic $clinic): array
     {
-        $systemFeatures = Feature::orderBy('name')->get();
-        $clinicFeaturesMap = ClinicFeature::where('clinic_id', $clinic->id)
-            ->get()
-            ->keyBy('feature_id');
+        $cacheKey = "clinic_{$clinic->id}_features_matrix";
 
-        $matrix = [];
-        foreach ($systemFeatures as $feature) {
-            $clinicFeature = $clinicFeaturesMap->get($feature->id);
-            $isEnabled = $clinicFeature ? (bool)$clinicFeature->is_enabled : false;
+        return Cache::remember($cacheKey, 600, function () use ($clinic) {
+            $systemFeatures = Feature::orderBy('name')->get();
+            $clinicFeaturesMap = ClinicFeature::where('clinic_id', $clinic->id)
+                ->get()
+                ->keyBy('feature_id');
 
-            $matrix[] = [
-                'feature_id'        => $feature->id,
-                'feature_name'      => $feature->name,
-                'feature_key'       => $feature->key,
-                'feature_description' => $feature->description,
-                'price_type'        => $feature->price_type,
-                'default_price'     => (float)$feature->price,
-                'is_system_active'  => (bool)$feature->is_active,
-                'clinic_feature_id' => $clinicFeature ? $clinicFeature->id : null,
-                'is_enabled'        => $isEnabled,
-                'clinic_price'      => $clinicFeature ? (float)$clinicFeature->price : (float)$feature->price,
-                'is_custom_price'   => $clinicFeature && (float)$clinicFeature->price !== (float)$feature->price,
-                'enabled_at'        => $clinicFeature && $clinicFeature->enabled_at ? $clinicFeature->enabled_at->format('Y-m-d H:i') : null,
-                'disabled_at'       => $clinicFeature && $clinicFeature->disabled_at ? $clinicFeature->disabled_at->format('Y-m-d H:i') : null,
-                'notes'             => $clinicFeature ? $clinicFeature->notes : null,
-            ];
-        }
+            $matrix = [];
+            foreach ($systemFeatures as $feature) {
+                $clinicFeature = $clinicFeaturesMap->get($feature->id);
+                $isEnabled = $clinicFeature ? (bool)$clinicFeature->is_enabled : false;
 
-        return $matrix;
+                $matrix[] = [
+                    'feature_id'          => $feature->id,
+                    'feature_name'        => $feature->name,
+                    'feature_key'         => $feature->key,
+                    'feature_description' => $feature->description,
+                    'price_type'          => $feature->price_type,
+                    'default_price'       => (float)$feature->price,
+                    'is_system_active'    => (bool)$feature->is_active,
+                    'clinic_feature_id'   => $clinicFeature ? $clinicFeature->id : null,
+                    'is_enabled'          => $isEnabled,
+                    'clinic_price'        => $clinicFeature ? (float)$clinicFeature->price : (float)$feature->price,
+                    'is_custom_price'     => $clinicFeature && (float)$clinicFeature->price !== (float)$feature->price,
+                    'enabled_at'          => $clinicFeature && $clinicFeature->enabled_at ? $clinicFeature->enabled_at->format('Y-m-d H:i') : null,
+                    'disabled_at'         => $clinicFeature && $clinicFeature->disabled_at ? $clinicFeature->disabled_at->format('Y-m-d H:i') : null,
+                    'notes'               => $clinicFeature ? $clinicFeature->notes : null,
+                ];
+            }
+
+            return $matrix;
+        });
     }
 
     /**
@@ -152,6 +159,13 @@ class ClinicFeatureService
                 $updateData
             );
 
+            // Clear Cache
+            Cache::forget("clinic_{$clinic->id}_features_matrix");
+            Cache::forget("clinic_{$clinic->id}_active_features");
+            Cache::forget("api_clinic_app_config_{$clinic->id}");
+            Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+            Cache::forget('admin_dashboard_stats_v3');
+
             // Log Activity (Who, When, Clinic, Feature, Old -> New Status, Price, Notes)
             $logAction = $targetIsEnabled ? 'enable_clinic_feature' : 'disable_clinic_feature';
             $logDescription = "تم تغيير حالة الميزة '{$feature->name}' للعيادة '{$clinic->name}' من [{$oldStatusText}] إلى [{$newStatusText}]. (السعر: {$price} ج.م" . ($notes ? " - السبب/الملاحظات: {$notes}" : "") . ").";
@@ -174,31 +188,36 @@ class ClinicFeatureService
     /**
      * Get active features array for Clinic App Config API endpoint.
      * Returns ONLY features enabled for the clinic AND active at system catalog level.
+     * Cached for high performance with automatic invalidation.
      *
      * @param Clinic $clinic
      * @return array
      */
     public function getActiveFeaturesForAppConfig(Clinic $clinic): array
     {
-        $clinicFeatures = ClinicFeature::where('clinic_id', $clinic->id)
-            ->where('is_enabled', true)
-            ->whereHas('feature', function ($q) {
-                $q->where('is_active', true);
-            })
-            ->with('feature')
-            ->get();
+        $cacheKey = "clinic_{$clinic->id}_active_features";
 
-        $configMap = [];
-        foreach ($clinicFeatures as $cf) {
-            if ($cf->feature) {
-                $configMap[$cf->feature->key] = [
-                    'enabled'    => true,
-                    'name'       => $cf->feature->name,
-                    'price_type' => $cf->feature->price_type,
-                ];
+        return Cache::remember($cacheKey, 600, function () use ($clinic) {
+            $clinicFeatures = ClinicFeature::where('clinic_id', $clinic->id)
+                ->where('is_enabled', true)
+                ->whereHas('feature', function ($q) {
+                    $q->where('is_active', true);
+                })
+                ->with('feature')
+                ->get();
+
+            $configMap = [];
+            foreach ($clinicFeatures as $cf) {
+                if ($cf->feature) {
+                    $configMap[$cf->feature->key] = [
+                        'enabled'    => true,
+                        'name'       => $cf->feature->name,
+                        'price_type' => $cf->feature->price_type,
+                    ];
+                }
             }
-        }
 
-        return $configMap;
+            return $configMap;
+        });
     }
 }

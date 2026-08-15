@@ -99,6 +99,7 @@ Route::group([
             // white-label apps & build factory (1.6)
             Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->name('clinic-apps.trigger-build');
             Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
+            Route::get('clinic-apps/{clinic_app}/download-artifact/{type}', [ClinicAppController::class, 'downloadArtifact'])->name('clinic-apps.download-artifact');
             Route::resource('clinic-apps', ClinicAppController::class);
         });
 

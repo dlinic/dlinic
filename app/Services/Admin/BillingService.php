@@ -221,6 +221,8 @@ class BillingService
                 'description'  => "تم إنشاء فاتورة اشتراك جديدة #{$billing->id} للعيادة '{$clinic->name}' لعدد {$monthsCount} شهور (صافي المبلغ: {$netAmount} ج.م - حالة الدفع: {$billing->payment_status}).",
             ]);
 
+            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
+
             return $billing;
         });
     }
