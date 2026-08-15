@@ -1,0 +1,210 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('branches.branches') }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-map-marker"></i> {{ __('branches.branches') }}</h1>
+            <p class="text-muted mb-0">إدارة ومتابعة فروع العيادات المسجلة بالنظام</p>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item active"><a href="{{ route('admin.branches.index') }}">{{ __('branches.branches') }}</a></li>
+        </ul>
+    </div>
+
+    <div class="mb-3">
+        <a class="btn btn-primary btn-sm" href="{{ route('admin.branches.create') }}"><i class="fa fa-plus"></i> {{ __('branches.create_new') }}</a>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="tile mb-4">
+        <div class="tile-body">
+            <form method="GET" action="{{ route('admin.branches.index') }}">
+                <div class="row">
+                    <div class="col-md-4 form-group mb-md-0">
+                        <label>{{ __('branches.search_label') }}</label>
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('branches.search_placeholder') }}" value="{{ request('search') }}">
+                    </div>
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('branches.clinic') }}</label>
+                        <select name="clinic_id" class="form-control form-control-sm">
+                            <option value="">{{ __('branches.all_clinics') }}</option>
+                            @foreach($clinics as $clinic)
+                                <option value="{{ $clinic->id }}" {{ request('clinic_id') == $clinic->id ? 'selected' : '' }}>{{ $clinic->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('branches.status') }}</label>
+                        <select name="status" class="form-control form-control-sm">
+                            <option value="">{{ __('branches.all_statuses') }}</option>
+                            <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('branches.active') }}</option>
+                            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('branches.inactive') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('branches.search') }}</button>
+                        <a href="{{ route('admin.branches.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('branches.reset') }}</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Data Table Section -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <div class="tile-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered" id="branchesTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">رقم الفرع</th>
+                                    <th>{{ __('branches.name') }}</th>
+                                    <th>{{ __('branches.clinic') }}</th>
+                                    <th>{{ __('branches.phone') }}</th>
+                                    <th>{{ __('branches.address') }}</th>
+                                    <th style="width: 130px;">{{ __('branches.status') }}</th>
+                                    <th style="width: 100px;">{{ __('branches.appointments_count') }}</th>
+                                    <th>{{ __('branches.created_at') }}</th>
+                                    <th>{{ __('branches.updated_at') }}</th>
+                                    <th style="width: 220px;">{{ __('branches.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($branches as $branch)
+                                <tr>
+                                    <td><strong>#{{ $branch->id }}</strong></td>
+                                    <td>
+                                        <a href="{{ route('admin.branches.show', $branch) }}" class="font-weight-bold text-dark">
+                                            {{ $branch->name }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        @if($branch->clinic)
+                                            <a href="{{ route('admin.clinics.show', $branch->clinic_id) }}" class="badge badge-info p-2" style="font-size: 13px;">
+                                                <i class="fa fa-hospital-o"></i> {{ $branch->clinic->name }}
+                                            </a>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if($branch->phone)
+                                            <dir dir="ltr" class="text-right d-inline-block">{{ $branch->phone }}</dir>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td><small class="text-secondary">{{ Str::limit($branch->address, 40) }}</small></td>
+                                    <td>
+                                        <div class="custom-control custom-switch">
+                                            <input type="checkbox" class="custom-control-input toggle-status" 
+                                                   id="statusSwitch-{{ $branch->id }}" 
+                                                   data-id="{{ $branch->id }}" 
+                                                   {{ $branch->status === 'active' ? 'checked' : '' }}>
+                                            <label class="custom-control-label" for="statusSwitch-{{ $branch->id }}" style="cursor: pointer;">
+                                                <span class="badge {{ $branch->status === 'active' ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $branch->id }}">
+                                                    {{ $branch->status === 'active' ? __('branches.active') : __('branches.inactive') }}
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge badge-pill badge-primary p-2" style="font-size: 13px;">
+                                            <i class="fa fa-calendar"></i> {{ $branch->appointments_count }}
+                                        </span>
+                                    </td>
+                                    <td><small>{{ $branch->created_at ? $branch->created_at->format('Y-m-d') : '-' }}</small></td>
+                                    <td><small>{{ $branch->updated_at ? $branch->updated_at->format('Y-m-d') : '-' }}</small></td>
+                                    <td>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.branches.show', $branch) }}" title="{{ __('branches.show') }}">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
+
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.branches.edit', $branch) }}" title="{{ __('branches.edit') }}">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
+
+                                        <form action="{{ route('admin.branches.destroy', $branch) }}" method="POST" class="delete-form d-inline-block" onsubmit="return confirm('هل أنت تأكد من رغبتك في حذف هذا الفرع؟');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('branches.delete') }}">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="10" class="text-center text-muted p-4">{{ __('branches.no_records') }}</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Links -->
+                    <div class="d-flex justify-content-center mt-3">
+                        {{ $branches->links() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('.toggle-status').on('change', function() {
+            var isChecked = $(this).prop('checked');
+            var status = isChecked ? 'active' : 'inactive';
+            var branchId = $(this).data('id');
+            var url = "{{ route('admin.branches.toggle-status', ':id') }}".replace(':id', branchId);
+            var switchInput = $(this);
+            var badge = $('#statusBadge-' + branchId);
+
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    status: status
+                },
+                success: function(data) {
+                    if (data.success) {
+                        if (typeof toastr !== "undefined") {
+                            toastr.success(data.message);
+                        }
+                        if (data.status === 'active') {
+                            badge.removeClass('badge-danger').addClass('badge-success').text("{{ __('branches.active') }}");
+                        } else {
+                            badge.removeClass('badge-success').addClass('badge-danger').text("{{ __('branches.inactive') }}");
+                        }
+                    } else {
+                        if (typeof toastr !== "undefined") {
+                            toastr.error(data.message);
+                        }
+                        switchInput.prop('checked', !isChecked);
+                    }
+                },
+                error: function(xhr) {
+                    switchInput.prop('checked', !isChecked);
+                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ أثناء تغيير حالة الفرع.';
+                    if (typeof toastr !== "undefined") {
+                        toastr.error(errorMsg);
+                    }
+                }
+            });
+        });
+    });
+</script>
+@endpush

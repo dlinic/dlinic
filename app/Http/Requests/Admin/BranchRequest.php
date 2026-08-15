@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class BranchRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'clinic_id'       => ['required', 'exists:clinics,id'],
+            'name'            => ['required', 'string', 'max:255'],
+            'phone'           => ['nullable', 'string', 'max:50'],
+            'address'         => ['required', 'string'],
+            'google_maps_url' => ['nullable', 'url', 'max:500'],
+            'latitude'        => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude'       => ['nullable', 'numeric', 'between:-180,180'],
+            'status'          => ['required', 'in:active,inactive'],
+        ];
+    }
+
+    /**
+     * Custom error messages for validation.
+     */
+    public function messages(): array
+    {
+        return [
+            'clinic_id.required'    => 'يرجى اختيار العيادة التي ينتمي إليها الفرع.',
+            'clinic_id.exists'      => 'العيادة المحددة غير موجودة بالنظام.',
+            'name.required'         => 'اسم الفرع إجباري.',
+            'address.required'      => 'العنوان التفصيلي للفرع إجباري.',
+            'google_maps_url.url'   => 'رابط خرائط جوجل يجب أن يكون رابطاً صحيحاً (URL).',
+            'latitude.between'      => 'خط العرض يجب أن يكون قيمة مابين -90 و 90.',
+            'longitude.between'     => 'خط الطول يجب أن يكون قيمة مابين -180 و 180.',
+            'status.required'       => 'حالة الفرع إجبارية.',
+            'status.in'             => 'حالة الفرع المحددة غير صالحة.',
+        ];
+    }
+}
