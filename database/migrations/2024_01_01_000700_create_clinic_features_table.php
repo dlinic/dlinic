@@ -23,6 +23,7 @@ return new class extends Migration
             $table->decimal('price', 10, 2); // سعر الميزة وقت التفعيل (نسخة محفوظة لا تتأثر بتغيير السعر لاحقًا)
             $table->timestamp('enabled_at')->nullable(); // تاريخ تفعيل الميزة
             $table->timestamp('disabled_at')->nullable(); // تاريخ تعطيل الميزة
+            $table->text('notes')->nullable(); // ملاحظات سبب التغيير أو التعطيل
             $table->timestamps(); // تاريخ الإنشاء والتحديث
             $table->unique(['clinic_id', 'feature_id']); // منع تكرار نفس الميزة لنفس العيادة
         });

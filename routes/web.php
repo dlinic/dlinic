@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\PackageController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\SpecialtyController;
 use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\ClinicFeatureController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
@@ -88,6 +89,11 @@ Route::group([
 
             // patient payments (read-only)
             Route::get('patient-payments', [BillingController::class, 'patientPayments'])->name('patient-payments.index');
+
+            // clinic feature flags management (1.5)
+            Route::get('clinic-features', [ClinicFeatureController::class, 'index'])->name('clinic-features.index');
+            Route::get('clinic-features/get-by-clinic/{clinic:id}', [ClinicFeatureController::class, 'getByClinic'])->name('clinic-features.get-by-clinic');
+            Route::post('clinic-features/toggle', [ClinicFeatureController::class, 'toggleFeature'])->name('clinic-features.toggle');
         });
 
 });
