@@ -14,6 +14,11 @@ class Clinic extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'starts_at' => 'date',
+        'ends_at'   => 'date',
+    ];
+
     /**
      * Get the route key for the model.
      */
@@ -51,11 +56,11 @@ class Clinic extends Model
     }
 
     /**
-     * Helper: Get active subscription / billing.
+     * Relationship: Get active subscription / billing.
      */
     public function activeSubscription()
     {
-        return $this->billings()->latest('id')->first();
+        return $this->hasOne(ClinicBilling::class)->latestOfMany();
     }
 
     /**
@@ -63,8 +68,7 @@ class Clinic extends Model
      */
     public function currentPackage()
     {
-        $billing = $this->activeSubscription();
-        return $billing ? $billing->package : null;
+        return $this->activeSubscription ? $this->activeSubscription->package : null;
     }
 
     /**

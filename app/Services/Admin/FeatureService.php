@@ -18,7 +18,7 @@ class FeatureService
      * @param int $perPage
      * @return LengthAwarePaginator
      */
-    public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
+    public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = Feature::query();
 

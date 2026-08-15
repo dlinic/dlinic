@@ -37,7 +37,7 @@ class ClinicRequest extends FormRequest
             'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'status'          => ['required', 'in:active,suspended'],
             'package_id'      => ['required', 'exists:packages,id'],
-            'starts_at'       => ['required', 'date'],
+            'starts_at'       => ['nullable', 'date'],
             'ends_at'         => ['nullable', 'date', 'after_or_equal:starts_at'],
         ];
     }

@@ -29,6 +29,8 @@ return new class extends Migration
             $table->string('primary_color'); // اللون الأساسي للهوية البصرية (HEX)
             $table->string('secondary_color')->nullable(); // اللون الثانوي للهوية البصرية (HEX)
             $table->enum('status', ['active', 'suspended'])->default('active'); // حالة العيادة
+            $table->date('starts_at')->nullable(); // تاريخ بداية الاشتراك
+            $table->date('ends_at')->nullable(); // تاريخ نهاية الاشتراك
             $table->enum('app_store_status', ['under_review', 'published', 'needs_update'])->nullable(); // حالة نشر التطبيق على App Store
             $table->enum('google_play_status', ['under_review', 'published', 'needs_update'])->nullable(); // حالة نشر التطبيق على Google Play
             $table->timestamps(); // تاريخ الإنشاء والتحديث

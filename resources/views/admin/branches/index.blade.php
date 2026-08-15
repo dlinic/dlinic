@@ -132,7 +132,7 @@
                                             <i class="fa fa-edit"></i>
                                         </a>
 
-                                        <form action="{{ route('admin.branches.destroy', $branch) }}" method="POST" class="delete-form d-inline-block" onsubmit="return confirm('هل أنت تأكد من رغبتك في حذف هذا الفرع؟');">
+                                        <form action="{{ route('admin.branches.destroy', $branch) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger" title="{{ __('branches.delete') }}">
