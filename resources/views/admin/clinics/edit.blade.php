@@ -18,7 +18,7 @@
     </div>
 
     @php
-        $activeBilling = $clinic->activeSubscription();
+        $activeBilling = $clinic->activeSubscription;
     @endphp
 
     <div class="row">
@@ -123,10 +123,10 @@
 
                         <hr>
 
-                        <!-- Section 3: Commercial Package & Subscription -->
+                        <!-- Section 3: Commercial Package & Subscription Dates -->
                         <h4 class="text-primary mb-3"><i class="fa fa-credit-card"></i> {{ __('clinics.subscription_info') }}</h4>
                         <div class="row">
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('package_id') is-invalid @enderror" id="package_id" name="package_id" required>
                                     @foreach($packages as $package)
@@ -140,23 +140,23 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('clinics.starts_at') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', $activeBilling ? $activeBilling->starts_at : date('Y-m-d')) }}" required>
+                                <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', $activeBilling && $activeBilling->starts_at ? $activeBilling->starts_at->format('Y-m-d') : date('Y-m-d')) }}" required>
                                 @error('starts_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
 
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }}</strong></label>
-                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $activeBilling ? $activeBilling->ends_at : null) }}">
+                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $activeBilling && $activeBilling->ends_at ? $activeBilling->ends_at->format('Y-m-d') : '') }}">
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
 
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="status" class="control-label"><strong>{{ __('clinics.status') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('status') is-invalid @enderror" id="status" name="status" required>
                                     <option value="active" {{ old('status', $clinic->status) === 'active' ? 'selected' : '' }}>{{ __('clinics.active') }}</option>

@@ -34,5 +34,11 @@
 
         <li><a class="app-menu__item {{ request()->routeIs('admin.branches.*') ? 'active' : '' }}" href="{{ route('admin.branches.index') }}"><i class="app-menu__icon fa fa-map-marker"></i>
                 <span class="app-menu__label">{{ __('branches.branches') }}</span></a></li>
+
+        <li><a class="app-menu__item {{ request()->routeIs('admin.subscriptions.*') ? 'active' : '' }}" href="{{ route('admin.subscriptions.index') }}"><i class="app-menu__icon fa fa-credit-card"></i>
+                <span class="app-menu__label">{{ __('subscriptions.subscriptions') }}</span></a></li>
+
+        <li><a class="app-menu__item {{ request()->routeIs('admin.patient-payments.*') ? 'active' : '' }}" href="{{ route('admin.patient-payments.index') }}"><i class="app-menu__icon fa fa-money"></i>
+                <span class="app-menu__label">{{ __('subscriptions.patient_payments') }}</span></a></li>
     </ul>
 </aside>

@@ -63,7 +63,7 @@ class ClinicController extends Controller
     }
 
     /**
-     * Display detailed tabs view for a clinic (Overview, Branches, Staff, Patients, Appointments, Features, Subscription, App, Activity).
+     * Display detailed tabs view for a clinic.
      */
     public function show(Clinic $clinic)
     {
@@ -81,8 +81,9 @@ class ClinicController extends Controller
         ]);
 
         $allFeatures = Feature::active()->get();
+        $packages = Package::active()->get();
 
-        return view('admin.clinics.show', compact('clinic', 'allFeatures'));
+        return view('admin.clinics.show', compact('clinic', 'allFeatures', 'packages'));
     }
 
     /**
@@ -90,7 +91,7 @@ class ClinicController extends Controller
      */
     public function edit(Clinic $clinic)
     {
-        $clinic->load(['activeSubscription']);
+        $clinic->load(['activeSubscription.package', 'billings.package']);
         $specialties = Specialty::active()->get();
         $packages = Package::active()->get();
 
@@ -137,6 +138,54 @@ class ClinicController extends Controller
             'message' => __('clinics.status_updated'),
             'status'  => $updatedClinic->status,
         ]);
+    }
+
+    /**
+     * Preview package change features list before confirming.
+     */
+    public function previewPackageChange(Request $request, Clinic $clinic)
+    {
+        $request->validate([
+            'package_id' => 'required|exists:packages,id',
+        ]);
+
+        $package = Package::findOrFail($request->package_id);
+        $preview = $this->clinicService->previewPackageChange($clinic, $package);
+
+        return response()->json([
+            'success'                  => true,
+            'new_package'              => $preview['new_package'],
+            'to_be_activated'          => $preview['to_be_activated'],
+            'to_remain_active'         => $preview['to_remain_active'],
+            'candidates_for_disabling' => $preview['candidates_for_disabling'],
+        ]);
+    }
+
+    /**
+     * Confirm package change: activate new package features & disable confirmed candidate features.
+     */
+    public function changePackage(Request $request, Clinic $clinic)
+    {
+        $request->validate([
+            'package_id'           => 'required|exists:packages,id',
+            'disable_feature_ids'   => 'nullable|array',
+            'disable_feature_ids.*' => 'exists:features,id',
+        ]);
+
+        $package = Package::findOrFail($request->package_id);
+        $disableFeatureIds = $request->disable_feature_ids ?? [];
+
+        $this->clinicService->confirmPackageChange($clinic, $package, $disableFeatureIds);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم تطبيق قالب الباقة الجديدة وتحديث ميزات العيادة بنجاح.',
+            ]);
+        }
+
+        toastr()->success('تم تطبيق قالب الباقة الجديدة وتحديث ميزات العيادة بنجاح.');
+        return redirect()->back();
     }
 
     /**

@@ -9,6 +9,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-hospital-o"></i> {{ __('clinics.clinics') }}</h1>
+            <p class="text-muted mb-0">إنشاء وتدشين العيادات، حسابات الأطباء المالكين، وإدارة قوالب الباقات الأولية</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
@@ -25,11 +26,11 @@
         <div class="tile-body">
             <form method="GET" action="{{ route('admin.clinics.index') }}">
                 <div class="row">
-                    <div class="col-md-3 form-group">
+                    <div class="col-md-3 form-group mb-md-0">
                         <label><strong>{{ __('clinics.search') }}</strong></label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('clinics.search') }}" value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-md-2 form-group mb-md-0">
                         <label><strong>{{ __('clinics.status') }}</strong></label>
                         <select name="status" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_statuses') }}</option>
@@ -37,7 +38,7 @@
                             <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>{{ __('clinics.suspended') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-md-2 form-group mb-md-0">
                         <label><strong>{{ __('clinics.specialty') }}</strong></label>
                         <select name="specialty_id" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_specialties') }}</option>
@@ -46,7 +47,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-md-2 form-group mb-md-0">
                         <label><strong>{{ __('clinics.package') }}</strong></label>
                         <select name="package_id" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_packages') }}</option>
@@ -55,9 +56,9 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 form-group d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary btn-sm mr-2"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
-                        <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-refresh"></i> إعادة ضبط</a>
+                    <div class="col-md-3 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
+                        <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> إعادة ضبط</a>
                     </div>
                 </div>
             </form>
@@ -73,28 +74,28 @@
                         <table class="table table-hover table-bordered">
                             <thead>
                                 <tr>
-                                    <th>#</th>
+                                    <th>رقم العيادة</th>
                                     <th>{{ __('clinics.doctor_name') }}</th>
                                     <th>{{ __('clinics.name') }}</th>
                                     <th>{{ __('clinics.specialty') }}</th>
                                     <th>{{ __('clinics.doctor_phone') }}</th>
-                                    <th>{{ __('clinics.package') }}</th>
+                                    <th>الباقة الحالية</th>
                                     <th>{{ __('clinics.status') }}</th>
-                                    <th>{{ __('clinics.subscription_dates') }}</th>
                                     <th>{{ __('clinics.app_status') }}</th>
                                     <th>{{ __('clinics.created_at') }}</th>
-                                    <th>{{ __('clinics.created_by') }}</th>
+                                    <th>أنشئ بواسطة</th>
                                     <th>{{ __('clinics.updated_at') }}</th>
-                                    <th style="width: 220px;">{{ __('clinics.actions') }}</th>
+                                    <th style="width: 250px;">{{ __('clinics.actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($clinics as $clinic)
                                 @php
                                     $activeBilling = $clinic->billings->first();
+                                    $currentPackageName = $activeBilling && $activeBilling->package ? $activeBilling->package->name : '-';
                                 @endphp
                                 <tr>
-                                    <td>{{ $loop->iteration + ($clinics->currentPage() - 1) * $clinics->perPage() }}</td>
+                                    <td><strong>#{{ $clinic->id }}</strong></td>
                                     <td><strong>{{ $clinic->doctor_name }}</strong></td>
                                     <td>
                                         <div class="d-flex align-items-center">
@@ -109,13 +110,11 @@
                                         </div>
                                     </td>
                                     <td><span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></td>
-                                    <td><dir dir="ltr" class="text-right">{{ $clinic->doctor_phone }}</dir></td>
+                                    <td><dir dir="ltr" class="text-right d-inline-block">{{ $clinic->doctor_phone }}</dir></td>
                                     <td>
-                                        @if($activeBilling && $activeBilling->package)
-                                            <span class="badge badge-dark">{{ $activeBilling->package->name }}</span>
-                                        @else
-                                            <span class="text-muted">-</span>
-                                        @endif
+                                        <span class="badge badge-dark p-2" style="font-size: 13px;">
+                                            <i class="fa fa-archive"></i> {{ $currentPackageName }}
+                                        </span>
                                     </td>
                                     <td>
                                         <div class="custom-control custom-switch">
@@ -131,33 +130,30 @@
                                         </div>
                                     </td>
                                     <td>
-                                        @if($activeBilling)
-                                            <small class="d-block text-muted">من: {{ $activeBilling->starts_at }}</small>
-                                            <small class="d-block text-muted">إلى: {{ $activeBilling->ends_at }}</small>
-                                        @else
-                                            -
-                                        @endif
-                                    </td>
-                                    <td>
                                         <span class="badge badge-warning">{{ $clinic->app ? $clinic->app->status : 'draft' }}</span>
                                     </td>
                                     <td><small>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d') : '-' }}</small></td>
                                     <td><small>{{ $clinic->user ? $clinic->user->name : 'Master Admin' }}</small></td>
                                     <td><small>{{ $clinic->updated_at ? $clinic->updated_at->format('Y-m-d H:i') : '-' }}</small></td>
                                     <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.clinics.show', $clinic) }}"><i class="fa fa-eye"></i> {{ __('clinics.show') }}</a>
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.clinics.edit', $clinic) }}"><i class="fa fa-edit"></i> {{ __('clinics.edit') }}</a>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.clinics.show', $clinic) }}" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.clinics.edit', $clinic) }}" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>
+                                        
+                                        <!-- Package Change Trigger Button -->
+                                        <button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="تغيير الباقة والمعاينة">
+                                            <i class="fa fa-cubes"></i> الباقة
+                                        </button>
 
-                                        <form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form" style="display: inline-block">
+                                        <form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('clinics.delete') }}</button>
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('clinics.delete') }}"><i class="fa fa-trash"></i></button>
                                         </form>
                                     </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="13" class="text-center text-muted">{{ __('clinics.no_records') }}</td>
+                                    <td colspan="12" class="text-center text-muted p-4">{{ __('clinics.no_records') }}</td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -173,11 +169,94 @@
         </div>
     </div>
 </main>
+
+<!-- Package Change Preview Modal -->
+<div class="modal fade" id="packageChangeModal" tabindex="-1" role="dialog" aria-labelledby="packageChangeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="packageChangeModalLabel"><i class="fa fa-cubes"></i> معاينة وتغيير قالب الباقة لـ: <span id="modalClinicName"></span></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="packageChangeForm">
+                    @csrf
+                    <input type="hidden" id="modalClinicSlug" name="clinic_slug">
+
+                    <div class="form-group">
+                        <label for="selectNewPackage" class="font-weight-bold">اختر الباقة الجديدة المراد تطبيق ميزاتها:</label>
+                        <select id="selectNewPackage" name="package_id" class="form-control" required>
+                            <option value="">-- اختر الباقة الجديدة --</option>
+                            @foreach($packages as $package)
+                                <option value="{{ $package->id }}">{{ $package->name }} ({{ number_format($package->price, 2) }} ج.م)</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <!-- Spinner Loader -->
+                    <div id="previewLoader" class="text-center my-4 d-none">
+                        <i class="fa fa-spinner fa-spin fa-2x text-warning"></i>
+                        <p class="text-muted mt-2">جاري تحليل وحساب الفرق بين الميزات...</p>
+                    </div>
+
+                    <!-- Preview Container -->
+                    <div id="previewContainer" class="d-none">
+                        <div class="alert alert-info py-2 small">
+                            <i class="fa fa-info-circle"></i> تنبيه: تغيير الباقة لا يُنشئ أي فاتورة مالية تلقائياً. إدارة الفواتير والاشتراكات منفصلة تماماً في شاشة 1.4.
+                        </div>
+
+                        <!-- 1. Features To Be Activated -->
+                        <div class="card mb-3 border-success">
+                            <div class="card-header bg-success text-white font-weight-bold py-2">
+                                <i class="fa fa-plus-circle"></i> ميزات جديدة ستُفعَّل تلقائياً بالعيادة
+                            </div>
+                            <div class="card-body py-2">
+                                <ul id="toBeActivatedList" class="mb-0 text-success font-weight-bold pl-3"></ul>
+                            </div>
+                        </div>
+
+                        <!-- 2. Features Remaining Active -->
+                        <div class="card mb-3 border-info">
+                            <div class="card-header bg-info text-white font-weight-bold py-2">
+                                <i class="fa fa-check-circle"></i> ميزات موجودة بالباقة وستبقى مفعّلة كما هي
+                            </div>
+                            <div class="card-body py-2">
+                                <ul id="toRemainActiveList" class="mb-0 text-info pl-3"></ul>
+                            </div>
+                        </div>
+
+                        <!-- 3. Candidate Features for Disabling -->
+                        <div class="card mb-3 border-danger">
+                            <div class="card-header bg-danger text-white font-weight-bold py-2">
+                                <i class="fa fa-exclamation-triangle"></i> ميزات مفعّلة بالعيادة وغير موجودة بالباقة الجديدة (مرشّحة للتعطيل)
+                            </div>
+                            <div class="card-body py-2">
+                                <p class="small text-muted mb-2">يمكنك إلغاء تحديد الميزات التي تم شراؤها كـ Addon مستقل لمنع تعطيلها:</p>
+                                <div id="candidatesForDisablingContainer"></div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
+                <button type="button" id="confirmPackageChangeBtn" class="btn btn-warning font-weight-bold" disabled>
+                    <i class="fa fa-check"></i> تأكيد وتطبيق الباقة الجديدة
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script type="text/javascript">
     $(document).ready(function() {
+        var currentClinicSlug = '';
+
+        // Status Toggle AJAX
         $('.toggle-status').on('change', function() {
             var is_checked = $(this).prop('checked');
             var status = is_checked ? 'active' : 'suspended';
@@ -210,11 +289,139 @@
                         switchInput.prop('checked', !is_checked);
                     }
                 },
-                error: function(xhr) {
+                error: function() {
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء الاتصال بالنظام.");
+                        toastr.error("حدث خطأ أثناء تغيير الحالة.");
                     }
                     switchInput.prop('checked', !is_checked);
+                }
+            });
+        });
+
+        // Open Package Modal
+        $('.open-package-modal').on('click', function() {
+            currentClinicSlug = $(this).data('slug');
+            var clinicName = $(this).data('name');
+
+            $('#modalClinicSlug').val(currentClinicSlug);
+            $('#modalClinicName').text(clinicName);
+            $('#selectNewPackage').val('');
+            $('#previewContainer').addClass('d-none');
+            $('#confirmPackageChangeBtn').prop('disabled', true);
+
+            $('#packageChangeModal').modal('show');
+        });
+
+        // Package Selection Changed -> Preview Diff via AJAX
+        $('#selectNewPackage').on('change', function() {
+            var packageId = $(this).val();
+            if (!packageId) {
+                $('#previewContainer').addClass('d-none');
+                $('#confirmPackageChangeBtn').prop('disabled', true);
+                return;
+            }
+
+            $('#previewLoader').removeClass('d-none');
+            $('#previewContainer').addClass('d-none');
+
+            var previewUrl = "{{ route('admin.clinics.preview-package-change', ':slug') }}".replace(':slug', currentClinicSlug);
+
+            $.ajax({
+                type: "POST",
+                url: previewUrl,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    package_id: packageId
+                },
+                success: function(res) {
+                    $('#previewLoader').addClass('d-none');
+                    if (res.success) {
+                        // Render 1. To be activated
+                        var activeHtml = '';
+                        if (res.to_be_activated.length > 0) {
+                            $.each(res.to_be_activated, function(i, feat) {
+                                activeHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
+                            });
+                        } else {
+                            activeHtml = '<li class="text-muted font-weight-normal">لا توجد ميزات جديدة تضاف بهذه الباقة.</li>';
+                        }
+                        $('#toBeActivatedList').html(activeHtml);
+
+                        // Render 2. To remain active
+                        var remainHtml = '';
+                        if (res.to_remain_active.length > 0) {
+                            $.each(res.to_remain_active, function(i, feat) {
+                                remainHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
+                            });
+                        } else {
+                            remainHtml = '<li class="text-muted">لا توجد ميزات مشتركة.</li>';
+                        }
+                        $('#toRemainActiveList').html(remainHtml);
+
+                        // Render 3. Candidates for disabling with checkboxes
+                        var disableHtml = '';
+                        if (res.candidates_for_disabling.length > 0) {
+                            $.each(res.candidates_for_disabling, function(i, feat) {
+                                disableHtml += '<div class="custom-control custom-checkbox mb-1">' +
+                                    '<input type="checkbox" class="custom-control-input disable-feat-checkbox" id="disableFeat-' + feat.id + '" name="disable_feature_ids[]" value="' + feat.id + '" checked>' +
+                                    '<label class="custom-control-label font-weight-bold text-danger" for="disableFeat-' + feat.id + '" style="cursor:pointer;">' +
+                                        feat.name + ' (<code>' + feat.key + '</code>) - <span class="text-secondary small">حدد لتعطيل هذه الميزة، أو ألغ التحديد للإبقاء عليها مفعّلة كـ Addon</span>' +
+                                    '</label>' +
+                                '</div>';
+                            });
+                        } else {
+                            disableHtml = '<p class="text-success mb-0 font-weight-bold"><i class="fa fa-check"></i> لا توجد أي ميزات مرشّحة للتعطيل.</p>';
+                        }
+                        $('#candidatesForDisablingContainer').html(disableHtml);
+
+                        $('#previewContainer').removeClass('d-none');
+                        $('#confirmPackageChangeBtn').prop('disabled', false);
+                    }
+                },
+                error: function() {
+                    $('#previewLoader').addClass('d-none');
+                    if (typeof toastr !== "undefined") {
+                        toastr.error("حدث خطأ أثناء معاينة الباقة.");
+                    }
+                }
+            });
+        });
+
+        // Confirm Package Change
+        $('#confirmPackageChangeBtn').on('click', function() {
+            var packageId = $('#selectNewPackage').val();
+            if (!packageId) return;
+
+            var disableFeatureIds = [];
+            $('.disable-feat-checkbox:checked').each(function() {
+                disableFeatureIds.push($(this).val());
+            });
+
+            var confirmUrl = "{{ route('admin.clinics.change-package', ':slug') }}".replace(':slug', currentClinicSlug);
+
+            $.ajax({
+                type: "POST",
+                url: confirmUrl,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    package_id: packageId,
+                    disable_feature_ids: disableFeatureIds
+                },
+                success: function(res) {
+                    if (res.success) {
+                        $('#packageChangeModal').modal('hide');
+                        if (typeof toastr !== "undefined") {
+                            toastr.success(res.message);
+                        }
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1000);
+                    }
+                },
+                error: function() {
+                    if (typeof toastr !== "undefined") {
+                        toastr.error("حدث خطأ أثناء تطبيق الباقة جديدة.");
+                    }
                 }
             });
         });

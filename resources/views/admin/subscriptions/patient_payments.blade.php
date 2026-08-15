@@ -1,0 +1,126 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('subscriptions.patient_payments') }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-money"></i> {{ __('subscriptions.patient_payments') }}</h1>
+            <p class="text-muted mb-0">شاشة متابعة وتدقيق معاملات مدفوعات المرضى أونلاين عبر بوابة Paymob (للعرض والمتابعة فقط)</p>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a></li>
+            <li class="breadcrumb-item active"><a href="#">{{ __('subscriptions.patient_payments') }}</a></li>
+        </ul>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="tile mb-4">
+        <div class="tile-body">
+            <form method="GET" action="{{ route('admin.patient-payments.index') }}">
+                <div class="row">
+                    <div class="col-md-4 form-group mb-md-0">
+                        <label>{{ __('subscriptions.search_label') }}</label>
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="ابحث برقم المعاملة، أوردر بايموب، اسم المريض..." value="{{ request('search') }}">
+                    </div>
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('subscriptions.clinic') }}</label>
+                        <select name="clinic_id" class="form-control form-control-sm">
+                            <option value="">{{ __('subscriptions.all_clinics') }}</option>
+                            @foreach($clinics as $clinic)
+                                <option value="{{ $clinic->id }}" {{ request('clinic_id') == $clinic->id ? 'selected' : '' }}>{{ $clinic->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('subscriptions.payment_status') }}</label>
+                        <select name="status" class="form-control form-control-sm">
+                            <option value="">{{ __('subscriptions.all_statuses') }}</option>
+                            <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
+                            <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
+                            <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }}>{{ __('subscriptions.failed') }}</option>
+                            <option value="refunded" {{ request('status') === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>
+                        <a href="{{ route('admin.patient-payments.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payments Table -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <div class="tile-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered">
+                            <thead>
+                                <tr>
+                                    <th># Transaction ID</th>
+                                    <th>Paymob Order ID</th>
+                                    <th>العيادة</th>
+                                    <th>المريض</th>
+                                    <th>طريقة الدفع</th>
+                                    <th>المبلغ المدفوع</th>
+                                    <th>حالة العملية</th>
+                                    <th>تاريخ المعاملة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($payments as $payment)
+                                <tr>
+                                    <td><code>{{ $payment->transaction_id ?? '#TXN-'.$payment->id }}</code></td>
+                                    <td><small class="text-muted">{{ $payment->paymob_order_id ?? '-' }}</small></td>
+                                    <td>
+                                        @if($payment->patient && $payment->patient->clinic)
+                                            <strong>{{ $payment->patient->clinic->name }}</strong>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if($payment->patient)
+                                            <div><strong>{{ $payment->patient->name }}</strong></div>
+                                            <small class="text-muted" dir="ltr">{{ $payment->patient->phone }}</small>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-dark"><i class="fa fa-credit-card"></i> {{ strtoupper($payment->payment_method ?? 'Paymob') }}</span>
+                                    </td>
+                                    <td class="font-weight-bold text-success">{{ number_format($payment->amount, 2) }} ج.م</td>
+                                    <td>
+                                        <span class="badge {{ $payment->status === 'paid' ? 'badge-success' : ($payment->status === 'pending' ? 'badge-warning' : 'badge-danger') }}">
+                                            {{ strtoupper($payment->status) }}
+                                        </span>
+                                    </td>
+                                    <td><small>{{ $payment->created_at ? $payment->created_at->format('Y-m-d H:i') : '-' }}</small></td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted p-4">لا توجد عمليات دفع مرضي أونلاين مسجلة بعد.</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Links -->
+                    <div class="d-flex justify-content-center mt-3">
+                        {{ $payments->links() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+@endsection

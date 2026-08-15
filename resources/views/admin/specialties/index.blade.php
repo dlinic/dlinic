@@ -143,21 +143,15 @@
                     } else {
                         if (typeof toastr !== "undefined") {
                             toastr.error(data.message);
-                        } else {
-                            alert(data.message);
                         }
-                        // Revert switch state
                         switchInput.prop('checked', !is_active);
                     }
                 },
                 error: function(xhr) {
-                    // Revert switch state on error
                     switchInput.prop('checked', !is_active);
                     var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ ما أثناء تغيير الحالة.';
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
-                    } else {
-                        alert(errorMsg);
                     }
                 }
             });

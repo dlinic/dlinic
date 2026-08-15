@@ -160,8 +160,6 @@
                     } else {
                         if (typeof toastr !== "undefined") {
                             toastr.error(data.message);
-                        } else {
-                            alert(data.message);
                         }
                         switchInput.prop('checked', !is_active);
                     }
@@ -171,8 +169,6 @@
                     var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ ما أثناء تغيير الحالة.';
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
-                    } else {
-                        alert(errorMsg);
                     }
                 }
             });

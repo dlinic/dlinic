@@ -1,0 +1,267 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('subscriptions.subscriptions') }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-credit-card"></i> {{ __('subscriptions.subscriptions') }}</h1>
+            <p class="text-muted mb-0">تسجيل ومتابعة الفواتير والاشتراكات المتكررة للعيادات تجاه منصة MyClinic</p>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item active"><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a></li>
+        </ul>
+    </div>
+
+    <div class="mb-3 d-flex justify-content-between align-items-center">
+        <a class="btn btn-primary btn-sm" href="{{ route('admin.subscriptions.create') }}"><i class="fa fa-plus"></i> {{ __('subscriptions.create_new') }}</a>
+        <a class="btn btn-outline-info btn-sm" href="{{ route('admin.patient-payments.index') }}"><i class="fa fa-money"></i> {{ __('subscriptions.patient_payments') }}</a>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="tile mb-4">
+        <div class="tile-body">
+            <form method="GET" action="{{ route('admin.subscriptions.index') }}">
+                <div class="row">
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('subscriptions.search_label') }}</label>
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('subscriptions.search_placeholder') }}" value="{{ request('search') }}">
+                    </div>
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('subscriptions.clinic') }}</label>
+                        <select name="clinic_id" class="form-control form-control-sm">
+                            <option value="">{{ __('subscriptions.all_clinics') }}</option>
+                            @foreach($clinics as $clinic)
+                                <option value="{{ $clinic->id }}" {{ request('clinic_id') == $clinic->id ? 'selected' : '' }}>{{ $clinic->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-2 form-group mb-md-0">
+                        <label>{{ __('subscriptions.package') }}</label>
+                        <select name="package_id" class="form-control form-control-sm">
+                            <option value="">{{ __('subscriptions.all_packages') }}</option>
+                            @foreach($packages as $package)
+                                <option value="{{ $package->id }}" {{ request('package_id') == $package->id ? 'selected' : '' }}>{{ $package->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-2 form-group mb-md-0">
+                        <label>{{ __('subscriptions.payment_status') }}</label>
+                        <select name="payment_status" class="form-control form-control-sm">
+                            <option value="">{{ __('subscriptions.all_statuses') }}</option>
+                            <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
+                            <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
+                            <option value="failed" {{ request('payment_status') === 'failed' ? 'selected' : '' }}>{{ __('subscriptions.failed') }}</option>
+                            <option value="refunded" {{ request('payment_status') === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>
+                        <a href="{{ route('admin.subscriptions.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Subscriptions Table Section -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <div class="tile-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered" id="subscriptionsTable">
+                            <thead>
+                                <tr>
+                                    <th>رقم الفاتورة</th>
+                                    <th>{{ __('subscriptions.clinic') }}</th>
+                                    <th>الباقة وقت الفاتورة</th>
+                                    <th>عدد الشهور</th>
+                                    <th>من تاريخ</th>
+                                    <th>إلى تاريخ</th>
+                                    <th>المبلغ الإجمالي</th>
+                                    <th>نسبة/قيمة الخصم</th>
+                                    <th>المبلغ الصافي</th>
+                                    <th style="width: 130px;">{{ __('subscriptions.payment_status') }}</th>
+                                    <th>تاريخ الإنشاء</th>
+                                    <th style="width: 200px;">{{ __('subscriptions.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($subscriptions as $sub)
+                                <tr>
+                                    <td><strong>#INV-{{ str_pad($sub->id, 5, '0', STR_PAD_LEFT) }}</strong></td>
+                                    <td>
+                                        @if($sub->clinic)
+                                            <a href="{{ route('admin.clinics.show', $sub->clinic_id) }}" class="font-weight-bold text-dark">
+                                                <i class="fa fa-hospital-o text-primary"></i> {{ $sub->clinic->name }}
+                                            </a>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-info p-2" style="font-size: 13px;">
+                                            {{ $sub->package ? $sub->package->name : '-' }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center font-weight-bold">{{ $sub->months_count }} شهر</td>
+                                    <td><small>{{ $sub->starts_at ? $sub->starts_at->format('Y-m-d') : '-' }}</small></td>
+                                    <td>
+                                        @php
+                                            $isExpired = $sub->ends_at && $sub->ends_at->isPast();
+                                        @endphp
+                                        <small class="{{ $isExpired ? 'text-danger font-weight-bold' : '' }}">
+                                            {{ $sub->ends_at ? $sub->ends_at->format('Y-m-d') : '-' }}
+                                            @if($isExpired) (منتهي) @endif
+                                        </small>
+                                    </td>
+                                    <td><strong>{{ number_format($sub->gross_amount > 0 ? $sub->gross_amount : $sub->amount * $sub->months_count, 2) }}</strong> ج.م</td>
+                                    <td>
+                                        @if($sub->discount_percent > 0)
+                                            <span class="badge badge-warning">{{ $sub->discount_percent }}%</span>
+                                        @elseif($sub->discount_amount > 0)
+                                            <span class="badge badge-warning">{{ number_format($sub->discount_amount, 2) }} ج.م</span>
+                                        @else
+                                            <span class="text-muted small">بدون خصم</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-success font-weight-bold"><strong>{{ number_format($sub->net_amount > 0 ? $sub->net_amount : $sub->amount, 2) }}</strong> ج.م</td>
+                                    <td>
+                                        <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}">
+                                            <option value="paid" {{ $sub->payment_status === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
+                                            <option value="pending" {{ $sub->payment_status === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
+                                            <option value="failed" {{ $sub->payment_status === 'failed' ? 'selected' : '' }}>{{ __('subscriptions.failed') }}</option>
+                                            <option value="refunded" {{ $sub->payment_status === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
+                                        </select>
+                                    </td>
+                                    <td><small>{{ $sub->created_at ? $sub->created_at->format('Y-m-d') : '-' }}</small></td>
+                                    <td>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.subscriptions.invoice', $sub) }}" title="{{ __('subscriptions.show_invoice') }}" target="_blank">
+                                            <i class="fa fa-print"></i>
+                                        </a>
+
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.subscriptions.edit', $sub) }}" title="{{ __('subscriptions.edit') }}">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
+
+                                        <button type="button" class="btn btn-sm btn-success open-renew-modal" data-id="{{ $sub->id }}" data-clinic="{{ $sub->clinic ? $sub->clinic->name : '' }}" title="{{ __('subscriptions.renew') }}">
+                                            <i class="fa fa-refresh"></i>
+                                        </button>
+                                        
+                                        <form id="renewForm-{{ $sub->id }}" action="{{ route('admin.subscriptions.renew', $sub) }}" method="POST" class="d-none">
+                                            @csrf
+                                        </form>
+
+                                        <form action="{{ route('admin.subscriptions.destroy', $sub) }}" method="POST" class="delete-form d-inline-block">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger" title="حذف الفاتورة"><i class="fa fa-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="12" class="text-center text-muted p-4">{{ __('subscriptions.no_records') }}</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Links -->
+                    <div class="d-flex justify-content-center mt-3">
+                        {{ $subscriptions->links() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Renew Confirmation Bootstrap Modal -->
+<div class="modal fade" id="renewConfirmModal" tabindex="-1" role="dialog" aria-labelledby="renewConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="renewConfirmModalLabel"><i class="fa fa-refresh mr-1 ml-1"></i> تجديد اشتراك العيادة</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fa fa-refresh fa-3x text-success mb-3"></i>
+                <h5 class="mb-2">تأكيد تجديد اشتراك العيادة: <span id="renewClinicName" class="text-primary font-weight-bold"></span></h5>
+                <p class="text-dark font-weight-bold mb-1">سيتم إضافة فاتورة تجديد تلقائية لمدة <u>شهر كامل جديد</u> بالسعر الشهري الإجمالي المستحق حالياً (بدون تطبيق خصومات سابقًا).</p>
+                <small class="text-muted">يبدأ الاشتراك من تاريخ نهاية الاشتراك الحالي (أو تاريخ اليوم إذا كان منتهياً).</small>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-success px-4" id="confirmRenewBtn"><i class="fa fa-check mr-1 ml-1"></i> تأكيد التجديد</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        var subIdToRenew = null;
+
+        $('.open-renew-modal').on('click', function() {
+            subIdToRenew = $(this).data('id');
+            var clinicName = $(this).data('clinic');
+            $('#renewClinicName').text(clinicName);
+            $('#renewConfirmModal').modal('show');
+        });
+
+        $('#confirmRenewBtn').on('click', function() {
+            if (subIdToRenew) {
+                $('#renewForm-' + subIdToRenew).submit();
+            }
+        });
+
+        $('.status-select').on('change', function() {
+            var status = $(this).val();
+            var subscriptionId = $(this).data('id');
+            var url = "{{ route('admin.subscriptions.update-status', ':id') }}".replace(':id', subscriptionId);
+            var selectObj = $(this);
+
+            $.ajax({
+                type: "POST",
+                url: url,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    payment_status: status
+                },
+                success: function(data) {
+                    if (data.success) {
+                        if (typeof toastr !== "undefined") {
+                            toastr.success(data.message);
+                        }
+                        selectObj.removeClass('border-success text-success font-weight-bold border-warning text-warning border-danger text-danger');
+                        if (status === 'paid') {
+                            selectObj.addClass('border-success text-success font-weight-bold');
+                        } else if (status === 'pending') {
+                            selectObj.addClass('border-warning text-warning');
+                        } else {
+                            selectObj.addClass('border-danger text-danger');
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ أثناء تغيير حالة الفاتورة.';
+                    if (typeof toastr !== "undefined") {
+                        toastr.error(errorMsg);
+                    }
+                }
+            });
+        });
+    });
+</script>
+@endpush

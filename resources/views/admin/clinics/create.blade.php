@@ -115,15 +115,15 @@
 
                         <hr>
 
-                        <!-- Section 3: Commercial Package & Subscription -->
+                        <!-- Section 3: Package & Subscription Dates -->
                         <h4 class="text-primary mb-3"><i class="fa fa-credit-card"></i> {{ __('clinics.subscription_info') }}</h4>
                         <div class="row">
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('package_id') is-invalid @enderror" id="package_id" name="package_id" required>
                                     <option value="">اختر الباقة التجارية...</option>
                                     @foreach($packages as $package)
-                                    <option value="{{ $package->id }}" data-cycle="{{ $package->billing_cycle }}" {{ old('package_id') == $package->id ? 'selected' : '' }}>
+                                    <option value="{{ $package->id }}" {{ old('package_id') == $package->id ? 'selected' : '' }}>
                                         {{ $package->name }} ({{ number_format($package->price, 2) }} ج.م / {{ $package->billing_cycle === 'yearly' ? 'سنوي' : 'شهري' }})
                                     </option>
                                     @endforeach
@@ -133,7 +133,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('clinics.starts_at') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', date('Y-m-d')) }}" required>
                                 @error('starts_at')
@@ -141,16 +141,16 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }}</strong></label>
                                 <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}">
-                                <small class="text-muted">إذا تركت فارغة، سيتم حسابها تلقائياً بحسب دورية الباقة.</small>
+                                <small class="text-muted">تُحسب تلقائياً حسب دورية الباقة إذا تركت فارغة.</small>
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
 
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-3 form-group">
                                 <label for="status" class="control-label"><strong>{{ __('clinics.status') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('status') is-invalid @enderror" id="status" name="status" required>
                                     <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>{{ __('clinics.active') }}</option>
