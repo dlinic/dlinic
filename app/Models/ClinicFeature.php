@@ -18,6 +18,7 @@ class ClinicFeature extends Model
         'price',
         'enabled_at',
         'disabled_at',
+        'notes',
     ];
 
     protected $casts = [

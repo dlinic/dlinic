@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\StaffAuthController;
 use App\Http\Controllers\Api\PatientAuthController;
+use App\Http\Controllers\Api\ClinicAppConfigController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "api" middleware group. Make something great!
 |
 */
+
+// --- CLINIC APP CONFIG & FEATURE FLAGS API ---
+Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig']);
 
 // --- STAFF AUTHENTICATION (Doctors & Secretaries) ---
 Route::post('/staff/login', [StaffAuthController::class, 'login']);
