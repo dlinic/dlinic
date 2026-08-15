@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // --- CLINIC APP CONFIG & FEATURE FLAGS API ---
-Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig']);
+Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
 
 // --- STAFF AUTHENTICATION (Doctors & Secretaries) ---
 Route::post('/staff/login', [StaffAuthController::class, 'login']);

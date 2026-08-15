@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\SpecialtyController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\ClinicFeatureController;
+use App\Http\Controllers\Admin\ClinicAppController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
@@ -94,6 +95,11 @@ Route::group([
             Route::get('clinic-features', [ClinicFeatureController::class, 'index'])->name('clinic-features.index');
             Route::get('clinic-features/get-by-clinic/{clinic:id}', [ClinicFeatureController::class, 'getByClinic'])->name('clinic-features.get-by-clinic');
             Route::post('clinic-features/toggle', [ClinicFeatureController::class, 'toggleFeature'])->name('clinic-features.toggle');
+
+            // white-label apps & build factory (1.6)
+            Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->name('clinic-apps.trigger-build');
+            Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
+            Route::resource('clinic-apps', ClinicAppController::class);
         });
 
 });

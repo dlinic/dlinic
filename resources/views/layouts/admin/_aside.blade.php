@@ -41,6 +41,9 @@
         <li><a class="app-menu__item {{ request()->routeIs('admin.clinic-features.*') ? 'active' : '' }}" href="{{ route('admin.clinic-features.index') }}"><i class="app-menu__icon fa fa-flag"></i>
                 <span class="app-menu__label">{{ __('features.clinic_feature_flags') }}</span></a></li>
 
+        <li><a class="app-menu__item {{ request()->routeIs('admin.clinic-apps.*') ? 'active' : '' }}" href="{{ route('admin.clinic-apps.index') }}"><i class="app-menu__icon fa fa-mobile"></i>
+                <span class="app-menu__label">{{ __('apps.white_label_factory') }}</span></a></li>
+
         <li><a class="app-menu__item {{ request()->routeIs('admin.patient-payments.*') ? 'active' : '' }}" href="{{ route('admin.patient-payments.index') }}"><i class="app-menu__icon fa fa-money"></i>
                 <span class="app-menu__label">{{ __('subscriptions.patient_payments') }}</span></a></li>
     </ul>

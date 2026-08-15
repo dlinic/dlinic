@@ -30,6 +30,11 @@ return new class extends Migration
             $table->text('store_description')->nullable(); // وصف التطبيق في المتجر
             $table->text('store_keywords')->nullable(); // الكلمات المفتاحية للمتجر
             $table->enum('status', ['draft', 'building', 'ready', 'submitted', 'in_review', 'published', 'rejected'])->default('draft'); // حالة التطبيق
+            $table->string('google_play_url')->nullable(); // رابط المتجر على Google Play
+            $table->string('app_store_url')->nullable(); // رابط المتجر على App Store
+            $table->text('rejection_reason')->nullable(); // سبب الرفض إن وجد
+            $table->longText('build_logs')->nullable(); // سجل عمليات البناء Build Logs
+            $table->json('build_artifacts')->nullable(); // روابط ملفات البناء AAB/IPA/Config
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
     }
