@@ -151,6 +151,12 @@ class ClinicAppService
             $timestamp = now()->format('Y-m-d H:i:s');
             $activeFeatures = $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic);
 
+            // ⚠️ SIMULATION NOTICE:
+            // لا يوجد اتصال فعلي بـ Gradle أو Xcode أو Fastlane في هذه المرحلة من التطوير.
+            // كل خطوات الـ Log والملفات الناتجة (aab/ipa) هي محاكاة (Simulation) بغرض
+            // اختبار الـ Flow والـ APIs فقط، وليست ملفات بناء حقيقية قابلة للرفع على المتاجر.
+            // يجب استبدال هذا الجزء بربط حقيقي مع بيئة بناء فعلية قبل أي استخدام إنتاجي.
+
             // Generate App Build Config JSON Payload
             $configJsonPayload = [
                 'app_name'             => $app->app_name,
@@ -169,15 +175,17 @@ class ClinicAppService
             ];
 
             // Build Log Output string
-            $newLog = "[{$timestamp}] Starting Build Factory Session #{$newBuildNumber} for Clinic: {$clinic->name}...\n";
-            $newLog .= "[{$timestamp}] Target Platform: {$targetPlatform}\n";
-            $newLog .= "[{$timestamp}] Validating Android Package: {$app->android_package_name}\n";
-            $newLog .= "[{$timestamp}] Validating iOS Bundle ID: {$app->ios_bundle_id}\n";
-            $newLog .= "[{$timestamp}] Injected " . count($activeFeatures) . " active Feature Flags into Core Codebase.\n";
-            $newLog .= "[{$timestamp}] Compiling White-Label Assets & Colors ({$app->primary_color})...\n";
-            $newLog .= "[{$timestamp}] Gradle Build Android AAB: SUCCESS.\n";
-            $newLog .= "[{$timestamp}] Xcode Build iOS IPA: SUCCESS.\n";
-            $newLog .= "[{$timestamp}] Build #{$newBuildNumber} Completed Successfully!\n";
+            // ملحوظة: بادئة [SIMULATED] موضوعة عمدًا في كل سطر لتوضيح أن هذه العملية
+            // محاكاة ولا تستدعي أي أداة بناء حقيقية (لا Gradle ولا Xcode ولا Fastlane).
+            $newLog = "[{$timestamp}] [SIMULATED] Starting Build Factory Session #{$newBuildNumber} for Clinic: {$clinic->name}...\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Target Platform: {$targetPlatform}\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Validating Android Package: {$app->android_package_name}\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Validating iOS Bundle ID: {$app->ios_bundle_id}\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Injected " . count($activeFeatures) . " active Feature Flags into Core Codebase.\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Compiling White-Label Assets & Colors ({$app->primary_color})...\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Gradle Build Android AAB: SUCCESS (no real Gradle process executed).\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Xcode Build iOS IPA: SUCCESS (no real Xcode process executed).\n";
+            $newLog .= "[{$timestamp}] [SIMULATED] Build #{$newBuildNumber} Completed (simulation only, not a real artifact)!\n";
 
             $existingLogs = $app->build_logs ? $app->build_logs . "\n\n" : '';
             $updatedLogs = $existingLogs . $newLog;
@@ -231,6 +239,7 @@ class ClinicAppService
 
         $aabContent = "====================================================\n";
         $aabContent .= "MY CLINIC PLATFORM - ANDROID APP BUNDLE (AAB)\n";
+        $aabContent .= "[SIMULATED FILE - NOT A REAL, INSTALLABLE OR STORE-READY AAB]\n";
         $aabContent .= "====================================================\n";
         $aabContent .= "App Name: {$app->app_name}\n";
         $aabContent .= "Clinic: " . ($clinic ? $clinic->name : '') . "\n";
@@ -243,6 +252,7 @@ class ClinicAppService
 
         $ipaContent = "====================================================\n";
         $ipaContent .= "MY CLINIC PLATFORM - iOS PACKAGE ARCHIVE (IPA)\n";
+        $ipaContent .= "[SIMULATED FILE - NOT A REAL, INSTALLABLE OR STORE-READY IPA]\n";
         $ipaContent .= "====================================================\n";
         $ipaContent .= "App Name: {$app->app_name}\n";
         $ipaContent .= "Clinic: " . ($clinic ? $clinic->name : '') . "\n";
@@ -396,10 +406,36 @@ class ClinicAppService
     }
 
     /**
+     * Helper to validate the FORMAT of Android Package Name / iOS Bundle ID
+     * (Reverse Domain Notation, e.g. com.myclinic.markazfrensy).
+     * Rejects values like URLs (https://...) or plain slugs that are not
+     * valid package/bundle identifiers.
+     */
+    protected function validatePackageAndBundleFormat(array $data): void
+    {
+        $pattern = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i';
+
+        if (!empty($data['android_package_name']) && !preg_match($pattern, $data['android_package_name'])) {
+            throw ValidationException::withMessages([
+                'android_package_name' => "صيغة اسم حزمة أندرويد غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).",
+            ]);
+        }
+
+        if (!empty($data['ios_bundle_id']) && !preg_match($pattern, $data['ios_bundle_id'])) {
+            throw ValidationException::withMessages([
+                'ios_bundle_id' => "صيغة معرّف حزمة iOS غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).",
+            ]);
+        }
+    }
+
+    /**
      * Helper to validate uniqueness of Android Package Name and iOS Bundle ID.
      */
     protected function validateUniquePackageAndBundle(array $data, ?int $ignoreAppId = null): void
     {
+        // تحقق من صحة الصيغة أولاً، قبل التحقق من التكرار.
+        $this->validatePackageAndBundleFormat($data);
+
         if (!empty($data['android_package_name'])) {
             $exists = ClinicApp::where('android_package_name', $data['android_package_name'])
                 ->when($ignoreAppId, function ($q) use ($ignoreAppId) {

@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Resources\Api\Auth;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class AuthLoginResource extends JsonResource
+{
+    public static $wrap = null;
+    /**
+     * Transform auth login resource into standardized response.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $userResource = null;
+        if ($this->resource['guard'] === 'staff') {
+            $userResource = new ClinicStaffResource($this->resource['user']);
+        } else {
+            $userResource = new PatientResource($this->resource['user']);
+        }
+
+        return [
+            'success' => true,
+            'message' => $this->resource['message'],
+            'guard' => $this->resource['guard'],
+            'token' => $this->resource['token'],
+            'is_new_patient' => $this->resource['is_new_patient'] ?? false,
+            'user' => $userResource,
+        ];
+    }
+}

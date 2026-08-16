@@ -24,6 +24,7 @@ class BillingRequest extends FormRequest
         return [
             'clinic_id'        => ['required', 'exists:clinics,id'],
             'package_id'       => ['nullable', 'exists:packages,id'],
+            'amount'           => ['sometimes', 'required', 'numeric', 'min:0'],
             'starts_at'        => ['required', 'date'],
             'months_count'     => ['required', 'integer', 'min:1'],
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -41,6 +42,9 @@ class BillingRequest extends FormRequest
         return [
             'clinic_id.required'      => 'يرجى اختيار العيادة.',
             'clinic_id.exists'        => 'العيادة المحددة غير موجودة بالنظام.',
+            'amount.required'         => 'يرجى إدخال السعر الشهري.',
+            'amount.numeric'          => 'السعر الشهري يجب أن يكون رقماً.',
+            'amount.min'              => 'السعر الشهري لا يمكن أن يكون أقل من 0.',
             'starts_at.required'      => 'تاريخ بداية الاشتراك إجباري.',
             'starts_at.date'          => 'تاريخ بداية الاشتراك غير صحيح.',
             'months_count.required'   => 'عدد الشهور إجباري.',

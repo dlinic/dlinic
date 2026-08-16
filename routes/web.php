@@ -96,11 +96,16 @@ Route::group([
             Route::get('clinic-features/get-by-clinic/{clinic:id}', [ClinicFeatureController::class, 'getByClinic'])->name('clinic-features.get-by-clinic');
             Route::post('clinic-features/toggle', [ClinicFeatureController::class, 'toggleFeature'])->name('clinic-features.toggle');
 
-            // white-label apps & build factory (1.6)
+            // clinic mobile apps management
             Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->name('clinic-apps.trigger-build');
             Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
-            Route::get('clinic-apps/{clinic_app}/download-artifact/{type}', [ClinicAppController::class, 'downloadArtifact'])->name('clinic-apps.download-artifact');
+            Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->name('clinic-apps.download-artifact');
             Route::resource('clinic-apps', ClinicAppController::class);
         });
 
 });
+
+// --- UNIFIED CLINIC MOBILE APP INTERFACE PREVIEW (PART 2) ---
+Route::get('/clinic-app', function () {
+    return view('clinic_app.unified_app');
+})->name('clinic-app.preview');
