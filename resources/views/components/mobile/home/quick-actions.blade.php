@@ -1,0 +1,106 @@
+@props([
+    'doctorName' => 'د. أحمد خليل',
+])
+
+{{--
+    ==============================================================================
+    🌟 مكوّن الخدمات السريعة (Subtle Horizon Glow & Calm Luxury Aesthetics)
+    ==============================================================================
+--}}
+<section class="space-y-2.5">
+    <!-- عنوان القسم الموحد بالأيقونة ورابط عرض الكل -->
+    <x-mobile.section-title 
+        title="خدمات عيادة {{ $doctorName }}" 
+        icon="medical_services" 
+        actionText="عرض الكل" 
+        actionHref="/booking" 
+    />
+
+    <div class="grid grid-cols-2 gap-2.5">
+
+        <!-- 1. حجز كشف عيادة (تدرج أزرق ملكي خافت ومضيء) -->
+        <a href="/booking" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+            <div class="flex justify-between items-start">
+                <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shadow-2xs group-hover:scale-105 transition-transform">
+                    <span class="material-symbols-outlined text-[22px]">calendar_add_on</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[9px] font-bold border border-clinic-primary/20">
+                    متاح اليوم
+                </span>
+            </div>
+            <div>
+                <span class="text-xs font-black text-clinic-text group-hover:text-clinic-primary transition-colors block leading-tight">حجز كشف عيادة</span>
+                <span class="text-[10px] text-clinic-muted font-medium block mt-1">المعادي • التجمع الخامس</span>
+            </div>
+        </a>
+
+        <!-- 2. استشارة فيديو أونلاين (تدرج تيل فيروزي خافت ومضيء) -->
+        <a href="/video-consultation" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+            <div class="flex justify-between items-start">
+                <div class="w-11 h-11 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shadow-2xs group-hover:scale-105 transition-transform">
+                    <span class="material-symbols-outlined text-[22px]">video_camera_front</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-clinic-accent-soft text-clinic-accent text-[9px] font-bold border border-clinic-accent/20 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-clinic-accent animate-pulse"></span>
+                    كشف أونلاين
+                </span>
+            </div>
+            <div>
+                <span class="text-xs font-black text-clinic-text group-hover:text-clinic-accent transition-colors block leading-tight">استشارة فيديو</span>
+                <span class="text-[10px] text-clinic-muted font-medium block mt-1">مكالمة مرئية مع الطبيب</span>
+            </div>
+        </a>
+
+        <!-- 3. روشتاتي الطبية (تدرج أزرق خافت ومضيء) -->
+        <a href="/profile" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+            <div class="flex justify-between items-start">
+                <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shadow-2xs group-hover:scale-105 transition-transform">
+                    <span class="material-symbols-outlined text-[22px]">prescriptions</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[9px] font-bold border border-clinic-primary/20">
+                    2 علاج نشط
+                </span>
+            </div>
+            <div>
+                <span class="text-xs font-black text-clinic-text group-hover:text-clinic-primary transition-colors block leading-tight">روشتاتي الطبية</span>
+                <span class="text-[10px] text-clinic-muted font-medium block mt-1">مواعيد وتنبيهات الجرعات</span>
+            </div>
+        </a>
+
+        <!-- 4. إرسال الفحوصات والتحاليل (تدرج تيل خافت ومضيء) -->
+        <a href="/chat" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+            <div class="flex justify-between items-start">
+                <div class="w-11 h-11 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shadow-2xs group-hover:scale-105 transition-transform">
+                    <span class="material-symbols-outlined text-[22px]">biotech</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-clinic-accent-soft text-clinic-accent text-[9px] font-bold border border-clinic-accent/20">
+                    مراجعة التحاليل
+                </span>
+            </div>
+            <div>
+                <span class="text-xs font-black text-clinic-text group-hover:text-clinic-accent transition-colors block leading-tight">إرسال الفحوصات</span>
+                <span class="text-[10px] text-clinic-muted font-medium block mt-1">رفع التحاليل لمراجعة العيادة</span>
+            </div>
+        </a>
+
+        <!-- 5. قائمة الانتظار الذكية (تدرج كهرماني خافت متناسق تماماً) -->
+        <a href="/waitlist" class="clinic-glow-amber rounded-2xl p-3.5 flex items-center justify-between shadow-2xs col-span-2 group active:scale-[0.98] transition-all">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs group-hover:scale-105 transition-transform">
+                    <span class="material-symbols-outlined text-[22px]">hourglass_top</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black text-clinic-text">قائمة الانتظار الذكية</span>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold border border-amber-500/25">تنبيه فوري</span>
+                    </div>
+                    <p class="text-[10px] text-clinic-muted truncate mt-0.5 font-medium">إشعارك فور توفر موعد ملغي أو مبكر في جدول العيادة</p>
+                </div>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-200">
+                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+            </div>
+        </a>
+
+    </div>
+</section>

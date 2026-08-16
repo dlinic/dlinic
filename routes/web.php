@@ -1,18 +1,18 @@
 <?php
 
+use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\BranchController;
+use App\Http\Controllers\Admin\ClinicAppController;
+use App\Http\Controllers\Admin\ClinicController;
+use App\Http\Controllers\Admin\ClinicFeatureController;
+use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LoginController;
-use App\Http\Controllers\Admin\ClinicController;
-use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\FeatureController;
 use App\Http\Controllers\Admin\PackageController;
-use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\SpecialtyController;
-use App\Http\Controllers\Admin\BillingController;
-use App\Http\Controllers\Admin\ClinicFeatureController;
-use App\Http\Controllers\Admin\ClinicAppController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
@@ -109,3 +109,46 @@ Route::group([
 Route::get('/clinic-app', function () {
     return view('clinic_app.unified_app');
 })->name('clinic-app.preview');
+
+
+//=======================================================================================================
+// --- Mobile Clinic Client Routes (Frontend Demo & Stitch Showcase) ---
+Route::get('/home', function () {
+    return view('mobile.home');
+})->name('mobile.home');
+
+Route::get('/booking', function () {
+    return view('pages.booking');
+})->name('mobile.booking');
+
+Route::get('/booking/payment', function () {
+    return view('pages.payment');
+})->name('mobile.booking.payment');
+
+Route::get('/booking/success', function () {
+    return view('pages.booking-success');
+})->name('mobile.booking.success');
+
+Route::get('/appointments', function () {
+    return view('pages.appointments');
+})->name('mobile.appointments');
+
+Route::get('/chat', function () {
+    return view('pages.chat');
+})->name('mobile.chat');
+
+Route::get('/waitlist', function () {
+    return view('pages.waitlist');
+})->name('mobile.waitlist');
+
+Route::get('/video-consultation', function () {
+    return view('pages.video-consultation');
+})->name('mobile.video.consultation');
+
+Route::get('/login-otp', function () {
+    return view('pages.login-otp');
+})->name('mobile.login');
+
+Route::get('/profile', function () {
+    return view('pages.profile');
+})->name('mobile.profile');
