@@ -1,3 +1,252 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * ==============================================================================
+ * 🎨 Harmonious Medical Design Tokens (Light & Dark System)
+ * ==============================================================================
+ */
+
+:root {
+    /* ============================================================
+     * 🎨 Clinic Design Palette — Theme-Ready (Light Mode)
+     * كل الألوان تُعرَّف هنا فقط، ولا يُستخدم أي لون هاردكود خارج هذا الملف
+     * ============================================================ */
+
+    /* — الخلفيات والسطوح — */
+    --clinic-bg:            #F8FAFC;
+    --clinic-bg-subtle:     #F1F5F9;
+    --clinic-card:          #FFFFFF;
+    --clinic-border:        #E2E8F0;   /* Slate-200 */
+    --clinic-border-subtle: #F1F5F9;
+
+    /* — النصوص — */
+    --clinic-text:          #0F172A;
+    --clinic-muted:         #64748B;
+    --clinic-subtle:        #94A3B8;
+
+    /* — اللون الأساسي (Primary) — الأزرق الملكي — */
+    --clinic-primary:       #1E6BFF;
+    --clinic-primary-hover: #1557D6;
+    --clinic-primary-soft:  #DBEAFE;   /* خلفية خفيفة للأزرار والبادجات */
+    --clinic-primary-ghost: #EFF6FF;   /* خلفية أخف جداً للـ hover */
+    --clinic-primary-ring:  rgba(30, 107, 255, 0.20);
+
+    /* — اللون الثانوي (Accent) — التيل الفيروزي — */
+    --clinic-accent:        #0D9488;
+    --clinic-accent-hover:  #0F766E;
+    --clinic-accent-soft:   #CCFBF1;   /* خلفية تيل خفيفة */
+    --clinic-accent-ghost:  #F0FDFA;   /* خلفية تيل أخف جداً */
+
+    /* — الحالات — */
+    --clinic-success:       #059669;
+    --clinic-success-light: #ECFDF5;
+    --clinic-warning:       #D97706;
+    --clinic-warning-light: #FFFBEB;
+    --clinic-primary-light: #EEF4FF;
+    --clinic-danger:        #DC2626;
+    --clinic-danger-light:  #FEF2F2;
+}
+
+/* ============================================================
+ * 🌙 Clinic Design Palette — Premium Smooth Dark Mode (Eye-Friendly)
+ * ============================================================ */
+html.dark {
+    /* — خلفيات داكنة ناعمة ومتوازنة — */
+    --clinic-bg:            #0B1120;   /* خلفية ليلية كحلية ناعمة */
+    --clinic-bg-subtle:     #131D31;   /* خلفية العناصر الداخلية */
+    --clinic-card:          #162238;   /* كروت بارزة بتباين طبيعي ناعم */
+    --clinic-border:        #1E2D47;   /* إطار كحلي ناعم غير ساطع */
+    --clinic-border-subtle: #152238;
+
+    /* — نصوص مريحة بدون سطوع مؤذي — */
+    --clinic-text:          #F1F5F9;   /* أبيض هادئ */
+    --clinic-muted:         #94A3B8;   /* رمادي فضي ناعم */
+    --clinic-subtle:        #64748B;
+
+    /* — أزرق هادئ متناسق — */
+    --clinic-primary:       #3B82F6;
+    --clinic-primary-hover: #60A5FA;
+    --clinic-primary-soft:  rgba(59, 130, 246, 0.12);
+    --clinic-primary-ghost: rgba(59, 130, 246, 0.06);
+    --clinic-primary-light: rgba(59, 130, 246, 0.10);
+    --clinic-primary-ring:  rgba(59, 130, 246, 0.20);
+
+    /* — تيل متناسق — */
+    --clinic-accent:        #14B8A6;
+    --clinic-accent-hover:  #2DD4BF;
+    --clinic-accent-soft:   rgba(20, 184, 166, 0.12);
+    --clinic-accent-ghost:  rgba(20, 184, 166, 0.06);
+
+    /* — تنبيهات هادئة — */
+    --clinic-success:       #10B981;
+    --clinic-success-light: rgba(16, 185, 129, 0.12);
+    --clinic-warning:       #F59E0B;
+    --clinic-warning-light: rgba(245, 158, 11, 0.12);
+    --clinic-danger:        #EF4444;
+    --clinic-danger-light:  rgba(239, 68, 68, 0.12);
+}
+
+@layer base {
+    *, ::before, ::after {
+        border-color: var(--clinic-border);
+    }
+
+    html {
+        font-family: 'Cairo', sans-serif;
+        direction: rtl;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        background-color: var(--clinic-bg);
+        color: var(--clinic-text);
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+        transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
+/* Local High-Performance Material Symbols Font (Vite Bundled) */
+@font-face {
+    font-family: 'Material Symbols Outlined';
+    font-style: normal;
+    font-weight: 100 700;
+    font-display: block;
+    src: url('../fonts/material-symbols-outlined.woff2') format('woff2');
+}
+
+/* Material Symbols Outlined Font Setup (Anti-FOUT & Instant Rendering) */
+.material-symbols-outlined {
+    font-family: 'Material Symbols Outlined' !important;
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    -webkit-font-feature-settings: 'liga';
+    font-feature-settings: 'liga';
+    text-rendering: optimizeLegibility;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.material-symbols-outlined.fill {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Clean Custom Scrollbar */
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Patient Card Dynamic Gradient (Theme Driven) */
+.clinic-patient-gradient {
+    background: linear-gradient(135deg, #0D9488 0%, #0284C7 50%, #2563EB 100%);
+    box-shadow: 0 10px 25px -5px rgba(30, 107, 255, 0.25);
+}
+
+html.dark .clinic-patient-gradient {
+    background: linear-gradient(135deg, #0F766E 0%, #0369A1 50%, #1D4ED8 100%);
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+}
+
+/* Subtle Horizon Glow Cards (Light Mode) */
+.clinic-glow-primary {
+    background: linear-gradient(135deg, rgba(30, 107, 255, 0.08) 0%, rgba(30, 107, 255, 0.02) 60%, var(--clinic-card) 100%) !important;
+    border: 1px solid rgba(30, 107, 255, 0.18) !important;
+}
+
+.clinic-glow-accent {
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.08) 0%, rgba(13, 148, 136, 0.02) 60%, var(--clinic-card) 100%) !important;
+    border: 1px solid rgba(13, 148, 136, 0.18) !important;
+}
+
+.clinic-glow-amber {
+    background: linear-gradient(135deg, rgba(217, 119, 6, 0.08) 0%, rgba(217, 119, 6, 0.02) 60%, var(--clinic-card) 100%) !important;
+    border: 1px solid rgba(217, 119, 6, 0.18) !important;
+}
+
+/* Subtle Horizon Glow Cards (Dark Mode — Eye-Friendly Luminous Glow) */
+html.dark .clinic-glow-primary {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, var(--clinic-card) 85%) !important;
+    border: 1px solid rgba(96, 165, 250, 0.16) !important;
+}
+
+html.dark .clinic-glow-accent {
+    background: linear-gradient(135deg, rgba(20, 184, 166, 0.12) 0%, var(--clinic-card) 85%) !important;
+    border: 1px solid rgba(45, 212, 191, 0.16) !important;
+}
+
+html.dark .clinic-glow-amber {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, var(--clinic-card) 85%) !important;
+    border: 1px solid rgba(251, 191, 36, 0.16) !important;
+}
+
+/* Mesh Gradient الأصلي المعتمد باللون الموف والأزرق الملكي */
+.mesh-gradient {
+    background: #0050CB radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%) radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 50%) radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 1) 0, transparent 50%);
+}
+
+html.dark .mesh-gradient {
+    background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 45%, #1E3A8A 100%);
+    border: 1px solid rgba(147, 197, 253, 0.22);
+    box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.45);
+}
+
+/* Premium Layered Shadows */
+.premium-shadow {
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+}
+
+html.dark .premium-shadow {
+    box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.3);
+}
+
+.glow-blue {
+    box-shadow: 0 0 25px -4px rgba(0, 80, 203, 0.35);
+}
+
+html.dark .glow-blue {
+    box-shadow: 0 0 25px -4px rgba(56, 189, 248, 0.3);
+}
+
+.glow-emerald {
+    box-shadow: 0 0 25px -4px rgba(5, 150, 105, 0.35);
+}
+
+html.dark .glow-emerald {
+    box-shadow: 0 0 25px -4px rgba(52, 211, 153, 0.35);
+}
+
+/* Interactive Card Micro-springs */
+.interactive-card {
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.interactive-card:active {
+    transform: scale(0.97);
+}
+
+@keyframes pulse-subtle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.75; transform: scale(1.04); }
+}
+
+.animate-pulse-subtle {
+    animation: pulse-subtle 3s infinite ease-in-out;
+}
