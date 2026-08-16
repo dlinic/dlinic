@@ -62,3 +62,44 @@ Route::group([
         });
 
 });
+
+// --- Mobile Clinic Client Routes (Frontend Demo & Stitch Showcase) ---
+Route::get('/home', function () {
+    return view('mobile.home');
+})->name('mobile.home');
+
+Route::get('/booking', function () {
+    return view('pages.booking');
+})->name('mobile.booking');
+
+Route::get('/booking/payment', function () {
+    return view('pages.payment');
+})->name('mobile.booking.payment');
+
+Route::get('/booking/success', function () {
+    return view('pages.booking-success');
+})->name('mobile.booking.success');
+
+Route::get('/appointments', function () {
+    return view('pages.appointments');
+})->name('mobile.appointments');
+
+Route::get('/chat', function () {
+    return view('pages.chat');
+})->name('mobile.chat');
+
+Route::get('/waitlist', function () {
+    return view('pages.waitlist');
+})->name('mobile.waitlist');
+
+Route::get('/video-consultation', function () {
+    return view('pages.video-consultation');
+})->name('mobile.video.consultation');
+
+Route::get('/login-otp', function () {
+    return view('pages.login-otp');
+})->name('mobile.login');
+
+Route::get('/profile', function () {
+    return view('pages.profile');
+})->name('mobile.profile');
