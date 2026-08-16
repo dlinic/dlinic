@@ -49,10 +49,8 @@
         </style>
     @endif
 
-    {{-- jquery & bootstrap --}}
+    {{-- jquery --}}
     <script src="{{ asset('admin/js/jquery-3.2.1.min.js') }}"></script>
-    <script src="{{ asset('admin/js/popper.min.js') }}"></script>
-    <script src="{{ asset('admin/js/bootstrap.min.js') }}"></script>
 
     <link rel="stylesheet" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
 

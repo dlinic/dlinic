@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Http\Requests\Api\Auth;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class RegisterDeviceTokenRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'device_token' => 'required|string',
+            'platform' => 'nullable|in:android,ios',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'device_token.required' => 'توكن الجهاز مطلوب.',
+            'platform.in' => 'نوع منصة الجهاز غير صالح.',
+        ];
+    }
+}

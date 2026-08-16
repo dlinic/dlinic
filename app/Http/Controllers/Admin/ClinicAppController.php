@@ -48,6 +48,13 @@ class ClinicAppController extends Controller
      */
     public function store(ClinicAppRequest $request)
     {
+        $existingApp = ClinicApp::where('clinic_id', $request->validated('clinic_id'))->first();
+
+        if ($existingApp) {
+            toastr()->error(__('apps.already_exists_use_edit'));
+            return redirect()->route('admin.clinic-apps.edit', $existingApp);
+        }
+
         $iconFile = $request->file('icon');
         $splashFile = $request->file('splash_screen');
 
@@ -64,7 +71,6 @@ class ClinicAppController extends Controller
     {
         $app = $clinic_app;
         $app->load('clinic');
-        $clinics = Clinic::orderBy('name')->get();
 
         return view('admin.clinic_apps.edit', compact('app'));
     }
@@ -88,6 +94,10 @@ class ClinicAppController extends Controller
      */
     public function triggerBuild(ClinicApp $clinic_app, Request $request)
     {
+        $request->validate([
+            'platform' => ['sometimes', 'in:android,ios,both'],
+        ]);
+
         $targetPlatform = $request->input('platform', 'both');
         $this->clinicAppService->triggerBuild($clinic_app, $targetPlatform);
 
@@ -144,6 +154,12 @@ class ClinicAppController extends Controller
      */
     public function downloadArtifact(ClinicApp $clinic_app, string $type)
     {
+        $allowedStatuses = ['ready', 'submitted', 'in_review', 'published'];
+
+        if (!in_array($clinic_app->status, $allowedStatuses)) {
+            abort(403, __('apps.download_not_allowed_before_build'));
+        }
+
         return $this->clinicAppService->downloadArtifact($clinic_app, $type);
     }
 }
