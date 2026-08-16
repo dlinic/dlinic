@@ -55,9 +55,7 @@ class SpecialtyService
      */
     public function store(array $data): Specialty
     {
-        $specialty = Specialty::create($data);
-        Cache::forget('all_active_specialties');
-        return $specialty;
+        return Specialty::create($data);
     }
 
     /**
@@ -69,9 +67,7 @@ class SpecialtyService
      */
     public function update(Specialty $specialty, array $data): bool
     {
-        $result = $specialty->update($data);
-        Cache::forget('all_active_specialties');
-        return $result;
+        return $specialty->update($data);
     }
 
     /**
@@ -86,12 +82,7 @@ class SpecialtyService
             return false;
         }
 
-        $result = (bool) $specialty->delete();
-        if ($result) {
-            Cache::forget('all_active_specialties');
-        }
-
-        return $result;
+        return (bool) $specialty->delete();
     }
 
     /**
@@ -104,7 +95,6 @@ class SpecialtyService
     public function toggleStatus(Specialty $specialty, bool $isActive): Specialty
     {
         $specialty->update(['is_active' => $isActive]);
-        Cache::forget('all_active_specialties');
         return $specialty;
     }
 }

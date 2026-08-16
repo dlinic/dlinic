@@ -2,10 +2,10 @@
 
 namespace App\Services\Admin;
 
-use App\Models\ActivityLog;
 use App\Models\Clinic;
 use App\Models\ClinicFeature;
 use App\Models\Feature;
+use App\Services\ActivityLogService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +14,12 @@ use Illuminate\Support\Facades\Cache;
 
 class ClinicFeatureService
 {
+    protected ActivityLogService $activityLogService;
+
+    public function __construct(ActivityLogService $activityLogService)
+    {
+        $this->activityLogService = $activityLogService;
+    }
     /**
      * Get paginated clinic feature flags with filters.
      *
@@ -159,27 +165,17 @@ class ClinicFeatureService
                 $updateData
             );
 
-            // Clear Cache
-            Cache::forget("clinic_{$clinic->id}_features_matrix");
-            Cache::forget("clinic_{$clinic->id}_active_features");
-            Cache::forget("api_clinic_app_config_{$clinic->id}");
-            Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
-            Cache::forget('admin_dashboard_stats_v3');
-
             // Log Activity (Who, When, Clinic, Feature, Old -> New Status, Price, Notes)
             $logAction = $targetIsEnabled ? 'enable_clinic_feature' : 'disable_clinic_feature';
             $logDescription = "تم تغيير حالة الميزة '{$feature->name}' للعيادة '{$clinic->name}' من [{$oldStatusText}] إلى [{$newStatusText}]. (السعر: {$price} ج.م" . ($notes ? " - السبب/الملاحظات: {$notes}" : "") . ").";
 
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => ClinicFeature::class,
-                'subject_id'   => $clinicFeature->id,
-                'action'       => $logAction,
-                'description'  => $logDescription,
-            ]);
+            // Log activity via Service
+            $this->activityLogService->log(
+                $clinic->id,
+                $logAction,
+                $logDescription,
+                $clinicFeature
+            );
 
             return $clinicFeature;
         });

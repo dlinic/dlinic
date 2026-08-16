@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Traits\NormalizesActiveStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class FeatureRequest extends FormRequest
 {
+    use NormalizesActiveStatus;
+
     public function authorize(): bool
     {
         return true;
@@ -25,13 +28,6 @@ class FeatureRequest extends FormRequest
             'price_type'  => ['required', Rule::in(['monthly', 'one_time'])],
             'is_active'   => ['nullable', 'boolean'],
         ];
-    }
-
-    protected function prepareForValidation()
-    {
-        $this->merge([
-            'is_active' => $this->has('is_active') ? 1 : 0,
-        ]);
     }
 
     public function messages(): array

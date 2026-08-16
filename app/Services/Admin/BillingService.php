@@ -2,12 +2,12 @@
 
 namespace App\Services\Admin;
 
-use App\Models\ActivityLog;
 use App\Models\Clinic;
 use App\Models\ClinicBilling;
 use App\Models\ClinicFeature;
 use App\Models\Package;
 use App\Models\Payment;
+use App\Services\ActivityLogService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +15,13 @@ use Illuminate\Validation\ValidationException;
 
 class BillingService
 {
+    protected ActivityLogService $activityLogService;
+
+    public function __construct(ActivityLogService $activityLogService)
+    {
+        $this->activityLogService = $activityLogService;
+    }
+
     /**
      * Get paginated clinic subscriptions & invoices.
      *
@@ -177,19 +184,11 @@ class BillingService
             $discountPercent = !empty($data['discount_percent']) ? (float)$data['discount_percent'] : 0.0;
             $discountAmount = !empty($data['discount_amount']) ? (float)$data['discount_amount'] : 0.0;
 
-            if ($discountPercent > 0 && $discountAmount > 0) {
-                throw ValidationException::withMessages([
-                    'discount_percent' => 'لا يمكن إدخال نسبة خصم وقيمة خصم ثابتة معاً. يرجى إدخال أحدهما فقط.',
-                ]);
-            }
-
-            if ($discountPercent > 0) {
-                $discountAmount = round(($grossAmount * $discountPercent) / 100, 2);
-            } else if ($discountAmount > 0) {
-                $discountPercent = $grossAmount > 0 ? round(($discountAmount / $grossAmount) * 100, 2) : 0;
-            }
-
-            $netAmount = max(0, round($grossAmount - $discountAmount, 2));
+            // Extract and run discount validation and calculation
+            $discountResult = $this->calculateDiscount($grossAmount, $discountPercent, $discountAmount);
+            $discountPercent = $discountResult['discount_percent'];
+            $discountAmount = $discountResult['discount_amount'];
+            $netAmount = $discountResult['net_amount'];
 
             $billingData = [
                 'clinic_id'        => $clinic->id,
@@ -209,19 +208,13 @@ class BillingService
 
             $billing = ClinicBilling::create($billingData);
 
-            // Log Activity
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => ClinicBilling::class,
-                'subject_id'   => $billing->id,
-                'action'       => 'create_subscription_invoice',
-                'description'  => "تم إنشاء فاتورة اشتراك جديدة #{$billing->id} للعيادة '{$clinic->name}' لعدد {$monthsCount} شهور (صافي المبلغ: {$netAmount} ج.م - حالة الدفع: {$billing->payment_status}).",
-            ]);
-
-            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
+            // Log Activity via Service
+            $this->activityLogService->log(
+                $clinic->id,
+                'create_subscription_invoice',
+                "تم إنشاء فاتورة اشتراك جديدة #{$billing->id} للعيادة '{$clinic->name}' لعدد {$monthsCount} شهور (صافي المبلغ: {$netAmount} ج.م - حالة الدفع: {$billing->payment_status}).",
+                $billing
+            );
 
             return $billing;
         });
@@ -260,19 +253,11 @@ class BillingService
             $discountPercent = !empty($data['discount_percent']) ? (float)$data['discount_percent'] : 0.0;
             $discountAmount = !empty($data['discount_amount']) ? (float)$data['discount_amount'] : 0.0;
 
-            if ($discountPercent > 0 && $discountAmount > 0) {
-                throw ValidationException::withMessages([
-                    'discount_percent' => 'لا يمكن إدخال نسبة خصم وقيمة خصم ثابتة معاً. يرجى إدخال أحدهما فقط.',
-                ]);
-            }
-
-            if ($discountPercent > 0) {
-                $discountAmount = round(($grossAmount * $discountPercent) / 100, 2);
-            } else if ($discountAmount > 0) {
-                $discountPercent = $grossAmount > 0 ? round(($discountAmount / $grossAmount) * 100, 2) : 0;
-            }
-
-            $netAmount = max(0, round($grossAmount - $discountAmount, 2));
+            // Extract and run discount validation and calculation
+            $discountResult = $this->calculateDiscount($grossAmount, $discountPercent, $discountAmount);
+            $discountPercent = $discountResult['discount_percent'];
+            $discountAmount = $discountResult['discount_amount'];
+            $netAmount = $discountResult['net_amount'];
 
             $billing->update([
                 'amount'           => $monthlyPrice,
@@ -287,16 +272,13 @@ class BillingService
                 'payment_status'   => $data['payment_status'] ?? $billing->payment_status,
             ]);
 
-            ActivityLog::create([
-                'clinic_id'    => $billing->clinic_id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => ClinicBilling::class,
-                'subject_id'   => $billing->id,
-                'action'       => 'update_subscription_invoice',
-                'description'  => "تم تعديل بيانات الفاتورة #{$billing->id} للعيادة بواسطة Master Admin.",
-            ]);
+            // Log Activity via Service
+            $this->activityLogService->log(
+                $billing->clinic_id,
+                'update_subscription_invoice',
+                "تم تعديل بيانات الفاتورة #{$billing->id} للعيادة بواسطة Master Admin.",
+                $billing
+            );
 
             return $billing;
         });
@@ -354,16 +336,13 @@ class BillingService
                 'payment_status'   => 'paid',
             ]);
 
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => ClinicBilling::class,
-                'subject_id'   => $newBilling->id,
-                'action'       => 'renew_subscription_invoice',
-                'description'  => "تم تجديد اشتراك العيادة '{$clinic->name}' تلقائياً لمدة شهر جديد حتى {$endsAt->toDateString()} بمبلغ {$netAmount} ج.م بدون خصومات.",
-            ]);
+            // Log Activity via Service
+            $this->activityLogService->log(
+                $clinic->id,
+                'renew_subscription_invoice',
+                "تم تجديد اشتراك العيادة '{$clinic->name}' تلقائياً لمدة شهر جديد حتى {$endsAt->toDateString()} بمبلغ {$netAmount} ج.م بدون خصومات.",
+                $newBilling
+            );
 
             return $newBilling;
         });
@@ -377,16 +356,13 @@ class BillingService
      */
     public function deleteSubscription(ClinicBilling $billing): bool
     {
-        ActivityLog::create([
-            'clinic_id'    => $billing->clinic_id,
-            'user_id'      => auth()->id(),
-            'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-            'causer_id'    => auth()->id(),
-            'subject_type' => ClinicBilling::class,
-            'subject_id'   => $billing->id,
-            'action'       => 'delete_subscription_invoice',
-            'description'  => "تم حذف فاتورة الاشتراك #{$billing->id} للعيادة '{$billing->clinic->name}'.",
-        ]);
+        // Log Activity via Service
+        $this->activityLogService->log(
+            $billing->clinic_id,
+            'delete_subscription_invoice',
+            "تم حذف فاتورة الاشتراك #{$billing->id} للعيادة '{$billing->clinic->name}'.",
+            $billing
+        );
 
         return (bool) $billing->delete();
     }
@@ -402,16 +378,13 @@ class BillingService
     {
         $billing->update(['payment_status' => $status]);
 
-        ActivityLog::create([
-            'clinic_id'    => $billing->clinic_id,
-            'user_id'      => auth()->id(),
-            'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-            'causer_id'    => auth()->id(),
-            'subject_type' => ClinicBilling::class,
-            'subject_id'   => $billing->id,
-            'action'       => 'change_subscription_payment_status',
-            'description'  => "تم تغيير حالة الفاتورة #{$billing->id} إلى '{$status}'.",
-        ]);
+        // Log Activity via Service
+        $this->activityLogService->log(
+            $billing->clinic_id,
+            'change_subscription_payment_status',
+            "تم تغيير حالة الفاتورة #{$billing->id} إلى '{$status}'.",
+            $billing
+        );
 
         return $billing;
     }
@@ -440,22 +413,21 @@ class BillingService
                 ];
 
                 // Log daily reminder in activity logs if not already logged today
-                $alreadyLoggedToday = ActivityLog::where('clinic_id', $clinic->id)
+                $alreadyLoggedToday = DB::table('activity_logs')
+                    ->where('clinic_id', $clinic->id)
                     ->where('action', 'daily_subscription_expiry_reminder')
                     ->whereDate('created_at', now()->toDateString())
                     ->exists();
 
                 if (!$alreadyLoggedToday) {
-                    ActivityLog::create([
-                        'clinic_id'    => $clinic->id,
-                        'user_id'      => null,
-                        'causer_type'  => 'System',
-                        'causer_id'    => 0,
-                        'subject_type' => Clinic::class,
-                        'subject_id'   => $clinic->id,
-                        'action'       => 'daily_subscription_expiry_reminder',
-                        'description'  => "تنبيه يومي: اقتراب/انتهاء اشتراك العيادة '{$clinic->name}' دون تسجيل فاتورة تغطي الفترة التالية.",
-                    ]);
+                    $this->activityLogService->log(
+                        $clinic->id,
+                        'daily_subscription_expiry_reminder',
+                        "تنبيه يومي: اقتراب/انتهاء اشتراك العيادة '{$clinic->name}' دون تسجيل فاتورة تغطي الفترة التالية.",
+                        $clinic,
+                        'System',
+                        0
+                    );
                 }
             }
         }
@@ -504,5 +476,37 @@ class BillingService
         }
 
         return $query->latest('id')->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Validate and calculate discount for subscription.
+     *
+     * @param float $grossAmount
+     * @param float $discountPercent
+     * @param float $discountAmount
+     * @return array
+     * @throws ValidationException
+     */
+    private function calculateDiscount(float $grossAmount, float $discountPercent, float $discountAmount): array
+    {
+        if ($discountPercent > 0 && $discountAmount > 0) {
+            throw ValidationException::withMessages([
+                'discount_percent' => 'لا يمكن إدخال نسبة خصم وقيمة خصم ثابتة معاً. يرجى إدخال أحدهما فقط.',
+            ]);
+        }
+
+        if ($discountPercent > 0) {
+            $discountAmount = round(($grossAmount * $discountPercent) / 100, 2);
+        } else if ($discountAmount > 0) {
+            $discountPercent = $grossAmount > 0 ? round(($discountAmount / $grossAmount) * 100, 2) : 0;
+        }
+
+        $netAmount = max(0, round($grossAmount - $discountAmount, 2));
+
+        return [
+            'discount_percent' => $discountPercent,
+            'discount_amount'  => $discountAmount,
+            'net_amount'       => $netAmount,
+        ];
     }
 }

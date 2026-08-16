@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Models\ActivityLog;
 use App\Models\Clinic;
 use App\Models\ClinicApp;
 use App\Models\ClinicBilling;
@@ -12,6 +11,7 @@ use App\Models\Feature;
 use App\Models\Package;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -21,10 +21,12 @@ use Illuminate\Support\Facades\DB;
 class ClinicService
 {
     protected FileUploadService $fileUploadService;
+    protected ActivityLogService $activityLogService;
 
-    public function __construct(FileUploadService $fileUploadService)
+    public function __construct(FileUploadService $fileUploadService, ActivityLogService $activityLogService)
     {
         $this->fileUploadService = $fileUploadService;
+        $this->activityLogService = $activityLogService;
     }
 
     /**
@@ -168,18 +170,12 @@ class ClinicService
             ]);
 
             // Log Activity
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => Clinic::class,
-                'subject_id'   => $clinic->id,
-                'action'       => 'create_clinic',
-                'description'  => "تم إنشاء العيادة '{$clinic->name}' وحساب الطبيب المالك '{$clinic->doctor_name}' بنجاح مع تفعيل ميزات الباقة الأولى.",
-            ]);
-
-            $this->clearClinicCaches($clinic);
+            $this->activityLogService->log(
+                $clinic->id,
+                'create_clinic',
+                "تم إنشاء العيادة '{$clinic->name}' وحساب الطبيب المالك '{$clinic->doctor_name}' بنجاح مع تفعيل ميزات الباقة الأولى.",
+                $clinic
+            );
 
             return $clinic;
         });
@@ -234,18 +230,12 @@ class ClinicService
             }
 
             // Log activity
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => Clinic::class,
-                'subject_id'   => $clinic->id,
-                'action'       => 'update_clinic',
-                'description'  => "تم تحديث بيانات العيادة '{$clinic->name}' والطبيب المالك بواسطة Master Admin.",
-            ]);
-
-            $this->clearClinicCaches($clinic);
+            $this->activityLogService->log(
+                $clinic->id,
+                'update_clinic',
+                "تم تحديث بيانات العيادة '{$clinic->name}' والطبيب المالك بواسطة Master Admin.",
+                $clinic
+            );
 
             return $clinic;
         });
@@ -339,18 +329,12 @@ class ClinicService
             $addedText = !empty($addedFeatureNames) ? "الميزات المفعّلة حديثاً: [" . implode(', ', $addedFeatureNames) . "]." : "لم تُضف ميزات جديدة.";
             $disabledText = !empty($disabledFeatureNames) ? "الميزات المعطّلة: [" . implode(', ', $disabledFeatureNames) . "]." : "لم تُعطل أي ميزات إضافية.";
 
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => Clinic::class,
-                'subject_id'   => $clinic->id,
-                'action'       => 'change_clinic_package',
-                'description'  => "تم تطبيق قالب الباقة '{$newPackage->name}' للعيادة. {$addedText} {$disabledText}",
-            ]);
-
-            $this->clearClinicCaches($clinic);
+            $this->activityLogService->log(
+                $clinic->id,
+                'change_clinic_package',
+                "تم تطبيق قالب الباقة '{$newPackage->name}' للعيادة. {$addedText} {$disabledText}",
+                $clinic
+            );
 
             return true;
         });
@@ -367,18 +351,12 @@ class ClinicService
     {
         $clinic->update(['status' => $status]);
 
-        ActivityLog::create([
-            'clinic_id'    => $clinic->id,
-            'user_id'      => auth()->id(),
-            'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-            'causer_id'    => auth()->id(),
-            'subject_type' => Clinic::class,
-            'subject_id'   => $clinic->id,
-            'action'       => 'toggle_clinic_status',
-            'description'  => "تم تغيير حالة العيادة '{$clinic->name}' إلى '{$status}'.",
-        ]);
-
-        $this->clearClinicCaches($clinic);
+        $this->activityLogService->log(
+            $clinic->id,
+            'toggle_clinic_status',
+            "تم تغيير حالة العيادة '{$clinic->name}' إلى '{$status}'.",
+            $clinic
+        );
 
         return $clinic;
     }
@@ -399,25 +377,6 @@ class ClinicService
             $this->fileUploadService->delete($clinic->logo);
         }
 
-        $this->clearClinicCaches($clinic);
-
         return (bool) $clinic->delete();
-    }
-
-    /**
-     * Clear all cached keys for a clinic.
-     *
-     * @param Clinic $clinic
-     * @return void
-     */
-    protected function clearClinicCaches(Clinic $clinic): void
-    {
-        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
-        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_active_features");
-        \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
-        if (!empty($clinic->slug)) {
-            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
-        }
-        \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
     }
 }

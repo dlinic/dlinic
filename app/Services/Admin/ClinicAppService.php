@@ -2,9 +2,9 @@
 
 namespace App\Services\Admin;
 
-use App\Models\ActivityLog;
 use App\Models\Clinic;
 use App\Models\ClinicApp;
+use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
@@ -15,11 +15,16 @@ class ClinicAppService
 {
     protected FileUploadService $fileUploadService;
     protected ClinicFeatureService $clinicFeatureService;
+    protected ActivityLogService $activityLogService;
 
-    public function __construct(FileUploadService $fileUploadService, ClinicFeatureService $clinicFeatureService)
-    {
+    public function __construct(
+        FileUploadService $fileUploadService,
+        ClinicFeatureService $clinicFeatureService,
+        ActivityLogService $activityLogService
+    ) {
         $this->fileUploadService = $fileUploadService;
         $this->clinicFeatureService = $clinicFeatureService;
+        $this->activityLogService = $activityLogService;
     }
 
     /**
@@ -106,22 +111,13 @@ class ClinicAppService
                 'secondary_color' => $data['secondary_color'] ?? $clinic->secondary_color,
             ]);
 
-            // Clear related caches
-            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
-            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
-            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
-
-            // Log activity
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => ClinicApp::class,
-                'subject_id'   => $app->id,
-                'action'       => 'save_app_config',
-                'description'  => "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
-            ]);
+            // Log activity via Service
+            $this->activityLogService->log(
+                $clinic->id,
+                'save_app_config',
+                "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
+                $app
+            );
 
             return $app;
         });
@@ -200,16 +196,12 @@ class ClinicAppService
                 'build_artifacts' => $artifacts,
             ]);
 
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => ClinicApp::class,
-                'subject_id'   => $app->id,
-                'action'       => 'trigger_app_build',
-                'description'  => "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$app->app_name}' وتوليد الملفات جاهزة للنشر.",
-            ]);
+            $this->activityLogService->log(
+                $clinic->id,
+                'trigger_app_build',
+                "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$app->app_name}' وتوليد الملفات جاهزة للنشر.",
+                $app
+            );
 
             return $app;
         });
@@ -390,16 +382,12 @@ class ClinicAppService
                 ]);
             }
 
-            ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
-                'subject_type' => ClinicApp::class,
-                'subject_id'   => $app->id,
-                'action'       => 'update_app_status',
-                'description'  => "تم تغيير حالة نشر تطبيق العيادة '{$app->app_name}' إلى '{$status}'." . ($status === 'rejected' ? " (سبب الرفض: {$app->rejection_reason})" : ""),
-            ]);
+            $this->activityLogService->log(
+                $clinic->id,
+                'update_app_status',
+                "تم تغيير حالة نشر تطبيق العيادة '{$app->app_name}' إلى '{$status}'." . ($status === 'rejected' ? " (سبب الرفض: {$app->rejection_reason})" : ""),
+                $app
+            );
 
             return $app;
         });
