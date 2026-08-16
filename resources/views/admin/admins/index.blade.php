@@ -11,90 +11,97 @@
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"
                     title="{{ __('admins.home') }}"></a></li>
-            @can('admins')
             <li class="breadcrumb-item active"><a href="{{ route('admin.admins.index') }}" title="{{ __('admins.admins') }}">{{ __('admins.admins') }}</a>
             </li>
-            @endcan
         </ul>
     </div>
-    @can('admins.create')
-    <div>
-        <a class="btn btn-primary btn-sm" href="{{ route('admin.admins.create') }}" title="{{ __('admins.create_new_admin') }}">{{ __('admins.create_new_admin') }}</a>
+    <div class="mb-3">
+        <a class="btn btn-primary btn-sm" href="{{ route('admin.admins.create') }}" title="{{ __('admins.create_new_admin') }}"><i class="fa fa-plus"></i> {{ __('admins.create_new_admin') }}</a>
     </div>
-    @endcan
 
+    <!-- Filters Section -->
+    <div class="tile mb-4">
+        <div class="tile-body">
+            <form method="GET" action="{{ route('admin.admins.index') }}">
+                <div class="row">
+                    <div class="col-md-5 form-group">
+                        <label>{{ __('admins.search') ?? 'البحث' }}</label>
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="الاسم / البريد الإلكتروني / الهاتف..." value="{{ request('search') }}">
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>{{ __('admins.status') }}</label>
+                        <select name="status" class="form-control form-control-sm">
+                            <option value="">{{ __('admins.all') ?? 'الكل' }}</option>
+                            <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('admins.active') }}</option>
+                            <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>{{ __('admins.suspended') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 form-group d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-sm mr-2"><i class="fa fa-search"></i> {{ __('admins.search') ?? 'بحث' }}</button>
+                        <a href="{{ route('admin.admins.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-refresh"></i> {{ __('admins.all') ?? 'الكل' }}</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Data Table Section -->
     <div class="row">
         <div class="col-md-12">
             <div class="tile">
                 <div class="tile-body">
-                    <table class="table table-hover table-bordered" id="sampleTable">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>{{ __('admins.full_name') }}</th>
-                                <th>{{ __('admins.email') }}</th>
-                                <th>{{ __('admins.phone') }}</th>
-                                <th>{{ __('admins.status') }}</th>
-                                <th>{{ __('admins.actions') }}</th>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>{{ __('admins.full_name') }}</th>
+                                    <th>{{ __('admins.email') }}</th>
+                                    <th>{{ __('admins.phone') }}</th>
+                                    <th>{{ __('admins.status') }}</th>
+                                    <th style="width: 200px;">{{ __('admins.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($admins as $admin)
+                                <tr>
+                                    <td>{{ $loop->iteration + ($admins->currentPage() - 1) * $admins->perPage() }}</td>
+                                    <td><strong>{{ $admin->name }}</strong></td>
+                                    <td>{{ $admin->email }}</td>
+                                    <td>{{ $admin->phone }}</td>
+                                    <td>
+                                        <span class="badge {{ $admin->suspend == 1 ? 'badge-danger' : 'badge-success' }}">
+                                            {{ $admin->suspend == 1 ? __('admins.suspended') : __('admins.active') }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.admins.edit', $admin) }}"
+                                            title="{{ __('admins.edit') }}"><i class="fa fa-edit"></i> {{ __('admins.edit') }}</a>
+                                        <form action="{{ route('admin.admins.destroy', $admin) }}" title="{{ __('admins.delete') }}" method="post"
+                                            style="display: inline-block">
+                                            @csrf
+                                            @method('GET')
+                                            <button type="submit" class="btn btn-danger delete btn-sm"><i
+                                                    class="fa fa-trash"></i> {{ __('admins.delete') }}</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">لا يوجد مشرفين حالياً.</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
 
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($admins as $admin)
-                            <tr>
-
-                                <td>{{ $loop->iteration }}</td>
-                                <td>{{ $admin->name }}</td>
-                                <td>{{ $admin->email }}</td>
-                                <td>{{ $admin->phone }}</td>
-                                <td>{{ $admin->suspend == 1 ? __('admins.suspended') : __('admins.active') }}</td>
-                                <td>
-                                    @can('admins.edit')
-                                    <a class="btn btn-sm btn-dark" href="{{ route('admin.admins.edit', $admin) }}"
-                                        title="{{ __('admins.edit') }}">{{ __('admins.edit') }}</a>
-                                    @endcan
-                                    @can('admins.destroy')
-                                    <form action="{{ route('admin.admins.destroy', $admin) }}" title="{{ __('admins.delete') }}" method="post"
-                                        style="display: inline-block">
-                                        @csrf
-                                        @method('GET')
-                                        <button type="submit" class="btn btn-danger delete btn-sm"><i
-                                                class="fa fa-trash"></i>{{ __('admins.delete') }}</button>
-                                    </form>
-                                    @endcan
-
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                    <!-- Pagination Links -->
+                    <div class="d-flex justify-content-center mt-3">
+                        {{ $admins->links() }}
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </main>
 @endsection
-
-@push('scripts')
-<script type="text/javascript">
-    $('#sampleTable').DataTable();
-</script>
-<!-- Google analytics script-->
-<script type="text/javascript">
-    if (document.location.hostname == 'pratikborsadiya.in') {
-            (function(i, s, o, g, r, a, m) {
-                i['GoogleAnalyticsObject'] = r;
-                i[r] = i[r] || function() {
-                    (i[r].q = i[r].q || []).push(arguments)
-                }, i[r].l = 1 * new Date();
-                a = s.createElement(o),
-                    m = s.getElementsByTagName(o)[0];
-                a.async = 1;
-                a.src = g;
-                m.parentNode.insertBefore(a, m)
-            })(window, document, 'script', '//www.google-analytics.com/analytics.js', 'ga');
-            ga('create', 'UA-72504830-1', 'auto');
-            ga('send', 'pageview');
-        }
-</script>
-@endpush

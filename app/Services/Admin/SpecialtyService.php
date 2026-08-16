@@ -6,8 +6,22 @@ use App\Models\Specialty;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
+use Illuminate\Support\Facades\Cache;
+
 class SpecialtyService
 {
+    /**
+     * Get all active specialties cached for select dropdowns.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getAllActive()
+    {
+        return Cache::remember('all_active_specialties', 600, function () {
+            return Specialty::where('is_active', true)->orderBy('name')->get();
+        });
+    }
+
     /**
      * Get paginated specialties with filters.
      *
@@ -15,7 +29,7 @@ class SpecialtyService
      * @param int $perPage
      * @return LengthAwarePaginator
      */
-    public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
+    public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
         $query = Specialty::query();
 

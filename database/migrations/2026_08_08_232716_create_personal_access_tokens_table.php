@@ -13,13 +13,16 @@ return new class extends Migration
     {
         Schema::create('personal_access_tokens', function (Blueprint $table) {
             $table->id();
-            $table->morphs('tokenable');
-            $table->text('name');
-            $table->string('token', 64)->unique();
-            $table->text('abilities')->nullable();
-            $table->timestamp('last_used_at')->nullable();
-            $table->timestamp('expires_at')->nullable()->index();
-            $table->timestamps();
+            $table->string('tokenable_type'); // نوع صاحب التوكن (ClinicStaff أو Patient - Polymorphic)
+            $table->unsignedBigInteger('tokenable_id'); // معرف صاحب التوكن
+            $table->string('name'); // اسم التوكن (مثال: staff-app أو patient-app)
+            $table->string('token', 64)->unique(); // التوكن نفسه (مُشفّر Hash، فريد)
+            $table->text('abilities')->nullable(); // الصلاحيات المرتبطة بالتوكن (guard:staff / guard:patient)
+            $table->timestamp('last_used_at')->nullable(); // تاريخ آخر استخدام فعلي للتوكن
+            $table->timestamp('expires_at')->nullable(); // تاريخ انتهاء صلاحية التوكن (إن وُجد)
+            $table->timestamps(); // تاريخ الإنشاء والتحديث
+
+            $table->index(['tokenable_type', 'tokenable_id']); // فهرسة للبحث السريع حسب صاحب التوكن
         });
     }
 

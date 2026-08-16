@@ -88,6 +88,7 @@ class ClinicSeeder extends Seeder
                 'doctor_phone' => $cData['doctor_phone'],
                 'doctor_email' => $cData['doctor_email'],
                 'name' => $cData['name'],
+                'slug' => \Illuminate\Support\Str::slug($cData['name']) . '-' . rand(100, 999),
                 'description' => $cData['description'],
                 'primary_color' => $cData['primary_color'],
                 'secondary_color' => $cData['secondary_color'],

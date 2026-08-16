@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Traits\NormalizesActiveStatus;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SpecialtyRequest extends FormRequest
 {
+    use NormalizesActiveStatus;
+
     public function authorize(): bool
     {
         return true;
@@ -18,13 +21,6 @@ class SpecialtyRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'is_active' => ['nullable', 'boolean'],
         ];
-    }
-
-    protected function prepareForValidation()
-    {
-        $this->merge([
-            'is_active' => $this->has('is_active') ? 1 : 0,
-        ]);
     }
 
     public function messages(): array

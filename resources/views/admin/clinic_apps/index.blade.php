@@ -1,0 +1,304 @@
+@extends('layouts.admin.app')
+
+@section('title')
+{{ __('apps.white_label_factory') }}
+@endsection
+
+@section('content')
+<main class="app sidebar-mini rtl">
+    <div class="app-title">
+        <div>
+            <h1><i class="fa fa-mobile text-primary"></i> {{ __('apps.white_label_factory') }}</h1>
+            <p class="text-muted mb-0">{{ __('apps.apps_desc') }}</p>
+        </div>
+        <ul class="app-breadcrumb breadcrumb side">
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item active"><a href="#">{{ __('apps.white_label_factory') }}</a></li>
+        </ul>
+    </div>
+
+    <!-- Actions & Filter Bar -->
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="tile p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0 text-secondary"><i class="fa fa-filter"></i> {{ __('apps.filter_and_manage') }}</h5>
+                    <a href="{{ route('admin.clinic-apps.create') }}" class="btn btn-primary">
+                        <i class="fa fa-plus-circle"></i> {{ __('apps.create_new') }}
+                    </a>
+                </div>
+
+                <form method="GET" action="{{ route('admin.clinic-apps.index') }}" class="row">
+                    <div class="col-md-4 form-group">
+                        <label><strong>{{ __('apps.clinic') }}</strong></label>
+                        <select name="clinic_id" class="form-control select2">
+                            <option value="">-- {{ __('apps.all_clinics') }} --</option>
+                            @foreach($clinics as $c)
+                                <option value="{{ $c->id }}" {{ isset($filters['clinic_id']) && $filters['clinic_id'] == $c->id ? 'selected' : '' }}>
+                                    {{ $c->name }} ({{ $c->doctor_name }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 form-group">
+                        <label><strong>{{ __('apps.status') }}</strong></label>
+                        <select name="status" class="form-control">
+                            <option value="">-- {{ __('apps.all_statuses') }} --</option>
+                            <option value="draft" {{ isset($filters['status']) && $filters['status'] === 'draft' ? 'selected' : '' }}>{{ __('apps.status_draft') }}</option>
+                            <option value="building" {{ isset($filters['status']) && $filters['status'] === 'building' ? 'selected' : '' }}>{{ __('apps.status_building') }}</option>
+                            <option value="ready" {{ isset($filters['status']) && $filters['status'] === 'ready' ? 'selected' : '' }}>{{ __('apps.status_ready') }}</option>
+                            <option value="submitted" {{ isset($filters['status']) && $filters['status'] === 'submitted' ? 'selected' : '' }}>{{ __('apps.status_submitted') }}</option>
+                            <option value="in_review" {{ isset($filters['status']) && $filters['status'] === 'in_review' ? 'selected' : '' }}>{{ __('apps.status_in_review') }}</option>
+                            <option value="published" {{ isset($filters['status']) && $filters['status'] === 'published' ? 'selected' : '' }}>{{ __('apps.status_published') }}</option>
+                            <option value="rejected" {{ isset($filters['status']) && $filters['status'] === 'rejected' ? 'selected' : '' }}>{{ __('apps.status_rejected') }}</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 form-group">
+                        <label><strong>{{ __('apps.search') }}</strong></label>
+                        <input type="text" name="search" class="form-control" placeholder="{{ __('apps.search_placeholder') }}" value="{{ $filters['search'] ?? '' }}">
+                    </div>
+
+                    <div class="col-md-2 form-group d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('apps.filter_button') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Table View -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <h3 class="tile-title"><i class="fa fa-cubes"></i> {{ __('apps.registered_apps_list') }}</h3>
+                <div class="tile-body">
+                    @if($apps->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered text-center align-middle">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>{{ __('apps.icon_branding') }}</th>
+                                    <th>{{ __('apps.app_and_clinic') }}</th>
+                                    <th>{{ __('apps.package_and_bundle') }}</th>
+                                    <th>{{ __('apps.version_and_build') }}</th>
+                                    <th>{{ __('apps.colors') }}</th>
+                                    <th>{{ __('apps.publishing_status') }}</th>
+                                    <th>{{ __('apps.build_factory_col') }}</th>
+                                    <th>{{ __('apps.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($apps as $index => $app)
+                                <tr>
+                                    <td>{{ $apps->firstItem() + $index }}</td>
+                                    <td>
+                                        @if($app->icon)
+                                            <img src="{{ asset('storage/' . $app->icon) }}" alt="{{ $app->app_name }}" class="rounded shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
+                                        @else
+                                            <div class="rounded d-inline-flex align-items-center justify-content-center bg-secondary text-white font-weight-bold" style="width: 48px; height: 48px;">
+                                                <i class="fa fa-mobile fa-2x"></i>
+                                            </div>
+                                        @endif
+                                    </td>
+                                    <td class="text-right">
+                                        <a href="{{ route('admin.clinic-apps.show', $app) }}" class="font-weight-bold text-primary">
+                                            {{ $app->app_name }}
+                                        </a>
+                                        <br><small class="text-muted"><i class="fa fa-hospital-o"></i> {{ $app->clinic ? $app->clinic->name : '-' }} ({{ $app->clinic ? $app->clinic->doctor_name : '' }})</small>
+                                    </td>
+                                    <td class="text-left font-monospace">
+                                        <small class="d-block text-success"><strong>Android:</strong> <code>{{ $app->android_package_name ?: '-' }}</code></small>
+                                        <small class="d-block text-dark"><strong>iOS:</strong> <code>{{ $app->ios_bundle_id ?: '-' }}</code></small>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-info">v{{ $app->version ?: '1.0.0' }}</span>
+                                        <br><small class="text-muted">Build #{{ $app->build_number ?: 1 }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="d-inline-block rounded-circle border shadow-sm" style="width: 18px; height: 18px; background-color: {{ $app->primary_color }}" title="Primary: {{ $app->primary_color }}"></span>
+                                        @if($app->secondary_color)
+                                            <span class="d-inline-block rounded-circle border shadow-sm ml-1" style="width: 18px; height: 18px; background-color: {{ $app->secondary_color }}" title="Secondary: {{ $app->secondary_color }}"></span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @php
+                                            $statusBadges = [
+                                                'draft'     => 'badge-secondary',
+                                                'building'  => 'badge-warning',
+                                                'ready'     => 'badge-info',
+                                                'submitted' => 'badge-primary',
+                                                'in_review' => 'badge-dark',
+                                                'published' => 'badge-success',
+                                                'rejected'  => 'badge-danger',
+                                            ];
+                                        @endphp
+                                        <span class="badge {{ $statusBadges[$app->status] ?? 'badge-secondary' }} p-2">
+                                            {{ __('apps.status_' . $app->status) }}
+                                        </span>
+                                        @if($app->status === 'rejected' && $app->rejection_reason)
+                                            <i class="fa fa-exclamation-triangle text-danger ml-1" title="{{ $app->rejection_reason }}"></i>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <form id="buildForm-{{ $app->id }}" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id]) }}" method="POST" class="d-inline">
+                                            @csrf
+                                        </form>
+                                        <button type="button" class="btn btn-sm btn-outline-success font-weight-bold open-build-modal" data-id="{{ $app->id }}" data-name="{{ $app->app_name }}" title="{{ __('apps.trigger_build') }}">
+                                            <i class="fa fa-play mr-1"></i> {{ __('apps.build_aab_ipa') }}
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{{ route('admin.clinic-apps.show', $app) }}" class="btn btn-sm btn-info" title="{{ __('apps.details_and_logs') }}">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
+                                            <a href="{{ route('admin.clinic-apps.edit', $app) }}" class="btn btn-sm btn-warning" title="{{ __('apps.edit_config_branding') }}">
+                                                <i class="fa fa-pencil"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-dark open-status-modal" data-id="{{ $app->id }}" data-status="{{ $app->status }}" data-play="{{ $app->google_play_url }}" data-appstore="{{ $app->app_store_url }}" data-reason="{{ $app->rejection_reason }}" title="{{ __('apps.update_store_status') }}">
+                                                <i class="fa fa-upload"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-center">
+                        {{ $apps->links() }}
+                    </div>
+                    @else
+                    <div class="alert alert-info text-center py-4 mb-0">
+                        <i class="fa fa-info-circle fa-2x mb-2 d-block"></i>
+                        {{ __('apps.no_records') }}
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: Change Store Status & Links -->
+<div class="modal fade" id="statusModal" tabindex="-1" role="dialog" aria-labelledby="statusModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <form id="statusForm" method="POST" action="">
+                @csrf
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="statusModalLabel"><i class="fa fa-upload mr-1 ml-1"></i> {{ __('apps.update_store_status_modal_title') }}</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body py-4">
+                    <div class="form-group">
+                        <label for="status_select"><strong>{{ __('apps.status') }} <span class="text-danger">*</span></strong></label>
+                        <select name="status" id="status_select" class="form-control" required>
+                            <option value="draft">{{ __('apps.status_draft') }}</option>
+                            <option value="ready">{{ __('apps.status_ready') }}</option>
+                            <option value="submitted">{{ __('apps.status_submitted') }}</option>
+                            <option value="in_review">{{ __('apps.status_in_review') }}</option>
+                            <option value="published">{{ __('apps.status_published') }}</option>
+                            <option value="rejected">{{ __('apps.status_rejected') }}</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="google_play_url"><strong>{{ __('apps.google_play_url') }}</strong></label>
+                        <input type="url" name="google_play_url" id="google_play_url" class="form-control" placeholder="https://play.google.com/store/apps/details?id=...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="app_store_url"><strong>{{ __('apps.app_store_url') }}</strong></label>
+                        <input type="url" name="app_store_url" id="app_store_url" class="form-control" placeholder="https://apps.apple.com/app/id...">
+                    </div>
+
+                    <div class="form-group d-none" id="rejectionReasonGroup">
+                        <label for="rejection_reason" class="text-danger"><strong>{{ __('apps.rejection_reason') }} <span class="text-danger">*</span></strong></label>
+                        <textarea name="rejection_reason" id="rejection_reason" class="form-control border-danger" rows="3" placeholder="{{ __('apps.rejection_reason') }}..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
+                    <button type="submit" class="btn btn-dark px-4"><i class="fa fa-save mr-1 ml-1"></i> {{ __('apps.save_and_update') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Modal: Build Confirmation Bootstrap Modal -->
+<div class="modal fade" id="buildConfirmModal" tabindex="-1" role="dialog" aria-labelledby="buildConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="buildConfirmModalLabel"><i class="fa fa-cogs mr-1 ml-1"></i> {{ __('apps.trigger_build') }}</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fa fa-cogs fa-3x text-success mb-3"></i>
+                <h5 class="mb-2">{{ __('apps.confirm_build_prompt') }}</h5>
+                <p class="text-primary font-weight-bold mb-1" id="buildAppNameDisplay"></p>
+                <small class="text-muted">سيتم تسجيل جلسة بناء جديدة وتوليد كافة ملفات الـ AAB / IPA / JSON ومطابقة ميزات العيادة المفعّلة.</small>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
+                <button type="button" class="btn btn-success px-4" id="confirmBuildBtn"><i class="fa fa-play mr-1 ml-1"></i> تأكيد بدء البناء</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        var appIdToBuild = null;
+
+        $('.open-build-modal').on('click', function() {
+            appIdToBuild = $(this).data('id');
+            var appName = $(this).data('name');
+            $('#buildAppNameDisplay').text(appName);
+            $('#buildConfirmModal').modal('show');
+        });
+
+        $('#confirmBuildBtn').on('click', function() {
+            if (appIdToBuild) {
+                $('#buildForm-' + appIdToBuild).submit();
+            }
+        });
+
+        $('.open-status-modal').on('click', function() {
+            var appId = $(this).data('id');
+            var status = $(this).data('status');
+            var play = $(this).data('play');
+            var appstore = $(this).data('appstore');
+            var reason = $(this).data('reason');
+
+            var actionUrl = "{{ route('admin.clinic-apps.update-publishing-status', ':id') }}".replace(':id', appId);
+            $('#statusForm').attr('action', actionUrl);
+
+            $('#status_select').val(status).trigger('change');
+            $('#google_play_url').val(play);
+            $('#app_store_url').val(appstore);
+            $('#rejection_reason').val(reason);
+
+            $('#statusModal').modal('show');
+        });
+
+        $('#status_select').on('change', function() {
+            if ($(this).val() === 'rejected') {
+                $('#rejectionReasonGroup').removeClass('d-none');
+            } else {
+                $('#rejectionReasonGroup').addClass('d-none');
+            }
+        });
+    });
+</script>
+@endpush

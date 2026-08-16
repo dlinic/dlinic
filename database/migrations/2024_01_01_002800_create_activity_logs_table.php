@@ -17,12 +17,14 @@ return new class extends Migration
     {
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete(); // المستخدم المعني
             $table->string('causer_type')->nullable(); // نوع من قام بالعملية (User أو ClinicStaff)
             $table->unsignedBigInteger('causer_id')->nullable(); // معرف من قام بالعملية
             $table->foreignId('clinic_id')->nullable()->constrained()->nullOnDelete(); // معرف العيادة المرتبطة بالعملية (إن وجدت)
             $table->string('action'); // نوع العملية (إضافة / تعديل / حذف / تفعيل / تعطيل...)
-            $table->string('subject_type'); // نوع الكيان المتأثر بالعملية
-            $table->unsignedBigInteger('subject_id'); // معرف الكيان المتأثر بالعملية
+            $table->text('description')->nullable(); // وصف العملية
+            $table->string('subject_type')->nullable(); // نوع الكيان المتأثر بالعملية
+            $table->unsignedBigInteger('subject_id')->nullable(); // معرف الكيان المتأثر بالعملية
             $table->json('old_values')->nullable(); // القيم قبل التغيير
             $table->json('new_values')->nullable(); // القيم بعد التغيير
             $table->timestamps(); // تاريخ الإنشاء والتحديث

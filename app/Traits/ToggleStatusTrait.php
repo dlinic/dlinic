@@ -6,11 +6,8 @@ use Illuminate\Support\Facades\Gate;
 
 trait ToggleStatusTrait
 {
-    public function toggleStatusGeneric(Request $request, $id, $modelClass, $permission, $notFoundMessage)
+    public function toggleStatusGeneric(Request $request, $id, $modelClass, $permission = null, $notFoundMessage = 'العنصر غير موجود')
     {
-        if (! Gate::allows($permission)) {
-            return response()->json(['success' => false, 'message' => 'غير مسموح'], 403);
-        }
 
         try {
             $model = $modelClass::find($id);

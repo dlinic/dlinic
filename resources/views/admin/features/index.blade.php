@@ -16,11 +16,9 @@
         </ul>
     </div>
 
-    @can('features.create')
     <div class="mb-3">
         <a class="btn btn-primary btn-sm" href="{{ route('admin.features.create') }}"><i class="fa fa-plus"></i> {{ __('features.create_new') }}</a>
     </div>
-    @endcan
 
     <!-- Filters Section -->
     <div class="tile mb-4">
@@ -102,17 +100,13 @@
                                     <td>
                                         <a class="btn btn-sm btn-info" href="{{ route('admin.features.show', $feature) }}"><i class="fa fa-eye"></i> {{ __('features.show') }}</a>
 
-                                        @can('features.edit')
                                         <a class="btn btn-sm btn-dark" href="{{ route('admin.features.edit', $feature) }}"><i class="fa fa-edit"></i> {{ __('features.edit') }}</a>
-                                        @endcan
 
-                                        @can('features.destroy')
                                         <form action="{{ route('admin.features.destroy', $feature) }}" method="POST" class="delete-form" style="display: inline-block">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('features.delete') }}</button>
                                         </form>
-                                        @endcan
                                     </td>
                                 </tr>
                                 @empty
@@ -166,8 +160,6 @@
                     } else {
                         if (typeof toastr !== "undefined") {
                             toastr.error(data.message);
-                        } else {
-                            alert(data.message);
                         }
                         switchInput.prop('checked', !is_active);
                     }
@@ -177,8 +169,6 @@
                     var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ ما أثناء تغيير الحالة.';
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
-                    } else {
-                        alert(errorMsg);
                     }
                 }
             });

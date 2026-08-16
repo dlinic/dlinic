@@ -20,10 +20,15 @@ return new class extends Migration
             $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
             $table->foreignId('package_id')->constrained(); // معرف الباقة المشترك بها
             $table->decimal('amount', 10, 2); // مبلغ الفاتورة
-            $table->enum('billing_cycle', ['monthly', 'yearly']); // دورية الاشتراك
-            $table->date('starts_at'); // تاريخ بداية الاشتراك
-            $table->date('ends_at'); // تاريخ نهاية الاشتراك
+            $table->enum('billing_cycle', ['monthly', 'yearly']); // دورية الفاتورة
+            $table->date('starts_at'); // تاريخ بداية الفاتورة
+            $table->date('ends_at'); // تاريخ نهاية الفاتورة
             $table->boolean('auto_renew')->default(false); // هل التجديد تلقائي
+            $table->unsignedInteger('months_count')->default(1); // عدد الشهور المشمولة في الفاتورة
+            $table->decimal('discount_percent', 5, 2)->default(0); // نسبة الخصم (لو استُخدمت)
+            $table->decimal('discount_amount', 10, 2)->default(0); // قيمة الخصم الثابتة (لو استُخدمت)
+            $table->decimal('gross_amount', 10, 2)->default(0); // المبلغ الإجمالي قبل الخصم
+            $table->decimal('net_amount', 10, 2)->default(0); // المبلغ الصافي بعد الخصم
             $table->enum('payment_status', ['pending', 'paid', 'failed', 'refunded'])->default('pending'); // حالة دفع الفاتورة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });

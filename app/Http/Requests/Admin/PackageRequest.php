@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Traits\NormalizesActiveStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class PackageRequest extends FormRequest
 {
+    use NormalizesActiveStatus;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -31,16 +34,6 @@ class PackageRequest extends FormRequest
             'features'      => ['required', 'array', 'min:1'],
             'features.*'    => ['exists:features,id'],
         ];
-    }
-
-    /**
-     * Prepare the data for validation.
-     */
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'is_active' => $this->has('is_active') ? true : false,
-        ]);
     }
 
     /**

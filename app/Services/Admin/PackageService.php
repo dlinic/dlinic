@@ -5,8 +5,22 @@ namespace App\Services\Admin;
 use App\Models\Package;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
+use Illuminate\Support\Facades\Cache;
+
 class PackageService
 {
+    /**
+     * Get all active packages cached for select dropdowns and forms.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public function getAllActive()
+    {
+        return Cache::remember('all_active_packages', 600, function () {
+            return Package::where('is_active', true)->orderBy('name')->get();
+        });
+    }
+
     /**
      * Get paginated packages with search, status, and billing cycle filters.
      *
@@ -14,7 +28,7 @@ class PackageService
      * @param int $perPage
      * @return LengthAwarePaginator
      */
-    public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
+    public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
         $query = Package::query()
             ->withCount(['billings as clinics_count'])
@@ -102,6 +116,7 @@ class PackageService
     public function toggleStatus(Package $package, bool $isActive): Package
     {
         $package->update(['is_active' => $isActive]);
+
         return $package;
     }
 }
