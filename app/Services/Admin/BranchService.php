@@ -2,12 +2,19 @@
 
 namespace App\Services\Admin;
 
-use App\Models\ActivityLog;
 use App\Models\Branch;
+use App\Services\ActivityLogService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class BranchService
 {
+    protected ActivityLogService $activityLogService;
+
+    public function __construct(ActivityLogService $activityLogService)
+    {
+        $this->activityLogService = $activityLogService;
+    }
+
     /**
      * Get paginated list of branches with search and filters.
      *
@@ -51,16 +58,12 @@ class BranchService
     {
         $branch = Branch::create($data);
 
-        ActivityLog::create([
-            'clinic_id'    => $branch->clinic_id,
-            'user_id'      => auth()->id(),
-            'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-            'causer_id'    => auth()->id(),
-            'subject_type' => Branch::class,
-            'subject_id'   => $branch->id,
-            'action'       => 'create_branch',
-            'description'  => "تم إنشاء الفرع '{$branch->name}' للعيادة بنجاح بواسطة Master Admin.",
-        ]);
+        $this->activityLogService->log(
+            $branch->clinic_id,
+            'create_branch',
+            "تم إنشاء الفرع '{$branch->name}' للعيادة بنجاح بواسطة Master Admin.",
+            $branch
+        );
 
         return $branch;
     }
@@ -76,16 +79,12 @@ class BranchService
     {
         $branch->update($data);
 
-        ActivityLog::create([
-            'clinic_id'    => $branch->clinic_id,
-            'user_id'      => auth()->id(),
-            'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-            'causer_id'    => auth()->id(),
-            'subject_type' => Branch::class,
-            'subject_id'   => $branch->id,
-            'action'       => 'update_branch',
-            'description'  => "تم تحديث بيانات الفرع '{$branch->name}' بواسطة Master Admin.",
-        ]);
+        $this->activityLogService->log(
+            $branch->clinic_id,
+            'update_branch',
+            "تم تحديث بيانات الفرع '{$branch->name}' بواسطة Master Admin.",
+            $branch
+        );
 
         return $branch;
     }
@@ -101,16 +100,12 @@ class BranchService
     {
         $branch->update(['status' => $status]);
 
-        ActivityLog::create([
-            'clinic_id'    => $branch->clinic_id,
-            'user_id'      => auth()->id(),
-            'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-            'causer_id'    => auth()->id(),
-            'subject_type' => Branch::class,
-            'subject_id'   => $branch->id,
-            'action'       => 'toggle_branch_status',
-            'description'  => "تم تغيير حالة الفرع '{$branch->name}' إلى '{$status}'.",
-        ]);
+        $this->activityLogService->log(
+            $branch->clinic_id,
+            'toggle_branch_status',
+            "تم تغيير حالة الفرع '{$branch->name}' إلى '{$status}'.",
+            $branch
+        );
 
         return $branch;
     }
@@ -127,16 +122,12 @@ class BranchService
             return false;
         }
 
-        ActivityLog::create([
-            'clinic_id'    => $branch->clinic_id,
-            'user_id'      => auth()->id(),
-            'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-            'causer_id'    => auth()->id(),
-            'subject_type' => Branch::class,
-            'subject_id'   => $branch->id,
-            'action'       => 'delete_branch',
-            'description'  => "تم حذف الفرع '{$branch->name}' بواسطة Master Admin.",
-        ]);
+        $this->activityLogService->log(
+            $branch->clinic_id,
+            'delete_branch',
+            "تم حذف الفرع '{$branch->name}' بواسطة Master Admin.",
+            $branch
+        );
 
         return (bool) $branch->delete();
     }

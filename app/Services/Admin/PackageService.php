@@ -70,9 +70,6 @@ class PackageService
             $package->features()->sync($features);
         }
 
-        Cache::forget('all_active_packages');
-        Cache::forget('admin_dashboard_stats_v3');
-
         return $package;
     }
 
@@ -91,9 +88,6 @@ class PackageService
         $package->update($data);
         $package->features()->sync($features);
 
-        Cache::forget('all_active_packages');
-        Cache::forget('admin_dashboard_stats_v3');
-
         return $package;
     }
 
@@ -109,14 +103,7 @@ class PackageService
             return false;
         }
 
-        $result = (bool) $package->delete();
-
-        if ($result) {
-            Cache::forget('all_active_packages');
-            Cache::forget('admin_dashboard_stats_v3');
-        }
-
-        return $result;
+        return (bool) $package->delete();
     }
 
     /**
@@ -129,9 +116,6 @@ class PackageService
     public function toggleStatus(Package $package, bool $isActive): Package
     {
         $package->update(['is_active' => $isActive]);
-
-        Cache::forget('all_active_packages');
-        Cache::forget('admin_dashboard_stats_v3');
 
         return $package;
     }

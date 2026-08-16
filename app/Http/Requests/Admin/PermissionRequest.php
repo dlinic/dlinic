@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Traits\NormalizesActiveStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class PermissionRequest extends FormRequest
 {
+    use NormalizesActiveStatus;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -32,16 +35,6 @@ class PermissionRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active'   => ['nullable', 'boolean'],
         ];
-    }
-
-    /**
-     * Prepare the data for validation.
-     */
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'is_active' => $this->has('is_active') ? true : false,
-        ]);
     }
 
     /**
