@@ -1,0 +1,39 @@
+@props([
+    'doctorName' => 'د. أحمد خليل',
+    'tipTitle' => 'أهمية قياس الضغط في أوقات الراحة',
+    'tipText' => 'يُفضل دائماً أخذ قراءة ضغط الدم في الصباح بعد الاستيقاظ بربع ساعة، وتدوينها في سجلك الطبي بالتطبيق لمراجعتها معاً في كشفك القادم.',
+])
+
+{{--
+    ==============================================================================
+    🌟 مكوّن نصيحة الطبيب لليوم (Doctor Daily Tip Component - From Storybook)
+    ==============================================================================
+--}}
+<section class="space-y-2.5">
+    <x-mobile.section-title 
+        title="نصيحة {{ $doctorName }} لليوم" 
+        icon="tips_and_updates" 
+    />
+
+    <div class="bg-gradient-to-l from-amber-500/[0.08] via-clinic-card to-clinic-card border border-amber-500/25 rounded-2xl p-4 flex items-start gap-3 shadow-2xs">
+        <div class="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs">
+            <span class="material-symbols-outlined text-[22px]">vital_signs</span>
+        </div>
+        <div class="space-y-1.5 min-w-0 flex-1">
+            <h3 id="tip-title" class="text-xs font-bold text-clinic-text leading-snug">{{ $tipTitle }}</h3>
+            <p id="tip-text" class="text-[11px] text-clinic-muted leading-relaxed">
+                "{{ $tipText }}"
+            </p>
+            <div class="flex items-center justify-between pt-1.5 border-t border-amber-500/15">
+                <span class="text-[9px] text-clinic-primary font-bold flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[13px]">verified</span>
+                    <span>{{ $doctorName }}</span>
+                </span>
+                <button class="text-clinic-muted hover:text-clinic-primary text-[10px] font-medium flex items-center gap-1 transition-colors active:scale-95">
+                    <span class="material-symbols-outlined text-[13px]">share</span>
+                    <span>مشاركة</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
