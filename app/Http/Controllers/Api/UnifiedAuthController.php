@@ -182,10 +182,10 @@ class UnifiedAuthController extends Controller
                 ->toArray();
         }
 
-        // Issue Sanctum token with ability guard:staff
+        // Issue Sanctum token with ability guard:staff (valid for 1 year)
         $tokenName = "staff_token_" . $staff->id;
         $abilities = array_merge(['guard:staff'], $permissions);
-        $token = $staff->createToken($tokenName, $abilities)->plainTextToken;
+        $token = $staff->createToken($tokenName, $abilities, now()->addYear())->plainTextToken;
 
         // Register FCM Device Token if provided
         if ($request->filled('device_token')) {
@@ -251,9 +251,9 @@ class UnifiedAuthController extends Controller
             $isNewPatient = true;
         }
 
-        // Issue Sanctum token with ability guard:patient
+        // Issue Sanctum token with ability guard:patient (valid for 1 year)
         $tokenName = "patient_token_" . $patient->id;
-        $token = $patient->createToken($tokenName, ['guard:patient'])->plainTextToken;
+        $token = $patient->createToken($tokenName, ['guard:patient'], now()->addYear())->plainTextToken;
 
         // Register FCM Device Token if provided
         if ($request->filled('device_token')) {
