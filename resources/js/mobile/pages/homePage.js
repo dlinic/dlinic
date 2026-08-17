@@ -1,48 +1,97 @@
 /**
  * ==============================================================================
- * 🚀 homePage.js — كود الجافاسكريبت الحديث الخاص بالشاشة الرئيسية
+ * 🚀 homePage.js — Patient Mobile Home Screen Orchestrator
  * ==============================================================================
- * 
- * 💡 شرح تعليمي (Educational Notes):
- * 1. نستخدم `import` لاستيراد الدوال من الـ Modules (ES6 Modules).
- * 2. نستخدم `async/await` للتعامل مع العمليات غير المتزامنة (Asynchronous Operations).
- * 3. نستخدم `document.addEventListener('DOMContentLoaded')` للتأكد من جاهزية الـ DOM قبل التعديل.
- * 4. نربط زر الثيم بموديول `themeManager.js` للتبديل الفوري بين Light/Dark Mode.
+ *
+ * This script controls all dynamic interactions on the mobile patient home screen:
+ * 1. Initializing UI components (real-time clock, theme toggle, sliding side drawer).
+ * 2. Fetching clinic branding from API and applying custom CSS variables on the fly.
+ * 3. Fetching patient health overview and upcoming appointment data to hydrate the DOM.
  */
 
+// Import services for theme, branding, API consumer, side drawer, and simulator clock
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
-import { mockPatientHomeData, mockClinicConfig } from '../mocks/clinicMockData.js';
+import { fetchClinicBranding, fetchPatientHomeData } from '../services/apiService.js';
+import { initDrawer } from '../services/drawerManager.js';
+import { initSimulatorClock } from '../services/simulatorClock.js';
 
-// تهيئة الصفحة عند اكتمال تحميل عناصر الـ DOM
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. تهيئة وضع الثيم (Light / Dark)
+/**
+ * Local reactive state storing active screen data
+ */
+const state = {
+    isLoading: true,              // Tracks network loading state
+    clinic: null,                 // Holds clinic identity & contact info
+    patient: null,                // Holds patient name & health overview
+    upcomingAppointment: null,    // Holds next scheduled consultation details
+};
+
+/**
+ * Main Page Entry: Runs automatically once the browser has parsed the HTML DOM
+ */
+document.addEventListener('DOMContentLoaded', async () => {
+    // --------------------------------------------------------------------------
+    // Step 1: Initialize Local UI Controls & Services
+    // --------------------------------------------------------------------------
+    
+    // 1.1 Restore saved dark/light theme mode from localStorage
     initTheme();
+
+    // 1.2 Attach click listener to the header's dark/light toggle button
     setupThemeToggleButton();
 
-    // 2. جلب وتعبئة بيانات الشاشة الرئيسية
-    loadHomeData();
+    // 1.3 Register global click delegation for the sliding side drawer
+    initDrawer();
+
+    // 1.4 Start real-time digital clock ticker for the mobile simulator status bar
+    initSimulatorClock();
+
+    // --------------------------------------------------------------------------
+    // Step 2: Load Dynamic Branding (Theme Injection)
+    // --------------------------------------------------------------------------
+    
+    // Fetch clinic colors from API and update CSS variables (:root)
+    await loadClinicBranding();
+
+    // --------------------------------------------------------------------------
+    // Step 3: Load Patient Home Dashboard Feed
+    // --------------------------------------------------------------------------
+    
+    // Fetch patient vitals and upcoming appointment to populate DOM elements
+    await loadHomeData();
 });
 
 /**
- * دالة مسؤولة عن إعداد زر تبديل الثيم
+ * Configures the dark/light mode toggle button in the header.
+ *
+ * Behavior:
+ * - Syncs the icon with current document state ('light_mode' when in dark mode, 'dark_mode' when in light mode).
+ * - On click, calls `toggleThemeMode()` to toggle root `.dark` class and update localStorage.
+ *
+ * @returns {void}
  */
 function setupThemeToggleButton() {
+    // Look up the button and icon elements in the header
     const toggleBtn = document.getElementById('theme-toggle-btn');
     const themeIcon = document.getElementById('theme-icon');
 
+    // Guard clause: exit if toggle button is not on this page
     if (!toggleBtn) return;
 
-    // تحديث أيقونة الزر حسب الوضع الحالي
+    /**
+     * Helper to update the icon glyph depending on current theme mode
+     */
     const updateIcon = () => {
         const isDark = document.documentElement.classList.contains('dark');
         if (themeIcon) {
+            // Show sun icon if currently dark (so clicking switches to light), else show moon icon
             themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
         }
     };
 
+    // Run once on load to ensure icon matches the current theme
     updateIcon();
 
-    // إضافة Event Listener للنقر
+    // Attach click event listener to toggle theme mode
     toggleBtn.addEventListener('click', () => {
         toggleThemeMode();
         updateIcon();
@@ -50,41 +99,119 @@ function setupThemeToggleButton() {
 }
 
 /**
- * دالة جلب بيانات المريض والعيادة وتحديث عناصر الشاشة
+ * Fetches clinic branding configuration from the API and updates the header.
+ *
+ * Actions:
+ * 1. Calls `fetchClinicBranding()` to retrieve primary/accent/border colors.
+ * 2. `themeManager` automatically injects CSS Custom Properties into `:root`.
+ * 3. Updates the `#clinic-name` text in the header and adds a `title` tooltip.
+ *
+ * @async
+ * @returns {Promise<void>}
+ */
+async function loadClinicBranding() {
+    try {
+        // 1. Fetch clinic configuration (from API or smart mock fallback)
+        const { config } = await fetchClinicBranding();
+        const clinic = config.data?.clinic || config.clinic;
+
+        if (clinic) {
+            // 2. Save clinic object into local state
+            state.clinic = clinic;
+            
+            // 3. Find clinic title element in header
+            const clinicNameEl = document.getElementById('clinic-name');
+            if (clinicNameEl && clinic.name) {
+                // Populate text content
+                clinicNameEl.textContent = clinic.name;
+                // Add title attribute so full name is visible on hover/tap
+                clinicNameEl.setAttribute('title', clinic.name);
+            }
+        }
+    } catch (e) {
+        console.warn('[homePage] Could not load clinic branding:', e);
+    }
+}
+
+/**
+ * Fetches patient dashboard data and populates screen cards.
+ *
+ * Elements Hydrated:
+ * - `#patient-greeting`: Patient personalized greeting (e.g. "أهلاً بك، محمد عبد الله 👋")
+ * - `#patient-status-summary`: Medical health status summary box
+ * - `#apt-type`: Appointment specialty/type title
+ * - `#apt-doctor`: Doctor consultation modality info
+ * - `#apt-time`: Formatted date and time string
+ * - `#apt-branch`: Clinic branch location name
+ *
+ * @async
+ * @returns {Promise<void>}
  */
 async function loadHomeData() {
     try {
-        // محاكاة استدعاء الـ API مع تأخير زمني بسيط (Simulated Network Latency)
-        const homeData = mockPatientHomeData.data;
-        const clinicData = mockClinicConfig.data.clinic;
+        state.isLoading = true;
 
-        // 1. تحديث بيانات الهيدر
-        const clinicNameEl = document.getElementById('clinic-name');
-        if (clinicNameEl) {
-            clinicNameEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-clinic-primary animate-pulse"></span> ${clinicData.name}`;
+        // 1. Fetch patient home feed from apiService (with automatic fallback to mock)
+        const response = await fetchPatientHomeData();
+        const homeData = response.data || response;
+
+        // ----------------------------------------------------------------------
+        // 2. Populate Patient Health Card
+        // ----------------------------------------------------------------------
+        if (homeData.patient) {
+            state.patient = homeData.patient;
+
+            const greetingEl = document.getElementById('patient-greeting');
+            const statusEl = document.getElementById('patient-status-summary');
+
+            // Set greeting text
+            if (greetingEl) {
+                greetingEl.textContent = `أهلاً بك، ${homeData.patient.name} 👋`;
+            }
+
+            // Set medical summary text
+            if (statusEl && homeData.patient.health_status_summary) {
+                statusEl.textContent = homeData.patient.health_status_summary;
+            }
         }
 
-        // 2. تحديث تحية المريض
-        const greetingEl = document.getElementById('patient-greeting');
-        const statusEl = document.getElementById('patient-status-summary');
-        if (greetingEl) greetingEl.textContent = `أهلاً بك، ${homeData.patient.name} 👋`;
-        if (statusEl) statusEl.textContent = homeData.patient.health_status_summary;
-
-        // 3. تحديث كارت الموعد القادم
+        // ----------------------------------------------------------------------
+        // 3. Populate Upcoming Appointment Spotlight Card
+        // ----------------------------------------------------------------------
         const apt = homeData.upcoming_appointment;
         if (apt) {
+            state.upcomingAppointment = apt;
+
             const aptTypeEl = document.getElementById('apt-type');
             const aptDoctorEl = document.getElementById('apt-doctor');
             const aptTimeEl = document.getElementById('apt-time');
             const aptBranchEl = document.getElementById('apt-branch');
 
-            if (aptTypeEl) aptTypeEl.textContent = apt.type;
-            if (aptDoctorEl) aptDoctorEl.textContent = apt.doctor;
-            if (aptTimeEl) aptTimeEl.textContent = `${apt.date_formatted} - ${apt.time}`;
-            if (aptBranchEl) aptBranchEl.textContent = apt.branch;
-        }
+            // Hydrate appointment type
+            if (aptTypeEl && apt.type) {
+                aptTypeEl.textContent = apt.type;
+            }
 
+            // Hydrate doctor name / modality
+            if (aptDoctorEl && apt.doctor) {
+                aptDoctorEl.textContent = apt.doctor;
+            }
+
+            // Hydrate formatted date and time
+            if (aptTimeEl) {
+                const datePart = apt.date_formatted || apt.date || '';
+                const timePart = apt.time || '';
+                aptTimeEl.textContent = `${datePart} - ${timePart}`.trim().replace(/^-|-$/, '');
+            }
+
+            // Hydrate branch name
+            if (aptBranchEl && apt.branch) {
+                aptBranchEl.textContent = apt.branch;
+            }
+        }
     } catch (error) {
-        console.error('فشل في جلب بيانات الشاشة الرئيسية:', error);
+        console.error('[homePage] Failed to fetch home data:', error);
+    } finally {
+        state.isLoading = false;
     }
 }

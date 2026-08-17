@@ -1,16 +1,20 @@
 /**
  * ==============================================================================
- * 📦 clinicMockData.js — بيانات تجريبية تحاكي استجابة الـ API الحقيقي 100%
+ * 📦 clinicMockData.js — Offline Fixtures & API Fallback Data
  * ==============================================================================
- * 
- * 💡 شرح تعليمي:
- * هذه البيانات مبنية على معايير عقد الـ REST API v1 الموثق في:
- * ARCHITECTURE_AND_API_CONTRACT.md
- * تتيح لنا تجربة كافة الشاشات والـ State Transitions بدون الحاجة لانتظار الـ Backend.
+ *
+ * This file contains offline mock datasets strictly conforming to the RESTful API
+ * contract v1. They are used by `apiService.js` as fallback data whenever a live
+ * backend endpoint is not yet deployed or is temporarily unreachable.
  */
 
+/**
+ * Mock Clinic Configuration & Feature Flags
+ * Simulates response from `GET /api/v1/clinic-app/config`
+ */
 export const mockClinicConfig = {
     data: {
+        // Clinic branding & identity metadata
         clinic: {
             id: 1,
             name: "عيادة د. أحمد",
@@ -21,34 +25,42 @@ export const mockClinicConfig = {
             reviews_count: 142,
             experience_years: 15
         },
+        // White-label dynamic theme colors
         branding: {
-            primary_color: "#0050CB",
-            secondary_color: "#D9E3F3",
-            accent_color: "#1A8A3B"
+            primary_color: "#0050CB",   // Royal Blue (Primary Brand)
+            secondary_color: "#D9E3F3", // Soft Border tint
+            accent_color: "#1A8A3B"     // Emerald/Green Accent
         },
+        // Active feature flags for the client application
         features: {
-            booking: true,
-            chat: true,
-            video_calls: true,
-            online_payments: true,
-            waitlist: true,
-            clinic_videos: true
+            booking: true,              // Enable appointment booking module
+            chat: true,                 // Enable direct doctor chat
+            video_calls: true,          // Enable telehealth video consultation
+            online_payments: true,      // Enable online payments gateway
+            waitlist: true,             // Enable smart waitlist notifications
+            clinic_videos: true         // Enable video reels section
         }
     }
 };
 
+/**
+ * Mock Patient Home Dashboard Feed
+ * Simulates response from `GET /api/v1/patient/home`
+ */
 export const mockPatientHomeData = {
     data: {
+        // Authenticated patient summary
         patient: {
             id: 8472,
             name: "محمد عبد الله",
             health_status_summary: "حالتك الصحية مستقرة. موعدك القادم بعد 3 أيام."
         },
+        // Next upcoming appointment spotlight
         upcoming_appointment: {
             id: "BK-9482",
             type: "استشارة طب عام ومتابعة",
             doctor: "د. أحمد خليل",
-            status: "confirmed", // confirmed, pending, completed
+            status: "confirmed", // Allowed values: 'confirmed', 'pending', 'completed'
             status_text: "مؤكد",
             date: "2026-10-19",
             date_formatted: "الخميس 19 أكتوبر",
@@ -56,13 +68,18 @@ export const mockPatientHomeData = {
             branch: "الفرع الرئيسي - المعادي",
             location_type: "كشف حضوري بالعيادة"
         },
+        // Quick summary stats
         quick_stats: {
-            previous_visits_count: 4,
-            active_prescriptions_count: 2
+            previous_visits_count: 4,     // Total prior consultations
+            active_prescriptions_count: 2 // Currently active medical prescriptions
         }
     }
 };
 
+/**
+ * Mock Clinic Branches List
+ * Simulates response from `GET /api/v1/branches`
+ */
 export const mockBranches = {
     data: [
         {
@@ -86,6 +103,10 @@ export const mockBranches = {
     ]
 };
 
+/**
+ * Mock Available Booking Slots for Calendar
+ * Simulates response from `GET /api/v1/appointments/slots`
+ */
 export const mockAvailableSlots = {
     data: {
         date: "2026-10-19",

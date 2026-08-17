@@ -11,73 +11,84 @@
 
 {{--
     ==============================================================================
-    🌟 مكوّن الهيدر الطبي الفاخر الموحد (Unified Dynamic Theme-Ready Header)
+    🌟 Unified Dynamic Clinic Header Component
+    Theme-ready, brand-adaptive header supporting status indicator & drawer toggle.
     ==============================================================================
 --}}
 <header class="bg-clinic-card/95 backdrop-blur-md shadow-xs w-full relative z-40 border-b border-clinic-border transition-colors">
-    <div class="flex justify-between items-center h-16 px-4 w-full">
-        <!-- اليمين: صورة الدكتور مع هالة تدرج (أزرق ملكي + تيل) ومؤشر التواجد + الاسم -->
-        <div class="flex items-center gap-3">
+    <div class="flex justify-between items-center h-16 px-3.5 w-full gap-2">
+        <!-- Right: Doctor Avatar / Presence Indicator or Back Button -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
             @if ($showBack)
-                <!-- زر الرجوع (RTL Arrow) -->
-                <button type="button" onclick="{{ $backUrl ? "window.location.href='$backUrl'" : 'window.history.back()' }}" class="w-10 h-10 rounded-full bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white flex items-center justify-center transition-all duration-200 active:scale-95 shrink-0">
-                    <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-                </button>
-                <div class="flex flex-col items-start">
-                    <h1 class="text-sm font-black text-clinic-text tracking-tight leading-tight">{{ $title }}</h1>
+                <!-- Back Button (RTL-aware Anchor) -->
+                <a href="{{ $backUrl ?? 'javascript:history.back()' }}"
+                   aria-label="الرجوع للخلف"
+                   class="w-9 h-9 rounded-full bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white flex items-center justify-center transition-all duration-200 active:scale-95 shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </a>
+                <div class="flex flex-col items-start min-w-0 flex-1">
+                    <h1 class="text-xs font-black text-clinic-text tracking-tight leading-tight truncate w-full">{{ $title }}</h1>
                     @if ($subtitle)
-                        <span class="text-clinic-muted text-[11px] font-medium truncate max-w-[200px]">{{ $subtitle }}</span>
+                        <span class="text-clinic-muted text-[10px] font-medium truncate w-full block mt-0.5">{{ $subtitle }}</span>
                     @endif
                 </div>
             @else
-                <!-- أفاتار الطبيب مع هالة التدرج الموحدة -->
+                <!-- Doctor Avatar with Gradient Ring -->
                 <div class="relative shrink-0">
-                    <div class="w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-clinic-primary via-[#0284C7] to-clinic-accent shadow-sm flex items-center justify-center">
+                    <div class="w-10 h-10 rounded-full p-[2px] bg-gradient-to-tr from-clinic-primary via-[#0284C7] to-clinic-accent shadow-sm flex items-center justify-center">
                         <img alt="{{ $title }}" class="w-full h-full object-cover rounded-full border-2 border-white dark:border-slate-900" src="{{ $avatar }}"/>
                     </div>
-                    <!-- مؤشر التواجد الحي الأخضر -->
-                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success ring-2 ring-clinic-card flex items-center justify-center shadow-xs" title="متواجد بالعيادة">
+                    <!-- Live Clinic Presence Dot -->
+                    <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-clinic-success ring-2 ring-clinic-card flex items-center justify-center shadow-xs" title="متواجد بالعيادة">
                         <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                     </span>
                 </div>
 
-                <div class="flex flex-col items-start">
-                    <div class="flex items-center gap-1.5">
-                        <span id="clinic-name" class="text-sm font-black text-clinic-text tracking-tight leading-tight">{{ $title }}</span>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-primary fill">verified</span>
+                <!-- Clinic & Doctor Meta -->
+                <div class="flex flex-col items-start min-w-0 flex-1 justify-center">
+                    <div class="flex items-center gap-1 min-w-0 w-full">
+                        <span id="clinic-name" class="text-xs font-black text-clinic-text tracking-tight leading-tight truncate block max-w-[170px]" title="{{ $title }}">{{ $title }}</span>
                     </div>
-                    <div class="flex items-center gap-1.5 mt-0.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-accent shrink-0"></span>
-                        <span id="clinic-specialty" class="text-clinic-muted text-[11px] font-medium truncate max-w-[185px]">{{ $subtitle }}</span>
+                    <div class="flex items-center gap-1.5 mt-0.5 min-w-0 w-full">
+                        <span id="clinic-specialty" class="text-clinic-muted text-[10px] font-medium truncate block max-w-[170px]" title="{{ $subtitle }}">{{ $subtitle }}</span>
                     </div>
                 </div>
             @endif
         </div>
 
-        <!-- اليسار: أزرار التحكم الدائرية الموحدة -->
-        <div class="flex items-center gap-2">
+        <!-- Left: Action Buttons (Theme Toggle, Notifications, Drawer Menu) -->
+        <div class="flex items-center gap-1.5 shrink-0">
             @if ($showThemeToggle)
-                <!-- زر تبديل الوضع الليلي (Dark Mode) -->
-                <button id="theme-toggle-btn" type="button" title="تبديل الوضع الليلي"
-                        class="w-10 h-10 rounded-full flex items-center justify-center bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white transition-all duration-200 active:scale-95 group">
-                    <span class="material-symbols-outlined text-[20px] group-hover:rotate-12 transition-transform duration-300" id="theme-icon">dark_mode</span>
+                <!-- Dark / Light Mode Toggle Button -->
+                <button id="theme-toggle-btn"
+                        type="button"
+                        title="تبديل الوضع الليلي"
+                        aria-label="تبديل الوضع الليلي"
+                        class="w-9 h-9 rounded-full flex items-center justify-center bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white transition-all duration-200 active:scale-95 group">
+                    <span class="material-symbols-outlined text-[18px] group-hover:rotate-12 transition-transform duration-300" id="theme-icon">dark_mode</span>
                 </button>
             @endif
 
             @if ($showNotifications)
-                <!-- زر الإشعارات -->
-                <a href="/notifications" title="الإشعارات"
-                   class="w-10 h-10 rounded-full flex items-center justify-center bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white transition-all duration-200 active:scale-95 relative group">
-                    <span class="material-symbols-outlined text-[20px]">notifications</span>
+                <!-- Notifications Button -->
+                <a href="/notifications"
+                   title="الإشعارات"
+                   aria-label="الإشعارات"
+                   class="w-9 h-9 rounded-full flex items-center justify-center bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white transition-all duration-200 active:scale-95 relative group">
+                    <span class="material-symbols-outlined text-[18px]">notifications</span>
                     <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-clinic-warning ring-2 ring-clinic-card animate-pulse"></span>
                 </a>
             @endif
 
             @if ($showMenu)
-                <!-- زر القائمة (Menu) -->
-                <button id="menu-drawer-btn" type="button" title="القائمة" onclick="window.toggleClinicDrawer ? window.toggleClinicDrawer() : (window.openClinicDrawer && window.openClinicDrawer())"
-                        class="w-10 h-10 rounded-full flex items-center justify-center bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white transition-all duration-200 active:scale-95 group cursor-pointer">
-                    <span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform duration-300">menu</span>
+                <!-- Side Drawer Toggle Button (Clean Event-Delegated) -->
+                <button id="menu-drawer-btn"
+                        data-drawer-toggle
+                        type="button"
+                        title="القائمة"
+                        aria-label="فتح القائمة الجانبية"
+                        class="w-9 h-9 rounded-full flex items-center justify-center bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white transition-all duration-200 active:scale-95 group cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] group-hover:scale-110 transition-transform duration-300" aria-hidden="true">menu</span>
                 </button>
             @endif
         </div>

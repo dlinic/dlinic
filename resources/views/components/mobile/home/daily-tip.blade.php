@@ -6,7 +6,8 @@
 
 {{--
     ==============================================================================
-    🌟 مكوّن نصيحة الطبيب لليوم (Doctor Daily Tip Component - From Storybook)
+    🌟 Daily Medical Tip Component
+    Highlights personalized health advice from the doctor with sharing action.
     ==============================================================================
 --}}
 <section class="space-y-2.5">
@@ -17,7 +18,7 @@
 
     <div class="bg-gradient-to-l from-amber-500/[0.08] via-clinic-card to-clinic-card border border-amber-500/25 rounded-2xl p-4 flex items-start gap-3 shadow-2xs">
         <div class="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs">
-            <span class="material-symbols-outlined text-[22px]">vital_signs</span>
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">vital_signs</span>
         </div>
         <div class="space-y-1.5 min-w-0 flex-1">
             <h3 id="tip-title" class="text-xs font-bold text-clinic-text leading-snug">{{ $tipTitle }}</h3>
@@ -26,11 +27,11 @@
             </p>
             <div class="flex items-center justify-between pt-1.5 border-t border-amber-500/15">
                 <span class="text-[9px] text-clinic-primary font-bold flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[13px]">verified</span>
+                    <span class="material-symbols-outlined text-[13px]" aria-hidden="true">verified</span>
                     <span>{{ $doctorName }}</span>
                 </span>
-                <button class="text-clinic-muted hover:text-clinic-primary text-[10px] font-medium flex items-center gap-1 transition-colors active:scale-95">
-                    <span class="material-symbols-outlined text-[13px]">share</span>
+                <button type="button" aria-label="مشاركة النصيحة" class="text-clinic-muted hover:text-clinic-primary text-[10px] font-medium flex items-center gap-1 transition-colors active:scale-95">
+                    <span class="material-symbols-outlined text-[13px]" aria-hidden="true">share</span>
                     <span>مشاركة</span>
                 </button>
             </div>

@@ -17,7 +17,8 @@
 
 {{--
     ==============================================================================
-    🌟 مكوّن فيديوهات العيادة (Clinic Videos Reel Component)
+    🌟 Clinic Video Reels Component
+    Horizontal carousel showcasing doctor reels and clinic video stories.
     ==============================================================================
 --}}
 <section class="space-y-3">
@@ -30,7 +31,7 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
                 <div class="absolute inset-0 flex items-center justify-center">
                     <div class="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white group-hover:scale-110 transition-transform">
-                        <span class="material-symbols-outlined text-[24px]">play_arrow</span>
+                        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">play_arrow</span>
                     </div>
                 </div>
                 <div class="absolute bottom-2.5 left-2.5 right-2.5 text-white">

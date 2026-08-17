@@ -4,7 +4,8 @@
 
 {{--
     ==============================================================================
-    🌟 مكوّن فروع ومواعيد العيادة (Clinic Branches & Schedule - Storybook Exact)
+    🌟 Clinic Branches & Working Hours Component
+    Displays clinic physical locations, operational schedule, and booking shortcuts.
     ==============================================================================
 --}}
 <section class="space-y-2.5">
@@ -14,11 +15,11 @@
     />
 
     <div class="space-y-2">
-        <!-- فرع المعادي الرئيسي -->
+        <!-- 1. Main Branch - Maadi -->
         <div class="bg-clinic-card border border-clinic-primary/15 hover:border-clinic-primary/30 rounded-2xl p-3 flex items-center justify-between shadow-2xs hover:shadow-xs transition-all group">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/15 group-hover:scale-105 transition-transform shadow-2xs">
-                    <span class="material-symbols-outlined text-[20px]">apartment</span>
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">apartment</span>
                 </div>
                 <div class="text-right min-w-0">
                     <div class="flex items-center gap-1.5">
@@ -33,11 +34,11 @@
             </a>
         </div>
 
-        <!-- فرع التجمع الخامس -->
+        <!-- 2. Fifth Settlement Branch -->
         <div class="bg-clinic-card border border-clinic-primary/15 hover:border-clinic-primary/30 rounded-2xl p-3 flex items-center justify-between shadow-2xs hover:shadow-xs transition-all group">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/15 group-hover:scale-105 transition-transform shadow-2xs">
-                    <span class="material-symbols-outlined text-[20px]">domain</span>
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">domain</span>
                 </div>
                 <div class="text-right min-w-0">
                     <span class="text-xs font-bold text-clinic-text block truncate">فرع التجمع الخامس</span>
