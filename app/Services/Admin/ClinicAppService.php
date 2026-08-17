@@ -2,9 +2,9 @@
 
 namespace App\Services\Admin;
 
+use App\Models\ActivityLog;
 use App\Models\Clinic;
 use App\Models\ClinicApp;
-use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
@@ -15,16 +15,11 @@ class ClinicAppService
 {
     protected FileUploadService $fileUploadService;
     protected ClinicFeatureService $clinicFeatureService;
-    protected ActivityLogService $activityLogService;
 
-    public function __construct(
-        FileUploadService $fileUploadService,
-        ClinicFeatureService $clinicFeatureService,
-        ActivityLogService $activityLogService
-    ) {
+    public function __construct(FileUploadService $fileUploadService, ClinicFeatureService $clinicFeatureService)
+    {
         $this->fileUploadService = $fileUploadService;
         $this->clinicFeatureService = $clinicFeatureService;
-        $this->activityLogService = $activityLogService;
     }
 
     /**
@@ -111,13 +106,22 @@ class ClinicAppService
                 'secondary_color' => $data['secondary_color'] ?? $clinic->secondary_color,
             ]);
 
-            // Log activity via Service
-            $this->activityLogService->log(
-                $clinic->id,
-                'save_app_config',
-                "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
-                $app
-            );
+            // Clear related caches
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
+
+            // Log activity
+            ActivityLog::create([
+                'clinic_id'    => $clinic->id,
+                'user_id'      => auth()->id(),
+                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
+                'causer_id'    => auth()->id(),
+                'subject_type' => ClinicApp::class,
+                'subject_id'   => $app->id,
+                'action'       => 'save_app_config',
+                'description'  => "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
+            ]);
 
             return $app;
         });
@@ -147,12 +151,6 @@ class ClinicAppService
             $timestamp = now()->format('Y-m-d H:i:s');
             $activeFeatures = $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic);
 
-            // ⚠️ SIMULATION NOTICE:
-            // لا يوجد اتصال فعلي بـ Gradle أو Xcode أو Fastlane في هذه المرحلة من التطوير.
-            // كل خطوات الـ Log والملفات الناتجة (aab/ipa) هي محاكاة (Simulation) بغرض
-            // اختبار الـ Flow والـ APIs فقط، وليست ملفات بناء حقيقية قابلة للرفع على المتاجر.
-            // يجب استبدال هذا الجزء بربط حقيقي مع بيئة بناء فعلية قبل أي استخدام إنتاجي.
-
             // Generate App Build Config JSON Payload
             $configJsonPayload = [
                 'app_name'             => $app->app_name,
@@ -170,41 +168,190 @@ class ClinicAppService
                 'generated_at'         => $timestamp,
             ];
 
-            // Build Log Output string
-            // ملحوظة: بادئة [SIMULATED] موضوعة عمدًا في كل سطر لتوضيح أن هذه العملية
-            // محاكاة ولا تستدعي أي أداة بناء حقيقية (لا Gradle ولا Xcode ولا Fastlane).
-            $newLog = "[{$timestamp}] [SIMULATED] Starting Build Factory Session #{$newBuildNumber} for Clinic: {$clinic->name}...\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Target Platform: {$targetPlatform}\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Validating Android Package: {$app->android_package_name}\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Validating iOS Bundle ID: {$app->ios_bundle_id}\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Injected " . count($activeFeatures) . " active Feature Flags into Core Codebase.\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Compiling White-Label Assets & Colors ({$app->primary_color})...\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Gradle Build Android AAB: SUCCESS (no real Gradle process executed).\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Xcode Build iOS IPA: SUCCESS (no real Xcode process executed).\n";
-            $newLog .= "[{$timestamp}] [SIMULATED] Build #{$newBuildNumber} Completed (simulation only, not a real artifact)!\n";
-
             $existingLogs = $app->build_logs ? $app->build_logs . "\n\n" : '';
-            $updatedLogs = $existingLogs . $newLog;
 
-            // Write physical files to public storage disk (storage/app/public/builds)
-            $artifacts = $this->generatePhysicalBuildArtifacts($app, $newBuildNumber, $configJsonPayload, $targetPlatform);
+            // 🔀 التبديل بين وضع المحاكاة والبناء الحقيقي عبر إعداد واحد فقط:
+            // config/clinicapps.php -> 'simulate_build' => true (الافتراضي حاليًا)
+            // غيّرها لـ false فقط بعد تجهيز بيئة Android SDK/Gradle (ولـ iOS: بيئة macOS + Fastlane Lanes).
+            $simulate = config('clinicapps.simulate_build', true);
 
-            // Update App record with completed build
-            $app->update([
-                'status'          => 'ready',
-                'build_logs'      => $updatedLogs,
-                'build_artifacts' => $artifacts,
+            if ($simulate) {
+                // ⚠️ SIMULATION NOTICE:
+                // لا يوجد اتصال فعلي بـ Gradle أو Xcode أو Fastlane في هذه المرحلة من التطوير.
+                // كل خطوات الـ Log والملفات الناتجة (aab/ipa) هي محاكاة (Simulation) بغرض
+                // اختبار الـ Flow والـ APIs فقط، وليست ملفات بناء حقيقية قابلة للرفع على المتاجر.
+                $newLog = "[{$timestamp}] [SIMULATED] Starting Build Factory Session #{$newBuildNumber} for Clinic: {$clinic->name}...\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Target Platform: {$targetPlatform}\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Validating Android Package: {$app->android_package_name}\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Validating iOS Bundle ID: {$app->ios_bundle_id}\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Injected " . count($activeFeatures) . " active Feature Flags into Core Codebase.\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Compiling White-Label Assets & Colors ({$app->primary_color})...\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Gradle Build Android AAB: SUCCESS (no real Gradle process executed).\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Xcode Build iOS IPA: SUCCESS (no real Xcode process executed).\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Build #{$newBuildNumber} Completed (simulation only, not a real artifact)!\n";
+
+                $updatedLogs = $existingLogs . $newLog;
+
+                // Write physical placeholder files to the private storage disk
+                $artifacts = $this->generatePhysicalBuildArtifacts($app, $newBuildNumber, $configJsonPayload, $targetPlatform);
+
+                $app->update([
+                    'status'          => 'ready',
+                    'build_logs'      => $updatedLogs,
+                    'build_artifacts' => $artifacts,
+                ]);
+            } else {
+                // 🚀 REAL BUILD: تشغيل Fastlane/Gradle/Xcode فعليًا
+                $result = $this->runRealBuild($app, $newBuildNumber, $targetPlatform);
+                $updatedLogs = $existingLogs . $result['log'];
+
+                if ($result['success']) {
+                    $app->update([
+                        'status'          => 'ready',
+                        'build_logs'      => $updatedLogs,
+                        'build_artifacts' => $result['artifacts'],
+                    ]);
+                } else {
+                    // فشل البناء الحقيقي: ترجع الحالة لمسودة مع تسجيل سبب الفشل في الـ Log،
+                    // ولا يُترك الوضع على "building" للأبد ولا يُوهَم الأدمن بنجاح لم يحدث.
+                    $app->update([
+                        'status'     => 'draft',
+                        'build_logs' => $updatedLogs,
+                    ]);
+                }
+            }
+
+            ActivityLog::create([
+                'clinic_id'    => $clinic->id,
+                'user_id'      => auth()->id(),
+                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
+                'causer_id'    => auth()->id(),
+                'subject_type' => ClinicApp::class,
+                'subject_id'   => $app->id,
+                'action'       => 'trigger_app_build',
+                'description'  => "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$app->app_name}' وتوليد الملفات جاهزة للنشر.",
             ]);
-
-            $this->activityLogService->log(
-                $clinic->id,
-                'trigger_app_build',
-                "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$app->app_name}' وتوليد الملفات جاهزة للنشر.",
-                $app
-            );
 
             return $app;
         });
+    }
+
+    /**
+     * ⚙️ REAL BUILD INTEGRATION (Fastlane / Gradle / Xcode)
+     * ------------------------------------------------------
+     * نقطة الربط الحقيقي بأدوات البناء الفعلية. تُستدعى من triggerBuild() بدلًا
+     * من المحاكاة فقط عند: config('clinicapps.simulate_build') === false
+     *
+     * الخطوات:
+     * 1) تجهيز مجلد عمل مؤقت (Workspace) فريد لهذه الجلسة، لمنع تداخل بناء عيادتين
+     *    في نفس الوقت على نفس الملفات.
+     * 2) توليد ملف الإعدادات (nativephp.php) ببيانات هذه العيادة تحديدًا داخل الـ Workspace.
+     * 3) تشغيل أوامر Fastlane الحقيقية عبر Process Facade، وتسجيل مخرجاتها الفعلية
+     *    سطرًا بسطر في الـ Log (مش نصوص ثابتة زي وضع المحاكاة).
+     * 4) نسخ الملف الناتج الحقيقي من مسار إخراج Gradle/Xcode القياسي إلى مسار
+     *    التخزين الدائم والخاص لهذه العيادة، ثم حذف مجلد الـ Workspace المؤقت بالكامل
+     *    (سواء نجح البناء أو فشل، عبر finally).
+     *
+     * ⚠️ متطلبات تشغيلها فعليًا: Android SDK + Gradle مثبّتين على السيرفر (لأندرويد)،
+     * وبيئة macOS متاحة فعليًا (لـ iOS)، بالإضافة إلى Fastlane Lanes معرّفة مسبقًا
+     * داخل مشروع NativePHP (ملف Fastfile) باسم "android build" و"ios build".
+     *
+     * @param ClinicApp $app
+     * @param int $buildNumber
+     * @param string $targetPlatform
+     * @return array{success: bool, log: string, artifacts: array}
+     */
+    protected function runRealBuild(ClinicApp $app, int $buildNumber, string $targetPlatform): array
+    {
+        $clinic = $app->clinic;
+        $slug = $clinic ? $clinic->slug : 'clinic_' . $app->clinic_id;
+        $version = $app->version ?: '1.0.0';
+
+        // 1) مجلد عمل مؤقت فريد لهذه الجلسة
+        $workspace = storage_path("app/tmp/build_sessions/{$app->clinic_id}_{$buildNumber}_" . uniqid());
+        \Illuminate\Support\Facades\File::makeDirectory($workspace, 0755, true, true);
+
+        $log = '';
+        $ts = now()->format('Y-m-d H:i:s');
+        $log .= "[{$ts}] Starting REAL Build Session #{$buildNumber} for Clinic: {$clinic->name}...\n";
+
+        try {
+            // 2) توليد ملف إعدادات NativePHP الخاص بهذه العيادة داخل الـ Workspace
+            $configPath = $workspace . '/nativephp.php';
+            $configContent = "<?php\n\nreturn [\n"
+                . "    'app_id' => '" . addslashes($app->android_package_name) . "',\n"
+                . "    'app_name' => '" . addslashes($app->app_name) . "',\n"
+                . "    'version' => '" . addslashes($version) . "',\n"
+                . "    'build_number' => {$buildNumber},\n"
+                . "];\n";
+            file_put_contents($configPath, $configContent);
+            $log .= "[{$ts}] Generated nativephp.php config at: {$configPath}\n";
+
+            // 3) تشغيل أوامر البناء الحقيقية عبر Fastlane
+            if (in_array($targetPlatform, ['android', 'both'])) {
+                $result = \Illuminate\Support\Facades\Process::path(base_path())
+                    ->timeout(1800) // 30 دقيقة كحد أقصى - البناء الحقيقي بياخد وقت طويل، عكس المحاكاة
+                    ->run("fastlane android build clinic_config_path={$configPath}");
+
+                $log .= "[{$ts}] Fastlane Android Output:\n" . $result->output() . "\n";
+
+                if (!$result->successful()) {
+                    throw new \RuntimeException('فشل بناء Android: ' . $result->errorOutput());
+                }
+            }
+
+            // بناء iOS يتطلب تنفيذ هذا السطر على بيئة macOS فقط
+            if (in_array($targetPlatform, ['ios', 'both'])) {
+                $result = \Illuminate\Support\Facades\Process::path(base_path())
+                    ->timeout(1800)
+                    ->run("fastlane ios build clinic_config_path={$configPath}");
+
+                $log .= "[{$ts}] Fastlane iOS Output:\n" . $result->output() . "\n";
+
+                if (!$result->successful()) {
+                    throw new \RuntimeException('فشل بناء iOS: ' . $result->errorOutput());
+                }
+            }
+
+            // 4) نسخ الملفات الناتجة الحقيقية من مسارات Gradle/Xcode القياسية
+            //    إلى مسار التخزين الدائم والخاص لهذه العيادة (نفس مسار وضع المحاكاة تمامًا)
+            $buildsDir = "private/builds/{$app->clinic_id}";
+            \Illuminate\Support\Facades\Storage::disk('local')->makeDirectory($buildsDir);
+
+            $artifacts = [];
+
+            $gradleOutput = base_path('android/app/build/outputs/bundle/release/app-release.aab');
+            if (in_array($targetPlatform, ['android', 'both']) && file_exists($gradleOutput)) {
+                $destRelative = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.aab";
+                \Illuminate\Support\Facades\File::copy($gradleOutput, storage_path('app/' . $destRelative));
+                $artifacts['aab_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab']);
+                $log .= "[{$ts}] Copied real AAB to permanent private storage: {$destRelative}\n";
+            }
+
+            $xcodeOutput = base_path('ios/build/App.ipa');
+            if (in_array($targetPlatform, ['ios', 'both']) && file_exists($xcodeOutput)) {
+                $destRelative = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.ipa";
+                \Illuminate\Support\Facades\File::copy($xcodeOutput, storage_path('app/' . $destRelative));
+                $artifacts['ipa_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa']);
+                $log .= "[{$ts}] Copied real IPA to permanent private storage: {$destRelative}\n";
+            }
+
+            $artifacts['config_json_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json']);
+            $artifacts['completed_at'] = now()->format('Y-m-d H:i:s');
+
+            $log .= '[' . now()->format('Y-m-d H:i:s') . "] Build #{$buildNumber} completed successfully (REAL BUILD).\n";
+
+            return ['success' => true, 'log' => $log, 'artifacts' => $artifacts];
+        } catch (\Throwable $e) {
+            $log .= '[' . now()->format('Y-m-d H:i:s') . '] BUILD FAILED: ' . $e->getMessage() . "\n";
+
+            return ['success' => false, 'log' => $log, 'artifacts' => []];
+        } finally {
+            // تنظيف مجلد الـ Workspace المؤقت بالكامل، سواء نجح البناء أو فشل
+            if (\Illuminate\Support\Facades\File::isDirectory($workspace)) {
+                \Illuminate\Support\Facades\File::deleteDirectory($workspace);
+            }
+        }
     }
 
     /**
@@ -222,12 +369,15 @@ class ClinicAppService
         $slug = $clinic ? $clinic->slug : 'clinic_' . $app->clinic_id;
         $version = $app->version ?: '1.0.0';
 
-        // Ensure storage/app/public/builds directory exists
-        \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('builds');
+        // مسار تخزين خاص (private/local) وليس public — الملفات هنا موقّعة/حساسة
+        // ولا يجب أن تكون متاحة عبر رابط عام مباشر، بل فقط عبر downloadArtifact()
+        // بعد التحقق من صلاحية المستخدم وحالة التطبيق.
+        $buildsDir = "private/builds/{$app->clinic_id}";
+        \Illuminate\Support\Facades\Storage::disk('local')->makeDirectory($buildsDir);
 
-        $aabFileName = "builds/{$slug}_v{$version}_b{$buildNumber}.aab";
-        $ipaFileName = "builds/{$slug}_v{$version}_b{$buildNumber}.ipa";
-        $jsonFileName = "builds/{$slug}_config.json";
+        $aabFileName = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.aab";
+        $ipaFileName = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.ipa";
+        $jsonFileName = "{$buildsDir}/{$slug}_config.json";
 
         $aabContent = "====================================================\n";
         $aabContent .= "MY CLINIC PLATFORM - ANDROID APP BUNDLE (AAB)\n";
@@ -255,9 +405,9 @@ class ClinicAppService
         $ipaContent .= "Generated At: " . now()->toIso8601String() . "\n";
         $ipaContent .= "====================================================\n";
 
-        \Illuminate\Support\Facades\Storage::disk('public')->put($aabFileName, $aabContent);
-        \Illuminate\Support\Facades\Storage::disk('public')->put($ipaFileName, $ipaContent);
-        \Illuminate\Support\Facades\Storage::disk('public')->put($jsonFileName, json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        \Illuminate\Support\Facades\Storage::disk('local')->put($aabFileName, $aabContent);
+        \Illuminate\Support\Facades\Storage::disk('local')->put($ipaFileName, $ipaContent);
+        \Illuminate\Support\Facades\Storage::disk('local')->put($jsonFileName, json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
         return [
             'build_number'     => $buildNumber,
@@ -288,11 +438,14 @@ class ClinicAppService
         $version = $app->version ?: '1.0.0';
         $buildNumber = $app->build_number ?: 1;
 
-        \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('builds');
+        // مسار خاص (private/local) وليس public — الملف لا يُتاح إلا عبر هذه الدالة
+        // بعد المرور من فحص الصلاحية والحالة في الـ Controller (downloadArtifact).
+        $buildsDir = "private/builds/{$app->clinic_id}";
+        \Illuminate\Support\Facades\Storage::disk('local')->makeDirectory($buildsDir);
 
         if ($type === 'aab') {
-            $relativePath = "builds/{$slug}_v{$version}_b{$buildNumber}.aab";
-            $fullPath = storage_path('app/public/' . $relativePath);
+            $relativePath = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.aab";
+            $fullPath = storage_path('app/' . $relativePath);
 
             if (!file_exists($fullPath)) {
                 $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
@@ -309,8 +462,8 @@ class ClinicAppService
                 'Content-Type' => 'application/octet-stream',
             ]);
         } elseif ($type === 'ipa') {
-            $relativePath = "builds/{$slug}_v{$version}_b{$buildNumber}.ipa";
-            $fullPath = storage_path('app/public/' . $relativePath);
+            $relativePath = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.ipa";
+            $fullPath = storage_path('app/' . $relativePath);
 
             if (!file_exists($fullPath)) {
                 $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
@@ -327,8 +480,8 @@ class ClinicAppService
                 'Content-Type' => 'application/octet-stream',
             ]);
         } else {
-            $relativePath = "builds/{$slug}_config.json";
-            $fullPath = storage_path('app/public/' . $relativePath);
+            $relativePath = "{$buildsDir}/{$slug}_config.json";
+            $fullPath = storage_path('app/' . $relativePath);
 
             if (!file_exists($fullPath)) {
                 $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
@@ -382,12 +535,16 @@ class ClinicAppService
                 ]);
             }
 
-            $this->activityLogService->log(
-                $clinic->id,
-                'update_app_status',
-                "تم تغيير حالة نشر تطبيق العيادة '{$app->app_name}' إلى '{$status}'." . ($status === 'rejected' ? " (سبب الرفض: {$app->rejection_reason})" : ""),
-                $app
-            );
+            ActivityLog::create([
+                'clinic_id'    => $clinic->id,
+                'user_id'      => auth()->id(),
+                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
+                'causer_id'    => auth()->id(),
+                'subject_type' => ClinicApp::class,
+                'subject_id'   => $app->id,
+                'action'       => 'update_app_status',
+                'description'  => "تم تغيير حالة نشر تطبيق العيادة '{$app->app_name}' إلى '{$status}'." . ($status === 'rejected' ? " (سبب الرفض: {$app->rejection_reason})" : ""),
+            ]);
 
             return $app;
         });
