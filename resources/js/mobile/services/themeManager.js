@@ -219,7 +219,13 @@ export function applyClinicColors(branding = {}, saveToStorage = true) {
     // 3. Secondary / Border Color Processing
     // --------------------------------------------------------------------------
     if (branding.secondary_color) {
-        root.style.setProperty('--clinic-border', branding.secondary_color);
+        if (!dark) {
+            // Light Mode: Apply custom soft border color
+            root.style.setProperty('--clinic-border', branding.secondary_color);
+        } else {
+            // Dark Mode: Remove inline override to let dark tokens / borderless styles apply naturally
+            root.style.removeProperty('--clinic-border');
+        }
     }
 
     // --------------------------------------------------------------------------
