@@ -16,6 +16,7 @@ class Permission extends Model
         'name',
         'description',
         'is_active',
+        'feature_id',
     ];
 
     protected $casts = [
@@ -52,5 +53,13 @@ class Permission extends Model
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'role_permission')->withTimestamps();
+    }
+
+    /**
+     * Relationship: Permission belongs to Feature (optional).
+     */
+    public function feature()
+    {
+        return $this->belongsTo(Feature::class);
     }
 }

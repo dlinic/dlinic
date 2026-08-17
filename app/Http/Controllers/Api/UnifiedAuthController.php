@@ -176,16 +176,32 @@ class UnifiedAuthController extends Controller
         // Retrieve permissions from associated role
         $permissions = [];
         if ($staff->role) {
-            $permissions = $staff->role->permissions()
+            $rolePermissions = $staff->role->permissions()
                 ->where('is_active', true)
-                ->pluck('key')
+                ->get(['key', 'feature_id']);
+
+            // Get active feature IDs for the clinic
+            $enabledFeatureIds = \App\Models\ClinicFeature::where('clinic_id', $staff->clinic_id)
+                ->where('is_enabled', true)
+                ->pluck('feature_id')
                 ->toArray();
+
+            $permissions = [];
+            foreach ($rolePermissions as $perm) {
+                if ($perm->feature_id !== null) {
+                    if (in_array($perm->feature_id, $enabledFeatureIds)) {
+                        $permissions[] = $perm->key;
+                    }
+                } else {
+                    $permissions[] = $perm->key;
+                }
+            }
         }
 
-        // Issue Sanctum token with ability guard:staff
+        // Issue Sanctum token with ability guard:staff (valid for 1 year)
         $tokenName = "staff_token_" . $staff->id;
         $abilities = array_merge(['guard:staff'], $permissions);
-        $token = $staff->createToken($tokenName, $abilities)->plainTextToken;
+        $token = $staff->createToken($tokenName, $abilities, now()->addYear())->plainTextToken;
 
         // Register FCM Device Token if provided
         if ($request->filled('device_token')) {
@@ -251,9 +267,9 @@ class UnifiedAuthController extends Controller
             $isNewPatient = true;
         }
 
-        // Issue Sanctum token with ability guard:patient
+        // Issue Sanctum token with ability guard:patient (valid for 1 year)
         $tokenName = "patient_token_" . $patient->id;
-        $token = $patient->createToken($tokenName, ['guard:patient'])->plainTextToken;
+        $token = $patient->createToken($tokenName, ['guard:patient'], now()->addYear())->plainTextToken;
 
         // Register FCM Device Token if provided
         if ($request->filled('device_token')) {
