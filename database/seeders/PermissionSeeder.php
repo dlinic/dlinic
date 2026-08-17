@@ -57,12 +57,14 @@ class PermissionSeeder extends Seeder
                 'name'        => 'عرض السجلات والتقارير المالية',
                 'description' => 'الاطلاع على حركة التحصيل والملخصات المالية للعيادة.',
                 'is_active'   => true,
+                'feature_key' => 'online-payments',
             ],
             [
                 'key'         => 'manage_billing',
                 'name'        => 'إدارة الفواتير والمدفوعات',
                 'description' => 'تحصيل المبالغ النقدية وإصدار الفواتير وإيصالات الاستلام.',
                 'is_active'   => true,
+                'feature_key' => 'online-payments',
             ],
             [
                 'key'         => 'manage_chat',
@@ -75,6 +77,7 @@ class PermissionSeeder extends Seeder
                 'name'        => 'الانضمام للمكالمات والاستشارات المرئية',
                 'description' => 'حضور وإجراء جلسات الكشف الطبي عن بُعد عبر الفيديو.',
                 'is_active'   => true,
+                'feature_key' => 'video-consultations',
             ],
             [
                 'key'         => 'manage_branch_schedule',
@@ -90,8 +93,20 @@ class PermissionSeeder extends Seeder
             ],
         ];
 
-        foreach ($permissions as $permission) {
-            Permission::updateOrCreate(['key' => $permission['key']], $permission);
+        $featuresMap = \App\Models\Feature::pluck('id', 'key')->toArray();
+
+        foreach ($permissions as $permData) {
+            $featureId = isset($permData['feature_key']) ? ($featuresMap[$permData['feature_key']] ?? null) : null;
+            
+            Permission::updateOrCreate(
+                ['key' => $permData['key']],
+                [
+                    'name' => $permData['name'],
+                    'description' => $permData['description'],
+                    'is_active' => $permData['is_active'],
+                    'feature_id' => $featureId,
+                ]
+            );
         }
     }
 }

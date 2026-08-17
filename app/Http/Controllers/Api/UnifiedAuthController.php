@@ -176,10 +176,26 @@ class UnifiedAuthController extends Controller
         // Retrieve permissions from associated role
         $permissions = [];
         if ($staff->role) {
-            $permissions = $staff->role->permissions()
+            $rolePermissions = $staff->role->permissions()
                 ->where('is_active', true)
-                ->pluck('key')
+                ->get(['key', 'feature_id']);
+
+            // Get active feature IDs for the clinic
+            $enabledFeatureIds = \App\Models\ClinicFeature::where('clinic_id', $staff->clinic_id)
+                ->where('is_enabled', true)
+                ->pluck('feature_id')
                 ->toArray();
+
+            $permissions = [];
+            foreach ($rolePermissions as $perm) {
+                if ($perm->feature_id !== null) {
+                    if (in_array($perm->feature_id, $enabledFeatureIds)) {
+                        $permissions[] = $perm->key;
+                    }
+                } else {
+                    $permissions[] = $perm->key;
+                }
+            }
         }
 
         // Issue Sanctum token with ability guard:staff (valid for 1 year)

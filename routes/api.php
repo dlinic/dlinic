@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\StaffAuthController;
 use App\Http\Controllers\Api\PatientAuthController;
 use App\Http\Controllers\Api\ClinicAppConfigController;
 use App\Http\Controllers\Api\UnifiedAuthController;
+use App\Http\Controllers\Api\DoctorStaffManagementController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,23 @@ Route::prefix('v1/auth')->group(function () {
         Route::post('/device-token', [UnifiedAuthController::class, 'registerDeviceToken']);
         Route::post('/logout', [UnifiedAuthController::class, 'logout']);
     });
+});
+
+// --- DOCTOR STAFF & ROLE MANAGEMENT (SECTION 2.1) ---
+Route::prefix('v1/doctor')->middleware('auth:sanctum')->group(function () {
+    // Permissions Catalog
+    Route::get('/permissions', [DoctorStaffManagementController::class, 'listPermissions']);
+
+    // Roles Management
+    Route::get('/roles', [DoctorStaffManagementController::class, 'listRoles']);
+    Route::post('/roles', [DoctorStaffManagementController::class, 'storeRole']);
+    Route::put('/roles/{id}', [DoctorStaffManagementController::class, 'updateRole']);
+
+    // Staff Management
+    Route::get('/staff', [DoctorStaffManagementController::class, 'listStaff']);
+    Route::post('/staff', [DoctorStaffManagementController::class, 'storeStaff']);
+    Route::put('/staff/{staff}', [DoctorStaffManagementController::class, 'updateStaff']);
+    Route::patch('/staff/{id}/toggle-status', [DoctorStaffManagementController::class, 'toggleStaffStatus']);
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---
