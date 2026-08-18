@@ -127,15 +127,18 @@
             </a>
 
             <!-- 6. Clinic Branches & Hours -->
-            <a href="/booking" 
-               class="group flex items-center justify-between p-3 rounded-2xl hover:bg-clinic-bg-subtle text-clinic-text transition-all duration-200 border border-transparent hover:border-clinic-border/60">
+            <a href="/doctor-profile" 
+               aria-current="{{ $activeTab === 'doctor-profile' ? 'page' : 'false' }}"
+               class="group flex items-center justify-between p-3 rounded-2xl {{ $activeTab === 'doctor-profile' ? 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 shadow-xs' : 'hover:bg-clinic-bg-subtle text-clinic-text border border-transparent hover:border-clinic-border/60' }} transition-all duration-200">
                 <div class="flex items-center gap-3.5">
-                    <div class="w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted group-hover:bg-clinic-primary-soft group-hover:text-clinic-primary transition-colors flex items-center justify-center border border-clinic-border/50">
+                    <div class="w-9 h-9 rounded-xl {{ $activeTab === 'doctor-profile' ? 'bg-clinic-primary text-white shadow-md shadow-clinic-primary/25' : 'bg-clinic-bg-subtle text-clinic-muted group-hover:bg-clinic-primary-soft group-hover:text-clinic-primary border border-clinic-border/50' }} flex items-center justify-center transition-colors">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">location_on</span>
                     </div>
                     <span class="text-xs group-hover:-translate-x-1 transition-transform duration-200">فروع ومواعيد العيادة</span>
                 </div>
-                <span class="material-symbols-outlined text-[16px] text-clinic-muted/30 group-hover:text-clinic-primary opacity-0 group-hover:opacity-100 group-hover:-translate-x-1 transition-all duration-200" aria-hidden="true">arrow_back</span>
+                @if ($activeTab !== 'doctor-profile')
+                    <span class="material-symbols-outlined text-[16px] text-clinic-muted/30 group-hover:text-clinic-primary opacity-0 group-hover:opacity-100 group-hover:-translate-x-1 transition-all duration-200" aria-hidden="true">arrow_back</span>
+                @endif
             </a>
             
             <div class="my-2.5 border-t border-clinic-border/60"></div>

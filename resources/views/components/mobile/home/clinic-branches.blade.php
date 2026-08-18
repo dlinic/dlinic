@@ -9,10 +9,16 @@
     ==============================================================================
 --}}
 <section class="space-y-2.5">
-    <x-mobile.section-title 
-        title="فروع ومواعيد عيادة {{ $doctorName }}" 
-        icon="domain" 
-    />
+    <div class="flex items-center justify-between px-1">
+        <x-mobile.section-title 
+            title="فروع ومواعيد عيادة {{ $doctorName }}" 
+            icon="domain" 
+        />
+        <a href="/doctor-profile" class="text-[10px] font-bold text-clinic-primary hover:underline flex items-center gap-0.5">
+            <span>التفاصيل</span>
+            <span class="material-symbols-outlined text-[13px]">arrow_back</span>
+        </a>
+    </div>
 
     <div class="space-y-2">
         <!-- 1. Main Branch - Maadi -->

@@ -16,6 +16,9 @@ Route::name('mobile.')->group(function () {
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 
+    // Doctor Profile, Bio & Branches Screen
+    Route::view('/doctor-profile', 'mobile.doctor-profile')->name('doctor-profile');
+
     // Unified Mobile App Preview
     Route::view('/clinic-app', 'clinic_app.unified_app')->name('clinic-app.preview');
 });
