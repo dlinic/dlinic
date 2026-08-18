@@ -75,13 +75,11 @@
                                 @enderror
                             </div>
 
-                            <!-- Build Number -->
+                            <!-- Build Number: Read-only دائمًا. يتحكم فيه النظام تلقائيًا فقط
+                                 عبر triggerBuild()، لمنع تعارض ترقيم البناء مع المتاجر. -->
                             <div class="col-md-3 form-group">
-                                <label for="build_number" class="control-label"><strong>{{ __('apps.build_number') }}</strong></label>
-                                <input type="number" min="1" name="build_number" id="build_number" class="form-control @error('build_number') is-invalid @enderror" value="{{ old('build_number', $app->build_number) }}">
-                                @error('build_number')
-                                    <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
-                                @enderror
+                                <label class="control-label"><strong>{{ __('apps.build_number') }}</strong></label>
+                                <input type="text" class="form-control bg-light" value="Build #{{ $app->build_number ?: 1 }}" disabled>
                             </div>
 
                             <!-- Primary Color -->

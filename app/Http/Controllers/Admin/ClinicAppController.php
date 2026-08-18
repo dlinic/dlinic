@@ -33,14 +33,26 @@ class ClinicAppController extends Controller
 
     /**
      * Show form for creating a new white-label app configuration.
+     * ملحوظة: الشاشة دي تُفتح دايمًا من سياق عيادة محددة (Clinic ID يُؤخذ تلقائيًا،
+     * راجع 1.6 / 1.2 Tab "التطبيق")، وليست شاشة اختيار حر لأي عيادة.
      */
     public function create(Request $request)
     {
-        $clinics = Clinic::orderBy('name')->get();
         $selectedClinicId = $request->get('clinic_id');
         $clinic = $selectedClinicId ? Clinic::find($selectedClinicId) : null;
 
-        return view('admin.clinic_apps.create', compact('clinics', 'selectedClinicId', 'clinic'));
+        if (!$clinic) {
+            toastr()->error(__('apps.select_clinic_first'));
+            return redirect()->route('admin.clinics.index');
+        }
+
+        $existingApp = ClinicApp::where('clinic_id', $clinic->id)->first();
+        if ($existingApp) {
+            toastr()->error(__('apps.already_exists_use_edit'));
+            return redirect()->route('admin.clinic-apps.edit', $existingApp);
+        }
+
+        return view('admin.clinic_apps.create', compact('clinic'));
     }
 
     /**
@@ -145,8 +157,15 @@ class ClinicAppController extends Controller
     public function show(ClinicApp $clinic_app)
     {
         $app = $clinic_app;
-        $app->load(['clinic.clinicFeatures.feature']);
-        return view('admin.clinic_apps.show', compact('app'));
+        $app->load(['clinic']);
+
+        // استخدام نفس مصدر الحقيقة الموجود في 1.5 (ClinicFeatureService) بدل إعادة
+        // حساب شرط "الميزة مفعّلة للعيادة ونشطة على مستوى النظام" مرة أخرى داخل الـ Blade.
+        $activeFeatures = $app->clinic
+            ? app(\App\Services\Admin\ClinicFeatureService::class)->getActiveFeaturesForAppConfig($app->clinic)
+            : [];
+
+        return view('admin.clinic_apps.show', compact('app', 'activeFeatures'));
     }
 
     /**

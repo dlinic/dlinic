@@ -27,26 +27,18 @@
                         @csrf
 
                         <div class="row">
-                            <!-- Clinic Selection -->
+                            <!-- Clinic (Read-only — تُؤخذ تلقائيًا من سياق العيادة، وليست اختيارًا حرًا) -->
                             <div class="col-md-6 form-group">
-                                <label for="clinic_id" class="control-label"><strong>{{ __('apps.clinic') }} <span class="text-danger">*</span></strong></label>
-                                <select name="clinic_id" id="clinic_id" class="form-control select2 @error('clinic_id') is-invalid @enderror" required>
-                                    <option value="">-- {{ __('apps.select_clinic') }} --</option>
-                                    @foreach($clinics as $c)
-                                        <option value="{{ $c->id }}" {{ old('clinic_id', $selectedClinicId) == $c->id ? 'selected' : '' }}>
-                                            {{ $c->name }} ({{ $c->doctor_name }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                                @error('clinic_id')
-                                    <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
-                                @enderror
+                                <label for="clinic_display" class="control-label"><strong>{{ __('apps.clinic') }}</strong></label>
+                                <input type="text" id="clinic_display" class="form-control bg-light" value="{{ $clinic->name }} ({{ $clinic->doctor_name }})" disabled>
+                                <input type="hidden" name="clinic_id" value="{{ $clinic->id }}">
                             </div>
 
                             <!-- App Store Name -->
                             <div class="col-md-6 form-group">
                                 <label for="app_name" class="control-label"><strong>{{ __('apps.app_name') }} <span class="text-danger">*</span></strong></label>
-                                <input type="text" name="app_name" id="app_name" class="form-control @error('app_name') is-invalid @enderror" value="{{ old('app_name', $clinic ? 'تطبيق د/ ' . $clinic->doctor_name : '') }}" placeholder="{{ __('apps.app_name_placeholder') }}" required>
+                                <input type="text" name="app_name" id="app_name" class="form-control @error('app_name') is-invalid @enderror" value="{{ old('app_name', 'تطبيق د/ ' . $clinic->doctor_name) }}" placeholder="{{ __('apps.app_name_placeholder') }}" required>
+                                <small class="form-text text-muted">{{ __('apps.app_name_unique_hint') }}</small>
                                 @error('app_name')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -57,7 +49,7 @@
                             <!-- Android Package Name -->
                             <div class="col-md-6 form-group">
                                 <label for="android_package_name" class="control-label"><strong>{{ __('apps.android_package_name') }} <span class="text-danger">*</span></strong></label>
-                                <input type="text" name="android_package_name" id="android_package_name" class="form-control font-monospace @error('android_package_name') is-invalid @enderror" value="{{ old('android_package_name', $clinic ? 'com.myclinic.' . Str::slug($clinic->name, '_') : '') }}" placeholder="com.myclinic.dr_name" required>
+                                <input type="text" name="android_package_name" id="android_package_name" class="form-control font-monospace @error('android_package_name') is-invalid @enderror" value="{{ old('android_package_name', 'com.myclinic.' . Str::slug($clinic->name, '_')) }}" placeholder="com.myclinic.dr_name" required>
                                 <small class="form-text text-muted">{{ __('apps.android_package_hint') }}</small>
                                 @error('android_package_name')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -67,7 +59,7 @@
                             <!-- iOS Bundle ID -->
                             <div class="col-md-6 form-group">
                                 <label for="ios_bundle_id" class="control-label"><strong>{{ __('apps.ios_bundle_id') }} <span class="text-danger">*</span></strong></label>
-                                <input type="text" name="ios_bundle_id" id="ios_bundle_id" class="form-control font-monospace @error('ios_bundle_id') is-invalid @enderror" value="{{ old('ios_bundle_id', $clinic ? 'com.myclinic.' . Str::slug($clinic->name, '_') : '') }}" placeholder="com.myclinic.dr_name" required>
+                                <input type="text" name="ios_bundle_id" id="ios_bundle_id" class="form-control font-monospace @error('ios_bundle_id') is-invalid @enderror" value="{{ old('ios_bundle_id', 'com.myclinic.' . Str::slug($clinic->name, '_')) }}" placeholder="com.myclinic.dr_name" required>
                                 <small class="form-text text-muted">{{ __('apps.ios_bundle_hint') }}</small>
                                 @error('ios_bundle_id')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -77,7 +69,7 @@
 
                         <div class="row">
                             <!-- Version -->
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="version" class="control-label"><strong>{{ __('apps.version') }} <span class="text-danger">*</span></strong></label>
                                 <input type="text" name="version" id="version" class="form-control @error('version') is-invalid @enderror" value="{{ old('version', '1.0.0') }}" placeholder="1.0.0" required>
                                 @error('version')
@@ -85,33 +77,34 @@
                                 @enderror
                             </div>
 
-                            <!-- Build Number -->
-                            <div class="col-md-3 form-group">
-                                <label for="build_number" class="control-label"><strong>{{ __('apps.build_number') }}</strong></label>
-                                <input type="number" min="1" name="build_number" id="build_number" class="form-control @error('build_number') is-invalid @enderror" value="{{ old('build_number', 1) }}">
-                                @error('build_number')
-                                    <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
-                                @enderror
+                            <!-- Build Number: Read-only دائمًا. رقم يتحكم فيه النظام تلقائيًا فقط
+                                 عند الضغط على "بدء البناء" (triggerBuild)، لمنع تعارض الترقيم مع
+                                 المتاجر (Google Play / App Store ترفض رقم بناء أقل من أو يساوي السابق). -->
+                            <div class="col-md-4 form-group">
+                                <label class="control-label"><strong>{{ __('apps.build_number') }}</strong></label>
+                                <input type="text" class="form-control bg-light" value="{{ __('apps.build_number_auto_hint') }}" disabled>
                             </div>
 
                             <!-- Primary Color -->
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="primary_color" class="control-label"><strong>{{ __('apps.primary_color') }} <span class="text-danger">*</span></strong></label>
                                 <div class="input-group">
-                                    <input type="color" id="primary_color_picker" class="form-control form-control-color" value="{{ old('primary_color', $clinic ? $clinic->primary_color : '#1E88E5') }}" style="max-width: 60px;">
-                                    <input type="text" name="primary_color" id="primary_color" class="form-control @error('primary_color') is-invalid @enderror" value="{{ old('primary_color', $clinic ? $clinic->primary_color : '#1E88E5') }}" placeholder="#1E88E5" required>
+                                    <input type="color" id="primary_color_picker" class="form-control form-control-color" value="{{ old('primary_color', $clinic->primary_color ?: '#1E88E5') }}" style="max-width: 60px;">
+                                    <input type="text" name="primary_color" id="primary_color" class="form-control @error('primary_color') is-invalid @enderror" value="{{ old('primary_color', $clinic->primary_color ?: '#1E88E5') }}" placeholder="#1E88E5" required>
                                 </div>
                                 @error('primary_color')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
+                        </div>
 
+                        <div class="row">
                             <!-- Secondary Color -->
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="secondary_color" class="control-label"><strong>{{ __('apps.secondary_color') }}</strong></label>
                                 <div class="input-group">
-                                    <input type="color" id="secondary_color_picker" class="form-control form-control-color" value="{{ old('secondary_color', $clinic ? $clinic->secondary_color : '#0D47A1') }}" style="max-width: 60px;">
-                                    <input type="text" name="secondary_color" id="secondary_color" class="form-control @error('secondary_color') is-invalid @enderror" value="{{ old('secondary_color', $clinic ? $clinic->secondary_color : '#0D47A1') }}" placeholder="#0D47A1">
+                                    <input type="color" id="secondary_color_picker" class="form-control form-control-color" value="{{ old('secondary_color', $clinic->secondary_color ?: '#0D47A1') }}" style="max-width: 60px;">
+                                    <input type="text" name="secondary_color" id="secondary_color" class="form-control @error('secondary_color') is-invalid @enderror" value="{{ old('secondary_color', $clinic->secondary_color ?: '#0D47A1') }}" placeholder="#0D47A1">
                                 </div>
                                 @error('secondary_color')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
@@ -120,19 +113,19 @@
                         </div>
 
                         <div class="row">
-                            <!-- App Icon Upload -->
+                            <!-- App Icon Upload (إجباري) -->
                             <div class="col-md-6 form-group">
-                                <label for="icon" class="control-label"><strong>{{ __('apps.icon') }} <small class="text-muted">{{ __('apps.icon_dimensions_hint') }}</small></strong></label>
-                                <input type="file" name="icon" id="icon" class="form-control-file @error('icon') is-invalid @enderror" accept="image/*">
+                                <label for="icon" class="control-label"><strong>{{ __('apps.icon') }} <span class="text-danger">*</span> <small class="text-muted">{{ __('apps.icon_dimensions_hint') }}</small></strong></label>
+                                <input type="file" name="icon" id="icon" class="form-control-file @error('icon') is-invalid @enderror" accept="image/*" required>
                                 @error('icon')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
 
-                            <!-- Splash Screen Upload -->
+                            <!-- Splash Screen Upload (إجباري) -->
                             <div class="col-md-6 form-group">
-                                <label for="splash_screen" class="control-label"><strong>{{ __('apps.splash_screen') }} <small class="text-muted">{{ __('apps.splash_dimensions_hint') }}</small></strong></label>
-                                <input type="file" name="splash_screen" id="splash_screen" class="form-control-file @error('splash_screen') is-invalid @enderror" accept="image/*">
+                                <label for="splash_screen" class="control-label"><strong>{{ __('apps.splash_screen') }} <span class="text-danger">*</span> <small class="text-muted">{{ __('apps.splash_dimensions_hint') }}</small></strong></label>
+                                <input type="file" name="splash_screen" id="splash_screen" class="form-control-file @error('splash_screen') is-invalid @enderror" accept="image/*" required>
                                 @error('splash_screen')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -143,7 +136,7 @@
                             <!-- Store Description -->
                             <div class="col-md-6 form-group">
                                 <label for="store_description" class="control-label"><strong>{{ __('apps.store_description') }} <span class="text-danger">*</span></strong></label>
-                                <textarea name="store_description" id="store_description" class="form-control @error('store_description') is-invalid @enderror" rows="4" placeholder="{{ __('apps.store_desc_hint') }}" required>{{ old('store_description', $clinic ? 'التطبيق الرسمي لـ ' . $clinic->name . ' لحجز المواعيد والاستشارات الطبية لمتابعة صحتك وسجلك الطبي بكل سهولة.' : '') }}</textarea>
+                                <textarea name="store_description" id="store_description" class="form-control @error('store_description') is-invalid @enderror" rows="4" placeholder="{{ __('apps.store_desc_hint') }}" required>{{ old('store_description', 'التطبيق الرسمي لـ ' . $clinic->name . ' لحجز المواعيد والاستشارات الطبية لمتابعة صحتك وسجلك الطبي بكل سهولة.') }}</textarea>
                                 @error('store_description')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
