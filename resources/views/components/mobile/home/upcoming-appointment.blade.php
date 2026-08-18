@@ -15,11 +15,12 @@
 
 {{--
     ==============================================================================
-    🌟 موعدك القادم مع الطبيب (Upcoming Appointment Spotlight - From Storybook)
+    🌟 Upcoming Appointment Spotlight Component
+    Shows confirmed appointment details, preparation instructions, and map action.
     ==============================================================================
 --}}
 <section class="space-y-2.5">
-    <!-- عنوان القسم الموحد مع الأيقونة ورابط عرض الكل -->
+    <!-- Section Header with View All Action -->
     <x-mobile.section-title 
         title="موعدك القادم مع {{ $doctorName }}" 
         icon="calendar_clock" 
@@ -42,7 +43,7 @@
                 <div class="min-w-0">
                     <h3 id="apt-type" class="text-xs text-clinic-text font-bold leading-tight truncate">{{ $upcomingType }}</h3>
                     <div class="flex items-center gap-1 text-clinic-muted text-[10px] mt-1">
-                        <span class="material-symbols-outlined text-[13px] text-clinic-primary shrink-0">stethoscope</span>
+                        <span class="material-symbols-outlined text-[13px] text-clinic-primary shrink-0" aria-hidden="true">stethoscope</span>
                         <span id="apt-doctor" class="font-medium truncate">{{ $upcomingDoctor }}</span>
                     </div>
                 </div>
@@ -59,7 +60,7 @@
         <div class="grid grid-cols-2 gap-2 py-2 border-y border-clinic-border text-xs">
             <div class="flex items-center gap-2 bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border min-w-0">
                 <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-border">
-                    <span class="material-symbols-outlined text-[16px]">schedule</span>
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
                 </div>
                 <div class="min-w-0">
                     <span class="text-[8px] text-clinic-muted block leading-tight">الوقت المحدد</span>
@@ -68,7 +69,7 @@
             </div>
             <div class="flex items-center gap-2 bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border min-w-0">
                 <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-border">
-                    <span class="material-symbols-outlined text-[16px]">location_on</span>
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
                 </div>
                 <div class="min-w-0">
                     <span class="text-[8px] text-clinic-muted block leading-tight">الفرع</span>
@@ -79,21 +80,21 @@
 
         <!-- Preparation / Instructions Box -->
         <div class="bg-clinic-warning-light border border-clinic-border rounded-xl p-2.5 flex items-center gap-2 text-[10px] text-clinic-warning">
-            <span class="material-symbols-outlined text-[16px] text-clinic-warning shrink-0">info</span>
+            <span class="material-symbols-outlined text-[16px] text-clinic-warning shrink-0" aria-hidden="true">info</span>
             <span class="font-medium text-clinic-text leading-relaxed">{{ $upcomingPrep }}</span>
         </div>
 
         <!-- Action Buttons -->
         <div class="flex gap-2 pt-0.5">
             <a href="{{ $manageHref }}" class="flex-1 py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-xs rounded-xl text-center flex items-center justify-center gap-1.5 shadow-xs transition-all">
-                <span class="material-symbols-outlined text-[16px]">qr_code_2</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_2</span>
                 <span>عرض تذكرة الكشف</span>
             </a>
-            <a href="{{ $mapHref }}" target="_blank" class="w-10 h-10 bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white rounded-xl flex items-center justify-center border border-clinic-border active:scale-95 transition-all" title="الاتجاهات على الخريطة">
-                <span class="material-symbols-outlined text-[18px]">directions</span>
+            <a href="{{ $mapHref }}" target="_blank" class="w-10 h-10 bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white rounded-xl flex items-center justify-center border border-clinic-border active:scale-95 transition-all" title="الاتجاهات على الخريطة" aria-label="الاتجاهات على الخريطة">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions</span>
             </a>
-            <a href="{{ $chatHref }}" class="w-10 h-10 bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white rounded-xl flex items-center justify-center border border-clinic-border active:scale-95 transition-all" title="محادثة بخصوص الموعد">
-                <span class="material-symbols-outlined text-[18px]">chat</span>
+            <a href="{{ $chatHref }}" class="w-10 h-10 bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white rounded-xl flex items-center justify-center border border-clinic-border active:scale-95 transition-all" title="محادثة بخصوص الموعد" aria-label="محادثة بخصوص الموعد">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
             </a>
         </div>
     </div>

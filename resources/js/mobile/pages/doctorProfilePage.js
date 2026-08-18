@@ -1,0 +1,20 @@
+/**
+ * ==============================================================================
+ * 🏥 doctorProfilePage.js — Doctor Profile & Branches Screen Orchestrator
+ * ==============================================================================
+ */
+
+import { initTheme } from '../services/themeManager.js';
+import { initDrawer } from '../services/drawerManager.js';
+import { initSimulatorClock } from '../services/simulatorClock.js';
+
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Initialize Theme
+    initTheme();
+
+    // 2. Initialize Side Navigation Drawer
+    initDrawer();
+
+    // 3. Initialize Simulator Clock
+    initSimulatorClock();
+});

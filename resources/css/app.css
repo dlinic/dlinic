@@ -181,20 +181,23 @@ html.dark .clinic-patient-gradient {
     border: 1px solid rgba(217, 119, 6, 0.18) !important;
 }
 
-/* Subtle Horizon Glow Cards (Dark Mode — Eye-Friendly Luminous Glow) */
+/* Subtle Horizon Glow Cards (Dark Mode — Borderless Pure Elevation & Luminous Glow) */
 html.dark .clinic-glow-primary {
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, var(--clinic-card) 85%) !important;
-    border: 1px solid rgba(96, 165, 250, 0.16) !important;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, var(--clinic-card) 90%) !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.45);
 }
 
 html.dark .clinic-glow-accent {
-    background: linear-gradient(135deg, rgba(20, 184, 166, 0.12) 0%, var(--clinic-card) 85%) !important;
-    border: 1px solid rgba(45, 212, 191, 0.16) !important;
+    background: linear-gradient(135deg, rgba(20, 184, 166, 0.15) 0%, var(--clinic-card) 90%) !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.45);
 }
 
 html.dark .clinic-glow-amber {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, var(--clinic-card) 85%) !important;
-    border: 1px solid rgba(251, 191, 36, 0.16) !important;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, var(--clinic-card) 90%) !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.45);
 }
 
 /* Mesh Gradient الأصلي المعتمد باللون الموف والأزرق الملكي */

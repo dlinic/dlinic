@@ -4,11 +4,12 @@
 
 {{--
     ==============================================================================
-    🌟 مكوّن الخدمات السريعة (Subtle Horizon Glow & Calm Luxury Aesthetics)
+    🌟 Quick Clinic Services Grid Component
+    Fast-access cards for in-clinic booking, video consultation, and test uploads.
     ==============================================================================
 --}}
 <section class="space-y-2.5">
-    <!-- عنوان القسم الموحد بالأيقونة ورابط عرض الكل -->
+    <!-- Section Header with View All Action -->
     <x-mobile.section-title 
         title="خدمات عيادة {{ $doctorName }}" 
         icon="medical_services" 
@@ -18,11 +19,11 @@
 
     <div class="grid grid-cols-2 gap-2.5">
 
-        <!-- 1. حجز كشف عيادة (تدرج أزرق ملكي خافت ومضيء) -->
+        <!-- 1. Book In-Clinic Consultation -->
         <a href="/booking" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shadow-2xs group-hover:scale-105 transition-transform">
-                    <span class="material-symbols-outlined text-[22px]">calendar_add_on</span>
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_add_on</span>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[9px] font-bold border border-clinic-primary/20">
                     متاح اليوم
@@ -34,11 +35,11 @@
             </div>
         </a>
 
-        <!-- 2. استشارة فيديو أونلاين (تدرج تيل فيروزي خافت ومضيء) -->
+        <!-- 2. Online Video Consultation -->
         <a href="/video-consultation" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shadow-2xs group-hover:scale-105 transition-transform">
-                    <span class="material-symbols-outlined text-[22px]">video_camera_front</span>
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">video_camera_front</span>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-clinic-accent-soft text-clinic-accent text-[9px] font-bold border border-clinic-accent/20 flex items-center gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-clinic-accent animate-pulse"></span>
@@ -51,11 +52,11 @@
             </div>
         </a>
 
-        <!-- 3. روشتاتي الطبية (تدرج أزرق خافت ومضيء) -->
+        <!-- 3. Active Prescriptions -->
         <a href="/profile" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shadow-2xs group-hover:scale-105 transition-transform">
-                    <span class="material-symbols-outlined text-[22px]">prescriptions</span>
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">prescriptions</span>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[9px] font-bold border border-clinic-primary/20">
                     2 علاج نشط
@@ -67,11 +68,11 @@
             </div>
         </a>
 
-        <!-- 4. إرسال الفحوصات والتحاليل (تدرج تيل خافت ومضيء) -->
+        <!-- 4. Upload Medical Tests & Labs -->
         <a href="/chat" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shadow-2xs group-hover:scale-105 transition-transform">
-                    <span class="material-symbols-outlined text-[22px]">biotech</span>
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">biotech</span>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-clinic-accent-soft text-clinic-accent text-[9px] font-bold border border-clinic-accent/20">
                     مراجعة التحاليل
@@ -83,11 +84,11 @@
             </div>
         </a>
 
-        <!-- 5. قائمة الانتظار الذكية (تدرج كهرماني خافت متناسق تماماً) -->
+        <!-- 5. Smart Waitlist Alert Banner -->
         <a href="/waitlist" class="clinic-glow-amber rounded-2xl p-3.5 flex items-center justify-between shadow-2xs col-span-2 group active:scale-[0.98] transition-all">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs group-hover:scale-105 transition-transform">
-                    <span class="material-symbols-outlined text-[22px]">hourglass_top</span>
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">hourglass_top</span>
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -98,7 +99,7 @@
                 </div>
             </div>
             <div class="w-8 h-8 rounded-full bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-200">
-                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
             </div>
         </a>
 
