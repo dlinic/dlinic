@@ -149,20 +149,18 @@
             <div class="tile">
                 <h4 class="tile-title text-primary"><i class="fa fa-flag"></i> {{ __('apps.injected_active_features') }}</h4>
                 <p class="text-muted small mb-3">{{ __('apps.injected_features_desc') }}</p>
-                @if($app->clinic && $app->clinic->clinicFeatures->count() > 0)
+                @if(count($activeFeatures) > 0)
                 <div class="row">
-                    @foreach($app->clinic->clinicFeatures as $cf)
-                        @if($cf->is_enabled && $cf->feature && $cf->feature->is_active)
+                    @foreach($activeFeatures as $featureKey => $featureData)
                         <div class="col-md-4 mb-2">
                             <div class="border rounded p-2 d-flex justify-content-between align-items-center bg-light">
                                 <div>
-                                    <strong>{{ $cf->feature->name }}</strong>
-                                    <br><small class="text-muted"><code>{{ $cf->feature->key }}</code></small>
+                                    <strong>{{ $featureData['name'] }}</strong>
+                                    <br><small class="text-muted"><code>{{ $featureKey }}</code></small>
                                 </div>
                                 <span class="badge badge-success"><i class="fa fa-check-circle"></i> {{ __('features.enabled') }}</span>
                             </div>
                         </div>
-                        @endif
                     @endforeach
                 </div>
                 @else

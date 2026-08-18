@@ -23,7 +23,7 @@
             <div class="tile p-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0 text-secondary"><i class="fa fa-filter"></i> {{ __('apps.filter_and_manage') }}</h5>
-                    <a href="{{ route('admin.clinic-apps.create') }}" class="btn btn-primary">
+                    <a href="{{ route('admin.clinics.index') }}" class="btn btn-primary" title="{{ __('apps.create_new_hint') }}">
                         <i class="fa fa-plus-circle"></i> {{ __('apps.create_new') }}
                     </a>
                 </div>

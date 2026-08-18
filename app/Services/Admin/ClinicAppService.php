@@ -75,6 +75,9 @@ class ClinicAppService
             // Validate unique Android Package Name and iOS Bundle ID
             $this->validateUniquePackageAndBundle($data, $app ? $app->id : null);
 
+            // Validate unique App Name (Business Rule من 1.6: اسم التطبيق إجباري وفريد)
+            $this->validateUniqueAppName($data, $app ? $app->id : null);
+
             // Handle uploads via FileUploadService
             if ($iconFile) {
                 if ($app && $app->icon) {
@@ -603,6 +606,26 @@ class ClinicAppService
             if ($exists) {
                 throw ValidationException::withMessages([
                     'ios_bundle_id' => "معرّف حزمة iOS ('{$data['ios_bundle_id']}') مستخدم بالفعل لتطبيق عيادة أخرى. يجب أن يكون فريداً.",
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Helper to validate uniqueness of the App Name across all clinic apps.
+     * (Business Rule من 1.6: اسم التطبيق إجباري وفريد).
+     */
+    protected function validateUniqueAppName(array $data, ?int $ignoreAppId = null): void
+    {
+        if (!empty($data['app_name'])) {
+            $exists = ClinicApp::where('app_name', $data['app_name'])
+                ->when($ignoreAppId, function ($q) use ($ignoreAppId) {
+                    $q->where('id', '!=', $ignoreAppId);
+                })->exists();
+
+            if ($exists) {
+                throw ValidationException::withMessages([
+                    'app_name' => "اسم التطبيق ('{$data['app_name']}') مستخدم بالفعل لتطبيق عيادة أخرى. يجب أن يكون فريداً.",
                 ]);
             }
         }
