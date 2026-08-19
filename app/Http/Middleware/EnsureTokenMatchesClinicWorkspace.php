@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+/**
+ * EnsureTokenMatchesClinicWorkspace
+ * -----------------------------------
+ * يمنع استخدام Token خاص بـ Workspace معيّن للوصول إلى بيانات Workspace آخر
+ * لنفس المريض/الموظف، حتى لو كان الحساب (رقم الجوال) واحدًا في الاثنين.
+ *
+ * السلوك:
+ * - لو الـ Token صادر من تطبيق White-label (لا يحمل أي ability بصيغة "clinic:X"،
+ *   لأن هذا النموذج لا يحتاج هذا القفل أصلاً - عيادة واحدة ثابتة من App Config):
+ *   يُسمح بالمرور دون أي فحص إضافي (توافق كامل مع الكود القديم في 2.0).
+ * - لو الـ Token صادر من تطبيق My Clinic المشتركة (يحمل ability بصيغة "clinic:X"):
+ *   يجب أن تتطابق قيمة X مع الـ clinic_id المطلوب في الطلب الحالي، وإلا يُرفض
+ *   الطلب فورًا (403) قبل الوصول لأي منطق تجاري.
+ *
+ * الاستخدام: يُطبَّق على كل Routes الخاصة بتطبيق My Clinic المشتركة
+ * (وآمن أيضًا لو طُبِّق على routes/api.php بالكامل، لأنه لا يؤثر على التوكنات
+ * القديمة الخاصة بتطبيقات White-label كما هو موضح أعلاه).
+ */
+class EnsureTokenMatchesClinicWorkspace
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \Closure  $next
+     * @return mixed
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        $user = $request->user();
+ 
+        if (!$user || !$user->currentAccessToken()) {
+            abort(401, 'يجب تسجيل الدخول أولاً.');
+        }
+ 
+        $token = $user->currentAccessToken();
+ 
+        // استخراج أسماء الـ abilities الخاصة بالعيادة من التوكن (نتوقع صيغة "clinic:{id}")
+        $clinicAbilities = collect($token->abilities ?? [])
+            ->filter(fn($ability) => str_starts_with($ability, 'clinic:'));
+ 
+        // Token بلا أي ability بصيغة clinic:X → توكن White-label قديم، لا يحتاج فحصًا هنا.
+        if ($clinicAbilities->isEmpty()) {
+            return $next($request);
+        }
+ 
+        // استخراج الـ clinic_id المطلوب الوصول إليه في هذا الطلب تحديدًا
+        // (من Route Parameter أولاً، ثم من الـ Body/Query كبديل).
+        $targetClinicId = $request->route('clinic_id')
+            ?? $request->input('clinic_id')
+            ?? optional($user)->clinic_id;
+ 
+        if (!$targetClinicId) {
+            throw new HttpException(400, 'لا يمكن تحديد العيادة (Workspace) المطلوب الوصول إليها في هذا الطلب.');
+        }
+ 
+        $allowedClinicIds = $clinicAbilities
+            ->map(fn($ability) => (int) str_replace('clinic:', '', $ability))
+            ->all();
+ 
+        if (!in_array((int) $targetClinicId, $allowedClinicIds, true)) {
+            throw new HttpException(403, 'هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (Workspace مختلف).');
+        }
+ 
+        return $next($request);
+    }
+}

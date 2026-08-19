@@ -130,6 +130,9 @@
                                         </div>
                                     </td>
                                     <td>
+                                        <span class="badge badge-secondary mb-1 d-block" style="font-size: 11px;">
+                                            {{ $clinic->app_type === 'workspace' ? __('clinics.workspace') : __('clinics.white_label') }}
+                                        </span>
                                         <span class="badge badge-warning">{{ $clinic->app ? $clinic->app->status : 'draft' }}</span>
                                     </td>
                                     <td><small>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d') : '-' }}</small></td>

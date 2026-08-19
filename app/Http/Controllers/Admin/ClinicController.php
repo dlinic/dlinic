@@ -77,7 +77,7 @@ class ClinicController extends Controller
             'patients',
             'appointments.patient',
             'clinicFeatures.feature',
-            'activityLogs.user',
+            'activityLogs.causer',
         ]);
 
         $allFeatures = Feature::active()->get();

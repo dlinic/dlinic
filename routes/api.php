@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\PatientAuthController;
 use App\Http\Controllers\Api\ClinicAppConfigController;
 use App\Http\Controllers\Api\UnifiedAuthController;
 use App\Http\Controllers\Api\DoctorStaffManagementController;
+use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,11 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "api" middleware group. Make something great!
 |
 */
+Route::prefix('v1/workspace')->group(function () {
+    Route::post('/resolve', [WorkspaceController::class, 'resolveQr']);
+    Route::post('/staff/check-phone', [WorkspaceController::class, 'staffCheckPhone']);
+});
+ 
 
 // --- CLINIC APP CONFIG & FEATURE FLAGS API ---
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');

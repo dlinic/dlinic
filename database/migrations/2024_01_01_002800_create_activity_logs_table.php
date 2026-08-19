@@ -17,7 +17,6 @@ return new class extends Migration
     {
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete(); // المستخدم المعني
             $table->string('causer_type')->nullable(); // نوع من قام بالعملية (User أو ClinicStaff)
             $table->unsignedBigInteger('causer_id')->nullable(); // معرف من قام بالعملية
             $table->foreignId('clinic_id')->nullable()->constrained()->nullOnDelete(); // معرف العيادة المرتبطة بالعملية (إن وجدت)

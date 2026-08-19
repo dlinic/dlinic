@@ -93,6 +93,18 @@
                                         @endif
                                     </td>
                                 </tr>
+                                <tr><th>{{ __('clinics.app_type') }}:</th>
+                                    <td>
+                                        <span class="badge {{ $clinic->app_type === 'workspace' ? 'badge-secondary' : 'badge-primary' }}">
+                                            {{ $clinic->app_type === 'workspace' ? __('clinics.workspace') : __('clinics.white_label') }}
+                                        </span>
+                                        @if($clinic->app_type === 'workspace' && $clinic->workspace_qr_token)
+                                            <div class="mt-1 small text-muted">
+                                                <i class="fa fa-qrcode"></i> توكن الـ QR: <code>{{ $clinic->workspace_qr_token }}</code>
+                                            </div>
+                                        @endif
+                                    </td>
+                                </tr>
                                 <tr><th>تاريخ الإنشاء:</th><td>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d H:i') : '-' }}</td></tr>
                             </table>
                         </div>
@@ -377,7 +389,7 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td><code>{{ $log->action }}</code></td>
                                 <td>{{ $log->description }}</td>
-                                <td>{{ $log->user ? $log->user->name : 'النظام' }}</td>
+                                <td>{{ $log->causer ? $log->causer->name : 'النظام' }}</td>
                                 <td>{{ $log->created_at ? $log->created_at->format('Y-m-d H:i') : '-' }}</td>
                             </tr>
                             @empty

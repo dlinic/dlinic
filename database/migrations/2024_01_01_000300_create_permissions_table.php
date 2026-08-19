@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('name'); // الاسم الظاهر للصلاحية
             $table->text('description')->nullable(); // الوصف الوظيفي للصلاحية
             $table->boolean('is_active')->default(true); // حالة الصلاحية
+            $table->foreignId('feature_id')->nullable()->constrained('features')->nullOnDelete(); // معرف الميزة المرتبطة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
     }
