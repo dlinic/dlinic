@@ -61,7 +61,7 @@
                 </div>
                 <div class="min-w-0">
                     <span class="text-[8px] text-clinic-muted block leading-tight">التكلفة المتوقعة</span>
-                    <span id="service-modal-price" class="font-black text-[11px] text-clinic-primary block truncate mt-0.5">150 ر.س</span>
+                    <span id="service-modal-price" class="font-black text-[11px] text-clinic-primary block truncate mt-0.5">350 ج.م</span>
                 </div>
             </div>
         </div>

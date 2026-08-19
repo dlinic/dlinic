@@ -4,7 +4,7 @@
  * ==============================================================================
  *
  * Handles smooth bottom sheet opening, populating dynamic medical details,
- * swipe-down/backdrop closing, and seamless booking redirection.
+ * touch swipe-down to dismiss, and seamless booking redirection.
  */
 
 export function initServiceModal() {
@@ -42,9 +42,9 @@ export function initServiceModal() {
         const isAccent = (serviceData.type === 'accent');
         if (iconContainerEl) {
             if (isAccent) {
-                iconContainerEl.className = 'w-12 h-12 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shrink-0 shadow-2xs';
+                iconContainerEl.className = 'w-11 h-11 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shrink-0 shadow-2xs';
             } else {
-                iconContainerEl.className = 'w-12 h-12 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shrink-0 shadow-2xs';
+                iconContainerEl.className = 'w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shrink-0 shadow-2xs';
             }
         }
 
@@ -64,14 +64,14 @@ export function initServiceModal() {
                     const li = document.createElement('li');
                     li.className = 'flex items-start gap-2 leading-relaxed';
                     li.innerHTML = `
-                        <span class="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">check_circle</span>
+                        <span class="material-symbols-outlined text-[14px] text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">check_circle</span>
                         <span>${item}</span>
                     `;
                     instructionsListEl.appendChild(li);
                 });
             } else {
                 const li = document.createElement('li');
-                li.className = 'text-clinic-muted';
+                li.className = 'text-clinic-muted text-xs';
                 li.textContent = 'لا توجد تعليمات خاصة قبل إجراء هذا الفحص.';
                 instructionsListEl.appendChild(li);
             }
@@ -83,8 +83,7 @@ export function initServiceModal() {
         }
 
         // 7. Show with Animation
-        modal.classList.remove('pointer-events-none');
-        modal.classList.remove('opacity-0');
+        modal.classList.remove('pointer-events-none', 'opacity-0');
         modal.classList.add('opacity-100');
         modal.setAttribute('aria-hidden', 'false');
 
@@ -92,9 +91,6 @@ export function initServiceModal() {
             sheet.classList.remove('translate-y-full');
             sheet.classList.add('translate-y-0');
         });
-
-        // Prevent body scrolling while modal is open
-        document.body.style.overflow = 'hidden';
     }
 
     /**
@@ -106,17 +102,42 @@ export function initServiceModal() {
 
         setTimeout(() => {
             modal.classList.remove('opacity-100');
-            modal.classList.add('opacity-0');
-            modal.classList.add('pointer-events-none');
+            modal.classList.add('opacity-0', 'pointer-events-none');
             modal.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
         }, 250);
+    }
+
+    // Touch Drag handling for smooth dismiss
+    let startY = 0;
+    let currentY = 0;
+    let isDragging = false;
+
+    if (handle) {
+        handle.addEventListener('click', closeModal);
+
+        handle.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+            isDragging = true;
+        }, { passive: true });
+
+        handle.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            currentY = e.touches[0].clientY;
+        }, { passive: true });
+
+        handle.addEventListener('touchend', () => {
+            if (!isDragging) return;
+            isDragging = false;
+            const diffY = currentY - startY;
+            if (diffY > 40) {
+                closeModal();
+            }
+        });
     }
 
     // Bind Close Button & Backdrop Clicks
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (backdrop) backdrop.addEventListener('click', closeModal);
-    if (handle) handle.addEventListener('click', closeModal);
 
     // Close on Escape Key
     document.addEventListener('keydown', (e) => {

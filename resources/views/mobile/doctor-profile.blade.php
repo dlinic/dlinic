@@ -24,9 +24,10 @@
 
     </div>
 
-    <!-- 🔹 Scoped Bottom Sheet Modals -->
+    <!-- 🔹 Scoped Bottom Sheet Modals (Constrained strictly inside phone frame) -->
     <x-slot:modals>
         <x-mobile.doctor.service-modal />
+        <x-mobile.doctor.branch-map-modal />
     </x-slot:modals>
 
     @push('scripts')

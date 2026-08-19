@@ -63,6 +63,9 @@
         <!-- 5. Page Modals Slot (Contained strictly inside phone frame) -->
         {{ $modals ?? '' }}
 
+        <!-- 6. In-App Toast & Alerts Floating Container -->
+        <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
+
     </div>
 
     <!-- Additional Page Scripts -->
