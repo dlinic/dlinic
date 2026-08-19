@@ -1,0 +1,143 @@
+/**
+ * ==============================================================================
+ * 🏥 serviceModalManager.js — Doctor Specialized Services Bottom Sheet Controller
+ * ==============================================================================
+ *
+ * Handles smooth bottom sheet opening, populating dynamic medical details,
+ * swipe-down/backdrop closing, and seamless booking redirection.
+ */
+
+export function initServiceModal() {
+    const modal = document.getElementById('service-modal');
+    const backdrop = document.getElementById('service-modal-backdrop');
+    const sheet = document.getElementById('service-modal-sheet');
+    const closeBtn = document.getElementById('service-modal-close-btn');
+    const handle = document.getElementById('service-modal-handle');
+
+    // Content Elements
+    const iconEl = document.getElementById('service-modal-icon');
+    const iconContainerEl = document.getElementById('service-modal-icon-container');
+    const titleEl = document.getElementById('service-modal-title');
+    const subtitleEl = document.getElementById('service-modal-subtitle');
+    const durationEl = document.getElementById('service-modal-duration');
+    const priceEl = document.getElementById('service-modal-price');
+    const descEl = document.getElementById('service-modal-description');
+    const instructionsListEl = document.getElementById('service-modal-instructions');
+    const bookingBtnEl = document.getElementById('service-modal-booking-btn');
+
+    if (!modal || !sheet) return;
+
+    /**
+     * Open Modal with Service Data
+     */
+    function openModal(serviceData) {
+        if (!serviceData) return;
+
+        // 1. Populate Header & Icon
+        if (titleEl) titleEl.textContent = serviceData.title || '';
+        if (subtitleEl) subtitleEl.textContent = serviceData.description || '';
+        if (iconEl) iconEl.textContent = serviceData.icon || 'medical_services';
+
+        // 2. Icon color accents
+        const isAccent = (serviceData.type === 'accent');
+        if (iconContainerEl) {
+            if (isAccent) {
+                iconContainerEl.className = 'w-12 h-12 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shrink-0 shadow-2xs';
+            } else {
+                iconContainerEl.className = 'w-12 h-12 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shrink-0 shadow-2xs';
+            }
+        }
+
+        // 3. Populate Meta Badges
+        if (durationEl) durationEl.textContent = serviceData.duration || '20 دقيقة';
+        if (priceEl) priceEl.textContent = serviceData.price || '150 ر.س';
+
+        // 4. Populate Detailed Description
+        if (descEl) descEl.textContent = serviceData.full_description || serviceData.description || '';
+
+        // 5. Populate Instructions
+        if (instructionsListEl) {
+            instructionsListEl.innerHTML = '';
+            const instructions = Array.isArray(serviceData.instructions) ? serviceData.instructions : [];
+            if (instructions.length > 0) {
+                instructions.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-start gap-2 leading-relaxed';
+                    li.innerHTML = `
+                        <span class="material-symbols-outlined text-[15px] text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">check_circle</span>
+                        <span>${item}</span>
+                    `;
+                    instructionsListEl.appendChild(li);
+                });
+            } else {
+                const li = document.createElement('li');
+                li.className = 'text-clinic-muted';
+                li.textContent = 'لا توجد تعليمات خاصة قبل إجراء هذا الفحص.';
+                instructionsListEl.appendChild(li);
+            }
+        }
+
+        // 6. Populate Booking URL
+        if (bookingBtnEl) {
+            bookingBtnEl.href = serviceData.booking_url || `/booking?service=${serviceData.id || ''}`;
+        }
+
+        // 7. Show with Animation
+        modal.classList.remove('pointer-events-none');
+        modal.classList.remove('opacity-0');
+        modal.classList.add('opacity-100');
+        modal.setAttribute('aria-hidden', 'false');
+
+        requestAnimationFrame(() => {
+            sheet.classList.remove('translate-y-full');
+            sheet.classList.add('translate-y-0');
+        });
+
+        // Prevent body scrolling while modal is open
+        document.body.style.overflow = 'hidden';
+    }
+
+    /**
+     * Close Modal with Animation
+     */
+    function closeModal() {
+        sheet.classList.remove('translate-y-0');
+        sheet.classList.add('translate-y-full');
+
+        setTimeout(() => {
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0');
+            modal.classList.add('pointer-events-none');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }, 250);
+    }
+
+    // Bind Close Button & Backdrop Clicks
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (backdrop) backdrop.addEventListener('click', closeModal);
+    if (handle) handle.addEventListener('click', closeModal);
+
+    // Close on Escape Key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('pointer-events-none')) {
+            closeModal();
+        }
+    });
+
+    // Delegate Click on Service Cards
+    document.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-service-card]');
+        if (card) {
+            try {
+                const rawJson = card.getAttribute('data-service-json');
+                if (rawJson) {
+                    const data = JSON.parse(rawJson);
+                    openModal(data);
+                }
+            } catch (err) {
+                console.error('[ServiceModal] Failed to parse service data:', err);
+            }
+        }
+    });
+}

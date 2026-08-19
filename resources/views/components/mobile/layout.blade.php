@@ -60,6 +60,9 @@
         <!-- 4. Global Sliding Side Drawer -->
         <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" />
 
+        <!-- 5. Page Modals Slot (Contained strictly inside phone frame) -->
+        {{ $modals ?? '' }}
+
     </div>
 
     <!-- Additional Page Scripts -->

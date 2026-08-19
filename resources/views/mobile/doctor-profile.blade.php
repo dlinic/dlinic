@@ -24,7 +24,12 @@
 
     </div>
 
+    <!-- 🔹 Scoped Bottom Sheet Modals -->
+    <x-slot:modals>
+        <x-mobile.doctor.service-modal />
+    </x-slot:modals>
+
     @push('scripts')
-    @vite(['resources/js/mobile/pages/homePage.js'])
+    @vite(['resources/js/mobile/pages/doctorProfilePage.js'])
     @endpush
 </x-mobile.layout>

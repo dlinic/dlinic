@@ -7,9 +7,10 @@
 import { initTheme } from '../services/themeManager.js';
 import { initDrawer } from '../services/drawerManager.js';
 import { initSimulatorClock } from '../services/simulatorClock.js';
+import { initServiceModal } from '../services/serviceModalManager.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Initialize Theme
+    // 1. Initialize Theme (Dark/Light Mode)
     initTheme();
 
     // 2. Initialize Side Navigation Drawer
@@ -17,4 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Initialize Simulator Clock
     initSimulatorClock();
+
+    // 4. Initialize Specialized Services Bottom Sheet Modal
+    initServiceModal();
 });
