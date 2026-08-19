@@ -12,7 +12,6 @@ class ActivityLog extends Model
     protected $table = 'activity_logs';
 
     protected $fillable = [
-        'user_id',
         'causer_type',
         'causer_id',
         'clinic_id',
@@ -28,14 +27,6 @@ class ActivityLog extends Model
         'old_values' => 'array',
         'new_values' => 'array',
     ];
-
-    /**
-     * Relationship: User who performed the action.
-     */
-    public function user()
-    {
-        return $this->belongsTo(User::class);
-    }
 
     /**
      * Relationship: Polymorphic causer of the action (User or ClinicStaff).

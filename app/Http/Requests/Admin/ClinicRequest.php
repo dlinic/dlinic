@@ -25,7 +25,7 @@ class ClinicRequest extends FormRequest
         $clinic = $this->route('clinic');
         $clinicId = $clinic ? $clinic->id : null;
 
-        return [
+        $rules = [
             'doctor_name'     => ['required', 'string', 'max:255'],
             'doctor_phone'    => ['required', 'string', 'max:20', Rule::unique('clinics', 'doctor_phone')->ignore($clinicId)],
             'doctor_email'    => ['nullable', 'email', 'max:255'],
@@ -40,6 +40,12 @@ class ClinicRequest extends FormRequest
             'starts_at'       => ['nullable', 'date'],
             'ends_at'         => ['nullable', 'date', 'after_or_equal:starts_at'],
         ];
+
+        if ($this->isMethod('post')) {
+            $rules['app_type'] = ['required', 'string', 'in:white_label,workspace'];
+        }
+
+        return $rules;
     }
 
     /**

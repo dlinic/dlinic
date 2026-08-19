@@ -59,4 +59,7 @@ return [
     'tab_subscription'       => 'Subscription',
     'tab_app'                => 'Clinic App',
     'tab_activity'           => 'Activity Log',
+    'app_type'               => 'App Type',
+    'white_label'            => 'White-label (Standalone App)',
+    'workspace'              => 'Workspace (Shared App)',
 ];

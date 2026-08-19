@@ -59,4 +59,7 @@ return [
     'tab_subscription'       => 'الاشتراك والباقات',
     'tab_app'                => 'تطبيق العيادة',
     'tab_activity'           => 'سجل النشاطات',
+    'app_type'               => 'نوع التطبيق',
+    'white_label'            => 'تطبيق مستقل (White-label)',
+    'workspace'              => 'تطبيق مشترك (Workspace)',
 ];

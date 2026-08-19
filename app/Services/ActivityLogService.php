@@ -37,7 +37,6 @@ class ActivityLogService
 
         return ActivityLog::create([
             'clinic_id'    => $clinicId,
-            'user_id'      => $causerId ?: auth()->id(),
             'causer_type'  => $causerType ?: (auth()->check() ? get_class(auth()->user()) : null),
             'causer_id'    => $causerId ?: auth()->id(),
             'subject_type' => $subject ? get_class($subject) : null,

@@ -134,6 +134,17 @@
                             </div>
 
                             <div class="col-md-3 form-group">
+                                <label for="app_type" class="control-label"><strong>{{ __('clinics.app_type') }} <span class="text-danger">*</span></strong></label>
+                                <select class="form-control @error('app_type') is-invalid @enderror" id="app_type" name="app_type" required>
+                                    <option value="white_label" {{ old('app_type', 'white_label') === 'white_label' ? 'selected' : '' }}>{{ __('clinics.white_label') }}</option>
+                                    <option value="workspace" {{ old('app_type') === 'workspace' ? 'selected' : '' }}>{{ __('clinics.workspace') }}</option>
+                                </select>
+                                @error('app_type')
+                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-2 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('clinics.starts_at') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', date('Y-m-d')) }}" required>
                                 @error('starts_at')
@@ -141,7 +152,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-2 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }}</strong></label>
                                 <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}">
                                 <small class="text-muted">تُحسب تلقائياً حسب دورية الباقة إذا تركت فارغة.</small>
@@ -150,7 +161,7 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-3 form-group">
+                            <div class="col-md-2 form-group">
                                 <label for="status" class="control-label"><strong>{{ __('clinics.status') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('status') is-invalid @enderror" id="status" name="status" required>
                                     <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>{{ __('clinics.active') }}</option>
