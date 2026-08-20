@@ -26,7 +26,11 @@ class ClinicFeatureRequest extends FormRequest
             'feature_id' => ['required', 'exists:features,id'],
             'is_enabled' => ['required', 'boolean'],
             'price'      => ['nullable', 'numeric', 'min:0'],
-            'notes'      => ['nullable', 'string', 'max:1000'],
+            'notes'      => [
+                !filter_var($this->input('is_enabled'), FILTER_VALIDATE_BOOLEAN) ? 'required' : 'nullable',
+                'string',
+                'max:1000'
+            ],
         ];
     }
 
@@ -43,6 +47,7 @@ class ClinicFeatureRequest extends FormRequest
             'is_enabled.required' => 'تحديد حالة الميزة إجباري.',
             'price.numeric'       => 'السعر المخصص يجب أن يكون رقماً صحيحاً أو عشرياً.',
             'price.min'           => 'السعر المخصص لا يمكن أن يكون أقل من 0.',
+            'notes.required'      => 'يجب تسجيل سبب تعطيل الميزة للعيادة في الملاحظات.',
             'notes.max'           => 'الملاحظات لا يمكن أن تتجاوز 1000 حرف.',
         ];
     }

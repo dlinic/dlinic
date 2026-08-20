@@ -295,7 +295,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="modal_notes" class="control-label"><strong>{{ __('features.notes') }} <small class="text-muted">(سبب التعطيل أو التغيير)</small></strong></label>
+                        <label for="modal_notes" class="control-label"><strong>{{ __('features.notes') }} <span class="text-danger">*</span> <small class="text-muted">(إجباري في حالة تعطيل الميزة)</small></strong></label>
                         <textarea name="notes" id="modal_notes" class="form-control" rows="3" placeholder="مثال: طلب الدكتور إضافة الميزة كـ Addon مدفوع / تعطيل مؤقت لمشكلة تقنية..."></textarea>
                     </div>
                 </div>
@@ -362,6 +362,22 @@
             var clinicPrice = checkbox.data('clinic-price');
             var notes = checkbox.data('notes');
 
+            // If disabling, prompt for a reason/notes
+            if (isChecked === 0) {
+                var reason = prompt("يرجى إدخال سبب تعطيل هذه الميزة للعيادة (إجباري):");
+                if (reason === null) {
+                    checkbox.prop('checked', true);
+                    return;
+                }
+                reason = reason.trim();
+                if (reason === "") {
+                    alert("يجب إدخال سبب تعطيل الميزة للعيادة.");
+                    checkbox.prop('checked', true);
+                    return;
+                }
+                notes = reason;
+            }
+
             $.ajax({
                 type: "POST",
                 url: "{{ route('admin.clinic-features.toggle') }}",
@@ -378,6 +394,8 @@
                         if (typeof toastr !== "undefined") {
                             toastr.success(res.message);
                         }
+                        // Update the notes data attribute for subsequent toggles
+                        checkbox.data('notes', notes);
                     }
                 },
                 error: function(xhr) {
