@@ -27,11 +27,12 @@ class ClinicController extends Controller
     public function index(Request $request)
     {
         $clinics = $this->clinicService->getPaginated([
-            'search'            => $request->search,
-            'status'            => $request->status,
-            'specialty_id'      => $request->specialty_id,
-            'package_id'        => $request->package_id,
-            'subscription_date' => $request->subscription_date,
+            'search'        => $request->search,
+            'status'        => $request->status,
+            'specialty_id'  => $request->specialty_id,
+            'package_id'    => $request->package_id,
+            'app_type'      => $request->app_type,
+            'contract_date' => $request->contract_date,
         ]);
 
         $specialties = Specialty::active()->get();
@@ -213,5 +214,23 @@ class ClinicController extends Controller
             'message'    => __('clinics.feature_status_updated'),
             'is_enabled' => $clinicFeature->is_enabled,
         ]);
+    }
+
+    /**
+     * Change clinic app type manually with a conscious confirmation.
+     */
+    public function changeAppType(Request $request, Clinic $clinic)
+    {
+        $request->validate([
+            'confirm_app_type_change' => 'required|accepted',
+        ]);
+
+        $oldType = $clinic->app_type;
+        $newType = $oldType === 'white_label' ? 'workspace' : 'white_label';
+
+        $this->clinicService->changeAppType($clinic, $newType);
+
+        toastr()->success("تم تغيير نوع تطبيق العيادة بنجاح إلى " . ($newType === 'workspace' ? 'Workspace' : 'White-label'));
+        return redirect()->back();
     }
 }

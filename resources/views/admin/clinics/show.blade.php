@@ -368,6 +368,45 @@
                     @else
                     <p class="text-muted">لا تتوفر بيانات بناء مخصصة لهذا التطبيق حتى الآن.</p>
                     @endif
+
+                    <div class="row mt-4">
+                        <div class="col-md-8">
+                            <div class="card border-danger">
+                                <div class="card-header bg-danger text-white font-weight-bold">
+                                    <i class="fa fa-exclamation-triangle"></i> منطقة العمليات الحساسة (تغيير نوع التطبيق)
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted">نوع التطبيق الحالي للعيادة هو: 
+                                        <strong>{{ $clinic->app_type === 'workspace' ? 'تطبيق مشترك (Workspace)' : 'تطبيق مستقل (White-label)' }}</strong>.
+                                    </p>
+                                    @if($clinic->app_type === 'white_label')
+                                        <div class="alert alert-warning">
+                                            <strong><i class="fa fa-info-circle"></i> تنبيه التحويل إلى تطبيق مشترك (Workspace):</strong>
+                                            سيؤدي هذا إلى إيقاف تطبيق العيادة المستقل المنشور على المتاجر ومسح إعدادات الحزم الخاصة به، وسيتم معاملة العيادة كمساحة عمل داخل التطبيق المشترك (My Clinic).
+                                        </div>
+                                    @else
+                                        <div class="alert alert-warning">
+                                            <strong><i class="fa fa-info-circle"></i> تنبيه التحويل إلى تطبيق مستقل (White-label):</strong>
+                                            سيؤدي هذا إلى تهيئة ملف بناء مستقل للعيادة من الصفر (Build Factory)، لإنشاء وتطوير ونشر تطبيق خاص بالعيادة مستقل تماماً عن التطبيق المشترك.
+                                        </div>
+                                    @endif
+                                    
+                                    <form action="{{ route('admin.clinics.change-app-type', $clinic) }}" method="POST" class="mt-3">
+                                        @csrf
+                                        <div class="custom-control custom-checkbox mb-3">
+                                            <input type="checkbox" class="custom-control-input" id="confirmAppTypeChange" name="confirm_app_type_change" value="1" required>
+                                            <label class="custom-control-label text-danger font-weight-bold" for="confirmAppTypeChange" style="cursor: pointer;">
+                                                أقر بأنني على دراية كاملة بتبعات تغيير نوع التطبيق للعيادة وأريد الاستمرار.
+                                            </label>
+                                        </div>
+                                        <button type="submit" class="btn btn-danger font-weight-bold">
+                                            <i class="fa fa-exchange"></i> تحويل نوع التطبيق إلى {{ $clinic->app_type === 'white_label' ? 'تطبيق مشترك (Workspace)' : 'تطبيق مستقل (White-label)' }}
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Tab 9: Activity Log -->

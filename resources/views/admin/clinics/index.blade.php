@@ -26,11 +26,11 @@
         <div class="tile-body">
             <form method="GET" action="{{ route('admin.clinics.index') }}">
                 <div class="row">
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-md-2 form-group">
                         <label><strong>{{ __('clinics.search') }}</strong></label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('clinics.search') }}" value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-2 form-group mb-md-0">
+                    <div class="col-md-2 form-group">
                         <label><strong>{{ __('clinics.status') }}</strong></label>
                         <select name="status" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_statuses') }}</option>
@@ -38,7 +38,7 @@
                             <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>{{ __('clinics.suspended') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-md-0">
+                    <div class="col-md-2 form-group">
                         <label><strong>{{ __('clinics.specialty') }}</strong></label>
                         <select name="specialty_id" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_specialties') }}</option>
@@ -47,7 +47,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-md-0">
+                    <div class="col-md-2 form-group">
                         <label><strong>{{ __('clinics.package') }}</strong></label>
                         <select name="package_id" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_packages') }}</option>
@@ -56,9 +56,23 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
-                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
-                        <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> إعادة ضبط</a>
+                    <div class="col-md-2 form-group">
+                        <label><strong>{{ __('clinics.app_type') }}</strong></label>
+                        <select name="app_type" class="form-control form-control-sm">
+                            <option value="">كل الأنواع</option>
+                            <option value="white_label" {{ request('app_type') === 'white_label' ? 'selected' : '' }}>{{ __('clinics.white_label') }}</option>
+                            <option value="workspace" {{ request('app_type') === 'workspace' ? 'selected' : '' }}>{{ __('clinics.workspace') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label><strong>تاريخ العقد</strong></label>
+                        <input type="date" name="contract_date" class="form-control form-control-sm" value="{{ request('contract_date') }}">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12 d-flex justify-content-end" style="gap: 6px;">
+                        <button type="submit" class="btn btn-primary btn-sm px-4"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
+                        <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> إعادة ضبط</a>
                     </div>
                 </div>
             </form>
@@ -80,7 +94,9 @@
                                     <th>{{ __('clinics.specialty') }}</th>
                                     <th>{{ __('clinics.doctor_phone') }}</th>
                                     <th>الباقة الحالية</th>
+                                    <th>{{ __('clinics.app_type') }}</th>
                                     <th>{{ __('clinics.status') }}</th>
+                                    <th>بداية/نهاية العقد</th>
                                     <th>{{ __('clinics.app_status') }}</th>
                                     <th>{{ __('clinics.created_at') }}</th>
                                     <th>أنشئ بواسطة</th>
@@ -117,6 +133,11 @@
                                         </span>
                                     </td>
                                     <td>
+                                        <span class="badge {{ $clinic->app_type === 'workspace' ? 'badge-secondary' : 'badge-primary' }}">
+                                            {{ $clinic->app_type === 'workspace' ? __('clinics.workspace') : __('clinics.white_label') }}
+                                        </span>
+                                    </td>
+                                    <td>
                                         <div class="custom-control custom-switch">
                                             <input type="checkbox" class="custom-control-input toggle-status" 
                                                    id="statusSwitch-{{ $clinic->slug }}" 
@@ -130,9 +151,10 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="badge badge-secondary mb-1 d-block" style="font-size: 11px;">
-                                            {{ $clinic->app_type === 'workspace' ? __('clinics.workspace') : __('clinics.white_label') }}
-                                        </span>
+                                        <span class="badge badge-light border d-block mb-1">من: {{ $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : '-' }}</span>
+                                        <span class="badge badge-light border d-block">إلى: {{ $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '-' }}</span>
+                                    </td>
+                                    <td>
                                         <span class="badge badge-warning">{{ $clinic->app ? $clinic->app->status : 'draft' }}</span>
                                     </td>
                                     <td><small>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d') : '-' }}</small></td>
@@ -172,6 +194,36 @@
         </div>
     </div>
 </main>
+
+<!-- Status Toggle Confirmation Modal -->
+<div class="modal fade" id="statusConfirmModal" tabindex="-1" role="dialog" aria-labelledby="statusConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="statusConfirmModalLabel"><i class="fa fa-exclamation-triangle"></i> تأكيد إيقاف العيادة</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fa fa-power-off fa-3x text-danger mb-3"></i>
+                <h5 class="mb-3">هل أنت متأكد من رغبتك في إيقاف/تجميد هذه العيادة؟</h5>
+                <div class="alert alert-warning text-right small mb-0">
+                    <strong>تنبيه بالأثر التشغيلي عند إيقاف العيادة:</strong>
+                    <ul class="mb-0 pr-3 mt-1" style="list-style-type: arabic-indic;">
+                        <li>سيتم فوراً منع الطبيب المالك وجميع أفراد الطاقم (التمريض/السكرتارية) من دخول لوحة التحكم الخاصة بهم.</li>
+                        <li>سيتم إيقاف إمكانية حجز أي مواعيد أو كشوفات جديدة للمرضى.</li>
+                        <li>سيتم تعليق تشغيل التطبيق الخاص بالعيادة بشكل مؤقت على الهواتف.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
+                <button type="button" id="confirmStatusChangeBtn" class="btn btn-danger font-weight-bold">نعم، قم بالإيقاف</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Package Change Preview Modal -->
 <div class="modal fade" id="packageChangeModal" tabindex="-1" role="dialog" aria-labelledby="packageChangeModalLabel" aria-hidden="true">
@@ -259,47 +311,75 @@
     $(document).ready(function() {
         var currentClinicSlug = '';
 
-        // Status Toggle AJAX
-        $('.toggle-status').on('change', function() {
-            var is_checked = $(this).prop('checked');
-            var status = is_checked ? 'active' : 'suspended';
-            var slug = $(this).data('slug');
-            var url = "{{ route('admin.clinics.toggle-status', ':slug') }}".replace(':slug', slug);
-            var switchInput = $(this);
-            var badge = $('#statusBadge-' + slug);
+        // Status Toggle Confirmation
+        let targetSwitch = null;
+        let targetSlug = null;
+        let targetStatus = null;
+
+        $('.toggle-status').on('click', function(e) {
+            e.preventDefault(); // Prevent direct switch toggling
+            
+            targetSwitch = $(this);
+            targetSlug = targetSwitch.data('slug');
+            let isCurrentChecked = targetSwitch.prop('checked');
+            
+            // Note: Since preventDefault was called, the switch visually represents the NEXT state on click.
+            // Let's deduce targetStatus:
+            targetStatus = isCurrentChecked ? 'active' : 'suspended';
+            
+            if (targetStatus === 'suspended') {
+                // Show warning modal
+                $('#statusConfirmModal').modal('show');
+            } else {
+                executeStatusToggle();
+            }
+        });
+
+        $('#confirmStatusChangeBtn').on('click', function() {
+            $('#statusConfirmModal').modal('hide');
+            executeStatusToggle();
+        });
+
+        function executeStatusToggle() {
+            if (!targetSwitch || !targetSlug || !targetStatus) return;
+
+            var url = "{{ route('admin.clinics.toggle-status', ':slug') }}".replace(':slug', targetSlug);
+            var badge = $('#statusBadge-' + targetSlug);
 
             $.ajax({
                 type: "POST",
                 url: url,
                 data: {
                     _token: "{{ csrf_token() }}",
-                    status: status
+                    status: targetStatus
                 },
                 success: function(data) {
                     if (data.success) {
                         if (typeof toastr !== "undefined") {
                             toastr.success(data.message);
                         }
-                        if (status === 'active') {
+                        if (targetStatus === 'active') {
+                            targetSwitch.prop('checked', true);
                             badge.removeClass('badge-danger').addClass('badge-success').text("{{ __('clinics.active') }}");
                         } else {
+                            targetSwitch.prop('checked', false);
                             badge.removeClass('badge-success').addClass('badge-danger').text("{{ __('clinics.suspended') }}");
                         }
                     } else {
                         if (typeof toastr !== "undefined") {
                             toastr.error(data.message);
                         }
-                        switchInput.prop('checked', !is_checked);
+                        targetSwitch.prop('checked', targetStatus !== 'active');
                     }
                 },
                 error: function() {
                     if (typeof toastr !== "undefined") {
                         toastr.error("حدث خطأ أثناء تغيير الحالة.");
                     }
-                    switchInput.prop('checked', !is_checked);
+                    targetSwitch.prop('checked', targetStatus !== 'active');
                 }
             });
-        });
+        }
 
         // Open Package Modal
         $('.open-package-modal').on('click', function() {

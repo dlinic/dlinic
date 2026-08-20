@@ -66,6 +66,18 @@ class ClinicService
             });
         }
 
+        if (!empty($filters['app_type'])) {
+            $query->where('app_type', $filters['app_type']);
+        }
+
+        if (!empty($filters['contract_date'])) {
+            $contractDate = $filters['contract_date'];
+            $query->where(function ($q) use ($contractDate) {
+                $q->whereDate('starts_at', '<=', $contractDate)
+                  ->whereDate('ends_at', '>=', $contractDate);
+            });
+        }
+
         return $query->latest('id')->paginate($perPage)->withQueryString();
     }
 
@@ -114,27 +126,6 @@ class ClinicService
                         'enabled_at' => now(),
                     ]);
                 }
-            }
-
-            // Create initial subscription invoice in clinic_billing table
-            if ($package) {
-                $monthsCount = $billingCycle === 'yearly' ? 12 : 1;
-
-                ClinicBilling::create([
-                    'clinic_id'        => $clinic->id,
-                    'package_id'       => $package->id,
-                    'amount'           => $package->price,
-                    'billing_cycle'    => $billingCycle,
-                    'starts_at'        => $startsAt->toDateString(),
-                    'ends_at'          => $endsAt->toDateString(),
-                    'auto_renew'       => true,
-                    'months_count'     => $monthsCount,
-                    'discount_percent' => 0,
-                    'discount_amount'  => 0,
-                    'gross_amount'     => $package->price,
-                    'net_amount'       => $package->price,
-                    'payment_status'   => 'paid',
-                ]);
             }
 
             // Create ClinicApp Build config
@@ -378,5 +369,91 @@ class ClinicService
         }
 
         return (bool) $clinic->delete();
+    }
+
+    /**
+     * Change clinic app type manually.
+     */
+    public function changeAppType(Clinic $clinic, string $newType): Clinic
+    {
+        return DB::transaction(function () use ($clinic, $newType) {
+            $oldType = $clinic->app_type;
+
+            // Update app type
+            $clinic->update([
+                'app_type' => $newType,
+                'workspace_qr_token' => ($newType === 'workspace' && !$clinic->workspace_qr_token)
+                    ? \Illuminate\Support\Str::random(64)
+                    : $clinic->workspace_qr_token,
+            ]);
+
+            // Update associated ClinicApp config status
+            if ($clinic->app) {
+                if ($newType === 'workspace') {
+                    $clinic->app->update([
+                        'status' => 'draft',
+                        'android_package_name' => null,
+                        'ios_bundle_id' => null,
+                    ]);
+                } else {
+                    $clinic->app->update([
+                        'status' => 'draft',
+                    ]);
+                }
+            }
+
+            // Log detailed Activity Log
+            $desc = "تم تحويل نوع تطبيق العيادة يدوياً بواسطة الأدمن من " .
+                    ($oldType === 'white_label' ? 'White-label' : 'Workspace') . " إلى " .
+                    ($newType === 'white_label' ? 'White-label' : 'Workspace') . ".";
+
+            $this->activityLogService->log(
+                $clinic->id,
+                'change_app_type',
+                $desc,
+                $clinic
+            );
+
+            return $clinic;
+        });
+    }
+
+    /**
+     * Check expiring clinic contracts for daily reminder notifications.
+     */
+    public function checkExpiringContracts(): array
+    {
+        $thresholdDate = now()->addDays(7);
+        $expiringClinics = [];
+
+        $clinics = Clinic::where('status', 'active')->get();
+        foreach ($clinics as $clinic) {
+            if ($clinic->ends_at && $clinic->ends_at->lte($thresholdDate)) {
+                $expiringClinics[] = [
+                    'clinic'         => $clinic,
+                    'days_remaining' => now()->diffInDays($clinic->ends_at, false),
+                ];
+
+                // Log daily reminder if not already logged today
+                $alreadyLoggedToday = DB::table('activity_logs')
+                    ->where('clinic_id', $clinic->id)
+                    ->where('action', 'daily_contract_expiry_reminder')
+                    ->whereDate('created_at', now()->toDateString())
+                    ->exists();
+
+                if (!$alreadyLoggedToday) {
+                    $this->activityLogService->log(
+                        $clinic->id,
+                        'daily_contract_expiry_reminder',
+                        "تنبيه يومي: اقتراب انتهاء العقد الكلي للعيادة '{$clinic->name}' بتاريخ {$clinic->ends_at->format('Y-m-d')}. يرجى تجديد العقد من لوحة التحكم.",
+                        $clinic,
+                        'System',
+                        0
+                    );
+                }
+            }
+        }
+
+        return $expiringClinics;
     }
 }
