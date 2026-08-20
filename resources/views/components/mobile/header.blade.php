@@ -15,7 +15,7 @@
     Theme-ready, brand-adaptive header supporting status indicator & drawer toggle.
     ==============================================================================
 --}}
-<header class="sticky top-0 z-40 bg-clinic-card shadow-xs w-full border-b border-clinic-border transition-colors flex-shrink-0">
+<header class="sticky top-0 z-40 bg-white dark:bg-slate-900 shadow-xs w-full border-b border-clinic-border transition-colors flex-shrink-0">
     <div class="flex justify-between items-center h-16 px-3.5 w-full gap-2">
         <!-- Right: Doctor Avatar / Presence Indicator or Back Button -->
         <div class="flex items-center gap-2.5 min-w-0 flex-1">

@@ -1,0 +1,128 @@
+/**
+ * ==============================================================================
+ * 🔔 toastManager.js — Mobile Native-Styled Toast & Alert System
+ * ==============================================================================
+ *
+ * Provides sleek, solid, high-contrast in-app alerts and notifications
+ * with 100% opaque background to prevent any background bleed.
+ */
+
+export function clearToasts() {
+    const container = document.getElementById('toast-container');
+    if (container) {
+        container.innerHTML = '';
+    }
+}
+
+export function showToast(options) {
+    // Support string or object signature
+    const config = typeof options === 'string' 
+        ? { message: options, type: 'info' } 
+        : {
+            type: options.type || 'info', // 'success' | 'warning' | 'error' | 'info'
+            title: options.title || null,
+            message: options.message || '',
+            duration: options.duration || 4000,
+            icon: options.icon || null,
+        };
+
+    // Find or create toast container inside the mobile frame with highest z-index
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        const mobileShell = document.querySelector('.relative.w-full.sm\\:w-\\[412px\\]') || document.body;
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'absolute top-12 left-3 right-3 z-[100] pointer-events-none flex flex-col gap-2 items-center';
+        mobileShell.appendChild(container);
+    }
+
+    // Limit maximum stacked toasts to 2 to prevent screen clutter
+    if (container.children.length >= 2) {
+        container.firstElementChild.remove();
+    }
+
+    // Type configuration & theme tokens (100% Solid Opaque Backgrounds)
+    const typeThemes = {
+        success: {
+            border: 'border-emerald-500/60 dark:border-emerald-500/70',
+            iconBg: 'bg-emerald-500 text-white',
+            titleColor: 'text-emerald-700 dark:text-emerald-400',
+            icon: 'check_circle',
+            titleDefault: 'تم بنجاح',
+        },
+        warning: {
+            border: 'border-amber-500/60 dark:border-amber-500/70',
+            iconBg: 'bg-amber-500 text-white',
+            titleColor: 'text-amber-700 dark:text-amber-400',
+            icon: 'warning',
+            titleDefault: 'تنبيه',
+        },
+        error: {
+            border: 'border-rose-500/60 dark:border-rose-500/70',
+            iconBg: 'bg-rose-500 text-white',
+            titleColor: 'text-rose-700 dark:text-rose-400',
+            icon: 'error',
+            titleDefault: 'خطأ',
+        },
+        info: {
+            border: 'border-clinic-primary/60 dark:border-clinic-primary/70',
+            iconBg: 'bg-clinic-primary text-white',
+            titleColor: 'text-clinic-primary',
+            icon: 'info',
+            titleDefault: 'معلومة',
+        }
+    };
+
+    const theme = typeThemes[config.type] || typeThemes.info;
+    const toastIcon = config.icon || theme.icon;
+    const toastTitle = config.title || theme.titleDefault;
+
+    // Build Toast Element with 100% Solid Opaque Background and elevated shadow
+    const toast = document.createElement('div');
+    toast.className = `w-full max-w-[370px] bg-white dark:bg-slate-900 border-2 ${theme.border} rounded-2xl p-3.5 shadow-[0_20px_50px_-5px_rgba(0,0,0,0.4)] flex items-start gap-3 pointer-events-auto transform -translate-y-4 opacity-0 transition-all duration-300 ease-out select-none z-[100]`;
+
+    toast.innerHTML = `
+        <div class="w-8 h-8 rounded-xl ${theme.iconBg} flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+            <span class="material-symbols-outlined text-[18px]">${toastIcon}</span>
+        </div>
+        <div class="flex-1 min-w-0 pr-0.5">
+            <h4 class="text-xs font-black ${theme.titleColor} leading-tight">${toastTitle}</h4>
+            <p class="text-[11px] text-slate-700 dark:text-slate-200 font-semibold mt-1 leading-relaxed">${config.message}</p>
+        </div>
+        <button type="button" aria-label="إغلاق التنبيه" class="toast-close-btn w-6 h-6 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[15px]">close</span>
+        </button>
+    `;
+
+    container.appendChild(toast);
+
+    // Trigger Entrance Animation
+    requestAnimationFrame(() => {
+        toast.classList.remove('-translate-y-4', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+    });
+
+    let dismissTimer = null;
+
+    function dismissToast() {
+        if (dismissTimer) clearTimeout(dismissTimer);
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('-translate-y-4', 'opacity-0');
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.remove();
+            }
+        }, 300);
+    }
+
+    // Auto dismiss
+    if (config.duration > 0) {
+        dismissTimer = setTimeout(dismissToast, config.duration);
+    }
+
+    // Manual close button
+    const closeBtn = toast.querySelector('.toast-close-btn');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', dismissToast);
+    }
+}

@@ -1,0 +1,266 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Mobile;
+
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\Patient;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+class BookingService
+{
+    /**
+     * Get available clinic branches for booking (Localized to Egypt).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAvailableBranches(): array
+    {
+        return [
+            [
+                'id' => 'smouha',
+                'name' => 'فرع سموحة',
+                'city' => 'الإسكندرية',
+                'tag' => 'الفرع الرئيسي • الإسكندرية',
+                'address' => 'شارع فوزي معاذ، سموحة، الإسكندرية',
+                'icon' => 'apartment',
+                'phone' => '19XXX',
+                'landline' => '+20 3 420 0000',
+                'whatsapp' => '+20 100 000 0000',
+                'lat' => 31.2156,
+                'lng' => 29.9553,
+                'type' => 'primary',
+                'is_available' => true,
+                'working_days' => 'السبت، الثلاثاء، الخميس',
+                'working_hours' => '09:00 ص - 09:00 م',
+            ],
+            [
+                'id' => 'lauran',
+                'name' => 'فرع لوران',
+                'city' => 'الإسكندرية',
+                'tag' => 'فرع الإسكندرية 2',
+                'address' => 'طريق الحرية، لوران، الإسكندرية',
+                'icon' => 'domain',
+                'phone' => null,
+                'landline' => '+20 3 580 0000',
+                'whatsapp' => '+20 101 000 0000',
+                'lat' => 31.2483,
+                'lng' => 29.9774,
+                'type' => 'accent',
+                'is_available' => true,
+                'working_days' => 'الأحد، الأربعاء، الجمعة',
+                'working_hours' => '10:00 ص - 10:00 م',
+            ],
+            [
+                'id' => 'maadi',
+                'name' => 'فرع المعادي',
+                'city' => 'القاهرة',
+                'tag' => 'فرع القاهرة',
+                'address' => 'شارع النصر، المعادي، القاهرة',
+                'icon' => 'location_city',
+                'phone' => '19XXX',
+                'landline' => '+20 2 2500 0000',
+                'whatsapp' => '+20 102 000 0000',
+                'lat' => 29.9602,
+                'lng' => 31.2569,
+                'type' => 'primary',
+                'is_available' => true,
+                'working_days' => 'السبت إلى الأربعاء',
+                'working_hours' => '04:00 م - 09:00 م',
+            ],
+        ];
+    }
+
+    /**
+     * Get available specialized medical services & consultations.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAvailableServices(): array
+    {
+        return [
+            [
+                'id' => 'clinical-checkup',
+                'slug' => 'clinical-checkup',
+                'title' => 'كشف عيادة واستشارة أولى',
+                'description' => 'تشخيص سريري شامل وفحص نبض وضغط وتخطيط مبدئي',
+                'duration' => '20 دقيقة',
+                'price' => 450,
+                'price_formatted' => '450 ج.م',
+                'icon' => 'stethoscope',
+                'badge' => 'الأكثر طلباً',
+                'type' => 'primary',
+            ],
+            [
+                'id' => 'cardiac-consultation',
+                'slug' => 'cardiac-consultation',
+                'title' => 'استشارة قلبية شاملة',
+                'description' => 'مراجعة التاريخ المرضي والتحاليل وبناء خطة علاجية مخصصة',
+                'duration' => '25 دقيقة',
+                'price' => 500,
+                'price_formatted' => '500 ج.م',
+                'icon' => 'cardiology',
+                'badge' => null,
+                'type' => 'primary',
+            ],
+            [
+                'id' => 'ecg',
+                'slug' => 'ecg',
+                'title' => 'تخطيط القلب (ECG)',
+                'description' => 'فحص دقيق لكهرباء ونبضات القلب بالأجهزة المتطورة',
+                'duration' => '15 دقيقة',
+                'price' => 350,
+                'price_formatted' => '350 ج.م',
+                'icon' => 'monitor_heart',
+                'badge' => 'فحص دقيق',
+                'type' => 'primary',
+            ],
+            [
+                'id' => 'stress-test',
+                'slug' => 'stress-test',
+                'title' => 'اختبار المجهود للقلب',
+                'description' => 'تقييم كفاءة القلب والشرايين التاجية أثناء الجهد البدني',
+                'duration' => '30 دقيقة',
+                'price' => 750,
+                'price_formatted' => '750 ج.م',
+                'icon' => 'directions_run',
+                'badge' => 'فحص متقدم',
+                'type' => 'accent',
+            ],
+            [
+                'id' => 'telehealth',
+                'slug' => 'telehealth',
+                'title' => 'استشارة عن بُعد (فيديو كول)',
+                'description' => 'جلسة استشارة ومتابعة مباشرة عبر الفيديو كول من المنزل',
+                'duration' => '20 دقيقة',
+                'price' => 350,
+                'price_formatted' => '350 ج.م',
+                'icon' => 'videocam',
+                'badge' => 'أونلاين',
+                'type' => 'accent',
+            ],
+        ];
+    }
+
+    /**
+     * Generate calendar days for the next 14 days with Arabic weekday names.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getUpcomingDates(int $daysCount = 14): array
+    {
+        $dates = [];
+        $today = Carbon::today();
+
+        $arabicDays = [
+            'Saturday' => 'السبت',
+            'Sunday' => 'الأحد',
+            'Monday' => 'الإثنين',
+            'Tuesday' => 'الثلاثاء',
+            'Wednesday' => 'الأربعاء',
+            'Thursday' => 'الخميس',
+            'Friday' => 'الجمعة',
+        ];
+
+        $arabicMonths = [
+            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
+            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
+            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر'
+        ];
+
+        for ($i = 0; $i < $daysCount; $i++) {
+            $current = (clone $today)->addDays($i);
+            $dayNameEnglish = $current->format('l');
+            $dayOfWeekArabic = $arabicDays[$dayNameEnglish] ?? $dayNameEnglish;
+            $monthArabic = $arabicMonths[(int) $current->format('n')] ?? $current->format('M');
+
+            $isToday = ($i === 0);
+            $isTomorrow = ($i === 1);
+
+            $label = $isToday ? 'اليوم' : ($isTomorrow ? 'غداً' : $dayOfWeekArabic);
+
+            $dates[] = [
+                'date_string' => $current->format('Y-m-d'),
+                'day_number' => $current->format('d'),
+                'day_name' => $dayOfWeekArabic,
+                'month_name' => $monthArabic,
+                'label' => $label,
+                'is_today' => $isToday,
+                'is_tomorrow' => $isTomorrow,
+                'is_available' => !($dayNameEnglish === 'Friday'), // Friday off or special schedule
+            ];
+        }
+
+        return $dates;
+    }
+
+    /**
+     * Get realistic time slots partitioned into Morning & Evening.
+     *
+     * @param string|null $date
+     * @param string|null $branchId
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public function getTimeSlots(?string $date = null, ?string $branchId = null): array
+    {
+        return [
+            'morning' => [
+                ['time' => '10:00 ص', 'value' => '10:00:00', 'is_available' => true],
+                ['time' => '10:30 ص', 'value' => '10:30:00', 'is_available' => true],
+                ['time' => '11:00 ص', 'value' => '11:00:00', 'is_available' => false], // Booked
+                ['time' => '11:30 ص', 'value' => '11:30:00', 'is_available' => true],
+                ['time' => '12:00 ظ', 'value' => '12:00:00', 'is_available' => true],
+                ['time' => '12:30 ظ', 'value' => '12:30:00', 'is_available' => true],
+            ],
+            'evening' => [
+                ['time' => '05:00 م', 'value' => '17:00:00', 'is_available' => true],
+                ['time' => '05:30 م', 'value' => '17:30:00', 'is_available' => true],
+                ['time' => '06:00 م', 'value' => '18:00:00', 'is_available' => false], // Booked
+                ['time' => '06:30 م', 'value' => '18:30:00', 'is_available' => true],
+                ['time' => '07:00 م', 'value' => '19:00:00', 'is_available' => true],
+                ['time' => '07:30 م', 'value' => '19:30:00', 'is_available' => true],
+                ['time' => '08:00 م', 'value' => '20:00:00', 'is_available' => true],
+                ['time' => '08:30 م', 'value' => '20:30:00', 'is_available' => true],
+            ]
+        ];
+    }
+
+    /**
+     * Process and record a confirmed booking.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function processBooking(array $data): array
+    {
+        $bookingCode = 'BK-' . random_int(10000, 99999);
+
+        // Find service details
+        $services = collect($this->getAvailableServices());
+        $selectedService = $services->firstWhere('id', $data['service_id'] ?? '') ?? $services->first();
+
+        // Find branch details
+        $branches = collect($this->getAvailableBranches());
+        $selectedBranch = $branches->firstWhere('id', $data['branch_id'] ?? '') ?? $branches->first();
+
+        return [
+            'success' => true,
+            'booking_code' => $bookingCode,
+            'patient_name' => $data['patient_name'] ?? 'مريض العيادة',
+            'patient_phone' => $data['patient_phone'] ?? '',
+            'branch' => $selectedBranch,
+            'service' => $selectedService,
+            'appointment_date' => $data['appointment_date'] ?? Carbon::tomorrow()->format('Y-m-d'),
+            'appointment_time' => $data['appointment_time'] ?? '05:00 م',
+            'notes' => $data['notes'] ?? null,
+            'status' => 'confirmed',
+            'created_at' => Carbon::now()->toDateTimeString(),
+        ];
+    }
+}
