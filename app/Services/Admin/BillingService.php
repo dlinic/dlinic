@@ -247,6 +247,17 @@ class BillingService
                 ]);
             }
 
+            // Date Overlap Validation Rule for Update (excluding itself)
+            $previousBilling = ClinicBilling::where('clinic_id', $billing->clinic_id)
+                ->where('id', '!=', $billing->id)
+                ->latest('ends_at')
+                ->first();
+            if ($previousBilling && $previousBilling->ends_at && $endsAt->lte(Carbon::parse($previousBilling->ends_at))) {
+                throw ValidationException::withMessages([
+                    'starts_at' => "تاريخ نهاية الفاتورة الجديد ({$endsAt->format('Y-m-d')}) يجب ألا يسبق أو يطابق تاريخ نهاية فاتورة سابقة للعيادة ({$previousBilling->ends_at->format('Y-m-d')}).",
+                ]);
+            }
+
             $monthlyPrice = (float)$data['amount'];
             $grossAmount = $monthlyPrice * $monthsCount;
 
