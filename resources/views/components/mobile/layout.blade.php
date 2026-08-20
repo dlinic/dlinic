@@ -42,12 +42,20 @@
         </header>
 
         <!-- 2. Main Scrollable Viewport -->
-        <main class="flex-1 w-full overflow-y-auto hide-scrollbar relative pb-24">
+        <main class="flex-1 w-full overflow-y-auto hide-scrollbar relative">
             {{ $slot }}
         </main>
 
-        <!-- 3. Bottom Navigation Bar -->
-        @if (!isset($hideBottomNav) || !$hideBottomNav)
+        <!-- 3. Bottom Navigation Bar or Custom Page Footer -->
+        @if (isset($footer))
+            <div class="w-full z-40 flex-shrink-0">
+                {{ $footer }}
+                <!-- Mobile Home Indicator -->
+                <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
+                    <div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
+                </div>
+            </div>
+        @elseif (!isset($hideBottomNav) || !$hideBottomNav)
             <div class="w-full z-40 flex-shrink-0">
                 <x-mobile.bottom-nav :active="$activeTab ?? 'home'" />
                 <!-- Mobile Home Indicator -->
@@ -59,6 +67,12 @@
 
         <!-- 4. Global Sliding Side Drawer -->
         <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" />
+
+        <!-- 5. Page Modals Slot (Contained strictly inside phone frame) -->
+        {{ $modals ?? '' }}
+
+        <!-- 6. In-App Toast & Alerts Floating Container -->
+        <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
 
     </div>
 
