@@ -233,4 +233,25 @@ class ClinicController extends Controller
         toastr()->success("تم تغيير نوع تطبيق العيادة بنجاح إلى " . ($newType === 'workspace' ? 'Workspace' : 'White-label'));
         return redirect()->back();
     }
+
+    /**
+     * Regenerate the workspace QR token for a clinic (Revoke).
+     */
+    public function regenerateQrToken(Clinic $clinic, \App\Services\Admin\WorkspaceService $workspaceService)
+    {
+        if ($clinic->app_type !== 'workspace') {
+            toastr()->error('لا يمكن توليد QR إلا لعيادة من نوع Workspace.');
+            return redirect()->back();
+        }
+
+        if ($clinic->status !== 'active') {
+            toastr()->error('يجب أن تكون العيادة نشطة لتوليد وعرض رمز QR.');
+            return redirect()->back();
+        }
+
+        $workspaceService->regenerateQrToken($clinic);
+
+        toastr()->success('تم إعادة توليد رمز QR وإبطال الرمز القديم بنجاح.');
+        return redirect()->back();
+    }
 }

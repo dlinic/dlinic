@@ -353,20 +353,72 @@
 
                 <!-- Tab 8: Application -->
                 <div class="tab-pane fade" id="app" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-mobile fa-lg"></i> إعدادات وحالة بناء تطبيق العيادة</h5>
-                    @if($clinic->app)
-                    <div class="row">
-                        <div class="col-md-6">
-                            <table class="table table-bordered">
-                                <tr><th>اسم التطبيق:</th><td><strong>{{ $clinic->app->app_name }}</strong></td></tr>
-                                <tr><th>حالة البناء:</th><td><span class="badge badge-warning">{{ $clinic->app->status }}</span></td></tr>
-                                <tr><th>أندرويد Package:</th><td><code>{{ $clinic->app->android_package_name ?: 'قيد الإعداد' }}</code></td></tr>
-                                <tr><th>iOS Bundle ID:</th><td><code>{{ $clinic->app->ios_bundle_id ?: 'قيد الإعداد' }}</code></td></tr>
-                            </table>
-                        </div>
-                    </div>
+                    @if($clinic->app_type === 'workspace')
+                        <h5 class="text-primary mb-3"><i class="fa fa-qrcode fa-lg"></i> رمز QR لمساحة العمل المشتركة (Workspace)</h5>
+                        
+                        @if($clinic->status === 'active')
+                            <div class="row mb-4">
+                                <div class="col-md-4 text-center">
+                                    <div class="p-3 bg-white border rounded d-inline-block shadow-sm" id="qr-container">
+                                        {!! app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic) !!}
+                                    </div>
+                                    <div class="mt-3">
+                                        <button type="button" class="btn btn-primary btn-sm px-3" onclick="printQr()">
+                                            <i class="fa fa-print"></i> طباعة رمز QR
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="alert alert-info">
+                                        <h5><i class="fa fa-info-circle"></i> دليل الاستخدام للعيادة:</h5>
+                                        <ul class="mb-0 pr-3 mt-2" style="list-style-type: arabic-indic;">
+                                            <li>قم بطباعة رمز QR أعلاه وتثبيته في مكتب استقبال العيادة.</li>
+                                            <li>يستطيع المريض مسح الكود باستخدام كاميرا هاتفه أو قارئ الـ QR داخل تطبيق <strong>"My Clinic"</strong> المشترك لإضافة عيادتكم فوراً لقائمته.</li>
+                                            <li>يمكن للأطباء وموظفي الاستقبال الدخول مباشرة من نفس التطبيق برقم جوالهم المسجل دون الحاجة لمسح الـ QR.</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="card border-warning mt-3">
+                                        <div class="card-header bg-warning text-dark font-weight-bold">
+                                            <i class="fa fa-refresh"></i> إعادة توليد رمز الـ QR (Revoke)
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="text-muted small mb-2">
+                                                إذا تم تسريب الكود المطبوع أو رغبت في إلغاء الرمز القديم، يمكنك إعادة توليد توكن جديد. 
+                                                <strong>ملاحظة:</strong> لن يؤثر هذا على المرضى الذين قاموا بإضافة العيادة مسبقاً، بل سيبطل الكود القديم فقط للرواد الجدد.
+                                            </p>
+                                            <form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من رغبتك في إعادة توليد رمز QR؟ سيؤدي هذا لإبطال الرمز القديم فوراً.');">
+                                                @csrf
+                                                <button type="submit" class="btn btn-warning font-weight-bold btn-sm">
+                                                    <i class="fa fa-refresh"></i> إعادة توليد وإبطال القديم
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="alert alert-danger">
+                                <i class="fa fa-exclamation-triangle"></i> <strong>العيادة موقوفة/معطلة حالياً:</strong> 
+                                لا يمكن عرض أو توليد رمز QR إلا عندما تكون حالة العيادة <strong>نشطة (Active)</strong>. يرجى تفعيل العيادة أولاً من الشاشة الرئيسية.
+                            </div>
+                        @endif
                     @else
-                    <p class="text-muted">لا تتوفر بيانات بناء مخصصة لهذا التطبيق حتى الآن.</p>
+                        <h5 class="text-primary mb-3"><i class="fa fa-mobile fa-lg"></i> إعدادات وحالة بناء تطبيق العيادة</h5>
+                        @if($clinic->app)
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-bordered">
+                                    <tr><th>اسم التطبيق:</th><td><strong>{{ $clinic->app->app_name }}</strong></td></tr>
+                                    <tr><th>حالة البناء:</th><td><span class="badge badge-warning">{{ $clinic->app->status }}</span></td></tr>
+                                    <tr><th>أندرويد Package:</th><td><code>{{ $clinic->app->android_package_name ?: 'قيد الإعداد' }}</code></td></tr>
+                                    <tr><th>iOS Bundle ID:</th><td><code>{{ $clinic->app->ios_bundle_id ?: 'قيد الإعداد' }}</code></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        @else
+                        <p class="text-muted">لا تتوفر بيانات بناء مخصصة لهذا التطبيق حتى الآن.</p>
+                        @endif
                     @endif
 
                     <div class="row mt-4">
@@ -487,5 +539,21 @@
             });
         });
     });
+
+    function printQr() {
+        var win = window.open('', '_blank');
+        win.document.write('<html><head><title>طباعة رمز QR - ' + "{{ $clinic->name }}" + '</title>');
+        win.document.write('<style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;} svg{width:350px;height:350px;} h2{margin-top:20px; text-align:center;}</style></head><body>');
+        win.document.write(document.getElementById('qr-container').innerHTML);
+        win.document.write('<h2>' + "{{ $clinic->name }}" + '</h2>');
+        win.document.write('<p style="text-align:center;color:#666;">امسح الكود عبر تطبيق My Clinic للدخول لعيادتنا</p>');
+        win.document.write('</body></html>');
+        win.document.close();
+        win.focus();
+        setTimeout(function() {
+            win.print();
+            win.close();
+        }, 500);
+    }
 </script>
 @endpush
