@@ -101,7 +101,7 @@
 
                             <!-- Latitude (Number Input, Optional) -->
                             <div class="col-md-6 form-group">
-                                <label for="latitude">{{ __('branches.latitude') }} <small class="text-muted">(اختياري)</small></label>
+                                <label for="latitude">{{ __('branches.latitude') }} <small class="text-danger">(إجباري إذا تم إدخال خط الطول)</small></label>
                                 <input type="number" step="any" name="latitude" id="latitude" class="form-control @error('latitude') is-invalid @enderror" value="{{ old('latitude') }}" placeholder="مثال: 30.0444">
                                 @error('latitude')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -110,7 +110,7 @@
 
                             <!-- Longitude (Number Input, Optional) -->
                             <div class="col-md-6 form-group">
-                                <label for="longitude">{{ __('branches.longitude') }} <small class="text-muted">(اختياري)</small></label>
+                                <label for="longitude">{{ __('branches.longitude') }} <small class="text-danger">(إجباري إذا تم إدخال خط العرض)</small></label>
                                 <input type="number" step="any" name="longitude" id="longitude" class="form-control @error('longitude') is-invalid @enderror" value="{{ old('longitude') }}" placeholder="مثال: 31.2357">
                                 @error('longitude')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>

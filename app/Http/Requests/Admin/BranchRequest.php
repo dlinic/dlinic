@@ -27,8 +27,8 @@ class BranchRequest extends FormRequest
             'phone'           => ['nullable', 'string', 'max:50'],
             'address'         => ['required', 'string'],
             'google_maps_url' => ['nullable', 'url', 'max:500'],
-            'latitude'        => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude'       => ['nullable', 'numeric', 'between:-180,180'],
+            'latitude'        => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude'       => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'status'          => ['required', 'in:active,inactive'],
         ];
     }
@@ -44,7 +44,9 @@ class BranchRequest extends FormRequest
             'name.required'         => 'اسم الفرع إجباري.',
             'address.required'      => 'العنوان التفصيلي للفرع إجباري.',
             'google_maps_url.url'   => 'رابط خرائط جوجل يجب أن يكون رابطاً صحيحاً (URL).',
+            'latitude.required_with' => 'خط العرض مطلوب إذا تم إدخال خط الطول لتحديد الموقع بالإحداثيات.',
             'latitude.between'      => 'خط العرض يجب أن يكون قيمة مابين -90 و 90.',
+            'longitude.required_with' => 'خط الطول مطلوب إذا تم إدخال خط العرض لتحديد الموقع بالإحداثيات.',
             'longitude.between'     => 'خط الطول يجب أن يكون قيمة مابين -180 و 180.',
             'status.required'       => 'حالة الفرع إجبارية.',
             'status.in'             => 'حالة الفرع المحددة غير صالحة.',

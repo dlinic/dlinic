@@ -159,25 +159,80 @@
         </div>
     </div>
 </main>
+
+<!-- Branch Status Toggle Confirmation Modal -->
+<div class="modal fade" id="branchStatusConfirmModal" tabindex="-1" role="dialog" aria-labelledby="branchStatusConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="branchStatusConfirmModalLabel"><i class="fa fa-exclamation-triangle"></i> تأكيد تعطيل الفرع</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fa fa-power-off fa-3x text-danger mb-3"></i>
+                <h5 class="mb-3">هل أنت متأكد من رغبتك في تعطيل/إيقاف هذا الفرع؟</h5>
+                <div class="alert alert-warning text-right small mb-0">
+                    <strong>تنبيه بالأثر التشغيلي عند إيقاف الفرع:</strong>
+                    <ul class="mb-0 pr-3 mt-1" style="list-style-type: arabic-indic;">
+                        <li>سيتم فوراً إيقاف إمكانية حجز أي مواعيد أو كشوفات جديدة للمرضى على هذا الفرع.</li>
+                        <li>سيتم تجميد الجداول الزمنية والوردية الخاصة بالطاقم الطبي داخل هذا الفرع مؤقتاً.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
+                <button type="button" id="confirmBranchStatusChangeBtn" class="btn btn-danger font-weight-bold">نعم، قم بالإيقاف</button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script type="text/javascript">
     $(document).ready(function() {
-        $('.toggle-status').on('change', function() {
-            var isChecked = $(this).prop('checked');
-            var status = isChecked ? 'active' : 'inactive';
-            var branchId = $(this).data('id');
-            var url = "{{ route('admin.branches.toggle-status', ':id') }}".replace(':id', branchId);
-            var switchInput = $(this);
-            var badge = $('#statusBadge-' + branchId);
+        // Status Toggle Confirmation
+        let targetSwitch = null;
+        let targetId = null;
+        let targetStatus = null;
+
+        $('.toggle-status').on('click', function(e) {
+            e.preventDefault(); // Prevent direct switch toggling
+            
+            targetSwitch = $(this);
+            targetId = targetSwitch.data('id');
+            let isCurrentChecked = targetSwitch.prop('checked');
+            
+            // Deduce targetStatus:
+            targetStatus = isCurrentChecked ? 'active' : 'inactive';
+            
+            if (targetStatus === 'inactive') {
+                // Show warning modal
+                $('#branchStatusConfirmModal').modal('show');
+            } else {
+                executeBranchStatusToggle();
+            }
+        });
+
+        $('#confirmBranchStatusChangeBtn').on('click', function() {
+            $('#branchStatusConfirmModal').modal('hide');
+            executeBranchStatusToggle();
+        });
+
+        function executeBranchStatusToggle() {
+            if (!targetSwitch || !targetId || !targetStatus) return;
+
+            var url = "{{ route('admin.branches.toggle-status', ':id') }}".replace(':id', targetId);
+            var badge = $('#statusBadge-' + targetId);
 
             $.ajax({
                 type: "POST",
                 url: url,
                 data: {
                     _token: "{{ csrf_token() }}",
-                    status: status
+                    status: targetStatus
                 },
                 success: function(data) {
                     if (data.success) {
@@ -185,26 +240,28 @@
                             toastr.success(data.message);
                         }
                         if (data.status === 'active') {
+                            targetSwitch.prop('checked', true);
                             badge.removeClass('badge-danger').addClass('badge-success').text("{{ __('branches.active') }}");
                         } else {
+                            targetSwitch.prop('checked', false);
                             badge.removeClass('badge-success').addClass('badge-danger').text("{{ __('branches.inactive') }}");
                         }
                     } else {
                         if (typeof toastr !== "undefined") {
                             toastr.error(data.message);
                         }
-                        switchInput.prop('checked', !isChecked);
+                        targetSwitch.prop('checked', targetStatus !== 'active');
                     }
                 },
                 error: function(xhr) {
-                    switchInput.prop('checked', !isChecked);
+                    targetSwitch.prop('checked', targetStatus !== 'active');
                     var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ أثناء تغيير حالة الفرع.';
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }
                 }
             });
-        });
+        }
     });
 </script>
 @endpush
