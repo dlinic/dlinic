@@ -76,6 +76,7 @@ Route::group([
             Route::post('clinics/{clinic}/toggle-feature/{feature}', [ClinicController::class, 'toggleFeature'])->name('clinics.toggle-feature');
             Route::post('clinics/{clinic}/preview-package-change', [ClinicController::class, 'previewPackageChange'])->name('clinics.preview-package-change');
             Route::post('clinics/{clinic}/change-package', [ClinicController::class, 'changePackage'])->name('clinics.change-package');
+            Route::post('clinics/{clinic}/change-app-type', [ClinicController::class, 'changeAppType'])->name('clinics.change-app-type');
 
             // clinic branches management
             Route::resource('branches', BranchController::class);

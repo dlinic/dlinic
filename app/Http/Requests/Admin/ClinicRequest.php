@@ -32,17 +32,19 @@ class ClinicRequest extends FormRequest
             'name'            => ['required', 'string', 'max:255'],
             'specialty_id'     => ['required', 'exists:specialties,id'],
             'description'     => ['nullable', 'string', 'max:2000'],
-            'logo'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'logo'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:min_width=100,min_height=100,max_width=3000,max_height=3000'],
             'primary_color'   => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'status'          => ['required', 'in:active,suspended'],
-            'package_id'      => ['required', 'exists:packages,id'],
-            'starts_at'       => ['nullable', 'date'],
-            'ends_at'         => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'starts_at'       => ['required', 'date'],
+            'ends_at'         => ['required', 'date', 'after_or_equal:starts_at'],
         ];
 
         if ($this->isMethod('post')) {
             $rules['app_type'] = ['required', 'string', 'in:white_label,workspace'];
+            $rules['package_id'] = ['required', 'exists:packages,id'];
+        } else {
+            $rules['package_id'] = ['nullable', 'exists:packages,id'];
         }
 
         return $rules;
@@ -64,6 +66,7 @@ class ClinicRequest extends FormRequest
             'logo.image'               => 'شعار العيادة يجب أن يكون صورة.',
             'logo.mimes'               => 'صيغ الشعار المسموح بها هي: PNG, JPG, JPEG, WebP.',
             'logo.max'                 => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+            'logo.dimensions'          => 'أبعاد شعار العيادة يجب أن تكون بين 100x100 و 3000x3000 بكسل.',
             'primary_color.required'   => 'اللون الأساسي للهوية البصرية إجباري.',
             'primary_color.regex'      => 'اللون الأساسي يجب أن يكون بكود HEX صحيح (مثل #009688).',
             'secondary_color.regex'    => 'اللون الثانوي يجب أن يكون بكود HEX صحيح.',
@@ -71,9 +74,11 @@ class ClinicRequest extends FormRequest
             'status.in'                => 'حالة العيادة غير صحيحة.',
             'package_id.required'      => 'يرجى اختيار الباقة التجارية.',
             'package_id.exists'        => 'الباقة التجارية المحددة غير موجودة.',
-            'starts_at.required'       => 'تاريخ بداية الاشتراك إجباري.',
-            'starts_at.date'           => 'تاريخ بداية الاشتراك غير صحيح.',
-            'ends_at.after_or_equal'   => 'تاريخ نهاية الاشتراك لا يمكن أن يسبق تاريخ البداية.',
+            'starts_at.required'       => 'تاريخ بداية العقد مع المنصة إجباري.',
+            'starts_at.date'           => 'تاريخ بداية العقد غير صحيح.',
+            'ends_at.required'         => 'تاريخ نهاية العقد مع المنصة إجباري.',
+            'ends_at.date'             => 'تاريخ نهاية العقد غير صحيح.',
+            'ends_at.after_or_equal'   => 'تاريخ نهاية العقد لا يمكن أن يسبق تاريخ بداية العقد.',
         ];
     }
 }

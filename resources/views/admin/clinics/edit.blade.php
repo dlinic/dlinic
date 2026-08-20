@@ -127,17 +127,15 @@
                         <h4 class="text-primary mb-3"><i class="fa fa-credit-card"></i> {{ __('clinics.subscription_info') }}</h4>
                         <div class="row">
                             <div class="col-md-3 form-group">
-                                <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }} <span class="text-danger">*</span></strong></label>
-                                <select class="form-control @error('package_id') is-invalid @enderror" id="package_id" name="package_id" required>
+                                <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }}</strong></label>
+                                <select class="form-control" id="package_id" disabled>
                                     @foreach($packages as $package)
                                     <option value="{{ $package->id }}" {{ old('package_id', $activeBilling ? $activeBilling->package_id : null) == $package->id ? 'selected' : '' }}>
                                         {{ $package->name }} ({{ number_format($package->price, 2) }} ج.م)
                                     </option>
                                     @endforeach
                                 </select>
-                                @error('package_id')
-                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
-                                @enderror
+                                <small class="text-danger"><i class="fa fa-exclamation-triangle"></i> لتغيير قالب الباقة والميزات، استخدم زر "الباقة" في الشاشة الرئيسية.</small>
                             </div>
 
                             <div class="col-md-3 form-group">
@@ -151,15 +149,16 @@
 
                             <div class="col-md-2 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('clinics.starts_at') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', $activeBilling && $activeBilling->starts_at ? $activeBilling->starts_at->format('Y-m-d') : date('Y-m-d')) }}" required>
+                                <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : date('Y-m-d')) }}" required>
                                 @error('starts_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
 
                             <div class="col-md-2 form-group">
-                                <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }}</strong></label>
-                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $activeBilling && $activeBilling->ends_at ? $activeBilling->ends_at->format('Y-m-d') : '') }}">
+                                <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger">*</span></strong></label>
+                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '') }}" required>
+                                <small class="text-muted">تاريخ نهاية العقد الكلي مع المنصة.</small>
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror

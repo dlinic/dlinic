@@ -153,9 +153,9 @@
                             </div>
 
                             <div class="col-md-2 form-group">
-                                <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }}</strong></label>
-                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}">
-                                <small class="text-muted">تُحسب تلقائياً حسب دورية الباقة إذا تركت فارغة.</small>
+                                <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger">*</span></strong></label>
+                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}" required>
+                                <small class="text-muted">تاريخ نهاية العقد الكلي مع المنصة.</small>
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror

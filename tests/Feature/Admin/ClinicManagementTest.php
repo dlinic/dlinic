@@ -73,6 +73,7 @@ class ClinicManagementTest extends TestCase
             'package_id' => $this->package->id,
             'app_type' => 'white_label',
             'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
         ];
 
         $response = $this->actingAs($this->admin)
@@ -104,6 +105,7 @@ class ClinicManagementTest extends TestCase
             'package_id' => $this->package->id,
             'app_type' => 'workspace',
             'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
         ];
 
         $response = $this->actingAs($this->admin)
@@ -133,6 +135,8 @@ class ClinicManagementTest extends TestCase
             'app_type' => 'white_label',
             'status' => 'active',
             'slug' => 'rami-clinic',
+            'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
         ]);
 
         $updateData = [
@@ -144,6 +148,8 @@ class ClinicManagementTest extends TestCase
             'status' => 'active',
             'package_id' => $this->package->id,
             'app_type' => 'workspace', // Attempting to change to workspace
+            'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
         ];
 
         $response = $this->actingAs($this->admin)
@@ -154,5 +160,70 @@ class ClinicManagementTest extends TestCase
         $this->assertEquals('د. رامي سعيد المعدل', $clinic->doctor_name);
         $this->assertEquals('white_label', $clinic->app_type); // Remains white_label
         $this->assertNull($clinic->workspace_qr_token);
+    }
+
+    /**
+     * Test admin can manually change clinic app type with conscious confirmation.
+     */
+    public function test_admin_can_manually_change_app_type_with_conscious_confirmation(): void
+    {
+        $clinic = Clinic::create([
+            'user_id' => $this->admin->id,
+            'specialty_id' => $this->specialty->id,
+            'doctor_name' => 'د. فادي نجيب',
+            'doctor_phone' => '01122223344',
+            'name' => 'عيادة فادي التخصصية',
+            'primary_color' => '#000000',
+            'app_type' => 'white_label',
+            'status' => 'active',
+            'slug' => 'fady-clinic',
+            'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
+        ]);
+
+        // Creating the associated ClinicApp build config
+        \App\Models\ClinicApp::create([
+            'clinic_id' => $clinic->id,
+            'app_name' => $clinic->name,
+            'primary_color' => '#000000',
+            'status' => 'draft',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.clinics.change-app-type', $clinic), [
+                'confirm_app_type_change' => '1',
+            ]);
+
+        $response->assertRedirect();
+        $clinic->refresh();
+        $this->assertEquals('workspace', $clinic->app_type);
+        $this->assertNotNull($clinic->workspace_qr_token);
+    }
+
+    /**
+     * Test admin cannot change clinic app type without conscious confirmation.
+     */
+    public function test_admin_cannot_change_app_type_without_conscious_confirmation(): void
+    {
+        $clinic = Clinic::create([
+            'user_id' => $this->admin->id,
+            'specialty_id' => $this->specialty->id,
+            'doctor_name' => 'د. شريف عادل',
+            'doctor_phone' => '01122225555',
+            'name' => 'عيادة شريف التخصصية',
+            'primary_color' => '#000000',
+            'app_type' => 'white_label',
+            'status' => 'active',
+            'slug' => 'sherif-clinic',
+            'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.clinics.change-app-type', $clinic), []);
+
+        $response->assertSessionHasErrors(['confirm_app_type_change']);
+        $clinic->refresh();
+        $this->assertEquals('white_label', $clinic->app_type);
     }
 }
