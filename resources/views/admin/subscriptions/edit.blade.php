@@ -105,3 +105,46 @@
     </div>
 </main>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        function checkDiscounts() {
+            var discountPercent = parseFloat($('#discount_percent').val()) || 0;
+            var discountAmount = parseFloat($('#discount_amount').val()) || 0;
+
+            if (discountPercent > 0) {
+                $('#discount_amount').prop('disabled', true);
+            } else {
+                $('#discount_amount').prop('disabled', false);
+            }
+
+            if (discountAmount > 0) {
+                $('#discount_percent').prop('disabled', true);
+            } else {
+                $('#discount_percent').prop('disabled', false);
+            }
+        }
+
+        // Run on load
+        checkDiscounts();
+
+        // Listeners
+        $('#discount_percent').on('input', function() {
+            if ($(this).val() > 0) {
+                $('#discount_amount').val('').prop('disabled', true);
+            } else {
+                $('#discount_amount').prop('disabled', false);
+            }
+        });
+
+        $('#discount_amount').on('input', function() {
+            if ($(this).val() > 0) {
+                $('#discount_percent').val('').prop('disabled', true);
+            } else {
+                $('#discount_percent').prop('disabled', false);
+            }
+        });
+    });
+</script>
+@endpush
