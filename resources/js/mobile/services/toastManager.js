@@ -3,8 +3,8 @@
  * 🔔 toastManager.js — Mobile Native-Styled Toast & Alert System
  * ==============================================================================
  *
- * Provides sleek, animated, in-app alerts and notifications matching the clinic's
- * design system (replacing native browser alerts).
+ * Provides sleek, solid, high-contrast in-app alerts and notifications
+ * with 100% opaque background to prevent any background bleed.
  */
 
 export function clearToasts() {
@@ -41,29 +41,33 @@ export function showToast(options) {
         container.firstElementChild.remove();
     }
 
-    // Type configuration & theme tokens
+    // Type configuration & theme tokens (100% Solid Opaque Backgrounds)
     const typeThemes = {
         success: {
-            bg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-950 dark:text-emerald-100',
+            border: 'border-emerald-500/60 dark:border-emerald-500/70',
             iconBg: 'bg-emerald-500 text-white',
+            titleColor: 'text-emerald-700 dark:text-emerald-400',
             icon: 'check_circle',
             titleDefault: 'تم بنجاح',
         },
         warning: {
-            bg: 'bg-amber-500/15 border-amber-500/30 text-amber-950 dark:text-amber-100',
+            border: 'border-amber-500/60 dark:border-amber-500/70',
             iconBg: 'bg-amber-500 text-white',
+            titleColor: 'text-amber-700 dark:text-amber-400',
             icon: 'warning',
             titleDefault: 'تنبيه',
         },
         error: {
-            bg: 'bg-rose-500/15 border-rose-500/30 text-rose-950 dark:text-rose-100',
+            border: 'border-rose-500/60 dark:border-rose-500/70',
             iconBg: 'bg-rose-500 text-white',
+            titleColor: 'text-rose-700 dark:text-rose-400',
             icon: 'error',
             titleDefault: 'خطأ',
         },
         info: {
-            bg: 'bg-sky-500/15 border-sky-500/30 text-sky-950 dark:text-sky-100',
+            border: 'border-clinic-primary/60 dark:border-clinic-primary/70',
             iconBg: 'bg-clinic-primary text-white',
+            titleColor: 'text-clinic-primary',
             icon: 'info',
             titleDefault: 'معلومة',
         }
@@ -73,20 +77,20 @@ export function showToast(options) {
     const toastIcon = config.icon || theme.icon;
     const toastTitle = config.title || theme.titleDefault;
 
-    // Build Toast Element with elevated shadow & backdrop
+    // Build Toast Element with 100% Solid Opaque Background and elevated shadow
     const toast = document.createElement('div');
-    toast.className = `w-full max-w-[370px] ${theme.bg} bg-clinic-card border rounded-2xl p-3 shadow-[0_15px_35px_-5px_rgba(0,0,0,0.35)] flex items-start gap-2.5 pointer-events-auto transform -translate-y-4 opacity-0 transition-all duration-300 ease-out select-none z-[100]`;
+    toast.className = `w-full max-w-[370px] bg-white dark:bg-slate-900 border-2 ${theme.border} rounded-2xl p-3.5 shadow-[0_20px_50px_-5px_rgba(0,0,0,0.4)] flex items-start gap-3 pointer-events-auto transform -translate-y-4 opacity-0 transition-all duration-300 ease-out select-none z-[100]`;
 
     toast.innerHTML = `
         <div class="w-8 h-8 rounded-xl ${theme.iconBg} flex items-center justify-center shrink-0 shadow-xs mt-0.5">
-            <span class="material-symbols-outlined text-[17px]">${toastIcon}</span>
+            <span class="material-symbols-outlined text-[18px]">${toastIcon}</span>
         </div>
         <div class="flex-1 min-w-0 pr-0.5">
-            <h4 class="text-xs font-black text-clinic-text leading-tight">${toastTitle}</h4>
-            <p class="text-[11px] text-clinic-muted font-medium mt-0.5 leading-relaxed">${config.message}</p>
+            <h4 class="text-xs font-black ${theme.titleColor} leading-tight">${toastTitle}</h4>
+            <p class="text-[11px] text-slate-700 dark:text-slate-200 font-semibold mt-1 leading-relaxed">${config.message}</p>
         </div>
-        <button type="button" aria-label="إغلاق التنبيه" class="toast-close-btn w-6 h-6 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-clinic-muted flex items-center justify-center transition-colors shrink-0 cursor-pointer">
-            <span class="material-symbols-outlined text-[14px]">close</span>
+        <button type="button" aria-label="إغلاق التنبيه" class="toast-close-btn w-6 h-6 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[15px]">close</span>
         </button>
     `;
 

@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Mobile;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Mobile\StoreBookingRequest;
+use App\Services\Mobile\BookingService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class BookingController extends Controller
+{
+    public function __construct(
+        protected BookingService $bookingService
+    ) {}
+
+    /**
+     * Display the mobile booking wizard view.
+     */
+    public function index(Request $request): View
+    {
+        $selectedBranchId = $request->query('branch', 'smouha');
+        $selectedServiceId = $request->query('service', 'clinical-checkup');
+
+        $branches = $this->bookingService->getAvailableBranches();
+        $services = $this->bookingService->getAvailableServices();
+        $upcomingDates = $this->bookingService->getUpcomingDates();
+        $timeSlots = $this->bookingService->getTimeSlots();
+
+        return view('mobile.booking', [
+            'branches' => $branches,
+            'services' => $services,
+            'upcomingDates' => $upcomingDates,
+            'timeSlots' => $timeSlots,
+            'selectedBranchId' => $selectedBranchId,
+            'selectedServiceId' => $selectedServiceId,
+        ]);
+    }
+
+    /**
+     * Store and confirm a new appointment booking.
+     */
+    public function store(StoreBookingRequest $request): JsonResponse
+    {
+        $validatedData = $request->validated();
+        $bookingResult = $this->bookingService->processBooking($validatedData);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم تأكيد حجز الموعد بنجاح!',
+            'data' => $bookingResult,
+        ], 201);
+    }
+
+    /**
+     * Fetch dynamic time slots for a specific date and branch via AJAX.
+     */
+    public function getSlots(Request $request): JsonResponse
+    {
+        $date = $request->query('date');
+        $branchId = $request->query('branch');
+
+        $timeSlots = $this->bookingService->getTimeSlots($date, $branchId);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $timeSlots,
+        ]);
+    }
+}
