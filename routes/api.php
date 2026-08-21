@@ -36,7 +36,7 @@ Route::prefix('v1/auth')->group(function () {
     Route::post('/patient-verify-otp', [UnifiedAuthController::class, 'patientVerifyOtp']);
 
     // Authenticated Endpoints
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::post('/patient-complete-profile', [UnifiedAuthController::class, 'completePatientProfile']);
         Route::post('/device-token', [UnifiedAuthController::class, 'registerDeviceToken']);
         Route::post('/logout', [UnifiedAuthController::class, 'logout']);
