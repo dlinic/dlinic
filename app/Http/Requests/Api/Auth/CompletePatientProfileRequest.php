@@ -13,9 +13,17 @@ class CompletePatientProfileRequest extends FormRequest
 
     public function rules(): array
     {
+        $clinicId = $this->user()->clinic_id;
+        $patientId = $this->user()->id;
+
         return [
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+                new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $patientId, \App\Models\Patient::class),
+            ],
         ];
     }
 

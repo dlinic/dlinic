@@ -29,23 +29,15 @@ class UpdateStaffRequest extends FormRequest
             'phone' => [
                 'required',
                 'string',
-                // Unique in clinic_staff but ignore current staff member
                 Rule::unique('clinic_staff', 'phone')->ignore($staffId),
-                // Unique in patients for the same clinic (if any patient has this number, it must be unique)
-                Rule::unique('patients', 'phone')->where(function ($query) use ($clinicId) {
-                    return $query->where('clinic_id', $clinicId);
-                }),
+                new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $staffId, \App\Models\ClinicStaff::class),
             ],
             'email' => [
                 'nullable',
                 'email',
                 'max:255',
-                // Unique in clinic_staff but ignore current staff
                 Rule::unique('clinic_staff', 'email')->ignore($staffId),
-                // Unique in patients for the same clinic
-                Rule::unique('patients', 'email')->where(function ($query) use ($clinicId) {
-                    return $query->where('clinic_id', $clinicId);
-                }),
+                new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $staffId, \App\Models\ClinicStaff::class),
             ],
             'password' => 'nullable|string|min:6',
             'staff_type' => 'required|string|in:secretary,nurse',

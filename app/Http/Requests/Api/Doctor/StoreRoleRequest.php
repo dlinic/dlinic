@@ -23,7 +23,14 @@ class StoreRoleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('roles', 'name')
+                    ->where('clinic_id', $this->user()->clinic_id)
+                    ->ignore($this->route('id')),
+            ],
             'permissions' => 'required|array|min:1',
             'permissions.*' => [
                 'required',
