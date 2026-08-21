@@ -15,6 +15,7 @@ class CheckPhoneRequest extends FormRequest
     {
         return [
             'phone' => 'required|string',
+            'clinic_id' => 'nullable|integer|exists:clinics,id',
         ];
     }
 

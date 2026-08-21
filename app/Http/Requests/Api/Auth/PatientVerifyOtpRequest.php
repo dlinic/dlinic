@@ -16,6 +16,7 @@ class PatientVerifyOtpRequest extends FormRequest
         return [
             'phone' => 'required|string',
             'otp_code' => 'required|string|size:6',
+            'clinic_id' => 'nullable|integer|exists:clinics,id',
             'device_token' => 'nullable|string',
             'platform' => 'nullable|in:android,ios',
         ];

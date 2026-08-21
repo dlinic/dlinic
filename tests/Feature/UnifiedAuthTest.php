@@ -324,4 +324,211 @@ class UnifiedAuthTest extends TestCase
             'email' => 'khaled@example.com',
         ]);
     }
+
+    /** @test */
+    public function it_scopes_staff_check_phone_to_workspace_clinic_when_clinic_id_is_provided()
+    {
+        $workspaceClinic = Clinic::create([
+            'specialty_id' => $this->clinic->specialty_id,
+            'name' => 'عيادة الأمل المشتركة',
+            'doctor_name' => 'د. أحمد خالد',
+            'doctor_phone' => '0599999999',
+            'primary_color' => '#10b981',
+            'slug' => 'al-amal',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $workspaceRole = Role::create([
+            'clinic_id' => $workspaceClinic->id,
+            'name' => 'سكرتيرة العمل المشترك',
+        ]);
+
+        $workspaceStaff = ClinicStaff::create([
+            'clinic_id' => $workspaceClinic->id,
+            'role_id' => $workspaceRole->id,
+            'staff_type' => 'secretary',
+            'name' => 'أمل أحمد',
+            'phone' => '0502223334',
+            'email' => 'amal@clinic.com',
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
+
+        // 1. If we call check-phone WITH workspace clinic_id, it identifies them as staff
+        $response = $this->postJson('/api/v1/auth/check-phone', [
+            'phone' => '0502223334',
+            'clinic_id' => $workspaceClinic->id,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'user_type' => 'staff',
+                'requires_password' => true,
+                'clinic_id' => $workspaceClinic->id,
+            ]);
+
+        // 2. If we call check-phone WITHOUT clinic_id (defaults to white-label clinic), it treats them as patient (sends OTP)
+        $response2 = $this->postJson('/api/v1/auth/check-phone', [
+            'phone' => '0502223334',
+        ]);
+
+        $response2->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'user_type' => 'patient',
+                'requires_otp' => true,
+            ]);
+    }
+
+    /** @test */
+    public function workspace_staff_login_issues_token_with_clinic_scoped_ability()
+    {
+        $workspaceClinic = Clinic::create([
+            'specialty_id' => $this->clinic->specialty_id,
+            'name' => 'عيادة الأمل المشتركة',
+            'doctor_name' => 'د. أحمد خالد',
+            'doctor_phone' => '0599999999',
+            'primary_color' => '#10b981',
+            'slug' => 'al-amal',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $workspaceRole = Role::create([
+            'clinic_id' => $workspaceClinic->id,
+            'name' => 'سكرتيرة العمل المشترك',
+        ]);
+
+        $workspaceStaff = ClinicStaff::create([
+            'clinic_id' => $workspaceClinic->id,
+            'role_id' => $workspaceRole->id,
+            'staff_type' => 'secretary',
+            'name' => 'أمل أحمد',
+            'phone' => '0502223334',
+            'email' => 'amal@clinic.com',
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/staff-login', [
+            'phone' => '0502223334',
+            'password' => 'password123',
+            'clinic_id' => $workspaceClinic->id,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'guard' => 'staff',
+            ]);
+
+        // Check in database that the token generated has 'clinic:{id}' ability
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'tokenable_type' => ClinicStaff::class,
+            'tokenable_id' => $workspaceStaff->id,
+            'abilities' => json_encode(['guard:staff', "clinic:{$workspaceClinic->id}"]),
+        ]);
+    }
+
+    /** @test */
+    public function workspace_patient_otp_verification_creates_patient_and_scoped_token()
+    {
+        $workspaceClinic = Clinic::create([
+            'specialty_id' => $this->clinic->specialty_id,
+            'name' => 'عيادة الأمل المشتركة',
+            'doctor_name' => 'د. أحمد خالد',
+            'doctor_phone' => '0599999999',
+            'primary_color' => '#10b981',
+            'slug' => 'al-amal',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $phone = '0555554444';
+        $otpCode = '777888';
+
+        PatientOtp::create([
+            'phone' => $phone,
+            'code' => $otpCode,
+            'expires_at' => now()->addMinutes(5),
+            'is_used' => false,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/patient-verify-otp', [
+            'phone' => $phone,
+            'otp_code' => $otpCode,
+            'clinic_id' => $workspaceClinic->id,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'guard' => 'patient',
+            ]);
+
+        $patient = Patient::where('phone', $phone)->where('clinic_id', $workspaceClinic->id)->first();
+        $this->assertNotNull($patient);
+
+        // Check token abilities
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'tokenable_type' => Patient::class,
+            'tokenable_id' => $patient->id,
+            'abilities' => json_encode(['guard:patient', "clinic:{$workspaceClinic->id}"]),
+        ]);
+    }
+
+    /** @test */
+    public function middleware_enforces_token_workspace_matching()
+    {
+        $workspaceClinicA = Clinic::create([
+            'specialty_id' => $this->clinic->specialty_id,
+            'name' => 'عيادة أ',
+            'doctor_name' => 'د. أ',
+            'doctor_phone' => '0590000001',
+            'primary_color' => '#10b981',
+            'slug' => 'clinic-a',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $workspaceClinicB = Clinic::create([
+            'specialty_id' => $this->clinic->specialty_id,
+            'name' => 'عيادة ب',
+            'doctor_name' => 'د. ب',
+            'doctor_phone' => '0590000002',
+            'primary_color' => '#10b981',
+            'slug' => 'clinic-b',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $patient = Patient::create([
+            'clinic_id' => $workspaceClinicA->id,
+            'phone' => '0550000000',
+            'name' => 'خالد',
+        ]);
+
+        // Token scoped to Workspace Clinic A
+        $token = $patient->createToken('test_token', ['guard:patient', "clinic:{$workspaceClinicA->id}"])->plainTextToken;
+
+        // 1. Accessing a profile completion endpoint passing clinic_id = Clinic A (Success)
+        $response1 = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/auth/patient-complete-profile', [
+                'name' => 'خالد عبد الله',
+                'clinic_id' => $workspaceClinicA->id,
+            ]);
+
+        $response1->assertStatus(200);
+
+        // 2. Accessing it passing clinic_id = Clinic B (Forbidden 403)
+        $response2 = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/auth/patient-complete-profile', [
+                'name' => 'خالد عبد الله',
+                'clinic_id' => $workspaceClinicB->id,
+            ]);
+
+        $response2->assertStatus(403);
+    }
 }

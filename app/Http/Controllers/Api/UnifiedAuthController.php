@@ -33,12 +33,36 @@ class UnifiedAuthController extends Controller
     }
 
     /**
-     * Resolve default active clinic ID for the application server-side.
+     * Resolve current clinic ID based on Request context (dynamic workspace or static white-label config).
      */
-    protected function resolveClinicId(): int
+    protected function resolveCurrentClinicId(?Request $request = null): int
     {
-        $clinic = Clinic::where('status', 'active')->first();
-        return $clinic ? $clinic->id : 1;
+        $request = $request ?? request();
+
+        // 1. Check if clinic_id is provided in the Request (body, query, route param, or headers)
+        $clinicId = $request->input('clinic_id')
+            ?? $request->route('clinic_id')
+            ?? $request->header('X-Clinic-ID');
+
+        if ($clinicId) {
+            $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
+            if ($clinic) {
+                return (int) $clinic->id;
+            }
+        }
+
+        // 2. Fallback to White-label config: Get the first active white_label clinic
+        $whiteLabelClinic = Clinic::where('status', 'active')
+            ->where('app_type', 'white_label')
+            ->first();
+
+        if ($whiteLabelClinic) {
+            return (int) $whiteLabelClinic->id;
+        }
+
+        // 3. Absolute fallback to the first active clinic
+        $fallbackClinic = Clinic::where('status', 'active')->first();
+        return $fallbackClinic ? (int) $fallbackClinic->id : 1;
     }
 
     /**
@@ -49,9 +73,12 @@ class UnifiedAuthController extends Controller
     public function checkPhone(CheckPhoneRequest $request): JsonResponse
     {
         $phone = trim($request->validated('phone'));
+        $clinicId = $this->resolveCurrentClinicId($request);
 
-        // Find staff user by phone globally across clinic_staff
-        $staff = ClinicStaff::where('phone', $phone)->first();
+        // Find staff user by phone scoped to the resolved clinic_id
+        $staff = ClinicStaff::where('phone', $phone)
+            ->where('clinic_id', $clinicId)
+            ->first();
 
         // 1. Staff flow
         if ($staff) {
@@ -151,8 +178,11 @@ class UnifiedAuthController extends Controller
     public function staffLogin(StaffLoginRequest $request): JsonResponse
     {
         $phone = trim($request->validated('phone'));
+        $clinicId = $this->resolveCurrentClinicId($request);
 
-        $staff = ClinicStaff::where('phone', $phone)->first();
+        $staff = ClinicStaff::where('phone', $phone)
+            ->where('clinic_id', $clinicId)
+            ->first();
 
         if (!$staff || !Hash::check($request->password, $staff->password)) {
             return response()->json([
@@ -201,6 +231,12 @@ class UnifiedAuthController extends Controller
         // Issue Sanctum token with ability guard:staff (valid for 1 year)
         $tokenName = "staff_token_" . $staff->id;
         $abilities = array_merge(['guard:staff'], $permissions);
+
+        $clinic = Clinic::find($staff->clinic_id);
+        if ($clinic && $clinic->app_type === 'workspace') {
+            $abilities[] = "clinic:{$clinic->id}";
+        }
+
         $token = $staff->createToken($tokenName, $abilities, now()->addYear())->plainTextToken;
 
         // Register FCM Device Token if provided
@@ -247,7 +283,7 @@ class UnifiedAuthController extends Controller
         ]);
 
         // Resolve Clinic ID server-side
-        $clinicId = $this->resolveClinicId();
+        $clinicId = $this->resolveCurrentClinicId($request);
 
         // First or create Patient account
         $patient = Patient::where('clinic_id', $clinicId)
@@ -269,7 +305,14 @@ class UnifiedAuthController extends Controller
 
         // Issue Sanctum token with ability guard:patient (valid for 1 year)
         $tokenName = "patient_token_" . $patient->id;
-        $token = $patient->createToken($tokenName, ['guard:patient'], now()->addYear())->plainTextToken;
+        $abilities = ['guard:patient'];
+
+        $clinic = Clinic::find($clinicId);
+        if ($clinic && $clinic->app_type === 'workspace') {
+            $abilities[] = "clinic:{$clinic->id}";
+        }
+
+        $token = $patient->createToken($tokenName, $abilities, now()->addYear())->plainTextToken;
 
         // Register FCM Device Token if provided
         if ($request->filled('device_token')) {
