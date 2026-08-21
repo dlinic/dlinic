@@ -10,15 +10,21 @@ use App\Models\Patient;
 class UniqueAcrossStaffAndPatients implements ValidationRule
 {
     protected $clinicId;
+    protected $ignoreId;
+    protected $ignoreType;
 
     /**
      * Create a new rule instance.
      *
      * @param mixed $clinicId
+     * @param mixed $ignoreId
+     * @param string|null $ignoreType
      */
-    public function __construct($clinicId = null)
+    public function __construct($clinicId = null, $ignoreId = null, ?string $ignoreType = null)
     {
         $this->clinicId = $clinicId ?: request('clinic_id');
+        $this->ignoreId = $ignoreId;
+        $this->ignoreType = $ignoreType;
     }
 
     /**
@@ -40,11 +46,19 @@ class UniqueAcrossStaffAndPatients implements ValidationRule
             ->where(function ($query) use ($value) {
                 $query->where('email', $value)->orWhere('phone', $value);
             })
+            ->when($this->ignoreId && $this->ignoreType === ClinicStaff::class, function ($query) {
+                $query->where('id', '!=', $this->ignoreId);
+            })
             ->exists();
 
-        // Check if value exists in patients (phone) for this clinic
+        // Check if value exists in patients (email or phone) for this clinic
         $existsInPatients = Patient::where('clinic_id', $this->clinicId)
-            ->where('phone', $value)
+            ->where(function ($query) use ($value) {
+                $query->where('email', $value)->orWhere('phone', $value);
+            })
+            ->when($this->ignoreId && $this->ignoreType === Patient::class, function ($query) {
+                $query->where('id', '!=', $this->ignoreId);
+            })
             ->exists();
 
         if ($existsInStaff || $existsInPatients) {

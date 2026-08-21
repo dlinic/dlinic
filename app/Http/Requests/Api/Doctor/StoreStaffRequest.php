@@ -28,23 +28,15 @@ class StoreStaffRequest extends FormRequest
             'phone' => [
                 'required',
                 'string',
-                // Rule 1: Globally unique in clinic_staff (since phone is the login key and has DB unique constraint)
                 'unique:clinic_staff,phone',
-                // Rule 2: Cannot be duplicated in patients for the same clinic
-                Rule::unique('patients', 'phone')->where(function ($query) use ($clinicId) {
-                    return $query->where('clinic_id', $clinicId);
-                }),
+                new \App\Rules\UniqueAcrossStaffAndPatients($clinicId),
             ],
             'email' => [
                 'nullable',
                 'email',
                 'max:255',
-                // Rule 1: Globally unique in clinic_staff
                 'unique:clinic_staff,email',
-                // Rule 2: Cannot be duplicated in patients for the same clinic
-                Rule::unique('patients', 'email')->where(function ($query) use ($clinicId) {
-                    return $query->where('clinic_id', $clinicId);
-                }),
+                new \App\Rules\UniqueAcrossStaffAndPatients($clinicId),
             ],
             'password' => 'required|string|min:6',
             'staff_type' => 'required|string|in:secretary,nurse',
