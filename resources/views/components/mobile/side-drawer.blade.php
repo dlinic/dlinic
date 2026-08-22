@@ -168,7 +168,7 @@
                 </div>
             </div>
 
-            <a href="/login-otp" 
+            <a href="/login" 
                aria-label="تسجيل الخروج من التطبيق"
                class="text-clinic-danger bg-clinic-danger-light hover:bg-clinic-danger hover:text-white px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 transition-all duration-200 border border-clinic-danger/20 shadow-2xs active:scale-95 shrink-0" 
                title="تسجيل الخروج">
