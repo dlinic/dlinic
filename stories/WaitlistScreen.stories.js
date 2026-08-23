@@ -1,0 +1,43 @@
+import { createWaitlistScreen } from './WaitlistScreen.js';
+
+export default {
+  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/19_WaitlistScreen (قائمة الانتظار الذكية)',
+  tags: ['autodocs'],
+  parameters: {
+    layout: 'centered',
+  },
+  render: (args) => createWaitlistScreen(args),
+  argTypes: {
+    selectedBranch: {
+      control: { type: 'select' },
+      options: ['1', '2', '3'],
+    },
+    selectedDay: {
+      control: { type: 'select' },
+      options: ['any', 'sat', 'mon', 'wed', 'thu'],
+    },
+    selectedPeriod: {
+      control: { type: 'select' },
+      options: ['morning', 'evening', 'any'],
+    },
+    isEmergency: { control: 'boolean' },
+  },
+};
+
+export const NormalWaitlist = {
+  args: {
+    selectedBranch: '1',
+    selectedDay: 'any',
+    selectedPeriod: 'evening',
+    isEmergency: false,
+  },
+};
+
+export const EmergencyWaitlist = {
+  args: {
+    selectedBranch: '1',
+    selectedDay: 'any',
+    selectedPeriod: 'any',
+    isEmergency: true,
+  },
+};
