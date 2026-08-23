@@ -1,0 +1,596 @@
+/**
+ * 🌐 GlobalRouter.js - Master Navigation Engine for MyClinic Prototype
+ * يتيح التفاعل الكامل والانتقال الفوري بين الشاشات والـ 58 فلو في Storybook
+ */
+
+// Import all 58 screen creators
+import { createHomeScreen } from './HomeScreen.js';
+import { createBookingScreen } from './BookingScreen.js';
+import { createBookingPaymentScreen } from './BookingPaymentScreen.js';
+import { createBookingSuccessScreen } from './BookingSuccessScreen.js';
+import { createMyAppointmentsScreen } from './MyAppointmentsScreen.js';
+import { createAppointmentDetailsScreen } from './AppointmentDetailsScreen.js';
+import { createLiveChatScreen } from './LiveChatScreen.js';
+import { createVideoConsultationScreen } from './VideoConsultationScreen.js';
+import { createWaitlistScreen } from './WaitlistScreen.js';
+import { createPatientProfileScreen } from './PatientProfileScreen.js';
+import { createEditProfileScreen } from './EditProfileScreen.js';
+import { createPrescriptionsScreen } from './PrescriptionsScreen.js';
+import { createLabReportsScreen } from './LabReportsScreen.js';
+import { createNotificationsCenterScreen } from './NotificationsCenterScreen.js';
+import { createMedicalHistoryScreen } from './MedicalHistoryScreen.js';
+import { createEmergencySOSScreen } from './EmergencySOSScreen.js';
+import { createPatientFeedbackSuggestionsScreen } from './PatientFeedbackSuggestionsScreen.js';
+import { createBloodPressureTrackerScreen } from './BloodPressureTrackerScreen.js';
+import { createClinicServicesScreen } from './ClinicServicesScreen.js';
+import { createPaymentMethodsScreen } from './PaymentMethodsScreen.js';
+import { createHealthArticlesTipsScreen } from './HealthArticlesTipsScreen.js';
+import { createArticleDetailScreen } from './ArticleDetailScreen.js';
+import { createDoctorStoryVideoScreen } from './DoctorStoryVideoScreen.js';
+import { createFamilyMembersScreen } from './FamilyMembersScreen.js';
+import { createBranchLocatorMapScreen } from './BranchLocatorMapScreen.js';
+import { createAppSettingsScreen } from './AppSettingsScreen.js';
+import { createHelpCenterFAQScreen } from './HelpCenterFAQScreen.js';
+import { createInsurancePartnersScreen } from './InsurancePartnersScreen.js';
+import { createHomeVisitBookingScreen } from './HomeVisitBookingScreen.js';
+import { createOnboardingWelcomeScreen } from './OnboardingWelcomeScreen.js';
+import { createDietNutritionGuideScreen } from './DietNutritionGuideScreen.js';
+import { createReferralProgramScreen } from './ReferralProgramScreen.js';
+import { createMedicationRefillRequestScreen } from './MedicationRefillRequestScreen.js';
+import { createDoctorCertificatesAwardsScreen } from './DoctorCertificatesAwardsScreen.js';
+import { createDoctorProfileBranchesScreen } from './DoctorProfileBranchesScreen.js';
+import { createAuthWelcomeScreen } from './AuthWelcomeScreen.js';
+import { createLoginScreen } from './LoginScreen.js';
+import { createRegisterScreen } from './RegisterScreen.js';
+import { createLoginOtpScreen } from './LoginOtpScreen.js';
+import { createForgotPasswordScreen } from './ForgotPasswordScreen.js';
+import { createNewPasswordScreen } from './NewPasswordScreen.js';
+import { createCompleteMedicalProfileScreen } from './CompleteMedicalProfileScreen.js';
+import { createStaffDoctorDashboardScreen } from './StaffDoctorDashboardScreen.js';
+import { createDoctorRxBuilderScreen } from './DoctorRxBuilderScreen.js';
+import { createSecretaryQueueScannerScreen } from './SecretaryQueueScannerScreen.js';
+import { createNurseVitalsIntakeScreen } from './NurseVitalsIntakeScreen.js';
+import { createWorkspaceSelectorScreen } from './WorkspaceSelectorScreen.js';
+import { createStaffManagementScreen } from './StaffManagementScreen.js';
+import { createDoctorScheduleExceptionsScreen } from './DoctorScheduleExceptionsScreen.js';
+import { createStaffPatientsListScreen } from './StaffPatientsListScreen.js';
+import { createClinicRevenueReportScreen } from './ClinicRevenueReportScreen.js';
+import { createUploadClinicStoryScreen } from './UploadClinicStoryScreen.js';
+import { createStaffChatConversationsScreen } from './StaffChatConversationsScreen.js';
+import { createScanWorkspaceQrScreen } from './ScanWorkspaceQrScreen.js';
+import { createRealtimeQueueTrackerScreen } from './RealtimeQueueTrackerScreen.js';
+import { createRescheduleCancelAppointmentScreen } from './RescheduleCancelAppointmentScreen.js';
+import { createVideoCallWaitingRoomScreen } from './VideoCallWaitingRoomScreen.js';
+import { createPatientFeedbackManagementScreen } from './PatientFeedbackManagementScreen.js';
+import { createWhatsAppTemplatesPreviewScreen } from './WhatsAppTemplatesPreviewScreen.js';
+
+export const allScreenRenderers = {
+    home: () => createHomeScreen(),
+    booking: () => createBookingScreen(),
+    payment: () => createBookingPaymentScreen(),
+    success: () => createBookingSuccessScreen(),
+    appointments: () => createMyAppointmentsScreen(),
+    ticket: () => createAppointmentDetailsScreen(),
+    chat: () => createLiveChatScreen(),
+    video: () => createVideoConsultationScreen(),
+    waitlist: () => createWaitlistScreen(),
+    notifications: () => createNotificationsCenterScreen(),
+    profile: () => createPatientProfileScreen(),
+    edit_profile: () => createEditProfileScreen(),
+    prescriptions: () => createPrescriptionsScreen(),
+    refill: () => createMedicationRefillRequestScreen(),
+    reports: () => createLabReportsScreen(),
+    tracker: () => createBloodPressureTrackerScreen(),
+    history: () => createMedicalHistoryScreen(),
+    emergency: () => createEmergencySOSScreen(),
+    feedback: () => createPatientFeedbackSuggestionsScreen(),
+    review: () => createPatientFeedbackSuggestionsScreen(),
+    services: () => createClinicServicesScreen(),
+    branches: () => createBranchLocatorMapScreen(),
+    doctor_profile: () => createDoctorProfileBranchesScreen(),
+    credentials: () => createDoctorCertificatesAwardsScreen(),
+    story: () => createDoctorStoryVideoScreen(),
+    articles: () => createHealthArticlesTipsScreen(),
+    article_detail: () => createArticleDetailScreen(),
+    nutrition: () => createDietNutritionGuideScreen(),
+    family: () => createFamilyMembersScreen(),
+    payment_methods: () => createPaymentMethodsScreen(),
+    insurance: () => createInsurancePartnersScreen(),
+    referral: () => createReferralProgramScreen(),
+    home_visit: () => createHomeVisitBookingScreen(),
+    onboarding: () => createOnboardingWelcomeScreen(),
+    auth_welcome: () => createAuthWelcomeScreen(),
+    login: () => createLoginScreen(),
+    register: () => createRegisterScreen(),
+    otp: () => createLoginOtpScreen(),
+    forgot_password: () => createForgotPasswordScreen(),
+    new_password: () => createNewPasswordScreen(),
+    complete_medical_profile: () => createCompleteMedicalProfileScreen(),
+    staff_dashboard: () => createStaffDoctorDashboardScreen(),
+    doctor_rx: () => createDoctorRxBuilderScreen(),
+    secretary_scanner: () => createSecretaryQueueScannerScreen(),
+    nurse_vitals: () => createNurseVitalsIntakeScreen(),
+    workspaces: () => createWorkspaceSelectorScreen(),
+    staff_management: () => createStaffManagementScreen(),
+    doctor_schedule: () => createDoctorScheduleExceptionsScreen(),
+    staff_patients: () => createStaffPatientsListScreen(),
+    clinic_revenue: () => createClinicRevenueReportScreen(),
+    upload_story: () => createUploadClinicStoryScreen(),
+    staff_chat: () => createStaffChatConversationsScreen(),
+    scan_workspace_qr: () => createScanWorkspaceQrScreen(),
+    queue_tracker: () => createRealtimeQueueTrackerScreen(),
+    reschedule: () => createRescheduleCancelAppointmentScreen(),
+    video_waiting_room: () => createVideoCallWaitingRoomScreen(),
+    feedback_management: () => createPatientFeedbackManagementScreen(),
+    doctor_reviews: () => createPatientFeedbackManagementScreen(),
+    whatsapp_templates: () => createWhatsAppTemplatesPreviewScreen(),
+    settings: () => createAppSettingsScreen(),
+    help: () => createHelpCenterFAQScreen(),
+};
+
+// Global Navigation History State
+let navigationHistory = ['home'];
+
+export function showToast(message, type = 'success') {
+    const existing = document.getElementById('global-clinic-toast');
+    if (existing) existing.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'global-clinic-toast';
+    toast.className = `fixed top-6 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl border flex items-center gap-2 text-xs font-bold font-cairo transition-all duration-300 transform translate-y-0 opacity-100 ${
+        type === 'success' 
+            ? 'bg-emerald-600 text-white border-emerald-400/40 shadow-emerald-600/30' 
+            : 'bg-slate-900 text-white border-slate-700 shadow-slate-900/40'
+    }`;
+    toast.innerHTML = `
+        <span class="material-symbols-outlined text-[18px]">${type === 'success' ? 'check_circle' : 'info'}</span>
+        <span>${message}</span>
+    `;
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translate(-50%, -20px)';
+        setTimeout(() => toast.remove(), 300);
+    }, 2400);
+}
+
+/**
+ * Perform smooth screen transition inside target simulator container
+ */
+export function navigateToScreen(targetContainer, screenKey, isBack = false) {
+    if (!allScreenRenderers[screenKey]) return;
+
+    if (!isBack && navigationHistory[navigationHistory.length - 1] !== screenKey) {
+        navigationHistory.push(screenKey);
+    }
+
+    const htmlContent = allScreenRenderers[screenKey]();
+    
+    const storybookRoot = document.getElementById('storybook-root');
+    const simWrapper = document.getElementById('active-mobile-simulator');
+    const phoneContainer = document.querySelector('.relative.w-\\[390px\\]');
+
+    if (simWrapper) {
+        simWrapper.innerHTML = htmlContent;
+    } else if (phoneContainer) {
+        phoneContainer.outerHTML = htmlContent;
+    } else if (storybookRoot) {
+        storybookRoot.innerHTML = htmlContent;
+    }
+
+    // Scroll to top
+    const scrollable = document.querySelector('.overflow-y-auto');
+    if (scrollable) scrollable.scrollTop = 0;
+}
+
+export function handleBackNavigation(targetContainer) {
+    if (navigationHistory.length > 1) {
+        navigationHistory.pop();
+        const prevScreen = navigationHistory[navigationHistory.length - 1];
+        navigateToScreen(targetContainer, prevScreen, true);
+    } else {
+        navigateToScreen(targetContainer, 'home', true);
+    }
+}
+
+/**
+ * Universal Click Interceptor that handles all user interactions in Storybook
+ */
+export function handleGlobalClick(e) {
+    // Check if clicked element or parent is interactive
+    let el = e.target;
+    const rootPhone = el.closest('.relative') || document.querySelector('.relative.w-\\[390px\\]') || document.getElementById('active-mobile-simulator') || document.getElementById('storybook-root');
+    if (!rootPhone) return;
+
+    // Dark Mode Toggle Button
+    const themeBtn = el.closest('#theme-toggle-btn, [title="تبديل الوضع الليلي"]');
+    if (themeBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const isDark = document.documentElement.classList.toggle('dark');
+        const icon = themeBtn.querySelector('.material-symbols-outlined') || themeBtn;
+        if (icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        showToast(isDark ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️', 'info');
+        return;
+    }
+
+    // Hamburger Menu Button
+    const menuBtn = el.closest('#hamburger-menu-btn, [title="القائمة الرئيسية"]');
+    if (menuBtn) {
+        e.preventDefault(); e.stopPropagation();
+        navigateToScreen(rootPhone, 'profile');
+        return;
+    }
+
+    // Direct data-nav routing attribute
+    const navAttrEl = el.closest('[data-nav]');
+    if (navAttrEl) {
+        const dest = navAttrEl.getAttribute('data-nav');
+        if (dest && allScreenRenderers[dest]) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, dest);
+            return;
+        }
+    }
+
+    // Back Button Handling
+    const isBack = el.closest('[data-nav-back]') || 
+                   (el.closest('button, a') && (el.closest('button, a').textContent || '').includes('arrow_forward')) || 
+                   (el.textContent || '').trim() === 'arrow_forward';
+    if (isBack) {
+        e.preventDefault(); e.stopPropagation();
+        handleBackNavigation(rootPhone);
+        return;
+    }
+
+    // Tab / Date / Time pill selections (Visual Micro-Interactions)
+    const pillBtn = el.closest('.cursor-pointer, .interactive-card');
+    if (pillBtn && !pillBtn.hasAttribute('data-nav')) {
+        // Toggle selected styling within parent grid
+        const siblings = pillBtn.parentElement ? Array.from(pillBtn.parentElement.children) : [];
+        if (siblings.length > 1 && (pillBtn.classList.contains('rounded-xl') || pillBtn.classList.contains('rounded-2xl'))) {
+            siblings.forEach(s => {
+                s.classList.remove('border-clinic-primary', 'bg-clinic-primary-soft/40', 'text-clinic-primary', 'border-2');
+            });
+            pillBtn.classList.add('border-clinic-primary', 'bg-clinic-primary-soft/40', 'text-clinic-primary', 'border-2');
+        }
+    }
+
+    // Content Text & Route Matcher
+    while (el && el !== rootPhone) {
+        const text = (el.innerText || '').trim();
+        const html = el.innerHTML || '';
+        const href = (el.getAttribute && el.getAttribute('href') || '').toLowerCase();
+        const id = el.id || '';
+
+        // 1. Direct href match
+        if (href && !href.startsWith('tel:') && !href.startsWith('https://wa.me')) {
+            e.preventDefault(); e.stopPropagation();
+            if (href.includes('booking/success') || href.includes('ticket') || href.includes('appointment-detail')) { navigateToScreen(rootPhone, 'ticket'); return; }
+            if (href.includes('payment')) { navigateToScreen(rootPhone, 'payment'); return; }
+            if (href.includes('queue')) { navigateToScreen(rootPhone, 'queue_tracker'); return; }
+            if (href.includes('reschedule') || href.includes('cancel')) { navigateToScreen(rootPhone, 'reschedule'); return; }
+            if (href.includes('video-consultation') || href.includes('video')) { navigateToScreen(rootPhone, 'video_waiting_room'); return; }
+            if (href.includes('booking') || href.includes('book')) { navigateToScreen(rootPhone, 'booking'); return; }
+            if (href.includes('appointment')) { navigateToScreen(rootPhone, 'appointments'); return; }
+            if (href.includes('chat')) { navigateToScreen(rootPhone, 'chat'); return; }
+            if (href.includes('notification')) { navigateToScreen(rootPhone, 'notifications'); return; }
+            if (href.includes('prescription')) { navigateToScreen(rootPhone, 'prescriptions'); return; }
+            if (href.includes('medical-record') || href.includes('lab') || href.includes('report')) { navigateToScreen(rootPhone, 'reports'); return; }
+            if (href.includes('profile')) { navigateToScreen(rootPhone, 'profile'); return; }
+            if (href.includes('waitlist')) { navigateToScreen(rootPhone, 'waitlist'); return; }
+            if (href.includes('emergency') || href.includes('sos')) { navigateToScreen(rootPhone, 'emergency'); return; }
+            if (href.includes('service')) { navigateToScreen(rootPhone, 'services'); return; }
+            if (href.includes('branch')) { navigateToScreen(rootPhone, 'branches'); return; }
+            if (href.includes('setting')) { navigateToScreen(rootPhone, 'settings'); return; }
+            if (href.includes('help') || href.includes('faq')) { navigateToScreen(rootPhone, 'help'); return; }
+            if (href === '/' || href.includes('home')) { navigateToScreen(rootPhone, 'home'); return; }
+        }
+
+        // 2. Bottom Navigation Items
+        if (text === 'الرئيسية' || (text.includes('الرئيسية') && html.includes('home'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
+        if (text === 'المواعيد' || (text.includes('المواعيد') && html.includes('calendar'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'appointments');
+            return;
+        }
+        if (text === 'المحادثة' || (text.includes('المحادثة') && (html.includes('chat') || html.includes('message')))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'chat');
+            return;
+        }
+        if (text === 'التنبيهات' || (text.includes('التنبيهات') && html.includes('notifications'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'notifications');
+            return;
+        }
+        if (text === 'حسابي' || text === 'ملفي الطبي' || (text.includes('حسابي') && html.includes('person'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'profile');
+            return;
+        }
+
+        // 3. Action Buttons & Cards
+        if (text.includes('حجز كشف عيادة') || text.includes('احجز الآن') || text.includes('حجز موعد جديد') || text.includes('حجز بالمعادي') || text.includes('حجز بالتجمع')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'booking');
+            return;
+        }
+        if (text.includes('استشارة فيديو أونلاين') || text.includes('كشف أونلاين') || text.includes('استشارة فيديو')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'video_waiting_room');
+            return;
+        }
+        if (text.includes('call_end') || text.includes('إنهاء الاستشارة') || text.includes('إنهاء المكالمة') || html.includes('call_end')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم إنهاء المكالمة الطبية بنجاح', 'info');
+            navigateToScreen(rootPhone, 'feedback');
+            return;
+        }
+        if (text.includes('الانضمام للمكالمة') || text.includes('Join Room') || text.includes('بدء الاستشارة المرئية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'video');
+            return;
+        }
+        if (text.includes('روشتاتي الطبية') || text.includes('الروشتات والتحاليل') || text.includes('روشتاتي')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'prescriptions');
+            return;
+        }
+        if (text.includes('طلب صرف وتوصيل') || text.includes('تجديد وصرف الدواء') || text.includes('صرف الدواء')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'refill');
+            return;
+        }
+        if (text.includes('إرسال الفحوصات') || text.includes('الفحوصات ورسم القلب') || text.includes('رسم قلب') || text.includes('رفع التحاليل')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'reports');
+            return;
+        }
+        if (text.includes('متابعة ضغط الدم') || text.includes('ضغط الدم') || text.includes('معدل النبض') || text.includes('120/80')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'tracker');
+            return;
+        }
+        if (text.includes('طوارئ القلب') || text.includes('الدعم العاجل') || text.includes('طلب مساعدة طبية عاجلة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'emergency');
+            return;
+        }
+        if (text.includes('طابور العيادة اللحظي') || text.includes('طابور العيادة') || text.includes('تتبع الطابور') || text.includes('متابعة دوري')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'queue_tracker');
+            return;
+        }
+        if (text.includes('تعديل أو إلغاء') || text.includes('تعديل الموعد') || text.includes('إلغاء الموعد')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'reschedule');
+            return;
+        }
+        if (text.includes('إرسال الملاحظات لإدارة العيادة') || text.includes('إرسال الملاحظات') || text.includes('إرسال الاقتراح')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('شكراً لك! تم إرسال ملاحظاتك لإدارة العيادة بنجاح 🌟', 'success');
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
+        if (text.includes('ملاحظات ومقترحات') || text.includes('رأيك يهمنا') || text.includes('اقتراحات المريض')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'feedback');
+            return;
+        }
+        if (text.includes('عياداتي (Workspaces)') || text.includes('الـ Workspaces') || text.includes('تطبيق My Clinic المشترك')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'workspaces');
+            return;
+        }
+        if (text.includes('مسح كود العيادة (QR)') || text.includes('إضافة عيادة جديدة') || text.includes('مسح كود العيادة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'scan_workspace_qr');
+            return;
+        }
+        if (text.includes('المتابعة لتأكيد الحجز والدفع') || text.includes('متابعة للدفع') || text.includes('تأكيد الموعد والمتابعة للدفع') || text.includes('تأكيد الموعد')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'payment');
+            return;
+        }
+        if (text.includes('تأكيد طلب الحجز النهائي') || text.includes('تأكيد طلب الحجز') || text.includes('تأكيد الحجز والدفع الآن') || text.includes('سداد وتأكيد الحجز') || text.includes('تأكيد وسداد')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم تأكيد حجز الموعد بنجاح! 🎉', 'success');
+            navigateToScreen(rootPhone, 'success');
+            return;
+        }
+        if (text.includes('عرض تذكرة الكشف والباركود') || text.includes('تذكرة الكشف') || text.includes('عرض التذكرة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'ticket');
+            return;
+        }
+        if (text.includes('العودة للرئيسية') || text.includes('الرجوع للرئيسية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
+        if (text.includes('عرض تفاصيل مواعيدي') || text.includes('مواعيدي السابقة والقادمة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'appointments');
+            return;
+        }
+        if (text.includes('قائمة الانتظار') || text.includes('الانضمام لقائمة الانتظار')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'waitlist');
+            return;
+        }
+        if (text.includes('طلب كشف منزلي') || text.includes('زيارة منزلية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'home_visit');
+            return;
+        }
+        if (text.includes('دليل خدمات وباقات العيادة') || text.includes('خدمات العيادة') || text.includes('كافة الخدمات')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'services');
+            return;
+        }
+        if (text.includes('فروع ومواعيد') || text.includes('فروع العيادة') || text.includes('الاتجاهات') || text.includes('موقع الفرع')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'branches');
+            return;
+        }
+        if (text.includes('بروفايل الدكتور والفروع') || text.includes('بروفايل الطبيب') || text.includes('عن الدكتور')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'doctor_profile');
+            return;
+        }
+        if (text.includes('الشهادات والاعتمادات') || text.includes('الاعتمادات والخبرات') || text.includes('السيرة الذاتية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'credentials');
+            return;
+        }
+        if (text.includes('الحمية والتغذية') || text.includes('حمية القلب')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'nutrition');
+            return;
+        }
+        if (text.includes('أفراد العائلة') || text.includes('إضافة فرد جديد')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'family');
+            return;
+        }
+        if (text.includes('السجل المرضي') || text.includes('الحساسية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'history');
+            return;
+        }
+        if (text.includes('طرق الدفع والمحافظ') || text.includes('طرق الدفع') || text.includes('إضافة بطاقة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'payment_methods');
+            return;
+        }
+        if (text.includes('التأمين الطبي') || text.includes('بطاقة التأمين')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'insurance');
+            return;
+        }
+        if (text.includes('برنامج الإحالة') || text.includes('المكافآت') || text.includes('نقاط مكافأة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'referral');
+            return;
+        }
+        if (text.includes('إعدادات التطبيق') || text.includes('المظهر والأمان')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'settings');
+            return;
+        }
+        if (text.includes('مركز المساعدة') || text.includes('الأسئلة الشائعة') || text.includes('الدعم')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'help');
+            return;
+        }
+
+        // Staff Actions
+        if (text.includes('لوحة تحكم الطبيب') || text.includes('Staff Portal') || text.includes('بوابة الطاقم')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'staff_dashboard');
+            return;
+        }
+        if (text.includes('تحرير روشتة') || text.includes('تحرير الروشتة') || text.includes('كتابة الروشتة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'doctor_rx');
+            return;
+        }
+        if (text.includes('استقبال العيادة') || text.includes('مسح باركود') || text.includes('تسجيل الحضور')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'secretary_scanner');
+            return;
+        }
+        if (text.includes('تسجيل المؤشرات الحيوية') || text.includes('التمريض (Nursing Intake)')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'nurse_vitals');
+            return;
+        }
+        if (text.includes('إدارة طاقم العيادة') || text.includes('طاقم العيادة') || text.includes('دعوة موظف')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'staff_management');
+            return;
+        }
+        if (text.includes('جداول العمل والاستثناءات') || text.includes('الجدول الأسبوعي') || text.includes('إلغاء يوم عمل')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'doctor_schedule');
+            return;
+        }
+        if (text.includes('سجل مرضى العيادة') || text.includes('سجل المرضى') || text.includes('الملفات الطبية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'staff_patients');
+            return;
+        }
+        if (text.includes('تقرير الإيرادات') || text.includes('تقرير الدخل') || text.includes('الخزينة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'clinic_revenue');
+            return;
+        }
+        if (text.includes('رفع فيديو') || text.includes('رفع ستوري') || text.includes('فيديوهات وستوري العيادة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'upload_story');
+            return;
+        }
+        if (text.includes('محادثات المرضى')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'staff_chat');
+            return;
+        }
+        if (text.includes('صندوق ملاحظات ومقترحات المرضى') || text.includes('ملاحظات المرضى')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'feedback_management');
+            return;
+        }
+        if (text.includes('قوالب رسائل الواتساب') || text.includes('قوالب الواتساب')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'whatsapp_templates');
+            return;
+        }
+
+        // Auth Transitions
+        if (text.includes('تسجيل الخروج')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم تسجيل الخروج بنجاح', 'info');
+            navigateToScreen(rootPhone, 'auth_welcome');
+            return;
+        }
+        if (text.includes('تسجيل الدخول') || text === 'دخول') {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'login');
+            return;
+        }
+        if (text.includes('إنشاء حساب مريض جديد') || text.includes('إنشاء حساب جديد') || text.includes('إنشاء حساب')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'register');
+            return;
+        }
+        if (text.includes('نسيت كلمة المرور') || text.includes('استعادة كلمة المرور')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'forgot_password');
+            return;
+        }
+        if (text.includes('إرسال رمز التحقق') || text.includes('إرسال رمز الـ OTP')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم إرسال رمز التحقق لهاتفك 📲', 'info');
+            navigateToScreen(rootPhone, 'otp');
+            return;
+        }
+        if (text.includes('تأكيد الرمز والدخول') || text.includes('تأكيد الرمز والبدء') || text.includes('تأكيد الرمز')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم التحقق بنجاح! أهلاً بك دكتور أحمد', 'success');
+            navigateToScreen(rootPhone, 'complete_medical_profile');
+            return;
+        }
+        if (text.includes('حفظ وبدء استخدام التطبيق') || text.includes('استكمال الملف والبدء') || text.includes('المتابعة كزائر لحجز سريع')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
+
+        el = el.parentElement;
+    }
+}
