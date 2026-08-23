@@ -95,7 +95,13 @@ class ClinicAppService
 
             $data['status'] = $data['status'] ?? ($app ? $app->status : 'draft');
             $data['version'] = $data['version'] ?? ($app ? $app->version : '1.0.0');
-            $data['build_number'] = isset($data['build_number']) ? (int)$data['build_number'] : ($app ? $app->build_number : 1);
+
+            // ⚠️ Build Number محمي بالكامل من أي تعديل خارجي: حتى لو وصلت قيمة
+            // build_number ضمن $data (مثلاً عبر طلب مُرسَل مباشرة خارج الواجهة)، يتم
+            // تجاهلها هنا تمامًا. القيمة الوحيدة المسموح بها تأتي من السجل الحالي في
+            // قاعدة البيانات، والزيادة الفعلية تتم حصريًا داخل triggerBuild().
+            unset($data['build_number']);
+            $data['build_number'] = $app ? $app->build_number : 0; // 0 = لم يُبنَ بعد؛ triggerBuild() سيجعلها 1 عند أول Build
 
             if ($app) {
                 $app->update($data);
