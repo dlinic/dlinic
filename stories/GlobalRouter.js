@@ -63,9 +63,11 @@ import { createRescheduleCancelAppointmentScreen } from './RescheduleCancelAppoi
 import { createVideoCallWaitingRoomScreen } from './VideoCallWaitingRoomScreen.js';
 import { createPatientFeedbackManagementScreen } from './PatientFeedbackManagementScreen.js';
 import { createWhatsAppTemplatesPreviewScreen } from './WhatsAppTemplatesPreviewScreen.js';
+import { createChooseDoctorGatewayScreen } from './ChooseDoctorGatewayScreen.js';
 
 export const allScreenRenderers = {
     home: () => createHomeScreen(),
+    choose_doctor_gateway: () => createChooseDoctorGatewayScreen(),
     booking: () => createBookingScreen(),
     payment: () => createBookingPaymentScreen(),
     success: () => createBookingSuccessScreen(),
@@ -595,6 +597,12 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'otp');
             return;
         }
+        if (text.includes('متابعة والدخول إلى عيادة') || text.includes('دخول إلى عيادة الطبيب المحدد') || text.includes('دخول إلى عيادة')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم الدخول لعيادة الطبيب المحددة بنجاح 🏥', 'success');
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
         if (text.includes('تأكيد الرمز والدخول') || text.includes('تأكيد الدخول والمتابعة') || text.includes('تأكيد الرمز والبدء') || text.includes('تأكيد الرمز')) {
             e.preventDefault(); e.stopPropagation();
             const wasForgotPassword = navigationHistory.includes('forgot_password');
@@ -602,8 +610,8 @@ export function handleGlobalClick(e) {
                 showToast('تم التحقق من الرمز بنجاح! يمكنك الآن كتابة كلمة المرور الجديدة 🔒', 'success');
                 navigateToScreen(rootPhone, 'new_password');
             } else {
-                showToast('تم التحقق بنجاح! مرحباً بك في عيادتنا 🎉', 'success');
-                navigateToScreen(rootPhone, 'home');
+                showToast('تم تسجيل الدخول بنجاح! اختر عيادة الطبيب للمتابعة 🏥', 'success');
+                navigateToScreen(rootPhone, 'choose_doctor_gateway');
             }
             return;
         }
@@ -615,7 +623,7 @@ export function handleGlobalClick(e) {
         }
         if (text.includes('حفظ وبدء استخدام التطبيق') || text.includes('استكمال الملف والبدء') || text.includes('المتابعة كزائر لحجز سريع')) {
             e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'home');
+            navigateToScreen(rootPhone, 'choose_doctor_gateway');
             return;
         }
 

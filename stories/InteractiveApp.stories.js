@@ -23,6 +23,7 @@ export default {
         'doctor_rx',
         'secretary_scanner',
         'nurse_vitals',
+        'choose_doctor_gateway',
         'workspaces',
         'booking',
         'payment',
@@ -128,9 +129,16 @@ export const LiveWorkspaces = {
   name: '🏥 10. اختيار الطبيب والعيادة (Doctor Workspaces)',
 };
 
+export const LiveChooseDoctorGateway = {
+  args: {
+    initialScreen: 'choose_doctor_gateway',
+  },
+  name: '👨‍⚕️ 11. اختيار الطبيب قبل الرئيسية (Choose Doctor Gateway)',
+};
+
 export const LiveQrScanning = {
   args: {
     initialScreen: 'scan_workspace_qr',
   },
-  name: '📷 11. مسح QR كود الطبيب (Scan Doctor QR)',
+  name: '📷 12. مسح QR كود الطبيب (Scan Doctor QR)',
 };
