@@ -1,7 +1,7 @@
 import { createNurseVitalsIntakeScreen } from './NurseVitalsIntakeScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/45_NurseVitalsIntakeScreen (تسجيل المؤشرات الحيوية للتمريض)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

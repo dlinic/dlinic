@@ -1,7 +1,7 @@
 import { createBookingSuccessScreen } from './BookingSuccessScreen.js';
 
 export default {
-  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/21_BookingSuccessScreen (نجاح الحجز والتأكيد)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -1,7 +1,7 @@
 import { createPrescriptionsScreen } from './PrescriptionsScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/26_PrescriptionsScreen (الروشتات والأدوية والجرعات)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -1,7 +1,7 @@
 import { createLoginScreen } from './LoginScreen.js';
 
 export default {
-  title: '1. التهيئة والدخول (Onboarding & Auth)/03_LoginScreen (تسجيل الدخول بكلمة المرور)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

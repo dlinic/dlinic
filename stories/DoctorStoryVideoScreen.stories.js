@@ -1,7 +1,7 @@
 import { createDoctorStoryVideoScreen } from './DoctorStoryVideoScreen.js';
 
 export default {
-  title: '2. الاستكشاف والرئيسية (Home & Discovery)/14_DoctorStoryVideoScreen (فيديوهات وستوري الطبيب)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

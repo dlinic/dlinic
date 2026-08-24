@@ -62,7 +62,6 @@ import { createRealtimeQueueTrackerScreen } from './RealtimeQueueTrackerScreen.j
 import { createRescheduleCancelAppointmentScreen } from './RescheduleCancelAppointmentScreen.js';
 import { createVideoCallWaitingRoomScreen } from './VideoCallWaitingRoomScreen.js';
 import { createPatientFeedbackManagementScreen } from './PatientFeedbackManagementScreen.js';
-import { createWhatsAppTemplatesPreviewScreen } from './WhatsAppTemplatesPreviewScreen.js';
 import { createChooseDoctorGatewayScreen } from './ChooseDoctorGatewayScreen.js';
 
 export const allScreenRenderers = {
@@ -125,7 +124,6 @@ export const allScreenRenderers = {
     video_waiting_room: () => createVideoCallWaitingRoomScreen(),
     feedback_management: () => createPatientFeedbackManagementScreen(),
     doctor_reviews: () => createPatientFeedbackManagementScreen(),
-    whatsapp_templates: () => createWhatsAppTemplatesPreviewScreen(),
     settings: () => createAppSettingsScreen(),
     help: () => createHelpCenterFAQScreen(),
 };
@@ -561,11 +559,6 @@ export function handleGlobalClick(e) {
         if (text.includes('صندوق ملاحظات ومقترحات المرضى') || text.includes('ملاحظات المرضى')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'feedback_management');
-            return;
-        }
-        if (text.includes('قوالب رسائل الواتساب') || text.includes('قوالب الواتساب')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'whatsapp_templates');
             return;
         }
 

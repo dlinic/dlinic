@@ -1,7 +1,7 @@
 import { createDoctorScheduleExceptionsScreen } from './DoctorScheduleExceptionsScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/48_DoctorScheduleExceptionsScreen (جداول العمل والاستثناءات وإلغاء الأيام)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

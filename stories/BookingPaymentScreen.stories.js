@@ -1,7 +1,7 @@
 import { createBookingPaymentScreen } from './BookingPaymentScreen.js';
 
 export default {
-  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/20_BookingPaymentScreen (ملخص الحجز والدفع)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

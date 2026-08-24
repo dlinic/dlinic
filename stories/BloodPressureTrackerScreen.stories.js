@@ -1,7 +1,7 @@
 import { createBloodPressureTrackerScreen } from './BloodPressureTrackerScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/29_BloodPressureTrackerScreen (متابعة ضغط الدم والنبض)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

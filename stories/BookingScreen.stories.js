@@ -1,7 +1,7 @@
 import { createBookingScreen } from './BookingScreen.js';
 
 export default {
-  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/17_BookingScreen (حجز موعد كشف عيادة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

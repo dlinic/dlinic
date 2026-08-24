@@ -1,7 +1,7 @@
 import { createUploadClinicStoryScreen } from './UploadClinicStoryScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/51_UploadClinicStoryScreen (إدارة ورفع ستوري وفيديوهات العيادة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

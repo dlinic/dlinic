@@ -1,7 +1,7 @@
 import { createOnboardingWelcomeScreen } from './OnboardingWelcomeScreen.js';
 
 export default {
-  title: '1. التهيئة والدخول (Onboarding & Auth)/01_OnboardingWelcomeScreen (الترحيب والتهيئة الأولى)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

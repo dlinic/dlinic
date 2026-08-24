@@ -1,7 +1,7 @@
 import { createDoctorProfileBranchesScreen } from './DoctorProfileBranchesScreen.js';
 
 export default {
-    title: '2. الاستكشاف والرئيسية (Home & Discovery)/10_DoctorProfileBranchesScreen (بروفايل الطبيب والفروع)',
+    undefined,
     tags: ['autodocs'],
     parameters: {
         layout: 'centered',

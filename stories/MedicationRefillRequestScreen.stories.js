@@ -1,7 +1,7 @@
 import { createMedicationRefillRequestScreen } from './MedicationRefillRequestScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/27_MedicationRefillRequestScreen (صرف وتوصيل الأدوية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

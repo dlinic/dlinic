@@ -1,7 +1,7 @@
 import { createClinicServicesScreen } from './ClinicServicesScreen.js';
 
 export default {
-  title: '2. الاستكشاف والرئيسية (Home & Discovery)/12_ClinicServicesScreen (دليل خدمات وباقات العيادة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

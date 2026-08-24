@@ -1,7 +1,7 @@
 import { createNotificationsCenterScreen } from './NotificationsCenterScreen.js';
 
 export default {
-  title: '5. الملف الشخصي والإعدادات (Profile & Settings)/42_NotificationsCenterScreen (مركز التنبيهات والإشعارات)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

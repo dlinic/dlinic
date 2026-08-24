@@ -1,7 +1,7 @@
 import { createVideoConsultationScreen } from './VideoConsultationScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/24_VideoConsultationScreen (استشارة الفيديو المباشرة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

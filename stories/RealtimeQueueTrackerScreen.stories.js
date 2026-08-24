@@ -1,7 +1,7 @@
 import { createRealtimeQueueTrackerScreen } from './RealtimeQueueTrackerScreen.js';
 
 export default {
-  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/54_RealtimeQueueTrackerScreen (متابعة طابور العيادة اللحظي)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -1,7 +1,7 @@
 import { createStaffDoctorDashboardScreen } from './StaffDoctorDashboardScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/42_StaffDoctorDashboardScreen (لوحة تحكم الطبيب ومتابعة الكشوفات)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

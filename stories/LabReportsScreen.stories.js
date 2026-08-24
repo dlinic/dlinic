@@ -1,7 +1,7 @@
 import { createLabReportsScreen } from './LabReportsScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/28_LabReportsScreen (الفحوصات ورسم القلب والتحاليل)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

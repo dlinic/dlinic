@@ -1,7 +1,7 @@
 import { createWaitlistScreen } from './WaitlistScreen.js';
 
 export default {
-  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/19_WaitlistScreen (قائمة الانتظار الذكية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

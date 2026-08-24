@@ -1,7 +1,7 @@
 import { createInsurancePartnersScreen } from './InsurancePartnersScreen.js';
 
 export default {
-  title: '5. الملف الشخصي والإعدادات (Profile & Settings)/38_InsurancePartnersScreen (التأمين الطبي المعتمد)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -1,7 +1,7 @@
 import { createLoginOtpScreen } from './LoginOtpScreen.js';
 
 export default {
-  title: '1. التهيئة والدخول (Onboarding & Auth)/05_LoginOtpScreen (التحقق برمز الـ OTP)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -1,7 +1,7 @@
 import { createArticleDetailScreen } from './ArticleDetailScreen.js';
 
 export default {
-  title: '2. الاستكشاف والرئيسية (Home & Discovery)/16_ArticleDetailScreen (قراءة المقال الطبي)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
