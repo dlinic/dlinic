@@ -136,21 +136,6 @@ export const createWorkspaceSelectorScreen = ({
 
             </div>
 
-            <!-- بطاقة إضافة عيادة وطبيب جديد عبر QR Code -->
-            <div class="bg-gradient-to-br from-clinic-primary-soft/30 via-clinic-card to-clinic-card rounded-2xl p-4 border border-dashed border-clinic-primary/40 text-center space-y-2 shadow-2xs">
-                <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center mx-auto">
-                    <span class="material-symbols-outlined text-[24px]">add_a_photo</span>
-                </div>
-                <h4 class="text-xs font-bold text-clinic-text">إضافة طبيب أو عيادة جديدة</h4>
-                <p class="text-[10px] text-clinic-muted px-3 leading-relaxed">
-                    امسح رمز الـ QR الموجود على لافتة عيادة الطبيب أو الروشتة لإضافته فوراً لحسابك.
-                </p>
-                <button type="button" data-nav="scan_workspace_qr" class="mt-1 px-4 py-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer">
-                    <span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
-                    <span>مسح QR كود الطبيب</span>
-                </button>
-            </div>
-
         </div>
 
         <!-- 🔹 4. Sticky Action Bottom Bar (دخول للعيادة المحددة) -->
