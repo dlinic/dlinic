@@ -225,7 +225,11 @@ export function handleGlobalClick(e) {
     // Direct data-nav routing attribute
     const navAttrEl = el.closest('[data-nav]');
     if (navAttrEl) {
-        const dest = navAttrEl.getAttribute('data-nav');
+        let dest = navAttrEl.getAttribute('data-nav');
+        if (dest === 'home' && navigationHistory.includes('forgot_password')) {
+            dest = 'new_password';
+            showToast('تم التحقق من الرمز بنجاح! يمكنك الآن كتابة كلمة المرور الجديدة 🔒', 'success');
+        }
         if (dest && allScreenRenderers[dest]) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, dest);
@@ -581,8 +585,20 @@ export function handleGlobalClick(e) {
         }
         if (text.includes('تأكيد الرمز والدخول') || text.includes('تأكيد الدخول والمتابعة') || text.includes('تأكيد الرمز والبدء') || text.includes('تأكيد الرمز')) {
             e.preventDefault(); e.stopPropagation();
-            showToast('تم التحقق بنجاح! مرحباً بك في عيادتنا 🎉', 'success');
-            navigateToScreen(rootPhone, 'home');
+            const wasForgotPassword = navigationHistory.includes('forgot_password');
+            if (wasForgotPassword) {
+                showToast('تم التحقق من الرمز بنجاح! يمكنك الآن كتابة كلمة المرور الجديدة 🔒', 'success');
+                navigateToScreen(rootPhone, 'new_password');
+            } else {
+                showToast('تم التحقق بنجاح! مرحباً بك في عيادتنا 🎉', 'success');
+                navigateToScreen(rootPhone, 'home');
+            }
+            return;
+        }
+        if (text.includes('حفظ وتحديث كلمة المرور') || text.includes('تحديث كلمة المرور')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم تحديث وتعيين كلمة المرور بنجاح! 🎉', 'success');
+            navigateToScreen(rootPhone, 'login');
             return;
         }
         if (text.includes('حفظ وبدء استخدام التطبيق') || text.includes('استكمال الملف والبدء') || text.includes('المتابعة كزائر لحجز سريع')) {

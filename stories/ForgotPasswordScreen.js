@@ -78,7 +78,7 @@ export const createForgotPasswordScreen = ({
                 </div>
 
                 <!-- Send Code Button -->
-                <button type="button" data-nav="new_password" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
+                <button type="button" data-nav="otp" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
                     <span>إرسال رمز التحقق</span>
                     <span class="material-symbols-outlined text-[18px]">send</span>
                 </button>
