@@ -64,9 +64,35 @@ import { createVideoCallWaitingRoomScreen } from './VideoCallWaitingRoomScreen.j
 import { createPatientFeedbackManagementScreen } from './PatientFeedbackManagementScreen.js';
 import { createChooseDoctorGatewayScreen } from './ChooseDoctorGatewayScreen.js';
 
+// Doctor Admin & Control Portal Screens
+import { createDoctorAdminDashboardScreen } from './doctor_admin/DoctorAdminDashboardScreen.js';
+import { createDoctorStaffListScreen } from './doctor_admin/DoctorStaffListScreen.js';
+import { createDoctorAddEditStaffScreen } from './doctor_admin/DoctorAddEditStaffScreen.js';
+import { createDoctorAppBrandingScreen } from './doctor_admin/DoctorAppBrandingScreen.js';
+import { createDoctorAppFeaturesToggleScreen } from './doctor_admin/DoctorAppFeaturesToggleScreen.js';
+import { createDoctorBranchesSchedulesScreen } from './doctor_admin/DoctorBranchesSchedulesScreen.js';
+import { createDoctorServicesPricingScreen } from './doctor_admin/DoctorServicesPricingScreen.js';
+import { createDoctorRxMedicinesHubScreen } from './doctor_admin/DoctorRxMedicinesHubScreen.js';
+import { createDoctorContentStoriesScreen } from './doctor_admin/DoctorContentStoriesScreen.js';
+import { createDoctorFinanceReportsScreen } from './doctor_admin/DoctorFinanceReportsScreen.js';
+import { createDoctorPatientReviewsScreen } from './doctor_admin/DoctorPatientReviewsScreen.js';
+import { createDoctorBroadcastNotificationsScreen } from './doctor_admin/DoctorBroadcastNotificationsScreen.js';
+
 export const allScreenRenderers = {
     home: () => createHomeScreen(),
     choose_doctor_gateway: () => createChooseDoctorGatewayScreen(),
+    admin_dashboard: () => createDoctorAdminDashboardScreen(),
+    admin_staff_list: () => createDoctorStaffListScreen(),
+    admin_add_staff: () => createDoctorAddEditStaffScreen(),
+    admin_branding: () => createDoctorAppBrandingScreen(),
+    admin_features: () => createDoctorAppFeaturesToggleScreen(),
+    admin_branches: () => createDoctorBranchesSchedulesScreen(),
+    admin_services: () => createDoctorServicesPricingScreen(),
+    admin_rx_medicines: () => createDoctorRxMedicinesHubScreen(),
+    admin_content: () => createDoctorContentStoriesScreen(),
+    admin_finance: () => createDoctorFinanceReportsScreen(),
+    admin_reviews: () => createDoctorPatientReviewsScreen(),
+    admin_notifications: () => createDoctorBroadcastNotificationsScreen(),
     booking: () => createBookingScreen(),
     payment: () => createBookingPaymentScreen(),
     success: () => createBookingSuccessScreen(),
