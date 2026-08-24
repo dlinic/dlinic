@@ -579,10 +579,10 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'otp');
             return;
         }
-        if (text.includes('تأكيد الرمز والدخول') || text.includes('تأكيد الرمز والبدء') || text.includes('تأكيد الرمز')) {
+        if (text.includes('تأكيد الرمز والدخول') || text.includes('تأكيد الدخول والمتابعة') || text.includes('تأكيد الرمز والبدء') || text.includes('تأكيد الرمز')) {
             e.preventDefault(); e.stopPropagation();
-            showToast('تم التحقق بنجاح! أهلاً بك دكتور أحمد', 'success');
-            navigateToScreen(rootPhone, 'complete_medical_profile');
+            showToast('تم التحقق بنجاح! مرحباً بك في عيادتنا 🎉', 'success');
+            navigateToScreen(rootPhone, 'home');
             return;
         }
         if (text.includes('حفظ وبدء استخدام التطبيق') || text.includes('استكمال الملف والبدء') || text.includes('المتابعة كزائر لحجز سريع')) {
