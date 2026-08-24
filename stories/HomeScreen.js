@@ -32,10 +32,10 @@ export const createHomeScreen = ({
             <div class="flex items-center justify-between w-full">
                 
                 <!-- 🔹 الجهة اليمنى: صورة دائرية للدكتور + الاسم + التخصص -->
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <!-- 🔹 الصورة الدائرية للدكتور بإطار 2px مرتبط بلون الثيم الأساسي (Dynamic Theme Primary) -->
                     <div class="relative flex-shrink-0">
-                        <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs">
+                        <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs">
                             <img alt="${doctorName}" class="w-full h-full object-cover rounded-full" src="${doctorAvatar}" />
                         </div>
                         <!-- مؤشر النبض الأخضر الحي -->
@@ -45,22 +45,27 @@ export const createHomeScreen = ({
                     </div>
 
                     <!-- الاسم الاستشاري والتخصص مرتبطين بتوكنز النصوص -->
-                    <div class="flex flex-col items-start min-w-0">
-                        <h1 id="clinic-name" class="text-sm font-black text-clinic-text tracking-tight truncate">${doctorName}</h1>
-                        <span id="clinic-specialty" class="text-[11px] text-clinic-muted font-bold truncate max-w-[190px] mt-0.5">${doctorTitle}</span>
+                    <div class="flex flex-col items-start min-w-0 flex-1">
+                        <h1 id="clinic-name" class="text-xs font-black text-clinic-text tracking-tight truncate max-w-[145px]">${doctorName}</h1>
+                        <span id="clinic-specialty" class="text-[10px] text-clinic-muted font-bold truncate max-w-[145px] mt-0.5">${doctorTitle}</span>
                     </div>
                 </div>
 
                 <!-- 🔹 الجهة اليسرى: أزرار متطابقة وموحدة مرتبطة بلون الثيم الأساسي (Tokens-bound Buttons) -->
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <!-- زر مسح QR كود لإضافة طبيب/عيادة جديدة (Scan Doctor QR Button) -->
+                    <button type="button" data-nav="scan_workspace_qr" title="مسح كود عيادة/طبيب جديد (QR)" class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer group">
+                        <span class="material-symbols-outlined text-[19px] transition-transform group-hover:scale-110">qr_code_scanner</span>
+                    </button>
+
                     <!-- زر تبديل الوضع الليلي (Dark Mode Button) -->
-                    <button id="theme-toggle-btn" title="تبديل الوضع الليلي" class="w-10 h-10 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
-                        <span class="material-symbols-outlined text-[20px] transition-transform duration-300" id="theme-icon">dark_mode</span>
+                    <button id="theme-toggle-btn" title="تبديل الوضع الليلي" class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
+                        <span class="material-symbols-outlined text-[19px] transition-transform duration-300" id="theme-icon">dark_mode</span>
                     </button>
 
                     <!-- زر الهامبرجر منيو الموحد المطابق لزر الدارك (Matching Hamburger Button) -->
-                    <button id="hamburger-menu-btn" title="القائمة الرئيسية" class="w-10 h-10 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs group cursor-pointer">
-                        <span class="material-symbols-outlined text-[22px] transition-transform group-hover:scale-110">menu</span>
+                    <button id="hamburger-menu-btn" title="القائمة الرئيسية" class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs group cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">menu</span>
                     </button>
                 </div>
 
