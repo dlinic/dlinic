@@ -386,14 +386,26 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'feedback');
             return;
         }
-        if (text.includes('عياداتي (Workspaces)') || text.includes('الـ Workspaces') || text.includes('تطبيق My Clinic المشترك')) {
+        if (text.includes('عياداتي (Workspaces)') || text.includes('الـ Workspaces') || text.includes('تطبيق My Clinic المشترك') || text.includes('اختيار الطبيب والعيادة')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'workspaces');
             return;
         }
-        if (text.includes('مسح كود العيادة (QR)') || text.includes('إضافة عيادة جديدة') || text.includes('مسح كود العيادة')) {
+        if (text.includes('مسح كود العيادة (QR)') || text.includes('إضافة عيادة جديدة') || text.includes('مسح كود العيادة') || text.includes('مسح QR لإضافة دكتور جديد') || text.includes('مسح QR كود الطبيب') || text.includes('مسح QR كود')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'scan_workspace_qr');
+            return;
+        }
+        if (text.includes('تأكيد إضافة الطبيب والدخول لعيادته') || text.includes('إضافة الطبيب والدخول')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تمت إضافة الطبيب بنجاح والتبديل إلى عيادته! 🎉', 'success');
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
+        if (text.includes('دخول إلى عيادة الطبيب المحدد') || text.includes('دخول إلى عيادة')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم الدخول لعيادة الطبيب المحددة بنجاح 🏥', 'success');
+            navigateToScreen(rootPhone, 'home');
             return;
         }
         if (text.includes('المتابعة لتأكيد الحجز والدفع') || text.includes('متابعة للدفع') || text.includes('تأكيد الموعد والمتابعة للدفع') || text.includes('تأكيد الموعد')) {

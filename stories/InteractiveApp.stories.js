@@ -125,5 +125,12 @@ export const LiveWorkspaces = {
   args: {
     initialScreen: 'workspaces',
   },
-  name: '🏥 10. عياداتي المشتركة (Workspaces)',
+  name: '🏥 10. اختيار الطبيب والعيادة (Doctor Workspaces)',
+};
+
+export const LiveQrScanning = {
+  args: {
+    initialScreen: 'scan_workspace_qr',
+  },
+  name: '📷 11. مسح QR كود الطبيب (Scan Doctor QR)',
 };

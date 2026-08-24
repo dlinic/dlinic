@@ -42,6 +42,16 @@ export const createAuthWelcomeScreen = () => {
                     <p class="text-xs text-clinic-muted leading-relaxed px-4">
                         بوابتك الطبية الذكية لمتابعة صحة القلب، حجز المواعيد، واستشارات الفيديو المباشرة بكل أمان.
                     </p>
+
+                    <!-- Doctor / Workspace Quick Switcher -->
+                    <div class="pt-1">
+                        <button type="button" data-nav="workspaces" class="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-clinic-card border border-clinic-primary/30 hover:border-clinic-primary shadow-2xs text-[11px] font-bold text-clinic-text hover:text-clinic-primary transition-all cursor-pointer">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">hub</span>
+                            <span>العيادة النشطة: د. أحمد خليل</span>
+                            <span class="text-[10px] text-clinic-primary font-bold">(تغيير)</span>
+                            <span class="material-symbols-outlined text-[13px]">chevron_left</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
