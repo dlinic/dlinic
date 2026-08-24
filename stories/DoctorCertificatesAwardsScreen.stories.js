@@ -1,6 +1,7 @@
 import { createDoctorCertificatesAwardsScreen } from './DoctorCertificatesAwardsScreen.js';
 
 export default {
+  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/DoctorCertificatesAwardsScreen (الشهادات والاعتمادات الطبية)',
   undefined,
   tags: ['autodocs'],
   parameters: {

@@ -1,6 +1,7 @@
 import { createDoctorProfileBranchesScreen } from './DoctorProfileBranchesScreen.js';
 
 export default {
+  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/DoctorProfileBranchesScreen (بروفايل الطبيب والفروع)',
     undefined,
     tags: ['autodocs'],
     parameters: {

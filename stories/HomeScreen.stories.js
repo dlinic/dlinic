@@ -1,6 +1,7 @@
 import { createHomeScreen } from './HomeScreen.js';
 
 export default {
+  title: '3. رحلة المريض الرئيسية والحجز والمتابعة (Patient App & Core Journey)/HomeScreen (الصفحة الرئيسية للعيادة)',
   undefined,
   tags: ['autodocs'],
   parameters: {

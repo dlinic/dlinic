@@ -1,6 +1,7 @@
 import { createStaffDoctorDashboardScreen } from './StaffDoctorDashboardScreen.js';
 
 export default {
+  title: '7. بوابة الطاقم وتشغيل العيادة (Clinic Staff & Operations)/StaffDoctorDashboardScreen (لوحة تحكم الطبيب السريرية)',
   undefined,
   tags: ['autodocs'],
   parameters: {

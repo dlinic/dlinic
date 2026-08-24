@@ -1,6 +1,7 @@
 import { createNurseVitalsIntakeScreen } from './NurseVitalsIntakeScreen.js';
 
 export default {
+  title: '7. بوابة الطاقم وتشغيل العيادة (Clinic Staff & Operations)/NurseVitalsIntakeScreen (تمريض العيادة وقياس المؤشرات الحيوية)',
   undefined,
   tags: ['autodocs'],
   parameters: {

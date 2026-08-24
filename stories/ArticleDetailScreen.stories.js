@@ -1,7 +1,7 @@
 import { createArticleDetailScreen } from './ArticleDetailScreen.js';
 
 export default {
-  undefined,
+  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/ArticleDetailScreen (تفاصيل المقال الطبي)',
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

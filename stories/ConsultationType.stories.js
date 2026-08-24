@@ -1,7 +1,7 @@
 import { createConsultationType } from './ConsultationType.js';
 
 export default {
-  title: '8. المكونات الذرية (UI Components)/ConsultationType',
+  title: '9. المكونات الذرية (UI Components)/ConsultationType',
   tags: ['autodocs'],
   render: (args) => createConsultationType(args),
   argTypes: {

@@ -1,6 +1,7 @@
 import { createPrescriptionsScreen } from './PrescriptionsScreen.js';
 
 export default {
+  title: '4. السجلات والروشتات والمتابعة الطبية (Medical Records & Prescriptions)/PrescriptionsScreen (الروشتات الطبية الإلكترونية)',
   undefined,
   tags: ['autodocs'],
   parameters: {

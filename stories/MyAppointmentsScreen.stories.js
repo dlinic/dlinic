@@ -1,6 +1,7 @@
 import { createMyAppointmentsScreen } from './MyAppointmentsScreen.js';
 
 export default {
+  title: '3. رحلة المريض الرئيسية والحجز والمتابعة (Patient App & Core Journey)/MyAppointmentsScreen (مواعيدي القادمة والسابقة)',
   undefined,
   tags: ['autodocs'],
   parameters: {

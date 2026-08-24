@@ -1,6 +1,7 @@
 import { createDoctorStoryVideoScreen } from './DoctorStoryVideoScreen.js';
 
 export default {
+  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/DoctorStoryVideoScreen (استوري وفيديوهات الطبيب)',
   undefined,
   tags: ['autodocs'],
   parameters: {

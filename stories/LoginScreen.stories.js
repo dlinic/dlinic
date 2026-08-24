@@ -1,6 +1,7 @@
 import { createLoginScreen } from './LoginScreen.js';
 
 export default {
+  title: '1. شاشات الترحيب والتهيئة والدخول (Onboarding & Auth)/LoginScreen (تسجيل الدخول برقم الهاتف)',
   undefined,
   tags: ['autodocs'],
   parameters: {

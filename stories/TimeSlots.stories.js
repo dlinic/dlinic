@@ -1,7 +1,7 @@
 import { createTimeSlots } from './TimeSlots.js';
 
 export default {
-  title: '8. المكونات الذرية (UI Components)/TimeSlots',
+  title: '9. المكونات الذرية (UI Components)/TimeSlots',
   tags: ['autodocs'],
   render: (args) => createTimeSlots(args),
   argTypes: {

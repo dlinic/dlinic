@@ -1,6 +1,7 @@
 import { createLabReportsScreen } from './LabReportsScreen.js';
 
 export default {
+  title: '4. السجلات والروشتات والمتابعة الطبية (Medical Records & Prescriptions)/LabReportsScreen (التحاليل والفحوصات وتقارير الأشعة)',
   undefined,
   tags: ['autodocs'],
   parameters: {

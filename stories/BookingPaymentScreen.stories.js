@@ -1,6 +1,7 @@
 import { createBookingPaymentScreen } from './BookingPaymentScreen.js';
 
 export default {
+  title: '3. رحلة المريض الرئيسية والحجز والمتابعة (Patient App & Core Journey)/BookingPaymentScreen (سداد وحجز الكشف أونلاين)',
   undefined,
   tags: ['autodocs'],
   parameters: {

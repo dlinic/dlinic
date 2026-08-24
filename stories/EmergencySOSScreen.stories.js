@@ -1,6 +1,7 @@
 import { createEmergencySOSScreen } from './EmergencySOSScreen.js';
 
 export default {
+  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/EmergencySOSScreen (طوارئ القلب والدعم العاجل)',
   undefined,
   tags: ['autodocs'],
   parameters: {
