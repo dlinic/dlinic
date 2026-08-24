@@ -65,7 +65,51 @@ export const createPatientProfileScreen = ({
                 </div>
             </div>
 
-            <!-- 2. المجموعة 1: البيانات الطبية والسجلات -->
+            <!-- 🔹 2. قسم التبديل بين الأطباء والعيادات (Doctor Workspaces Switcher) -->
+            <div class="bg-gradient-to-br from-clinic-primary/[0.06] via-clinic-card to-clinic-card rounded-2xl p-3.5 border-2 border-clinic-primary/30 shadow-xs space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black text-clinic-primary uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px]">hub</span>
+                        <span>الطبيب والعيادة النشطة حالياً</span>
+                    </span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-clinic-primary text-white">3 أطباء</span>
+                </div>
+
+                <!-- كارت الطبيب النشط حالياً -->
+                <div data-nav="workspaces" class="bg-clinic-card rounded-xl p-2.5 border border-clinic-primary flex items-center justify-between cursor-pointer hover:bg-clinic-bg-subtle transition-all">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl overflow-hidden border border-clinic-primary shrink-0">
+                            <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=100&auto=format&fit=crop&q=80" alt="د. أحمد خليل" class="w-full h-full object-cover" />
+                        </div>
+                        <div class="text-right min-w-0">
+                            <div class="flex items-center gap-1">
+                                <span class="text-xs font-black text-clinic-text truncate">د. أحمد خليل</span>
+                                <span class="material-symbols-outlined text-[13px] text-clinic-primary fill">verified</span>
+                            </div>
+                            <span class="text-[10px] text-clinic-muted block truncate">استشاري القلب والأوعية الدموية</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 text-[10px] font-bold text-clinic-primary bg-clinic-primary-light px-2 py-1 rounded-lg shrink-0">
+                        <span>تبديل</span>
+                        <span class="material-symbols-outlined text-[13px]">swap_horiz</span>
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراء السريع: إدارة العيادات + مسح QR كود دكتور جديد -->
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                    <button type="button" data-nav="workspaces" class="py-2 px-2.5 rounded-xl bg-clinic-card hover:bg-clinic-primary-light border border-clinic-border text-clinic-text hover:text-clinic-primary text-[10px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs">
+                        <span class="material-symbols-outlined text-[14px]">view_list</span>
+                        <span>قائمة الأطباء</span>
+                    </button>
+
+                    <button type="button" data-nav="scan_workspace_qr" class="py-2 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[10px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs">
+                        <span class="material-symbols-outlined text-[14px]">qr_code_scanner</span>
+                        <span>مسح QR كود دكتور</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. المجموعة 1: البيانات الطبية والسجلات -->
             <div class="space-y-1.5">
                 <span class="text-[11px] font-bold text-clinic-muted px-1">البيانات والسجلات الطبية</span>
                 <div class="bg-clinic-card rounded-2xl border border-clinic-border shadow-xs overflow-hidden divide-y divide-clinic-border/60">
@@ -111,10 +155,28 @@ export const createPatientProfileScreen = ({
                 </div>
             </div>
 
-            <!-- 3. المجموعة 2: إعدادات التطبيق والتنبيهات -->
+            <!-- 4. المجموعة 2: إعدادات التطبيق ومساحات العمل -->
             <div class="space-y-1.5">
-                <span class="text-[11px] font-bold text-clinic-muted px-1">إعدادات الحساب والتطبيق</span>
+                <span class="text-[11px] font-bold text-clinic-muted px-1">إعدادات الحساب والعيادات</span>
                 <div class="bg-clinic-card rounded-2xl border border-clinic-border shadow-xs overflow-hidden divide-y divide-clinic-border/60">
+                    
+                    <!-- بند التبديل بين العيادات في القائمة -->
+                    <button type="button" data-nav="workspaces" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors cursor-pointer text-right bg-clinic-primary/[0.02]">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[18px]">hub</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block">عياداتي المشتركة (Workspaces)</span>
+                                <span class="text-[10px] text-clinic-primary font-bold">التبديل بين الأطباء وإضافة عيادة</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-clinic-primary-soft text-clinic-primary">3 أطباء</span>
+                            <span class="material-symbols-outlined text-[18px] text-clinic-muted">chevron_left</span>
+                        </div>
+                    </button>
+
                     <button type="button" data-nav="family" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors cursor-pointer text-right">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
