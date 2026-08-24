@@ -67,14 +67,14 @@ export const createDoctorBranchesSchedulesScreen = () => {
                 <div class="pt-2 border-t border-clinic-border/60 space-y-2">
                     <span class="text-[10px] font-bold text-clinic-primary block">الأيام وساعات العمل المعتمدة:</span>
                     
-                    <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                        <div class="p-2 rounded-xl bg-clinic-bg border border-clinic-border flex items-center justify-between">
-                            <span class="font-bold">السبت والأثنين</span>
-                            <span class="text-clinic-muted font-mono">04:00م - 09:00م</span>
+                    <div class="grid grid-cols-2 gap-2 text-[10px]">
+                        <div class="p-2.5 rounded-xl bg-clinic-bg border border-clinic-border text-center space-y-1">
+                            <span class="font-bold text-clinic-text block text-[11px]">السبت والاثنين</span>
+                            <span class="text-clinic-primary font-mono font-bold block text-[10px]" dir="ltr">04:00 PM - 09:00 PM</span>
                         </div>
-                        <div class="p-2 rounded-xl bg-clinic-bg border border-clinic-border flex items-center justify-between">
-                            <span class="font-bold">الأربعاء</span>
-                            <span class="text-clinic-muted font-mono">05:00م - 10:00م</span>
+                        <div class="p-2.5 rounded-xl bg-clinic-bg border border-clinic-border text-center space-y-1">
+                            <span class="font-bold text-clinic-text block text-[11px]">الأربعاء</span>
+                            <span class="text-clinic-primary font-mono font-bold block text-[10px]" dir="ltr">05:00 PM - 10:00 PM</span>
                         </div>
                     </div>
 
@@ -106,14 +106,14 @@ export const createDoctorBranchesSchedulesScreen = () => {
                 <div class="pt-2 border-t border-clinic-border/60 space-y-2">
                     <span class="text-[10px] font-bold text-indigo-600 block">الأيام وساعات العمل المعتمدة:</span>
                     
-                    <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                        <div class="p-2 rounded-xl bg-clinic-bg border border-clinic-border flex items-center justify-between">
-                            <span class="font-bold">الأحد والثلاثاء</span>
-                            <span class="text-clinic-muted font-mono">06:00م - 10:00م</span>
+                    <div class="grid grid-cols-2 gap-2 text-[10px]">
+                        <div class="p-2.5 rounded-xl bg-clinic-bg border border-clinic-border text-center space-y-1">
+                            <span class="font-bold text-clinic-text block text-[11px]">الأحد والثلاثاء</span>
+                            <span class="text-indigo-600 font-mono font-bold block text-[10px]" dir="ltr">06:00 PM - 10:00 PM</span>
                         </div>
-                        <div class="p-2 rounded-xl bg-clinic-bg border border-clinic-border flex items-center justify-between">
-                            <span class="font-bold">الخميس</span>
-                            <span class="text-clinic-muted font-mono">02:00م - 06:00م</span>
+                        <div class="p-2.5 rounded-xl bg-clinic-bg border border-clinic-border text-center space-y-1">
+                            <span class="font-bold text-clinic-text block text-[11px]">الخميس</span>
+                            <span class="text-indigo-600 font-mono font-bold block text-[10px]" dir="ltr">02:00 PM - 06:00 PM</span>
                         </div>
                     </div>
 

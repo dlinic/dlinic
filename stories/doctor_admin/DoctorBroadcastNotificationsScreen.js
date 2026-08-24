@@ -83,8 +83,8 @@ export const createDoctorBroadcastNotificationsScreen = () => {
 
             <!-- 2. قوالب جاهزة سريعة -->
             <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-3">
-                <span class="text-xs font-black text-clinic-primary block flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[16px]">quickref</span>
+                <span class="text-xs font-black text-clinic-primary flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[17px]">auto_awesome</span>
                     <span>قوالب رسائل سريعة</span>
                 </span>
 

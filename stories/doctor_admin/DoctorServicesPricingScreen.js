@@ -44,20 +44,20 @@ export const createDoctorServicesPricingScreen = () => {
             
             <!-- 🏷️ خدمة 1: كشف عيادة أول مرة -->
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
                         <div class="w-10 h-10 rounded-2xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">
                             <span class="material-symbols-outlined text-[20px]">stethoscope</span>
                         </div>
-                        <div>
+                        <div class="truncate">
                             <h3 class="text-xs font-black text-clinic-text">كشف عيادة (أول مرة)</h3>
-                            <span class="text-[10px] text-clinic-muted">فحص سريري شامل + رسم قلب مبدئي</span>
+                            <span class="text-[10px] text-clinic-muted block truncate">فحص سريري شامل + رسم قلب مبدئي</span>
                         </div>
                     </div>
 
-                    <div class="text-left">
-                        <span class="text-xs font-black text-clinic-primary block font-mono">450 ج.م</span>
-                        <span class="text-[9px] text-clinic-muted">20 دقيقة</span>
+                    <div class="text-left shrink-0 min-w-[65px]">
+                        <span class="text-xs font-black text-clinic-primary block font-mono whitespace-nowrap">450 ج.م</span>
+                        <span class="text-[9px] text-clinic-muted block">20 دقيقة</span>
                     </div>
                 </div>
 
@@ -72,20 +72,20 @@ export const createDoctorServicesPricingScreen = () => {
 
             <!-- 🏷️ خدمة 2: استشارة متابعة وإعادة -->
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
                         <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center border border-indigo-500/20 shrink-0">
                             <span class="material-symbols-outlined text-[20px]">sync</span>
                         </div>
-                        <div>
+                        <div class="truncate">
                             <h3 class="text-xs font-black text-clinic-text">استشارة وإعادة كشف</h3>
-                            <span class="text-[10px] text-clinic-muted">خلال 14 يوم من الكشف الأول</span>
+                            <span class="text-[10px] text-clinic-muted block truncate">خلال 14 يوم من الكشف الأول</span>
                         </div>
                     </div>
 
-                    <div class="text-left">
-                        <span class="text-xs font-black text-indigo-600 block font-mono">200 ج.م</span>
-                        <span class="text-[9px] text-clinic-muted">15 دقيقة</span>
+                    <div class="text-left shrink-0 min-w-[65px]">
+                        <span class="text-xs font-black text-indigo-600 block font-mono whitespace-nowrap">200 ج.م</span>
+                        <span class="text-[9px] text-clinic-muted block">15 دقيقة</span>
                     </div>
                 </div>
 
@@ -100,20 +100,20 @@ export const createDoctorServicesPricingScreen = () => {
 
             <!-- 🏷️ خدمة 3: فحص إيكو على القلب (Echocardiogram) -->
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
                         <div class="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 flex items-center justify-center border border-teal-500/20 shrink-0">
                             <span class="material-symbols-outlined text-[20px]">monitor_heart</span>
                         </div>
-                        <div>
-                            <h3 class="text-xs font-black text-clinic-text">أشعة إيكو على صمامات وعضلة القلب</h3>
-                            <span class="text-[10px] text-clinic-muted">تصوير دوبلر بالألوان ثلاثي الأبعاد</span>
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-black text-clinic-text leading-tight">أشعة إيكو على صمامات القلب</h3>
+                            <span class="text-[10px] text-clinic-muted block truncate">تصوير دوبلر بالألوان ثلاثي الأبعاد</span>
                         </div>
                     </div>
 
-                    <div class="text-left">
-                        <span class="text-xs font-black text-teal-600 block font-mono">750 ج.م</span>
-                        <span class="text-[9px] text-clinic-muted">30 دقيقة</span>
+                    <div class="text-left shrink-0 min-w-[65px]">
+                        <span class="text-xs font-black text-teal-600 block font-mono whitespace-nowrap">750 ج.م</span>
+                        <span class="text-[9px] text-clinic-muted block">30 دقيقة</span>
                     </div>
                 </div>
 
@@ -128,20 +128,20 @@ export const createDoctorServicesPricingScreen = () => {
 
             <!-- 🏷️ خدمة 4: كشف وزيارة منزلية -->
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
                         <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center border border-amber-500/20 shrink-0">
                             <span class="material-symbols-outlined text-[20px]">home_health</span>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <h3 class="text-xs font-black text-clinic-text">زيارة وكشف منزلي VIP</h3>
-                            <span class="text-[10px] text-clinic-muted">زيارة الطبيب والممرض لجهاز رسم قلب محمول</span>
+                            <span class="text-[10px] text-clinic-muted block truncate">فحص الطبيب والممرض بجهاز متنقل</span>
                         </div>
                     </div>
 
-                    <div class="text-left">
-                        <span class="text-xs font-black text-amber-600 block font-mono">1,200 ج.م</span>
-                        <span class="text-[9px] text-clinic-muted">45 دقيقة</span>
+                    <div class="text-left shrink-0 min-w-[65px]">
+                        <span class="text-xs font-black text-amber-600 block font-mono whitespace-nowrap">1,200 ج.م</span>
+                        <span class="text-[9px] text-clinic-muted block">45 دقيقة</span>
                     </div>
                 </div>
 
@@ -156,23 +156,23 @@ export const createDoctorServicesPricingScreen = () => {
 
             <!-- 🎁 باقة شاملة: باقة الاطمئنان على صحة القلب -->
             <div class="bg-gradient-to-l from-purple-500/10 to-indigo-500/10 rounded-2xl p-3.5 border border-purple-500/30 shadow-2xs space-y-2.5">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
                         <div class="w-10 h-10 rounded-2xl bg-purple-500 text-white flex items-center justify-center shadow-xs shrink-0">
                             <span class="material-symbols-outlined text-[20px]">featured_seasonal_and_gifts</span>
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
-                                <h3 class="text-xs font-black text-clinic-text">باقة القلب الشاملة VIP</h3>
-                                <span class="px-1.5 py-0.2 rounded-md bg-purple-500 text-white text-[8px] font-bold">باقة مميزة</span>
+                                <h3 class="text-xs font-black text-clinic-text truncate">باقة القلب الشاملة VIP</h3>
+                                <span class="px-1.5 py-0.2 rounded-md bg-purple-500 text-white text-[8px] font-bold shrink-0">باقة مميزة</span>
                             </div>
-                            <span class="text-[10px] text-clinic-muted">كشف + إيكو + رسم قلب + تحليل دهون</span>
+                            <span class="text-[10px] text-clinic-muted block truncate">كشف + إيكو + رسم قلب + تحليل دهون</span>
                         </div>
                     </div>
 
-                    <div class="text-left">
-                        <span class="text-xs font-black text-purple-600 block font-mono">1,500 ج.م</span>
-                        <span class="text-[8px] text-clinic-muted line-through">1,900 ج.م</span>
+                    <div class="text-left shrink-0 min-w-[65px]">
+                        <span class="text-xs font-black text-purple-600 block font-mono whitespace-nowrap">1,500 ج.م</span>
+                        <span class="text-[8px] text-clinic-muted line-through whitespace-nowrap block">1,900 ج.م</span>
                     </div>
                 </div>
 

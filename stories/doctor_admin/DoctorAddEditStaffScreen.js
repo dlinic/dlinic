@@ -85,36 +85,36 @@ export const createDoctorAddEditStaffScreen = ({
                 </span>
 
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="p-2.5 rounded-xl border-2 border-clinic-primary bg-clinic-primary-soft/30 flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="role_type" value="secretary" checked class="w-4 h-4 text-clinic-primary">
+                    <label class="p-3 rounded-xl border-2 border-clinic-primary bg-clinic-primary-soft/30 flex items-center justify-between cursor-pointer">
                         <div>
                             <span class="text-xs font-black text-clinic-text block">سكرتارية</span>
                             <span class="text-[9px] text-clinic-muted block">استقبال وحجوزات</span>
                         </div>
+                        <input type="radio" name="role_type" value="secretary" checked class="w-4 h-4 text-clinic-primary shrink-0">
                     </label>
 
-                    <label class="p-2.5 rounded-xl border border-clinic-border bg-clinic-bg hover:bg-clinic-primary-soft/10 flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="role_type" value="nurse" class="w-4 h-4 text-clinic-primary">
+                    <label class="p-3 rounded-xl border border-clinic-border bg-clinic-bg hover:bg-clinic-primary-soft/10 flex items-center justify-between cursor-pointer">
                         <div>
                             <span class="text-xs font-black text-clinic-text block">تمريض</span>
                             <span class="text-[9px] text-clinic-muted block">قياسات سريرية</span>
                         </div>
+                        <input type="radio" name="role_type" value="nurse" class="w-4 h-4 text-clinic-primary shrink-0">
                     </label>
 
-                    <label class="p-2.5 rounded-xl border border-clinic-border bg-clinic-bg hover:bg-clinic-primary-soft/10 flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="role_type" value="accountant" class="w-4 h-4 text-clinic-primary">
+                    <label class="p-3 rounded-xl border border-clinic-border bg-clinic-bg hover:bg-clinic-primary-soft/10 flex items-center justify-between cursor-pointer">
                         <div>
                             <span class="text-xs font-black text-clinic-text block">محاسب</span>
                             <span class="text-[9px] text-clinic-muted block">خزينة ومدفوعات</span>
                         </div>
+                        <input type="radio" name="role_type" value="accountant" class="w-4 h-4 text-clinic-primary shrink-0">
                     </label>
 
-                    <label class="p-2.5 rounded-xl border border-clinic-border bg-clinic-bg hover:bg-clinic-primary-soft/10 flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="role_type" value="assistant_doctor" class="w-4 h-4 text-clinic-primary">
+                    <label class="p-3 rounded-xl border border-clinic-border bg-clinic-bg hover:bg-clinic-primary-soft/10 flex items-center justify-between cursor-pointer">
                         <div>
                             <span class="text-xs font-black text-clinic-text block">طبيب مساعد</span>
                             <span class="text-[9px] text-clinic-muted block">فحص أولي</span>
                         </div>
+                        <input type="radio" name="role_type" value="assistant_doctor" class="w-4 h-4 text-clinic-primary shrink-0">
                     </label>
                 </div>
             </div>

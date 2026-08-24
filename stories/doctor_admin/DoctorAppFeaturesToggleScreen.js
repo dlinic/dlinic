@@ -58,7 +58,7 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                     <!-- كشف العيادة الحضوري -->
                     <div class="flex items-center justify-between pt-1">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-clinic-primary flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-clinic-primary flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">calendar_month</span>
                             </div>
                             <div>
@@ -66,13 +66,15 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">اختيار الفرع والموعد</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                     <!-- استشارة فيديو أونلاين -->
                     <div class="flex items-center justify-between pt-2.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">videocam</span>
                             </div>
                             <div>
@@ -80,13 +82,15 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">مكالمات مشفرة وغرفة انتظار</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                     <!-- كشف منزلي -->
                     <div class="flex items-center justify-between pt-2.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">home_health</span>
                             </div>
                             <div>
@@ -94,7 +98,9 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">زيارة الطبيب لمنزل المريض</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                 </div>
@@ -112,7 +118,7 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                     <!-- طابور العيادة وتتبع الدور -->
                     <div class="flex items-center justify-between pt-1">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">queue</span>
                             </div>
                             <div>
@@ -120,13 +126,15 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">رؤية كم مريض متبقي قبله بالعيادة</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                     <!-- قائمة الانتظار الذكية -->
                     <div class="flex items-center justify-between pt-2.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">hourglass_top</span>
                             </div>
                             <div>
@@ -134,7 +142,9 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">إشعار تلقائي عند إلغاء مريض لموعده</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                 </div>
@@ -152,7 +162,7 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                     <!-- متابعة الضغط والنبض -->
                     <div class="flex items-center justify-between pt-1">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">ecg_heart</span>
                             </div>
                             <div>
@@ -160,13 +170,15 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">تسجيل القياسات وعرض الرسم البياني</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                     <!-- طلب تكرار الدواء -->
                     <div class="flex items-center justify-between pt-2.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">pill</span>
                             </div>
                             <div>
@@ -174,13 +186,15 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">موافقة الطبيب وتوصيل الصيدلية</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                     <!-- رفع التحاليل والأشعة -->
                     <div class="flex items-center justify-between pt-2.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">lab_profile</span>
                             </div>
                             <div>
@@ -188,7 +202,9 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">رفع ملفات PDF وصور الفحوصات</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                 </div>
@@ -206,7 +222,7 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                     <!-- الدفع الإلكتروني المسبق -->
                     <div class="flex items-center justify-between pt-1">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">payments</span>
                             </div>
                             <div>
@@ -214,13 +230,15 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">السداد المسبق أثناء حجز الموعد</span>
                             </div>
                         </div>
-                        <input type="checkbox" checked class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                     <!-- برنامج الإحالة والمكافآت -->
                     <div class="flex items-center justify-between pt-2.5">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[18px]">loyalty</span>
                             </div>
                             <div>
@@ -228,7 +246,9 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                                 <span class="text-[9px] text-clinic-muted block">خصومات عند دعوة مريض جديد</span>
                             </div>
                         </div>
-                        <input type="checkbox" class="w-5 h-5 text-clinic-primary rounded cursor-pointer">
+                        <div class="w-[44px] h-[24px] bg-slate-300 dark:bg-slate-700 rounded-full p-[3px] flex items-center justify-start shrink-0 cursor-pointer shadow-xs">
+                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
+                        </div>
                     </div>
 
                 </div>

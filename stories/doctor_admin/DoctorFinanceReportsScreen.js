@@ -50,19 +50,22 @@ export const createDoctorFinanceReportsScreen = () => {
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
             
             <!-- كارت الإجمالي المالي الرئيسي -->
-            <div class="bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-800 text-white rounded-3xl p-4.5 shadow-md space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-white/80">إجمالي إيراد اليوم (18 كشف وفحص)</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white/20 text-white text-[9px] font-mono">25 أغسطس</span>
+            <div class="bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-800 text-white rounded-3xl p-5 shadow-md space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-white/90">إجمالي إيراد اليوم (18 كشف وفحص)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-white/20 text-white text-[9px] font-mono shrink-0">25 أغسطس</span>
                 </div>
 
                 <div>
-                    <h2 class="text-2xl font-black text-white font-mono">7,450 <span class="text-xs font-normal">ج.م</span></h2>
-                    <span class="text-[10px] text-emerald-200 block mt-0.5">زيادة +18% مقارنة بالأسبوع الماضي</span>
+                    <h2 class="text-2xl font-black text-white font-mono flex items-baseline gap-1" dir="ltr">
+                        <span>7,450</span>
+                        <span class="text-xs font-normal">ج.م</span>
+                    </h2>
+                    <span class="text-[10px] text-emerald-200 block mt-1">زيادة +18% مقارنة بالأسبوع الماضي</span>
                 </div>
 
                 <!-- تقسيم طرق الدفع السريعة -->
-                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/20 text-center">
+                <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-white/20 text-center">
                     <div class="bg-white/10 rounded-xl p-2">
                         <span class="text-[8px] text-white/80 block">نقدي (كاش)</span>
                         <span class="text-xs font-bold text-white font-mono">4,200 ج.م</span>
@@ -80,7 +83,7 @@ export const createDoctorFinanceReportsScreen = () => {
 
             <!-- تفصيل الإيرادات حسب الفرع -->
             <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-3">
-                <span class="text-xs font-black text-clinic-primary block flex items-center gap-1">
+                <span class="text-xs font-black text-clinic-primary flex items-center gap-1">
                     <span class="material-symbols-outlined text-[16px]">domain</span>
                     <span>توزيع الدخل حسب الفروع</span>
                 </span>
@@ -114,15 +117,15 @@ export const createDoctorFinanceReportsScreen = () => {
                     <span class="text-[9px] text-clinic-muted">مباشر</span>
                 </div>
 
-                <div class="space-y-2 divide-y divide-clinic-border/40">
+                <div class="space-y-2.5 divide-y divide-clinic-border/40">
                     <div class="flex items-center justify-between pt-1">
                         <div>
                             <span class="text-xs font-bold text-clinic-text block">محمود سعيد إبراهيم</span>
                             <span class="text-[9px] text-clinic-muted">كشف عيادة + رسم قلب • نورهان (استقبال)</span>
                         </div>
-                        <div class="text-left">
-                            <span class="text-xs font-black text-emerald-600 font-mono">+750 ج.م</span>
-                            <span class="text-[8px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 font-bold block">فيزا</span>
+                        <div class="text-left shrink-0">
+                            <span class="text-xs font-black text-emerald-600 font-mono block" dir="ltr">+750 EGP</span>
+                            <span class="text-[8px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 font-bold block text-center mt-0.5">فيزا</span>
                         </div>
                     </div>
 
@@ -131,9 +134,9 @@ export const createDoctorFinanceReportsScreen = () => {
                             <span class="text-xs font-bold text-clinic-text block">فاطمة حسن عبد الله</span>
                             <span class="text-[9px] text-clinic-muted">استشارة وإعادة • نورهان (استقبال)</span>
                         </div>
-                        <div class="text-left">
-                            <span class="text-xs font-black text-clinic-text font-mono">+200 ج.م</span>
-                            <span class="text-[8px] px-1.5 py-0.2 rounded bg-slate-500/10 text-clinic-muted font-bold block">نقدي</span>
+                        <div class="text-left shrink-0">
+                            <span class="text-xs font-black text-clinic-text font-mono block" dir="ltr">+200 EGP</span>
+                            <span class="text-[8px] px-1.5 py-0.2 rounded bg-slate-500/10 text-clinic-muted font-bold block text-center mt-0.5">نقدي</span>
                         </div>
                     </div>
 
@@ -142,9 +145,9 @@ export const createDoctorFinanceReportsScreen = () => {
                             <span class="text-xs font-bold text-clinic-text block">حسام الدين مصطفى</span>
                             <span class="text-[9px] text-clinic-muted">أشعة إيكو على القلب • أسامة (خزينة)</span>
                         </div>
-                        <div class="text-left">
-                            <span class="text-xs font-black text-emerald-600 font-mono">+750 ج.م</span>
-                            <span class="text-[8px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-600 font-bold block">فودافون كاش</span>
+                        <div class="text-left shrink-0">
+                            <span class="text-xs font-black text-emerald-600 font-mono block" dir="ltr">+750 EGP</span>
+                            <span class="text-[8px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-600 font-bold block text-center mt-0.5">فودافون كاش</span>
                         </div>
                     </div>
                 </div>

@@ -189,7 +189,7 @@ export const createDoctorAdminDashboardScreen = ({
                     <button type="button" data-nav="admin_rx_medicines" class="bg-clinic-card hover:bg-clinic-primary/[0.03] border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3 text-right shadow-2xs group cursor-pointer transition-all active:scale-98">
                         <div class="flex items-center justify-between">
                             <div class="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 flex items-center justify-center border border-teal-500/20 group-hover:scale-105 transition-transform">
-                                <span class="material-symbols-outlined text-[22px]">prescriptions</span>
+                                <span class="material-symbols-outlined text-[22px]">medication</span>
                             </div>
                             <span class="px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 text-[9px] font-bold">بنك الأدوية</span>
                         </div>
