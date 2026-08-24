@@ -112,18 +112,19 @@ export const createPatientProfileScreen = ({
             </div>
 
             <!-- 4. المجموعة 2: إعدادات التطبيق ومساحات العمل -->
+            <!-- 4. المجموعة 2: إعدادات التطبيق -->
             <div class="space-y-1.5">
-                <span class="text-[11px] font-bold text-clinic-muted px-1">إعدادات الحساب والعيادات</span>
+                <span class="text-[11px] font-bold text-clinic-muted px-1">إعدادات الحساب والتطبيق</span>
                 <div class="bg-clinic-card rounded-2xl border border-clinic-border shadow-xs overflow-hidden divide-y divide-clinic-border/60">
                     
-                    <!-- بند التبديل بين العيادات في القائمة -->
+                    <!-- بند قائمة الأطباء والتبديل في القائمة -->
                     <button type="button" data-nav="workspaces" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors cursor-pointer text-right bg-clinic-primary/[0.02]">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center">
-                                <span class="material-symbols-outlined text-[18px]">hub</span>
+                                <span class="material-symbols-outlined text-[18px]">group</span>
                             </div>
                             <div>
-                                <span class="text-xs font-bold text-clinic-text block">عياداتي المشتركة (Workspaces)</span>
+                                <span class="text-xs font-bold text-clinic-text block">قائمة الأطباء</span>
                                 <span class="text-[10px] text-clinic-primary font-bold">التبديل بين الأطباء وإضافة عيادة</span>
                             </div>
                         </div>
