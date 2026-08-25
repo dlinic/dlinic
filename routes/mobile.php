@@ -26,6 +26,9 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // 02_ChooseDoctorGatewayScreen
     Route::view('/choose-doctor', 'mobile.gateway.choose-doctor')->name('choose-doctor');
 
+    // 03_WorkspaceSelectorScreen
+    Route::view('/workspaces', 'mobile.workspace.selector')->name('workspaces');
+
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 
