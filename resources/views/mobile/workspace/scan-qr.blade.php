@@ -14,11 +14,11 @@
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
-        <!-- 🔹 1. Header Bar -->
-        <x-mobile.scan-qr.header
+        <!-- 🔹 1. Unified Master Pre-Auth Header -->
+        <x-mobile.preauth-header 
+            backUrl="/mobile/workspaces"
             title="مسح QR كود الطبيب"
             subtitle="إضافة مساحة عمل وعيادة جديدة"
-            backUrl="/mobile/workspaces"
         />
 
         <!-- 🔹 2. Scanner Scrollable Content -->

@@ -47,11 +47,14 @@
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
-        <!-- 🔹 1. Header Bar -->
-        <x-mobile.gateway.header
+        <!-- 🔹 1. Unified Master Pre-Auth Header -->
+        <x-mobile.preauth-header 
+            avatarIcon="hub"
             title="بوابة العيادات والأطباء"
             subtitle="اختر عيادة الطبيب لبدء الجلسة"
-            scanUrl="/mobile/scan-qr"
+            actionIcon="qr_code"
+            actionUrl="/mobile/scan-qr"
+            actionText="مسح QR"
         />
 
         <!-- 🔹 2. Scrollable Selection Content -->

@@ -47,12 +47,14 @@
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         
-        <!-- 🔹 1. Header Bar -->
-        <x-mobile.workspace.header 
+        <!-- 🔹 1. Unified Master Pre-Auth Header -->
+        <x-mobile.preauth-header 
+            backUrl="/mobile/home"
             title="اختيار الطبيب والعيادة"
             subtitle="مساحات العمل المضافة (Workspaces)"
-            backUrl="/mobile/home"
-            scanUrl="/mobile/scan-qr"
+            actionIcon="qr_code"
+            actionUrl="/mobile/scan-qr"
+            actionText="مسح QR"
         />
 
         <!-- 🔹 2. Workspaces List Scrollable Content -->
