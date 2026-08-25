@@ -14,7 +14,7 @@
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-4 pb-6 text-right">
             
             <!-- Registration Intro -->
-            <x-mobile.auth.register.intro 
+            <x-mobile.auth.intro 
                 title="بيانات الملف الطبي والشخصي 🩺"
                 description="أدخل بياناتك بدقة لربطها بملفك الصحي وكشوفات العيادة."
             />
@@ -31,7 +31,8 @@
                 />
 
                 <!-- Phone Field -->
-                <x-mobile.auth.register.phone-field 
+                <x-mobile.auth.phone-field 
+                    id="register-phone-input"
                     name="phone"
                     value=""
                     label="رقم الهاتف المحمول (لتلقي الـ OTP) *"
@@ -47,11 +48,15 @@
                 />
 
                 <!-- Password Field -->
-                <x-mobile.auth.register.password-field 
+                <x-mobile.auth.password-field 
+                    id="register-password-input"
+                    toggleBtnId="toggle-register-password-btn"
+                    toggleIconId="register-password-icon"
                     name="password"
                     value=""
                     label="كلمة المرور *"
                     placeholder="8 أحرف على الأقل تحتوي أرقام ورموز"
+                    autocomplete="new-password"
                 />
 
                 <!-- Terms & Medical Consent Checkbox -->
@@ -64,11 +69,13 @@
                 />
             </form>
 
-            <!-- 🔹 4. Bottom Security Trust Badge -->
-            <x-mobile.auth.login.security-badge 
+        </div>
+
+        <!-- 🔹 4. Pinned Bottom Security Trust Badge -->
+        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border/30">
+            <x-mobile.auth.security-badge 
                 text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
             />
-
         </div>
 
         <!-- 🔹 5. Medical Terms & Conditions Slide-up Drawer Modal -->

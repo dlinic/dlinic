@@ -23,7 +23,10 @@ export default defineConfig({
       'resources/js/mobile/pages/scanWorkspaceQrPage.js',
       'resources/js/mobile/pages/loginPage.js',
       'resources/js/mobile/pages/loginOtpPage.js',
-      'resources/js/mobile/pages/registerPage.js'
+      'resources/js/mobile/pages/registerPage.js',
+      'resources/js/mobile/pages/forgotPasswordPage.js',
+      'resources/js/mobile/pages/newPasswordPage.js',
+      'resources/js/mobile/pages/completeProfilePage.js'
     ],
     refresh: true
   })],

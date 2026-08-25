@@ -41,9 +41,9 @@
 
         </div>
 
-        <!-- 🔹 3. Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3">
-            <x-mobile.auth.otp.security-badge
+        <!-- 🔹 3. Pinned Bottom Security Trust Badge -->
+        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border/30">
+            <x-mobile.auth.security-badge 
                 text="بياناتك الطبية مشفرة ومحمية بأعلى معايير الخصوصية الدولية"
             />
         </div>

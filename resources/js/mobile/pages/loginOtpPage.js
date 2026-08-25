@@ -197,8 +197,17 @@ class LoginOtpPage {
                     });
 
                     setTimeout(() => {
-                        const activeDoctorId = localStorage.getItem('active_doctor_id') || '1';
-                        window.location.href = `/mobile/home?doctor_id=${activeDoctorId}`;
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const flow = urlParams.get('flow');
+
+                        if (flow === 'reset_password') {
+                            window.location.href = '/mobile/new-password';
+                        } else if (flow === 'register') {
+                            window.location.href = '/mobile/complete-profile';
+                        } else {
+                            const activeDoctorId = localStorage.getItem('active_doctor_id') || '1';
+                            window.location.href = `/mobile/home?doctor_id=${activeDoctorId}`;
+                        }
                     }, 500);
                 }, 800);
             });

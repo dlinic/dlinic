@@ -199,7 +199,7 @@ class RegisterPage {
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(phone)}`;
+                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(phone)}&flow=register`;
                     }, 500);
                 }, 900);
             });

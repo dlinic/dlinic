@@ -41,6 +41,15 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // 08_RegisterScreen (New Patient Registration)
     Route::view('/register', 'mobile.auth.register')->name('register');
 
+    // 09_ForgotPasswordScreen (Password Recovery)
+    Route::view('/forgot-password', 'mobile.auth.forgot-password')->name('forgot-password');
+
+    // 10_NewPasswordScreen (Set New Password)
+    Route::view('/new-password', 'mobile.auth.new-password')->name('new-password');
+
+    // 11_CompleteMedicalProfileScreen (Medical Profile Setup)
+    Route::view('/complete-profile', 'mobile.auth.complete-profile')->name('complete-profile');
+
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 

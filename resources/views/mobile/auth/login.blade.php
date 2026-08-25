@@ -14,8 +14,8 @@
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-2 flex flex-col justify-center my-auto space-y-5 text-right">
             
             <!-- Welcome Intro -->
-            <x-mobile.auth.login.intro 
-                title="تسجيل الدخول"
+            <x-mobile.auth.intro 
+                title="تسجيل الدخول 👋"
                 description="أدخل بيانات حسابك للمتابعة والوصول لملفك الطبي."
             />
 
@@ -24,18 +24,22 @@
                 @csrf
 
                 <!-- Phone Field -->
-                <x-mobile.auth.login.phone-field 
+                <x-mobile.auth.phone-field 
+                    id="login-phone-input"
                     name="phone"
                     value="01012345678"
-                    label="رقم الهاتف المحمول"
+                    label="رقم الهاتف المحمول *"
                     placeholder="010 1234 5678"
                 />
 
                 <!-- Password Field -->
-                <x-mobile.auth.login.password-field 
+                <x-mobile.auth.password-field 
+                    id="login-password-input"
+                    toggleBtnId="toggle-password-btn"
+                    toggleIconId="password-visibility-icon"
                     name="password"
                     value="secret123"
-                    label="كلمة المرور"
+                    label="كلمة المرور *"
                     placeholder="••••••••"
                     forgotPasswordUrl="/mobile/forgot-password"
                 />
@@ -50,9 +54,9 @@
 
         </div>
 
-        <!-- 🔹 3. Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3">
-            <x-mobile.auth.login.security-badge 
+        <!-- 🔹 3. Pinned Bottom Security Trust Badge -->
+        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border/30">
+            <x-mobile.auth.security-badge 
                 text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
             />
         </div>

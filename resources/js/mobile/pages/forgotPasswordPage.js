@@ -1,0 +1,103 @@
+/**
+ * 🔑 Forgot Password Screen Page Controller
+ * Handles phone input validation, loading state, and redirect to OTP screen.
+ */
+
+import { initSimulatorClock } from '../services/simulatorClock.js';
+import { initTheme, toggleThemeMode } from '../services/themeManager.js';
+import { showToast } from '../services/toastManager.js';
+
+class ForgotPasswordPage {
+    constructor() {
+        this.isSubmitting = false;
+    }
+
+    init() {
+        // 1. Initialize Simulator Clock & Theme
+        initSimulatorClock();
+        initTheme();
+        this.setupThemeToggle();
+
+        // 2. Setup Form Submission & Validation
+        this.setupForgotForm();
+    }
+
+    setupThemeToggle() {
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        const themeIcon = document.getElementById('theme-icon');
+
+        const updateIcon = () => {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (themeIcon) {
+                themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+            }
+        };
+
+        updateIcon();
+
+        if (themeBtn) {
+            themeBtn.addEventListener('click', () => {
+                toggleThemeMode();
+                updateIcon();
+            });
+        }
+    }
+
+    setupForgotForm() {
+        const form = document.getElementById('forgot-form');
+        const phoneInput = document.getElementById('forgot-phone-input');
+        const submitBtn = document.getElementById('forgot-submit-btn');
+        const submitText = document.getElementById('forgot-submit-text');
+        const submitIcon = document.getElementById('forgot-submit-icon');
+
+        if (form && submitBtn) {
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                if (this.isSubmitting) return;
+
+                const phone = phoneInput ? phoneInput.value.trim().replace(/\s+/g, '') : '';
+
+                if (!phone || phone.length < 10) {
+                    showToast({
+                        message: 'يرجى إدخال رقم هاتف محمول صالح (11 رقم)',
+                        type: 'warning'
+                    });
+                    if (phoneInput) phoneInput.focus();
+                    return;
+                }
+
+                // Loading State
+                this.isSubmitting = true;
+                submitBtn.disabled = true;
+                if (submitText) submitText.textContent = 'جاري إرسال الكود...';
+                if (submitIcon) {
+                    submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.add('animate-spin');
+                }
+
+                showToast({
+                    message: 'جاري إرسال كود التحقق إلى هاتفك...',
+                    type: 'info'
+                });
+
+                setTimeout(() => {
+                    showToast({
+                        message: 'تم إرسال كود التحقق بنجاح! 📲',
+                        type: 'success'
+                    });
+
+                    setTimeout(() => {
+                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(phone)}&flow=reset_password`;
+                    }, 500);
+                }, 800);
+            });
+        }
+    }
+}
+
+// 🚀 Boot Page Controller on DOM Ready
+document.addEventListener('DOMContentLoaded', () => {
+    const page = new ForgotPasswordPage();
+    page.init();
+});
