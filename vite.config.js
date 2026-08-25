@@ -17,7 +17,8 @@ export default defineConfig({
       'resources/js/mobile/pages/homePage.js',
       'resources/js/mobile/pages/doctorProfilePage.js',
       'resources/js/mobile/pages/bookingPage.js',
-      'resources/js/mobile/pages/onboardingPage.js'
+      'resources/js/mobile/pages/onboardingPage.js',
+      'resources/js/mobile/pages/gatewayPage.js'
     ],
     refresh: true
   })],

@@ -23,6 +23,9 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // 01_OnboardingWelcomeScreen
     Route::view('/onboarding', 'mobile.onboarding.welcome')->name('onboarding');
 
+    // 02_ChooseDoctorGatewayScreen
+    Route::view('/choose-doctor', 'mobile.gateway.choose-doctor')->name('choose-doctor');
+
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 
