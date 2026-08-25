@@ -39,7 +39,7 @@ export const createStoreCartCheckoutScreen = () => {
         </header>
 
         <!-- 🔹 3. Scrollable Cart & Checkout Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-24 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-right">
 
             <!-- 🛍️ 1. قائمة عناصر السلة -->
             <div class="space-y-2.5">
@@ -56,7 +56,7 @@ export const createStoreCartCheckoutScreen = () => {
                         </div>
                         <div class="flex-1 min-w-0">
                             <h3 class="text-[11px] font-bold text-clinic-text leading-snug">جهاز ضغط ديجيتال Omron M3</h3>
-                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5">1,850 ج.م للقطعة</span>
+                            <span class="text-[10px] text-clinic-muted block mt-0.5" dir="rtl">1,850 ج.م للقطعة</span>
                         </div>
                         <!-- عداد الكمية -->
                         <div class="flex items-center gap-1.5 bg-clinic-bg-subtle rounded-xl p-1 border border-clinic-border shrink-0">
@@ -75,7 +75,7 @@ export const createStoreCartCheckoutScreen = () => {
                         </div>
                         <div class="flex-1 min-w-0">
                             <h3 class="text-[11px] font-bold text-clinic-text leading-snug">أوميجا 3 كبد الحوت النرويجي</h3>
-                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5">420 ج.م للقطعة</span>
+                            <span class="text-[10px] text-clinic-muted block mt-0.5" dir="rtl">420 ج.م للقطعة</span>
                         </div>
                         <div class="flex items-center gap-1.5 bg-clinic-bg-subtle rounded-xl p-1 border border-clinic-border shrink-0">
                             <button class="w-5 h-5 rounded-lg bg-clinic-card text-clinic-text flex items-center justify-center font-bold hover:bg-clinic-primary hover:text-white transition-colors cursor-pointer text-xs">−</button>
@@ -150,7 +150,7 @@ export const createStoreCartCheckoutScreen = () => {
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-xs">
                 <div class="flex items-center justify-between text-clinic-muted">
                     <span>مجموع المنتجات (2):</span>
-                    <span class="font-mono font-bold text-clinic-text" dir="ltr">2,270.00 EGP</span>
+                    <span class="font-mono font-bold text-clinic-text" dir="rtl">2,270 ج.م</span>
                 </div>
                 <div class="flex items-center justify-between text-clinic-muted">
                     <span>رسوم التوصيل السريع:</span>
@@ -158,12 +158,12 @@ export const createStoreCartCheckoutScreen = () => {
                 </div>
                 <div class="flex items-center justify-between text-emerald-600">
                     <span>خصم كوبون (HEART2026):</span>
-                    <span class="font-mono font-bold" dir="ltr">- 50.00 EGP</span>
+                    <span class="font-mono font-bold" dir="rtl">- 50 ج.م</span>
                 </div>
 
                 <div class="pt-2 border-t border-clinic-border flex items-center justify-between">
                     <span class="font-black text-clinic-text">الإجمالي النهائي المطلوب:</span>
-                    <span class="text-sm font-black text-clinic-primary font-mono" dir="ltr">2,220.00 EGP</span>
+                    <span class="text-sm font-black text-clinic-primary font-mono" dir="rtl">2,220 ج.م</span>
                 </div>
             </div>
 

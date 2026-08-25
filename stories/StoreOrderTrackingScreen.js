@@ -29,7 +29,7 @@ export const createStoreOrderTrackingScreen = () => {
                 </button>
                 <div>
                     <h1 class="text-sm font-extrabold text-clinic-text">تتبع شحنة الطلب</h1>
-                    <p class="text-[10px] text-clinic-muted font-mono">Order #MED-89104</p>
+                    <p class="text-[10px] text-clinic-muted font-mono" dir="ltr">Order #MED-89104</p>
                 </div>
             </div>
 
@@ -41,10 +41,10 @@ export const createStoreOrderTrackingScreen = () => {
         </header>
 
         <!-- 🔹 3. Scrollable Tracking Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
 
             <!-- 🚚 1. كارت ملخص التوصيل والوقت المتوقع -->
-            <div class="bg-gradient-to-l from-blue-700 via-blue-600 to-indigo-800 text-white rounded-3xl p-4 shadow-md space-y-3 relative overflow-hidden">
+            <div class="bg-gradient-to-l from-blue-700 via-indigo-600 to-clinic-primary text-white rounded-3xl p-4 shadow-md space-y-3 relative overflow-hidden">
                 <div class="flex items-center justify-between">
                     <div>
                         <span class="text-[10px] font-bold text-blue-100 block">الموعد المتوقع للتسليم:</span>
@@ -59,7 +59,7 @@ export const createStoreOrderTrackingScreen = () => {
                 <!-- شريط المسافة والتقدم -->
                 <div class="pt-2 border-t border-white/20 flex items-center justify-between text-[9px] text-blue-100">
                     <span>تم التجهيز • مع المندوب</span>
-                    <span class="font-mono font-bold text-white">المسافة: 2.4 كم</span>
+                    <span class="font-bold text-white">المسافة: 2.4 كم</span>
                 </div>
             </div>
 
@@ -70,7 +70,7 @@ export const createStoreOrderTrackingScreen = () => {
                     <span>مراحل تجهيز وتوصيل الشحنة:</span>
                 </h3>
 
-                <div class="space-y-4">
+                <div class="space-y-3.5">
                     
                     <!-- مرحلة 1: تأكيد الطلب -->
                     <div class="flex items-start gap-3 text-xs">
@@ -101,13 +101,13 @@ export const createStoreOrderTrackingScreen = () => {
                     </div>
 
                     <!-- مرحلة 3: في الطريق مع المندوب -->
-                    <div class="flex items-start gap-3 text-xs">
+                    <div class="flex items-start gap-3 text-xs p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
                         <div class="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center text-[10px] shrink-0 shadow-xs animate-pulse">
                             <span class="material-symbols-outlined text-[15px]">local_shipping</span>
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between">
-                                <strong class="text-amber-600 font-black block text-[11px]">الشحنة في الطريق إلى عنوانك الآن</strong>
+                                <strong class="text-amber-700 dark:text-amber-400 font-black block text-[11px]">الشحنة في الطريق إلى عنوانك الآن</strong>
                                 <span class="text-[9px] text-amber-600 font-bold font-mono" dir="ltr">الآن</span>
                             </div>
                             <span class="text-[9px] text-clinic-muted block mt-0.5">المندوب متوجه لشارع النصر بالمعادي</span>
@@ -165,13 +165,13 @@ export const createStoreOrderTrackingScreen = () => {
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-xs">
                 <span class="text-[11px] font-black text-clinic-text block">محتويات هذه الشحنة (2):</span>
                 <div class="space-y-1.5 text-clinic-muted divide-y divide-clinic-border/40 text-[11px]">
-                    <div class="flex items-center justify-between pt-1">
-                        <span>1x جهاز قياس ضغط Omron M3</span>
-                        <span class="font-mono font-bold text-clinic-text" dir="ltr">1,850 ج.م</span>
+                    <div class="flex items-center justify-between pt-1" dir="rtl">
+                        <span>جهاز قياس ضغط Omron M3 (1 قطعة)</span>
+                        <span class="font-bold text-clinic-text whitespace-nowrap">1,850 ج.م</span>
                     </div>
-                    <div class="flex items-center justify-between pt-1.5">
-                        <span>1x أوميجا 3 نرويجي (1000mg)</span>
-                        <span class="font-mono font-bold text-clinic-text" dir="ltr">370 ج.م</span>
+                    <div class="flex items-center justify-between pt-1.5" dir="rtl">
+                        <span>أوميجا 3 كبد الحوت النرويجي (1 عبوة)</span>
+                        <span class="font-bold text-clinic-text whitespace-nowrap">370 ج.م</span>
                     </div>
                 </div>
             </div>

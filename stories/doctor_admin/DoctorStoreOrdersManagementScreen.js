@@ -49,14 +49,14 @@ export const createDoctorStoreOrdersManagementScreen = () => {
         </div>
 
         <!-- 🔹 4. Scrollable Orders Stream -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-24 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-28 text-right">
 
             <!-- 🛵 طلب 1: في الطريق مع المندوب (أحمد الشناوي) -->
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-amber-500/40 shadow-2xs space-y-3">
-                <div class="flex items-start justify-between">
+                <div class="flex items-start justify-between gap-2">
                     <div>
                         <div class="flex items-center gap-1.5">
-                            <span class="font-mono font-black text-clinic-text text-xs">#MED-89104</span>
+                            <span class="font-mono font-black text-clinic-text text-xs" dir="ltr">#MED-89104</span>
                             <span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 text-[9px] font-bold flex items-center gap-1">
                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
                                 <span>في الطريق</span>
@@ -66,21 +66,21 @@ export const createDoctorStoreOrdersManagementScreen = () => {
                         <p class="text-[10px] text-clinic-muted mt-0.5">المعادي، شارع النصر، عمارة 14</p>
                     </div>
 
-                    <div class="text-left font-mono shrink-0">
-                        <span class="text-xs font-black text-clinic-primary block">2,220 ج.م</span>
-                        <span class="text-[9px] text-emerald-600 font-bold block">مدفوع أونلاين ✅</span>
+                    <div class="text-left shrink-0" dir="rtl">
+                        <span class="text-xs font-black text-clinic-primary block whitespace-nowrap">2,220 ج.م</span>
+                        <span class="text-[9px] text-emerald-600 font-bold block whitespace-nowrap">مدفوع أونلاين ✅</span>
                     </div>
                 </div>
 
                 <!-- الأصناف المطلوبة -->
-                <div class="p-2.5 rounded-xl bg-clinic-bg-subtle text-[10px] text-clinic-muted space-y-1 font-mono">
-                    <div class="flex justify-between">
-                        <span>1x Omron M3 BP Monitor</span>
-                        <span>1,850 ج.م</span>
+                <div class="p-2.5 rounded-xl bg-clinic-bg-subtle text-[11px] text-clinic-muted space-y-1.5 divide-y divide-clinic-border/40">
+                    <div class="flex justify-between items-center pt-0.5" dir="rtl">
+                        <span>جهاز ضغط Omron M3 (1 قطعة)</span>
+                        <span class="font-bold text-clinic-text whitespace-nowrap">1,850 ج.م</span>
                     </div>
-                    <div class="flex justify-between">
-                        <span>1x Omega-3 Norwegian 1000mg</span>
-                        <span>370 ج.م</span>
+                    <div class="flex justify-between items-center pt-1.5" dir="rtl">
+                        <span>أوميجا 3 نرويجي (1 عبوة)</span>
+                        <span class="font-bold text-clinic-text whitespace-nowrap">370 ج.م</span>
                     </div>
                 </div>
 
@@ -104,10 +104,10 @@ export const createDoctorStoreOrdersManagementScreen = () => {
 
             <!-- 💊 طلب 2: قيد التجهيز بالصيدلية (سارة إبراهيم) -->
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-3">
-                <div class="flex items-start justify-between">
+                <div class="flex items-start justify-between gap-2">
                     <div>
                         <div class="flex items-center gap-1.5">
-                            <span class="font-mono font-black text-clinic-text text-xs">#MED-89105</span>
+                            <span class="font-mono font-black text-clinic-text text-xs" dir="ltr">#MED-89105</span>
                             <span class="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 text-[9px] font-bold">
                                 <span>قيد التجهيز بالصيدلية</span>
                             </span>
@@ -116,22 +116,22 @@ export const createDoctorStoreOrdersManagementScreen = () => {
                         <p class="text-[10px] text-clinic-muted mt-0.5">التجمع الخامس، حي البنفسج 2</p>
                     </div>
 
-                    <div class="text-left font-mono shrink-0">
-                        <span class="text-xs font-black text-clinic-primary block">580 ج.م</span>
-                        <span class="text-[9px] text-amber-600 font-bold block">دفع عند الاستلام 💵</span>
+                    <div class="text-left shrink-0" dir="rtl">
+                        <span class="text-xs font-black text-clinic-primary block whitespace-nowrap">580 ج.م</span>
+                        <span class="text-[9px] text-amber-600 font-bold block whitespace-nowrap">دفع عند الاستلام 💵</span>
                     </div>
                 </div>
 
-                <div class="p-2.5 rounded-xl bg-clinic-bg-subtle text-[10px] text-clinic-muted space-y-1 font-mono">
-                    <div class="flex justify-between">
-                        <span>1x Medical Compression Stocking Class 2</span>
-                        <span>580 ج.م</span>
+                <div class="p-2.5 rounded-xl bg-clinic-bg-subtle text-[11px] text-clinic-muted">
+                    <div class="flex justify-between items-center" dir="rtl">
+                        <span>شراب دوالي طبي ضاغط Class 2 (1 قطعة)</span>
+                        <span class="font-bold text-clinic-text whitespace-nowrap">580 ج.م</span>
                     </div>
                 </div>
 
                 <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between text-[10px]">
-                    <span class="text-clinic-muted">منذ 15 دقيقة • صيدلية فرع التجمع</span>
-                    <button class="px-3 py-1.5 rounded-xl bg-clinic-primary text-white font-bold flex items-center gap-1 shadow-xs hover:bg-clinic-primary-hover transition-all">
+                    <span class="text-clinic-muted">صيدلية فرع التجمع</span>
+                    <button class="px-3 py-1.5 rounded-xl bg-clinic-primary text-white font-bold flex items-center gap-1 shadow-xs hover:bg-clinic-primary-hover transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[13px]">local_shipping</span>
                         <span>إسناد لمندوب التوصيل</span>
                     </button>
@@ -140,10 +140,10 @@ export const createDoctorStoreOrdersManagementScreen = () => {
 
             <!-- 🌟 طلب 3: مكتمل وتم التسليم (محمود عبد العال) -->
             <div class="bg-clinic-card/75 rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 opacity-85">
-                <div class="flex items-start justify-between">
+                <div class="flex items-start justify-between gap-2">
                     <div>
                         <div class="flex items-center gap-1.5">
-                            <span class="font-mono font-black text-clinic-text text-xs">#MED-89098</span>
+                            <span class="font-mono font-black text-clinic-text text-xs" dir="ltr">#MED-89098</span>
                             <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-bold">
                                 <span>تم التسليم بنجاح ✅</span>
                             </span>
@@ -151,8 +151,8 @@ export const createDoctorStoreOrdersManagementScreen = () => {
                         <h3 class="text-xs font-bold text-clinic-text mt-1">المريض: محمود عبد العال</h3>
                     </div>
 
-                    <div class="text-left font-mono shrink-0">
-                        <span class="text-xs font-bold text-clinic-muted block">650 ج.م</span>
+                    <div class="text-left shrink-0" dir="rtl">
+                        <span class="text-xs font-bold text-clinic-muted block whitespace-nowrap">650 ج.م</span>
                         <span class="text-[8px] text-clinic-muted block">أمس 06:30 PM</span>
                     </div>
                 </div>

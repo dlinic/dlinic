@@ -77,7 +77,7 @@ export const createDoctorProductsStoreAdminScreen = () => {
         </div>
 
         <!-- 🔹 5. Scrollable Products Management List -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-24 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-28 text-right">
 
             <!-- 📦 منتج 1: جهاز ضغط Omron M3 -->
             <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-3">
@@ -88,10 +88,10 @@ export const createDoctorProductsStoreAdminScreen = () => {
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h3 class="text-xs font-black text-clinic-text truncate">جهاز ضغط Omron M3</h3>
+                                <h3 class="text-xs font-black text-clinic-text">جهاز ضغط Omron M3</h3>
                                 <span class="px-1.5 py-0.2 rounded-md bg-emerald-500/10 text-emerald-600 text-[8px] font-bold">توصية طبية نشطة ⭐</span>
                             </div>
-                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5">كود: PRD-OMR-01 • المخزون: 14 قطعة</span>
+                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5" dir="ltr">Code: PRD-OMR-01 • Stock: 14 pcs</span>
                         </div>
                     </div>
 
@@ -104,9 +104,9 @@ export const createDoctorProductsStoreAdminScreen = () => {
 
                 <!-- الأسعار وإجراءات التعديل -->
                 <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between text-xs">
-                    <div class="flex items-center gap-2 font-mono">
-                        <span class="text-xs font-black text-clinic-primary">1,850 ج.م</span>
-                        <span class="text-[9px] text-clinic-muted line-through">2,100 ج.م</span>
+                    <div class="flex items-center gap-1.5" dir="rtl">
+                        <span class="text-xs font-black text-clinic-primary whitespace-nowrap">1,850 ج.م</span>
+                        <span class="text-[9px] text-clinic-muted line-through whitespace-nowrap">2,100 ج.م</span>
                         <span class="px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-600 text-[8px] font-bold">خصم 12%</span>
                     </div>
 
@@ -130,10 +130,10 @@ export const createDoctorProductsStoreAdminScreen = () => {
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h3 class="text-xs font-black text-clinic-text truncate">أوميجا 3 كبد الحوت النرويجي</h3>
+                                <h3 class="text-xs font-black text-clinic-text">أوميجا 3 كبد الحوت النرويجي</h3>
                                 <span class="px-1.5 py-0.2 rounded-md bg-blue-500/10 text-blue-600 text-[8px] font-bold">الأكثر مبيعاً</span>
                             </div>
-                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5">كود: PRD-OMG-02 • المخزون: 45 عبوة</span>
+                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5" dir="ltr">Code: PRD-OMG-02 • Stock: 45 pcs</span>
                         </div>
                     </div>
 
@@ -144,9 +144,9 @@ export const createDoctorProductsStoreAdminScreen = () => {
                 </div>
 
                 <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between text-xs">
-                    <div class="flex items-center gap-2 font-mono">
-                        <span class="text-xs font-black text-clinic-primary">420 ج.م</span>
-                        <span class="text-[9px] text-clinic-muted line-through">490 ج.م</span>
+                    <div class="flex items-center gap-1.5" dir="rtl">
+                        <span class="text-xs font-black text-clinic-primary whitespace-nowrap">420 ج.م</span>
+                        <span class="text-[9px] text-clinic-muted line-through whitespace-nowrap">490 ج.م</span>
                     </div>
 
                     <div class="flex items-center gap-1.5">
@@ -168,8 +168,8 @@ export const createDoctorProductsStoreAdminScreen = () => {
                             <span class="material-symbols-outlined text-[24px]">accessibility_new</span>
                         </div>
                         <div class="flex-1 min-w-0">
-                            <h3 class="text-xs font-black text-clinic-text truncate">شراب دوالي طبي ضاغط Class 2</h3>
-                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5">كود: PRD-MED-03 • المخزون: 8 قطع</span>
+                            <h3 class="text-xs font-black text-clinic-text">شراب دوالي طبي ضاغط Class 2</h3>
+                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5" dir="ltr">Code: PRD-MED-03 • Stock: 8 pcs</span>
                         </div>
                     </div>
 
@@ -180,8 +180,8 @@ export const createDoctorProductsStoreAdminScreen = () => {
                 </div>
 
                 <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between text-xs">
-                    <div class="flex items-center gap-2 font-mono">
-                        <span class="text-xs font-black text-clinic-primary">580 ج.م</span>
+                    <div dir="rtl">
+                        <span class="text-xs font-black text-clinic-primary whitespace-nowrap">580 ج.م</span>
                     </div>
 
                     <div class="flex items-center gap-1.5">
@@ -200,11 +200,11 @@ export const createDoctorProductsStoreAdminScreen = () => {
                             <span class="material-symbols-outlined text-[24px]">bloodtype</span>
                         </div>
                         <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <h3 class="text-xs font-black text-clinic-text truncate">جهاز سكر Accu-Chek Guide</h3>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h3 class="text-xs font-black text-clinic-text">جهاز سكر Accu-Chek</h3>
                                 <span class="px-1.5 py-0.2 rounded-md bg-rose-500/10 text-rose-600 text-[8px] font-bold">نفذ من المخزون ⚠️</span>
                             </div>
-                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5">المخزون: 0 • في انتظار توريد الشحنة</span>
+                            <span class="text-[10px] text-clinic-muted block font-mono mt-0.5" dir="ltr">Stock: 0 • Pending Shipment</span>
                         </div>
                     </div>
 

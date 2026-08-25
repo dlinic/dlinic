@@ -59,17 +59,17 @@ export const createClinicStoreCatalogScreen = () => {
         </div>
 
         <!-- 🔹 4. Scrollable Products Grid -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-24 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-28 text-right">
 
             <!-- 🌟 بانر عرض خاص لمرضى العيادة -->
-            <div class="bg-gradient-to-l from-blue-700 via-blue-600 to-indigo-800 text-white rounded-3xl p-4 shadow-md relative overflow-hidden flex items-center justify-between">
-                <div>
-                    <span class="px-2 py-0.5 rounded-full bg-white/20 text-white text-[8px] font-bold">توصية الطبيب الخاصة</span>
-                    <h2 class="text-xs font-black mt-1">خصم 15% على أجهزة قياس الضغط الذكية</h2>
-                    <p class="text-[9px] text-blue-100 mt-0.5">ضمان 3 سنوات + توصيل سريع لباب المنزل</p>
+            <div class="bg-gradient-to-l from-blue-700 via-indigo-600 to-clinic-primary text-white rounded-3xl p-4 shadow-md relative overflow-hidden flex items-center justify-between">
+                <div class="space-y-1">
+                    <span class="px-2 py-0.5 rounded-full bg-white/20 text-white text-[8px] font-bold inline-block">توصية الطبيب الخاصة ⭐</span>
+                    <h2 class="text-xs font-black">خصم 15% على أجهزة قياس الضغط الذكية</h2>
+                    <p class="text-[9px] text-blue-100">ضمان 3 سنوات معتمد + توصيل سريع لباب المنزل</p>
                 </div>
-                <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/20">
-                    <span class="material-symbols-outlined text-[26px]">monitor_heart</span>
+                <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/20">
+                    <span class="material-symbols-outlined text-[24px]">monitor_heart</span>
                 </div>
             </div>
 
@@ -80,8 +80,8 @@ export const createClinicStoreCatalogScreen = () => {
                 <div data-nav="product_detail" class="bg-clinic-card rounded-2xl p-3 border border-clinic-border hover:border-clinic-primary/40 shadow-2xs space-y-2 flex flex-col justify-between cursor-pointer transition-all active:scale-98 group">
                     <div>
                         <!-- صورة وحالة المنتج -->
-                        <div class="relative w-full h-28 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
-                            <span class="material-symbols-outlined text-[44px] text-clinic-primary group-hover:scale-110 transition-transform">medical_information</span>
+                        <div class="relative w-full h-24 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
+                            <span class="material-symbols-outlined text-[40px] text-clinic-primary group-hover:scale-110 transition-transform">medical_information</span>
                             <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-emerald-500 text-white text-[8px] font-black">معتمد طبياً</span>
                         </div>
 
@@ -91,19 +91,19 @@ export const createClinicStoreCatalogScreen = () => {
                                 <span class="material-symbols-outlined text-[13px] fill">star</span>
                                 <span>4.9 (84 تقييم)</span>
                             </div>
-                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">جهاز قياس ضغط الدم ديجيتال Omron M3</h3>
+                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">جهاز ضغط ديجيتال Omron M3</h3>
                             <p class="text-[9px] text-clinic-muted line-clamp-1">توصية د. أحمد لمرضى الضغط</p>
                         </div>
                     </div>
 
                     <!-- السعر وزر الإضافة -->
-                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
-                        <div>
-                            <span class="text-xs font-black text-clinic-primary font-mono block">1,850 ج.م</span>
-                            <span class="text-[8px] text-clinic-muted line-through font-mono">2,100 ج.م</span>
+                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between gap-1">
+                        <div class="flex flex-col text-right" dir="rtl">
+                            <span class="text-xs font-black text-clinic-primary whitespace-nowrap">1,850 ج.م</span>
+                            <span class="text-[8px] text-clinic-muted line-through whitespace-nowrap">2,100 ج.م</span>
                         </div>
-                        <button type="button" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer">
-                            <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+                        <button type="button" data-nav="store_cart" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[17px]">add_shopping_cart</span>
                         </button>
                     </div>
                 </div>
@@ -111,8 +111,8 @@ export const createClinicStoreCatalogScreen = () => {
                 <!-- 🛍️ منتج 2: أوميجا 3 نرويجي نقي -->
                 <div data-nav="product_detail" class="bg-clinic-card rounded-2xl p-3 border border-clinic-border hover:border-clinic-primary/40 shadow-2xs space-y-2 flex flex-col justify-between cursor-pointer transition-all active:scale-98 group">
                     <div>
-                        <div class="relative w-full h-28 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
-                            <span class="material-symbols-outlined text-[44px] text-amber-500 group-hover:scale-110 transition-transform">vaccines</span>
+                        <div class="relative w-full h-24 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
+                            <span class="material-symbols-outlined text-[40px] text-amber-500 group-hover:scale-110 transition-transform">vaccines</span>
                             <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-blue-500 text-white text-[8px] font-black">الأكثر طلباً</span>
                         </div>
 
@@ -121,18 +121,18 @@ export const createClinicStoreCatalogScreen = () => {
                                 <span class="material-symbols-outlined text-[13px] fill">star</span>
                                 <span>4.8 (120 تقييم)</span>
                             </div>
-                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">أوميجا 3 زيت كبد الحوت النرويجي (1000mg)</h3>
+                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">أوميجا 3 كبد الحوت النرويجي</h3>
                             <p class="text-[9px] text-clinic-muted line-clamp-1">لصحة الشرايين وخفض الدهون</p>
                         </div>
                     </div>
 
-                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
-                        <div>
-                            <span class="text-xs font-black text-clinic-primary font-mono block">420 ج.م</span>
-                            <span class="text-[8px] text-clinic-muted line-through font-mono">490 ج.م</span>
+                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between gap-1">
+                        <div class="flex flex-col text-right" dir="rtl">
+                            <span class="text-xs font-black text-clinic-primary whitespace-nowrap">420 ج.م</span>
+                            <span class="text-[8px] text-clinic-muted line-through whitespace-nowrap">490 ج.م</span>
                         </div>
-                        <button type="button" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer">
-                            <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+                        <button type="button" data-nav="store_cart" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[17px]">add_shopping_cart</span>
                         </button>
                     </div>
                 </div>
@@ -140,8 +140,8 @@ export const createClinicStoreCatalogScreen = () => {
                 <!-- 🛍️ منتج 3: جهاز قياس نسبة الأكسجين والنبض (Pulse Oximeter) -->
                 <div data-nav="product_detail" class="bg-clinic-card rounded-2xl p-3 border border-clinic-border hover:border-clinic-primary/40 shadow-2xs space-y-2 flex flex-col justify-between cursor-pointer transition-all active:scale-98 group">
                     <div>
-                        <div class="relative w-full h-28 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
-                            <span class="material-symbols-outlined text-[44px] text-rose-500 group-hover:scale-110 transition-transform">fingerprint</span>
+                        <div class="relative w-full h-24 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
+                            <span class="material-symbols-outlined text-[40px] text-rose-500 group-hover:scale-110 transition-transform">fingerprint</span>
                         </div>
 
                         <div class="mt-2 space-y-1">
@@ -149,17 +149,17 @@ export const createClinicStoreCatalogScreen = () => {
                                 <span class="material-symbols-outlined text-[13px] fill">star</span>
                                 <span>4.7 (52 تقييم)</span>
                             </div>
-                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">مقياس أكسجين الدم والنبض بالأصبع Beurer</h3>
+                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">مقياس أكسجين الدم Beurer</h3>
                             <p class="text-[9px] text-clinic-muted line-clamp-1">شاشة ملونة LED سريعة</p>
                         </div>
                     </div>
 
-                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
-                        <div>
-                            <span class="text-xs font-black text-clinic-primary font-mono block">650 ج.م</span>
+                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between gap-1">
+                        <div class="flex flex-col text-right" dir="rtl">
+                            <span class="text-xs font-black text-clinic-primary whitespace-nowrap">650 ج.م</span>
                         </div>
-                        <button type="button" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer">
-                            <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+                        <button type="button" data-nav="store_cart" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[17px]">add_shopping_cart</span>
                         </button>
                     </div>
                 </div>
@@ -167,8 +167,8 @@ export const createClinicStoreCatalogScreen = () => {
                 <!-- 🛍️ منتج 4: شراب دوالي الساقين الطبي الضاغط -->
                 <div data-nav="product_detail" class="bg-clinic-card rounded-2xl p-3 border border-clinic-border hover:border-clinic-primary/40 shadow-2xs space-y-2 flex flex-col justify-between cursor-pointer transition-all active:scale-98 group">
                     <div>
-                        <div class="relative w-full h-28 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
-                            <span class="material-symbols-outlined text-[44px] text-indigo-500 group-hover:scale-110 transition-transform">accessibility_new</span>
+                        <div class="relative w-full h-24 bg-clinic-bg-subtle rounded-xl flex items-center justify-center overflow-hidden border border-clinic-border/60">
+                            <span class="material-symbols-outlined text-[40px] text-indigo-500 group-hover:scale-110 transition-transform">accessibility_new</span>
                         </div>
 
                         <div class="mt-2 space-y-1">
@@ -176,18 +176,18 @@ export const createClinicStoreCatalogScreen = () => {
                                 <span class="material-symbols-outlined text-[13px] fill">star</span>
                                 <span>4.9 (41 تقييم)</span>
                             </div>
-                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">شراب دوالي طبي ضاغط تحت الركبة Class 2</h3>
+                            <h3 class="text-xs font-bold text-clinic-text leading-snug line-clamp-2">شراب دوالي طبي Class 2</h3>
                             <p class="text-[9px] text-clinic-muted line-clamp-1">تنشيط الدورة الدموية وتخفيف التورم</p>
                         </div>
                     </div>
 
-                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
-                        <div>
-                            <span class="text-xs font-black text-clinic-primary font-mono block">580 ج.م</span>
-                            <span class="text-[8px] text-clinic-muted line-through font-mono">680 ج.م</span>
+                    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between gap-1">
+                        <div class="flex flex-col text-right" dir="rtl">
+                            <span class="text-xs font-black text-clinic-primary whitespace-nowrap">580 ج.م</span>
+                            <span class="text-[8px] text-clinic-muted line-through whitespace-nowrap">680 ج.م</span>
                         </div>
-                        <button type="button" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer">
-                            <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+                        <button type="button" data-nav="store_cart" class="w-8 h-8 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center justify-center shadow-xs transition-colors cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[17px]">add_shopping_cart</span>
                         </button>
                     </div>
                 </div>

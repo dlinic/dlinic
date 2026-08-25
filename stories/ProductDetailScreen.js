@@ -46,11 +46,11 @@ export const createProductDetailScreen = () => {
         </header>
 
         <!-- 🔹 3. Scrollable Product Details Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
 
             <!-- 🖼️ معرض صورة المنتج الكبيرة -->
-            <div class="relative w-full h-56 bg-gradient-to-b from-clinic-bg-subtle to-clinic-card rounded-3xl border border-clinic-border flex items-center justify-center overflow-hidden shadow-2xs">
-                <span class="material-symbols-outlined text-[88px] text-clinic-primary">medical_information</span>
+            <div class="relative w-full h-52 bg-gradient-to-b from-clinic-bg-subtle to-clinic-card rounded-3xl border border-clinic-border flex items-center justify-center overflow-hidden shadow-2xs">
+                <span class="material-symbols-outlined text-[80px] text-clinic-primary">medical_information</span>
                 
                 <!-- بادج التوصية الطبية الرسمي -->
                 <div class="absolute top-3 right-3 px-3 py-1 rounded-xl bg-emerald-500 text-white text-[10px] font-black flex items-center gap-1 shadow-md shadow-emerald-500/20">
@@ -67,17 +67,17 @@ export const createProductDetailScreen = () => {
             </div>
 
             <!-- معلومات السعر والتقييم -->
-            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <h2 class="text-sm font-black text-clinic-text">جهاز قياس ضغط الدم ديجيتال Omron M3</h2>
+            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <h2 class="text-sm font-black text-clinic-text leading-snug">جهاز قياس ضغط الدم ديجيتال Omron M3</h2>
                         <span class="text-[10px] text-clinic-muted block mt-0.5 font-mono" dir="ltr">Model: HEM-7154-E • Japan</span>
                     </div>
 
                     <!-- السعر -->
-                    <div class="text-left font-mono shrink-0">
-                        <span class="text-base font-black text-clinic-primary block">1,850 ج.م</span>
-                        <span class="text-[10px] text-clinic-muted line-through">2,100 ج.م</span>
+                    <div class="text-left shrink-0" dir="rtl">
+                        <span class="text-sm font-black text-clinic-primary block whitespace-nowrap">1,850 ج.م</span>
+                        <span class="text-[9px] text-clinic-muted line-through block whitespace-nowrap">2,100 ج.م</span>
                     </div>
                 </div>
 
