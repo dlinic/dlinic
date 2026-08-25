@@ -14,7 +14,12 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Mobile\BookingController;
 
-Route::name('mobile.')->group(function () {
+Route::prefix('mobile')->name('mobile.')->group(function () {
+    // Default Mobile Gateway
+    Route::get('/', function () {
+        return redirect()->route('mobile.onboarding');
+    });
+
     // 01_OnboardingWelcomeScreen
     Route::view('/onboarding', 'mobile.onboarding.welcome')->name('onboarding');
 

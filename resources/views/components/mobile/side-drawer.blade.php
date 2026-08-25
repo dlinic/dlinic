@@ -29,7 +29,7 @@
         
         <!-- Drawer Header: Patient Profile Card -->
         <div class="px-4 py-4 bg-clinic-card border-b border-clinic-border flex items-center justify-between shadow-2xs">
-            <a href="/profile" class="flex items-center gap-3 min-w-0 group" title="الانتقال إلى الملف الشخصي" aria-label="الملف الشخصي للمريض">
+            <a href="/mobile/profile" class="flex items-center gap-3 min-w-0 group" title="الانتقال إلى الملف الشخصي" aria-label="الملف الشخصي للمريض">
                 <div class="relative shrink-0">
                     <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg ring-2 ring-clinic-primary/15 transition-transform group-hover:scale-105">
                         <img alt="{{ $patientName }}" class="w-full h-full object-cover rounded-full" src="{{ $patientAvatar }}" />
@@ -62,7 +62,7 @@
         <nav aria-label="روابط القائمة الجانبية" class="flex-1 overflow-y-auto px-4 py-3 space-y-2 text-right font-bold hide-scrollbar">
             
             <!-- 1. Home -->
-            <a href="/home" 
+            <a href="/mobile/home" 
                aria-current="{{ $activeTab === 'home' ? 'page' : 'false' }}"
                class="group flex items-center justify-between p-3 rounded-2xl {{ $activeTab === 'home' ? 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 shadow-xs' : 'hover:bg-clinic-bg-subtle text-clinic-text border border-transparent hover:border-clinic-border/60' }} transition-all duration-200">
                 <div class="flex items-center gap-3.5">
@@ -77,7 +77,7 @@
             </a>
 
             <!-- 2. Medical Record & History -->
-            <a href="/profile" 
+            <a href="/mobile/profile" 
                aria-current="{{ $activeTab === 'profile' ? 'page' : 'false' }}"
                class="group flex items-center justify-between p-3 rounded-2xl {{ $activeTab === 'profile' ? 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 shadow-xs' : 'hover:bg-clinic-bg-subtle text-clinic-text border border-transparent hover:border-clinic-border/60' }} transition-all duration-200">
                 <div class="flex items-center gap-3.5">
@@ -90,7 +90,7 @@
             </a>
 
             <!-- 3. Book Consultation -->
-            <a href="/booking" 
+            <a href="/mobile/booking" 
                aria-current="{{ $activeTab === 'booking' ? 'page' : 'false' }}"
                class="group flex items-center justify-between p-3 rounded-2xl {{ $activeTab === 'booking' ? 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 shadow-xs' : 'hover:bg-clinic-bg-subtle text-clinic-text border border-transparent hover:border-clinic-border/60' }} transition-all duration-200">
                 <div class="flex items-center gap-3.5">
@@ -103,7 +103,7 @@
             </a>
 
             <!-- 4. Prescriptions & Active Medications -->
-            <a href="/profile" 
+            <a href="/mobile/profile" 
                class="group flex items-center justify-between p-3 rounded-2xl hover:bg-clinic-bg-subtle text-clinic-text transition-all duration-200 border border-transparent hover:border-clinic-border/60">
                 <div class="flex items-center gap-3.5">
                     <div class="w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted group-hover:bg-clinic-primary-soft group-hover:text-clinic-primary transition-colors flex items-center justify-center border border-clinic-border/50">
@@ -115,7 +115,7 @@
             </a>
 
             <!-- 5. ECG & Lab Tests -->
-            <a href="/profile" 
+            <a href="/mobile/profile" 
                class="group flex items-center justify-between p-3 rounded-2xl hover:bg-clinic-bg-subtle text-clinic-text transition-all duration-200 border border-transparent hover:border-clinic-border/60">
                 <div class="flex items-center gap-3.5">
                     <div class="w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted group-hover:bg-clinic-primary-soft group-hover:text-clinic-primary transition-colors flex items-center justify-center border border-clinic-border/50">
@@ -127,7 +127,7 @@
             </a>
 
             <!-- 6. Clinic Branches & Hours -->
-            <a href="/doctor-profile" 
+            <a href="/mobile/doctor-profile" 
                aria-current="{{ $activeTab === 'doctor-profile' ? 'page' : 'false' }}"
                class="group flex items-center justify-between p-3 rounded-2xl {{ $activeTab === 'doctor-profile' ? 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 shadow-xs' : 'hover:bg-clinic-bg-subtle text-clinic-text border border-transparent hover:border-clinic-border/60' }} transition-all duration-200">
                 <div class="flex items-center gap-3.5">
@@ -168,7 +168,7 @@
                 </div>
             </div>
 
-            <a href="/login" 
+            <a href="/mobile/login" 
                aria-label="تسجيل الخروج من التطبيق"
                class="text-clinic-danger bg-clinic-danger-light hover:bg-clinic-danger hover:text-white px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 transition-all duration-200 border border-clinic-danger/20 shadow-2xs active:scale-95 shrink-0" 
                title="تسجيل الخروج">

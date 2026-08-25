@@ -14,13 +14,13 @@
         title="خدمات عيادة {{ $doctorName }}" 
         icon="medical_services" 
         actionText="عرض الكل" 
-        actionHref="/booking" 
+        actionHref="/mobile/booking" 
     />
 
     <div class="grid grid-cols-2 gap-2.5">
 
         <!-- 1. Book In-Clinic Consultation -->
-        <a href="/booking" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+        <a href="/mobile/booking" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shadow-2xs group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_add_on</span>
@@ -36,7 +36,7 @@
         </a>
 
         <!-- 2. Online Video Consultation -->
-        <a href="/video-consultation" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+        <a href="/mobile/video-consultation" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shadow-2xs group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">video_camera_front</span>
@@ -53,7 +53,7 @@
         </a>
 
         <!-- 3. Active Prescriptions -->
-        <a href="/profile" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+        <a href="/mobile/profile" class="clinic-glow-primary rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shadow-2xs group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">prescriptions</span>
@@ -69,7 +69,7 @@
         </a>
 
         <!-- 4. Upload Medical Tests & Labs -->
-        <a href="/chat" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
+        <a href="/mobile/chat" class="clinic-glow-accent rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:shadow-xs transition-all duration-200 group active:scale-[0.98]">
             <div class="flex justify-between items-start">
                 <div class="w-11 h-11 rounded-2xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center border border-clinic-accent/25 shadow-2xs group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">biotech</span>
@@ -85,7 +85,7 @@
         </a>
 
         <!-- 5. Clinic Medical Store (Full Width) -->
-        <a href="/store" class="bg-gradient-to-l from-blue-600/15 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-blue-500/25 hover:border-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-[0.98]">
+        <a href="/mobile/store" class="bg-gradient-to-l from-blue-600/15 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-blue-500/25 hover:border-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-[0.98]">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/25 shadow-2xs group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
@@ -104,7 +104,7 @@
         </a>
 
         <!-- 6. Smart Waitlist Alert Banner -->
-        <a href="/waitlist" class="clinic-glow-amber rounded-2xl p-3.5 flex items-center justify-between shadow-2xs col-span-2 group active:scale-[0.98] transition-all">
+        <a href="/mobile/waitlist" class="clinic-glow-amber rounded-2xl p-3.5 flex items-center justify-between shadow-2xs col-span-2 group active:scale-[0.98] transition-all">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">hourglass_top</span>

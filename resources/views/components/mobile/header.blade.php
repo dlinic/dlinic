@@ -34,7 +34,7 @@
                 </div>
             @else
                 <!-- Doctor Avatar with Dynamic Primary Ring (Clickable to Doctor Profile) -->
-                <a href="/doctor-profile" class="flex items-center gap-2.5 min-w-0 flex-1 group" title="عرض بروفايل الطبيب وفروع العيادة">
+                <a href="/mobile/doctor-profile" class="flex items-center gap-2.5 min-w-0 flex-1 group" title="عرض بروفايل الطبيب وفروع العيادة">
                     <div class="relative shrink-0">
                         <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs">
                             <img alt="{{ $title }}" class="w-full h-full object-cover rounded-full" src="{{ $avatar }}"/>
@@ -62,7 +62,7 @@
         <div class="flex items-center gap-1.5 shrink-0">
             @if ($showNotifications)
                 <!-- Notifications Button -->
-                <a href="/notifications"
+                <a href="/mobile/notifications"
                    title="الإشعارات"
                    aria-label="الإشعارات"
                    class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs relative group cursor-pointer">

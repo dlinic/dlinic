@@ -63,7 +63,7 @@
 
             @if ($showHome)
                 <!-- Refined Quick Home Button -->
-                <a href="/home" 
+                <a href="/mobile/home" 
                    title="الرئيسية"
                    aria-label="الذهاب للصفحة الرئيسية"
                    class="w-10 h-10 rounded-2xl bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border flex items-center justify-center transition-colors active:scale-95 shadow-2xs cursor-pointer">

@@ -109,14 +109,14 @@
         <!-- Success Action CTAs (Polished & Refined) -->
         <div class="space-y-2.5 pt-4">
             <!-- Primary Action: Return Home -->
-            <a href="/home" 
+            <a href="/mobile/home" 
                class="w-full py-3.5 clinic-patient-gradient hover:opacity-95 text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-[0_8px_20px_-4px_rgba(13,148,136,0.4)] active:scale-95 transition-all border border-white/20 cursor-pointer">
                 <span class="material-symbols-outlined text-[19px]">home</span>
                 <span>العودة للصفحة الرئيسية</span>
             </a>
 
             <!-- Secondary Action: View Doctor Profile (Polished Medical Card Button) -->
-            <a href="/doctor-profile" 
+            <a href="/mobile/doctor-profile" 
                class="w-full py-3 bg-clinic-card hover:bg-clinic-primary hover:text-white text-clinic-primary border-2 border-clinic-primary/25 hover:border-clinic-primary font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-2xs active:scale-95 transition-all group cursor-pointer">
                 <span class="material-symbols-outlined text-[18px] group-hover:scale-110 transition-transform">badge</span>
                 <span>عرض بروفايل الطبيب والفروع</span>
