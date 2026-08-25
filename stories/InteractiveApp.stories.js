@@ -38,6 +38,12 @@ export default {
         'admin_audit_log',
         'admin_coupons',
         'admin_printable_rx',
+        'admin_store_products',
+        'admin_store_orders',
+        'store_catalog',
+        'product_detail',
+        'store_cart',
+        'order_tracking',
         'choose_doctor_gateway',
         'workspaces',
         'booking',
@@ -271,4 +277,46 @@ export const LiveQrScanning = {
     initialScreen: 'scan_workspace_qr',
   },
   name: '📷 28. مسح QR كود الطبيب (Scan Doctor QR)',
+};
+
+export const LiveStoreCatalog = {
+  args: {
+    initialScreen: 'store_catalog',
+  },
+  name: '🛍️ 29. متجر مستلزمات العيادة للمريض (Clinic Store Catalog)',
+};
+
+export const LiveProductDetail = {
+  args: {
+    initialScreen: 'product_detail',
+  },
+  name: '🔍 30. تفاصيل المنتج الطبي وتوصية الطبيب (Product Details & Endorsement)',
+};
+
+export const LiveStoreCart = {
+  args: {
+    initialScreen: 'store_cart',
+  },
+  name: '🛒 31. سلة مشتريات المتجر وإتمام الطلب (Store Cart & Checkout)',
+};
+
+export const LiveStoreOrderTracking = {
+  args: {
+    initialScreen: 'order_tracking',
+  },
+  name: '📦 32. تتبع شحنة وتوصيل الطلب (Store Order Tracking)',
+};
+
+export const LiveAdminStoreProducts = {
+  args: {
+    initialScreen: 'admin_store_products',
+  },
+  name: '🏷️ 33. إدارة منتجات ومخزون المتجر للطبيب (Admin Products & Stock)',
+};
+
+export const LiveAdminStoreOrders = {
+  args: {
+    initialScreen: 'admin_store_orders',
+  },
+  name: '🚚 34. إدارة طلبات التوصيل والشحن للطبيب (Admin Store Orders)',
 };

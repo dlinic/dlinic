@@ -66,6 +66,10 @@ import { createChooseDoctorGatewayScreen } from './ChooseDoctorGatewayScreen.js'
 import { createMedicineReminderAlarmScreen } from './MedicineReminderAlarmScreen.js';
 import { createDigitalInvoiceReceiptScreen } from './DigitalInvoiceReceiptScreen.js';
 import { createEmptyStateOfflineScreen } from './EmptyStateOfflineScreen.js';
+import { createClinicStoreCatalogScreen } from './ClinicStoreCatalogScreen.js';
+import { createProductDetailScreen } from './ProductDetailScreen.js';
+import { createStoreCartCheckoutScreen } from './StoreCartCheckoutScreen.js';
+import { createStoreOrderTrackingScreen } from './StoreOrderTrackingScreen.js';
 
 // Doctor Admin & Control Portal Screens
 import { createDoctorAdminDashboardScreen } from './doctor_admin/DoctorAdminDashboardScreen.js';
@@ -83,6 +87,8 @@ import { createDoctorBroadcastNotificationsScreen } from './doctor_admin/DoctorB
 import { createDoctorAdminAuditLogScreen } from './doctor_admin/DoctorAdminAuditLogScreen.js';
 import { createDoctorPromoCouponsScreen } from './doctor_admin/DoctorPromoCouponsScreen.js';
 import { createDoctorPrintableRxScreen } from './doctor_admin/DoctorPrintableRxScreen.js';
+import { createDoctorProductsStoreAdminScreen } from './doctor_admin/DoctorProductsStoreAdminScreen.js';
+import { createDoctorStoreOrdersManagementScreen } from './doctor_admin/DoctorStoreOrdersManagementScreen.js';
 
 export const allScreenRenderers = {
     home: () => createHomeScreen(),
@@ -102,6 +108,12 @@ export const allScreenRenderers = {
     admin_audit_log: () => createDoctorAdminAuditLogScreen(),
     admin_coupons: () => createDoctorPromoCouponsScreen(),
     admin_printable_rx: () => createDoctorPrintableRxScreen(),
+    admin_store_products: () => createDoctorProductsStoreAdminScreen(),
+    admin_store_orders: () => createDoctorStoreOrdersManagementScreen(),
+    store_catalog: () => createClinicStoreCatalogScreen(),
+    product_detail: () => createProductDetailScreen(),
+    store_cart: () => createStoreCartCheckoutScreen(),
+    order_tracking: () => createStoreOrderTrackingScreen(),
     booking: () => createBookingScreen(),
     payment: () => createBookingPaymentScreen(),
     success: () => createBookingSuccessScreen(),
@@ -357,6 +369,31 @@ export function handleGlobalClick(e) {
         }
 
         // 3. Action Buttons & Cards
+        if (text.includes('متجر مستلزمات العيادة') || text.includes('متجر العيادة') || text.includes('المستلزمات الطبية') || text.includes('تصفح المنتجات') || text === 'المتجر' || (text.includes('المتجر') && html.includes('storefront'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'store_catalog');
+            return;
+        }
+        if (text.includes('سلة المشتريات') || text.includes('إضافة للسلة') || text.includes('سلة المتجر') || text.includes('شراء فوري') || text.includes('shopping_bag') || (text.includes('السلة') && html.includes('shopping'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'store_cart');
+            return;
+        }
+        if (text.includes('تتبع شحنة الطلب') || text.includes('تتبع الشحنة') || text.includes('تتبع التوصيل') || text.includes('تأكيد الطلب والدفع')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'order_tracking');
+            return;
+        }
+        if (text.includes('إدارة منتجات ومتجر العيادة') || text.includes('إدارة المتجر') || text.includes('مخزون المتجر') || text.includes('منتجات ومتجر')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_store_products');
+            return;
+        }
+        if (text.includes('طلبات متجر وتوصيل العيادة') || text.includes('طلبات المتجر') || text.includes('طلبات التوصيل') || text.includes('عرض الطلبات ↗')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_store_orders');
+            return;
+        }
         if (text.includes('منبه وجدول جرعات الدواء') || text.includes('منبه الدواء') || text.includes('جدول الجرعات') || text.includes('تتبع مواعيد العلاج')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'medicine_reminder');
