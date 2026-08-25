@@ -35,6 +35,9 @@ export default {
         'admin_finance',
         'admin_reviews',
         'admin_notifications',
+        'admin_audit_log',
+        'admin_coupons',
+        'admin_printable_rx',
         'choose_doctor_gateway',
         'workspaces',
         'booking',
@@ -42,6 +45,9 @@ export default {
         'success',
         'appointments',
         'ticket',
+        'invoice_receipt',
+        'medicine_reminder',
+        'offline_empty',
         'chat',
         'video',
         'prescriptions',
@@ -162,65 +168,107 @@ export const LiveDoctorBroadcast = {
   name: '📢 13. إرسال الإشعارات الجماعية (Broadcast Notifications)',
 };
 
+export const LiveDoctorAuditLog = {
+  args: {
+    initialScreen: 'admin_audit_log',
+  },
+  name: '🛡️ 14. سجل نشاط وتدقيق أمان العيادة (Audit Log)',
+};
+
+export const LiveDoctorPromoCoupons = {
+  args: {
+    initialScreen: 'admin_coupons',
+  },
+  name: '🏷️ 15. إدارة كوبونات الخصم والعروض (Promo Coupons)',
+};
+
+export const LiveDoctorPrintableRx = {
+  args: {
+    initialScreen: 'admin_printable_rx',
+  },
+  name: '🖨️ 16. معاينة وطباعة الروشتة الورقية A5 (Printable Rx)',
+};
+
+export const LiveMedicineReminder = {
+  args: {
+    initialScreen: 'medicine_reminder',
+  },
+  name: '⏰ 17. منبه وتتبع جرعات الدواء (Pill Reminder)',
+};
+
+export const LiveDigitalInvoice = {
+  args: {
+    initialScreen: 'invoice_receipt',
+  },
+  name: '🧾 18. الفاتورة الإلكترونية وإيصال السداد (Digital Invoice)',
+};
+
+export const LiveOfflineEmptyState = {
+  args: {
+    initialScreen: 'offline_empty',
+  },
+  name: '📴 19. الحالات الفارغة والأوفلاين (Offline & Empty States)',
+};
+
 export const LiveAuthJourney = {
   args: {
     initialScreen: 'auth_welcome',
   },
-  name: '🔐 14. خيارات الدخول وإنشاء الحساب (Auth Welcome)',
+  name: '🔐 20. خيارات الدخول وإنشاء الحساب (Auth Welcome)',
 };
 
 export const LiveBookingFlow = {
   args: {
     initialScreen: 'booking',
   },
-  name: '📅 15. رحلة حجز الكشف والدفع (Booking Flow)',
+  name: '📅 21. رحلة حجز الكشف والدفع (Booking Flow)',
 };
 
 export const LiveDoctorExperience = {
   args: {
     initialScreen: 'staff_dashboard',
   },
-  name: '🩺 16. لوحة تحكم الطبيب اليومية (Doctor Portal)',
+  name: '🩺 22. لوحة تحكم الطبيب اليومية (Doctor Portal)',
 };
 
 export const LiveSecretaryReception = {
   args: {
     initialScreen: 'secretary_scanner',
   },
-  name: '📲 17. استقبال العيادة والـ QR (Secretary Reception)',
+  name: '📲 23. استقبال العيادة والـ QR (Secretary Reception)',
 };
 
 export const LiveNurseIntake = {
   args: {
     initialScreen: 'nurse_vitals',
   },
-  name: '🩺 18. تمريض وتسجيل القياسات (Nurse Intake)',
+  name: '🩺 24. تمريض وتسجيل القياسات (Nurse Intake)',
 };
 
 export const LivePrescriptions = {
   args: {
     initialScreen: 'prescriptions',
   },
-  name: '💊 19. الروشتات وصرف الأدوية (Prescriptions)',
+  name: '💊 25. الروشتات وصرف الأدوية (Prescriptions)',
 };
 
 export const LiveWorkspaces = {
   args: {
     initialScreen: 'workspaces',
   },
-  name: '🏥 20. اختيار الطبيب والعيادة (Doctor Workspaces)',
+  name: '🏥 26. اختيار الطبيب والعيادة (Doctor Workspaces)',
 };
 
 export const LiveChooseDoctorGateway = {
   args: {
     initialScreen: 'choose_doctor_gateway',
   },
-  name: '👨‍⚕️ 21. اختيار الطبيب قبل الرئيسية (Choose Doctor Gateway)',
+  name: '👨‍⚕️ 27. اختيار الطبيب قبل الرئيسية (Choose Doctor Gateway)',
 };
 
 export const LiveQrScanning = {
   args: {
     initialScreen: 'scan_workspace_qr',
   },
-  name: '📷 22. مسح QR كود الطبيب (Scan Doctor QR)',
+  name: '📷 28. مسح QR كود الطبيب (Scan Doctor QR)',
 };

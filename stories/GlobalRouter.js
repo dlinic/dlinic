@@ -63,6 +63,9 @@ import { createRescheduleCancelAppointmentScreen } from './RescheduleCancelAppoi
 import { createVideoCallWaitingRoomScreen } from './VideoCallWaitingRoomScreen.js';
 import { createPatientFeedbackManagementScreen } from './PatientFeedbackManagementScreen.js';
 import { createChooseDoctorGatewayScreen } from './ChooseDoctorGatewayScreen.js';
+import { createMedicineReminderAlarmScreen } from './MedicineReminderAlarmScreen.js';
+import { createDigitalInvoiceReceiptScreen } from './DigitalInvoiceReceiptScreen.js';
+import { createEmptyStateOfflineScreen } from './EmptyStateOfflineScreen.js';
 
 // Doctor Admin & Control Portal Screens
 import { createDoctorAdminDashboardScreen } from './doctor_admin/DoctorAdminDashboardScreen.js';
@@ -77,6 +80,9 @@ import { createDoctorContentStoriesScreen } from './doctor_admin/DoctorContentSt
 import { createDoctorFinanceReportsScreen } from './doctor_admin/DoctorFinanceReportsScreen.js';
 import { createDoctorPatientReviewsScreen } from './doctor_admin/DoctorPatientReviewsScreen.js';
 import { createDoctorBroadcastNotificationsScreen } from './doctor_admin/DoctorBroadcastNotificationsScreen.js';
+import { createDoctorAdminAuditLogScreen } from './doctor_admin/DoctorAdminAuditLogScreen.js';
+import { createDoctorPromoCouponsScreen } from './doctor_admin/DoctorPromoCouponsScreen.js';
+import { createDoctorPrintableRxScreen } from './doctor_admin/DoctorPrintableRxScreen.js';
 
 export const allScreenRenderers = {
     home: () => createHomeScreen(),
@@ -93,11 +99,17 @@ export const allScreenRenderers = {
     admin_finance: () => createDoctorFinanceReportsScreen(),
     admin_reviews: () => createDoctorPatientReviewsScreen(),
     admin_notifications: () => createDoctorBroadcastNotificationsScreen(),
+    admin_audit_log: () => createDoctorAdminAuditLogScreen(),
+    admin_coupons: () => createDoctorPromoCouponsScreen(),
+    admin_printable_rx: () => createDoctorPrintableRxScreen(),
     booking: () => createBookingScreen(),
     payment: () => createBookingPaymentScreen(),
     success: () => createBookingSuccessScreen(),
     appointments: () => createMyAppointmentsScreen(),
     ticket: () => createAppointmentDetailsScreen(),
+    invoice_receipt: () => createDigitalInvoiceReceiptScreen(),
+    medicine_reminder: () => createMedicineReminderAlarmScreen(),
+    offline_empty: () => createEmptyStateOfflineScreen(),
     chat: () => createLiveChatScreen(),
     video: () => createVideoConsultationScreen(),
     waitlist: () => createWaitlistScreen(),
@@ -345,6 +357,36 @@ export function handleGlobalClick(e) {
         }
 
         // 3. Action Buttons & Cards
+        if (text.includes('منبه وجدول جرعات الدواء') || text.includes('منبه الدواء') || text.includes('جدول الجرعات') || text.includes('تتبع مواعيد العلاج')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'medicine_reminder');
+            return;
+        }
+        if (text.includes('الفاتورة الإلكترونية وإيصال الدفع') || text.includes('الفاتورة الإلكترونية') || text.includes('إيصال الدفع') || text.includes('تحميل الفاتورة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'invoice_receipt');
+            return;
+        }
+        if (text.includes('سجل حركات ونشاط العيادة') || text.includes('سجل الحركات') || text.includes('Audit Log') || text.includes('تدقيق الأمان')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_audit_log');
+            return;
+        }
+        if (text.includes('كوبونات الخصم والعروض') || text.includes('كوبونات الخصم') || text.includes('كوبون جديد') || text.includes('العروض الترويجية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_coupons');
+            return;
+        }
+        if (text.includes('معاينة وطباعة الروشتة') || text.includes('طباعة الروشتة') || text.includes('الروشتة الورقية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_printable_rx');
+            return;
+        }
+        if (text.includes('الوضع غير المتصل والأوفلاين') || text.includes('أوفلاين') || text.includes('Offline Mode') || text.includes('لا يوجد اتصال بالإنترنت')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'offline_empty');
+            return;
+        }
         if (text.includes('حجز كشف عيادة') || text.includes('احجز الآن') || text.includes('حجز موعد جديد') || text.includes('حجز بالمعادي') || text.includes('حجز بالتجمع')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'booking');
