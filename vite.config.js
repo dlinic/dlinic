@@ -22,7 +22,8 @@ export default defineConfig({
       'resources/js/mobile/pages/workspaceSelectorPage.js',
       'resources/js/mobile/pages/scanWorkspaceQrPage.js',
       'resources/js/mobile/pages/loginPage.js',
-      'resources/js/mobile/pages/loginOtpPage.js'
+      'resources/js/mobile/pages/loginOtpPage.js',
+      'resources/js/mobile/pages/registerPage.js'
     ],
     refresh: true
   })],

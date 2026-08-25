@@ -13,17 +13,6 @@
         <!-- 🔹 2. Vertically Centered Form Content -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-2 flex flex-col justify-center my-auto space-y-5 text-right">
             
-            <!-- Doctor Brand Avatar Header -->
-            <div class="text-center pb-1 space-y-1.5">
-                <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs mx-auto bg-clinic-bg">
-                    <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80" alt="د. أحمد خليل" class="w-full h-full object-cover rounded-full" />
-                </div>
-                <div>
-                    <h3 class="text-xs font-black text-clinic-text">عيادة د. أحمد خليل</h3>
-                    <p class="text-[10px] text-clinic-primary font-bold mt-0.5">استشاري أمراض القلب والأوعية الدموية</p>
-                </div>
-            </div>
-
             <!-- Welcome Intro -->
             <x-mobile.auth.login.intro 
                 title="تسجيل الدخول"

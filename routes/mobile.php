@@ -38,6 +38,9 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // 07_LoginOtpScreen (OTP Verification)
     Route::view('/login-otp', 'mobile.auth.otp')->name('login-otp');
 
+    // 08_RegisterScreen (New Patient Registration)
+    Route::view('/register', 'mobile.auth.register')->name('register');
+
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 

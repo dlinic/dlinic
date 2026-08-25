@@ -12,16 +12,6 @@
     ==============================================================================
 --}}
 <div class="space-y-3 pt-1 text-center select-none">
-    <!-- Doctor Avatar Header -->
-    <div class="space-y-1.5">
-        <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs mx-auto bg-clinic-bg">
-            <img src="{{ $doctorImage }}" alt="{{ $doctorName }}" class="w-full h-full object-cover rounded-full" />
-        </div>
-        <div>
-            <h3 class="text-xs font-black text-clinic-text">{{ $doctorName }}</h3>
-            <p class="text-[10px] text-clinic-primary font-bold mt-0.5">{{ $doctorSpecialty }}</p>
-        </div>
-    </div>
 
     <!-- OTP Title & Phone Hint -->
     <div class="space-y-2">
