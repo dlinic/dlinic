@@ -84,7 +84,26 @@
             </div>
         </a>
 
-        <!-- 5. Smart Waitlist Alert Banner -->
+        <!-- 5. Clinic Medical Store (Full Width) -->
+        <a href="/store" class="bg-gradient-to-l from-blue-600/15 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-blue-500/25 hover:border-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-[0.98]">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/25 shadow-2xs group-hover:scale-105 transition-transform">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black text-clinic-text">متجر مستلزمات العيادة</span>
+                        <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[8px] font-bold border border-emerald-500/25">معتمد طبياً</span>
+                    </div>
+                    <p class="text-[10px] text-clinic-muted truncate mt-0.5 font-medium">أجهزة قياس الضغط والمكملات بتوصية {{ $doctorName }}</p>
+                </div>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-200">
+                <span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">arrow_back</span>
+            </div>
+        </a>
+
+        <!-- 6. Smart Waitlist Alert Banner -->
         <a href="/waitlist" class="clinic-glow-amber rounded-2xl p-3.5 flex items-center justify-between shadow-2xs col-span-2 group active:scale-[0.98] transition-all">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs group-hover:scale-105 transition-transform">

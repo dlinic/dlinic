@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Mobile\BookingController;
 
 Route::name('mobile.')->group(function () {
+    // 01_OnboardingWelcomeScreen
+    Route::view('/onboarding', 'mobile.onboarding.welcome')->name('onboarding');
+
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 
@@ -25,6 +28,9 @@ Route::name('mobile.')->group(function () {
     Route::get('/booking', [BookingController::class, 'index'])->name('booking');
     Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('/booking/slots', [BookingController::class, 'getSlots'])->name('booking.slots');
+
+    // Phase 0: Design System & Foundation Showcase
+    Route::view('/foundation', 'mobile.foundation')->name('foundation');
 
     // Unified Mobile App Preview
     Route::view('/clinic-app', 'clinic_app.unified_app')->name('clinic-app.preview');
