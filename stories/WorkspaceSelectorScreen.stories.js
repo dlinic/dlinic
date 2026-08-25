@@ -1,7 +1,8 @@
 import { createWorkspaceSelectorScreen } from './WorkspaceSelectorScreen.js';
 
 export default {
-  title: '7. عيادات Workspace المشتركة (Multi-Clinic System)/46_WorkspaceSelectorScreen (اختيار والتبديل بين عيادات Workspace)',
+  title: '1. 🏥 الترحيب والتهيئة واختيار العيادة (Onboarding & Setup)/04_WorkspaceSelectorScreen (قائمة الأطباء والعيادات المشتركة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

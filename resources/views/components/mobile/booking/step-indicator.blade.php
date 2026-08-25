@@ -29,7 +29,7 @@
 
         <!-- Step 2: Date & Time -->
         <div id="step-indicator-2" class="relative z-10 flex flex-col items-center gap-1.5 flex-1 text-center cursor-pointer select-none">
-            <div id="step-circle-2" class="w-8 h-8 rounded-full bg-white dark:bg-slate-900 text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all shadow-xs">
+            <div id="step-circle-2" class="w-8 h-8 rounded-full bg-clinic-card text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all shadow-xs">
                 <span>2</span>
             </div>
             <span id="step-label-2" class="text-[10px] font-bold text-clinic-muted transition-colors">الموعد والتاريخ</span>
@@ -37,7 +37,7 @@
 
         <!-- Step 3: Patient & Confirmation -->
         <div id="step-indicator-3" class="relative z-10 flex flex-col items-center gap-1.5 flex-1 text-center cursor-pointer select-none">
-            <div id="step-circle-3" class="w-8 h-8 rounded-full bg-white dark:bg-slate-900 text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all">
+            <div id="step-circle-3" class="w-8 h-8 rounded-full bg-clinic-card text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all">
                 <span>3</span>
             </div>
             <span id="step-label-3" class="text-[10px] font-medium text-clinic-muted transition-colors">تأكيد الحجز</span>

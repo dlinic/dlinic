@@ -1,7 +1,7 @@
 import { createBookingSummary } from './BookingSummary.js';
 
 export default {
-  title: '8. المكونات الذرية (UI Components)/BookingSummary',
+  title: '9. 🧱 المكونات الذرية (UI Atoms & Components)/05_BookingSummary (ملخص الحجز)',
   tags: ['autodocs'],
   render: (args) => createBookingSummary(args),
   argTypes: {

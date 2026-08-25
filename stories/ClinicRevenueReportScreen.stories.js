@@ -1,7 +1,8 @@
 import { createClinicRevenueReportScreen } from './ClinicRevenueReportScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/50_ClinicRevenueReportScreen (تقرير الإيرادات والتحصيلات المالية)',
+  title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/09_ClinicRevenueReportScreen (التقرير المالي وحركة الخزينة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

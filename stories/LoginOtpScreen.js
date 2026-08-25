@@ -77,20 +77,15 @@ export const createLoginOtpScreen = ({
                         <input type="text" maxlength="1" value="1" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-primary text-clinic-primary shadow-sm focus:ring-2 focus:ring-clinic-primary">
                     </div>
 
-                    <!-- العداد ومساعدة واتساب -->
+                    <!-- العداد وإعادة الإرسال -->
                     <div class="space-y-2 text-xs">
                         <div class="text-clinic-muted font-medium flex items-center justify-center gap-1.5">
                             <span class="material-symbols-outlined text-[15px]">timer</span>
                             <span>إعادة إرسال الكود خلال <b class="text-clinic-primary font-mono">${timer}</b></span>
                         </div>
-
-                        <a href="https://wa.me/201012345678" target="_blank" class="text-clinic-primary font-bold flex items-center justify-center gap-1 hover:underline text-[11px]">
-                            <span class="material-symbols-outlined text-[15px]">chat</span>
-                            <span>لم يصلك الكود؟ إرسال عبر واتساب</span>
-                        </a>
                     </div>
 
-                    <button type="button" data-nav="complete_medical_profile" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all">
+                    <button type="button" data-nav="home" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
                         <span>تأكيد الدخول والمتابعة</span>
                         <span class="material-symbols-outlined text-[18px]">verified</span>
                     </button>

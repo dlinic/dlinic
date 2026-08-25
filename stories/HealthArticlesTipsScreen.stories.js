@@ -1,7 +1,8 @@
 import { createHealthArticlesTipsScreen } from './HealthArticlesTipsScreen.js';
 
 export default {
-  title: '2. الاستكشاف والرئيسية (Home & Discovery)/15_HealthArticlesTipsScreen (المقالات والتثقيف الصحي)',
+  title: '4. 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)/05_HealthArticlesTipsScreen (المقالات والنصائح الطبية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

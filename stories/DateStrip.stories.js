@@ -1,7 +1,7 @@
 import { createDateStrip } from './DateStrip.js';
 
 export default {
-  title: '8. المكونات الذرية (UI Components)/DateStrip',
+  title: '9. 🧱 المكونات الذرية (UI Atoms & Components)/02_DateStrip (شريط التواريخ)',
   tags: ['autodocs'],
   render: (args) => createDateStrip(args),
   argTypes: {

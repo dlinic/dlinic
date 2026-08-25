@@ -1,7 +1,8 @@
 import { createDietNutritionGuideScreen } from './DietNutritionGuideScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/31_DietNutritionGuideScreen (الحمية والتغذية لصحة القلب)',
+  title: '3. 🩺 السجلات والروشتات والمتابعة الطبية (Medical Records)/07_DietNutritionGuideScreen (الحمية والتغذية العلاجية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -1,7 +1,7 @@
 import { createDoctorCard } from './DoctorCard.js';
 
 export default {
-  title: '8. المكونات الذرية (UI Components)/DoctorCard',
+  title: '9. 🧱 المكونات الذرية (UI Atoms & Components)/01_DoctorCard (كارت الطبيب)',
   tags: ['autodocs'],
   render: (args) => createDoctorCard(args),
   argTypes: {

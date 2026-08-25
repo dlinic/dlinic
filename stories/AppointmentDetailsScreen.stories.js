@@ -1,7 +1,8 @@
 import { createAppointmentDetailsScreen } from './AppointmentDetailsScreen.js';
 
 export default {
-  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/22_AppointmentDetailsScreen (تذكرة الموعد والباركود)',
+  title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/10_AppointmentDetailsScreen (تذكرة الكشف والباركود)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

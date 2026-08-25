@@ -1,7 +1,8 @@
 import { createPatientFeedbackManagementScreen } from './PatientFeedbackManagementScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/56_PatientFeedbackManagementScreen (متابعة ملاحظات واقتراحات المرضى للعيادة)',
+  title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/10_PatientFeedbackManagementScreen (صندوق ملاحظات ومقترحات المرضى)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

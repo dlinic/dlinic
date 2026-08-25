@@ -1,7 +1,8 @@
 import { createPatientFeedbackSuggestionsScreen } from './PatientFeedbackSuggestionsScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/36_PatientFeedbackSuggestionsScreen (ملاحظات ومقترحات المريض على الخدمة)',
+  title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/07_PatientFeedbackSuggestionsScreen (تقييم الطبيب وإرسال المقترحات)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

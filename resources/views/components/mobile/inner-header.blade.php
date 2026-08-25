@@ -14,7 +14,7 @@
     Dedicated 100% solid opaque header for internal workflow screens.
     ==============================================================================
 --}}
-<header class="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-clinic-border shadow-xs w-full flex-shrink-0 select-none transition-colors">
+<header class="bg-clinic-card sticky top-0 z-40 border-b border-clinic-border shadow-xs w-full flex-shrink-0 select-none transition-colors">
     <div class="flex justify-between items-center h-16 px-4 w-full gap-3">
         
         <!-- Right: Back Button & Page Title / Subtitle -->
@@ -23,7 +23,7 @@
             <a href="{{ $backUrl }}" 
                title="الرجوع"
                aria-label="الرجوع للصفحة السابقة"
-               class="w-10 h-10 rounded-2xl bg-clinic-card hover:bg-clinic-primary-soft hover:border-clinic-primary/40 border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-colors active:scale-95 shrink-0 shadow-2xs cursor-pointer">
+               class="w-10 h-10 rounded-2xl bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-colors active:scale-95 shrink-0 shadow-2xs cursor-pointer">
                 <span class="material-symbols-outlined text-[26px] font-bold leading-none">chevron_right</span>
             </a>
 
@@ -56,17 +56,17 @@
                         type="button"
                         title="تبديل الوضع الليلي"
                         aria-label="تبديل الوضع الليلي"
-                        class="w-10 h-10 rounded-2xl flex items-center justify-center bg-clinic-card hover:bg-clinic-primary-soft hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border transition-colors active:scale-95 shadow-2xs cursor-pointer">
+                        class="w-10 h-10 rounded-2xl flex items-center justify-center bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border transition-colors active:scale-95 shadow-2xs cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]" id="theme-icon">dark_mode</span>
                 </button>
             @endif
 
             @if ($showHome)
                 <!-- Refined Quick Home Button -->
-                <a href="/home" 
+                <a href="/mobile/home" 
                    title="الرئيسية"
                    aria-label="الذهاب للصفحة الرئيسية"
-                   class="w-10 h-10 rounded-2xl bg-clinic-card hover:bg-clinic-primary-soft hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border flex items-center justify-center transition-colors active:scale-95 shadow-2xs cursor-pointer">
+                   class="w-10 h-10 rounded-2xl bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border flex items-center justify-center transition-colors active:scale-95 shadow-2xs cursor-pointer">
                     <span class="material-symbols-outlined text-[19px] leading-none">home</span>
                 </a>
             @endif
@@ -78,7 +78,7 @@
                         type="button"
                         title="القائمة"
                         aria-label="فتح القائمة الجانبية"
-                        class="w-10 h-10 rounded-2xl flex items-center justify-center bg-clinic-card hover:bg-clinic-primary-soft hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border transition-colors active:scale-95 shadow-2xs cursor-pointer">
+                        class="w-10 h-10 rounded-2xl flex items-center justify-center bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border transition-colors active:scale-95 shadow-2xs cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
                 </button>
             @endif

@@ -1,7 +1,8 @@
 import { createHomeVisitBookingScreen } from './HomeVisitBookingScreen.js';
 
 export default {
-  title: '3. رحلة الحجز والجدولة (Booking & Scheduling)/18_HomeVisitBookingScreen (طلب زيارة وكشف منزلي)',
+  title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/07_HomeVisitBookingScreen (طلب الكشف والزيارة المنزلية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -93,7 +93,7 @@
         <!-- Direct Booking Action Button -->
         <div class="pt-1">
             <a id="service-modal-booking-btn" 
-               href="/booking" 
+               href="/mobile/booking" 
                class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all text-xs">
                 <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
                 <span>حجز موعد لهذه الخدمة الآن</span>

@@ -1,7 +1,8 @@
 import { createEmergencySOSScreen } from './EmergencySOSScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/32_EmergencySOSScreen (طوارئ القلب والدعم العاجل)',
+  title: '4. 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)/04_EmergencySOSScreen (طوارئ القلب والدعم العاجل)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

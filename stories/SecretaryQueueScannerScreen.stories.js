@@ -1,7 +1,8 @@
 import { createSecretaryQueueScannerScreen } from './SecretaryQueueScannerScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/44_SecretaryQueueScannerScreen (استقبال العيادة ومسح باركود الـ QR)',
+  title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/01_SecretaryQueueScannerScreen (استقبال العيادة ومسح الباركود)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

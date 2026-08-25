@@ -1,7 +1,8 @@
 import { createCompleteMedicalProfileScreen } from './CompleteMedicalProfileScreen.js';
 
 export default {
-  title: '1. التهيئة والدخول (Onboarding & Auth)/08_CompleteMedicalProfileScreen (استكمال الملف الطبي الأولي)',
+  title: '1. 🏥 الترحيب والتهيئة واختيار العيادة (Onboarding & Setup)/11_CompleteMedicalProfileScreen (استكمال الملف الطبي المبدئي)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

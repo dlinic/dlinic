@@ -1,7 +1,8 @@
 import { createPaymentMethodsScreen } from './PaymentMethodsScreen.js';
 
 export default {
-  title: '5. الملف الشخصي والإعدادات (Profile & Settings)/37_PaymentMethodsScreen (طرق الدفع والبطاقات والمحافظ)',
+  title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/05_PaymentMethodsScreen (طرق الدفع والمحافظ الإلكترونية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

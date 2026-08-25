@@ -74,7 +74,7 @@
 
         <!-- Card Footer: Quick Action & Follow-up Status -->
         <div class="pt-2 flex items-center justify-between border-t border-white/15 gap-2">
-            <a href="/profile" class="bg-white hover:bg-white/90 text-clinic-primary font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all whitespace-nowrap shrink-0">
+            <a href="/mobile/profile" class="bg-white hover:bg-white/90 text-clinic-primary font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all whitespace-nowrap shrink-0">
                 <span>الروشتات والتحاليل</span>
                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
             </a>

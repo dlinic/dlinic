@@ -1,0 +1,16 @@
+@props([
+    'scanUrl' => '/mobile/scan-qr',
+    'label' => 'مسح كود QR لإضافة طبيب أو عيادة جديدة',
+])
+
+{{--
+    ==============================================================================
+    🌟 Gateway QR Scanner Card Component
+    Dashed interactive card prompting user to scan workspace QR code.
+    ==============================================================================
+--}}
+<a href="{{ $scanUrl }}"
+   class="w-full py-3 px-4 rounded-2xl bg-clinic-card hover:bg-clinic-primary-light border border-dashed border-clinic-primary/40 text-clinic-primary text-xs font-black flex items-center justify-center gap-2 transition-all shadow-2xs active:scale-[0.98] cursor-pointer">
+    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_2</span>
+    <span>{{ $label }}</span>
+</a>

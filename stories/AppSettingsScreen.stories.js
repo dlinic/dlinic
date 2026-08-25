@@ -1,7 +1,8 @@
 import { createAppSettingsScreen } from './AppSettingsScreen.js';
 
 export default {
-  title: '5. الملف الشخصي والإعدادات (Profile & Settings)/40_AppSettingsScreen (إعدادات التطبيق والإشعارات والمظهر)',
+  title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/10_AppSettingsScreen (إعدادات التطبيق والمظهر والأمان)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

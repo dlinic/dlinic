@@ -32,10 +32,10 @@ export const createHomeScreen = ({
             <div class="flex items-center justify-between w-full">
                 
                 <!-- 🔹 الجهة اليمنى: صورة دائرية للدكتور + الاسم + التخصص -->
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     <!-- 🔹 الصورة الدائرية للدكتور بإطار 2px مرتبط بلون الثيم الأساسي (Dynamic Theme Primary) -->
                     <div class="relative flex-shrink-0">
-                        <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs">
+                        <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs">
                             <img alt="${doctorName}" class="w-full h-full object-cover rounded-full" src="${doctorAvatar}" />
                         </div>
                         <!-- مؤشر النبض الأخضر الحي -->
@@ -45,22 +45,27 @@ export const createHomeScreen = ({
                     </div>
 
                     <!-- الاسم الاستشاري والتخصص مرتبطين بتوكنز النصوص -->
-                    <div class="flex flex-col items-start min-w-0">
-                        <h1 id="clinic-name" class="text-sm font-black text-clinic-text tracking-tight truncate">${doctorName}</h1>
-                        <span id="clinic-specialty" class="text-[11px] text-clinic-muted font-bold truncate max-w-[190px] mt-0.5">${doctorTitle}</span>
+                    <div class="flex flex-col items-start min-w-0 flex-1">
+                        <h1 id="clinic-name" class="text-xs font-black text-clinic-text tracking-tight truncate max-w-[145px]">${doctorName}</h1>
+                        <span id="clinic-specialty" class="text-[10px] text-clinic-muted font-bold truncate max-w-[145px] mt-0.5">${doctorTitle}</span>
                     </div>
                 </div>
 
                 <!-- 🔹 الجهة اليسرى: أزرار متطابقة وموحدة مرتبطة بلون الثيم الأساسي (Tokens-bound Buttons) -->
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <!-- زر مسح QR كود لإضافة طبيب/عيادة جديدة (Scan Doctor QR Button) -->
+                    <button type="button" data-nav="scan_workspace_qr" title="مسح كود عيادة/طبيب جديد (QR)" class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer group">
+                        <span class="material-symbols-outlined text-[19px] transition-transform group-hover:scale-110">qr_code_scanner</span>
+                    </button>
+
                     <!-- زر تبديل الوضع الليلي (Dark Mode Button) -->
-                    <button id="theme-toggle-btn" title="تبديل الوضع الليلي" class="w-10 h-10 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs">
-                        <span class="material-symbols-outlined text-[20px] transition-transform duration-300" id="theme-icon">dark_mode</span>
+                    <button id="theme-toggle-btn" title="تبديل الوضع الليلي" class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
+                        <span class="material-symbols-outlined text-[19px] transition-transform duration-300" id="theme-icon">dark_mode</span>
                     </button>
 
                     <!-- زر الهامبرجر منيو الموحد المطابق لزر الدارك (Matching Hamburger Button) -->
-                    <button id="hamburger-menu-btn" title="القائمة الرئيسية" class="w-10 h-10 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs group">
-                        <span class="material-symbols-outlined text-[22px] transition-transform group-hover:scale-110">menu</span>
+                    <button id="hamburger-menu-btn" title="القائمة الرئيسية" class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs group cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110">menu</span>
                     </button>
                 </div>
 
@@ -221,7 +226,26 @@ export const createHomeScreen = ({
                         </div>
                     </a>
 
-                    <!-- 5. قائمة الانتظار الذكية (Smart VIP Waitlist - Full Width) -->
+                    <!-- 5. متجر مستلزمات العيادة (Clinic Medical Store - Full Width) -->
+                    <a href="javascript:void(0)" data-nav="store_catalog" class="bg-gradient-to-l from-blue-600/15 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-blue-500/25 hover:border-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/25 shadow-2xs group-hover:scale-105 transition-transform">
+                                <span class="material-symbols-outlined text-[22px]">storefront</span>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs text-clinic-text font-bold">متجر مستلزمات العيادة</span>
+                                    <span class="px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[8px] font-bold">معتمد طبياً</span>
+                                </div>
+                                <p class="text-[10px] text-clinic-muted truncate mt-0.5">أجهزة قياس الضغط والمكملات بتوصية د. أحمد وتوصيل لباب المنزل</p>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-all">
+                            <span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform">arrow_back</span>
+                        </div>
+                    </a>
+
+                    <!-- 6. قائمة الانتظار الذكية (Smart VIP Waitlist - Full Width) -->
                     <a href="javascript:void(0)" data-nav="waitlist" class="bg-gradient-to-l from-amber-500/10 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-amber-500/25 hover:border-amber-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/25 shadow-2xs group-hover:scale-105 transition-transform">
@@ -450,8 +474,52 @@ export const createHomeScreen = ({
                     </div>
 
                     <!-- زر الإغلاق المصغر الأنيق (Refined Small Close Button) -->
-                    <button id="close-drawer-btn" title="إغلاق القائمة" class="w-7 h-7 rounded-full bg-clinic-bg-subtle hover:bg-rose-50 hover:text-rose-500 text-slate-400 border border-clinic-border flex items-center justify-center transition-all active:scale-90 flex-shrink-0">
+                    <button id="close-drawer-btn" title="إغلاق القائمة" class="w-7 h-7 rounded-full bg-clinic-bg-subtle hover:bg-rose-50 hover:text-rose-500 text-slate-400 border border-clinic-border flex items-center justify-center transition-all active:scale-90 flex-shrink-0 cursor-pointer">
                         <span class="material-symbols-outlined text-[14px]">close</span>
+                    </button>
+                </div>
+
+                <!-- 🔹 قسم اختيار والتبديل بين الدكاترة (Doctor / Clinic Workspaces Switcher) -->
+                <div class="p-3 bg-clinic-primary/[0.04] border-b border-clinic-border space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-black text-clinic-primary uppercase tracking-wider flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[13px]">hub</span>
+                            <span>العيادات المضافة (Workspaces)</span>
+                        </span>
+                        <button type="button" data-nav="workspaces" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">إدارة</button>
+                    </div>
+
+                    <!-- قائمة الاختيار السريعة للدكاترة -->
+                    <div class="space-y-1.5">
+                        <!-- دكتور 1 (النشط حالياً) -->
+                        <div class="p-2 rounded-xl bg-clinic-card border-2 border-clinic-primary flex items-center justify-between shadow-2xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full bg-clinic-success animate-pulse shrink-0"></span>
+                                <div class="text-right min-w-0">
+                                    <span class="text-[11px] font-black text-clinic-text block truncate leading-tight">د. أحمد خليل</span>
+                                    <span class="text-[9px] text-clinic-muted block truncate">استشاري القلب</span>
+                                </div>
+                            </div>
+                            <span class="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-clinic-primary text-white shrink-0">النشط</span>
+                        </div>
+
+                        <!-- دكتور 2 (سريع التبديل) -->
+                        <div data-nav="home" class="p-2 rounded-xl bg-clinic-card hover:bg-clinic-bg-subtle border border-clinic-border flex items-center justify-between shadow-2xs cursor-pointer group opacity-80 hover:opacity-100 transition-all">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full bg-teal-500 shrink-0"></span>
+                                <div class="text-right min-w-0">
+                                    <span class="text-[11px] font-bold text-clinic-text block truncate leading-tight group-hover:text-clinic-primary transition-colors">د. سارة عثمان</span>
+                                    <span class="text-[9px] text-clinic-muted block truncate">استشاري الأطفال</span>
+                                </div>
+                            </div>
+                            <span class="material-symbols-outlined text-[14px] text-clinic-muted group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all">swap_horiz</span>
+                        </div>
+                    </div>
+
+                    <!-- زر مسح QR لإضافة دكتور جديد -->
+                    <button type="button" data-nav="scan_workspace_qr" class="w-full py-1.5 px-2.5 rounded-xl bg-clinic-card hover:bg-clinic-primary-light border border-dashed border-clinic-primary/40 text-clinic-primary text-[10px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
+                        <span class="material-symbols-outlined text-[15px]">qr_code_scanner</span>
+                        <span>مسح QR لإضافة دكتور جديد</span>
                     </button>
                 </div>
 
