@@ -1,7 +1,7 @@
 import { createStoreCartCheckoutScreen } from './StoreCartCheckoutScreen.js';
 
 export default {
-  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/StoreCartCheckoutScreen (سلة المشتريات وإتمام الطلب)',
+  title: '5. 🛍️ متجر مستلزمات ومنتجات العيادة (Clinic Medical Store)/03_StoreCartCheckoutScreen (سلة المشتريات وإتمام الطلب والدفع)',
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

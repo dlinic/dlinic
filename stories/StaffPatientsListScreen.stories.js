@@ -1,7 +1,7 @@
 import { createStaffPatientsListScreen } from './StaffPatientsListScreen.js';
 
 export default {
-  title: '7. بوابة الطاقم وتشغيل العيادة (Clinic Staff & Operations)/StaffPatientsListScreen (سجل مرضى العيادة والملفات)',
+  title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/04_StaffPatientsListScreen (سجل مرضى العيادة والملفات)',
   undefined,
   tags: ['autodocs'],
   parameters: {

@@ -1,7 +1,7 @@
 import { createSecretaryQueueScannerScreen } from './SecretaryQueueScannerScreen.js';
 
 export default {
-  title: '7. بوابة الطاقم وتشغيل العيادة (Clinic Staff & Operations)/SecretaryQueueScannerScreen (استقبال العيادة ومسح الباركود)',
+  title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/01_SecretaryQueueScannerScreen (استقبال العيادة ومسح الباركود)',
   undefined,
   tags: ['autodocs'],
   parameters: {

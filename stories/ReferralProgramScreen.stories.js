@@ -1,7 +1,7 @@
 import { createReferralProgramScreen } from './ReferralProgramScreen.js';
 
 export default {
-  title: '6. الحساب الشخصي وإعدادات المريض (Profile & Account Settings)/ReferralProgramScreen (برنامج المكافآت ودعوة الأصدقاء)',
+  title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/08_ReferralProgramScreen (برنامج المكافآت ودعوة الأصدقاء)',
   undefined,
   tags: ['autodocs'],
   parameters: {

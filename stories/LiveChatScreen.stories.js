@@ -1,7 +1,7 @@
 import { createLiveChatScreen } from './LiveChatScreen.js';
 
 export default {
-  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/LiveChatScreen (المحادثة الفورية مع العيادة)',
+  title: '4. 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)/01_LiveChatScreen (المحادثة الفورية مع العيادة)',
   undefined,
   tags: ['autodocs'],
   parameters: {

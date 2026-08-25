@@ -1,7 +1,7 @@
 import { createLoginOtpScreen } from './LoginOtpScreen.js';
 
 export default {
-  title: '1. شاشات الترحيب والتهيئة والدخول (Onboarding & Auth)/LoginOtpScreen (التحقق من رمز OTP)',
+  title: '1. 🏥 الترحيب والتهيئة واختيار العيادة (Onboarding & Setup)/07_LoginOtpScreen (التحقق من رمز OTP)',
   undefined,
   tags: ['autodocs'],
   parameters: {

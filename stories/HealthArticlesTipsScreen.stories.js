@@ -1,7 +1,7 @@
 import { createHealthArticlesTipsScreen } from './HealthArticlesTipsScreen.js';
 
 export default {
-  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/HealthArticlesTipsScreen (المقالات والنصائح الطبية)',
+  title: '4. 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)/05_HealthArticlesTipsScreen (المقالات والنصائح الطبية)',
   undefined,
   tags: ['autodocs'],
   parameters: {

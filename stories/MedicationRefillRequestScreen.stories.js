@@ -1,7 +1,7 @@
 import { createMedicationRefillRequestScreen } from './MedicationRefillRequestScreen.js';
 
 export default {
-  title: '4. السجلات والروشتات والمتابعة الطبية (Medical Records & Prescriptions)/MedicationRefillRequestScreen (طلب تكرار وصرف الدواء)',
+  title: '3. 🩺 السجلات والروشتات والمتابعة الطبية (Medical Records)/06_MedicationRefillRequestScreen (طلب تكرار وصرف الدواء)',
   undefined,
   tags: ['autodocs'],
   parameters: {

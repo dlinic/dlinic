@@ -1,7 +1,7 @@
 import { createMedicineReminderAlarmScreen } from './MedicineReminderAlarmScreen.js';
 
 export default {
-  title: '4. السجلات والروشتات والمتابعة الطبية (Medical Records & Prescriptions)/MedicineReminderAlarmScreen (منبه وجدول جرعات الدواء)',
+  title: '3. 🩺 السجلات والروشتات والمتابعة الطبية (Medical Records)/05_MedicineReminderAlarmScreen (منبه وجدول جرعات الدواء)',
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

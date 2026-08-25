@@ -1,7 +1,7 @@
 import { createDoctorAddEditStaffScreen } from './DoctorAddEditStaffScreen.js';
 
 export default {
-  title: '8. لوحة تحكم وإدارة الطبيب (Doctor Admin Portal)/03_DoctorAddEditStaffScreen (إضافة وتعديل موظف وتحديد الصلاحيات)',
+  title: '8. 👨‍⚕️ لوحة تحكم وإدارة الطبيب الشاملة (Doctor Admin Portal)/03_DoctorAddEditStaffScreen (إضافة وتعديل موظف وتحديد الصلاحيات)',
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

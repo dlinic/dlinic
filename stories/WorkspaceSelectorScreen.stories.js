@@ -1,7 +1,7 @@
 import { createWorkspaceSelectorScreen } from './WorkspaceSelectorScreen.js';
 
 export default {
-  title: '2. بوابة اختيار الطبيب والعيادات المشتركة (Doctor Gateway & Workspaces)/WorkspaceSelectorScreen (قائمة الأطباء والعيادات)',
+  title: '1. 🏥 الترحيب والتهيئة واختيار العيادة (Onboarding & Setup)/04_WorkspaceSelectorScreen (قائمة الأطباء والعيادات المشتركة)',
   undefined,
   tags: ['autodocs'],
   parameters: {

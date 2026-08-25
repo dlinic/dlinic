@@ -1,7 +1,7 @@
 import { createAuthWelcomeScreen } from './AuthWelcomeScreen.js';
 
 export default {
-  title: '1. شاشات الترحيب والتهيئة والدخول (Onboarding & Auth)/AuthWelcomeScreen (بوابة الدخول وإنشاء الحساب)',
+  title: '1. 🏥 الترحيب والتهيئة واختيار العيادة (Onboarding & Setup)/05_AuthWelcomeScreen (بوابة الدخول وإنشاء الحساب)',
   undefined,
   tags: ['autodocs'],
   parameters: {

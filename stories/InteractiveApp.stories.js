@@ -1,7 +1,7 @@
 import { createInteractiveApp } from './InteractiveApp.js';
 
 export default {
-  title: '0_InteractiveApp (📱 التطبيق التفاعلي الشامل)',
+  title: '0. 🚀 التطبيق التفاعلي المباشر (Interactive Live App)/00_InteractiveApp (التطبيق التفاعلي الشامل وخريطة الشاشات)',
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

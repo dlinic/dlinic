@@ -1,7 +1,7 @@
 import { createClinicServicesScreen } from './ClinicServicesScreen.js';
 
 export default {
-  title: '5. الخدمات التفاعلية والتطبيب عن بُعد (Telehealth & Interactive Services)/ClinicServicesScreen (دليل خدمات وأسعار العيادة)',
+  title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/02_ClinicServicesScreen (دليل خدمات وأسعار العيادة)',
   undefined,
   tags: ['autodocs'],
   parameters: {

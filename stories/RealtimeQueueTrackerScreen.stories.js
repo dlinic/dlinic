@@ -1,7 +1,7 @@
 import { createRealtimeQueueTrackerScreen } from './RealtimeQueueTrackerScreen.js';
 
 export default {
-  title: '3. رحلة المريض الرئيسية والحجز والمتابعة (Patient App & Core Journey)/RealtimeQueueTrackerScreen (تتبع طابور العيادة والدور اللحظي)',
+  title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/11_RealtimeQueueTrackerScreen (تتبع طابور العيادة والدور اللحظي)',
   undefined,
   tags: ['autodocs'],
   parameters: {
