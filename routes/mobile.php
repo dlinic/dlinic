@@ -35,6 +35,9 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // 06_LoginScreen (Direct Login)
     Route::view('/login', 'mobile.auth.login')->name('login');
 
+    // 07_LoginOtpScreen (OTP Verification)
+    Route::view('/login-otp', 'mobile.auth.otp')->name('login-otp');
+
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 
