@@ -29,6 +29,9 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // 03_WorkspaceSelectorScreen
     Route::view('/workspaces', 'mobile.workspace.selector')->name('workspaces');
 
+    // 04_ScanWorkspaceQrScreen
+    Route::view('/scan-qr', 'mobile.workspace.scan-qr')->name('scan-qr');
+
     // Mobile Home Screen
     Route::view('/home', 'mobile.home')->name('home');
 
