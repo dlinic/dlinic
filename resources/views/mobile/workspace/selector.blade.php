@@ -33,7 +33,7 @@
             'fileNumber' => '3190',
             'branches' => 'فرع التجمع الخامس',
             'appointment' => null,
-            'image' => 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&auto=format&fit=crop&q=80',
+            'image' => 'https://images.unsplash.com/photo-1594824813629-57b1f3c39177?w=300&auto=format&fit=crop&q=80',
             'icon' => null,
             'isSelected' => false,
             'isDefault' => false,
@@ -46,9 +46,9 @@
     <x-slot:title>اختيار الطبيب والعيادة - مساحات العمل</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-
+        
         <!-- 🔹 1. Header Bar -->
-        <x-mobile.workspace.header
+        <x-mobile.workspace.header 
             title="اختيار الطبيب والعيادة"
             subtitle="مساحات العمل المضافة (Workspaces)"
             backUrl="/mobile/home"
@@ -56,10 +56,10 @@
         />
 
         <!-- 🔹 2. Workspaces List Scrollable Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-28 text-right">
-
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-right">
+            
             <!-- Welcome Banner -->
-            <x-mobile.workspace.welcome-banner
+            <x-mobile.workspace.welcome-banner 
                 :registeredCount="count($doctors)"
                 title="اختر الطبيب لمتابعة الرعاية الطبية 👨‍⚕️"
                 description="تم تحديد آخر طبيب قمت بزيارته افتراضياً. يمكنك التبديل بين أطبائك أو إضافة طبيب جديد عبر مسح الـ QR."
@@ -85,7 +85,7 @@
             </div>
 
             <!-- QR Scanner Quick Card -->
-            <x-mobile.workspace.scan-card
+            <x-mobile.workspace.scan-card 
                 scanUrl="/mobile/scan-qr"
                 label="مسح كود QR لإضافة طبيب أو عيادة جديدة"
             />
@@ -93,9 +93,9 @@
         </div>
 
         <!-- 🔹 3. Sticky Action Bottom Bar -->
-        <x-mobile.workspace.bottom-action
+        <x-mobile.workspace.bottom-action 
             targetUrl="/mobile/home"
-            btnText="دخول إلى عيادة الطبيب المحدد"
+            btnText="دخول للعيادة"
             caption="يمكنك التبديل بين الأطباء في أي وقت من القائمة الجانبية"
         />
 

@@ -48,11 +48,6 @@
                     @if($isVerified)
                         <span class="material-symbols-outlined text-[14px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
                     @endif
-                    @if($isDefault)
-                        <span class="px-1.5 py-0.5 rounded-md bg-clinic-primary-light text-clinic-primary text-[8px] font-black border border-clinic-primary/20 shrink-0">
-                            الافتراضي
-                        </span>
-                    @endif
                 </div>
 
                 <p class="text-[10px] {{ $isSelected ? 'text-clinic-primary font-bold' : 'text-clinic-muted font-bold' }} truncate mt-0.5">
