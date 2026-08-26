@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\ClinicAppConfigController;
 use App\Http\Controllers\Api\UnifiedAuthController;
 use App\Http\Controllers\Api\DoctorStaffManagementController;
 use App\Http\Controllers\Api\WorkspaceController;
+use App\Http\Controllers\Api\ScheduleController;
+use App\Http\Controllers\Api\AppointmentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +60,20 @@ Route::prefix('v1/doctor')->middleware('auth:sanctum')->group(function () {
     Route::post('/staff', [DoctorStaffManagementController::class, 'storeStaff']);
     Route::put('/staff/{staff}', [DoctorStaffManagementController::class, 'updateStaff']);
     Route::patch('/staff/{id}/toggle-status', [DoctorStaffManagementController::class, 'toggleStaffStatus']);
+});
+
+// --- SCHEDULES & APPOINTMENTS (SECTIONS 2.2 & 2.3) ---
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+    // Branch Schedules & Exceptions
+    Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
+    Route::get('/v1/schedules', [ScheduleController::class, 'getSchedule']);
+    Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
+    Route::get('/v1/schedules/exceptions', [ScheduleController::class, 'listExceptions']);
+    Route::get('/v1/schedules/slots', [ScheduleController::class, 'generateSlots']);
+
+    // Appointments & Clash Prevention
+    Route::post('/v1/appointments', [AppointmentController::class, 'store']);
+    Route::get('/v1/appointments', [AppointmentController::class, 'index']);
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---

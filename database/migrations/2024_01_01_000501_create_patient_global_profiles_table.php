@@ -1,0 +1,47 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * جدول: patient_global_profiles
+ * الوصف: الهوية العامة الموحّدة للمريض داخل تطبيق "My Clinic" المشتركة فقط
+ *         (Workspace). لا علاقة له إطلاقًا بتطبيقات White-label المستقلة —
+ *         كل تطبيق White-label له مرضاه المستقلون تمامًا في جدول patients
+ *         بدون أي ربط بهذا الجدول (عمود global_profile_id يبقى NULL لهم دائمًا).
+ *
+ * الفكرة: تسجيل واحد فقط طوال عمر المريض داخل My Clinic. عند إضافة عيادة
+ * جديدة (Workspace) لاحقًا، يُنسخ الاسم/الإيميل/السن/النوع تلقائيًا من هنا
+ * إلى صف جديد في patients الخاص بتلك العيادة، دون أي إعادة تسجيل.
+ */
+return new class extends Migration
+{
+    /**
+     * تشغيل الـ Migration — إنشاء الجدول.
+     */
+    public function up(): void
+    {
+        Schema::create('patient_global_profiles', function (Blueprint $table) {
+            $table->id(); // المعرف الفريد
+            $table->string('phone')->unique(); // رقم الجوال — المعرف الحقيقي للهوية العامة، فريد عالميًا
+            $table->string('name'); // الاسم
+            $table->string('email')->nullable(); // البريد الإلكتروني
+            $table->string('password'); // كلمة مرور واحدة فقط لكل حياة المريض داخل My Clinic
+            $table->unsignedTinyInteger('age')->nullable(); // السن
+            $table->enum('gender', ['male', 'female'])->nullable(); // النوع
+            $table->timestamp('terms_accepted_at')->nullable(); // تاريخ الموافقة على الشروط والأحكام
+            $table->timestamp('phone_verified_at')->nullable(); // تاريخ التحقق من الجوال عبر OTP وقت التسجيل
+            $table->rememberToken(); // توكن تذكرني
+            $table->timestamps(); // تاريخ الإنشاء والتحديث
+        });
+    }
+
+    /**
+     * التراجع عن الـ Migration — حذف الجدول.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('patient_global_profiles');
+    }
+};

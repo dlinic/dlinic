@@ -18,11 +18,28 @@ class Patient extends Authenticatable
         'name',
         'phone',
         'email',
+        'password',
+        'phone_verified_at',
+        'global_profile_id',
     ];
 
     protected $hidden = [
+        'password',
         'remember_token',
     ];
+
+    protected $casts = [
+        'password' => 'hashed',
+        'phone_verified_at' => 'datetime',
+    ];
+
+    /**
+     * Relationship: Patient belongs to PatientGlobalProfile.
+     */
+    public function globalProfile()
+    {
+        return $this->belongsTo(PatientGlobalProfile::class, 'global_profile_id');
+    }
 
     /**
      * Relationship: Patient belongs to Clinic.
