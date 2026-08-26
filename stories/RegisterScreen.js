@@ -109,10 +109,10 @@ export const createRegisterScreen = () => {
                 <!-- Terms & Medical Consent Checkbox -->
                 <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/70 space-y-1.5 text-xs">
                     <label class="flex items-start gap-2.5 cursor-pointer">
-                        <input type="checkbox" checked class="w-4 h-4 rounded text-clinic-primary focus:ring-clinic-primary border-clinic-border mt-0.5">
+                        <input type="checkbox" id="terms-checkbox" checked class="w-4 h-4 rounded text-clinic-primary focus:ring-clinic-primary border-clinic-border mt-0.5">
                         <span class="text-[11px] text-clinic-text leading-relaxed">
-                            أوافق على <a href="#" class="text-clinic-primary font-bold hover:underline">الشروط والأحكام</a> و
-                            <a href="#" class="text-clinic-primary font-bold hover:underline">الموافقة الطبية المستنيرة</a> الخاصة بإدارة ملفي الصحي وسجلاتي بعيادة د. أحمد خليل.
+                            أوافق على <button type="button" id="open-terms-btn" class="text-clinic-primary font-bold hover:underline cursor-pointer">الشروط والأحكام</button> و
+                            <button type="button" id="open-consent-btn" class="text-clinic-primary font-bold hover:underline cursor-pointer">الموافقة الطبية المستنيرة</button> الخاصة بإدارة ملفي الصحي وسجلاتي بعيادة د. أحمد خليل.
                         </span>
                     </label>
                 </div>
@@ -123,19 +123,144 @@ export const createRegisterScreen = () => {
             <div class="pt-2 text-center">
                 <p class="text-xs text-clinic-muted">
                     لديك حساب بالفعل؟
-                    <button type="button" data-nav="login" class="text-clinic-primary font-bold hover:underline mr-1">تسجيل الدخول</button>
+                    <button type="button" data-nav="login" class="text-clinic-primary font-bold hover:underline mr-1 cursor-pointer">تسجيل الدخول</button>
                 </p>
             </div>
 
         </div>
 
         <!-- 🔹 Sticky Register Button -->
-        <div class="absolute bottom-0 inset-x-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border p-3 shadow-lg z-50">
-            <button type="button" data-nav="otp" class="w-full py-3 px-4 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors">
+        <div class="absolute bottom-0 inset-x-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border p-3 shadow-lg z-40">
+            <button type="button" data-nav="otp" class="w-full py-3 px-4 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">verified_user</span>
                 <span>المتابعة والتحقق من الهاتف (OTP)</span>
             </button>
         </div>
+
+        <!-- 🔹 4. نافذة الشروط والأحكام التفاعلية (Terms & Conditions Modal) -->
+        <div id="terms-modal-container" class="absolute inset-0 z-50 pointer-events-none transition-all duration-300">
+            <!-- خلفية معتمة -->
+            <div id="terms-modal-backdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs opacity-0 transition-opacity duration-300"></div>
+
+            <!-- محتوى المودال المنبثق من الأسفل -->
+            <div id="terms-modal-card" class="absolute bottom-0 inset-x-0 bg-clinic-card rounded-t-3xl border-t border-clinic-border shadow-2xl p-5 flex flex-col max-h-[85%] translate-y-full transition-transform duration-300 ease-out z-10 text-right">
+                
+                <!-- رأس المودال -->
+                <div class="flex items-center justify-between pb-3 border-b border-clinic-border">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center">
+                            <span class="material-symbols-outlined text-[18px]">gavel</span>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-black text-clinic-text">الشروط والأحكام والموافقة الطبية</h3>
+                            <p class="text-[9px] text-clinic-muted">عيادة د. أحمد خليل - استشاري القلب</p>
+                        </div>
+                    </div>
+                    <button type="button" id="close-terms-modal-btn" class="w-7 h-7 rounded-full bg-clinic-bg-subtle hover:bg-rose-50 hover:text-rose-500 text-clinic-muted flex items-center justify-center transition-colors cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px]">close</span>
+                    </button>
+                </div>
+
+                <!-- نص الشروط القابل للتمرير -->
+                <div class="flex-1 overflow-y-auto p-1 py-3 space-y-3 text-[11px] text-clinic-muted leading-relaxed font-medium">
+                    <div class="space-y-1">
+                        <h4 class="text-xs font-bold text-clinic-text flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">shield</span>
+                            <span>1. سرية وخصوصية البيانات الطبية</span>
+                        </h4>
+                        <p class="text-[10px] text-justify">
+                            تلتزم العيادة بحماية وتشفير كافة بيانات ملفك الصحي، التحاليل المخبرية، رسم القلب، والروشتات الطبية وفق أعلى معايير الخصوصية والأمان الطبي. لا يتم مشاركة سجلاتك مع أي طرف خارجي إلا بموافقتك الصريحة أو لشركات التأمين المعتمدة لطلب الموافقة.
+                        </p>
+                    </div>
+
+                    <div class="space-y-1">
+                        <h4 class="text-xs font-bold text-clinic-text flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">event_available</span>
+                            <span>2. سياسة الحجز والمواعيد</span>
+                        </h4>
+                        <p class="text-[10px] text-justify">
+                            يُرجى الحضور قبل موعد الكشف بـ 15 دقيقة لقياس العلامات الحيوية. في حال الرغبة بإعادة الجدولة أو الإلغاء، يرجى تقديم الطلب عبر التطبيق قبل الموعد بـ 3 ساعات على الأقل لإتاحة الفرصة للمرضى في قائمة الانتظار.
+                        </p>
+                    </div>
+
+                    <div class="space-y-1">
+                        <h4 class="text-xs font-bold text-clinic-text flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">video_camera_front</span>
+                            <span>3. الاستشارات الطبية عن بُعد (Telehealth)</span>
+                        </h4>
+                        <p class="text-[10px] text-justify">
+                            استشارات الفيديو مخصصة للمتابعات الدورية ومراجعة التحاليل وليست بديلاً عن التوجه لأقرب طوارئ أو الاتصال بالإسعاف (123) في حالات الأزمات القلبية الحادة أو ضيق التنفس المفاجئ.
+                        </p>
+                    </div>
+
+                    <div class="space-y-1">
+                        <h4 class="text-xs font-bold text-clinic-text flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">prescriptions</span>
+                            <span>4. الروشتات الإلكترونية وصرف العلاج</span>
+                        </h4>
+                        <p class="text-[10px] text-justify">
+                            تخضع الروشتات الرقمية والصرف الدوري للتقييم الإكلينيكي المباشر من الطبيب، ويتحمل المريض مسؤولية الالتزام بالجرعات الموصوفة وتدوين قياسات الضغط اليومية.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- زر الموافقة والإغلاق -->
+                <div class="pt-3 border-t border-clinic-border">
+                    <button type="button" id="accept-terms-btn" class="w-full py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                        <span>أوافق على كافة الشروط والمتابعة</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 🔹 كود تشغيل المودال التفاعلي -->
+        <script>
+            (() => {
+                setTimeout(() => {
+                    const openTermsBtn = document.getElementById('open-terms-btn');
+                    const openConsentBtn = document.getElementById('open-consent-btn');
+                    const closeTermsBtn = document.getElementById('close-terms-modal-btn');
+                    const acceptTermsBtn = document.getElementById('accept-terms-btn');
+                    const termsContainer = document.getElementById('terms-modal-container');
+                    const termsBackdrop = document.getElementById('terms-modal-backdrop');
+                    const termsCard = document.getElementById('terms-modal-card');
+                    const checkbox = document.getElementById('terms-checkbox');
+
+                    const openModal = () => {
+                        if (termsContainer && termsCard && termsBackdrop) {
+                            termsContainer.classList.remove('pointer-events-none');
+                            termsBackdrop.classList.remove('opacity-0');
+                            termsBackdrop.classList.add('opacity-100');
+                            termsCard.classList.remove('translate-y-full');
+                            termsCard.classList.add('translate-y-0');
+                        }
+                    };
+
+                    const closeModal = () => {
+                        if (termsContainer && termsCard && termsBackdrop) {
+                            termsContainer.classList.add('pointer-events-none');
+                            termsBackdrop.classList.add('opacity-0');
+                            termsBackdrop.classList.remove('opacity-100');
+                            termsCard.classList.add('translate-y-full');
+                            termsCard.classList.remove('translate-y-0');
+                        }
+                    };
+
+                    if (openTermsBtn) openTermsBtn.onclick = openModal;
+                    if (openConsentBtn) openConsentBtn.onclick = openModal;
+                    if (closeTermsBtn) closeTermsBtn.onclick = closeModal;
+                    if (termsBackdrop) termsBackdrop.onclick = closeModal;
+                    if (acceptTermsBtn) {
+                        acceptTermsBtn.onclick = () => {
+                            if (checkbox) checkbox.checked = true;
+                            closeModal();
+                        };
+                    }
+                }, 100);
+            })();
+        </script>
 
     </div>
     `;

@@ -1,7 +1,8 @@
 import { createMedicalHistoryScreen } from './MedicalHistoryScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/30_MedicalHistoryScreen (السجل المرضي والحساسية)',
+  title: '3. 🩺 السجلات والروشتات والمتابعة الطبية (Medical Records)/01_MedicalHistoryScreen (التاريخ المرضي والحساسية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

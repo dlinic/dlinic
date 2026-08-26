@@ -1,7 +1,8 @@
 import { createDoctorRxBuilderScreen } from './DoctorRxBuilderScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/43_DoctorRxBuilderScreen (كتابة الروشتة والتشخيص من الطبيب)',
+  title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/05_DoctorRxBuilderScreen (تحرير الروشتة الطبية الإلكترونية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

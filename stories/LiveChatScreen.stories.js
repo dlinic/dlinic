@@ -1,7 +1,8 @@
 import { createLiveChatScreen } from './LiveChatScreen.js';
 
 export default {
-  title: '4. الرعاية الطبية والاستشارات (Clinical Care & Telehealth)/25_LiveChatScreen (المحادثة المباشرة وإرسال الفحوصات)',
+  title: '4. 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)/01_LiveChatScreen (المحادثة الفورية مع العيادة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

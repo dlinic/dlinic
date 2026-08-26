@@ -66,35 +66,19 @@ export const createForgotPasswordScreen = ({
                     </div>
                 </div>
 
-                <!-- Delivery Channel Choice -->
-                <div class="space-y-2">
-                    <span class="text-xs font-bold text-clinic-text">طريقة استلام رمز التحقق:</span>
-                    
-                    <label class="flex items-center justify-between p-3 rounded-2xl bg-clinic-card border-2 border-clinic-primary/40 cursor-pointer shadow-xs">
-                        <div class="flex items-center gap-3">
-                            <span class="material-symbols-outlined text-[20px] text-clinic-primary">sms</span>
-                            <div class="text-right">
-                                <h4 class="text-xs font-bold text-clinic-text">رسالة نصية قصيرة (SMS)</h4>
-                                <p class="text-[10px] text-clinic-muted">تصلك فوراً على خطك</p>
-                            </div>
-                        </div>
-                        <input type="radio" name="channel" checked class="w-4 h-4 text-clinic-primary focus:ring-clinic-primary">
-                    </label>
-
-                    <label class="flex items-center justify-between p-3 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-xs">
-                        <div class="flex items-center gap-3">
-                            <span class="material-symbols-outlined text-[20px] text-emerald-600">chat</span>
-                            <div class="text-right">
-                                <h4 class="text-xs font-bold text-clinic-text">رسالة واتساب (WhatsApp)</h4>
-                                <p class="text-[10px] text-clinic-muted">مباشرة عبر المحادثة الرسمية</p>
-                            </div>
-                        </div>
-                        <input type="radio" name="channel" class="w-4 h-4 text-clinic-primary focus:ring-clinic-primary">
-                    </label>
+                <!-- SMS Verification Info -->
+                <div class="p-3.5 rounded-2xl bg-clinic-card border border-clinic-border shadow-xs space-y-1.5 text-right">
+                    <div class="flex items-center gap-2 text-clinic-primary">
+                        <span class="material-symbols-outlined text-[18px]">sms</span>
+                        <h4 class="text-xs font-bold text-clinic-text">رمز التحقق عبر رسالة نصية قصيرة (SMS)</h4>
+                    </div>
+                    <p class="text-[11px] text-clinic-muted leading-relaxed">
+                        سيصلك كود تأكيد مكون من 4 أرقام على رقم هاتفك المسجل لإعادة تعيين كلمة المرور فوراً وبأمان.
+                    </p>
                 </div>
 
                 <!-- Send Code Button -->
-                <button type="button" data-nav="new_password" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all">
+                <button type="button" data-nav="otp" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
                     <span>إرسال رمز التحقق</span>
                     <span class="material-symbols-outlined text-[18px]">send</span>
                 </button>

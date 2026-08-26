@@ -1,7 +1,8 @@
 import { createFamilyMembersScreen } from './FamilyMembersScreen.js';
 
 export default {
-  title: '5. الملف الشخصي والإعدادات (Profile & Settings)/36_FamilyMembersScreen (أفراد العائلة والتابعين)',
+  title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/03_FamilyMembersScreen (أفراد العائلة والمرافقين)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -1,7 +1,8 @@
 import { createStaffChatConversationsScreen } from './StaffChatConversationsScreen.js';
 
 export default {
-  title: '6. واجهات الطاقم والعيادة (Staff Portal)/52_StaffChatConversationsScreen (قائمة محادثات المرضى للطاقم)',
+  title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/06_StaffChatConversationsScreen (محادثات المرضى واستفساراتهم)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

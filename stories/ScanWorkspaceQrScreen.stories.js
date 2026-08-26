@@ -1,7 +1,8 @@
 import { createScanWorkspaceQrScreen } from './ScanWorkspaceQrScreen.js';
 
 export default {
-  title: '7. عيادات Workspace المشتركة (Multi-Clinic System)/53_ScanWorkspaceQrScreen (مسح كود الـ QR لإضافة عيادة جديدة)',
+  title: '1. 🏥 الترحيب والتهيئة واختيار العيادة (Onboarding & Setup)/03_ScanWorkspaceQrScreen (مسح QR كود الطبيب والعيادة)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

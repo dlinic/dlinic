@@ -62,15 +62,66 @@ import { createRealtimeQueueTrackerScreen } from './RealtimeQueueTrackerScreen.j
 import { createRescheduleCancelAppointmentScreen } from './RescheduleCancelAppointmentScreen.js';
 import { createVideoCallWaitingRoomScreen } from './VideoCallWaitingRoomScreen.js';
 import { createPatientFeedbackManagementScreen } from './PatientFeedbackManagementScreen.js';
-import { createWhatsAppTemplatesPreviewScreen } from './WhatsAppTemplatesPreviewScreen.js';
+import { createChooseDoctorGatewayScreen } from './ChooseDoctorGatewayScreen.js';
+import { createMedicineReminderAlarmScreen } from './MedicineReminderAlarmScreen.js';
+import { createDigitalInvoiceReceiptScreen } from './DigitalInvoiceReceiptScreen.js';
+import { createEmptyStateOfflineScreen } from './EmptyStateOfflineScreen.js';
+import { createClinicStoreCatalogScreen } from './ClinicStoreCatalogScreen.js';
+import { createProductDetailScreen } from './ProductDetailScreen.js';
+import { createStoreCartCheckoutScreen } from './StoreCartCheckoutScreen.js';
+import { createStoreOrderTrackingScreen } from './StoreOrderTrackingScreen.js';
+
+// Doctor Admin & Control Portal Screens
+import { createDoctorAdminDashboardScreen } from './doctor_admin/DoctorAdminDashboardScreen.js';
+import { createDoctorStaffListScreen } from './doctor_admin/DoctorStaffListScreen.js';
+import { createDoctorAddEditStaffScreen } from './doctor_admin/DoctorAddEditStaffScreen.js';
+import { createDoctorAppBrandingScreen } from './doctor_admin/DoctorAppBrandingScreen.js';
+import { createDoctorAppFeaturesToggleScreen } from './doctor_admin/DoctorAppFeaturesToggleScreen.js';
+import { createDoctorBranchesSchedulesScreen } from './doctor_admin/DoctorBranchesSchedulesScreen.js';
+import { createDoctorServicesPricingScreen } from './doctor_admin/DoctorServicesPricingScreen.js';
+import { createDoctorRxMedicinesHubScreen } from './doctor_admin/DoctorRxMedicinesHubScreen.js';
+import { createDoctorContentStoriesScreen } from './doctor_admin/DoctorContentStoriesScreen.js';
+import { createDoctorFinanceReportsScreen } from './doctor_admin/DoctorFinanceReportsScreen.js';
+import { createDoctorPatientReviewsScreen } from './doctor_admin/DoctorPatientReviewsScreen.js';
+import { createDoctorBroadcastNotificationsScreen } from './doctor_admin/DoctorBroadcastNotificationsScreen.js';
+import { createDoctorAdminAuditLogScreen } from './doctor_admin/DoctorAdminAuditLogScreen.js';
+import { createDoctorPromoCouponsScreen } from './doctor_admin/DoctorPromoCouponsScreen.js';
+import { createDoctorPrintableRxScreen } from './doctor_admin/DoctorPrintableRxScreen.js';
+import { createDoctorProductsStoreAdminScreen } from './doctor_admin/DoctorProductsStoreAdminScreen.js';
+import { createDoctorStoreOrdersManagementScreen } from './doctor_admin/DoctorStoreOrdersManagementScreen.js';
 
 export const allScreenRenderers = {
     home: () => createHomeScreen(),
+    choose_doctor_gateway: () => createChooseDoctorGatewayScreen(),
+    admin_dashboard: () => createDoctorAdminDashboardScreen(),
+    admin_staff_list: () => createDoctorStaffListScreen(),
+    admin_add_staff: () => createDoctorAddEditStaffScreen(),
+    admin_branding: () => createDoctorAppBrandingScreen(),
+    admin_features: () => createDoctorAppFeaturesToggleScreen(),
+    admin_branches: () => createDoctorBranchesSchedulesScreen(),
+    admin_services: () => createDoctorServicesPricingScreen(),
+    admin_rx_medicines: () => createDoctorRxMedicinesHubScreen(),
+    admin_content: () => createDoctorContentStoriesScreen(),
+    admin_finance: () => createDoctorFinanceReportsScreen(),
+    admin_reviews: () => createDoctorPatientReviewsScreen(),
+    admin_notifications: () => createDoctorBroadcastNotificationsScreen(),
+    admin_audit_log: () => createDoctorAdminAuditLogScreen(),
+    admin_coupons: () => createDoctorPromoCouponsScreen(),
+    admin_printable_rx: () => createDoctorPrintableRxScreen(),
+    admin_store_products: () => createDoctorProductsStoreAdminScreen(),
+    admin_store_orders: () => createDoctorStoreOrdersManagementScreen(),
+    store_catalog: () => createClinicStoreCatalogScreen(),
+    product_detail: () => createProductDetailScreen(),
+    store_cart: () => createStoreCartCheckoutScreen(),
+    order_tracking: () => createStoreOrderTrackingScreen(),
     booking: () => createBookingScreen(),
     payment: () => createBookingPaymentScreen(),
     success: () => createBookingSuccessScreen(),
     appointments: () => createMyAppointmentsScreen(),
     ticket: () => createAppointmentDetailsScreen(),
+    invoice_receipt: () => createDigitalInvoiceReceiptScreen(),
+    medicine_reminder: () => createMedicineReminderAlarmScreen(),
+    offline_empty: () => createEmptyStateOfflineScreen(),
     chat: () => createLiveChatScreen(),
     video: () => createVideoConsultationScreen(),
     waitlist: () => createWaitlistScreen(),
@@ -123,7 +174,6 @@ export const allScreenRenderers = {
     video_waiting_room: () => createVideoCallWaitingRoomScreen(),
     feedback_management: () => createPatientFeedbackManagementScreen(),
     doctor_reviews: () => createPatientFeedbackManagementScreen(),
-    whatsapp_templates: () => createWhatsAppTemplatesPreviewScreen(),
     settings: () => createAppSettingsScreen(),
     help: () => createHelpCenterFAQScreen(),
 };
@@ -225,7 +275,11 @@ export function handleGlobalClick(e) {
     // Direct data-nav routing attribute
     const navAttrEl = el.closest('[data-nav]');
     if (navAttrEl) {
-        const dest = navAttrEl.getAttribute('data-nav');
+        let dest = navAttrEl.getAttribute('data-nav');
+        if (dest === 'home' && navigationHistory.includes('forgot_password')) {
+            dest = 'new_password';
+            showToast('تم التحقق من الرمز بنجاح! يمكنك الآن كتابة كلمة المرور الجديدة 🔒', 'success');
+        }
         if (dest && allScreenRenderers[dest]) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, dest);
@@ -315,6 +369,61 @@ export function handleGlobalClick(e) {
         }
 
         // 3. Action Buttons & Cards
+        if (text.includes('متجر مستلزمات العيادة') || text.includes('متجر العيادة') || text.includes('المستلزمات الطبية') || text.includes('تصفح المنتجات') || text === 'المتجر' || (text.includes('المتجر') && html.includes('storefront'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'store_catalog');
+            return;
+        }
+        if (text.includes('سلة المشتريات') || text.includes('إضافة للسلة') || text.includes('سلة المتجر') || text.includes('شراء فوري') || text.includes('shopping_bag') || (text.includes('السلة') && html.includes('shopping'))) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'store_cart');
+            return;
+        }
+        if (text.includes('تتبع شحنة الطلب') || text.includes('تتبع الشحنة') || text.includes('تتبع التوصيل') || text.includes('تأكيد الطلب والدفع')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'order_tracking');
+            return;
+        }
+        if (text.includes('إدارة منتجات ومتجر العيادة') || text.includes('إدارة المتجر') || text.includes('مخزون المتجر') || text.includes('منتجات ومتجر')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_store_products');
+            return;
+        }
+        if (text.includes('طلبات متجر وتوصيل العيادة') || text.includes('طلبات المتجر') || text.includes('طلبات التوصيل') || text.includes('عرض الطلبات ↗')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_store_orders');
+            return;
+        }
+        if (text.includes('منبه وجدول جرعات الدواء') || text.includes('منبه الدواء') || text.includes('جدول الجرعات') || text.includes('تتبع مواعيد العلاج')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'medicine_reminder');
+            return;
+        }
+        if (text.includes('الفاتورة الإلكترونية وإيصال الدفع') || text.includes('الفاتورة الإلكترونية') || text.includes('إيصال الدفع') || text.includes('تحميل الفاتورة')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'invoice_receipt');
+            return;
+        }
+        if (text.includes('سجل حركات ونشاط العيادة') || text.includes('سجل الحركات') || text.includes('Audit Log') || text.includes('تدقيق الأمان')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_audit_log');
+            return;
+        }
+        if (text.includes('كوبونات الخصم والعروض') || text.includes('كوبونات الخصم') || text.includes('كوبون جديد') || text.includes('العروض الترويجية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_coupons');
+            return;
+        }
+        if (text.includes('معاينة وطباعة الروشتة') || text.includes('طباعة الروشتة') || text.includes('الروشتة الورقية')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'admin_printable_rx');
+            return;
+        }
+        if (text.includes('الوضع غير المتصل والأوفلاين') || text.includes('أوفلاين') || text.includes('Offline Mode') || text.includes('لا يوجد اتصال بالإنترنت')) {
+            e.preventDefault(); e.stopPropagation();
+            navigateToScreen(rootPhone, 'offline_empty');
+            return;
+        }
         if (text.includes('حجز كشف عيادة') || text.includes('احجز الآن') || text.includes('حجز موعد جديد') || text.includes('حجز بالمعادي') || text.includes('حجز بالتجمع')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'booking');
@@ -382,14 +491,26 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'feedback');
             return;
         }
-        if (text.includes('عياداتي (Workspaces)') || text.includes('الـ Workspaces') || text.includes('تطبيق My Clinic المشترك')) {
+        if (text.includes('عياداتي (Workspaces)') || text.includes('الـ Workspaces') || text.includes('تطبيق My Clinic المشترك') || text.includes('اختيار الطبيب والعيادة')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'workspaces');
             return;
         }
-        if (text.includes('مسح كود العيادة (QR)') || text.includes('إضافة عيادة جديدة') || text.includes('مسح كود العيادة')) {
+        if (text.includes('مسح كود العيادة (QR)') || text.includes('إضافة عيادة جديدة') || text.includes('مسح كود العيادة') || text.includes('مسح QR لإضافة دكتور جديد') || text.includes('مسح QR كود الطبيب') || text.includes('مسح QR كود')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'scan_workspace_qr');
+            return;
+        }
+        if (text.includes('تأكيد إضافة الطبيب والدخول لعيادته') || text.includes('إضافة الطبيب والدخول')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تمت إضافة الطبيب بنجاح والتبديل إلى عيادته! 🎉', 'success');
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
+        if (text.includes('دخول إلى عيادة الطبيب المحدد') || text.includes('دخول إلى عيادة')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم الدخول لعيادة الطبيب المحددة بنجاح 🏥', 'success');
+            navigateToScreen(rootPhone, 'home');
             return;
         }
         if (text.includes('المتابعة لتأكيد الحجز والدفع') || text.includes('متابعة للدفع') || text.includes('تأكيد الموعد والمتابعة للدفع') || text.includes('تأكيد الموعد')) {
@@ -545,11 +666,6 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'feedback_management');
             return;
         }
-        if (text.includes('قوالب رسائل الواتساب') || text.includes('قوالب الواتساب')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'whatsapp_templates');
-            return;
-        }
 
         // Auth Transitions
         if (text.includes('تسجيل الخروج')) {
@@ -579,15 +695,33 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'otp');
             return;
         }
-        if (text.includes('تأكيد الرمز والدخول') || text.includes('تأكيد الرمز والبدء') || text.includes('تأكيد الرمز')) {
+        if (text.includes('متابعة والدخول إلى عيادة') || text.includes('دخول إلى عيادة الطبيب المحدد') || text.includes('دخول إلى عيادة')) {
             e.preventDefault(); e.stopPropagation();
-            showToast('تم التحقق بنجاح! أهلاً بك دكتور أحمد', 'success');
-            navigateToScreen(rootPhone, 'complete_medical_profile');
+            showToast('تم الدخول لعيادة الطبيب المحددة بنجاح 🏥', 'success');
+            navigateToScreen(rootPhone, 'home');
+            return;
+        }
+        if (text.includes('تأكيد الرمز والدخول') || text.includes('تأكيد الدخول والمتابعة') || text.includes('تأكيد الرمز والبدء') || text.includes('تأكيد الرمز')) {
+            e.preventDefault(); e.stopPropagation();
+            const wasForgotPassword = navigationHistory.includes('forgot_password');
+            if (wasForgotPassword) {
+                showToast('تم التحقق من الرمز بنجاح! يمكنك الآن كتابة كلمة المرور الجديدة 🔒', 'success');
+                navigateToScreen(rootPhone, 'new_password');
+            } else {
+                showToast('تم تسجيل الدخول بنجاح! اختر عيادة الطبيب للمتابعة 🏥', 'success');
+                navigateToScreen(rootPhone, 'choose_doctor_gateway');
+            }
+            return;
+        }
+        if (text.includes('حفظ وتحديث كلمة المرور') || text.includes('تحديث كلمة المرور')) {
+            e.preventDefault(); e.stopPropagation();
+            showToast('تم تحديث وتعيين كلمة المرور بنجاح! 🎉', 'success');
+            navigateToScreen(rootPhone, 'login');
             return;
         }
         if (text.includes('حفظ وبدء استخدام التطبيق') || text.includes('استكمال الملف والبدء') || text.includes('المتابعة كزائر لحجز سريع')) {
             e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'home');
+            navigateToScreen(rootPhone, 'choose_doctor_gateway');
             return;
         }
 

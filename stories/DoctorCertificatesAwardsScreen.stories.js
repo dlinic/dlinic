@@ -1,7 +1,8 @@
 import { createDoctorCertificatesAwardsScreen } from './DoctorCertificatesAwardsScreen.js';
 
 export default {
-  title: '2. الاستكشاف والرئيسية (Home & Discovery)/11_DoctorCertificatesAwardsScreen (الشهادات والاعتمادات)',
+  title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/04_DoctorCertificatesAwardsScreen (الشهادات والاعتمادات الطبية)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

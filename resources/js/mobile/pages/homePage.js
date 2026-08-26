@@ -173,6 +173,16 @@ async function loadHomeData() {
             if (statusEl && homeData.patient.health_status_summary) {
                 statusEl.textContent = homeData.patient.health_status_summary;
             }
+
+            // Hydrate vitals if present
+            const vitalBp = document.getElementById('vital-bp');
+            if (vitalBp && homeData.patient.bp) vitalBp.textContent = homeData.patient.bp;
+            
+            const vitalHr = document.getElementById('vital-hr');
+            if (vitalHr && homeData.patient.hr) vitalHr.textContent = homeData.patient.hr;
+
+            const vitalRx = document.getElementById('vital-rx');
+            if (vitalRx && homeData.patient.rx) vitalRx.textContent = homeData.patient.rx;
         }
 
         // ----------------------------------------------------------------------

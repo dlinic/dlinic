@@ -1,0 +1,229 @@
+/**
+ * 🔒 New Password Screen Page Controller
+ * Handles dynamic password strength estimation, visibility toggling, validation, and submission.
+ */
+
+import { initSimulatorClock } from '../services/simulatorClock.js';
+import { initTheme, toggleThemeMode } from '../services/themeManager.js';
+import { showToast } from '../services/toastManager.js';
+
+class NewPasswordPage {
+    constructor() {
+        this.isNewPassVisible = false;
+        this.isConfirmPassVisible = false;
+        this.isSubmitting = false;
+    }
+
+    init() {
+        // 1. Initialize Clock & Theme
+        initSimulatorClock();
+        initTheme();
+        this.setupThemeToggle();
+
+        // 2. Setup Visibility Toggles
+        this.setupToggles();
+
+        // 3. Setup Dynamic Strength Meter
+        this.setupStrengthMeter();
+
+        // 4. Setup Form Submission & Validation
+        this.setupForm();
+    }
+
+    setupThemeToggle() {
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        const themeIcon = document.getElementById('theme-icon');
+
+        const updateIcon = () => {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (themeIcon) {
+                themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+            }
+        };
+
+        updateIcon();
+
+        if (themeBtn) {
+            themeBtn.addEventListener('click', () => {
+                toggleThemeMode();
+                updateIcon();
+            });
+        }
+    }
+
+    setupToggles() {
+        const toggleNewBtn = document.getElementById('toggle-new-password-btn');
+        const newInput = document.getElementById('new-password-input');
+        const newIcon = document.getElementById('new-password-icon');
+
+        if (toggleNewBtn && newInput && newIcon) {
+            toggleNewBtn.addEventListener('click', () => {
+                this.isNewPassVisible = !this.isNewPassVisible;
+                newInput.type = this.isNewPassVisible ? 'text' : 'password';
+                newIcon.textContent = this.isNewPassVisible ? 'visibility_off' : 'visibility';
+            });
+        }
+
+        const toggleConfirmBtn = document.getElementById('toggle-confirm-password-btn');
+        const confirmInput = document.getElementById('confirm-password-input');
+        const confirmIcon = document.getElementById('confirm-password-icon');
+
+        if (toggleConfirmBtn && confirmInput && confirmIcon) {
+            toggleConfirmBtn.addEventListener('click', () => {
+                this.isConfirmPassVisible = !this.isConfirmPassVisible;
+                confirmInput.type = this.isConfirmPassVisible ? 'text' : 'password';
+                confirmIcon.textContent = this.isConfirmPassVisible ? 'visibility_off' : 'visibility';
+            });
+        }
+    }
+
+    setupStrengthMeter() {
+        const newInput = document.getElementById('new-password-input');
+        const strengthLabel = document.getElementById('strength-label');
+        const strengthPercent = document.getElementById('strength-percent');
+        const bar1 = document.getElementById('strength-bar-1');
+        const bar2 = document.getElementById('strength-bar-2');
+        const bar3 = document.getElementById('strength-bar-3');
+        const bar4 = document.getElementById('strength-bar-4');
+
+        const ruleLength = document.getElementById('rule-length');
+        const ruleLengthIcon = document.getElementById('rule-length-icon');
+        const ruleNumber = document.getElementById('rule-number');
+        const ruleNumberIcon = document.getElementById('rule-number-icon');
+        const ruleCase = document.getElementById('rule-case');
+        const ruleCaseIcon = document.getElementById('rule-case-icon');
+        const ruleSpecial = document.getElementById('rule-special');
+        const ruleSpecialIcon = document.getElementById('rule-special-icon');
+
+        const updateRule = (el, iconEl, isValid) => {
+            if (!el || !iconEl) return;
+            if (isValid) {
+                el.classList.add('text-emerald-600', 'dark:text-emerald-400');
+                el.classList.remove('text-clinic-muted');
+                iconEl.textContent = 'check_circle';
+            } else {
+                el.classList.remove('text-emerald-600', 'dark:text-emerald-400');
+                el.classList.add('text-clinic-muted');
+                iconEl.textContent = 'radio_button_unchecked';
+            }
+        };
+
+        if (newInput) {
+            newInput.addEventListener('input', () => {
+                const val = newInput.value;
+                const hasLength = val.length >= 8;
+                const hasNumber = /[0-9]/.test(val);
+                const hasCase = /[a-z]/.test(val) && /[A-Z]/.test(val);
+                const hasSpecial = /[^A-Za-z0-9]/.test(val);
+
+                updateRule(ruleLength, ruleLengthIcon, hasLength);
+                updateRule(ruleNumber, ruleNumberIcon, hasNumber);
+                updateRule(ruleCase, ruleCaseIcon, hasCase);
+                updateRule(ruleSpecial, ruleSpecialIcon, hasSpecial);
+
+                let score = 0;
+                if (hasLength) score++;
+                if (hasNumber) score++;
+                if (hasCase) score++;
+                if (hasSpecial) score++;
+
+                const percent = score * 25;
+                if (strengthPercent) strengthPercent.textContent = `${percent}%`;
+
+                // Update Bars
+                const bars = [bar1, bar2, bar3, bar4];
+                bars.forEach((bar, idx) => {
+                    if (bar) {
+                        bar.className = 'flex-1 h-full rounded-full transition-all duration-300';
+                        if (idx < score) {
+                            if (score === 1) bar.classList.add('bg-rose-500');
+                            else if (score === 2) bar.classList.add('bg-amber-500');
+                            else if (score === 3) bar.classList.add('bg-sky-500');
+                            else bar.classList.add('bg-emerald-500');
+                        } else {
+                            bar.classList.add('bg-clinic-border');
+                        }
+                    }
+                });
+
+                // Update Label
+                if (strengthLabel) {
+                    if (score === 0) strengthLabel.textContent = 'قوة كلمة المرور: بحاجة لتحسين';
+                    else if (score === 1) strengthLabel.textContent = 'قوة كلمة المرور: ضعيفة';
+                    else if (score === 2) strengthLabel.textContent = 'قوة كلمة المرور: متوسطة';
+                    else if (score === 3) strengthLabel.textContent = 'قوة كلمة المرور: جيدة جداً';
+                    else strengthLabel.textContent = 'قوة كلمة المرور: ممتازة 🛡️';
+                }
+            });
+        }
+    }
+
+    setupForm() {
+        const form = document.getElementById('new-password-form');
+        const newInput = document.getElementById('new-password-input');
+        const confirmInput = document.getElementById('confirm-password-input');
+        const submitBtn = document.getElementById('new-password-submit-btn');
+        const submitText = document.getElementById('new-password-submit-text');
+        const submitIcon = document.getElementById('new-password-submit-icon');
+
+        if (form && submitBtn) {
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                if (this.isSubmitting) return;
+
+                const pass1 = newInput ? newInput.value : '';
+                const pass2 = confirmInput ? confirmInput.value : '';
+
+                if (!pass1 || pass1.length < 8) {
+                    showToast({
+                        message: 'يجب أن لا تقل كلمة المرور عن 8 خانات',
+                        type: 'warning'
+                    });
+                    if (newInput) newInput.focus();
+                    return;
+                }
+
+                if (pass1 !== pass2) {
+                    showToast({
+                        message: 'كلمتا المرور غير متطابقتين، تأكد وحاول مجدداً',
+                        type: 'error'
+                    });
+                    if (confirmInput) confirmInput.focus();
+                    return;
+                }
+
+                // Loading State
+                this.isSubmitting = true;
+                submitBtn.disabled = true;
+                if (submitText) submitText.textContent = 'جاري تحديث كلمة المرور...';
+                if (submitIcon) {
+                    submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.add('animate-spin');
+                }
+
+                showToast({
+                    message: 'جاري حفظ كلمة المرور وتأمين حسابك...',
+                    type: 'info'
+                });
+
+                setTimeout(() => {
+                    showToast({
+                        message: 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن 🔐',
+                        type: 'success'
+                    });
+
+                    setTimeout(() => {
+                        window.location.href = '/mobile/login';
+                    }, 600);
+                }, 800);
+            });
+        }
+    }
+}
+
+// 🚀 Boot Page Controller on DOM Ready
+document.addEventListener('DOMContentLoaded', () => {
+    const page = new NewPasswordPage();
+    page.init();
+});

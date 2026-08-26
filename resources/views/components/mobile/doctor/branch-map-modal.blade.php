@@ -120,7 +120,7 @@
             <div class="space-y-2 pt-1 flex-shrink-0">
                 <!-- 1. Primary Booking CTA -->
                 <a id="branch-map-booking-btn" 
-                   href="/booking" 
+                   href="/mobile/booking" 
                    class="w-full py-2.5 px-3 bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_15px_-3px_rgba(30,107,255,0.4)] active:scale-[0.98] transition-all">
                     <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
                     <span>حجز موعد بهذا الفرع</span>

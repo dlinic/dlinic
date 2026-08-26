@@ -10,7 +10,7 @@
     <div class="flex items-center justify-around h-16 px-2">
         
         <!-- 1. Home -->
-        <a href="/home" 
+        <a href="/mobile/home" 
            aria-label="الرئيسية"
            aria-current="{{ $active === 'home' ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $active === 'home' ? 'text-clinic-primary font-bold' : 'text-clinic-muted hover:text-clinic-primary' }}">
@@ -19,7 +19,7 @@
         </a>
 
         <!-- 2. Appointments / Booking -->
-        <a href="/booking" 
+        <a href="/mobile/booking" 
            aria-label="المواعيد"
            aria-current="{{ $active === 'appointments' ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $active === 'appointments' ? 'text-clinic-primary font-bold' : 'text-clinic-muted hover:text-clinic-primary' }}">
@@ -28,7 +28,7 @@
         </a>
 
         <!-- 3. Medical Chat -->
-        <a href="/chat" 
+        <a href="/mobile/chat" 
            aria-label="المحادثة والدردشة الطبية"
            aria-current="{{ $active === 'chat' ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors relative {{ $active === 'chat' ? 'text-clinic-primary font-bold' : 'text-clinic-muted hover:text-clinic-primary' }}">
@@ -38,7 +38,7 @@
         </a>
 
         <!-- 4. Notifications -->
-        <a href="/notifications" 
+        <a href="/mobile/notifications" 
            aria-label="التنبيهات والإشعارات"
            aria-current="{{ $active === 'notifications' ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $active === 'notifications' ? 'text-clinic-primary font-bold' : 'text-clinic-muted hover:text-clinic-primary' }}">
@@ -47,7 +47,7 @@
         </a>
 
         <!-- 5. Profile & Medical Records -->
-        <a href="/profile" 
+        <a href="/mobile/profile" 
            aria-label="الملف الشخصي والحساب"
            aria-current="{{ $active === 'profile' ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $active === 'profile' ? 'text-clinic-primary font-bold' : 'text-clinic-muted hover:text-clinic-primary' }}">

@@ -1,7 +1,8 @@
 import { createNotificationsCenterScreen } from './NotificationsCenterScreen.js';
 
 export default {
-  title: '5. الملف الشخصي والإعدادات (Profile & Settings)/42_NotificationsCenterScreen (مركز التنبيهات والإشعارات)',
+  title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/06_NotificationsCenterScreen (مركز الإشعارات والتنبيهات)',
+  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -24,11 +24,14 @@ export default {
                 'clinic-bg-subtle':    'var(--clinic-bg-subtle)',
                 'clinic-card':         'var(--clinic-card)',
                 'clinic-border':       'var(--clinic-border)',
+                'clinic-border-subtle':'var(--clinic-border-subtle)',
                 // Primary
                 'clinic-primary':      'var(--clinic-primary)',
                 'clinic-primary-hover':'var(--clinic-primary-hover)',
                 'clinic-primary-soft': 'var(--clinic-primary-soft)',
                 'clinic-primary-ghost':'var(--clinic-primary-ghost)',
+                'clinic-primary-light':'var(--clinic-primary-light)',
+                'clinic-primary-ring': 'var(--clinic-primary-ring)',
                 // Accent (Teal)
                 'clinic-accent':       'var(--clinic-accent)',
                 'clinic-accent-hover': 'var(--clinic-accent-hover)',

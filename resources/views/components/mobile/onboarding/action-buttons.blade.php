@@ -1,0 +1,25 @@
+@props([
+    'registerUrl' => '/mobile/register',
+    'loginUrl' => '/mobile/login',
+])
+
+{{--
+    ==============================================================================
+    🌟 Onboarding Action Buttons Component
+    Main CTA to create account and secondary button to login.
+    ==============================================================================
+--}}
+<div class="space-y-3 z-40 w-full pt-2">
+    <!-- Primary CTA: Register -->
+    <a href="{{ $registerUrl }}" 
+       class="w-full py-3.5 px-4 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-bold shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all">
+        <span>ابدأ الآن وأنشئ حسابك</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+    </a>
+
+    <!-- Secondary CTA: Phone Login -->
+    <a href="{{ $loginUrl }}" 
+       class="w-full py-3 px-4 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-text border border-clinic-border text-xs font-bold flex items-center justify-center transition-all shadow-2xs">
+        <span>تسجيل الدخول برقم الهاتف</span>
+    </a>
+</div>

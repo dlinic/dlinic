@@ -1,0 +1,89 @@
+@props([
+    'title' => null,
+    'subtitle' => null,
+    'backUrl' => null,
+    'avatarImage' => null,
+    'avatarIcon' => null,
+    'actionText' => null,
+    'actionUrl' => null,
+    'actionIcon' => null,
+    'showThemeToggle' => true,
+])
+
+{{--
+    ==============================================================================
+    🌟 Master Pre-Auth Unified Header Component
+    Standardizes top navigation across all pre-login screens (Onboarding, Gateway,
+    Workspaces, Scan QR, Login, Register, OTP, Password recovery).
+    ==============================================================================
+--}}
+<header class="bg-clinic-card border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40 select-none shadow-2xs">
+
+    <!-- Right Identity / Back Navigation (RTL Start) -->
+    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        @if($backUrl)
+            <!-- Back Navigation Button -->
+            <a href="{{ $backUrl }}"
+               title="الرجوع"
+               aria-label="الرجوع"
+               class="w-9 h-9 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-light border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-2xs shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+            </a>
+        @elseif($avatarImage)
+            <!-- Circular Avatar with Brand Ring -->
+            <div class="relative shrink-0">
+                <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg">
+                    <img src="{{ $avatarImage }}" alt="{{ $title }}" class="w-full h-full object-cover rounded-full" />
+                </div>
+            </div>
+        @elseif($avatarIcon)
+            <!-- Circular Hub / Identity Icon -->
+            <div class="relative shrink-0">
+                <div class="w-10 h-10 rounded-full bg-clinic-primary-light text-clinic-primary flex items-center justify-center border-2 border-clinic-primary shadow-xs font-bold">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ $avatarIcon }}</span>
+                </div>
+            </div>
+        @endif
+
+        <!-- Title & Subtitle Meta -->
+        @if($title)
+            <div class="flex flex-col items-start min-w-0">
+                <h1 class="text-xs font-black text-clinic-text tracking-tight leading-tight truncate">{{ $title }}</h1>
+                @if($subtitle)
+                    <span class="text-clinic-muted text-[10px] font-bold truncate block mt-0.5">{{ $subtitle }}</span>
+                @endif
+            </div>
+        @endif
+    </div>
+
+    <!-- Left Controls (Theme Toggle + Action Buttons) (RTL End) -->
+    <div class="flex items-center gap-2 shrink-0">
+        @if($showThemeToggle)
+            <!-- Quick Theme Toggle Button -->
+            <button id="theme-toggle-btn"
+                    type="button"
+                    title="تبديل الوضع الليلي"
+                    aria-label="تبديل الوضع الليلي"
+                    class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]" id="theme-icon">dark_mode</span>
+            </button>
+        @endif
+
+        @if($actionIcon && $actionUrl)
+            <!-- Circular Icon Action (e.g. Scan QR) -->
+            <a href="{{ $actionUrl }}"
+               title="{{ $actionText ?? 'إجراء' }}"
+               aria-label="{{ $actionText ?? 'إجراء' }}"
+               class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ $actionIcon }}</span>
+            </a>
+        @elseif($actionText && $actionUrl)
+            <!-- Text Button Action (e.g. Skip) -->
+            <a href="{{ $actionUrl }}"
+               class="text-xs font-bold text-clinic-muted hover:text-clinic-primary transition-colors py-1 px-2.5 rounded-xl hover:bg-clinic-primary-light cursor-pointer">
+                {{ $actionText }}
+            </a>
+        @endif
+    </div>
+
+</header>
