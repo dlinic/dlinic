@@ -99,4 +99,35 @@ class ClinicStaff extends Authenticatable
     {
         return $this->morphMany(DeviceToken::class, 'tokenable');
     }
+
+    /**
+     * Relationship: ClinicStaff has many PatientOtps (for password resets).
+     */
+    public function otps()
+    {
+        return $this->hasMany(PatientOtp::class, 'staff_id');
+    }
+
+    /**
+     * Check if the staff member has a specific permission.
+     * Doctors have all permissions.
+     */
+    public function hasPermission(string $permissionKey): bool
+    {
+        if ($this->staff_type === 'doctor') {
+            return true;
+        }
+
+        if (!$this->relationLoaded('role')) {
+            $this->load('role.permissions');
+        }
+
+        if (!$this->role) {
+            return false;
+        }
+
+        return $this->role->permissions
+            ->where('is_active', true)
+            ->contains('key', $permissionKey);
+    }
 }

@@ -15,6 +15,8 @@ use App\Models\ClinicVideo;
 use App\Models\Feature;
 use App\Models\Package;
 use App\Models\Patient;
+use App\Models\PatientGlobalProfile;
+use App\Models\PatientOtp;
 use App\Models\Permission;
 use App\Models\Review;
 use App\Models\Role;
@@ -33,6 +35,10 @@ class ClinicSeeder extends Seeder
         $packages = Package::all();
         $features = Feature::all();
         $permissions = Permission::all();
+
+        // Create a pool of realistic PatientGlobalProfiles for workspace clinics
+        $globalProfiles = PatientGlobalProfile::factory()->count(10)->create();
+        $globalProfileIndex = 0;
 
         $sampleClinics = [
             [
@@ -72,6 +78,7 @@ class ClinicSeeder extends Seeder
                 'primary_color' => '#D81B60',
                 'secondary_color' => '#F8BBD0',
                 'specialty' => 'طب الأطفال',
+                'app_type' => 'workspace',
                 'branches' => [
                     ['name' => 'فرع الدقي', 'phone' => '0237612345', 'address' => 'الجيزة - الدقي - شارع مصدق أمام البنك الأهلي'],
                 ],
@@ -95,6 +102,7 @@ class ClinicSeeder extends Seeder
                 'status' => 'active',
                 'app_store_status' => 'published',
                 'google_play_status' => 'published',
+                'app_type' => $cData['app_type'] ?? 'white_label',
             ]);
 
             // Create App Config
@@ -175,6 +183,18 @@ class ClinicSeeder extends Seeder
                 'is_active' => true,
             ]);
 
+            // Seed a password reset OTP for doctor staff
+            if (rand(0, 1)) {
+                PatientOtp::create([
+                    'staff_id' => $doctorStaff->id,
+                    'purpose' => 'password_reset',
+                    'phone' => $doctorStaff->phone,
+                    'code' => (string) rand(1000, 9999),
+                    'expires_at' => now()->addMinutes(10),
+                    'is_used' => false,
+                ]);
+            }
+
             // Create Branches
             foreach ($cData['branches'] as $bData) {
                 $branch = Branch::create([
@@ -205,12 +225,53 @@ class ClinicSeeder extends Seeder
 
                 // Patients & Appointments
                 for ($i = 1; $i <= 3; $i++) {
-                    $patient = Patient::create([
+                    $patientData = [
                         'clinic_id' => $clinic->id,
-                        'name' => fake()->randomElement(['م. أسامة محمود', 'أحمد علي حسن', 'فاطمة الزهراء عثمان', 'خالد عبد الله']),
-                        'phone' => '010' . fake()->numerify('#######'),
-                        'email' => fake()->safeEmail(),
+                        'password' => bcrypt('123456789'),
+                        'phone_verified_at' => now()->subDays(rand(1, 30)),
+                    ];
+
+                    if ($clinic->app_type === 'workspace') {
+                        // Reuse global profile from pool to simulate multi-clinic patient registrations
+                        $globalProfile = $globalProfiles[$globalProfileIndex % $globalProfiles->count()];
+                        $globalProfileIndex++;
+
+                        $patientData['name'] = $globalProfile->name;
+                        $patientData['phone'] = $globalProfile->phone;
+                        $patientData['email'] = $globalProfile->email;
+                        $patientData['global_profile_id'] = $globalProfile->id;
+                        $patientData['password'] = $globalProfile->password;
+                    } else {
+                        $patientData['name'] = fake()->randomElement(['م. أسامة محمود', 'أحمد علي حسن', 'فاطمة الزهراء عثمان', 'خالد عبد الله', 'منى عبد العزيز', 'ياسر الشافعي']);
+                        $patientData['phone'] = '010' . fake()->numerify('#######');
+                        $patientData['email'] = fake()->safeEmail();
+                        $patientData['global_profile_id'] = null;
+                    }
+
+                    $patient = Patient::create($patientData);
+
+                    // Seed some OTPs for the patient
+                    // 1. Registration OTP (Used)
+                    PatientOtp::create([
+                        'patient_id' => $patient->id,
+                        'purpose' => 'registration',
+                        'phone' => $patient->phone,
+                        'code' => (string) rand(1000, 9999),
+                        'expires_at' => now()->subMinutes(rand(10, 60)),
+                        'is_used' => true,
                     ]);
+
+                    // 2. Optional Password Reset OTP (Active/Expired)
+                    if (rand(0, 1)) {
+                        PatientOtp::create([
+                            'patient_id' => $patient->id,
+                            'purpose' => 'password_reset',
+                            'phone' => $patient->phone,
+                            'code' => (string) rand(1000, 9999),
+                            'expires_at' => now()->addMinutes(10),
+                            'is_used' => false,
+                        ]);
+                    }
 
                     $appointment = Appointment::create([
                         'clinic_id' => $clinic->id,

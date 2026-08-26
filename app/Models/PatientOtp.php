@@ -13,6 +13,8 @@ class PatientOtp extends Model
 
     protected $fillable = [
         'patient_id',
+        'purpose',
+        'staff_id',
         'phone',
         'code',
         'expires_at',
@@ -30,5 +32,13 @@ class PatientOtp extends Model
     public function patient()
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    /**
+     * Relationship: PatientOtp belongs to ClinicStaff.
+     */
+    public function staff()
+    {
+        return $this->belongsTo(ClinicStaff::class, 'staff_id');
     }
 }

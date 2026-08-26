@@ -34,9 +34,9 @@ return new class extends Migration
             $table->enum('app_store_status', ['under_review', 'published', 'needs_update'])->nullable(); // حالة نشر التطبيق على App Store
             $table->enum('google_play_status', ['under_review', 'published', 'needs_update'])->nullable(); // حالة نشر التطبيق على Google Play
             $table->timestamps(); // تاريخ الإنشاء والتحديث
-               $table->enum('app_type', ['white_label', 'workspace'])
+            $table->enum('app_type', ['white_label', 'workspace'])
                 ->default('white_label'); // نوع التطبيق: White-label مستقل أو Workspace مشتركة
- 
+
             // توكن عشوائي فريد يُستخدم لتوليد QR Code لعيادات الـ Workspace فقط.
             // مخزَّن كقيمة عشوائية (وليس مشتقًا من clinic_id) لمنع تخمين/تعداد العيادات،
             // ويمكن للأدمن إعادة توليده في أي وقت (Revoke) لو تسرّب الـ QR القديم.

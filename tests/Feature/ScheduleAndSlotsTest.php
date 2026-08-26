@@ -1,0 +1,372 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Schedule;
+use App\Models\ScheduleException;
+use App\Models\Appointment;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class ScheduleAndSlotsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Clinic $clinic;
+    protected ClinicStaff $doctor;
+    protected ClinicStaff $secretaryWithPermission;
+    protected ClinicStaff $secretaryWithoutPermission;
+    protected Branch $branch;
+    protected Patient $patient;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Create Specialty
+        $specialty = \App\Models\Specialty::create([
+            'name' => 'طب الأطفال',
+            'is_active' => true,
+        ]);
+
+        // Create Clinic
+        $this->clinic = Clinic::create([
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة السلام التخصصية',
+            'doctor_name' => 'د. حسام حسن',
+            'doctor_phone' => '01011122233',
+            'primary_color' => '#1e3a8a',
+            'slug' => 'al-salam',
+            'status' => 'active',
+        ]);
+
+        // Create Branch
+        $this->branch = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'فرع مدينة نصر',
+            'phone' => '02221144',
+            'address' => 'شارع عباس العقاد، القاهرة',
+            'status' => 'active',
+        ]);
+
+        // Create permissions
+        $manageSchedulePerm = Permission::create([
+            'key' => 'manage_branch_schedule',
+            'name' => 'إدارة مواعيد عمل الفروع والإجازات',
+            'is_active' => true,
+        ]);
+
+        $manageApptPerm = Permission::create([
+            'key' => 'manage_appointments',
+            'name' => 'إدارة المواعيد والحجوزات',
+            'is_active' => true,
+        ]);
+
+        // Create Roles
+        $doctorRole = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'دكتور مالك',
+            'is_default' => true,
+        ]);
+        $doctorRole->permissions()->sync([$manageSchedulePerm->id, $manageApptPerm->id]);
+
+        $roleWithPerm = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'سكرتيرة مسؤولة',
+            'is_default' => false,
+        ]);
+        $roleWithPerm->permissions()->sync([$manageSchedulePerm->id, $manageApptPerm->id]);
+
+        $roleWithoutPerm = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'سكرتيرة متدربة',
+            'is_default' => false,
+        ]);
+
+        // Create Staff
+        $this->doctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'staff_type' => 'doctor',
+            'name' => 'د. حسام حسن',
+            'phone' => '01011122233',
+            'email' => 'dr.hosam@clinic.com',
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
+
+        $this->secretaryWithPermission = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $roleWithPerm->id,
+            'staff_type' => 'secretary',
+            'name' => 'سارة أحمد',
+            'phone' => '01122233344',
+            'email' => 'sara@clinic.com',
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
+
+        $this->secretaryWithoutPermission = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $roleWithoutPerm->id,
+            'staff_type' => 'secretary',
+            'name' => 'منى محمد',
+            'phone' => '01233344455',
+            'email' => 'mona@clinic.com',
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
+
+        // Create Patient
+        $this->patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'محمد علي فهمي',
+            'phone' => '01511122233',
+            'email' => 'patient@gmail.com',
+        ]);
+    }
+
+    /** @test */
+    public function unauthorized_staff_cannot_store_weekly_schedule()
+    {
+        $token = $this->secretaryWithoutPermission->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/schedules', [
+                'branch_id' => $this->branch->id,
+                'schedules' => [
+                    [
+                        'day_of_week' => 0, // Sunday
+                        'shifts' => [
+                            ['start_time' => '09:00', 'end_time' => '13:00', 'slot_duration' => 15]
+                        ]
+                    ]
+                ]
+            ]);
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'success' => false,
+                'message' => 'ليس لديك صلاحية لإدارة جداول الفروع والاستثناءات.'
+            ]);
+    }
+
+    /** @test */
+    public function doctor_can_store_weekly_schedule_with_multiple_shifts()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/schedules', [
+                'branch_id' => $this->branch->id,
+                'schedules' => [
+                    [
+                        'day_of_week' => 0, // Sunday
+                        'shifts' => [
+                            ['start_time' => '09:00', 'end_time' => '13:00', 'slot_duration' => 20],
+                            ['start_time' => '17:00', 'end_time' => '21:00', 'slot_duration' => 20]
+                        ]
+                    ]
+                ]
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم حفظ جدول الدوام الأسبوعي للفرع بنجاح.'
+            ]);
+
+        $this->assertDatabaseCount('schedules', 2);
+        $this->assertDatabaseHas('schedules', [
+            'branch_id' => $this->branch->id,
+            'day_of_week' => 0,
+            'start_time' => '09:00:00',
+            'end_time' => '13:00:00',
+        ]);
+    }
+
+    /** @test */
+    public function cannot_store_overlapping_shifts_on_same_day()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/schedules', [
+                'branch_id' => $this->branch->id,
+                'schedules' => [
+                    [
+                        'day_of_week' => 1,
+                        'shifts' => [
+                            ['start_time' => '09:00', 'end_time' => '13:00', 'slot_duration' => 20],
+                            ['start_time' => '12:00', 'end_time' => '15:00', 'slot_duration' => 20] // Overlap
+                        ]
+                    ]
+                ]
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonFragment([
+                'success' => false,
+            ]);
+    }
+
+    /** @test */
+    public function authorized_staff_can_store_exception()
+    {
+        $token = $this->secretaryWithPermission->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/schedules/exceptions', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'date' => '2026-09-01',
+                'is_closed' => true,
+                'reason' => 'إجازة المؤتمر السنوي للقلب'
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم حفظ الاستثناء بنجاح.'
+            ]);
+
+        $this->assertDatabaseHas('schedule_exceptions', [
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'date' => '2026-09-01 00:00:00',
+            'is_closed' => true,
+            'reason' => 'إجازة المؤتمر السنوي للقلب'
+        ]);
+    }
+
+    /** @test */
+    public function generate_slots_for_regular_schedule()
+    {
+        // 1. Save schedule for doctor on Monday (day_of_week = 1)
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 1, // Monday
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'slot_duration' => 20, // 3 slots: 10:00-10:20, 10:20-10:40, 10:40-11:00
+            'is_active' => true,
+        ]);
+
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        // Monday date
+        $mondayDate = '2026-08-24'; // Mon Aug 24 2026
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$mondayDate}");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(3, 'data.morning')
+            ->assertJsonFragment([
+                'start_time' => '10:00:00',
+                'end_time' => '10:20:00',
+                'is_available' => true,
+                'status' => 'available'
+            ]);
+    }
+
+    /** @test */
+    public function generate_slots_respects_closure_exception()
+    {
+        // 1. Save schedule for Monday
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 1,
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'slot_duration' => 20,
+            'is_active' => true,
+        ]);
+
+        // 2. Create exception closure
+        $mondayDate = '2026-08-24';
+        ScheduleException::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'date' => $mondayDate,
+            'is_closed' => true,
+            'reason' => 'إجازة طارئة'
+        ]);
+
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$mondayDate}");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.',
+                'data' => [
+                    'morning' => [],
+                    'evening' => []
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function booking_appointment_prevents_double_booking()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        // 1. Create a confirmed appointment from 10:00 to 10:30
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => '2026-08-24',
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed'
+        ]);
+
+        // 2. Attempt to book another appointment overlapping with it (e.g. 10:15 - 10:45)
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'appointment_date' => '2026-08-24',
+                'start_time' => '10:15',
+                'end_time' => '10:45',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.'
+            ]);
+
+        // 3. Attempt to book a non-overlapping appointment (e.g. 11:00 - 11:30)
+        $responseSuccess = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'appointment_date' => '2026-08-24',
+                'start_time' => '11:00',
+                'end_time' => '11:30',
+            ]);
+
+        $responseSuccess->assertStatus(201)
+            ->assertJsonFragment([
+                'success' => true,
+                'message' => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.'
+            ]);
+    }
+}

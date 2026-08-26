@@ -25,6 +25,9 @@ class PatientFactory extends Factory
             'name' => $name,
             'phone' => $phone,
             'email' => fake()->safeEmail(),
+            'password' => bcrypt('123456789'),
+            'phone_verified_at' => now()->subDays(fake()->numberBetween(1, 30)),
+            'global_profile_id' => null,
         ];
     }
 }
