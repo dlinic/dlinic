@@ -69,18 +69,20 @@ class FeatureService
     }
 
     /**
-     * Delete a feature if it's not in use by any packages or clinics.
+     * Delete a feature, or deactivate it if it's in use by packages or clinics.
      *
      * @param Feature $feature
-     * @return bool
+     * @return string
      */
-    public function delete(Feature $feature): bool
+    public function delete(Feature $feature): string
     {
         if ($feature->inUse()) {
-            return false;
+            $feature->update(['is_active' => false]);
+            return 'deactivated';
         }
 
-        return (bool) $feature->delete();
+        $feature->delete();
+        return 'deleted';
     }
 
     /**

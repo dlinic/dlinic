@@ -82,10 +82,10 @@ class PermissionController extends Controller
      */
     public function destroy(Permission $permission)
     {
-        $deleted = $this->permissionService->delete($permission);
+        $result = $this->permissionService->delete($permission);
 
-        if (!$deleted) {
-            toastr()->error(__('permissions.cannot_delete_in_use'));
+        if ($result === 'deactivated') {
+            toastr()->warning(__('permissions.success_deactivated_instead_of_delete'));
             return redirect()->route('admin.permissions.index');
         }
 

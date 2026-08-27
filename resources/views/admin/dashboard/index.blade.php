@@ -8,7 +8,7 @@
 <div class="app-title">
     <div>
         <h1><i class="fa fa-dashboard text-primary"></i> {{ __('dashboard.title') }}</h1>
-        <p class="text-muted mb-0">مراقبة شاملة لكافة العيادات، الإيرادات المالية، التطبيقات المستقلة، والمستخدمين بالمنصة</p>
+        <p class="text-muted mb-0">{{ __('dashboard.dashboard_desc') }}</p>
     </div>
     <ul class="app-breadcrumb breadcrumb">
         <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i></li>
@@ -141,7 +141,7 @@
                 <div>
                     <h6 class="text-secondary mb-1"><i class="fa fa-calendar-check-o text-warning"></i> {{ __('dashboard.appointments') }}</h6>
                     <h3 class="mb-0 text-warning font-weight-bold">{{ $stats['users_and_staff']['appointments'] }}</h3>
-                    <small class="text-muted">إجمالي الحجوزات الطبية المسجلة بالعيادات</small>
+                    <small class="text-muted">{{ __('dashboard.total_appointments_registered') }}</small>
                 </div>
                 <i class="fa fa-calendar fa-2x text-light"></i>
             </div>
@@ -204,7 +204,7 @@
                                 </td>
                                 <td>
                                     <a href="{{ route('admin.subscriptions.index') }}" class="btn btn-sm btn-outline-success">
-                                        <i class="fa fa-refresh mr-1"></i> تجديد
+                                        <i class="fa fa-refresh mr-1"></i> {{ __('dashboard.renew') }}
                                     </a>
                                 </td>
                             </tr>
@@ -215,7 +215,7 @@
                 @else
                 <div class="alert alert-success text-center py-4 mb-0">
                     <i class="fa fa-check-circle fa-2x d-block mb-2"></i>
-                    ممتاز! لا توجد عيادات متأخرة عن الدفع حالياً.
+                    {{ __('dashboard.no_overdue_clinics') }}
                 </div>
                 @endif
             </div>
@@ -256,7 +256,7 @@
                 @else
                 <div class="alert alert-info text-center py-4 mb-0">
                     <i class="fa fa-info-circle fa-2x d-block mb-2"></i>
-                    لا توجد نشاطات مسجلة مؤخراً.
+                    {{ __('dashboard.no_recent_activities') }}
                 </div>
                 @endif
             </div>
@@ -323,7 +323,14 @@
         var appChart = new Chart(ctxApp, {
             type: 'doughnut',
             data: {
-                labels: ['منشور Published', 'قيد المراجعة In Review', 'جاهز Ready', 'قيد البناء Building', 'مسودة Draft', 'مرفوض Rejected'],
+                labels: [
+                    "{{ __('dashboard.app_status_published') }}",
+                    "{{ __('dashboard.app_status_in_review') }}",
+                    "{{ __('dashboard.app_status_ready') }}",
+                    "{{ __('dashboard.app_status_building') }}",
+                    "{{ __('dashboard.app_status_draft') }}",
+                    "{{ __('dashboard.app_status_rejected') }}"
+                ],
                 datasets: [{
                     data: @json($stats['charts']['app_status_distribution']),
                     backgroundColor: [

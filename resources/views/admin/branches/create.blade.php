@@ -9,7 +9,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-map-marker"></i> {{ __('branches.create_new') }}</h1>
-            <p class="text-muted mb-0">تعريف فرع جديد تابع لإحدى العيادات المسجلة بالنظام</p>
+            <p class="text-muted mb-0">{{ __('branches.create_branch_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
@@ -50,7 +50,7 @@
                             <!-- Branch Name (Text Input, Mandatory) -->
                             <div class="col-md-6 form-group">
                                 <label for="name">{{ __('branches.name') }} <span class="text-danger">*</span></label>
-                                <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="مثال: الفرع الرئيسي - مدينة نصر" required>
+                                <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="{{ __('branches.name_placeholder') }}" required>
                                 @error('name')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -58,8 +58,8 @@
 
                             <!-- Branch Phone (Phone Input, Optional) -->
                             <div class="col-md-6 form-group">
-                                <label for="phone">{{ __('branches.phone') }} <small class="text-muted">(اختياري)</small></label>
-                                <input type="text" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" placeholder="مثال: 01012345678">
+                                <label for="phone">{{ __('branches.phone') }} <small class="text-muted">({{ __('branches.optional') }})</small></label>
+                                <input type="text" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" placeholder="{{ __('branches.phone_placeholder') }}">
                                 @error('phone')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -80,7 +80,7 @@
                             <!-- Detailed Address (Textarea, Mandatory) -->
                             <div class="col-md-12 form-group">
                                 <label for="address">{{ __('branches.address') }} <span class="text-danger">*</span></label>
-                                <textarea name="address" id="address" rows="3" class="form-control @error('address') is-invalid @enderror" placeholder="أدخل العنوان التفصيلي للفرع (الشارع، البناية، الدور...)" required>{{ old('address') }}</textarea>
+                                <textarea name="address" id="address" rows="3" class="form-control @error('address') is-invalid @enderror" placeholder="{{ __('branches.address_placeholder') }}" required>{{ old('address') }}</textarea>
                                 @error('address')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -92,7 +92,7 @@
                         <div class="row">
                             <!-- Google Maps URL (URL Input, Optional) -->
                             <div class="col-md-12 form-group">
-                                <label for="google_maps_url">{{ __('branches.google_maps_url') }} <small class="text-muted">(اختياري)</small></label>
+                                <label for="google_maps_url">{{ __('branches.google_maps_url') }} <small class="text-muted">({{ __('branches.optional') }})</small></label>
                                 <input type="url" name="google_maps_url" id="google_maps_url" class="form-control @error('google_maps_url') is-invalid @enderror" value="{{ old('google_maps_url') }}" placeholder="https://maps.google.com/?q=...">
                                 @error('google_maps_url')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -101,8 +101,8 @@
 
                             <!-- Latitude (Number Input, Optional) -->
                             <div class="col-md-6 form-group">
-                                <label for="latitude">{{ __('branches.latitude') }} <small class="text-danger">(إجباري إذا تم إدخال خط الطول)</small></label>
-                                <input type="number" step="any" name="latitude" id="latitude" class="form-control @error('latitude') is-invalid @enderror" value="{{ old('latitude') }}" placeholder="مثال: 30.0444">
+                                <label for="latitude">{{ __('branches.latitude') }} <small class="text-danger">({{ __('branches.latitude_required') }})</small></label>
+                                <input type="number" step="any" name="latitude" id="latitude" class="form-control @error('latitude') is-invalid @enderror" value="{{ old('latitude') }}" placeholder="{{ __('branches.latitude_placeholder') }}">
                                 @error('latitude')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -110,8 +110,8 @@
 
                             <!-- Longitude (Number Input, Optional) -->
                             <div class="col-md-6 form-group">
-                                <label for="longitude">{{ __('branches.longitude') }} <small class="text-danger">(إجباري إذا تم إدخال خط العرض)</small></label>
-                                <input type="number" step="any" name="longitude" id="longitude" class="form-control @error('longitude') is-invalid @enderror" value="{{ old('longitude') }}" placeholder="مثال: 31.2357">
+                                <label for="longitude">{{ __('branches.longitude') }} <small class="text-danger">({{ __('branches.longitude_required') }})</small></label>
+                                <input type="number" step="any" name="longitude" id="longitude" class="form-control @error('longitude') is-invalid @enderror" value="{{ old('longitude') }}" placeholder="{{ __('branches.longitude_placeholder') }}">
                                 @error('longitude')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror

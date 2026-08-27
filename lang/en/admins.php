@@ -29,4 +29,6 @@ return [
     'cancel' => 'Cancel',
     'search' => 'Search',
     'all' => 'All',
+    'search_placeholder' => 'Name / Email / Phone...',
+    'no_records' => 'No admins registered currently.',
 ];

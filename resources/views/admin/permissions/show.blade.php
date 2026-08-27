@@ -64,9 +64,9 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>اسم الدور (Role Name)</th>
-                                    <th>العيادة (Clinic)</th>
-                                    <th>تاريخ الإنشاء</th>
+                                    <th>{{ __('permissions.role_name_col') }}</th>
+                                    <th>{{ __('permissions.clinic_col') }}</th>
+                                    <th>{{ __('admins.created_at') }}</th>
                                 </tr>
                             </thead>
                             <tbody>

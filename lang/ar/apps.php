@@ -110,4 +110,11 @@ return [
     'splash_image' => 'ملف شاشة البداية يجب أن يكون صورة.',
     'google_play_url_invalid' => 'رابط متجر Google Play غير صحيح.',
     'app_store_url_invalid' => 'رابط متجر App Store غير صحيح.',
+    'build_confirm_note' => 'سيتم تسجيل جلسة بناء جديدة وتوليد كافة ملفات الـ AAB / IPA / JSON ومطابقة ميزات العيادة المفعّلة.',
+    'confirm_build_submit' => 'تأكيد بدء البناء',
+    'app_name_unique_hint' => 'سيكون اسم التطبيق المرئي للمستخدم في المتاجر.',
+    'build_number_auto_hint' => 'توليد تلقائي يبدأ من 1',
+    'default_store_desc' => 'التطبيق الرسمي لـ :clinic لحجز المواعيد والاستشارات الطبية لمتابعة صحتك وسجلك الطبي بكل سهولة.',
+    'default_keywords' => 'عيادة, حجز مواعيد, استشارة طبية, دكتور',
+    'app_default_name' => 'تطبيق د/ :doctor',
 ];

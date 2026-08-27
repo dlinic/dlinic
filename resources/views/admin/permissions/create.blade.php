@@ -28,7 +28,7 @@
                         <div class="row">
                             <div class="col-md-6 form-group">
                                 <label for="name" class="control-label"><strong>{{ __('permissions.name') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" type="text" placeholder="مثال: عرض بيانات المرضى" value="{{ old('name') }}" required>
+                                <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" type="text" placeholder="{{ __('permissions.permission_name_placeholder') }}" value="{{ old('name') }}" required>
                                 @error('name')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -38,8 +38,8 @@
 
                             <div class="col-md-6 form-group">
                                 <label for="key" class="control-label"><strong>{{ __('permissions.key') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('key') is-invalid @enderror" id="key" name="key" type="text" placeholder="مثال: view_patients" value="{{ old('key') }}" required>
-                                <small class="text-muted">المفتاح التقني يجب أن يكتب بالإنجليزية ولا يحتوي على مساحات (مثل: view_patients).</small>
+                                <input class="form-control @error('key') is-invalid @enderror" id="key" name="key" type="text" placeholder="{{ __('permissions.permission_key_placeholder') }}" value="{{ old('key') }}" required>
+                                <small class="text-muted">{{ __('permissions.permission_key_hint') }}</small>
                                 @error('key')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -50,7 +50,7 @@
 
                         <div class="form-group">
                             <label for="description" class="control-label"><strong>{{ __('permissions.description') }}</strong></label>
-                            <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4" placeholder="وصف وظيفي موجز لاستخدام هذه الصلاحية...">{{ old('description') }}</textarea>
+                            <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4" placeholder="{{ __('permissions.permission_description_placeholder') }}">{{ old('description') }}</textarea>
                             @error('description')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -63,7 +63,7 @@
                                 <label class="control-label mb-0 mr-3"><strong>{{ __('permissions.status') }}:</strong></label>
                                 <div class="custom-control custom-switch">
                                     <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', '1') == '1' ? 'checked' : '' }}>
-                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('permissions.active') }}</label>
+                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ old('is_active', '1') == '1' ? __('permissions.active') : __('permissions.inactive') }}</label>
                                 </div>
                             </div>
                             @error('is_active')
@@ -84,3 +84,18 @@
     </div>
 </main>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#is_active').on('change', function() {
+            var label = $(this).siblings('.custom-control-label');
+            if ($(this).is(':checked')) {
+                label.text("{{ __('permissions.active') }}");
+            } else {
+                label.text("{{ __('permissions.inactive') }}");
+            }
+        });
+    });
+</script>
+@endpush

@@ -9,7 +9,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-hospital-o"></i> {{ __('clinics.clinics') }}</h1>
-            <p class="text-muted mb-0">إنشاء وتدشين العيادات، حسابات الأطباء المالكين، وإدارة قوالب الباقات الأولية</p>
+            <p class="text-muted mb-0">{{ __('clinics.index_clinic_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
@@ -59,20 +59,20 @@
                     <div class="col-md-2 form-group">
                         <label><strong>{{ __('clinics.app_type') }}</strong></label>
                         <select name="app_type" class="form-control form-control-sm">
-                            <option value="">كل الأنواع</option>
+                            <option value="">{{ __('clinics.all_types') }}</option>
                             <option value="white_label" {{ request('app_type') === 'white_label' ? 'selected' : '' }}>{{ __('clinics.white_label') }}</option>
                             <option value="workspace" {{ request('app_type') === 'workspace' ? 'selected' : '' }}>{{ __('clinics.workspace') }}</option>
                         </select>
                     </div>
                     <div class="col-md-2 form-group">
-                        <label><strong>تاريخ العقد</strong></label>
+                        <label><strong>{{ __('clinics.contract_date') }}</strong></label>
                         <input type="date" name="contract_date" class="form-control form-control-sm" value="{{ request('contract_date') }}">
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-12 d-flex justify-content-end" style="gap: 6px;">
                         <button type="submit" class="btn btn-primary btn-sm px-4"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
-                        <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> إعادة ضبط</a>
+                        <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> {{ __('clinics.reset_btn') }}</a>
                     </div>
                 </div>
             </form>
@@ -88,18 +88,18 @@
                         <table class="table table-hover table-bordered">
                             <thead>
                                 <tr>
-                                    <th>رقم العيادة</th>
+                                    <th>{{ __('clinics.clinic_id') }}</th>
                                     <th>{{ __('clinics.doctor_name') }}</th>
                                     <th>{{ __('clinics.name') }}</th>
                                     <th>{{ __('clinics.specialty') }}</th>
                                     <th>{{ __('clinics.doctor_phone') }}</th>
-                                    <th>الباقة الحالية</th>
+                                    <th>{{ __('clinics.current_package') }}</th>
                                     <th>{{ __('clinics.app_type') }}</th>
                                     <th>{{ __('clinics.status') }}</th>
-                                    <th>بداية/نهاية العقد</th>
+                                    <th>{{ __('clinics.contract_period') }}</th>
                                     <th>{{ __('clinics.app_status') }}</th>
                                     <th>{{ __('clinics.created_at') }}</th>
-                                    <th>أنشئ بواسطة</th>
+                                    <th>{{ __('clinics.created_by') }}</th>
                                     <th>{{ __('clinics.updated_at') }}</th>
                                     <th style="width: 250px;">{{ __('clinics.actions') }}</th>
                                 </tr>
@@ -151,8 +151,8 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="badge badge-light border d-block mb-1">من: {{ $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : '-' }}</span>
-                                        <span class="badge badge-light border d-block">إلى: {{ $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '-' }}</span>
+                                        <span class="badge badge-light border d-block mb-1">{{ __('branches.from') }}: {{ $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : '-' }}</span>
+                                        <span class="badge badge-light border d-block">{{ __('branches.to') }}: {{ $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '-' }}</span>
                                     </td>
                                     <td>
                                         <span class="badge badge-warning">{{ $clinic->app ? $clinic->app->status : 'draft' }}</span>
@@ -165,8 +165,8 @@
                                         <a class="btn btn-sm btn-dark" href="{{ route('admin.clinics.edit', $clinic) }}" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>
                                         
                                         <!-- Package Change Trigger Button -->
-                                        <button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="تغيير الباقة والمعاينة">
-                                            <i class="fa fa-cubes"></i> الباقة
+                                        <button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="{{ __('clinics.btn_package') }}">
+                                            <i class="fa fa-cubes"></i> {{ __('clinics.btn_package') }}
                                         </button>
 
                                         <form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form d-inline-block">
@@ -200,26 +200,26 @@
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title" id="statusConfirmModalLabel"><i class="fa fa-exclamation-triangle"></i> تأكيد إيقاف العيادة</h5>
+                <h5 class="modal-title" id="statusConfirmModalLabel"><i class="fa fa-exclamation-triangle"></i> {{ __('clinics.confirm_suspend_title') }}</h5>
                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body text-center py-4">
                 <i class="fa fa-power-off fa-3x text-danger mb-3"></i>
-                <h5 class="mb-3">هل أنت متأكد من رغبتك في إيقاف/تجميد هذه العيادة؟</h5>
+                <h5 class="mb-3">{{ __('clinics.confirm_suspend_msg') }}</h5>
                 <div class="alert alert-warning text-right small mb-0">
-                    <strong>تنبيه بالأثر التشغيلي عند إيقاف العيادة:</strong>
+                    <strong>{{ __('clinics.suspend_warning_title') }}</strong>
                     <ul class="mb-0 pr-3 mt-1" style="list-style-type: arabic-indic;">
-                        <li>سيتم فوراً منع الطبيب المالك وجميع أفراد الطاقم (التمريض/السكرتارية) من دخول لوحة التحكم الخاصة بهم.</li>
-                        <li>سيتم إيقاف إمكانية حجز أي مواعيد أو كشوفات جديدة للمرضى.</li>
-                        <li>سيتم تعليق تشغيل التطبيق الخاص بالعيادة بشكل مؤقت على الهواتف.</li>
+                        <li>{{ __('clinics.suspend_warning_1') }}</li>
+                        <li>{{ __('clinics.suspend_warning_2') }}</li>
+                        <li>{{ __('clinics.suspend_warning_3') }}</li>
                     </ul>
                 </div>
             </div>
             <div class="modal-footer justify-content-center">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
-                <button type="button" id="confirmStatusChangeBtn" class="btn btn-danger font-weight-bold">نعم، قم بالإيقاف</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('clinics.cancel') }}</button>
+                <button type="button" id="confirmStatusChangeBtn" class="btn btn-danger font-weight-bold">{{ __('clinics.confirm_suspend_btn') }}</button>
             </div>
         </div>
     </div>
@@ -230,7 +230,7 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title" id="packageChangeModalLabel"><i class="fa fa-cubes"></i> معاينة وتغيير قالب الباقة لـ: <span id="modalClinicName"></span></h5>
+                <h5 class="modal-title" id="packageChangeModalLabel"><i class="fa fa-cubes"></i> {{ __('clinics.change_package_title') }}<span id="modalClinicName"></span></h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -241,11 +241,11 @@
                     <input type="hidden" id="modalClinicSlug" name="clinic_slug">
 
                     <div class="form-group">
-                        <label for="selectNewPackage" class="font-weight-bold">اختر الباقة الجديدة المراد تطبيق ميزاتها:</label>
+                        <label for="selectNewPackage" class="font-weight-bold">{{ __('clinics.select_new_package') }}</label>
                         <select id="selectNewPackage" name="package_id" class="form-control" required>
-                            <option value="">-- اختر الباقة الجديدة --</option>
+                            <option value="">{{ __('clinics.select_new_package_placeholder') }}</option>
                             @foreach($packages as $package)
-                                <option value="{{ $package->id }}">{{ $package->name }} ({{ number_format($package->price, 2) }} ج.م)</option>
+                                <option value="{{ $package->id }}">{{ $package->name }} ({{ number_format($package->price, 2) }} {{ __('clinics.egp') }})</option>
                             @endforeach
                         </select>
                     </div>
@@ -253,19 +253,19 @@
                     <!-- Spinner Loader -->
                     <div id="previewLoader" class="text-center my-4 d-none">
                         <i class="fa fa-spinner fa-spin fa-2x text-warning"></i>
-                        <p class="text-muted mt-2">جاري تحليل وحساب الفرق بين الميزات...</p>
+                        <p class="text-muted mt-2">{{ __('clinics.analyzing_package_diff') }}</p>
                     </div>
 
                     <!-- Preview Container -->
                     <div id="previewContainer" class="d-none">
                         <div class="alert alert-info py-2 small">
-                            <i class="fa fa-info-circle"></i> تنبيه: تغيير الباقة لا يُنشئ أي فاتورة مالية تلقائياً. إدارة الفواتير والاشتراكات منفصلة تماماً في شاشة 1.4.
+                            <i class="fa fa-info-circle"></i> {{ __('clinics.package_invoice_warning') }}
                         </div>
 
                         <!-- 1. Features To Be Activated -->
                         <div class="card mb-3 border-success">
                             <div class="card-header bg-success text-white font-weight-bold py-2">
-                                <i class="fa fa-plus-circle"></i> ميزات جديدة ستُفعَّل تلقائياً بالعيادة
+                                <i class="fa fa-plus-circle"></i> {{ __('clinics.new_features_activation') }}
                             </div>
                             <div class="card-body py-2">
                                 <ul id="toBeActivatedList" class="mb-0 text-success font-weight-bold pl-3"></ul>
@@ -275,7 +275,7 @@
                         <!-- 2. Features Remaining Active -->
                         <div class="card mb-3 border-info">
                             <div class="card-header bg-info text-white font-weight-bold py-2">
-                                <i class="fa fa-check-circle"></i> ميزات موجودة بالباقة وستبقى مفعّلة كما هي
+                                <i class="fa fa-check-circle"></i> {{ __('clinics.existing_features_retained') }}
                             </div>
                             <div class="card-body py-2">
                                 <ul id="toRemainActiveList" class="mb-0 text-info pl-3"></ul>
@@ -285,10 +285,10 @@
                         <!-- 3. Candidate Features for Disabling -->
                         <div class="card mb-3 border-danger">
                             <div class="card-header bg-danger text-white font-weight-bold py-2">
-                                <i class="fa fa-exclamation-triangle"></i> ميزات مفعّلة بالعيادة وغير موجودة بالباقة الجديدة (مرشّحة للتعطيل)
+                                <i class="fa fa-exclamation-triangle"></i> {{ __('clinics.features_candidate_for_deactivation') }}
                             </div>
                             <div class="card-body py-2">
-                                <p class="small text-muted mb-2">يمكنك إلغاء تحديد الميزات التي تم شراؤها كـ Addon مستقل لمنع تعطيلها:</p>
+                                <p class="small text-muted mb-2">{{ __('clinics.addons_retained_warning') }}</p>
                                 <div id="candidatesForDisablingContainer"></div>
                             </div>
                         </div>
@@ -296,10 +296,9 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('clinics.cancel') }}</button>
                 <button type="button" id="confirmPackageChangeBtn" class="btn btn-warning font-weight-bold" disabled>
-                    <i class="fa fa-check"></i> تأكيد وتطبيق الباقة الجديدة
-                </button>
+                    <i class="fa fa-check"></i> {{ __('clinics.confirm_apply_package') }}
             </div>
         </div>
     </div>
@@ -503,7 +502,7 @@
                 },
                 error: function() {
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء تطبيق الباقة جديدة.");
+                        toastr.error("{{ __('clinics.package_change_error') }}");
                     }
                 }
             });

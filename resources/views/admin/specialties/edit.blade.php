@@ -51,7 +51,7 @@
                                 <label class="control-label mb-0 mr-3"><strong>{{ __('specialties.status') }}:</strong></label>
                                 <div class="custom-control custom-switch">
                                     <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', $specialty->is_active ? '1' : '0') == '1' ? 'checked' : '' }}>
-                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('specialties.active') }}</label>
+                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ old('is_active', $specialty->is_active ? '1' : '0') == '1' ? __('specialties.active') : __('specialties.inactive') }}</label>
                                 </div>
                             </div>
                             @error('is_active')
@@ -72,3 +72,18 @@
     </div>
 </main>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#is_active').on('change', function() {
+            var label = $(this).siblings('.custom-control-label');
+            if ($(this).is(':checked')) {
+                label.text("{{ __('specialties.active') }}");
+            } else {
+                label.text("{{ __('specialties.inactive') }}");
+            }
+        });
+    });
+</script>
+@endpush

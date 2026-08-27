@@ -92,18 +92,20 @@ class PackageService
     }
 
     /**
-     * Delete a package if not currently in use by any clinic subscription.
+     * Delete a package, or deactivate it if it's in use by any clinic subscription.
      *
      * @param Package $package
-     * @return bool
+     * @return string
      */
-    public function delete(Package $package): bool
+    public function delete(Package $package): string
     {
         if ($package->inUse()) {
-            return false;
+            $package->update(['is_active' => false]);
+            return 'deactivated';
         }
 
-        return (bool) $package->delete();
+        $package->delete();
+        return 'deleted';
     }
 
     /**

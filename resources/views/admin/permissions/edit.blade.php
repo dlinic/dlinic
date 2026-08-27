@@ -58,8 +58,8 @@
                             <div class="d-flex align-items-center">
                                 <label class="control-label mb-0 mr-3"><strong>{{ __('permissions.status') }}:</strong></label>
                                 <div class="custom-control custom-switch">
-                                    <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', $permission->is_active) ? 'checked' : '' }}>
-                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('permissions.active') }}</label>
+                                    <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', $permission->is_active ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ old('is_active', $permission->is_active ? '1' : '0') == '1' ? __('permissions.active') : __('permissions.inactive') }}</label>
                                 </div>
                             </div>
                             @error('is_active')
@@ -80,3 +80,18 @@
     </div>
 </main>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#is_active').on('change', function() {
+            var label = $(this).siblings('.custom-control-label');
+            if ($(this).is(':checked')) {
+                label.text("{{ __('permissions.active') }}");
+            } else {
+                label.text("{{ __('permissions.inactive') }}");
+            }
+        });
+    });
+</script>
+@endpush
