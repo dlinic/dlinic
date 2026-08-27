@@ -22,18 +22,22 @@ export const createCompleteMedicalProfileScreen = () => {
         </div>
 
         <!-- 🔹 2. Header Bar -->
-        <header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40">
-            <div class="flex items-center gap-3">
-                <button type="button" data-nav-back class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-center text-clinic-text hover:bg-clinic-primary/10 transition-colors">
-                    <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+        <header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40 select-none">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" data-nav-back class="w-8 h-8 rounded-full bg-clinic-bg-subtle border border-clinic-border/80 flex items-center justify-center text-clinic-text hover:bg-clinic-primary/10 transition-colors cursor-pointer shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
-                <div>
-                    <h1 class="text-sm font-extrabold text-clinic-text">استكمال الملف الطبي</h1>
-                    <p class="text-[10px] text-clinic-muted">خطوة 2 من 2 • البيانات الصحية</p>
+                <div class="flex flex-col items-start min-w-0">
+                    <h1 class="text-sm font-extrabold text-clinic-text leading-tight truncate">استكمال الملف الطبي</h1>
+                    <span class="text-clinic-muted text-[10px] truncate block mt-0.5">خطوة 2 من 2 • البيانات الصحية</span>
                 </div>
             </div>
 
-            <button type="button" data-nav="home" class="text-xs font-bold text-clinic-muted hover:text-clinic-primary">تخطي</button>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" title="تبديل الوضع الليلي" class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 transition-all flex items-center justify-center shadow-xs cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">dark_mode</span>
+                </button>
+            </div>
         </header>
 
         <!-- 🔹 3. Form Content -->

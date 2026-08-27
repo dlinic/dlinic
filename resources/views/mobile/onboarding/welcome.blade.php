@@ -8,8 +8,6 @@
             avatarImage="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80"
             title="عيادة د. أحمد خليل"
             subtitle="استشاري أمراض القلب"
-            actionText="تخطي"
-            actionUrl="/mobile/login"
         />
 
         <!-- 🔹 2. Main Carousel & Content Container -->

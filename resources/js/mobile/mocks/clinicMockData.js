@@ -27,9 +27,9 @@ export const mockClinicConfig = {
         },
         // White-label dynamic theme colors
         branding: {
-            primary_color: "#0050CB",   // Royal Blue (Primary Brand)
-            secondary_color: "#D9E3F3", // Soft Border tint
-            accent_color: "#1A8A3B"     // Emerald/Green Accent
+            primary_color: "#1E6BFF",   // Official Sapphire Royal Blue
+            secondary_color: "#E2E8F0", // Standard Neutral Gray Border
+            accent_color: "#0D9488"     // Official Teal Accent
         },
         // Active feature flags for the client application
         features: {

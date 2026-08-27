@@ -1,19 +1,21 @@
 import '../resources/css/app.css';
 import { handleGlobalClick } from '../stories/GlobalRouter.js';
+import { initTheme, applyClinicFont, applyClinicFontScale } from '../resources/js/mobile/services/themeManager.js';
 
 // Global Interaction Router for Storybook
 if (typeof window !== 'undefined') {
   window.addEventListener('click', handleGlobalClick, { capture: true });
+  initTheme();
 }
 
 // Ensure Google Fonts are loaded
 if (typeof document !== 'undefined') {
-  if (!document.getElementById('google-fonts-cairo')) {
-    const fontCairo = document.createElement('link');
-    fontCairo.id = 'google-fonts-cairo';
-    fontCairo.rel = 'stylesheet';
-    fontCairo.href = 'https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap';
-    document.head.appendChild(fontCairo);
+  if (!document.getElementById('google-fonts-arabic')) {
+    const fontLink = document.createElement('link');
+    fontLink.id = 'google-fonts-arabic';
+    fontLink.rel = 'stylesheet';
+    fontLink.href = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800;900&family=Almarai:wght@300;400;700;800&family=Cairo:wght@300;400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Tajawal:wght@300;400;500;700;800;900&display=swap';
+    document.head.appendChild(fontLink);
   }
   if (!document.getElementById('google-fonts-icons')) {
     const fontIcons = document.createElement('link');
@@ -91,6 +93,9 @@ const preview = {
       } else {
         root.classList.remove('dark');
       }
+
+      // تهيئة الثيم والحدود المعيارية
+      initTheme();
       
       return Story();
     },

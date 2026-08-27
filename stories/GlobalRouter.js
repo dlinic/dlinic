@@ -90,6 +90,15 @@ import { createDoctorPrintableRxScreen } from './doctor_admin/DoctorPrintableRxS
 import { createDoctorProductsStoreAdminScreen } from './doctor_admin/DoctorProductsStoreAdminScreen.js';
 import { createDoctorStoreOrdersManagementScreen } from './doctor_admin/DoctorStoreOrdersManagementScreen.js';
 
+// Dynamic Theme & Typography Manager
+import {
+    applyClinicColors,
+    applyClinicFont,
+    applyClinicFontScale,
+    applyClinicThemeConfig,
+    getAppliedThemeConfig
+} from '../resources/js/mobile/services/themeManager.js';
+
 export const allScreenRenderers = {
     home: () => createHomeScreen(),
     choose_doctor_gateway: () => createChooseDoctorGatewayScreen(),
@@ -261,6 +270,200 @@ export function handleGlobalClick(e) {
         const icon = themeBtn.querySelector('.material-symbols-outlined') || themeBtn;
         if (icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';
         showToast(isDark ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️', 'info');
+        return;
+    }
+
+    // Side Drawer Open / Close (HomeScreen)
+    const hamburgerBtn = el.closest('#hamburger-menu-btn, [title="القائمة الرئيسية"]');
+    if (hamburgerBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const drawerContainer = rootPhone.querySelector('#side-drawer-container');
+        const drawerPanel = rootPhone.querySelector('#drawer-panel');
+        const backdrop = rootPhone.querySelector('#drawer-backdrop');
+        if (drawerContainer && drawerPanel && backdrop) {
+            drawerContainer.classList.remove('pointer-events-none');
+            backdrop.classList.remove('opacity-0');
+            backdrop.classList.add('opacity-100');
+            drawerPanel.classList.remove('translate-x-full');
+            drawerPanel.classList.add('translate-x-0');
+            return;
+        }
+    }
+    const closeDrawerBtn = el.closest('#close-drawer-btn, #drawer-backdrop');
+    if (closeDrawerBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const drawerContainer = rootPhone.querySelector('#side-drawer-container');
+        const drawerPanel = rootPhone.querySelector('#drawer-panel');
+        const backdrop = rootPhone.querySelector('#drawer-backdrop');
+        if (drawerContainer && drawerPanel && backdrop) {
+            drawerContainer.classList.add('pointer-events-none');
+            backdrop.classList.add('opacity-0');
+            backdrop.classList.remove('opacity-100');
+            drawerPanel.classList.add('translate-x-full');
+            drawerPanel.classList.remove('translate-x-0');
+            return;
+        }
+    }
+
+    // Register Terms Modal Open / Close (RegisterScreen)
+    const openTermsBtn = el.closest('#open-terms-btn, #open-consent-btn');
+    if (openTermsBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const termsContainer = rootPhone.querySelector('#terms-modal-container');
+        const termsBackdrop = rootPhone.querySelector('#terms-modal-backdrop');
+        const termsCard = rootPhone.querySelector('#terms-modal-card');
+        if (termsContainer && termsBackdrop && termsCard) {
+            termsContainer.classList.remove('pointer-events-none');
+            termsBackdrop.classList.remove('opacity-0');
+            termsBackdrop.classList.add('opacity-100');
+            termsCard.classList.remove('translate-y-full');
+            termsCard.classList.add('translate-y-0');
+            return;
+        }
+    }
+    const closeTermsBtn = el.closest('#close-terms-modal-btn, #terms-modal-backdrop, #accept-terms-btn');
+    if (closeTermsBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const termsContainer = rootPhone.querySelector('#terms-modal-container');
+        const termsBackdrop = rootPhone.querySelector('#terms-modal-backdrop');
+        const termsCard = rootPhone.querySelector('#terms-modal-card');
+        const checkbox = rootPhone.querySelector('#terms-checkbox');
+        if (closeTermsBtn.id === 'accept-terms-btn' && checkbox) {
+            checkbox.checked = true;
+        }
+        if (termsContainer && termsBackdrop && termsCard) {
+            termsContainer.classList.add('pointer-events-none');
+            termsBackdrop.classList.add('opacity-0');
+            termsBackdrop.classList.remove('opacity-100');
+            termsCard.classList.add('translate-y-full');
+            termsCard.classList.remove('translate-y-0');
+            return;
+        }
+    }
+
+    // Gender Dropdown Trigger (RegisterScreen)
+    const genderTrigger = el.closest('#register-gender-trigger');
+    if (genderTrigger) {
+        e.preventDefault(); e.stopPropagation();
+        const genderMenu = rootPhone.querySelector('#register-gender-menu');
+        const genderChevron = rootPhone.querySelector('#register-gender-chevron');
+        if (genderMenu) {
+            const isHidden = genderMenu.classList.contains('hidden');
+            genderMenu.classList.toggle('hidden', !isHidden);
+            if (genderChevron) genderChevron.classList.toggle('rotate-180', isHidden);
+            return;
+        }
+    }
+    const genderOption = el.closest('.gender-menu-item, [data-value="male"], [data-value="female"]');
+    if (genderOption) {
+        e.preventDefault(); e.stopPropagation();
+        const val = genderOption.getAttribute('data-value') || 'male';
+        const labelText = val === 'female' ? 'أنثى' : 'ذكر';
+        const genderInput = rootPhone.querySelector('#register-gender-input');
+        const genderLabel = rootPhone.querySelector('#register-gender-label');
+        const genderMenu = rootPhone.querySelector('#register-gender-menu');
+        const genderChevron = rootPhone.querySelector('#register-gender-chevron');
+        if (genderInput) genderInput.value = val;
+        if (genderLabel) {
+            genderLabel.textContent = labelText;
+            genderLabel.classList.remove('text-clinic-muted');
+            genderLabel.classList.add('text-clinic-text');
+        }
+        if (genderMenu) genderMenu.classList.add('hidden');
+        if (genderChevron) genderChevron.classList.remove('rotate-180');
+        return;
+    }
+
+    // Dynamic Font Family Selector Button
+    const fontBtn = el.closest('[data-theme-font]');
+    if (fontBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const font = fontBtn.getAttribute('data-theme-font');
+        applyClinicFont(font);
+        const fontLabel = rootPhone.querySelector('#current-font-label');
+        if (fontLabel) fontLabel.textContent = `${font} (تم التفعيل)`;
+        const options = fontBtn.parentElement ? Array.from(fontBtn.parentElement.children) : [];
+        options.forEach(btn => {
+            btn.classList.remove('border-clinic-primary', 'bg-clinic-primary-soft/40', 'text-clinic-primary');
+            btn.classList.add('border-clinic-border', 'bg-clinic-bg', 'text-clinic-text');
+        });
+        fontBtn.classList.remove('border-clinic-border', 'bg-clinic-bg', 'text-clinic-text');
+        fontBtn.classList.add('border-clinic-primary', 'bg-clinic-primary-soft/40', 'text-clinic-primary');
+        showToast(`تم تغيير خط التطبيق إلى ${font} بنجاح ✨`, 'success');
+        return;
+    }
+
+    // Dynamic Font Scale Selector Button
+    const scaleBtn = el.closest('[data-theme-font-scale]');
+    if (scaleBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const scale = scaleBtn.getAttribute('data-theme-font-scale');
+        applyClinicFontScale(scale);
+        const scaleLabel = rootPhone.querySelector('#current-scale-label');
+        if (scaleLabel) scaleLabel.textContent = `${Math.round(parseFloat(scale) * 100)}%`;
+        const options = scaleBtn.parentElement ? Array.from(scaleBtn.parentElement.children) : [];
+        options.forEach(btn => {
+            btn.classList.remove('border-2', 'border-clinic-primary', 'bg-clinic-primary-soft/40', 'text-clinic-primary');
+            btn.classList.add('border-clinic-border', 'bg-clinic-bg', 'text-clinic-text');
+        });
+        scaleBtn.classList.remove('border-clinic-border', 'bg-clinic-bg', 'text-clinic-text');
+        scaleBtn.classList.add('border-2', 'border-clinic-primary', 'bg-clinic-primary-soft/40', 'text-clinic-primary');
+        showToast(`تم تعديل مقياس الخط إلى ${Math.round(parseFloat(scale) * 100)}% بنجاح 📏`, 'info');
+        return;
+    }
+
+    // Dynamic Primary Color Selection
+    const primaryColorBtn = el.closest('[data-theme-primary]');
+    if (primaryColorBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const hex = primaryColorBtn.getAttribute('data-theme-primary');
+        applyClinicColors({ primary_color: hex });
+        const hexLabel = rootPhone.querySelector('#current-hex-label');
+        if (hexLabel) hexLabel.textContent = hex;
+        const customHex = rootPhone.querySelector('#custom-primary-hex');
+        if (customHex) customHex.value = hex;
+        const palette = primaryColorBtn.parentElement ? Array.from(primaryColorBtn.parentElement.children) : [];
+        palette.forEach(btn => {
+            btn.classList.remove('ring-2', 'ring-offset-2');
+            btn.innerHTML = '';
+        });
+        primaryColorBtn.classList.add('ring-2', 'ring-offset-2');
+        primaryColorBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] text-white">check</span>';
+        showToast(`تم تفعيل اللون الأساسي (${hex}) بنجاح 🎨`, 'success');
+        return;
+    }
+
+    // Dynamic Accent Color Selection
+    const accentColorBtn = el.closest('[data-theme-accent]');
+    if (accentColorBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const hex = accentColorBtn.getAttribute('data-theme-accent');
+        applyClinicColors({ accent_color: hex });
+        const hexLabel = rootPhone.querySelector('#current-accent-hex-label');
+        if (hexLabel) hexLabel.textContent = hex;
+        const palette = accentColorBtn.parentElement ? Array.from(accentColorBtn.parentElement.children) : [];
+        palette.forEach(btn => {
+            btn.classList.remove('ring-2', 'ring-offset-2');
+            btn.innerHTML = '';
+        });
+        accentColorBtn.classList.add('ring-2', 'ring-offset-2');
+        accentColorBtn.innerHTML = '<span class="material-symbols-outlined text-[14px] text-white">check</span>';
+        showToast(`تم تفعيل اللون الثانوي (${hex}) بنجاح 💎`, 'success');
+        return;
+    }
+
+    // Save & Persist Branding Button
+    const saveBrandingBtn = el.closest('[data-save-branding]');
+    if (saveBrandingBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const customHexInput = rootPhone.querySelector('#custom-primary-hex');
+        if (customHexInput && customHexInput.value) {
+            applyClinicColors({ primary_color: customHexInput.value.trim() });
+        }
+        showToast('تم حفظ وتطبيق الهوية والخطوط لكافة واجهات التطبيق بنجاح! 🎉', 'success');
+        setTimeout(() => {
+            navigateToScreen(rootPhone, 'admin_dashboard');
+        }, 600);
         return;
     }
 

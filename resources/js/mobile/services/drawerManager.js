@@ -34,28 +34,32 @@ export function openDrawer() {
     const container = document.getElementById(DRAWER_ID);
     if (!container) return;
 
-    // 2. Allow user interactions on the drawer container
-    container.classList.remove('pointer-events-none');
-    container.classList.add('pointer-events-auto');
+    // 2. Unhide container and allow user interactions
+    container.classList.remove('hidden');
+    
+    setTimeout(() => {
+        container.classList.remove('pointer-events-none');
+        container.classList.add('pointer-events-auto');
 
-    // 3. Find the backdrop overlay and the sliding drawer aside panel
-    const backdrop = container.querySelector('[data-drawer-backdrop]');
-    const panel = container.querySelector('[data-drawer-panel]');
+        // 3. Find the backdrop overlay and the sliding drawer aside panel
+        const backdrop = container.querySelector('[data-drawer-backdrop]');
+        const panel = container.querySelector('[data-drawer-panel]');
 
-    // 4. Fade in the darkened backdrop overlay
-    if (backdrop) {
-        backdrop.classList.remove('opacity-0', 'pointer-events-none');
-        backdrop.classList.add('opacity-100', 'pointer-events-auto');
-    }
+        // 4. Fade in the darkened backdrop overlay
+        if (backdrop) {
+            backdrop.classList.remove('opacity-0', 'pointer-events-none');
+            backdrop.classList.add('opacity-100', 'pointer-events-auto');
+        }
 
-    // 5. Slide the drawer panel smoothly into view from the right
-    if (panel) {
-        panel.classList.remove('translate-x-full');
-        panel.classList.add('translate-x-0');
-    }
+        // 5. Slide the drawer panel smoothly into view from the right
+        if (panel) {
+            panel.classList.remove('translate-x-full');
+            panel.classList.add('translate-x-0');
+        }
 
-    // 6. Notify assistive technologies that the drawer modal is now active and visible
-    container.setAttribute('aria-hidden', 'false');
+        // 6. Notify assistive technologies that the drawer modal is now active and visible
+        container.setAttribute('aria-hidden', 'false');
+    }, 10);
 }
 
 /**
@@ -97,6 +101,11 @@ export function closeDrawer() {
 
     // 6. Notify assistive technologies that the drawer modal is now closed
     container.setAttribute('aria-hidden', 'true');
+
+    // 7. Hide container completely after transition finishes
+    setTimeout(() => {
+        container.classList.add('hidden');
+    }, 300);
 }
 
 /**

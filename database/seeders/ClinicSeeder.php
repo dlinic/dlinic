@@ -47,8 +47,8 @@ class ClinicSeeder extends Seeder
                 'doctor_phone' => '01012345678',
                 'doctor_email' => 'dr.ahmed.elserif@gmail.com',
                 'description' => 'مركز متكامل لتقديم أحدث الاستشارات والخدمات النفسية والعلاج السلوكي بخصوصية تامة.',
-                'primary_color' => '#1E88E5',
-                'secondary_color' => '#BBDEFB',
+                'primary_color' => '#1E6BFF',
+                'secondary_color' => '#E2E8F0',
                 'specialty' => 'الطب النفسي',
                 'branches' => [
                     ['name' => 'فرع مدينة نصر', 'phone' => '0222748901', 'address' => 'القاهرة - مدينة نصر - شارع الطيران بجوار مستشفى الجولف'],
