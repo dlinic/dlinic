@@ -81,12 +81,28 @@ function initDoctorSelector() {
         localStorage.setItem('myclinic_selected_doctor_id', docId);
 
         cards.forEach(c => {
-            c.classList.remove('border-2', 'border-clinic-primary', 'shadow-xs');
-            c.classList.add('border', 'border-clinic-border', 'shadow-2xs', 'opacity-90');
+            c.classList.remove('border-2', 'border-clinic-primary', 'bg-clinic-primary-light/15', 'shadow-sm', 'shadow-clinic-primary/10');
+            c.classList.add('border', 'border-clinic-border', 'shadow-2xs');
+            
+            const radioIcon = c.querySelector('.gateway-radio-icon span');
+            const radioWrapper = c.querySelector('.gateway-radio-icon');
+            if (radioIcon) radioIcon.textContent = 'radio_button_unchecked';
+            if (radioWrapper) {
+                radioWrapper.classList.remove('text-clinic-primary', 'scale-105');
+                radioWrapper.classList.add('text-slate-300', 'dark:text-slate-600');
+            }
         });
 
-        activeCard.classList.remove('border', 'border-clinic-border', 'shadow-2xs', 'opacity-90');
-        activeCard.classList.add('border-2', 'border-clinic-primary', 'shadow-xs');
+        activeCard.classList.remove('border', 'border-clinic-border', 'shadow-2xs');
+        activeCard.classList.add('border-2', 'border-clinic-primary', 'bg-clinic-primary-light/15', 'shadow-sm', 'shadow-clinic-primary/10');
+
+        const activeRadioIcon = activeCard.querySelector('.gateway-radio-icon span');
+        const activeRadioWrapper = activeCard.querySelector('.gateway-radio-icon');
+        if (activeRadioIcon) activeRadioIcon.textContent = 'radio_button_checked';
+        if (activeRadioWrapper) {
+            activeRadioWrapper.classList.remove('text-slate-300', 'dark:text-slate-600');
+            activeRadioWrapper.classList.add('text-clinic-primary', 'scale-105');
+        }
 
         // Update target URL with doctor parameter
         if (continueBtn) {

@@ -15,14 +15,14 @@
     Shows verified doctor details detected by camera with confirmation action.
     ==============================================================================
 --}}
-<div class="bg-clinic-card rounded-2xl p-4 border-2 border-clinic-primary shadow-xs space-y-3.5 select-none transition-all">
+<div class="bg-clinic-card rounded-2xl p-4 border-2 border-clinic-primary bg-clinic-primary-light/10 shadow-sm shadow-clinic-primary/10 space-y-3.5 select-none transition-all">
     <!-- Status Header: Recognition Badge + Code -->
     <div class="flex items-center justify-between">
         <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-clinic-success-light text-clinic-success flex items-center gap-1.5 border border-clinic-success/20">
             <span class="w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse"></span>
             <span>تم التعرف على الطبيب بنجاح</span>
         </span>
-        <span class="text-[9px] text-clinic-muted font-mono font-bold bg-clinic-bg-subtle px-2 py-0.5 rounded-md border border-clinic-border">
+        <span class="text-[9px] text-clinic-muted font-mono font-bold bg-clinic-bg-subtle px-2 py-0.5 rounded-md border border-clinic-border/60">
             {{ $doctorCode }}
         </span>
     </div>
@@ -34,15 +34,20 @@
             <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg">
                 <img src="{{ $doctorImage }}" alt="{{ $doctorName }}" class="w-full h-full object-cover rounded-full" />
             </div>
+            <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="متاح الآن"></span>
         </div>
 
-        <div class="text-right min-w-0 flex-1">
-            <div class="flex items-center gap-1">
+        <div class="text-right min-w-0 flex-1 space-y-0.5">
+            <div class="flex items-center gap-1.5">
                 <h3 class="text-xs font-black text-clinic-text truncate">{{ $doctorName }}</h3>
-                <span class="material-symbols-outlined text-[14px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
+                <span class="material-symbols-outlined text-[15px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
             </div>
-            <p class="text-[10px] text-clinic-primary font-bold mt-0.5 truncate">{{ $doctorSpecialty }}</p>
-            <span class="text-[9px] text-clinic-muted font-bold block mt-0.5 truncate">{{ $doctorBranches }}</span>
+            <p class="text-[10px] text-clinic-primary font-bold truncate">{{ $doctorSpecialty }}</p>
+            <div class="pt-0.5">
+                <span class="inline-flex px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-text font-bold border border-clinic-border/60 text-[9px] truncate max-w-full">
+                    {{ $doctorBranches }}
+                </span>
+            </div>
         </div>
     </div>
 
@@ -59,21 +64,14 @@
     </div>
 
     <!-- Actions Group -->
-    <div class="space-y-2 pt-1">
+    <div class="pt-1">
         <!-- Confirm Addition CTA -->
         <a href="{{ $confirmUrl }}"
            id="confirm-add-doctor-btn"
            data-doctor-id="{{ $doctorId }}"
-           class="w-full py-3.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+           class="w-full py-3.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
             <span>تأكيد إضافة الطبيب والدخول لعيادته</span>
-        </a>
-
-        <!-- Return to Workspaces List -->
-        <a href="{{ $workspacesUrl }}"
-           class="w-full py-2.5 rounded-xl bg-clinic-card hover:bg-clinic-primary-light text-clinic-text hover:text-clinic-primary text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer border border-clinic-border">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">hub</span>
-            <span>العودة لقائمة الأطباء (Workspaces)</span>
         </a>
     </div>
 </div>

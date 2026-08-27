@@ -10,8 +10,8 @@
             subtitle="الوصول لملفك الطبي ومواعيدك"
         />
 
-        <!-- 🔹 2. Vertically Centered Form Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-2 flex flex-col justify-center my-auto space-y-5 text-right">
+        <!-- 🔹 2. Scrollable Login Form Content (Starts from Top) -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-4 pb-6 text-right">
             
             <!-- Welcome Intro -->
             <x-mobile.auth.intro 
@@ -55,7 +55,7 @@
         </div>
 
         <!-- 🔹 3. Pinned Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border/30">
+        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border">
             <x-mobile.auth.security-badge 
                 text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
             />

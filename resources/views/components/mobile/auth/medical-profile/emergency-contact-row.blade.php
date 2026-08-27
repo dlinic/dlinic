@@ -17,20 +17,20 @@
     </label>
 
     <div class="grid grid-cols-2 gap-2">
-        <div class="flex items-center gap-1.5 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-2xs transition-all">
+        <div class="flex items-center gap-1.5 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-2xs transition-all">
             <input type="text"
                    name="{{ $relName }}"
                    placeholder="صلة القرابة والاسم"
                    value="{{ $defaultRel }}"
-                   class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden focus:ring-0 p-0 text-right" />
+                   class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right" />
         </div>
 
-        <div class="flex items-center gap-1.5 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-2xs transition-all">
+        <div class="flex items-center gap-1.5 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-2xs transition-all">
             <input type="tel"
                    name="{{ $phoneName }}"
                    placeholder="رقم الهاتف"
                    value="{{ $defaultPhone }}"
-                   class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden focus:ring-0 p-0 font-mono text-left"
+                   class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 font-mono text-left"
                    dir="ltr" />
         </div>
     </div>

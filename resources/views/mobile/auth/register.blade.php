@@ -39,12 +39,12 @@
                     placeholder="010 1234 5678"
                 />
 
-                <!-- Gender & Age 2-Column Row -->
+                <!-- Gender & Birth Date 2-Column Row -->
                 <x-mobile.auth.register.gender-age-row 
                     genderName="gender"
-                    ageName="age"
+                    birthDateName="birth_date"
                     selectedGender="male"
-                    defaultAge="30"
+                    defaultBirthDate="1995-05-15"
                 />
 
                 <!-- Password Field -->
@@ -56,6 +56,18 @@
                     value=""
                     label="كلمة المرور *"
                     placeholder="8 أحرف على الأقل تحتوي أرقام ورموز"
+                    autocomplete="new-password"
+                />
+
+                <!-- Password Confirmation Field -->
+                <x-mobile.auth.password-field 
+                    id="register-password-conf-input"
+                    toggleBtnId="toggle-register-password-conf-btn"
+                    toggleIconId="register-password-conf-icon"
+                    name="password_confirmation"
+                    value=""
+                    label="تأكيد كلمة المرور *"
+                    placeholder="أعد إدخال كلمة المرور للتأكيد"
                     autocomplete="new-password"
                 />
 
@@ -72,7 +84,7 @@
         </div>
 
         <!-- 🔹 4. Pinned Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border/30">
+        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border">
             <x-mobile.auth.security-badge 
                 text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
             />

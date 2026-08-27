@@ -17,7 +17,7 @@
      aria-modal="true" 
      aria-hidden="true" 
      aria-label="القائمة الجانبية للعيادة"
-     class="absolute inset-0 z-[60] pointer-events-none overflow-hidden transition-all duration-300">
+     class="hidden absolute inset-0 z-[60] pointer-events-none overflow-hidden transition-all duration-300">
     
     <!-- 1. Backdrop Overlay (Closes drawer on tap) -->
     <div data-drawer-backdrop

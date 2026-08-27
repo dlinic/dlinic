@@ -53,52 +53,75 @@ export const createScanWorkspaceQrScreen = () => {
             </div>
 
             <!-- بطاقة الطبيب والعيادة التي تم التقاطها بالمسح (Scanned Doctor Preview) -->
-            <div class="bg-clinic-card rounded-2xl p-4 border-2 border-clinic-primary shadow-sm space-y-3">
+            <div class="bg-clinic-card rounded-2xl p-4 border-2 border-clinic-primary bg-clinic-primary-light/10 shadow-sm shadow-clinic-primary/10 space-y-3.5 select-none">
                 <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-clinic-success-light text-clinic-success flex items-center gap-1.5 border border-clinic-success/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse"></span>
                         <span>تم التعرف على الطبيب بنجاح</span>
                     </span>
-                    <span class="text-[9px] text-clinic-muted font-mono">DR-QR-88219</span>
+                    <span class="text-[9px] text-clinic-muted font-mono font-bold bg-clinic-bg-subtle px-2 py-0.5 rounded-md border border-clinic-border/60">DR-QR-88219</span>
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-500/20 shadow-2xs font-bold">
-                        <span class="material-symbols-outlined text-[26px]">water_drop</span>
-                    </div>
-                    <div class="text-right min-w-0 flex-1">
-                        <div class="flex items-center gap-1">
-                            <h3 class="text-xs font-black text-clinic-text truncate">د. طارق السعيد</h3>
-                            <span class="material-symbols-outlined text-[14px] text-clinic-primary fill">verified</span>
+                    <div class="relative shrink-0">
+                        <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg">
+                            <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=120&auto=format&fit=crop&q=80" alt="د. طارق السعيد" class="w-full h-full object-cover rounded-full" />
                         </div>
-                        <p class="text-[10px] text-clinic-primary font-bold mt-0.5">استشاري جراحة الكلى والمسالك البولية</p>
-                        <span class="text-[9px] text-clinic-muted block mt-0.5">فرع المهندسين • برج الأطباء التخصصي</span>
+                        <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card"></span>
+                    </div>
+                    <div class="text-right min-w-0 flex-1 space-y-0.5">
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="text-xs font-black text-clinic-text truncate">د. طارق السعيد</h3>
+                            <span class="material-symbols-outlined text-[15px] text-clinic-primary fill shrink-0">verified</span>
+                        </div>
+                        <p class="text-[10px] text-clinic-primary font-bold truncate">استشاري جراحة الكلى والمسالك البولية</p>
+                        <div class="pt-0.5">
+                            <span class="inline-flex px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-text font-bold border border-clinic-border/60 text-[9px] truncate max-w-full">فرع المهندسين • برج الأطباء التخصصي</span>
+                        </div>
                     </div>
                 </div>
 
                 <!-- ميزات الربط التلقائي -->
-                <div class="p-2 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-[10px] text-clinic-muted space-y-1">
+                <div class="p-2.5 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-[10px] text-clinic-muted space-y-1.5">
                     <div class="flex items-center gap-1.5 text-clinic-text font-bold">
-                        <span class="material-symbols-outlined text-[13px] text-clinic-success">check_circle</span>
-                        <span>مزامنة الروشتات والمواعيد تلقائياً</span>
+                        <span class="material-symbols-outlined text-[14px] text-clinic-success shrink-0">check_circle</span>
+                        <span>مزامنة الروشتات والمواعيد والملف الطبي تلقائياً</span>
                     </div>
                     <div class="flex items-center gap-1.5 text-clinic-text font-bold">
-                        <span class="material-symbols-outlined text-[13px] text-clinic-success">check_circle</span>
-                        <span>إمكانية التبديل بين الأطباء في أي وقت</span>
+                        <span class="material-symbols-outlined text-[14px] text-clinic-success shrink-0">check_circle</span>
+                        <span>إمكانية التبديل بين الأطباء في أي وقت من القائمة</span>
                     </div>
                 </div>
 
                 <!-- زر تأكيد الإضافة والدخول -->
-                <button type="button" data-nav="home" class="w-full py-3.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-98 text-white text-xs font-black shadow-lg shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                <button type="button" data-nav="home" class="w-full py-3.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-98 text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_circle</span>
                     <span>تأكيد إضافة الطبيب والدخول لعيادته</span>
                 </button>
+            </div>
 
-                <!-- زر العودة لقائمة الأطباء -->
-                <button type="button" data-nav="workspaces" class="w-full py-2.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-text hover:text-clinic-primary text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer border border-clinic-border">
-                    <span class="material-symbols-outlined text-[16px]">hub</span>
-                    <span>العودة لقائمة الأطباء (Workspaces)</span>
-                </button>
+            <!-- Manual Code Input Fallback -->
+            <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5 select-none">
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-lg bg-clinic-primary-light text-clinic-primary flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[16px]">keyboard</span>
+                    </div>
+                    <h4 class="text-xs font-black text-clinic-text">تعذر استخدام الكاميرا؟</h4>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <input type="text"
+                               placeholder="أدخل كود الطبيب (مثال: DR-88219)"
+                               dir="ltr"
+                               class="w-full py-2.5 px-3.5 rounded-xl bg-clinic-bg border border-clinic-border text-xs font-mono font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary placeholder:text-clinic-muted/60 text-center tracking-wider uppercase transition-all shadow-2xs" />
+                    </div>
+
+                    <button type="button" class="py-2.5 px-4 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black transition-all shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
+                        <span>تحقق</span>
+                        <span class="material-symbols-outlined text-[15px]">check</span>
+                    </button>
+                </div>
             </div>
 
         </div>

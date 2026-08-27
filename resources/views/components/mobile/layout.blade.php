@@ -65,8 +65,10 @@
             </div>
         @endif
 
-        <!-- 4. Global Sliding Side Drawer -->
-        <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" />
+        <!-- 4. Global Sliding Side Drawer (Only on authenticated app pages) -->
+        @if (!isset($hideBottomNav) || !$hideBottomNav)
+            <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" />
+        @endif
 
         <!-- 5. Page Modals Slot (Contained strictly inside phone frame) -->
         {{ $modals ?? '' }}
