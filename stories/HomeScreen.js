@@ -693,57 +693,6 @@ export const createHomeScreen = ({
             </aside>
         </div>
 
-        <!-- 🔹 كود تشغيل التفاعلية الحية داخل Storybook -->
-        <script>
-            (() => {
-                setTimeout(() => {
-                    const hamburgerBtn = document.getElementById('hamburger-menu-btn');
-                    const closeBtn = document.getElementById('close-drawer-btn');
-                    const backdrop = document.getElementById('drawer-backdrop');
-                    const drawerContainer = document.getElementById('side-drawer-container');
-                    const drawerPanel = document.getElementById('drawer-panel');
-                    const themeBtn = document.getElementById('theme-toggle-btn');
-                    const themeIcon = document.getElementById('theme-icon');
-
-                    // فتح القائمة الجانبية
-                    const openDrawer = () => {
-                        if (drawerContainer && drawerPanel && backdrop) {
-                            drawerContainer.classList.remove('pointer-events-none');
-                            backdrop.classList.remove('opacity-0');
-                            backdrop.classList.add('opacity-100');
-                            drawerPanel.classList.remove('translate-x-full');
-                            drawerPanel.classList.add('translate-x-0');
-                        }
-                    };
-
-                    // إغلاق القائمة الجانبية
-                    const closeDrawer = () => {
-                        if (drawerContainer && drawerPanel && backdrop) {
-                            drawerContainer.classList.add('pointer-events-none');
-                            backdrop.classList.add('opacity-0');
-                            backdrop.classList.remove('opacity-100');
-                            drawerPanel.classList.add('translate-x-full');
-                            drawerPanel.classList.remove('translate-x-0');
-                        }
-                    };
-
-                    if (hamburgerBtn) hamburgerBtn.onclick = openDrawer;
-                    if (closeBtn) closeBtn.onclick = closeDrawer;
-                    if (backdrop) backdrop.onclick = closeDrawer;
-
-                    // تبديل الوضع الليلي حياً
-                    if (themeBtn) {
-                        themeBtn.onclick = () => {
-                            const isDark = document.documentElement.classList.toggle('dark');
-                            if (themeIcon) {
-                                themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
-                            }
-                        };
-                    }
-                }, 100);
-            })();
-        </script>
-
     </div>
     `;
 };

@@ -273,6 +273,107 @@ export function handleGlobalClick(e) {
         return;
     }
 
+    // Side Drawer Open / Close (HomeScreen)
+    const hamburgerBtn = el.closest('#hamburger-menu-btn, [title="القائمة الرئيسية"]');
+    if (hamburgerBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const drawerContainer = rootPhone.querySelector('#side-drawer-container');
+        const drawerPanel = rootPhone.querySelector('#drawer-panel');
+        const backdrop = rootPhone.querySelector('#drawer-backdrop');
+        if (drawerContainer && drawerPanel && backdrop) {
+            drawerContainer.classList.remove('pointer-events-none');
+            backdrop.classList.remove('opacity-0');
+            backdrop.classList.add('opacity-100');
+            drawerPanel.classList.remove('translate-x-full');
+            drawerPanel.classList.add('translate-x-0');
+            return;
+        }
+    }
+    const closeDrawerBtn = el.closest('#close-drawer-btn, #drawer-backdrop');
+    if (closeDrawerBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const drawerContainer = rootPhone.querySelector('#side-drawer-container');
+        const drawerPanel = rootPhone.querySelector('#drawer-panel');
+        const backdrop = rootPhone.querySelector('#drawer-backdrop');
+        if (drawerContainer && drawerPanel && backdrop) {
+            drawerContainer.classList.add('pointer-events-none');
+            backdrop.classList.add('opacity-0');
+            backdrop.classList.remove('opacity-100');
+            drawerPanel.classList.add('translate-x-full');
+            drawerPanel.classList.remove('translate-x-0');
+            return;
+        }
+    }
+
+    // Register Terms Modal Open / Close (RegisterScreen)
+    const openTermsBtn = el.closest('#open-terms-btn, #open-consent-btn');
+    if (openTermsBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const termsContainer = rootPhone.querySelector('#terms-modal-container');
+        const termsBackdrop = rootPhone.querySelector('#terms-modal-backdrop');
+        const termsCard = rootPhone.querySelector('#terms-modal-card');
+        if (termsContainer && termsBackdrop && termsCard) {
+            termsContainer.classList.remove('pointer-events-none');
+            termsBackdrop.classList.remove('opacity-0');
+            termsBackdrop.classList.add('opacity-100');
+            termsCard.classList.remove('translate-y-full');
+            termsCard.classList.add('translate-y-0');
+            return;
+        }
+    }
+    const closeTermsBtn = el.closest('#close-terms-modal-btn, #terms-modal-backdrop, #accept-terms-btn');
+    if (closeTermsBtn) {
+        e.preventDefault(); e.stopPropagation();
+        const termsContainer = rootPhone.querySelector('#terms-modal-container');
+        const termsBackdrop = rootPhone.querySelector('#terms-modal-backdrop');
+        const termsCard = rootPhone.querySelector('#terms-modal-card');
+        const checkbox = rootPhone.querySelector('#terms-checkbox');
+        if (closeTermsBtn.id === 'accept-terms-btn' && checkbox) {
+            checkbox.checked = true;
+        }
+        if (termsContainer && termsBackdrop && termsCard) {
+            termsContainer.classList.add('pointer-events-none');
+            termsBackdrop.classList.add('opacity-0');
+            termsBackdrop.classList.remove('opacity-100');
+            termsCard.classList.add('translate-y-full');
+            termsCard.classList.remove('translate-y-0');
+            return;
+        }
+    }
+
+    // Gender Dropdown Trigger (RegisterScreen)
+    const genderTrigger = el.closest('#register-gender-trigger');
+    if (genderTrigger) {
+        e.preventDefault(); e.stopPropagation();
+        const genderMenu = rootPhone.querySelector('#register-gender-menu');
+        const genderChevron = rootPhone.querySelector('#register-gender-chevron');
+        if (genderMenu) {
+            const isHidden = genderMenu.classList.contains('hidden');
+            genderMenu.classList.toggle('hidden', !isHidden);
+            if (genderChevron) genderChevron.classList.toggle('rotate-180', isHidden);
+            return;
+        }
+    }
+    const genderOption = el.closest('.gender-menu-item, [data-value="male"], [data-value="female"]');
+    if (genderOption) {
+        e.preventDefault(); e.stopPropagation();
+        const val = genderOption.getAttribute('data-value') || 'male';
+        const labelText = val === 'female' ? 'أنثى' : 'ذكر';
+        const genderInput = rootPhone.querySelector('#register-gender-input');
+        const genderLabel = rootPhone.querySelector('#register-gender-label');
+        const genderMenu = rootPhone.querySelector('#register-gender-menu');
+        const genderChevron = rootPhone.querySelector('#register-gender-chevron');
+        if (genderInput) genderInput.value = val;
+        if (genderLabel) {
+            genderLabel.textContent = labelText;
+            genderLabel.classList.remove('text-clinic-muted');
+            genderLabel.classList.add('text-clinic-text');
+        }
+        if (genderMenu) genderMenu.classList.add('hidden');
+        if (genderChevron) genderChevron.classList.remove('rotate-180');
+        return;
+    }
+
     // Dynamic Font Family Selector Button
     const fontBtn = el.closest('[data-theme-font]');
     if (fontBtn) {
