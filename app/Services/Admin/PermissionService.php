@@ -63,18 +63,20 @@ class PermissionService
     }
 
     /**
-     * Delete a permission if not currently assigned to any clinic roles.
+     * Delete a permission, or deactivate it if it's in use by clinic roles.
      *
      * @param Permission $permission
-     * @return bool
+     * @return string
      */
-    public function delete(Permission $permission): bool
+    public function delete(Permission $permission): string
     {
         if ($permission->inUse()) {
-            return false;
+            $permission->update(['is_active' => false]);
+            return 'deactivated';
         }
 
-        return (bool) $permission->delete();
+        $permission->delete();
+        return 'deleted';
     }
 
     /**

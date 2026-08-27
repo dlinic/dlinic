@@ -37,7 +37,7 @@
                             <p><strong>{{ __('features.key') }}:</strong> <code>{{ $feature->key }}</code></p>
                         </div>
                         <div class="col-md-3">
-                            <p><strong>{{ __('features.price') }}:</strong> {{ number_format($feature->price, 2) }} LE</p>
+                            <p><strong>{{ __('features.price') }}:</strong> {{ number_format($feature->price, 2) }} {{ __('clinics.egp') }}</p>
                         </div>
                         <div class="col-md-3">
                             <p><strong>{{ __('features.price_type') }}:</strong> 
@@ -75,7 +75,7 @@
                         @foreach($feature->packages as $package)
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <strong>{{ $package->name }}</strong>
-                            <span class="badge badge-primary badge-pill">{{ number_format($package->price, 2) }} LE</span>
+                            <span class="badge badge-primary badge-pill">{{ number_format($package->price, 2) }} {{ __('clinics.egp') }}</span>
                         </li>
                         @endforeach
                     </ul>

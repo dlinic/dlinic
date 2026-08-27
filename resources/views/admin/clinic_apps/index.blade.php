@@ -245,11 +245,11 @@
                 <i class="fa fa-cogs fa-3x text-success mb-3"></i>
                 <h5 class="mb-2">{{ __('apps.confirm_build_prompt') }}</h5>
                 <p class="text-primary font-weight-bold mb-1" id="buildAppNameDisplay"></p>
-                <small class="text-muted">سيتم تسجيل جلسة بناء جديدة وتوليد كافة ملفات الـ AAB / IPA / JSON ومطابقة ميزات العيادة المفعّلة.</small>
+                <small class="text-muted">{{ __('apps.build_confirm_note') }}</small>
             </div>
             <div class="modal-footer justify-content-center">
                 <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
-                <button type="button" class="btn btn-success px-4" id="confirmBuildBtn"><i class="fa fa-play mr-1 ml-1"></i> تأكيد بدء البناء</button>
+                <button type="button" class="btn btn-success px-4" id="confirmBuildBtn"><i class="fa fa-play mr-1 ml-1"></i> {{ __('apps.confirm_build_submit') }}</button>
             </div>
         </div>
     </div>

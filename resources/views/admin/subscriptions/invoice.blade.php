@@ -1,20 +1,20 @@
 @extends('layouts.admin.app')
 
 @section('title')
-فاتورة رقم #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}
+{{ __('subscriptions.invoice_number_title') }} #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}
 @endsection
 
 @section('content')
 <main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-file-text-o"></i> فاتورة اشتراك منصة ماي كلينيك</h1>
-            <p class="text-muted mb-0">عرض وتصدير الفاتورة الرسمية</p>
+            <h1><i class="fa fa-file-text-o"></i> {{ __('subscriptions.myclinic_subscription_invoice') }}</h1>
+            <p class="text-muted mb-0">{{ __('subscriptions.view_export_official_invoice') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
             <li class="breadcrumb-item"><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a></li>
-            <li class="breadcrumb-item active"><a href="#">فاتورة #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}</a></li>
+            <li class="breadcrumb-item active"><a href="#">{{ __('subscriptions.invoice') }} #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}</a></li>
         </ul>
     </div>
 
@@ -24,36 +24,36 @@
                 <section class="invoice">
                     <div class="row mb-4">
                         <div class="col-6">
-                            <h2 class="page-header"><i class="fa fa-hospital-o text-primary"></i> منصة MyClinic</h2>
+                            <h2 class="page-header"><i class="fa fa-hospital-o text-primary"></i> {{ __('subscriptions.myclinic_platform') }}</h2>
                         </div>
                         <div class="col-6 text-left">
-                            <h5 class="text-muted">تاريخ الفاتورة: {{ $subscription->created_at ? $subscription->created_at->format('Y-m-d') : date('Y-m-d') }}</h5>
+                            <h5 class="text-muted">{{ __('subscriptions.invoice_date') }} {{ $subscription->created_at ? $subscription->created_at->format('Y-m-d') : date('Y-m-d') }}</h5>
                         </div>
                     </div>
                     <div class="row invoice-info mb-4">
-                        <div class="col-4"><strong>المنصة الموردة:</strong>
+                        <div class="col-4"><strong>{{ __('subscriptions.supplier_platform') }}</strong>
                             <address>
                                 <strong>MyClinic SaaS Platform</strong><br>
-                                القاهرة، جمهورية مصر العربية<br>
-                                الدعم الفني: support@myclinic.com<br>
-                                الهاتف: 01000000000
+                                {{ __('subscriptions.cairo_egypt') }}<br>
+                                {{ __('subscriptions.technical_support') }} support@myclinic.com<br>
+                                {{ __('subscriptions.phone') }} 01000000000
                             </address>
                         </div>
-                        <div class="col-4"><strong>إلى العيادة العميل:</strong>
+                        <div class="col-4"><strong>{{ __('subscriptions.to_client_clinic') }}</strong>
                             <address>
                                 <strong>{{ $subscription->clinic ? $subscription->clinic->name : '-' }}</strong><br>
-                                الطبيب المالك: {{ $subscription->clinic ? $subscription->clinic->doctor_name : '-' }}<br>
-                                الهاتف: {{ $subscription->clinic ? $subscription->clinic->doctor_phone : '-' }}<br>
-                                التخصص: {{ $subscription->clinic && $subscription->clinic->specialty ? $subscription->clinic->specialty->name : '-' }}
+                                {{ __('subscriptions.owner_doctor') }} {{ $subscription->clinic ? $subscription->clinic->doctor_name : '-' }}<br>
+                                {{ __('subscriptions.phone') }} {{ $subscription->clinic ? $subscription->clinic->doctor_phone : '-' }}<br>
+                                {{ __('subscriptions.specialty') }} {{ $subscription->clinic && $subscription->clinic->specialty ? $subscription->clinic->specialty->name : '-' }}
                             </address>
                         </div>
                         <div class="col-4">
-                            <b>رقم الفاتورة: #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}</b><br>
-                            <b>الباقة التجارية:</b> {{ $subscription->package ? $subscription->package->name : '-' }}<br>
-                            <b>فترة الفاتورة:</b> {{ $subscription->starts_at ? $subscription->starts_at->format('Y-m-d') : '-' }} إلى {{ $subscription->ends_at ? $subscription->ends_at->format('Y-m-d') : '-' }}<br>
-                            <b>حالة الفاتورة:</b> 
+                            <b>{{ __('subscriptions.invoice_number') }} #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}</b><br>
+                            <b>{{ __('subscriptions.package') }}:</b> {{ $subscription->package ? $subscription->package->name : '-' }}<br>
+                            <b>{{ __('subscriptions.invoice_period') }}</b> {{ $subscription->starts_at ? $subscription->starts_at->format('Y-m-d') : '-' }} {{ __('subscriptions.to') }} {{ $subscription->ends_at ? $subscription->ends_at->format('Y-m-d') : '-' }}<br>
+                            <b>{{ __('subscriptions.invoice_status') }}</b> 
                             <span class="badge {{ $subscription->payment_status === 'paid' ? 'badge-success' : 'badge-warning' }}">
-                                {{ $subscription->payment_status === 'paid' ? 'مدفوعة (Paid)' : 'معلقة (Pending)' }}
+                                {{ $subscription->payment_status === 'paid' ? __('subscriptions.paid') : __('subscriptions.pending') }}
                             </span>
                         </div>
                     </div>
@@ -62,23 +62,23 @@
                             <table class="table table-striped table-bordered">
                                 <thead>
                                     <tr>
-                                        <th>البيان / الخدمة</th>
-                                        <th>الدورية</th>
-                                        <th>عدد الشهور</th>
-                                        <th>السعر الشهري</th>
-                                        <th>المبلغ الإجمالي</th>
+                                        <th>{{ __('subscriptions.item_service') }}</th>
+                                        <th>{{ __('subscriptions.billing_cycle') }}</th>
+                                        <th>{{ __('subscriptions.months_count') }}</th>
+                                        <th>{{ __('subscriptions.amount') }}</th>
+                                        <th>{{ __('subscriptions.gross_amount') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr>
                                         <td>
-                                            <strong>اشتراك باقة '{{ $subscription->package ? $subscription->package->name : '-' }}'</strong>
-                                            <p class="text-muted small mb-0">تشمل استخدام المنصة، تطبيق العيادة، والميزات المفعّلة للعيادة.</p>
+                                            <strong>{{ __('subscriptions.package_subscription_item', ['package' => $subscription->package ? $subscription->package->name : '-']) }}</strong>
+                                            <p class="text-muted small mb-0">{{ __('subscriptions.package_subscription_desc') }}</p>
                                         </td>
-                                        <td>{{ $subscription->billing_cycle === 'yearly' ? 'سنوي' : 'شهري' }}</td>
-                                        <td>{{ $subscription->months_count }} شهر</td>
-                                        <td>{{ number_format($subscription->amount, 2) }} ج.م</td>
-                                        <td><strong>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : $subscription->amount * $subscription->months_count, 2) }} ج.م</strong></td>
+                                        <td>{{ $subscription->billing_cycle === 'yearly' ? __('subscriptions.yearly') : __('subscriptions.monthly') }}</td>
+                                        <td>{{ $subscription->months_count }} {{ $subscription->months_count > 1 ? __('subscriptions.months_plural') : __('subscriptions.month_singular') }}</td>
+                                        <td>{{ number_format($subscription->amount, 2) }} {{ __('clinics.egp') }}</td>
+                                        <td><strong>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : $subscription->amount * $subscription->months_count, 2) }} {{ __('clinics.egp') }}</strong></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -86,27 +86,27 @@
                     </div>
                     <div class="row">
                         <div class="col-6">
-                            <p class="lead">شروط الفاتورة وملاحظات السداد:</p>
+                            <p class="lead">{{ __('subscriptions.invoice_terms_notes') }}</p>
                             <p class="text-muted well well-sm shadow-none font-size-12" style="margin-top: 10px;">
-                                هذه الفاتورة صادرة إلكترونياً وتعتبر إشعاراً رسمياً بالاشتراك. جميع المبالغ المستحقة غير قابلة للاسترداد بعد تفعيل الخدمات.
+                                {{ __('subscriptions.invoice_terms_body') }}
                             </p>
                         </div>
                         <div class="col-6">
-                            <p class="lead">الملخص المالي</p>
+                            <p class="lead">{{ __('subscriptions.financial_summary') }}</p>
                             <div class="table-responsive">
                                 <table class="table">
                                     <tbody>
                                         <tr>
-                                            <th style="width:50%">المبلغ الإجمالي:</th>
-                                            <td>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : $subscription->amount * $subscription->months_count, 2) }} ج.م</td>
+                                            <th style="width:50%">{{ __('subscriptions.gross_amount') }}:</th>
+                                            <td>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : $subscription->amount * $subscription->months_count, 2) }} {{ __('clinics.egp') }}</td>
                                         </tr>
                                         <tr>
-                                            <th>الخصم المطبق:</th>
-                                            <td class="text-danger">- {{ number_format($subscription->discount_amount, 2) }} ج.م {{ $subscription->discount_percent > 0 ? '('.$subscription->discount_percent.'%)' : '' }}</td>
+                                            <th>{{ __('subscriptions.applied_discount') }}</th>
+                                            <td class="text-danger">- {{ number_format($subscription->discount_amount, 2) }} {{ __('clinics.egp') }} {{ $subscription->discount_percent > 0 ? '('.$subscription->discount_percent.'%)' : '' }}</td>
                                         </tr>
                                         <tr>
-                                            <th>الصافي المستحق:</th>
-                                            <td class="font-weight-bold text-success" style="font-size: 18px;">{{ number_format($subscription->net_amount > 0 ? $subscription->net_amount : $subscription->amount, 2) }} ج.م</td>
+                                            <th>{{ __('subscriptions.net_due') }}</th>
+                                            <td class="font-weight-bold text-success" style="font-size: 18px;">{{ number_format($subscription->net_amount > 0 ? $subscription->net_amount : $subscription->amount, 2) }} {{ __('clinics.egp') }}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -115,8 +115,8 @@
                     </div>
                     <div class="row d-print-none mt-4">
                         <div class="col-12 text-left">
-                            <a class="btn btn-primary font-weight-bold" href="javascript:window.print();"><i class="fa fa-print"></i> طباعة الفاتورة</a>
-                            <a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa fa-arrow-right"></i> العودة لقائمة الفواتير</a>
+                            <a class="btn btn-primary font-weight-bold" href="javascript:window.print();"><i class="fa fa-print"></i> {{ __('subscriptions.print_invoice') }}</a>
+                            <a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa fa-arrow-right"></i> {{ __('subscriptions.back_to_invoices') }}</a>
                         </div>
                     </div>
                 </section>

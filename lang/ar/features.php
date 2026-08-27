@@ -44,4 +44,7 @@ return [
     'disabled' => 'معطّلة',
     'system_disabled_notice' => 'معطلة على مستوى الكتالوج العام',
     'toggle_flag' => 'تعديل الميزة للعيادة',
+    'success_deactivated_instead_of_delete' => 'لا يمكن حذف هذه الميزة لأنها مستخدمة؛ تم تعطيلها بدلاً من الحذف على مستوى النظام.',
+    'status_update_error' => 'حدث خطأ ما أثناء تغيير الحالة.',
+    'technical_key_hint' => '(مثل: booking, chat, video_call, payments)',
 ];

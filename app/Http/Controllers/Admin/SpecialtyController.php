@@ -56,6 +56,14 @@ class SpecialtyController extends Controller
     }
 
     /**
+     * Display the specified specialty.
+     */
+    public function show(Specialty $specialty)
+    {
+        return view('admin.specialties.show', compact('specialty'));
+    }
+
+    /**
      * Show the form for editing the specified specialty.
      */
     public function edit(Specialty $specialty)
@@ -79,10 +87,10 @@ class SpecialtyController extends Controller
      */
     public function destroy(Specialty $specialty)
     {
-        $deleted = $this->specialtyService->delete($specialty);
+        $result = $this->specialtyService->delete($specialty);
 
-        if (!$deleted) {
-            Toastr()->error(__('specialties.cannot_delete_in_use'));
+        if ($result === 'deactivated') {
+            Toastr()->warning(__('specialties.success_deactivated_instead_of_delete'));
             return redirect()->route('admin.specialties.index');
         }
 

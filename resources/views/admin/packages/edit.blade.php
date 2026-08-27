@@ -90,7 +90,7 @@
                                         </div>
                                     </div>
                                     @empty
-                                    <div class="col-md-12 text-muted">لا توجد ميزات نشطة بالنظام حالياً.</div>
+                                    <div class="col-md-12 text-muted">{{ __('packages.no_active_features') }}</div>
                                     @endforelse
                                 </div>
                             </div>
@@ -105,8 +105,8 @@
                             <div class="d-flex align-items-center">
                                 <label class="control-label mb-0 mr-3"><strong>{{ __('packages.status') }}:</strong></label>
                                 <div class="custom-control custom-switch">
-                                    <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', $package->is_active) ? 'checked' : '' }}>
-                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('packages.active') }}</label>
+                                    <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', $package->is_active ? '1' : '0') == '1' ? 'checked' : '' }}>
+                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ old('is_active', $package->is_active ? '1' : '0') == '1' ? __('packages.active') : __('packages.inactive') }}</label>
                                 </div>
                             </div>
                             @error('is_active')
@@ -127,3 +127,18 @@
     </div>
 </main>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#is_active').on('change', function() {
+            var label = $(this).siblings('.custom-control-label');
+            if ($(this).is(':checked')) {
+                label.text("{{ __('packages.active') }}");
+            } else {
+                label.text("{{ __('packages.inactive') }}");
+            }
+        });
+    });
+</script>
+@endpush

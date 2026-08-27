@@ -38,4 +38,7 @@ return [
     'success_delete'         => 'Package deleted successfully.',
     'status_updated'         => 'Package status updated successfully.',
     'cannot_delete_in_use'   => 'Cannot delete this package because it is in use by active clinic subscriptions. Disable it instead.',
+    'success_deactivated_instead_of_delete' => 'Cannot delete this package because it is currently in use by clinic subscriptions; it has been disabled instead.',
+    'server_connection_error'=> 'An error occurred while connecting to the server.',
+    'no_active_features'     => 'No active features found in the system currently.',
 ];

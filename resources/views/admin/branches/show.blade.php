@@ -51,7 +51,7 @@
         <div class="col-md-4">
             <div class="widget-small info coloured-icon"><i class="icon fa fa-users fa-3x"></i>
                 <div class="info">
-                    <h4>طاقم العمل والمنسقين</h4>
+                    <h4>{{ __('branches.staff_and_coordinators') }}</h4>
                     <p><b>{{ $branch->staff_count }}</b></p>
                 </div>
             </div>
@@ -59,7 +59,7 @@
         <div class="col-md-4">
             <div class="widget-small warning coloured-icon"><i class="icon fa fa-clock-o fa-3x"></i>
                 <div class="info">
-                    <h4>جدول مواعيد العمل</h4>
+                    <h4>{{ __('branches.working_schedule') }}</h4>
                     <p><b>{{ $branch->schedules_count }}</b></p>
                 </div>
             </div>
@@ -125,7 +125,7 @@
                                     <i class="fa fa-map-pin"></i> {{ __('branches.open_map') }}
                                 </a>
                             @else
-                                <span class="text-muted">غير مدخل</span>
+                                <span class="text-muted">{{ __('branches.not_entered') }}</span>
                             @endif
                         </td>
                     </tr>
@@ -152,12 +152,12 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>اسم المريض</th>
-                                <th>رقم جوال المريض</th>
-                                <th>تاريخ الموعد</th>
-                                <th>الوقت</th>
-                                <th>الحالة</th>
-                                <th>ملاحظات</th>
+                                <th>{{ __('branches.patient_name') }}</th>
+                                <th>{{ __('branches.patient_phone') }}</th>
+                                <th>{{ __('branches.appointment_date') }}</th>
+                                <th>{{ __('branches.time') }}</th>
+                                <th>{{ __('branches.status') }}</th>
+                                <th>{{ __('branches.notes') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -177,7 +177,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="7" class="text-center text-muted p-4">لا توجد حجوزات مسجلة بهذا الفرع حتى الآن.</td>
+                                <td colspan="7" class="text-center text-muted p-4">{{ __('branches.no_appointments') }}</td>
                             </tr>
                             @endforelse
                         </tbody>

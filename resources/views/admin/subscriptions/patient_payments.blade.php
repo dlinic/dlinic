@@ -9,7 +9,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-money"></i> {{ __('subscriptions.patient_payments') }}</h1>
-            <p class="text-muted mb-0">شاشة متابعة وتدقيق معاملات مدفوعات المرضى أونلاين عبر بوابة Paymob (للعرض والمتابعة فقط)</p>
+            <p class="text-muted mb-0">{{ __('subscriptions.patient_payments_desc') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
@@ -25,7 +25,7 @@
                 <div class="row">
                     <div class="col-md-4 form-group mb-md-0">
                         <label>{{ __('subscriptions.search_label') }}</label>
-                        <input type="text" name="search" class="form-control form-control-sm" placeholder="ابحث برقم المعاملة، أوردر بايموب، اسم المريض..." value="{{ request('search') }}">
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('subscriptions.patient_payments_search_placeholder') }}" value="{{ request('search') }}">
                     </div>
                     <div class="col-md-3 form-group mb-md-0">
                         <label>{{ __('subscriptions.clinic') }}</label>
@@ -66,12 +66,12 @@
                                 <tr>
                                     <th># Transaction ID</th>
                                     <th>Paymob Order ID</th>
-                                    <th>العيادة</th>
-                                    <th>المريض</th>
-                                    <th>طريقة الدفع</th>
-                                    <th>المبلغ المدفوع</th>
-                                    <th>حالة العملية</th>
-                                    <th>تاريخ المعاملة</th>
+                                    <th>{{ __('subscriptions.clinic_label') }}</th>
+                                    <th>{{ __('subscriptions.patient_label') }}</th>
+                                    <th>{{ __('subscriptions.payment_method_label') }}</th>
+                                    <th>{{ __('subscriptions.paid_amount_label') }}</th>
+                                    <th>{{ __('subscriptions.transaction_status_label') }}</th>
+                                    <th>{{ __('subscriptions.transaction_date_label') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -97,7 +97,7 @@
                                     <td>
                                         <span class="badge badge-dark"><i class="fa fa-credit-card"></i> {{ strtoupper($payment->payment_method ?? 'Paymob') }}</span>
                                     </td>
-                                    <td class="font-weight-bold text-success">{{ number_format($payment->amount, 2) }} ج.م</td>
+                                    <td class="font-weight-bold text-success">{{ number_format($payment->amount, 2) }} {{ __('clinics.egp') }}</td>
                                     <td>
                                         <span class="badge {{ $payment->status === 'paid' ? 'badge-success' : ($payment->status === 'pending' ? 'badge-warning' : 'badge-danger') }}">
                                             {{ strtoupper($payment->status) }}
@@ -107,7 +107,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted p-4">لا توجد عمليات دفع مرضي أونلاين مسجلة بعد.</td>
+                                    <td colspan="8" class="text-center text-muted p-4">{{ __('subscriptions.no_patient_payments') }}</td>
                                 </tr>
                                 @endforelse
                             </tbody>

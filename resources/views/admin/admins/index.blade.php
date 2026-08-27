@@ -26,7 +26,7 @@
                 <div class="row">
                     <div class="col-md-5 form-group">
                         <label>{{ __('admins.search') ?? 'البحث' }}</label>
-                        <input type="text" name="search" class="form-control form-control-sm" placeholder="الاسم / البريد الإلكتروني / الهاتف..." value="{{ request('search') }}">
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('admins.search_placeholder') }}" value="{{ request('search') }}">
                     </div>
                     <div class="col-md-3 form-group">
                         <label>{{ __('admins.status') }}</label>
@@ -88,7 +88,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted">لا يوجد مشرفين حالياً.</td>
+                                     <td colspan="6" class="text-center text-muted">{{ __('admins.no_records') }}</td>
                                 </tr>
                                 @endforelse
                             </tbody>

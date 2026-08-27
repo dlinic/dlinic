@@ -22,9 +22,9 @@
         <div class="col-md-12">
             <div class="tile p-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0 text-secondary"><i class="fa fa-filter"></i> الفلترة والتحكم في ميزات العيادات</h5>
+                    <h5 class="mb-0 text-secondary"><i class="fa fa-filter"></i> {{ __('clinics.clinic_features_filter_title') }}</h5>
                     <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#editFeatureFlagModal">
-                        <i class="fa fa-plus-circle"></i> تفعيل / تعديل ميزة لعيادة (Add-on)
+                        <i class="fa fa-plus-circle"></i> {{ __('clinics.btn_add_clinic_addon') }}
                     </button>
                 </div>
 
@@ -54,23 +54,23 @@
                     </div>
 
                     <div class="col-md-2 form-group">
-                        <label><strong>حالة الميزة بالعيادة</strong></label>
+                        <label><strong>{{ __('clinics.clinic_feature_status') }}</strong></label>
                         <select name="is_enabled" class="form-control">
                             <option value="">{{ __('features.all') }}</option>
-                            <option value="1" {{ isset($filters['is_enabled']) && $filters['is_enabled'] === '1' ? 'selected' : '' }}>مفعّلة (Enabled)</option>
-                            <option value="0" {{ isset($filters['is_enabled']) && $filters['is_enabled'] === '0' ? 'selected' : '' }}>معطّلة (Disabled)</option>
+                            <option value="1" {{ isset($filters['is_enabled']) && $filters['is_enabled'] === '1' ? 'selected' : '' }}>{{ __('clinics.feature_enabled_flag') }}</option>
+                            <option value="0" {{ isset($filters['is_enabled']) && $filters['is_enabled'] === '0' ? 'selected' : '' }}>{{ __('clinics.feature_disabled_flag') }}</option>
                         </select>
                     </div>
 
                     <div class="col-md-2 form-group">
                         <label><strong>{{ __('features.search') }}</strong></label>
-                        <input type="text" name="search" class="form-control" placeholder="اسم العيادة أو الميزة..." value="{{ $filters['search'] ?? '' }}">
+                        <input type="text" name="search" class="form-control" placeholder="{{ __('clinics.clinic_features_search_placeholder') }}" value="{{ $filters['search'] ?? '' }}">
                     </div>
 
                     <div class="col-md-2 form-group d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> تصفية</button>
+                        <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('clinics.btn_filter') }}</button>
                         @if(!empty($filters))
-                            <a href="{{ route('admin.clinic-features.index') }}" class="btn btn-secondary ml-1" title="إلغاء الفلترة"><i class="fa fa-undo"></i></a>
+                            <a href="{{ route('admin.clinic-features.index') }}" class="btn btn-secondary ml-1" title="{{ __('clinics.btn_reset') }}"><i class="fa fa-undo"></i></a>
                         @endif
                     </div>
                 </form>
@@ -83,21 +83,21 @@
     <div class="row">
         <div class="col-md-12">
             <div class="tile border-left border-primary">
-                <h4 class="tile-title text-primary"><i class="fa fa-hospital-o"></i> ميزات العيادة: {{ $selectedClinic->name }} ({{ $selectedClinic->doctor_name }})</h4>
-                <p class="text-muted small">مصفوفة تحكم شاملة في كافة ميزات كتالوج النظام المتاحة لهذه العيادة</p>
+                <h4 class="tile-title text-primary"><i class="fa fa-hospital-o"></i> {{ __('clinics.clinic_features_matrix_title') }}{{ $selectedClinic->name }} ({{ $selectedClinic->doctor_name }})</h4>
+                <p class="text-muted small">{{ __('clinics.clinic_features_matrix_desc') }}</p>
                 <div class="table-responsive">
                     <table class="table table-hover table-bordered">
                         <thead class="thead-light">
                             <tr>
                                 <th>#</th>
-                                <th>اسم الميزة (Feature Key)</th>
-                                <th>نوع التسعير</th>
-                                <th>سعر الكتالوج الأصلي</th>
-                                <th>السعر المسجل للعيادة</th>
-                                <th>حالة النظام الكتالوج</th>
-                                <th>حالة تفعيل العيادة (Feature Flag)</th>
-                                <th>الملاحظات / سبب التعطيل</th>
-                                <th>إجراءات</th>
+                                <th>{{ __('clinics.col_feature_name') }}</th>
+                                <th>{{ __('clinics.col_pricing_type') }}</th>
+                                <th>{{ __('clinics.col_catalog_price') }}</th>
+                                <th>{{ __('clinics.col_clinic_price') }}</th>
+                                <th>{{ __('clinics.col_catalog_status') }}</th>
+                                <th>{{ __('clinics.col_activation_status') }}</th>
+                                <th>{{ __('clinics.col_notes') }}</th>
+                                <th>{{ __('clinics.col_actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -109,30 +109,30 @@
                                     <br><small class="text-muted"><code>{{ $item['feature_key'] }}</code></small>
                                 </td>
                                 <td>
-                                    <span class="badge badge-info">{{ $item['price_type'] === 'yearly' ? 'سنوي' : ($item['price_type'] === 'one_time' ? 'دفعة واحدة' : 'شهري') }}</span>
+                                    <span class="badge badge-info">{{ $item['price_type'] === 'yearly' ? __('packages.yearly') : ($item['price_type'] === 'one_time' ? __('features.one_time') : __('packages.monthly')) }}</span>
                                 </td>
-                                <td>{{ number_format($item['default_price'], 2) }} ج.م</td>
+                                <td>{{ number_format($item['default_price'], 2) }} {{ __('clinics.egp') }}</td>
                                 <td>
-                                    <strong>{{ number_format($item['clinic_price'], 2) }} ج.م</strong>
+                                    <strong>{{ number_format($item['clinic_price'], 2) }} {{ __('clinics.egp') }}</strong>
                                     @if($item['is_custom_price'])
-                                        <span class="badge badge-warning" title="سعر مخصص للعيادة">سعر مخصص</span>
+                                        <span class="badge badge-warning" title="{{ __('clinics.custom_price_tooltip') }}">{{ __('clinics.custom_price_badge') }}</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($item['is_system_active'])
-                                        <span class="badge badge-success"><i class="fa fa-check-circle"></i> متاحة بالكتالوج</span>
+                                        <span class="badge badge-success"><i class="fa fa-check-circle"></i> {{ __('clinics.available_in_catalog') }}</span>
                                     @else
-                                        <span class="badge badge-danger" title="معطلة على مستوى الكتالوج العام"><i class="fa fa-ban"></i> معطلة بالنظام</span>
+                                        <span class="badge badge-danger" title="{{ __('features.system_disabled_notice') }}"><i class="fa fa-ban"></i> {{ __('clinics.disabled_in_system') }}</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if(!$item['is_system_active'])
-                                        <span class="badge badge-secondary" title="لا يمكن تفعيلها لأنها معطلة بالنظام"><i class="fa fa-lock"></i> مقفلة بالنظام</span>
+                                        <span class="badge badge-secondary" title="{{ __('features.system_disabled_notice') }}"><i class="fa fa-lock"></i> {{ __('clinics.locked_in_system') }}</span>
                                     @else
                                         <div class="custom-control custom-switch">
                                             <input type="checkbox" class="custom-control-input quick-matrix-toggle" id="matrixSwitch-{{ $item['feature_id'] }}" data-clinic-id="{{ $selectedClinic->id }}" data-feature-id="{{ $item['feature_id'] }}" data-feature-name="{{ $item['feature_name'] }}" data-clinic-price="{{ $item['clinic_price'] }}" data-notes="{{ $item['notes'] }}" {{ $item['is_enabled'] ? 'checked' : '' }}>
                                             <label class="custom-control-label font-weight-bold {{ $item['is_enabled'] ? 'text-success' : 'text-danger' }}" for="matrixSwitch-{{ $item['feature_id'] }}">
-                                                {{ $item['is_enabled'] ? 'مفعّلة (On)' : 'معطّلة (Off)' }}
+                                                {{ $item['is_enabled'] ? __('clinics.feature_enabled_flag') : __('clinics.feature_disabled_flag') }}
                                             </label>
                                         </div>
                                     @endif
@@ -157,7 +157,7 @@
     <div class="row">
         <div class="col-md-12">
             <div class="tile">
-                <h3 class="tile-title"><i class="fa fa-list"></i> قائمة Feature Flags المسجلة للعيادات</h3>
+                <h3 class="tile-title"><i class="fa fa-list"></i> {{ __('clinics.clinic_feature_flags') }}</h3>
                 <div class="tile-body">
                     @if($clinicFeatures->count() > 0)
                     <div class="table-responsive">
@@ -166,12 +166,12 @@
                                 <tr>
                                     <th>#</th>
                                     <th>{{ __('features.clinic') }}</th>
-                                    <th>الطبيب المالك</th>
+                                    <th>{{ __('clinics.doctor_owner') }}</th>
                                     <th>{{ __('features.feature') }}</th>
-                                    <th>حالة النظام (1.1.2)</th>
-                                    <th>حالة تفعيل العيادة (Feature Flag)</th>
-                                    <th>السعر المسجل</th>
-                                    <th>تاريخ التحديث</th>
+                                    <th>{{ __('clinics.status_catalog') }}</th>
+                                    <th>{{ __('clinics.col_activation_status') }}</th>
+                                    <th>{{ __('clinics.registered_price') }}</th>
+                                    <th>{{ __('clinics.update_date') }}</th>
                                     <th>{{ __('features.notes') }}</th>
                                     <th>{{ __('features.actions') }}</th>
                                 </tr>
@@ -196,34 +196,34 @@
                                     </td>
                                     <td>
                                         @if($cf->feature && $cf->feature->is_active)
-                                            <span class="badge badge-success">متاحة</span>
+                                            <span class="badge badge-success">{{ __('clinics.available') }}</span>
                                         @else
-                                            <span class="badge badge-danger">معطلة بالكتالوج</span>
+                                            <span class="badge badge-danger">{{ __('clinics.disabled_in_catalog') }}</span>
                                         @endif
                                     </td>
                                     <td>
                                         @if($cf->feature && !$cf->feature->is_active)
-                                            <span class="badge badge-secondary" title="معطلة بالنظام"><i class="fa fa-lock"></i> مقفلة بالنظام</span>
+                                            <span class="badge badge-secondary" title="{{ __('features.system_disabled_notice') }}"><i class="fa fa-lock"></i> {{ __('clinics.locked_in_catalog') }}</span>
                                         @else
                                             <div class="custom-control custom-switch">
                                                 <input type="checkbox" class="custom-control-input quick-table-toggle" id="tableSwitch-{{ $cf->id }}" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-feature-name="{{ $cf->feature ? $cf->feature->name : '' }}" data-clinic-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" {{ $cf->is_enabled ? 'checked' : '' }}>
                                                 <label class="custom-control-label font-weight-bold {{ $cf->is_enabled ? 'text-success' : 'text-danger' }}" for="tableSwitch-{{ $cf->id }}">
-                                                    {{ $cf->is_enabled ? 'مفعّلة' : 'معطّلة' }}
+                                                    {{ $cf->is_enabled ? __('features.enabled') : __('features.disabled') }}
                                                 </label>
                                             </div>
                                         @endif
                                     </td>
                                     <td>
-                                        <strong>{{ number_format($cf->price, 2) }} ج.م</strong>
+                                        <strong>{{ number_format($cf->price, 2) }} {{ __('clinics.egp') }}</strong>
                                         @if($cf->feature && (float)$cf->price !== (float)$cf->feature->price)
-                                            <span class="badge badge-warning" title="سعر مخصص">خاص</span>
+                                            <span class="badge badge-warning" title="{{ __('clinics.custom_price_tooltip') }}">{{ __('clinics.custom_price_flag') }}</span>
                                         @endif
                                     </td>
                                     <td><small>{{ $cf->updated_at ? $cf->updated_at->format('Y-m-d H:i') : '-' }}</small></td>
                                     <td><small class="text-muted">{{ $cf->notes ?: '-' }}</small></td>
                                     <td>
-                                        <button type="button" class="btn btn-sm btn-primary edit-matrix-btn" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-is-enabled="{{ $cf->is_enabled ? 1 : 0 }}" data-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" title="تعديل الحالة أو السعر">
-                                            <i class="fa fa-edit"></i> تعديل
+                                        <button type="button" class="btn btn-sm btn-primary edit-matrix-btn" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-is-enabled="{{ $cf->is_enabled ? 1 : 0 }}" data-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" title="{{ __('clinics.edit_flag_tooltip') }}">
+                                            <i class="fa fa-edit"></i> {{ __('clinics.btn_edit') }}
                                         </button>
                                     </td>
                                 </tr>
@@ -237,7 +237,7 @@
                     @else
                     <div class="alert alert-info text-center py-4 mb-0">
                         <i class="fa fa-info-circle fa-2x mb-2 d-block"></i>
-                        لا توجد سجلات ميزات مسجلة مطابقة للبحث حالياً.
+                        {{ __('clinics.no_clinic_features') }}
                     </div>
                     @endif
                 </div>
@@ -253,7 +253,7 @@
             <form action="{{ route('admin.clinic-features.toggle') }}" method="POST" id="editFeatureFlagForm">
                 @csrf
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title" id="editFeatureFlagModalLabel"><i class="fa fa-flag mr-1 ml-1"></i> تفعيل / تعديل ميزة لعيادة (Add-on)</h5>
+                    <h5 class="modal-title" id="editFeatureFlagModalLabel"><i class="fa fa-flag mr-1 ml-1"></i> {{ __('clinics.modal_add_addon_title') }}</h5>
                     <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
@@ -275,33 +275,33 @@
                             <option value="">-- {{ __('features.select_feature') }} --</option>
                             @foreach($features as $f)
                                 <option value="{{ $f->id }}" data-price="{{ $f->price }}" data-active="{{ $f->is_active ? 1 : 0 }}">
-                                    {{ $f->name }} ({{ number_format($f->price, 2) }} ج.م) {{ !$f->is_active ? '[معطلة بالنظام]' : '' }}
+                                    {{ $f->name }} ({{ number_format($f->price, 2) }} {{ __('clinics.egp') }}) {{ !$f->is_active ? '[' . __('clinics.disabled_in_system') . ']' : '' }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label for="modal_is_enabled" class="control-label"><strong>حالة تفعيل الميزة <span class="text-danger">*</span></strong></label>
+                        <label for="modal_is_enabled" class="control-label"><strong>{{ __('clinics.modal_activation_status') }} <span class="text-danger">*</span></strong></label>
                         <select name="is_enabled" id="modal_is_enabled" class="form-control" required>
-                            <option value="1">مفعّلة (Enabled / Add-on)</option>
-                            <option value="0">معطّلة (Disabled)</option>
+                            <option value="1">{{ __('clinics.modal_status_enabled') }}</option>
+                            <option value="0">{{ __('clinics.modal_status_disabled') }}</option>
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label for="modal_price" class="control-label"><strong>سعر مخصص للعيادة (ج.م) <small class="text-muted">(اختياري - اتركه فارغاً لاستخدام سعر الكتالوج الافتراضي)</small></strong></label>
-                        <input type="number" step="0.01" min="0" name="price" id="modal_price" class="form-control" placeholder="السعر الافتراضي بالكتالوج">
+                        <label for="modal_price" class="control-label"><strong>{{ __('clinics.modal_custom_price') }} <small class="text-muted">{{ __('clinics.modal_custom_price_desc') }}</small></strong></label>
+                        <input type="number" step="0.01" min="0" name="price" id="modal_price" class="form-control" placeholder="{{ __('clinics.modal_custom_price_placeholder') }}">
                     </div>
 
                     <div class="form-group">
-                        <label for="modal_notes" class="control-label"><strong>{{ __('features.notes') }} <span class="text-danger">*</span> <small class="text-muted">(إجباري في حالة تعطيل الميزة)</small></strong></label>
-                        <textarea name="notes" id="modal_notes" class="form-control" rows="3" placeholder="مثال: طلب الدكتور إضافة الميزة كـ Addon مدفوع / تعطيل مؤقت لمشكلة تقنية..."></textarea>
+                        <label for="modal_notes" class="control-label"><strong>{{ __('features.notes') }} <span class="text-danger">*</span> <small class="text-muted">{{ __('clinics.modal_notes_required') }}</small></strong></label>
+                        <textarea name="notes" id="modal_notes" class="form-control" rows="3" placeholder="{{ __('clinics.modal_notes_placeholder') }}"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer justify-content-center">
-                    <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">إلغاء</button>
-                    <button type="submit" class="btn btn-primary px-4"><i class="fa fa-save mr-1 ml-1"></i> حفظ التغييرات</button>
+                    <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('clinics.modal_cancel') }}</button>
+                    <button type="submit" class="btn btn-primary px-4"><i class="fa fa-save mr-1 ml-1"></i> {{ __('clinics.modal_save') }}</button>
                 </div>
             </form>
         </div>
@@ -322,7 +322,7 @@
             if (isSystemActive == 0) {
                 $('#modal_is_enabled').val(0).prop('disabled', true);
                 if (typeof toastr !== "undefined") {
-                    toastr.warning("تنبيه: هذه الميزة معطلة على مستوى النظام بالكامل في الكتالوج (1.1.2) ولا يمكن تفعيلها.");
+                    toastr.warning("{{ __('clinics.alert_disabled_system') }}");
                 }
             } else {
                 $('#modal_is_enabled').prop('disabled', false);
@@ -364,14 +364,14 @@
 
             // If disabling, prompt for a reason/notes
             if (isChecked === 0) {
-                var reason = prompt("يرجى إدخال سبب تعطيل هذه الميزة للعيادة (إجباري):");
+                var reason = prompt("{{ __('clinics.prompt_disable_reason') }}");
                 if (reason === null) {
                     checkbox.prop('checked', true);
                     return;
                 }
                 reason = reason.trim();
                 if (reason === "") {
-                    alert("يجب إدخال سبب تعطيل الميزة للعيادة.");
+                    alert("{{ __('clinics.alert_disable_reason_required') }}");
                     checkbox.prop('checked', true);
                     return;
                 }
@@ -401,7 +401,7 @@
                 error: function(xhr) {
                     // Revert checkbox state if error
                     checkbox.prop('checked', !isChecked);
-                    var errorMsg = "حدث خطأ أثناء تغيير حالة الميزة.";
+                    var errorMsg = "{{ __('clinics.alert_error_change') }}";
                     if (xhr.responseJSON && xhr.responseJSON.errors) {
                         var firstErrKey = Object.keys(xhr.responseJSON.errors)[0];
                         errorMsg = xhr.responseJSON.errors[firstErrKey][0];

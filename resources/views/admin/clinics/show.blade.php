@@ -85,11 +85,11 @@
                             <table class="table table-striped table-bordered">
                                 <tr><th>{{ __('clinics.name') }}:</th><td><strong>{{ $clinic->name }}</strong></td></tr>
                                 <tr><th>{{ __('clinics.specialty') }}:</th><td><span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></td></tr>
-                                <tr><th>الهوية البصرية:</th>
+                                <tr><th>{{ __('clinics.visual_identity') }}</th>
                                     <td>
-                                        <span class="badge p-2 text-white" style="background-color: {{ $clinic->primary_color }};">الرئيسي ({{ $clinic->primary_color }})</span>
+                                        <span class="badge p-2 text-white" style="background-color: {{ $clinic->primary_color }};">{{ __('clinics.primary_color_label') }} ({{ $clinic->primary_color }})</span>
                                         @if($clinic->secondary_color)
-                                            <span class="badge p-2 text-dark border" style="background-color: {{ $clinic->secondary_color }};">الثانوي ({{ $clinic->secondary_color }})</span>
+                                            <span class="badge p-2 text-dark border" style="background-color: {{ $clinic->secondary_color }};">{{ __('clinics.secondary_color_label') }} ({{ $clinic->secondary_color }})</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -100,19 +100,19 @@
                                         </span>
                                         @if($clinic->app_type === 'workspace' && $clinic->workspace_qr_token)
                                             <div class="mt-1 small text-muted">
-                                                <i class="fa fa-qrcode"></i> توكن الـ QR: <code>{{ $clinic->workspace_qr_token }}</code>
+                                                <i class="fa fa-qrcode"></i> {{ __('clinics.qr_token') }}<code>{{ $clinic->workspace_qr_token }}</code>
                                             </div>
                                         @endif
                                     </td>
                                 </tr>
-                                <tr><th>تاريخ الإنشاء:</th><td>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d H:i') : '-' }}</td></tr>
+                                <tr><th>{{ __('clinics.created_at') }}:</th><td>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d H:i') : '-' }}</td></tr>
                             </table>
                         </div>
 
                         <div class="col-md-12 mt-3">
                             <h5 class="text-primary border-bottom pb-2 mb-3"><i class="fa fa-align-right"></i> {{ __('clinics.description') }}</h5>
                             <div class="alert alert-light border">
-                                {{ $clinic->description ?: 'لا يوجد وصف مدخل للعيادة.' }}
+                                {{ $clinic->description ?: __('clinics.no_records') }}
                             </div>
                         </div>
                     </div>
@@ -121,7 +121,7 @@
                 <!-- Tab 2: Branches -->
                 <div class="tab-pane fade" id="branches" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="text-primary mb-0"><i class="fa fa-map-marker"></i> قائمة فروع العيادة</h5>
+                        <h5 class="text-primary mb-0"><i class="fa fa-map-marker"></i> {{ __('clinics.branches_list') }}</h5>
                         <a href="{{ route('admin.branches.create', ['clinic_id' => $clinic->id, 'redirect_to_clinic' => 1]) }}" class="btn btn-primary btn-sm">
                             <i class="fa fa-plus"></i> {{ __('branches.create_new') }}
                         </a>
@@ -131,12 +131,12 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>اسم الفرع</th>
-                                    <th>رقم الهاتف</th>
-                                    <th>العنوان</th>
-                                    <th>الحالة</th>
-                                    <th>الموقع الجغرافي</th>
-                                    <th>العمليات</th>
+                                    <th>{{ __('clinics.branch_name') }}</th>
+                                    <th>{{ __('clinics.phone_number') }}</th>
+                                    <th>{{ __('clinics.address') }}</th>
+                                    <th>{{ __('clinics.status') }}</th>
+                                    <th>{{ __('clinics.map_location') }}</th>
+                                    <th>{{ __('clinics.actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -154,19 +154,19 @@
                                     <td>
                                         @if($branch->google_maps_url)
                                             <a href="{{ $branch->google_maps_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                                <i class="fa fa-map-pin"></i> الخريطة
+                                                <i class="fa fa-map-pin"></i> {{ __('clinics.btn_map') }}
                                             </a>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
                                     </td>
                                     <td>
-                                        <a href="{{ route('admin.branches.show', $branch) }}" class="btn btn-sm btn-info" title="عرض التفاصيل"><i class="fa fa-eye"></i></a>
-                                        <a href="{{ route('admin.branches.edit', $branch) }}" class="btn btn-sm btn-dark" title="تعديل"><i class="fa fa-edit"></i></a>
+                                        <a href="{{ route('admin.branches.show', $branch) }}" class="btn btn-sm btn-info" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>
+                                        <a href="{{ route('admin.branches.edit', $branch) }}" class="btn btn-sm btn-dark" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>
                                     </td>
                                 </tr>
                                 @empty
-                                <tr><td colspan="7" class="text-center text-muted p-4">لا توجد فروع مضافة لهذه العيادة بعد.</td></tr>
+                                <tr><td colspan="7" class="text-center text-muted p-4">{{ __('clinics.no_branches') }}</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -175,17 +175,17 @@
 
                 <!-- Tab 3: Staff -->
                 <div class="tab-pane fade" id="staff" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-users"></i> قائمة الموظفين والأطباء بالعيادة</h5>
+                    <h5 class="text-primary mb-3"><i class="fa fa-users"></i> {{ __('clinics.staff_list') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>اسم الموظف</th>
-                                <th>النوع</th>
-                                <th>رقم الجوال</th>
-                                <th>البريد الإلكتروني</th>
-                                <th>الدور (Role)</th>
-                                <th>الحالة</th>
+                                <th>{{ __('clinics.staff_name') }}</th>
+                                <th>{{ __('clinics.staff_type') }}</th>
+                                <th>{{ __('clinics.doctor_phone') }}</th>
+                                <th>{{ __('clinics.doctor_email') }}</th>
+                                <th>{{ __('clinics.staff_role') }}</th>
+                                <th>{{ __('clinics.status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -195,7 +195,7 @@
                                 <td><strong>{{ $member->name }}</strong></td>
                                 <td>
                                     <span class="badge {{ $member->staff_type === 'doctor' ? 'badge-primary' : ($member->staff_type === 'nurse' ? 'badge-info' : 'badge-secondary') }}">
-                                        {{ $member->staff_type === 'doctor' ? 'طبيب' : ($member->staff_type === 'nurse' ? 'تمريض' : 'سكرتارية/موظف') }}
+                                        {{ $member->staff_type === 'doctor' ? __('clinics.staff_doctor') : ($member->staff_type === 'nurse' ? __('clinics.staff_nurse') : __('clinics.staff_coordinator')) }}
                                     </span>
                                 </td>
                                 <td>{{ $member->phone }}</td>
@@ -203,12 +203,12 @@
                                 <td><span class="badge badge-dark">{{ $member->role ? $member->role->name : '-' }}</span></td>
                                 <td>
                                     <span class="badge {{ $member->is_active ? 'badge-success' : 'badge-danger' }}">
-                                        {{ $member->is_active ? 'نشط' : 'موقوف' }}
+                                        {{ $member->is_active ? __('clinics.active') : __('clinics.suspended') }}
                                     </span>
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="7" class="text-center text-muted">لا يوجد موظفون مسجلون بالعيادة.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted">{{ __('clinics.no_staff') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -216,15 +216,15 @@
 
                 <!-- Tab 4: Patients -->
                 <div class="tab-pane fade" id="patients" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-user-plus"></i> قائمة مرضى العيادة</h5>
+                    <h5 class="text-primary mb-3"><i class="fa fa-user-plus"></i> {{ __('clinics.patients_list') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>اسم المريض</th>
-                                <th>الجوال</th>
-                                <th>النوع</th>
-                                <th>تاريخ التسجيل</th>
+                                <th>{{ __('clinics.patient_name') }}</th>
+                                <th>{{ __('clinics.patient_phone') }}</th>
+                                <th>{{ __('clinics.patient_gender') }}</th>
+                                <th>{{ __('clinics.registration_date') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -233,11 +233,11 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td><strong>{{ $patient->name }}</strong></td>
                                 <td>{{ $patient->phone }}</td>
-                                <td>{{ $patient->gender === 'male' ? 'ذكر' : 'أنثى' }}</td>
+                                <td>{{ $patient->gender === 'male' ? __('clinics.gender_male') : __('clinics.gender_female') }}</td>
                                 <td>{{ $patient->created_at ? $patient->created_at->format('Y-m-d') : '-' }}</td>
                             </tr>
                             @empty
-                            <tr><td colspan="5" class="text-center text-muted">لا يوجد مرضى مسجلون بهذه العيادة.</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted">{{ __('clinics.no_patients') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -245,16 +245,16 @@
 
                 <!-- Tab 5: Appointments -->
                 <div class="tab-pane fade" id="appointments" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-calendar"></i> سجل حجوزات العيادة</h5>
+                    <h5 class="text-primary mb-3"><i class="fa fa-calendar"></i> {{ __('clinics.appointments_history') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>المريض</th>
-                                <th>تاريخ الموعد</th>
-                                <th>الوقت</th>
-                                <th>النوع</th>
-                                <th>الحالة</th>
+                                <th>{{ __('clinics.appointment_patient') }}</th>
+                                <th>{{ __('clinics.appointment_date') }}</th>
+                                <th>{{ __('clinics.appointment_time') }}</th>
+                                <th>{{ __('clinics.appointment_type') }}</th>
+                                <th>{{ __('clinics.appointment_status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -268,7 +268,7 @@
                                 <td><span class="badge badge-info">{{ $appointment->status }}</span></td>
                             </tr>
                             @empty
-                            <tr><td colspan="6" class="text-center text-muted">لا توجد حجوزات مسجلة بهذه العيادة.</td></tr>
+                            <tr><td colspan="6" class="text-center text-muted">{{ __('clinics.no_appointments') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -276,16 +276,16 @@
 
                 <!-- Tab 6: Features -->
                 <div class="tab-pane fade" id="features" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-cubes"></i> إدارة الـ Feature Flags للعيادة</h5>
-                    <p class="text-muted">التحكم في تفعيل وتجميد ميزات النظام لهذه العيادة بشكل منفصل:</p>
+                    <h5 class="text-primary mb-3"><i class="fa fa-cubes"></i> {{ __('clinics.manage_feature_flags') }}</h5>
+                    <p class="text-muted">{{ __('clinics.feature_flags_desc') }}</p>
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>الميزة (Feature Name)</th>
-                                <th>المفتاح التقني (Key)</th>
-                                <th>السعر وقت التفعيل</th>
-                                <th>الحالة بالعيادة</th>
+                                <th>{{ __('clinics.feature_name') }}</th>
+                                <th>{{ __('clinics.feature_key') }}</th>
+                                <th>{{ __('clinics.price_at_activation') }}</th>
+                                <th>{{ __('clinics.status_in_clinic') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -298,7 +298,7 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td><strong>{{ $feature->name }}</strong></td>
                                 <td><code>{{ $feature->key }}</code></td>
-                                <td>{{ number_format($clinicFeature ? $clinicFeature->price : $feature->price, 2) }} ج.م</td>
+                                <td>{{ number_format($clinicFeature ? $clinicFeature->price : $feature->price, 2) }} {{ __('clinics.egp') }}</td>
                                 <td>
                                     <div class="custom-control custom-switch">
                                         <input type="checkbox" class="custom-control-input feature-toggle" 
@@ -307,7 +307,7 @@
                                                {{ $isEnabled ? 'checked' : '' }}>
                                         <label class="custom-control-label" for="featureSwitch-{{ $feature->id }}" style="cursor: pointer;">
                                             <span class="badge {{ $isEnabled ? 'badge-success' : 'badge-secondary' }}" id="featureBadge-{{ $feature->id }}">
-                                                {{ $isEnabled ? 'مفعّلة' : 'معطّلة' }}
+                                                {{ $isEnabled ? __('features.enabled') : __('features.disabled') }}
                                             </span>
                                         </label>
                                     </div>
@@ -320,17 +320,17 @@
 
                 <!-- Tab 7: Subscription & Billing -->
                 <div class="tab-pane fade" id="subscription" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-credit-card"></i> سجل اشتراكات وفواتير العيادة</h5>
+                    <h5 class="text-primary mb-3"><i class="fa fa-credit-card"></i> {{ __('clinics.subscriptions_and_invoices') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>الباقة المشترك بها</th>
-                                <th>المبلغ</th>
-                                <th>دورية الفوترة</th>
-                                <th>بداية الاشتراك</th>
-                                <th>نهاية الاشتراك</th>
-                                <th>حالة الدفع</th>
+                                <th>{{ __('clinics.subscribed_package') }}</th>
+                                <th>{{ __('clinics.amount') }}</th>
+                                <th>{{ __('clinics.billing_cycle') }}</th>
+                                <th>{{ __('clinics.subscription_start') }}</th>
+                                <th>{{ __('clinics.subscription_end') }}</th>
+                                <th>{{ __('clinics.payment_status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -338,14 +338,14 @@
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td><strong>{{ $billing->package ? $billing->package->name : '-' }}</strong></td>
-                                <td>{{ number_format($billing->amount, 2) }} ج.م</td>
-                                <td><span class="badge badge-info">{{ $billing->billing_cycle === 'yearly' ? 'سنوي' : 'شهري' }}</span></td>
+                                <td>{{ number_format($billing->amount, 2) }} {{ __('clinics.egp') }}</td>
+                                <td><span class="badge badge-info">{{ $billing->billing_cycle === 'yearly' ? __('packages.yearly') : __('packages.monthly') }}</span></td>
                                 <td>{{ $billing->starts_at }}</td>
                                 <td>{{ $billing->ends_at }}</td>
                                 <td><span class="badge badge-success">{{ $billing->payment_status }}</span></td>
                             </tr>
                             @empty
-                            <tr><td colspan="7" class="text-center text-muted">لا يوجد سجل اشتراكات سابق لهذه العيادة.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted">{{ __('clinics.no_subscriptions') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -354,7 +354,7 @@
                 <!-- Tab 8: Application -->
                 <div class="tab-pane fade" id="app" role="tabpanel">
                     @if($clinic->app_type === 'workspace')
-                        <h5 class="text-primary mb-3"><i class="fa fa-qrcode fa-lg"></i> رمز QR لمساحة العمل المشتركة (Workspace)</h5>
+                        <h5 class="text-primary mb-3"><i class="fa fa-qrcode fa-lg"></i> {{ __('clinics.workspace_qr_token') }}</h5>
                         
                         @if($clinic->status === 'active')
                             <div class="row mb-4">
@@ -364,33 +364,33 @@
                                     </div>
                                     <div class="mt-3">
                                         <button type="button" class="btn btn-primary btn-sm px-3" onclick="printQr()">
-                                            <i class="fa fa-print"></i> طباعة رمز QR
+                                            <i class="fa fa-print"></i> {{ __('clinics.print_qr_code') }}
                                         </button>
                                     </div>
                                 </div>
                                 <div class="col-md-8">
                                     <div class="alert alert-info">
-                                        <h5><i class="fa fa-info-circle"></i> دليل الاستخدام للعيادة:</h5>
+                                        <h5><i class="fa fa-info-circle"></i> {{ __('clinics.guide_title') }}</h5>
                                         <ul class="mb-0 pr-3 mt-2" style="list-style-type: arabic-indic;">
-                                            <li>قم بطباعة رمز QR أعلاه وتثبيته في مكتب استقبال العيادة.</li>
-                                            <li>يستطيع المريض مسح الكود باستخدام كاميرا هاتفه أو قارئ الـ QR داخل تطبيق <strong>"My Clinic"</strong> المشترك لإضافة عيادتكم فوراً لقائمته.</li>
-                                            <li>يمكن للأطباء وموظفي الاستقبال الدخول مباشرة من نفس التطبيق برقم جوالهم المسجل دون الحاجة لمسح الـ QR.</li>
+                                            <li>{{ __('clinics.guide_step_1') }}</li>
+                                            <li>{!! __('clinics.guide_step_2') !!}</li>
+                                            <li>{{ __('clinics.guide_step_3') }}</li>
                                         </ul>
                                     </div>
 
                                     <div class="card border-warning mt-3">
                                         <div class="card-header bg-warning text-dark font-weight-bold">
-                                            <i class="fa fa-refresh"></i> إعادة توليد رمز الـ QR (Revoke)
+                                            <i class="fa fa-refresh"></i> {{ __('clinics.regenerate_qr_btn') }}
                                         </div>
                                         <div class="card-body">
                                             <p class="text-muted small mb-2">
-                                                إذا تم تسريب الكود المطبوع أو رغبت في إلغاء الرمز القديم، يمكنك إعادة توليد توكن جديد. 
-                                                <strong>ملاحظة:</strong> لن يؤثر هذا على المرضى الذين قاموا بإضافة العيادة مسبقاً، بل سيبطل الكود القديم فقط للرواد الجدد.
+                                                {{ __('clinics.regenerate_qr_warning') }}
+                                                <strong>{{ __('branches.notes') }}:</strong> {{ __('clinics.regenerate_qr_note') }}
                                             </p>
-                                            <form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من رغبتك في إعادة توليد رمز QR؟ سيؤدي هذا لإبطال الرمز القديم فوراً.');">
+                                            <form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" onsubmit="return confirm('{{ __('clinics.regenerate_qr_confirm') }}');">
                                                 @csrf
                                                 <button type="submit" class="btn btn-warning font-weight-bold btn-sm">
-                                                    <i class="fa fa-refresh"></i> إعادة توليد وإبطال القديم
+                                                    <i class="fa fa-refresh"></i> {{ __('clinics.regenerate_qr_submit') }}
                                                 </button>
                                             </form>
                                         </div>
@@ -399,25 +399,25 @@
                             </div>
                         @else
                             <div class="alert alert-danger">
-                                <i class="fa fa-exclamation-triangle"></i> <strong>العيادة موقوفة/معطلة حالياً:</strong> 
-                                لا يمكن عرض أو توليد رمز QR إلا عندما تكون حالة العيادة <strong>نشطة (Active)</strong>. يرجى تفعيل العيادة أولاً من الشاشة الرئيسية.
+                                <i class="fa fa-exclamation-triangle"></i> <strong>{{ __('clinics.clinic_suspended_qr_title') }}</strong> 
+                                {{ __('clinics.clinic_suspended_qr_warning') }}
                             </div>
                         @endif
                     @else
-                        <h5 class="text-primary mb-3"><i class="fa fa-mobile fa-lg"></i> إعدادات وحالة بناء تطبيق العيادة</h5>
+                        <h5 class="text-primary mb-3"><i class="fa fa-mobile fa-lg"></i> {{ __('clinics.app_settings_status') }}</h5>
                         @if($clinic->app)
                         <div class="row">
                             <div class="col-md-6">
                                 <table class="table table-bordered">
-                                    <tr><th>اسم التطبيق:</th><td><strong>{{ $clinic->app->app_name }}</strong></td></tr>
-                                    <tr><th>حالة البناء:</th><td><span class="badge badge-warning">{{ $clinic->app->status }}</span></td></tr>
-                                    <tr><th>أندرويد Package:</th><td><code>{{ $clinic->app->android_package_name ?: 'قيد الإعداد' }}</code></td></tr>
-                                    <tr><th>iOS Bundle ID:</th><td><code>{{ $clinic->app->ios_bundle_id ?: 'قيد الإعداد' }}</code></td></tr>
+                                    <tr><th>{{ __('clinics.app_name') }}</th><td><strong>{{ $clinic->app->app_name }}</strong></td></tr>
+                                    <tr><th>{{ __('clinics.build_status') }}</th><td><span class="badge badge-warning">{{ $clinic->app->status }}</span></td></tr>
+                                    <tr><th>{{ __('clinics.android_package') }}</th><td><code>{{ $clinic->app->android_package_name ?: __('clinics.under_prep') }}</code></td></tr>
+                                    <tr><th>iOS Bundle ID:</th><td><code>{{ $clinic->app->ios_bundle_id ?: __('clinics.under_prep') }}</code></td></tr>
                                 </table>
                             </div>
                         </div>
                         @else
-                        <p class="text-muted">لا تتوفر بيانات بناء مخصصة لهذا التطبيق حتى الآن.</p>
+                        <p class="text-muted">{{ __('clinics.no_app_build_data') }}</p>
                         @endif
                     @endif
 
@@ -425,21 +425,21 @@
                         <div class="col-md-8">
                             <div class="card border-danger">
                                 <div class="card-header bg-danger text-white font-weight-bold">
-                                    <i class="fa fa-exclamation-triangle"></i> منطقة العمليات الحساسة (تغيير نوع التطبيق)
+                                    <i class="fa fa-exclamation-triangle"></i> {{ __('clinics.sensitive_zone') }}
                                 </div>
                                 <div class="card-body">
-                                    <p class="text-muted">نوع التطبيق الحالي للعيادة هو: 
-                                        <strong>{{ $clinic->app_type === 'workspace' ? 'تطبيق مشترك (Workspace)' : 'تطبيق مستقل (White-label)' }}</strong>.
+                                    <p class="text-muted">{{ __('clinics.current_app_type_is') }} 
+                                        <strong>{{ $clinic->app_type === 'workspace' ? __('clinics.workspace') : __('clinics.white_label') }}</strong>.
                                     </p>
                                     @if($clinic->app_type === 'white_label')
                                         <div class="alert alert-warning">
-                                            <strong><i class="fa fa-info-circle"></i> تنبيه التحويل إلى تطبيق مشترك (Workspace):</strong>
-                                            سيؤدي هذا إلى إيقاف تطبيق العيادة المستقل المنشور على المتاجر ومسح إعدادات الحزم الخاصة به، وسيتم معاملة العيادة كمساحة عمل داخل التطبيق المشترك (My Clinic).
+                                            <strong><i class="fa fa-info-circle"></i> {{ __('clinics.warning_convert_workspace_title') }}</strong>
+                                            {{ __('clinics.warning_convert_workspace') }}
                                         </div>
                                     @else
                                         <div class="alert alert-warning">
-                                            <strong><i class="fa fa-info-circle"></i> تنبيه التحويل إلى تطبيق مستقل (White-label):</strong>
-                                            سيؤدي هذا إلى تهيئة ملف بناء مستقل للعيادة من الصفر (Build Factory)، لإنشاء وتطوير ونشر تطبيق خاص بالعيادة مستقل تماماً عن التطبيق المشترك.
+                                            <strong><i class="fa fa-info-circle"></i> {{ __('clinics.warning_convert_whitelabel_title') }}</strong>
+                                            {{ __('clinics.warning_convert_whitelabel') }}
                                         </div>
                                     @endif
                                     
@@ -448,11 +448,11 @@
                                         <div class="custom-control custom-checkbox mb-3">
                                             <input type="checkbox" class="custom-control-input" id="confirmAppTypeChange" name="confirm_app_type_change" value="1" required>
                                             <label class="custom-control-label text-danger font-weight-bold" for="confirmAppTypeChange" style="cursor: pointer;">
-                                                أقر بأنني على دراية كاملة بتبعات تغيير نوع التطبيق للعيادة وأريد الاستمرار.
+                                                {{ __('clinics.acknowledge_sensitive') }}
                                             </label>
                                         </div>
                                         <button type="submit" class="btn btn-danger font-weight-bold">
-                                            <i class="fa fa-exchange"></i> تحويل نوع التطبيق إلى {{ $clinic->app_type === 'white_label' ? 'تطبيق مشترك (Workspace)' : 'تطبيق مستقل (White-label)' }}
+                                            <i class="fa fa-exchange"></i> {{ __('clinics.btn_convert_app_type') }} {{ $clinic->app_type === 'white_label' ? __('clinics.workspace') : __('clinics.white_label') }}
                                         </button>
                                     </form>
                                 </div>
@@ -463,15 +463,15 @@
 
                 <!-- Tab 9: Activity Log -->
                 <div class="tab-pane fade" id="activity" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-history"></i> سجل النشاطات الحساسة للعيادة</h5>
+                    <h5 class="text-primary mb-3"><i class="fa fa-history"></i> {{ __('clinics.sensitive_actions') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>العملية (Action)</th>
-                                <th>الوصف</th>
-                                <th>القائم بالعملية</th>
-                                <th>التاريخ والوقت</th>
+                                <th>{{ __('clinics.activity_action') }}</th>
+                                <th>{{ __('clinics.activity_description') }}</th>
+                                <th>{{ __('clinics.activity_user') }}</th>
+                                <th>{{ __('clinics.activity_date') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -480,11 +480,11 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td><code>{{ $log->action }}</code></td>
                                 <td>{{ $log->description }}</td>
-                                <td>{{ $log->causer ? $log->causer->name : 'النظام' }}</td>
+                                <td>{{ $log->causer ? $log->causer->name : __('clinics.system') }}</td>
                                 <td>{{ $log->created_at ? $log->created_at->format('Y-m-d H:i') : '-' }}</td>
                             </tr>
                             @empty
-                            <tr><td colspan="5" class="text-center text-muted">لا يوجد سجل نشاطات مسجل لهذه العيادة بعد.</td></tr>
+                            <tr><td colspan="5" class="text-center text-muted">{{ __('clinics.no_activities') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -519,9 +519,9 @@
                             toastr.success(data.message);
                         }
                         if (is_enabled) {
-                            badge.removeClass('badge-secondary').addClass('badge-success').text("مفعّلة");
+                            badge.removeClass('badge-secondary').addClass('badge-success').text("{{ __('features.enabled') }}");
                         } else {
-                            badge.removeClass('badge-success').addClass('badge-secondary').text("معطّلة");
+                            badge.removeClass('badge-success').addClass('badge-secondary').text("{{ __('features.disabled') }}");
                         }
                     } else {
                         if (typeof toastr !== "undefined") {
@@ -532,7 +532,7 @@
                 },
                 error: function(xhr) {
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء تعديل ميزة العيادة.");
+                        toastr.error("{{ __('clinics.alert_error_change') }}");
                     }
                     switchInput.prop('checked', !is_enabled);
                 }
@@ -542,11 +542,11 @@
 
     function printQr() {
         var win = window.open('', '_blank');
-        win.document.write('<html><head><title>طباعة رمز QR - ' + "{{ $clinic->name }}" + '</title>');
+        win.document.write('<html><head><title>{{ __('clinics.print_qr_title') }}' + "{{ $clinic->name }}" + '</title>');
         win.document.write('<style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;} svg{width:350px;height:350px;} h2{margin-top:20px; text-align:center;}</style></head><body>');
         win.document.write(document.getElementById('qr-container').innerHTML);
         win.document.write('<h2>' + "{{ $clinic->name }}" + '</h2>');
-        win.document.write('<p style="text-align:center;color:#666;">امسح الكود عبر تطبيق My Clinic للدخول لعيادتنا</p>');
+        win.document.write('<p style="text-align:center;color:#666;">{{ __('clinics.print_qr_footer') }}</p>');
         win.document.write('</body></html>');
         win.document.close();
         win.focus();

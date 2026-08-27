@@ -148,7 +148,7 @@
                 },
                 error: function(xhr) {
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء الاتصال بالنظام.");
+                        toastr.error("{{ __('permissions.system_connection_error') }}");
                     }
                     switchInput.prop('checked', !is_active);
                 }
