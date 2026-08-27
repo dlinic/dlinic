@@ -146,8 +146,13 @@ export function initServiceModal() {
         }
     });
 
-    // Delegate Click on Service Cards
+    // Delegate Click on Service Cards or Details Buttons
     document.addEventListener('click', (e) => {
+        // If clicking a booking link or other action button, don't open modal
+        if (e.target.closest('a') || (e.target.closest('button') && !e.target.closest('[data-open-service-details]'))) {
+            return;
+        }
+
         const card = e.target.closest('[data-service-card]');
         if (card) {
             try {
@@ -160,5 +165,10 @@ export function initServiceModal() {
                 console.error('[ServiceModal] Failed to parse service data:', err);
             }
         }
+    });
+
+    // Also listen to custom event
+    document.addEventListener('openServiceModal', (e) => {
+        if (e.detail) openModal(e.detail);
     });
 }
