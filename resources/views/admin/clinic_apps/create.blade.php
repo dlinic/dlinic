@@ -37,7 +37,7 @@
                             <!-- App Store Name -->
                             <div class="col-md-6 form-group">
                                 <label for="app_name" class="control-label"><strong>{{ __('apps.app_name') }} <span class="text-danger">*</span></strong></label>
-                                <input type="text" name="app_name" id="app_name" class="form-control @error('app_name') is-invalid @enderror" value="{{ old('app_name', 'تطبيق د/ ' . $clinic->doctor_name) }}" placeholder="{{ __('apps.app_name_placeholder') }}" required>
+                                <input type="text" name="app_name" id="app_name" class="form-control @error('app_name') is-invalid @enderror" value="{{ old('app_name', __('apps.app_default_name', ['doctor' => $clinic->doctor_name])) }}" placeholder="{{ __('apps.app_name_placeholder') }}" required>
                                 <small class="form-text text-muted">{{ __('apps.app_name_unique_hint') }}</small>
                                 @error('app_name')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -136,7 +136,7 @@
                             <!-- Store Description -->
                             <div class="col-md-6 form-group">
                                 <label for="store_description" class="control-label"><strong>{{ __('apps.store_description') }} <span class="text-danger">*</span></strong></label>
-                                <textarea name="store_description" id="store_description" class="form-control @error('store_description') is-invalid @enderror" rows="4" placeholder="{{ __('apps.store_desc_hint') }}" required>{{ old('store_description', 'التطبيق الرسمي لـ ' . $clinic->name . ' لحجز المواعيد والاستشارات الطبية لمتابعة صحتك وسجلك الطبي بكل سهولة.') }}</textarea>
+                                <textarea name="store_description" id="store_description" class="form-control @error('store_description') is-invalid @enderror" rows="4" placeholder="{{ __('apps.store_desc_hint') }}" required>{{ old('store_description', __('apps.default_store_desc', ['clinic' => $clinic->name])) }}</textarea>
                                 @error('store_description')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -145,7 +145,7 @@
                             <!-- Store Keywords -->
                             <div class="col-md-6 form-group">
                                 <label for="store_keywords" class="control-label"><strong>{{ __('apps.store_keywords') }} <small class="text-muted">{{ __('apps.store_keywords_hint') }}</small></strong></label>
-                                <textarea name="store_keywords" id="store_keywords" class="form-control @error('store_keywords') is-invalid @enderror" rows="4" placeholder="{{ __('apps.store_keywords_placeholder') }}">{{ old('store_keywords', 'عيادة, حجز مواعيد, استشارة طبية, دكتور') }}</textarea>
+                                <textarea name="store_keywords" id="store_keywords" class="form-control @error('store_keywords') is-invalid @enderror" rows="4" placeholder="{{ __('apps.store_keywords_placeholder') }}">{{ old('store_keywords', __('apps.default_keywords')) }}</textarea>
                                 @error('store_keywords')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror

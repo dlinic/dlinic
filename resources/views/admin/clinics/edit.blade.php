@@ -131,11 +131,11 @@
                                 <select class="form-control" id="package_id" disabled>
                                     @foreach($packages as $package)
                                     <option value="{{ $package->id }}" {{ old('package_id', $activeBilling ? $activeBilling->package_id : null) == $package->id ? 'selected' : '' }}>
-                                        {{ $package->name }} ({{ number_format($package->price, 2) }} ج.م)
+                                        {{ $package->name }} ({{ number_format($package->price, 2) }} {{ __('clinics.egp') }})
                                     </option>
                                     @endforeach
                                 </select>
-                                <small class="text-danger"><i class="fa fa-exclamation-triangle"></i> لتغيير قالب الباقة والميزات، استخدم زر "الباقة" في الشاشة الرئيسية.</small>
+                                <small class="text-danger"><i class="fa fa-exclamation-triangle"></i> {{ __('clinics.package_edit_warning') }}</small>
                             </div>
 
                             <div class="col-md-3 form-group">
@@ -144,7 +144,7 @@
                                     <option value="white_label" {{ $clinic->app_type === 'white_label' ? 'selected' : '' }}>{{ __('clinics.white_label') }}</option>
                                     <option value="workspace" {{ $clinic->app_type === 'workspace' ? 'selected' : '' }}>{{ __('clinics.workspace') }}</option>
                                 </select>
-                                <small class="text-danger"><i class="fa fa-exclamation-triangle"></i> لا يمكن تعديل نوع التطبيق بعد الإنشاء.</small>
+                                <small class="text-danger"><i class="fa fa-exclamation-triangle"></i> {{ __('clinics.app_type_edit_warning') }}</small>
                             </div>
 
                             <div class="col-md-2 form-group">
@@ -158,7 +158,7 @@
                             <div class="col-md-2 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '') }}" required>
-                                <small class="text-muted">تاريخ نهاية العقد الكلي مع المنصة.</small>
+                                <small class="text-muted">{{ __('clinics.contract_end_note') }}</small>
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror

@@ -9,7 +9,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-credit-card"></i> {{ __('subscriptions.subscriptions') }}</h1>
-            <p class="text-muted mb-0">تسجيل ومتابعة الفواتير والاشتراكات المتكررة للعيادات تجاه منصة MyClinic</p>
+            <p class="text-muted mb-0">{{ __('subscriptions.subscriptions_desc') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
@@ -77,15 +77,15 @@
                         <table class="table table-hover table-bordered" id="subscriptionsTable">
                             <thead>
                                 <tr>
-                                    <th>رقم الفاتورة</th>
+                                    <th>{{ __('subscriptions.invoice_number') }}</th>
                                     <th>{{ __('subscriptions.clinic') }}</th>
-                                    <th>الباقة وقت الفاتورة</th>
-                                    <th>عدد الشهور</th>
-                                    <th>من تاريخ</th>
-                                    <th>إلى تاريخ</th>
-                                    <th>المبلغ الإجمالي</th>
-                                    <th>نسبة/قيمة الخصم</th>
-                                    <th>المبلغ الصافي</th>
+                                    <th>{{ __('subscriptions.package_at_invoice') }}</th>
+                                    <th>{{ __('subscriptions.months_count') }}</th>
+                                    <th>{{ __('subscriptions.starts_at') }}</th>
+                                    <th>{{ __('subscriptions.ends_at') }}</th>
+                                    <th>{{ __('subscriptions.gross_amount') }}</th>
+                                    <th>{{ __('subscriptions.discount_percent_amount') }}</th>
+                                    <th>{{ __('subscriptions.net_amount') }}</th>
                                     <th style="width: 130px;">{{ __('subscriptions.payment_status') }}</th>
                                     <th>تاريخ الإنشاء</th>
                                     <th style="width: 200px;">{{ __('subscriptions.actions') }}</th>
@@ -109,7 +109,7 @@
                                             {{ $sub->package ? $sub->package->name : '-' }}
                                         </span>
                                     </td>
-                                    <td class="text-center font-weight-bold">{{ $sub->months_count }} شهر</td>
+                                    <td class="text-center font-weight-bold">{{ $sub->months_count }} {{ $sub->months_count > 1 ? __('subscriptions.months_plural') : __('subscriptions.month_singular') }}</td>
                                     <td><small>{{ $sub->starts_at ? $sub->starts_at->format('Y-m-d') : '-' }}</small></td>
                                     <td>
                                         @php
@@ -117,20 +117,20 @@
                                         @endphp
                                         <small class="{{ $isExpired ? 'text-danger font-weight-bold' : '' }}">
                                             {{ $sub->ends_at ? $sub->ends_at->format('Y-m-d') : '-' }}
-                                            @if($isExpired) (منتهي) @endif
+                                            @if($isExpired) ({{ __('subscriptions.expired_label') }}) @endif
                                         </small>
                                     </td>
-                                    <td><strong>{{ number_format($sub->gross_amount > 0 ? $sub->gross_amount : $sub->amount * $sub->months_count, 2) }}</strong> ج.م</td>
+                                    <td><strong>{{ number_format($sub->gross_amount > 0 ? $sub->gross_amount : $sub->amount * $sub->months_count, 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td>
                                         @if($sub->discount_percent > 0)
                                             <span class="badge badge-warning">{{ $sub->discount_percent }}%</span>
                                         @elseif($sub->discount_amount > 0)
-                                            <span class="badge badge-warning">{{ number_format($sub->discount_amount, 2) }} ج.م</span>
+                                            <span class="badge badge-warning">{{ number_format($sub->discount_amount, 2) }} {{ __('clinics.egp') }}</span>
                                         @else
-                                            <span class="text-muted small">بدون خصم</span>
+                                            <span class="text-muted small">{{ __('subscriptions.no_discount') }}</span>
                                         @endif
                                     </td>
-                                    <td class="text-success font-weight-bold"><strong>{{ number_format($sub->net_amount > 0 ? $sub->net_amount : $sub->amount, 2) }}</strong> ج.م</td>
+                                    <td class="text-success font-weight-bold"><strong>{{ number_format($sub->net_amount > 0 ? $sub->net_amount : $sub->amount, 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td>
                                         <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}">
                                             <option value="paid" {{ $sub->payment_status === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
@@ -160,7 +160,7 @@
                                         <form action="{{ route('admin.subscriptions.destroy', $sub) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger" title="حذف الفاتورة"><i class="fa fa-trash"></i></button>
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('subscriptions.delete_invoice') }}"><i class="fa fa-trash"></i></button>
                                         </form>
                                     </td>
                                 </tr>
@@ -188,20 +188,20 @@
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
-                <h5 class="modal-title" id="renewConfirmModalLabel"><i class="fa fa-refresh mr-1 ml-1"></i> تجديد اشتراك العيادة</h5>
+                <h5 class="modal-title" id="renewConfirmModalLabel"><i class="fa fa-refresh mr-1 ml-1"></i> {{ __('subscriptions.renew_modal_title') }}</h5>
                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body text-center py-4">
                 <i class="fa fa-refresh fa-3x text-success mb-3"></i>
-                <h5 class="mb-2">تأكيد تجديد اشتراك العيادة: <span id="renewClinicName" class="text-primary font-weight-bold"></span></h5>
-                <p class="text-dark font-weight-bold mb-1">سيتم إضافة فاتورة تجديد تلقائية لمدة <u>شهر كامل جديد</u> بالسعر الشهري الإجمالي المستحق حالياً (بدون تطبيق خصومات سابقًا).</p>
-                <small class="text-muted">يبدأ الاشتراك من تاريخ نهاية الاشتراك الحالي (أو تاريخ اليوم إذا كان منتهياً).</small>
+                <h5 class="mb-2">{{ __('subscriptions.renew_modal_confirm') }} <span id="renewClinicName" class="text-primary font-weight-bold"></span></h5>
+                <p class="text-dark font-weight-bold mb-1">{!! __('subscriptions.renew_modal_body') !!}</p>
+                <small class="text-muted">{{ __('subscriptions.renew_modal_note') }}</small>
             </div>
             <div class="modal-footer justify-content-center">
-                <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">إلغاء</button>
-                <button type="button" class="btn btn-success px-4" id="confirmRenewBtn"><i class="fa fa-check mr-1 ml-1"></i> تأكيد التجديد</button>
+                <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
+                <button type="button" class="btn btn-success px-4" id="confirmRenewBtn"><i class="fa fa-check mr-1 ml-1"></i> {{ __('subscriptions.confirm_renew_btn') }}</button>
             </div>
         </div>
     </div>
@@ -255,7 +255,7 @@
                     }
                 },
                 error: function(xhr) {
-                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ أثناء تغيير حالة الفاتورة.';
+                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : "{{ __('subscriptions.update_status_error') }}";
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }

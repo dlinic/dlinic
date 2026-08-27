@@ -37,7 +37,7 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label for="key" class="control-label"><strong>{{ __('features.key') }} <span class="text-danger">*</span></strong> <small class="text-muted">(مثل: booking, chat, video_call, payments)</small></label>
+                                <label for="key" class="control-label"><strong>{{ __('features.key') }} <span class="text-danger">*</span></strong> <small class="text-muted">{{ __('features.technical_key_hint') }}</small></label>
                                 <input class="form-control @error('key') is-invalid @enderror" id="key" name="key" type="text" placeholder="booking" value="{{ old('key') }}" required>
                                 @error('key')
                                 <span class="invalid-feedback" role="alert">
@@ -87,7 +87,7 @@
                                 <label class="control-label mb-0 mr-3"><strong>{{ __('features.status') }}:</strong></label>
                                 <div class="custom-control custom-switch">
                                     <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ old('is_active', '1') == '1' ? 'checked' : '' }}>
-                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ __('features.active') }}</label>
+                                    <label class="custom-control-label" for="is_active" style="cursor: pointer;">{{ old('is_active', '1') == '1' ? __('features.active') : __('features.inactive') }}</label>
                                 </div>
                             </div>
                             @error('is_active')
@@ -108,3 +108,18 @@
     </div>
 </main>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#is_active').on('change', function() {
+            var label = $(this).siblings('.custom-control-label');
+            if ($(this).is(':checked')) {
+                label.text("{{ __('features.active') }}");
+            } else {
+                label.text("{{ __('features.inactive') }}");
+            }
+        });
+    });
+</script>
+@endpush

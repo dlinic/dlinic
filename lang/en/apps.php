@@ -110,4 +110,11 @@ return [
     'splash_image' => 'Splash screen must be an image.',
     'google_play_url_invalid' => 'Google Play URL is invalid.',
     'app_store_url_invalid' => 'App Store URL is invalid.',
+    'build_confirm_note' => 'A new build session will be registered, generating all AAB / IPA / JSON files and matching active clinic features.',
+    'confirm_build_submit' => 'Confirm & Start Build',
+    'app_name_unique_hint' => 'The store-visible name for the app.',
+    'build_number_auto_hint' => 'Auto-generated starting from 1',
+    'default_store_desc' => 'The official app for :clinic to book appointments and medical consultations to track your health and medical records with ease.',
+    'default_keywords' => 'clinic, booking appointments, medical consultation, doctor',
+    'app_default_name' => 'Dr. :doctor App',
 ];

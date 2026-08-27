@@ -9,7 +9,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-map-marker"></i> {{ __('branches.branches') }}</h1>
-            <p class="text-muted mb-0">إدارة ومتابعة فروع العيادات المسجلة بالنظام</p>
+            <p class="text-muted mb-0">{{ __('branches.index_branch_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
@@ -65,7 +65,7 @@
                         <table class="table table-hover table-bordered" id="branchesTable">
                             <thead>
                                 <tr>
-                                    <th style="width: 50px;">رقم الفرع</th>
+                                    <th style="width: 50px;">{{ __('branches.branch_id') }}</th>
                                     <th>{{ __('branches.name') }}</th>
                                     <th>{{ __('branches.clinic') }}</th>
                                     <th>{{ __('branches.phone') }}</th>
@@ -165,25 +165,25 @@
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title" id="branchStatusConfirmModalLabel"><i class="fa fa-exclamation-triangle"></i> تأكيد تعطيل الفرع</h5>
+                <h5 class="modal-title" id="branchStatusConfirmModalLabel"><i class="fa fa-exclamation-triangle"></i> {{ __('branches.confirm_disable_title') }}</h5>
                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body text-center py-4">
                 <i class="fa fa-power-off fa-3x text-danger mb-3"></i>
-                <h5 class="mb-3">هل أنت متأكد من رغبتك في تعطيل/إيقاف هذا الفرع؟</h5>
+                <h5 class="mb-3">{{ __('branches.confirm_disable_msg') }}</h5>
                 <div class="alert alert-warning text-right small mb-0">
-                    <strong>تنبيه بالأثر التشغيلي عند إيقاف الفرع:</strong>
+                    <strong>{{ __('branches.disable_warning_title') }}</strong>
                     <ul class="mb-0 pr-3 mt-1" style="list-style-type: arabic-indic;">
-                        <li>سيتم فوراً إيقاف إمكانية حجز أي مواعيد أو كشوفات جديدة للمرضى على هذا الفرع.</li>
-                        <li>سيتم تجميد الجداول الزمنية والوردية الخاصة بالطاقم الطبي داخل هذا الفرع مؤقتاً.</li>
+                        <li>{{ __('branches.disable_warning_1') }}</li>
+                        <li>{{ __('branches.disable_warning_2') }}</li>
                     </ul>
                 </div>
             </div>
             <div class="modal-footer justify-content-center">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
-                <button type="button" id="confirmBranchStatusChangeBtn" class="btn btn-danger font-weight-bold">نعم، قم بالإيقاف</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('branches.cancel') }}</button>
+                <button type="button" id="confirmBranchStatusChangeBtn" class="btn btn-danger font-weight-bold">{{ __('branches.confirm_disable_btn') }}</button>
             </div>
         </div>
     </div>
@@ -255,7 +255,7 @@
                 },
                 error: function(xhr) {
                     targetSwitch.prop('checked', targetStatus !== 'active');
-                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ أثناء تغيير حالة الفرع.';
+                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : "{{ __('branches.status_update_error') }}";
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }

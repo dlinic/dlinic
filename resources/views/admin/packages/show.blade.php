@@ -31,7 +31,7 @@
 
                 <div class="row">
                     <div class="col-md-3">
-                        <p><strong>{{ __('packages.price') }}:</strong> <span class="h4 text-success">{{ number_format($package->price, 2) }} LE</span></p>
+                        <p><strong>{{ __('packages.price') }}:</strong> <span class="h4 text-success">{{ number_format($package->price, 2) }} {{ __('clinics.egp') }}</span></p>
                     </div>
                     <div class="col-md-3">
                         <p><strong>{{ __('packages.billing_cycle') }}:</strong> 

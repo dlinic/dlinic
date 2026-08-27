@@ -69,7 +69,7 @@
                                 <tr>
                                     <td>{{ $loop->iteration + ($packages->currentPage() - 1) * $packages->perPage() }}</td>
                                     <td><strong>{{ $package->name }}</strong></td>
-                                    <td><strong>{{ number_format($package->price, 2) }}</strong> LE</td>
+                                    <td><strong>{{ number_format($package->price, 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td>
                                         <span class="badge {{ $package->billing_cycle === 'monthly' ? 'badge-info' : 'badge-primary' }}">
                                             {{ $package->billing_cycle === 'monthly' ? __('packages.monthly') : __('packages.yearly') }}
@@ -160,7 +160,7 @@
                 },
                 error: function(xhr) {
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء الاتصال بالخادم.");
+                        toastr.error("{{ __('packages.server_connection_error') }}");
                     }
                     switchInput.prop('checked', !is_active);
                 }

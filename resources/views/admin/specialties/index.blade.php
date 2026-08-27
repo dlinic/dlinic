@@ -82,6 +82,8 @@
                                         </div>
                                     </td>
                                     <td>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.specialties.show', $specialty) }}"><i class="fa fa-eye"></i> {{ __('specialties.show_details') }}</a>
+
                                         <a class="btn btn-sm btn-dark" href="{{ route('admin.specialties.edit', $specialty) }}"><i class="fa fa-edit"></i> {{ __('specialties.edit') }}</a>
 
                                         <form action="{{ route('admin.specialties.destroy', $specialty) }}" method="POST" class="delete-form" style="display: inline-block">
@@ -149,7 +151,7 @@
                 },
                 error: function(xhr) {
                     switchInput.prop('checked', !is_active);
-                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ ما أثناء تغيير الحالة.';
+                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : "{{ __('specialties.status_update_error') }}";
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }

@@ -84,10 +84,10 @@ class FeatureController extends Controller
      */
     public function destroy(Feature $feature)
     {
-        $deleted = $this->featureService->delete($feature);
+        $result = $this->featureService->delete($feature);
 
-        if (!$deleted) {
-            toastr()->error(__('features.cannot_delete_in_use'));
+        if ($result === 'deactivated') {
+            toastr()->warning(__('features.success_deactivated_instead_of_delete'));
             return redirect()->route('admin.features.index');
         }
 

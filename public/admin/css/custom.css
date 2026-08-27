@@ -254,3 +254,395 @@ html[dir="rtl"] .dropdown-menu-right {
     right: auto !important;
     left: 0 !important;
 }
+
+/* ============================================================
+ * 💎 Premium Aesthetic Enhancements (Modern Layout & UI Polish)
+ * ============================================================ */
+
+/* --- Card Tiles (`.tile`) Overhaul --- */
+.tile {
+    border-radius: 14px !important;
+    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02),
+                0 4px 12px rgba(15, 23, 42, 0.03),
+                0 15px 30px -5px rgba(15, 23, 42, 0.04) !important;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    background: #FFFFFF !important;
+}
+
+.tile:hover {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02),
+                0 12px 24px rgba(15, 23, 42, 0.05),
+                0 25px 40px -10px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* --- Small Widget Cards --- */
+.widget-small {
+    border-radius: 14px !important;
+    border: 1px solid rgba(0, 0, 0, 0.04) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02),
+                0 4px 12px rgba(15, 23, 42, 0.03) !important;
+    overflow: hidden !important;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.widget-small:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.08) !important;
+}
+
+.widget-small .icon {
+    font-size: 2.2rem !important;
+    width: 70px !important;
+    min-width: 70px !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+/* --- Premium Sidebar Redesign --- */
+.app-sidebar {
+    background-color: #0F172A !important; /* Elegant slate dark background */
+    border-left: 1px solid rgba(255, 255, 255, 0.05) !important;
+    box-shadow: -4px 0 25px rgba(0, 0, 0, 0.08) !important;
+}
+
+.app-sidebar__user {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    margin-bottom: 15px !important;
+}
+
+.app-sidebar__user-name {
+    color: #F8FAFC !important;
+    font-weight: 600 !important;
+}
+
+.app-sidebar__user-designation {
+    color: #94A3B8 !important;
+}
+
+/* Pill-Shaped Floating Sidebar Links */
+.app-menu__item {
+    margin: 4px 12px !important;
+    border-radius: 8px !important;
+    border-right: none !important;
+    border-left: none !important;
+    padding: 11px 16px !important;
+    color: #94A3B8 !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    background: transparent !important;
+}
+
+/* Active and Hover Menu Item */
+html[dir="rtl"] .app-menu__item.active,
+html[dir="rtl"] .app-menu__item:hover,
+html[dir="rtl"] .app-menu__item:focus {
+    border-right: none !important;
+    border-left: none !important;
+}
+
+.app-menu__item.active {
+    background-color: rgba(0, 182, 176, 0.12) !important; /* primary color transparent overlay */
+    color: #00B6B0 !important;
+    font-weight: 600 !important;
+}
+
+.app-menu__item:hover {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    color: #F8FAFC !important;
+}
+
+.app-menu__icon {
+    font-size: 20px !important;
+    opacity: 0.85 !important;
+    margin-left: 12px !important;
+    margin-right: 0 !important;
+}
+
+/* Treeview Submenu Cleanups */
+.treeview-menu {
+    background: #0B1120 !important;
+    margin: 4px 12px !important;
+    border-radius: 8px !important;
+    padding: 6px 0 !important;
+}
+
+.treeview-menu .app-menu__item {
+    margin: 2px 8px !important;
+    font-size: 13px !important;
+    padding: 8px 12px !important;
+}
+
+/* --- Premium Header Styling --- */
+.app-header {
+    background-color: #0F172A !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+}
+
+.app-header__logo {
+    background-color: #0B1120 !important;
+    color: #F8FAFC !important;
+    font-family: 'Cairo', sans-serif !important;
+    font-weight: 700 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.app-sidebar__toggle {
+    color: #94A3B8 !important;
+    transition: color 0.2s ease !important;
+}
+
+.app-sidebar__toggle:hover {
+    color: #F8FAFC !important;
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    text-decoration: none !important;
+}
+
+/* --- Table Makeover --- */
+.table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+
+.table th {
+    background-color: #F8FAFC !important;
+    color: #475569 !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    padding: 14px 16px !important;
+    border-bottom: 2px solid #E2E8F0 !important;
+    border-top: none !important;
+    text-transform: none !important;
+}
+
+.table td {
+    padding: 14px 16px !important;
+    vertical-align: middle !important;
+    border-bottom: 1px solid #F1F5F9 !important;
+    border-top: none !important;
+    color: #334155 !important;
+    font-size: 14px !important;
+}
+
+.table tbody tr {
+    transition: background-color 0.15s ease !important;
+}
+
+.table tbody tr:hover {
+    background-color: #F8FAFC !important;
+}
+
+/* --- Form Fields & Buttons --- */
+.form-control {
+    border-radius: 8px !important;
+    border: 1px solid #CBD5E1 !important;
+    padding: 0.55rem 0.95rem !important;
+    font-size: 14px !important;
+    color: #1E293B !important;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
+    background-color: #FFFFFF !important;
+}
+
+.form-control:focus {
+    border-color: #00B6B0 !important;
+    box-shadow: 0 0 0 3px rgba(0, 182, 176, 0.15) !important;
+    outline: none !important;
+}
+
+select.form-control {
+    height: auto !important;
+}
+
+.btn {
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    padding: 0.55rem 1.3rem !important;
+    font-size: 14px !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+}
+
+.btn:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+.btn:active {
+    transform: translateY(0) !important;
+}
+
+.btn-primary {
+    background-color: #00B6B0 !important;
+    border-color: #00B6B0 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-primary:hover {
+    background-color: #009D97 !important;
+    border-color: #009D97 !important;
+}
+
+.btn-outline-primary {
+    color: #00B6B0 !important;
+    border-color: #00B6B0 !important;
+    background-color: transparent !important;
+}
+
+.btn-outline-primary:hover {
+    background-color: #00B6B0 !important;
+    color: #FFFFFF !important;
+}
+
+/* --- Elegant Soft-Pastel Badges --- */
+.badge {
+    padding: 6px 12px !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    letter-spacing: 0.3px !important;
+}
+
+.badge-success {
+    background-color: #D1FAE5 !important;
+    color: #065F46 !important;
+}
+
+.badge-danger {
+    background-color: #FEE2E2 !important;
+    color: #991B1B !important;
+}
+
+.badge-warning {
+    background-color: #FEF3C7 !important;
+    color: #92400E !important;
+}
+
+.badge-info {
+    background-color: #E0F2FE !important;
+    color: #075985 !important;
+}
+
+.badge-primary {
+    background-color: rgba(0, 182, 176, 0.12) !important;
+    color: #00B6B0 !important;
+}
+
+/* --- Modal Redesigns --- */
+.modal-content {
+    border-radius: 16px !important;
+    border: none !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden !important;
+}
+
+.modal-header {
+    border-bottom: 1px solid #F1F5F9 !important;
+    padding: 1.25rem 1.5rem !important;
+}
+
+.modal-footer {
+    border-top: 1px solid #F1F5F9 !important;
+    padding: 1.25rem 1.5rem !important;
+}
+
+/* --- Clean Custom Scrollbars for Sidebar --- */
+.app-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.app-sidebar::-webkit-scrollbar-track {
+    background: #0F172A;
+}
+
+.app-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
+}
+
+.app-sidebar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* ============================================================
+ * 🛠️ Table Alignment, Button spacing, & Global RTL Utility Fixes
+ * ============================================================ */
+
+/* --- Table Rows & Cells Polish --- */
+.table td {
+    vertical-align: middle !important;
+}
+
+/* --- Table Action Cells Layout & Wrap Prevention --- */
+.table td:last-child,
+.table th:last-child {
+    white-space: nowrap !important;
+    min-width: 210px !important;
+    text-align: center !important;
+}
+
+/* --- Margin and Display adjustments on Table Action Elements --- */
+.table td .btn {
+    margin: 3px 2px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+}
+
+.table td form.d-inline-block,
+.table td form.delete-form {
+    display: inline-block !important;
+    margin: 0 !important;
+    vertical-align: middle !important;
+}
+
+.table td form .btn {
+    margin: 0 !important; /* Prevent double margin spacing inside inline forms */
+}
+
+/* --- Clinic Logo & Name Alignment Container --- */
+.table td .d-flex {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-width: 190px !important;
+    flex-wrap: nowrap !important;
+}
+
+/* --- Badge Padding Safeguard (Stops 32x32px Circular Icon Distortion) --- */
+.badge[style*="width"] {
+    padding: 0 !important;
+}
+
+/* --- Global RTL Spacing Utility Corrective Reversals --- */
+html[dir="rtl"] .mr-1 { margin-right: 0 !important; margin-left: .25rem !important; }
+html[dir="rtl"] .mr-2 { margin-right: 0 !important; margin-left: .5rem !important; }
+html[dir="rtl"] .mr-3 { margin-right: 0 !important; margin-left: 1rem !important; }
+html[dir="rtl"] .mr-4 { margin-right: 0 !important; margin-left: 1.5rem !important; }
+html[dir="rtl"] .mr-5 { margin-right: 0 !important; margin-left: 3rem !important; }
+html[dir="rtl"] .mr-auto { margin-right: 0 !important; margin-left: auto !important; }
+
+html[dir="rtl"] .ml-1 { margin-left: 0 !important; margin-right: .25rem !important; }
+html[dir="rtl"] .ml-2 { margin-left: 0 !important; margin-right: .5rem !important; }
+html[dir="rtl"] .ml-3 { margin-left: 0 !important; margin-right: 1rem !important; }
+html[dir="rtl"] .ml-4 { margin-left: 0 !important; margin-right: 1.5rem !important; }
+html[dir="rtl"] .ml-5 { margin-left: 0 !important; margin-right: 3rem !important; }
+html[dir="rtl"] .ml-auto { margin-left: 0 !important; margin-right: auto !important; }
+
+html[dir="rtl"] .pr-1 { padding-right: 0 !important; padding-left: .25rem !important; }
+html[dir="rtl"] .pr-2 { padding-right: 0 !important; padding-left: .5rem !important; }
+html[dir="rtl"] .pr-3 { padding-right: 0 !important; padding-left: 1rem !important; }
+html[dir="rtl"] .pr-4 { padding-right: 0 !important; padding-left: 1.5rem !important; }
+html[dir="rtl"] .pr-5 { padding-right: 0 !important; padding-left: 3rem !important; }
+
+html[dir="rtl"] .pl-1 { padding-left: 0 !important; padding-right: .25rem !important; }
+html[dir="rtl"] .pl-2 { padding-left: 0 !important; padding-right: .5rem !important; }
+html[dir="rtl"] .pl-3 { padding-left: 0 !important; padding-right: 1rem !important; }
+html[dir="rtl"] .pl-4 { padding-left: 0 !important; padding-right: 1.5rem !important; }
+html[dir="rtl"] .pl-5 { padding-left: 0 !important; padding-right: 3rem !important; }

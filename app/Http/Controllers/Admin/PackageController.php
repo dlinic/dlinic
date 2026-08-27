@@ -88,10 +88,10 @@ class PackageController extends Controller
      */
     public function destroy(Package $package)
     {
-        $deleted = $this->packageService->delete($package);
+        $result = $this->packageService->delete($package);
 
-        if (!$deleted) {
-            toastr()->error(__('packages.cannot_delete_in_use'));
+        if ($result === 'deactivated') {
+            toastr()->warning(__('packages.success_deactivated_instead_of_delete'));
             return redirect()->route('admin.packages.index');
         }
 

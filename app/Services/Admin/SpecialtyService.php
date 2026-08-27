@@ -71,18 +71,20 @@ class SpecialtyService
     }
 
     /**
-     * Delete a specialty if it's not associated with any clinics.
+     * Delete a specialty, or deactivate it if it's associated with any clinics.
      *
      * @param Specialty $specialty
-     * @return bool
+     * @return string
      */
-    public function delete(Specialty $specialty): bool
+    public function delete(Specialty $specialty): string
     {
         if ($specialty->clinics()->exists()) {
-            return false;
+            $specialty->update(['is_active' => false]);
+            return 'deactivated';
         }
 
-        return (bool) $specialty->delete();
+        $specialty->delete();
+        return 'deleted';
     }
 
     /**

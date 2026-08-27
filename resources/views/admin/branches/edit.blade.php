@@ -9,7 +9,7 @@
     <div class="app-title">
         <div>
             <h1><i class="fa fa-edit"></i> {{ __('branches.edit_branch') }}</h1>
-            <p class="text-muted mb-0">تعديل البيانات الأساسية للفرع: {{ $branch->name }}</p>
+            <p class="text-muted mb-0">{{ __('branches.edit_branch_subtitle') }}{{ $branch->name }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
@@ -55,7 +55,7 @@
 
                             <!-- Branch Phone -->
                             <div class="col-md-6 form-group">
-                                <label for="phone">{{ __('branches.phone') }} <small class="text-muted">(اختياري)</small></label>
+                                <label for="phone">{{ __('branches.phone') }} <small class="text-muted">({{ __('branches.optional') }})</small></label>
                                 <input type="text" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $branch->phone) }}">
                                 @error('phone')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -89,7 +89,7 @@
                         <div class="row">
                             <!-- Google Maps URL -->
                             <div class="col-md-12 form-group">
-                                <label for="google_maps_url">{{ __('branches.google_maps_url') }} <small class="text-muted">(اختياري)</small></label>
+                                <label for="google_maps_url">{{ __('branches.google_maps_url') }} <small class="text-muted">({{ __('branches.optional') }})</small></label>
                                 <input type="url" name="google_maps_url" id="google_maps_url" class="form-control @error('google_maps_url') is-invalid @enderror" value="{{ old('google_maps_url', $branch->google_maps_url) }}" placeholder="https://maps.google.com/?q=...">
                                 @error('google_maps_url')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -98,7 +98,7 @@
 
                             <!-- Latitude -->
                             <div class="col-md-6 form-group">
-                                <label for="latitude">{{ __('branches.latitude') }} <small class="text-danger">(إجباري إذا تم إدخال خط الطول)</small></label>
+                                <label for="latitude">{{ __('branches.latitude') }} <small class="text-danger">({{ __('branches.latitude_required') }})</small></label>
                                 <input type="number" step="any" name="latitude" id="latitude" class="form-control @error('latitude') is-invalid @enderror" value="{{ old('latitude', $branch->latitude) }}">
                                 @error('latitude')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
@@ -107,7 +107,7 @@
 
                             <!-- Longitude -->
                             <div class="col-md-6 form-group">
-                                <label for="longitude">{{ __('branches.longitude') }} <small class="text-danger">(إجباري إذا تم إدخال خط العرض)</small></label>
+                                <label for="longitude">{{ __('branches.longitude') }} <small class="text-danger">({{ __('branches.longitude_required') }})</small></label>
                                 <input type="number" step="any" name="longitude" id="longitude" class="form-control @error('longitude') is-invalid @enderror" value="{{ old('longitude', $branch->longitude) }}">
                                 @error('longitude')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>

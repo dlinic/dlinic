@@ -30,7 +30,7 @@
                         <div class="row">
                             <div class="col-md-4 form-group">
                                 <label for="doctor_name" class="control-label"><strong>{{ __('clinics.doctor_name') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('doctor_name') is-invalid @enderror" id="doctor_name" name="doctor_name" type="text" placeholder="مثال: أ.د. أحمد الشريف" value="{{ old('doctor_name') }}" required>
+                                <input class="form-control @error('doctor_name') is-invalid @enderror" id="doctor_name" name="doctor_name" type="text" placeholder="{{ __('clinics.doctor_name_placeholder') }}" value="{{ old('doctor_name') }}" required>
                                 @error('doctor_name')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -59,8 +59,7 @@
                         <h4 class="text-primary mb-3"><i class="fa fa-building"></i> {{ __('clinics.clinic_info') }}</h4>
                         <div class="row">
                             <div class="col-md-6 form-group">
-                                <label for="name" class="control-label"><strong>{{ __('clinics.name') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" type="text" placeholder="مثال: مركز الشفاء التخصصي" value="{{ old('name') }}" required>
+                                <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" type="text" placeholder="{{ __('clinics.clinic_name_placeholder') }}" value="{{ old('name') }}" required>
                                 @error('name')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -69,7 +68,7 @@
                             <div class="col-md-6 form-group">
                                 <label for="specialty_id" class="control-label"><strong>{{ __('clinics.specialty') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('specialty_id') is-invalid @enderror" id="specialty_id" name="specialty_id" required>
-                                    <option value="">اختر التخصص الطبي...</option>
+                                    <option value="">{{ __('clinics.select_specialty') }}</option>
                                     @foreach($specialties as $specialty)
                                     <option value="{{ $specialty->id }}" {{ old('specialty_id') == $specialty->id ? 'selected' : '' }}>{{ $specialty->name }}</option>
                                     @endforeach
@@ -81,7 +80,7 @@
 
                             <div class="col-md-12 form-group">
                                 <label for="description" class="control-label"><strong>{{ __('clinics.description') }}</strong></label>
-                                <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" placeholder="نبذة تعريفية بالعيادة ورسالتها الطبية...">{{ old('description') }}</textarea>
+                                <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" placeholder="{{ __('clinics.description_placeholder') }}">{{ old('description') }}</textarea>
                                 @error('description')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -90,7 +89,7 @@
                             <div class="col-md-4 form-group">
                                 <label for="logo" class="control-label"><strong>{{ __('clinics.logo') }}</strong></label>
                                 <input class="form-control-file @error('logo') is-invalid @enderror" id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/jpg,image/webp">
-                                <small class="text-muted">PNG, JPG, WebP (الحد الأقصى 2 ميجابايت).</small>
+                                <small class="text-muted">{{ __('clinics.logo_dimensions') }}</small>
                                 @error('logo')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
                                 @enderror
@@ -121,10 +120,10 @@
                             <div class="col-md-3 form-group">
                                 <label for="package_id" class="control-label"><strong>{{ __('clinics.package') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('package_id') is-invalid @enderror" id="package_id" name="package_id" required>
-                                    <option value="">اختر الباقة التجارية...</option>
+                                    <option value="">{{ __('clinics.select_package') }}</option>
                                     @foreach($packages as $package)
                                     <option value="{{ $package->id }}" {{ old('package_id') == $package->id ? 'selected' : '' }}>
-                                        {{ $package->name }} ({{ number_format($package->price, 2) }} ج.م / {{ $package->billing_cycle === 'yearly' ? 'سنوي' : 'شهري' }})
+                                        {{ $package->name }} ({{ number_format($package->price, 2) }} {{ __('clinics.egp') }} / {{ $package->billing_cycle === 'yearly' ? __('packages.yearly') : __('packages.monthly') }})
                                     </option>
                                     @endforeach
                                 </select>
@@ -155,7 +154,7 @@
                             <div class="col-md-2 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at') }}" required>
-                                <small class="text-muted">تاريخ نهاية العقد الكلي مع المنصة.</small>
+                                <small class="text-muted">{{ __('clinics.contract_end_note') }}</small>
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror

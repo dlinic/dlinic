@@ -78,7 +78,7 @@
                                     <td>{{ $loop->iteration + ($features->currentPage() - 1) * $features->perPage() }}</td>
                                     <td><strong>{{ $feature->name }}</strong></td>
                                     <td><code>{{ $feature->key }}</code></td>
-                                    <td><strong>{{ number_format($feature->price, 2) }}</strong> LE</td>
+                                    <td><strong>{{ number_format($feature->price, 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td>
                                         <span class="badge {{ $feature->price_type === 'monthly' ? 'badge-info' : 'badge-warning' }}">
                                             {{ $feature->price_type === 'monthly' ? __('features.monthly') : __('features.one_time') }}
@@ -166,7 +166,7 @@
                 },
                 error: function(xhr) {
                     switchInput.prop('checked', !is_active);
-                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : 'حدث خطأ ما أثناء تغيير الحالة.';
+                    var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : "{{ __('features.status_update_error') }}";
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }

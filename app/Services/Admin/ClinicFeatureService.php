@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Models\Clinic;
 use App\Models\ClinicFeature;
 use App\Models\Feature;
+use App\Models\ClinicBilling;
 use App\Services\ActivityLogService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -164,6 +165,20 @@ class ClinicFeatureService
                 ],
                 $updateData
             );
+
+            // Business Rule: One-time payment features automatically create an addon invoice in clinic_billing
+            if ($targetIsEnabled && $feature->price_type === 'one_time' && $price > 0) {
+                ClinicBilling::create([
+                    'clinic_id'      => $clinic->id,
+                    'package_id'     => $clinic->package_id ?? 1,
+                    'amount'         => $price,
+                    'billing_cycle'  => 'monthly',
+                    'starts_at'      => now(),
+                    'ends_at'        => now()->addYear(),
+                    'auto_renew'     => false,
+                    'payment_status' => 'pending',
+                ]);
+            }
 
             // Log Activity (Who, When, Clinic, Feature, Old -> New Status, Price, Notes)
             $logAction = $targetIsEnabled ? 'enable_clinic_feature' : 'disable_clinic_feature';
