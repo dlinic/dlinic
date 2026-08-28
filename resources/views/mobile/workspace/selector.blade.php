@@ -6,12 +6,12 @@
             'specialty' => 'استشاري أمراض القلب والأوعية الدموية',
             'fileNumber' => '8472',
             'branches' => 'عيادة المعادي والتجمع',
-            'appointment' => 'موعد قادم الخميس',
             'image' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
             'icon' => null,
             'isSelected' => true,
-            'isDefault' => true,
+            'isLatest' => true,
             'isVerified' => true,
+            'isOnline' => true,
         ],
         [
             'id' => 2,
@@ -19,12 +19,12 @@
             'specialty' => 'استشاري جراحة الكلى والمسالك البولية',
             'fileNumber' => '5120',
             'branches' => 'فرع المهندسين',
-            'appointment' => null,
             'image' => 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
             'icon' => null,
             'isSelected' => false,
-            'isDefault' => false,
+            'isLatest' => false,
             'isVerified' => true,
+            'isOnline' => true,
         ],
         [
             'id' => 3,
@@ -32,12 +32,12 @@
             'specialty' => 'استشاري طب وجراحة الأطفال والرضع',
             'fileNumber' => '3190',
             'branches' => 'فرع التجمع الخامس',
-            'appointment' => null,
-            'image' => 'https://images.unsplash.com/photo-1594824813629-57b1f3c39177?w=300&auto=format&fit=crop&q=80',
+            'image' => 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&auto=format&fit=crop&q=80',
             'icon' => null,
             'isSelected' => false,
-            'isDefault' => false,
+            'isLatest' => false,
             'isVerified' => true,
+            'isOnline' => true,
         ],
     ];
 @endphp
@@ -52,42 +52,39 @@
             backUrl="/mobile/home"
             title="اختيار الطبيب والعيادة"
             subtitle="مساحات العمل المضافة (Workspaces)"
-            actionIcon="qr_code"
-            actionUrl="/mobile/scan-qr"
-            actionText="مسح QR"
         />
 
         <!-- 🔹 2. Workspaces List Scrollable Content -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-right">
             
-            <!-- Welcome Banner -->
-            <x-mobile.workspace.welcome-banner 
-                :registeredCount="count($doctors)"
-                title="اختر الطبيب لمتابعة الرعاية الطبية 👨‍⚕️"
-                description="تم تحديد آخر طبيب قمت بزيارته افتراضياً. يمكنك التبديل بين أطبائك أو إضافة طبيب جديد عبر مسح الـ QR."
+            <!-- Welcome Guidance Banner -->
+            <x-mobile.gateway.welcome-banner
+                userName="محمد"
+                :doctorsCount="count($doctors)"
+                description="اختر الطبيب الذي ترغب في متابعة رعايتك الطبية معه الآن، أو قم بمسح كود الـ QR لإضافة طبيب جديد لحسابك."
             />
 
             <!-- Doctor Workspaces Cards List -->
-            <div class="space-y-2.5 pt-1" id="workspace-doctors-list">
-                @foreach($doctors as $doctor)
-                    <x-mobile.workspace.doctor-card
-                        :id="$doctor['id']"
-                        :name="$doctor['name']"
-                        :specialty="$doctor['specialty']"
-                        :fileNumber="$doctor['fileNumber']"
-                        :branches="$doctor['branches']"
-                        :appointment="$doctor['appointment']"
-                        :image="$doctor['image']"
-                        :icon="$doctor['icon']"
-                        :isSelected="$doctor['isSelected']"
-                        :isDefault="$doctor['isDefault']"
-                        :isVerified="$doctor['isVerified']"
+            <div class="space-y-2.5 pt-1" id="gateway-doctors-list">
+                @foreach($doctors as $doc)
+                    <x-mobile.gateway.doctor-card
+                        :id="$doc['id']"
+                        :name="$doc['name']"
+                        :specialty="$doc['specialty']"
+                        :fileNumber="$doc['fileNumber']"
+                        :branches="$doc['branches']"
+                        :image="$doc['image']"
+                        :icon="$doc['icon']"
+                        :isSelected="$doc['isSelected']"
+                        :isLatest="$doc['isLatest']"
+                        :isVerified="$doc['isVerified']"
+                        :isOnline="$doc['isOnline']"
                     />
                 @endforeach
             </div>
 
             <!-- QR Scanner Quick Card -->
-            <x-mobile.workspace.scan-card 
+            <x-mobile.gateway.scan-card 
                 scanUrl="/mobile/scan-qr"
                 label="مسح كود QR لإضافة طبيب أو عيادة جديدة"
             />
@@ -95,15 +92,15 @@
         </div>
 
         <!-- 🔹 3. Sticky Action Bottom Bar -->
-        <x-mobile.workspace.bottom-action 
+        <x-mobile.gateway.bottom-action 
             targetUrl="/mobile/home"
             btnText="دخول للعيادة"
-            caption="يمكنك التبديل بين الأطباء في أي وقت من القائمة الجانبية"
+            caption="يمكنك التبديل بين الأطباء في أي وقت من التطبيق"
         />
 
     </div>
 
     @push('scripts')
-    @vite(['resources/js/mobile/pages/workspaceSelectorPage.js'])
+    @vite(['resources/js/mobile/pages/gatewayPage.js'])
     @endpush
 </x-mobile.layout>

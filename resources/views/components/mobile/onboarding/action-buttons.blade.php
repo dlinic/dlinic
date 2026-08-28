@@ -19,7 +19,8 @@
 
     <!-- Secondary CTA: Phone Login -->
     <a href="{{ $loginUrl }}" 
-       class="w-full py-3 px-4 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-text border border-clinic-border text-xs font-bold flex items-center justify-center transition-all shadow-2xs">
+       class="w-full py-3.5 px-4 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-text border border-clinic-border text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs">
+        <span class="material-symbols-outlined text-[17px] text-clinic-muted" aria-hidden="true">phone_iphone</span>
         <span>تسجيل الدخول برقم الهاتف</span>
     </a>
 </div>

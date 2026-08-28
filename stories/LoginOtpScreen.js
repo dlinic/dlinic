@@ -25,83 +25,87 @@ export const createLoginOtpScreen = ({
             </div>
         </div>
 
-        <!-- 🔹 2. Main Login Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-6 flex flex-col justify-between">
-            
-            <!-- القسم العلوي واللوجو والترحيب -->
-            <div class="space-y-6 pt-4 text-center">
-                
-                <!-- لوجو العيادة -->
-                <div class="flex flex-col items-center">
-                    <div class="w-18 h-18 rounded-3xl bg-clinic-primary/10 border-2 border-clinic-primary/20 flex items-center justify-center text-clinic-primary shadow-sm mb-3">
-                        <span class="material-symbols-outlined text-[36px]">local_hospital</span>
-                    </div>
-                    <span class="text-xs font-bold text-clinic-muted">عيادة د. أحمد خليل</span>
+        <!-- 🔹 2. Header Bar -->
+        <header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40">
+            <div class="flex items-center gap-3">
+                <button type="button" data-nav-back class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-center text-clinic-text hover:bg-clinic-primary/10 transition-colors">
+                    <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+                </button>
+                <div>
+                    <h1 class="text-sm font-extrabold text-clinic-text">التحقق من رمز OTP</h1>
+                    <p class="text-[10px] text-clinic-muted">تسجيل الدخول السريع</p>
                 </div>
+            </div>
 
-                <div class="space-y-2">
-                    <h1 class="text-2xl font-black text-clinic-text">مرحباً بك في عيادتنا 👋</h1>
-                    <p class="text-xs text-clinic-muted leading-relaxed px-2">
-                        ${step === 'phone' 
-                            ? 'أدخل رقم هاتفك لتسجيل الدخول أو حجز موعد جديد بكل سهولة.' 
-                            : `أدخل كود التحقق المكون من 4 أرقام المرسل إلى <b class="text-clinic-text" dir="ltr">${phone}</b>`}
+            <div class="w-8 h-8 rounded-full bg-clinic-primary-soft text-clinic-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">verified_user</span>
+            </div>
+        </header>
+
+        <!-- 🔹 3. Main Login Content (Starts from Top) -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-5 pb-6 text-center">
+            
+            <!-- Intro Heading & Phone Badge -->
+            <div class="space-y-2.5 pt-1 select-none">
+                <div class="space-y-1.5 px-2">
+                    <h2 class="text-lg sm:text-xl font-black text-clinic-text leading-snug">رمز التحقق الطبي 🔐</h2>
+                    <p class="text-xs text-clinic-muted font-medium leading-relaxed max-w-[92%] mx-auto">
+                        أدخل رمز التحقق المكون من 4 أرقام المرسل عبر رسالة نصية (SMS) إلى هاتفك.
                     </p>
                 </div>
-
-                <!-- نموذج الدخول بالهاتف -->
-                ${step === 'phone' ? `
-                <div class="space-y-4 pt-2 text-right">
-                    <div class="space-y-1.5">
-                        <label class="text-xs font-bold text-clinic-text">رقم الهاتف المحمول</label>
-                        <div class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-xs">
-                            <span class="text-xs font-bold text-clinic-muted pl-2 border-l border-clinic-border" dir="ltr">🇪🇬 +20</span>
-                            <input type="tel" 
-                                placeholder="010 1234 5678" 
-                                value="${phone}"
-                                class="w-full bg-transparent border-0 text-sm font-bold text-clinic-text focus:ring-0 p-0" dir="ltr">
-                        </div>
+                
+                <div class="pt-1 flex items-center justify-center">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-clinic-card border border-clinic-border shadow-2xs text-xs">
+                        <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">sms</span>
+                        <span class="text-clinic-muted font-bold text-[11px]">تم الإرسال إلى</span>
+                        <span class="font-black text-clinic-text font-mono text-xs tracking-wider" dir="ltr">${phone}</span>
                     </div>
-
-                    <button type="button" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all">
-                        <span>إرسال كود التحقق (OTP)</span>
-                        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-                    </button>
-                </div>
-                ` : `
-                <!-- نموذج كود الـ OTP (4 صناديق رقمية) -->
-                <div class="space-y-5 pt-2">
-                    <div class="flex justify-center gap-3" dir="ltr">
-                        <input type="text" maxlength="1" value="4" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-primary text-clinic-primary shadow-sm focus:ring-2 focus:ring-clinic-primary">
-                        <input type="text" maxlength="1" value="8" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-primary text-clinic-primary shadow-sm focus:ring-2 focus:ring-clinic-primary">
-                        <input type="text" maxlength="1" value="2" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-primary text-clinic-primary shadow-sm focus:ring-2 focus:ring-clinic-primary">
-                        <input type="text" maxlength="1" value="1" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-primary text-clinic-primary shadow-sm focus:ring-2 focus:ring-clinic-primary">
-                    </div>
-
-                    <!-- العداد وإعادة الإرسال -->
-                    <div class="space-y-2 text-xs">
-                        <div class="text-clinic-muted font-medium flex items-center justify-center gap-1.5">
-                            <span class="material-symbols-outlined text-[15px]">timer</span>
-                            <span>إعادة إرسال الكود خلال <b class="text-clinic-primary font-mono">${timer}</b></span>
-                        </div>
-                    </div>
-
-                    <button type="button" data-nav="home" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
-                        <span>تأكيد الدخول والمتابعة</span>
-                        <span class="material-symbols-outlined text-[18px]">verified</span>
-                    </button>
-                </div>
-                `}
-
-            </div>
-
-            <!-- بادج الأمان والخصوصية (Stitch Spec) -->
-            <div class="pt-6 pb-2 text-center">
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-clinic-bg-subtle border border-clinic-border text-[10px] text-clinic-muted">
-                    <span class="material-symbols-outlined text-[14px] text-clinic-success">verified_user</span>
-                    <span>بياناتك الطبية مشفرة ومحمية بأعلى معايير الخصوصية</span>
                 </div>
             </div>
 
+            <!-- OTP Digit Inputs -->
+            <div class="py-2 select-none">
+                <div class="flex justify-center items-center gap-3" dir="ltr">
+                    <input type="text" maxlength="1" value="4" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-border text-clinic-text focus:border-clinic-primary focus:ring-4 focus:ring-clinic-primary/20 shadow-xs transition-all outline-hidden cursor-text">
+                    <input type="text" maxlength="1" value="8" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-border text-clinic-text focus:border-clinic-primary focus:ring-4 focus:ring-clinic-primary/20 shadow-xs transition-all outline-hidden cursor-text">
+                    <input type="text" maxlength="1" value="2" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-border text-clinic-text focus:border-clinic-primary focus:ring-4 focus:ring-clinic-primary/20 shadow-xs transition-all outline-hidden cursor-text">
+                    <input type="text" maxlength="1" value="1" class="w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-border text-clinic-text focus:border-clinic-primary focus:ring-4 focus:ring-clinic-primary/20 shadow-xs transition-all outline-hidden cursor-text">
+                </div>
+            </div>
+
+            <!-- Resend Countdown Timer -->
+            <div class="space-y-2 text-center text-xs select-none">
+                <div class="text-clinic-muted font-bold flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px] text-clinic-primary">timer</span>
+                    <span>إعادة إرسال الرمز خلال</span>
+                    <span class="text-clinic-primary font-mono font-black text-sm">${timer}</span>
+                </div>
+            </div>
+
+            <!-- Verify & Submit Button -->
+            <div class="pt-2 select-none">
+                <button type="button" data-nav="home" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/25 transition-all cursor-pointer">
+                    <span>تأكيد الدخول والمتابعة</span>
+                    <span class="material-symbols-outlined text-[18px]">verified</span>
+                </button>
+            </div>
+
+            <!-- Unified Bottom Auth Link -->
+            <div class="pt-1 text-center">
+                <p class="text-xs text-clinic-muted font-bold">
+                    تواجه مشكلة في كود التحقق؟
+                    <button type="button" data-nav="login" class="text-clinic-primary font-black hover:underline mr-1 cursor-pointer">العودة للبدء</button>
+                </p>
+            </div>
+
+        </div>
+
+        <!-- 🔹 4. Pinned Bottom Security Badge -->
+        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border text-center">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-clinic-muted">
+                <span class="material-symbols-outlined text-[15px] text-clinic-primary">verified_user</span>
+                <span>اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية</span>
+            </div>
         </div>
 
     </div>

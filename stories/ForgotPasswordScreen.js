@@ -57,7 +57,7 @@ export const createForgotPasswordScreen = ({
                 <!-- Phone Field -->
                 <div class="space-y-1.5">
                     <label class="text-xs font-bold text-clinic-text">رقم الهاتف المسجل</label>
-                    <div class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-xs">
+                    <div class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-xs">
                         <span class="text-xs font-bold text-clinic-muted pl-2 border-l border-clinic-border" dir="ltr">🇪🇬 +20</span>
                         <input type="tel" 
                             placeholder="010 1234 5678" 
@@ -80,16 +80,16 @@ export const createForgotPasswordScreen = ({
                 <!-- Send Code Button -->
                 <button type="button" data-nav="otp" class="w-full py-3.5 px-4 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
                     <span>إرسال رمز التحقق</span>
-                    <span class="material-symbols-outlined text-[18px]">send</span>
+                    <span class="material-symbols-outlined text-[18px] -scale-x-100">send</span>
                 </button>
             </div>
 
-            <!-- Back to Login -->
-            <div class="pt-4 text-center">
-                <button type="button" data-nav="login" class="text-xs font-bold text-clinic-muted hover:text-clinic-primary transition-colors flex items-center justify-center gap-1 mx-auto">
-                    <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-                    <span>العودة لتسجيل الدخول</span>
-                </button>
+            <!-- Back to Login (Unified Auth Style) -->
+            <div class="pt-2 text-center">
+                <p class="text-xs text-clinic-muted font-bold">
+                    تذكرت كلمة المرور؟
+                    <button type="button" data-nav="login" class="text-clinic-primary font-black hover:underline mr-1 cursor-pointer">تسجيل الدخول</button>
+                </p>
             </div>
 
         </div>

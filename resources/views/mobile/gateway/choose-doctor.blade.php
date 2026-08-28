@@ -52,9 +52,6 @@
             avatarIcon="hub"
             title="بوابة العيادات والأطباء"
             subtitle="اختر عيادة الطبيب لبدء الجلسة"
-            actionIcon="qr_code"
-            actionUrl="/mobile/scan-qr"
-            actionText="مسح QR"
         />
 
         <!-- 🔹 2. Scrollable Selection Content -->

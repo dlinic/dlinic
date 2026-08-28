@@ -14,8 +14,8 @@
             subtitle="تسجيل الدخول السريع"
         />
 
-        <!-- 🔹 2. Vertically Centered OTP Form Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-4 flex flex-col justify-center my-auto space-y-5 text-center">
+        <!-- 🔹 2. Scrollable OTP Form Content (Starts from Top) -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-5 pb-6 text-center">
             
             <!-- Phone Intro -->
             <x-mobile.auth.otp.intro 
@@ -39,12 +39,20 @@
                 text="تأكيد الدخول والمتابعة"
             />
 
+            <!-- Unified Bottom Auth Link -->
+            <div class="pt-1 text-center">
+                <p class="text-xs text-clinic-muted font-bold">
+                    تواجه مشكلة في كود التحقق؟
+                    <a href="/mobile/login" class="text-clinic-primary font-black hover:underline mr-1 cursor-pointer">العودة للبدء</a>
+                </p>
+            </div>
+
         </div>
 
         <!-- 🔹 3. Pinned Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border/30">
+        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border">
             <x-mobile.auth.security-badge 
-                text="بياناتك الطبية مشفرة ومحمية بأعلى معايير الخصوصية الدولية"
+                text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
             />
         </div>
 

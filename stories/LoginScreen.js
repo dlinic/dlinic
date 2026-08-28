@@ -42,12 +42,12 @@ export const createLoginScreen = ({
         </header>
 
         <!-- 🔹 3. Form Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-6 space-y-5 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-4 pb-6 text-right">
             
             <!-- Welcome Heading -->
-            <div class="space-y-1 pt-1">
-                <h2 class="text-xl font-black text-clinic-text">أهلاً بعودتك! 👋</h2>
-                <p class="text-xs text-clinic-muted">سجل دخولك لمتابعة خطتك العلاجية والتواصل مع الطبيب.</p>
+            <div class="space-y-1.5 pt-1 text-center px-2 select-none">
+                <h2 class="text-lg sm:text-xl font-black text-clinic-text leading-snug">أهلاً بعودتك! 👋</h2>
+                <p class="text-xs text-clinic-muted font-medium leading-relaxed max-w-[92%] mx-auto">سجل دخولك لمتابعة خطتك العلاجية والتواصل مع الطبيب.</p>
             </div>
 
             <!-- Login Form -->
@@ -56,8 +56,11 @@ export const createLoginScreen = ({
                 <!-- Phone Field -->
                 <div class="space-y-1.5">
                     <label class="text-xs font-bold text-clinic-text">رقم الهاتف المحمول</label>
-                    <div class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-xs">
-                        <span class="text-xs font-bold text-clinic-muted pl-2 border-l border-clinic-border" dir="ltr">🇪🇬 +20</span>
+                    <div class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-xs">
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-clinic-muted pl-2.5 border-l border-clinic-border shrink-0 select-none whitespace-nowrap">
+                            <span class="text-sm">🇪🇬</span>
+                            <span class="font-mono text-clinic-text font-bold" dir="ltr">+20</span>
+                        </div>
                         <input type="tel" 
                             placeholder="010 1234 5678" 
                             value="${phone}"
@@ -71,14 +74,15 @@ export const createLoginScreen = ({
                         <button type="button" data-nav="forgot_password" class="text-[11px] font-bold text-clinic-primary hover:underline">نسيت كلمة المرور؟</button>
                         <label class="text-xs font-bold text-clinic-text">كلمة المرور</label>
                     </div>
-                    <div class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-xs">
-                        <button type="button" class="text-clinic-muted hover:text-clinic-text">
-                            <span class="material-symbols-outlined text-[18px]">visibility</span>
-                        </button>
+                    <div class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-xs transition-all">
+                        <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0">lock</span>
                         <input type="password" 
                             placeholder="••••••••" 
                             value="secret123"
-                            class="w-full bg-transparent border-0 text-sm font-bold text-clinic-text focus:ring-0 p-0 text-right">
+                            class="w-full bg-transparent border-0 text-sm font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right px-2">
+                        <button type="button" class="text-clinic-muted hover:text-clinic-text shrink-0">
+                            <span class="material-symbols-outlined text-[18px]">visibility</span>
+                        </button>
                     </div>
                 </div>
 

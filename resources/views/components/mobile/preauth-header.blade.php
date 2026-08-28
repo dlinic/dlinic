@@ -17,16 +17,16 @@
     Workspaces, Scan QR, Login, Register, OTP, Password recovery).
     ==============================================================================
 --}}
-<header class="bg-clinic-card border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40 select-none shadow-2xs">
+<header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40 select-none">
 
     <!-- Right Identity / Back Navigation (RTL Start) -->
-    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+    <div class="flex items-center gap-3 min-w-0 flex-1">
         @if($backUrl)
             <!-- Back Navigation Button -->
             <a href="{{ $backUrl }}"
                title="الرجوع"
                aria-label="الرجوع"
-               class="w-9 h-9 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-light border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-all active:scale-90 cursor-pointer shadow-2xs shrink-0">
+               class="w-9 h-9 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0">
                 <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
             </a>
         @elseif($avatarImage)
@@ -38,19 +38,17 @@
             </div>
         @elseif($avatarIcon)
             <!-- Circular Hub / Identity Icon -->
-            <div class="relative shrink-0">
-                <div class="w-10 h-10 rounded-full bg-clinic-primary-light text-clinic-primary flex items-center justify-center border-2 border-clinic-primary shadow-xs font-bold">
-                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ $avatarIcon }}</span>
-                </div>
+            <div class="w-8 h-8 rounded-full bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $avatarIcon }}</span>
             </div>
         @endif
 
         <!-- Title & Subtitle Meta -->
         @if($title)
             <div class="flex flex-col items-start min-w-0">
-                <h1 class="text-xs font-black text-clinic-text tracking-tight leading-tight truncate">{{ $title }}</h1>
+                <h1 class="text-sm font-extrabold text-clinic-text leading-tight truncate">{{ $title }}</h1>
                 @if($subtitle)
-                    <span class="text-clinic-muted text-[10px] font-bold truncate block mt-0.5">{{ $subtitle }}</span>
+                    <span class="text-clinic-muted text-[10px] truncate block mt-0.5">{{ $subtitle }}</span>
                 @endif
             </div>
         @endif
@@ -78,10 +76,11 @@
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ $actionIcon }}</span>
             </a>
         @elseif($actionText && $actionUrl)
-            <!-- Text Button Action (e.g. Skip) -->
+            <!-- Text Button Action (e.g. Skip Pill) -->
             <a href="{{ $actionUrl }}"
-               class="text-xs font-bold text-clinic-muted hover:text-clinic-primary transition-colors py-1 px-2.5 rounded-xl hover:bg-clinic-primary-light cursor-pointer">
-                {{ $actionText }}
+               class="text-xs font-bold text-clinic-muted hover:text-clinic-primary transition-all py-1 px-3 rounded-xl bg-clinic-bg-subtle/80 hover:bg-clinic-primary-light border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs cursor-pointer inline-flex items-center gap-0.5">
+                <span>{{ $actionText }}</span>
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_left</span>
             </a>
         @endif
     </div>

@@ -4,24 +4,21 @@
     <!-- 1. Unified Dynamic Header -->
     <x-mobile.header />
 
-    <!-- 2. Home Screen Content Grid -->
-    <div class="p-4 space-y-6">
-        <!-- Patient Health Cockpit Card -->
+    <!-- 2. Home Screen Content Scrollable Container -->
+    <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
+        <!-- 🔹 3. Patient Health Cockpit Card -->
         <x-mobile.home.patient-card />
 
-        <!-- Quick Clinic Actions Grid -->
+        <!-- 🔹 4. Direct Clinical Services Grid -->
         <x-mobile.home.quick-actions />
 
-        <!-- Upcoming Appointment Spotlight -->
+        <!-- 🔹 5. Upcoming Appointment Spotlight -->
         <x-mobile.home.upcoming-appointment />
 
-        <!-- Clinic Video Stories -->
-        <x-mobile.home.clinic-videos />
-
-        <!-- Daily Medical Tip Card -->
+        <!-- 🔹 6. Daily Medical Tip Card -->
         <x-mobile.home.daily-tip />
 
-        <!-- Clinic Branches & Schedule -->
+        <!-- 🔹 7. Clinic Branches & Working Hours -->
         <x-mobile.home.clinic-branches />
     </div>
 

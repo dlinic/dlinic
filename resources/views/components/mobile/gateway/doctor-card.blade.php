@@ -20,18 +20,14 @@
     ==============================================================================
 --}}
 <label data-doctor-id="{{ $id }}"
-       class="gateway-doctor-card block bg-clinic-card rounded-2xl p-3.5 {{ $isSelected ? 'border-2 border-clinic-primary shadow-xs' : 'border border-clinic-border shadow-2xs hover:bg-clinic-bg-subtle opacity-90 hover:opacity-100' }} cursor-pointer transition-all">
-    <div class="flex items-start justify-between gap-3">
-        <input type="radio"
-               name="gateway_doctor"
-               value="{{ $id }}"
-               {{ $isSelected ? 'checked' : '' }}
-               class="w-4 h-4 text-clinic-primary focus:ring-clinic-primary mt-1 shrink-0 cursor-pointer">
-
+       class="gateway-doctor-card block bg-clinic-card rounded-2xl p-3.5 {{ $isSelected ? 'border-2 border-clinic-primary bg-clinic-primary-light/15 shadow-sm shadow-clinic-primary/10' : 'border border-clinic-border shadow-2xs hover:bg-clinic-bg-subtle/80 hover:border-clinic-primary/30' }} cursor-pointer transition-all duration-200">
+    <div class="flex items-center justify-between gap-3">
+        
+        <!-- Doctor Info Group (RTL Right) -->
         <div class="flex items-center gap-3 flex-1 min-w-0">
-            <!-- Clean Circular Doctor Avatar -->
+            <!-- Doctor Avatar with Ring -->
             <div class="relative shrink-0">
-                <div class="w-12 h-12 rounded-full overflow-hidden border-2 {{ $isSelected ? 'border-clinic-primary' : 'border-clinic-border' }} shadow-xs bg-clinic-bg">
+                <div class="w-12 h-12 rounded-full overflow-hidden border-2 {{ $isSelected ? 'border-clinic-primary shadow-xs' : 'border-clinic-border' }} bg-clinic-bg">
                     @if($image)
                         <img src="{{ $image }}" alt="{{ $name }}" class="w-full h-full object-cover rounded-full" />
                     @else
@@ -40,29 +36,50 @@
                         </div>
                     @endif
                 </div>
+                @if($isOnline)
+                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="متاح الآن"></span>
+                @endif
             </div>
 
             <!-- Doctor Metadata -->
-            <div class="text-right min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <h3 class="text-xs {{ $isSelected ? 'font-black' : 'font-bold' }} text-clinic-text truncate">{{ $name }}</h3>
+            <div class="text-right min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center gap-1.5">
+                    <h3 class="text-xs {{ $isSelected ? 'font-black text-clinic-text' : 'font-bold text-clinic-text' }} truncate">{{ $name }}</h3>
                     @if($isVerified)
-                        <span class="material-symbols-outlined text-[14px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
+                        <span class="material-symbols-outlined text-[15px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
                     @endif
                 </div>
 
-                <p class="text-[10px] {{ $isSelected ? 'text-clinic-primary font-bold' : 'text-clinic-muted font-bold' }} truncate mt-0.5">
+                <p class="text-[10px] {{ $isSelected ? 'text-clinic-primary font-bold' : 'text-clinic-muted font-medium' }} truncate">
                     {{ $specialty }}
                 </p>
 
-                <div class="flex items-center gap-2 text-[9px] text-clinic-muted font-semibold mt-1">
+                <div class="flex items-center gap-1.5 text-[9px] pt-0.5 flex-wrap">
                     @if($fileNumber)
-                        <span>ملف طبي #{{ $fileNumber }}</span>
-                        <span>•</span>
+                        <span class="px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted font-mono font-bold border border-clinic-border/60">
+                            #{{ $fileNumber }}
+                        </span>
                     @endif
-                    <span class="{{ $isSelected ? 'text-clinic-success font-bold' : '' }} truncate">{{ $branches }}</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-text font-bold border border-clinic-border/60 truncate">
+                        {{ $branches }}
+                    </span>
                 </div>
             </div>
         </div>
+
+        <!-- Custom Radio Indicator (RTL Left) -->
+        <div class="shrink-0 flex items-center justify-center">
+            <input type="radio"
+                   name="gateway_doctor"
+                   value="{{ $id }}"
+                   {{ $isSelected ? 'checked' : '' }}
+                   class="sr-only gateway-radio-input">
+            <div class="gateway-radio-icon w-6 h-6 rounded-full flex items-center justify-center transition-all {{ $isSelected ? 'text-clinic-primary scale-105' : 'text-slate-300 dark:text-slate-600 hover:text-clinic-primary/60' }}">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">
+                    {{ $isSelected ? 'radio_button_checked' : 'radio_button_unchecked' }}
+                </span>
+            </div>
+        </div>
+
     </div>
 </label>

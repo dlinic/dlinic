@@ -51,14 +51,15 @@ export const createNewPasswordScreen = () => {
                 <!-- New Password Field -->
                 <div class="space-y-1.5">
                     <label class="text-xs font-bold text-clinic-text">كلمة المرور الجديدة</label>
-                    <div class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-xs">
-                        <button type="button" class="text-clinic-muted hover:text-clinic-text">
-                            <span class="material-symbols-outlined text-[18px]">visibility</span>
-                        </button>
+                    <div class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-xs transition-all">
+                        <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0">lock</span>
                         <input type="password" 
                             placeholder="••••••••" 
                             value="ClinicStrong2026@"
-                            class="w-full bg-transparent border-0 text-sm font-bold text-clinic-text focus:ring-0 p-0 text-right pr-2">
+                            class="w-full bg-transparent border-0 text-sm font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right px-2">
+                        <button type="button" class="text-clinic-muted hover:text-clinic-text shrink-0">
+                            <span class="material-symbols-outlined text-[18px]">visibility</span>
+                        </button>
                     </div>
                 </div>
 
@@ -98,14 +99,15 @@ export const createNewPasswordScreen = () => {
                 <!-- Confirm Password Field -->
                 <div class="space-y-1.5">
                     <label class="text-xs font-bold text-clinic-text">تأكيد كلمة المرور الجديدة</label>
-                    <div class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-1 focus-within:ring-clinic-primary shadow-xs">
-                        <button type="button" class="text-clinic-muted hover:text-clinic-text">
-                            <span class="material-symbols-outlined text-[18px]">visibility</span>
-                        </button>
+                    <div class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-3 px-3.5 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-xs transition-all">
+                        <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0">lock</span>
                         <input type="password" 
                             placeholder="••••••••" 
                             value="ClinicStrong2026@"
-                            class="w-full bg-transparent border-0 text-sm font-bold text-clinic-text focus:ring-0 p-0 text-right pr-2">
+                            class="w-full bg-transparent border-0 text-sm font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right px-2">
+                        <button type="button" class="text-clinic-muted hover:text-clinic-text shrink-0">
+                            <span class="material-symbols-outlined text-[18px]">visibility</span>
+                        </button>
                     </div>
                 </div>
 
