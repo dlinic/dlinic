@@ -254,4 +254,38 @@ class ClinicController extends Controller
         toastr()->success('تم إعادة توليد رمز QR وإبطال الرمز القديم بنجاح.');
         return redirect()->back();
     }
+
+    /**
+     * Update the workspace custom short code for a clinic.
+     */
+    public function updateShortCode(Request $request, Clinic $clinic)
+    {
+        if ($clinic->app_type !== 'workspace') {
+            toastr()->error('لا يمكن تعيين كود قصير إلا لعيادة من نوع Workspace.');
+            return redirect()->back();
+        }
+
+        $request->validate([
+            'workspace_short_code' => [
+                'required',
+                'string',
+                'max:50',
+                'regex:/^[\p{L}\p{N}\s#\-]+$/u',
+                'unique:clinics,workspace_short_code,' . $clinic->id,
+            ],
+        ], [
+            'workspace_short_code.regex' => __('clinics.invalid_short_code_chars'),
+        ]);
+
+        $clinic->update([
+            'workspace_short_code' => $request->workspace_short_code,
+        ]);
+
+        // Invalidate matrix caching
+        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
+        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_active_features");
+
+        toastr()->success(__('clinics.success_short_code_updated'));
+        return redirect()->back();
+    }
 }

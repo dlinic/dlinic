@@ -17,6 +17,44 @@
         </ul>
     </div>
 
+    @inject('billingService', 'App\Services\Admin\BillingService')
+    @php
+        $expiringClinics = $billingService->checkExpiringSubscriptions();
+    @endphp
+
+    @if(count($expiringClinics) > 0)
+        <div class="row">
+            <div class="col-md-12">
+                <div class="alert alert-warning border-warning shadow-sm">
+                    <h5 class="alert-heading font-weight-bold"><i class="fa fa-exclamation-triangle"></i> عيادات انتهى اشتراكها أو يوشك على الانتهاء (تحتاج لإصدار فواتير جديدة):</h5>
+                    <ul class="mb-0 pr-3 mt-2" style="list-style-type: arabic-indic;">
+                        @foreach($expiringClinics as $item)
+                            <li class="mb-1">
+                                العيادة: <strong>{{ $item['clinic']->name }}</strong> 
+                                @if($item['last_billing'])
+                                    (آخر فاتورة انتهت بتاريخ: <code class="font-weight-bold">{{ $item['last_billing']->ends_at->format('Y-m-d') }}</code> - 
+                                    @if($item['days_remaining'] < 0)
+                                        <span class="text-danger font-weight-bold">منتهي منذ {{ abs($item['days_remaining']) }} يوم</span>
+                                    @elseif($item['days_remaining'] == 0)
+                                        <span class="text-danger font-weight-bold">ينتهي اليوم</span>
+                                    @else
+                                        <span class="text-warning font-weight-bold">ينتهي خلال {{ $item['days_remaining'] }} يوم</span>
+                                    @endif)
+                                @else
+                                    (<span class="text-danger font-weight-bold">لا يوجد أي فاتورة مسجلة مسبقاً!</span>)
+                                @endif
+                                &nbsp;&nbsp;
+                                <a href="{{ route('admin.subscriptions.create', ['clinic_id' => $item['clinic']->id]) }}" class="badge badge-primary p-2">
+                                    <i class="fa fa-plus-circle"></i> إصدار فاتورة جديدة
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="mb-3 d-flex justify-content-between align-items-center">
         <a class="btn btn-primary btn-sm" href="{{ route('admin.subscriptions.create') }}"><i class="fa fa-plus"></i> {{ __('subscriptions.create_new') }}</a>
         <a class="btn btn-outline-info btn-sm" href="{{ route('admin.patient-payments.index') }}"><i class="fa fa-money"></i> {{ __('subscriptions.patient_payments') }}</a>
@@ -27,11 +65,11 @@
         <div class="tile-body">
             <form method="GET" action="{{ route('admin.subscriptions.index') }}">
                 <div class="row">
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-md-3 form-group">
                         <label>{{ __('subscriptions.search_label') }}</label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('subscriptions.search_placeholder') }}" value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-md-3 form-group">
                         <label>{{ __('subscriptions.clinic') }}</label>
                         <select name="clinic_id" class="form-control form-control-sm">
                             <option value="">{{ __('subscriptions.all_clinics') }}</option>
@@ -40,7 +78,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-md-0">
+                    <div class="col-md-3 form-group">
                         <label>{{ __('subscriptions.package') }}</label>
                         <select name="package_id" class="form-control form-control-sm">
                             <option value="">{{ __('subscriptions.all_packages') }}</option>
@@ -49,7 +87,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-md-0">
+                    <div class="col-md-3 form-group">
                         <label>{{ __('subscriptions.payment_status') }}</label>
                         <select name="payment_status" class="form-control form-control-sm">
                             <option value="">{{ __('subscriptions.all_statuses') }}</option>
@@ -58,6 +96,19 @@
                             <option value="failed" {{ request('payment_status') === 'failed' ? 'selected' : '' }}>{{ __('subscriptions.failed') }}</option>
                             <option value="refunded" {{ request('payment_status') === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
                         </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('subscriptions.from_date') }}</label>
+                        <input type="date" name="from_date" class="form-control form-control-sm" value="{{ request('from_date') }}">
+                    </div>
+                    <div class="col-md-3 form-group mb-md-0">
+                        <label>{{ __('subscriptions.to_date') }}</label>
+                        <input type="date" name="to_date" class="form-control form-control-sm" value="{{ request('to_date') }}">
+                    </div>
+                    <div class="col-md-4 form-group mb-md-0">
+                        <!-- Spacer -->
                     </div>
                     <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>

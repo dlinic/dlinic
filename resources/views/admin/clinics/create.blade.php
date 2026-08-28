@@ -59,6 +59,7 @@
                         <h4 class="text-primary mb-3"><i class="fa fa-building"></i> {{ __('clinics.clinic_info') }}</h4>
                         <div class="row">
                             <div class="col-md-6 form-group">
+                                <label for="name" class="control-label"><strong>{{ __('clinics.name') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" type="text" placeholder="{{ __('clinics.clinic_name_placeholder') }}" value="{{ old('name') }}" required>
                                 @error('name')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>

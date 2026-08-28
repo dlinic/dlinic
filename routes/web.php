@@ -1,18 +1,18 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ClinicAppController;
 use App\Http\Controllers\Admin\ClinicController;
 use App\Http\Controllers\Admin\ClinicFeatureController;
-use App\Http\Controllers\Admin\PermissionController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\FeatureController;
+use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\PackageController;
+use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\SpecialtyController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
@@ -35,8 +35,8 @@ require __DIR__.'/auth.php';
 // --- Localized Admin Routes ---
 Route::group([
     'prefix' => LaravelLocalization::setLocale(),
-    'middleware' => [ 'localeSessionRedirect', 'localizationRedirect', 'localeViewPath' ]
-], function() {
+    'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath'],
+], function () {
 
     Route::prefix('admin')->as('admin.')->group(function () {
         Route::get('/login', [LoginController::class, 'login'])->name('login');
@@ -48,7 +48,7 @@ Route::group([
         ->middleware(['auth:web'])
         ->group(function () {
             Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-            //auth
+            // auth
             Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
 
             // admins
@@ -78,6 +78,7 @@ Route::group([
             Route::post('clinics/{clinic}/change-package', [ClinicController::class, 'changePackage'])->name('clinics.change-package');
             Route::post('clinics/{clinic}/change-app-type', [ClinicController::class, 'changeAppType'])->name('clinics.change-app-type');
             Route::post('clinics/{clinic}/regenerate-qr-token', [ClinicController::class, 'regenerateQrToken'])->name('clinics.regenerate-qr-token');
+            Route::post('clinics/{clinic}/update-short-code', [ClinicController::class, 'updateShortCode'])->name('clinics.update-short-code');
 
             // clinic branches management
             Route::resource('branches', BranchController::class);
@@ -102,8 +103,7 @@ Route::group([
             Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->name('clinic-apps.trigger-build');
             Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
             Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->name('clinic-apps.download-artifact');
-            Route::resource('clinic-apps', ClinicAppController::class);
+            Route::resource('clinic-apps', ClinicAppController::class)->except(['destroy']);
         });
 
 });
-

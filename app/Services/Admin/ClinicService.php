@@ -39,7 +39,7 @@ class ClinicService
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = Clinic::query()
-            ->with(['specialty', 'user', 'billings.package', 'app', 'staff']);
+            ->with(['specialty', 'user', 'activeSubscription.package', 'app', 'staff']);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
@@ -316,7 +316,15 @@ class ClinicService
                 }
             }
 
-            // 3. Log detailed Activity Log
+            // 3. Update active subscription's package_id if it exists to keep "Current Package" in sync
+            $activeSubscription = $clinic->activeSubscription;
+            if ($activeSubscription) {
+                $activeSubscription->update([
+                    'package_id' => $newPackage->id,
+                ]);
+            }
+
+            // 4. Log detailed Activity Log
             $addedText = !empty($addedFeatureNames) ? "الميزات المفعّلة حديثاً: [" . implode(', ', $addedFeatureNames) . "]." : "لم تُضف ميزات جديدة.";
             $disabledText = !empty($disabledFeatureNames) ? "الميزات المعطّلة: [" . implode(', ', $disabledFeatureNames) . "]." : "لم تُعطل أي ميزات إضافية.";
 
@@ -379,12 +387,26 @@ class ClinicService
         return DB::transaction(function () use ($clinic, $newType) {
             $oldType = $clinic->app_type;
 
+            $qrToken = $clinic->workspace_qr_token;
+            $shortCode = $clinic->workspace_short_code;
+
+            if ($newType === 'workspace') {
+                if (!$qrToken) {
+                    $qrToken = \Illuminate\Support\Str::random(64);
+                }
+                if (!$shortCode) {
+                    do {
+                        $code = strtoupper(\Illuminate\Support\Str::random(6));
+                    } while (Clinic::where('workspace_short_code', $code)->exists());
+                    $shortCode = $code;
+                }
+            }
+
             // Update app type
             $clinic->update([
                 'app_type' => $newType,
-                'workspace_qr_token' => ($newType === 'workspace' && !$clinic->workspace_qr_token)
-                    ? \Illuminate\Support\Str::random(64)
-                    : $clinic->workspace_qr_token,
+                'workspace_qr_token' => $qrToken,
+                'workspace_short_code' => $shortCode,
             ]);
 
             // Update associated ClinicApp config status

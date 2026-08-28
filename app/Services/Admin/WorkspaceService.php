@@ -38,7 +38,14 @@ class WorkspaceService
             $token = Str::random(48);
         } while (Clinic::where('workspace_qr_token', $token)->exists());
 
-        $clinic->update(['workspace_qr_token' => $token]);
+        do {
+            $shortCode = strtoupper(Str::random(6));
+        } while (Clinic::where('workspace_short_code', $shortCode)->exists());
+
+        $clinic->update([
+            'workspace_qr_token' => $token,
+            'workspace_short_code' => $shortCode,
+        ]);
 
         return $token;
     }
@@ -57,7 +64,7 @@ class WorkspaceService
      */
     public function buildQrImageSvg(Clinic $clinic): string
     {
-        if (!$clinic->workspace_qr_token) {
+        if (!$clinic->workspace_qr_token || !$clinic->workspace_short_code) {
             $this->generateQrToken($clinic);
             $clinic->refresh();
         }
@@ -68,20 +75,22 @@ class WorkspaceService
     }
 
     /**
-     * فكّ توكن QR ممسوح من تطبيق المريض، وإرجاع بيانات العيادة العامة فقط
-     * (للعرض في شاشة "هل تريد إضافة عيادة د. أحمد؟" قبل تأكيد المريض).
+     * فكّ توكن QR ممسوح أو الكود القصير المُدخل يدوياً من تطبيق المريض، وإرجاع بيانات العيادة العامة فقط.
      *
-     * @throws ValidationException لو التوكن غير صحيح أو العيادة موقوفة
+     * @throws ValidationException لو التوكن/الكود غير صحيح أو العيادة موقوفة
      */
-    public function resolveQrToken(string $token): Clinic
+    public function resolveQrToken(string $tokenOrCode): Clinic
     {
-        $clinic = Clinic::where('workspace_qr_token', $token)
+        $clinic = Clinic::where(function ($q) use ($tokenOrCode) {
+                $q->where('workspace_qr_token', $tokenOrCode)
+                  ->orWhere('workspace_short_code', strtoupper($tokenOrCode));
+            })
             ->where('app_type', 'workspace')
             ->first();
 
         if (!$clinic) {
             throw ValidationException::withMessages([
-                'token' => 'رمز QR غير صالح أو منتهي. تأكد من مسح الكود الصحيح.',
+                'token' => 'رمز QR أو الكود القصير غير صالح أو منتهي. تأكد من إدخال الكود الصحيح.',
             ]);
         }
 

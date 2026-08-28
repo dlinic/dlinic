@@ -121,9 +121,11 @@ class ClinicAppService
             \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
 
             // Log activity
+            // ملحوظة: causer_type + causer_id هما المصدر الوحيد لتحديد من قام
+            // بالعملية (بدون عمود user_id منفصل)، تجنبًا لوجود مصدرين مختلفين
+            // لنفس المعلومة — راجع القرار النهائي في ملحق مراجعة الـ Migrations.
             ActivityLog::create([
                 'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
                 'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
                 'causer_id'    => auth()->id(),
                 'subject_type' => ClinicApp::class,
@@ -232,7 +234,6 @@ class ClinicAppService
 
             ActivityLog::create([
                 'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
                 'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
                 'causer_id'    => auth()->id(),
                 'subject_type' => ClinicApp::class,
@@ -546,7 +547,6 @@ class ClinicAppService
 
             ActivityLog::create([
                 'clinic_id'    => $clinic->id,
-                'user_id'      => auth()->id(),
                 'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
                 'causer_id'    => auth()->id(),
                 'subject_type' => ClinicApp::class,

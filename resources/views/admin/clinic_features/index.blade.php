@@ -295,7 +295,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="modal_notes" class="control-label"><strong>{{ __('features.notes') }} <span class="text-danger">*</span> <small class="text-muted">{{ __('clinics.modal_notes_required') }}</small></strong></label>
+                        <label for="modal_notes" class="control-label"><strong>{{ __('features.notes') }} <span class="text-danger notes-asterisk d-none">*</span> <small class="text-muted">{{ __('clinics.modal_notes_required') }}</small></strong></label>
                         <textarea name="notes" id="modal_notes" class="form-control" rows="3" placeholder="{{ __('clinics.modal_notes_placeholder') }}"></textarea>
                     </div>
                 </div>
@@ -313,6 +313,21 @@
 <script type="text/javascript">
     $(document).ready(function() {
 
+        function updateNotesRequiredState() {
+            var isEnabled = $('#modal_is_enabled').val();
+            if (isEnabled == '0') {
+                $('.notes-asterisk').removeClass('d-none');
+                $('#modal_notes').attr('required', true);
+            } else {
+                $('.notes-asterisk').addClass('d-none');
+                $('#modal_notes').removeAttr('required');
+            }
+        }
+
+        $('#modal_is_enabled').on('change', function() {
+            updateNotesRequiredState();
+        });
+
         // When feature is selected in modal, auto fill default price placeholder if empty
         $('#modal_feature_id').on('change', function() {
             var selectedOpt = $(this).find('option:selected');
@@ -320,13 +335,16 @@
             var isSystemActive = selectedOpt.data('active');
 
             if (isSystemActive == 0) {
-                $('#modal_is_enabled').val(0).prop('disabled', true);
+                $('#modal_is_enabled').val(0);
+                $('#modal_is_enabled option[value="1"]').prop('disabled', true);
                 if (typeof toastr !== "undefined") {
                     toastr.warning("{{ __('clinics.alert_disabled_system') }}");
                 }
             } else {
-                $('#modal_is_enabled').prop('disabled', false);
+                $('#modal_is_enabled option[value="1"]').prop('disabled', false);
             }
+
+            updateNotesRequiredState();
 
             if (defaultPrice !== undefined && defaultPrice !== null && defaultPrice !== '') {
                 var priceNum = parseFloat(defaultPrice);
@@ -349,6 +367,8 @@
             $('#modal_price').val(price);
             $('#modal_notes').val(notes);
             $('#modal_feature_id').val(featureId).trigger('change');
+            
+            updateNotesRequiredState();
 
             $('#editFeatureFlagModal').modal('show');
         });
