@@ -61,6 +61,9 @@ return [
     'disable_warning_1'      => 'Booking any new appointments or checkups for patients at this branch will be stopped immediately.',
     'disable_warning_2'      => 'Schedules and shifts for medical staff within this branch will be frozen temporarily.',
     'confirm_disable_btn'    => 'Yes, Suspend',
+    'confirm_enable_title'   => 'Confirm Activating Branch',
+    'confirm_enable_msg'     => 'Are you sure you want to reactivate this branch?',
+    'confirm_enable_btn'     => 'Yes, Activate',
     'staff_and_coordinators' => 'Staff and Coordinators',
     'working_schedule'       => 'Working Hours Schedule',
     'not_entered'            => 'Not Entered',
@@ -71,4 +74,8 @@ return [
     'notes'                  => 'Notes',
     'no_appointments'        => 'No appointments registered in this branch yet.',
     'status_update_error'    => 'An error occurred while updating branch status.',
+    'status_pending'         => 'Pending',
+    'status_confirmed'       => 'Confirmed',
+    'status_cancelled'       => 'Cancelled',
+    'status_completed'       => 'Completed',
 ];

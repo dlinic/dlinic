@@ -170,7 +170,7 @@
                                 <td><span class="badge badge-light border">{{ $appointment->start_time }} - {{ $appointment->end_time }}</span></td>
                                 <td>
                                     <span class="badge {{ $appointment->status === 'confirmed' ? 'badge-success' : ($appointment->status === 'pending' ? 'badge-warning' : 'badge-secondary') }}">
-                                        {{ $appointment->status }}
+                                        {{ __('branches.status_' . $appointment->status) }}
                                     </span>
                                 </td>
                                 <td><small class="text-muted">{{ Str::limit($appointment->notes, 40) ?: '-' }}</small></td>

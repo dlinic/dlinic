@@ -79,11 +79,16 @@ class WorkspaceQrManagementTest extends TestCase
     }
 
     /**
-     * Test admin can regenerate workspace QR token for active workspace clinic.
+     * Test admin can regenerate workspace QR token and short code for active workspace clinic.
      */
     public function test_admin_can_regenerate_workspace_qr_token(): void
     {
+        // First check short code is generated on setup (boot)
+        $this->assertNotEmpty($this->workspaceClinic->workspace_short_code);
+        $this->assertEquals(6, strlen($this->workspaceClinic->workspace_short_code));
+
         $oldToken = $this->workspaceClinic->workspace_qr_token;
+        $oldCode = $this->workspaceClinic->workspace_short_code;
 
         $response = $this->actingAs($this->admin)
             ->post(route('admin.clinics.regenerate-qr-token', $this->workspaceClinic));
@@ -92,9 +97,13 @@ class WorkspaceQrManagementTest extends TestCase
 
         $this->workspaceClinic->refresh();
         $newToken = $this->workspaceClinic->workspace_qr_token;
+        $newCode = $this->workspaceClinic->workspace_short_code;
 
         $this->assertNotEquals($oldToken, $newToken);
         $this->assertEquals(48, strlen($newToken));
+
+        $this->assertNotEquals($oldCode, $newCode);
+        $this->assertEquals(6, strlen($newCode));
     }
 
     /**
@@ -125,5 +134,82 @@ class WorkspaceQrManagementTest extends TestCase
 
         $this->whiteLabelClinic->refresh();
         $this->assertNull($this->whiteLabelClinic->workspace_qr_token);
+    }
+
+    /**
+     * Test workspace service resolves clinic by token or by short code.
+     */
+    public function test_workspace_service_resolves_clinic_by_token_and_short_code(): void
+    {
+        $service = app(\App\Services\Admin\WorkspaceService::class);
+
+        // Resolve by Token
+        $resolvedByToken = $service->resolveQrToken($this->workspaceClinic->workspace_qr_token);
+        $this->assertEquals($this->workspaceClinic->id, $resolvedByToken->id);
+
+        // Resolve by Short Code (Case-insensitive)
+        $resolvedByCode = $service->resolveQrToken(strtolower($this->workspaceClinic->workspace_short_code));
+        $this->assertEquals($this->workspaceClinic->id, $resolvedByCode->id);
+    }
+
+    /**
+     * Test admin can update workspace short code with a custom valid value.
+     */
+    public function test_admin_can_update_workspace_short_code_successfully(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.clinics.update-short-code', $this->workspaceClinic), [
+                'workspace_short_code' => 'ayada-amal #742',
+            ]);
+
+        $response->assertRedirect();
+        $this->workspaceClinic->refresh();
+        $this->assertEquals('ayada-amal #742', $this->workspaceClinic->workspace_short_code);
+    }
+
+    /**
+     * Test admin cannot update workspace short code with duplicate value.
+     */
+    public function test_admin_cannot_update_workspace_short_code_with_duplicate(): void
+    {
+        // Seed another workspace clinic
+        $otherClinic = Clinic::create([
+            'user_id' => $this->admin->id,
+            'specialty_id' => $this->workspaceClinic->specialty_id,
+            'name' => 'Other Clinic',
+            'app_type' => 'workspace',
+            'status' => 'active',
+            'doctor_name' => 'Dr. Other',
+            'doctor_phone' => '01211111111',
+            'doctor_email' => 'other@clinic.com',
+            'primary_color' => '#123456',
+            'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
+            'workspace_short_code' => 'AMAL-99',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.clinics.update-short-code', $this->workspaceClinic), [
+                'workspace_short_code' => 'AMAL-99',
+            ]);
+
+        $response->assertSessionHasErrors('workspace_short_code');
+        $this->workspaceClinic->refresh();
+        $this->assertNotEquals('AMAL-99', $this->workspaceClinic->workspace_short_code);
+    }
+
+    /**
+     * Test admin cannot update workspace short code with invalid characters.
+     */
+    public function test_admin_cannot_update_workspace_short_code_with_invalid_chars(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.clinics.update-short-code', $this->workspaceClinic), [
+                'workspace_short_code' => 'amal@742!',
+            ]);
+
+        $response->assertSessionHasErrors('workspace_short_code');
+        $this->workspaceClinic->refresh();
+        $this->assertNotEquals('amal@742!', $this->workspaceClinic->workspace_short_code);
     }
 }

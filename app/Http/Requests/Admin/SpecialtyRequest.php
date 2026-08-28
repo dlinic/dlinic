@@ -18,7 +18,7 @@ class SpecialtyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string','max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
@@ -30,6 +30,7 @@ class SpecialtyRequest extends FormRequest
             'name.string' => 'اسم التخصص يجب أن يكون نصاً.',
             'name.max' => 'اسم التخصص يجب ألا يتجاوز 255 حرفاً.',
             'description.string' => 'الوصف يجب أن يكون نصاً.',
+            'description.max' => 'الوصف يجب ألا يتجاوز 1000 حرف.',
         ];
     }
 }

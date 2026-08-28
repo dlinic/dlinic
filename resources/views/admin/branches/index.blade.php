@@ -164,16 +164,19 @@
 <div class="modal fade" id="branchStatusConfirmModal" tabindex="-1" role="dialog" aria-labelledby="branchStatusConfirmModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title" id="branchStatusConfirmModalLabel"><i class="fa fa-exclamation-triangle"></i> {{ __('branches.confirm_disable_title') }}</h5>
+            <div class="modal-header text-white" id="statusModalHeader">
+                <h5 class="modal-title" id="branchStatusConfirmModalLabel">
+                    <i class="fa fa-exclamation-triangle"></i> 
+                    <span id="statusModalTitle"></span>
+                </h5>
                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body text-center py-4">
-                <i class="fa fa-power-off fa-3x text-danger mb-3"></i>
-                <h5 class="mb-3">{{ __('branches.confirm_disable_msg') }}</h5>
-                <div class="alert alert-warning text-right small mb-0">
+                <i class="fa mb-3" id="statusModalIcon" style="font-size: 3rem;"></i>
+                <h5 class="mb-3 mt-2" id="statusModalMsg"></h5>
+                <div class="alert alert-warning text-right small mb-0" id="statusModalWarningContainer">
                     <strong>{{ __('branches.disable_warning_title') }}</strong>
                     <ul class="mb-0 pr-3 mt-1" style="list-style-type: arabic-indic;">
                         <li>{{ __('branches.disable_warning_1') }}</li>
@@ -183,7 +186,7 @@
             </div>
             <div class="modal-footer justify-content-center">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('branches.cancel') }}</button>
-                <button type="button" id="confirmBranchStatusChangeBtn" class="btn btn-danger font-weight-bold">{{ __('branches.confirm_disable_btn') }}</button>
+                <button type="button" id="confirmBranchStatusChangeBtn" class="btn font-weight-bold"></button>
             </div>
         </div>
     </div>
@@ -209,11 +212,24 @@
             targetStatus = isCurrentChecked ? 'active' : 'inactive';
             
             if (targetStatus === 'inactive') {
-                // Show warning modal
-                $('#branchStatusConfirmModal').modal('show');
+                // Setup modal for deactivation
+                $('#statusModalHeader').removeClass('bg-success').addClass('bg-danger');
+                $('#statusModalTitle').text("{{ __('branches.confirm_disable_title') }}");
+                $('#statusModalIcon').removeClass('fa-check-circle text-success').addClass('fa-power-off text-danger');
+                $('#statusModalMsg').text("{{ __('branches.confirm_disable_msg') }}");
+                $('#statusModalWarningContainer').show();
+                $('#confirmBranchStatusChangeBtn').removeClass('btn-success').addClass('btn-danger').text("{{ __('branches.confirm_disable_btn') }}");
             } else {
-                executeBranchStatusToggle();
+                // Setup modal for activation
+                $('#statusModalHeader').removeClass('bg-danger').addClass('bg-success');
+                $('#statusModalTitle').text("{{ __('branches.confirm_enable_title') }}");
+                $('#statusModalIcon').removeClass('fa-power-off text-danger').addClass('fa-check-circle text-success');
+                $('#statusModalMsg').text("{{ __('branches.confirm_enable_msg') }}");
+                $('#statusModalWarningContainer').hide();
+                $('#confirmBranchStatusChangeBtn').removeClass('btn-danger').addClass('btn-success').text("{{ __('branches.confirm_enable_btn') }}");
             }
+            
+            $('#branchStatusConfirmModal').modal('show');
         });
 
         $('#confirmBranchStatusChangeBtn').on('click', function() {

@@ -17,6 +17,28 @@
         </ul>
     </div>
 
+    @php
+        $expiringContracts = app(\App\Services\Admin\ClinicService::class)->checkExpiringContracts();
+    @endphp
+    @if(count($expiringContracts) > 0)
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+            <h5 class="alert-heading text-dark font-weight-bold"><i class="fa fa-exclamation-triangle"></i> تنبيهات اقتراب انتهاء عقود العيادات:</h5>
+            <ul class="mb-0 pr-3 text-dark">
+                @foreach($expiringContracts as $item)
+                    <li class="mb-1">
+                        عقد عيادة <strong>"{{ $item['clinic']->name }}"</strong> (الطبيب: {{ $item['clinic']->doctor_name }}) يوشك على الانتهاء خلال <strong>{{ $item['days_remaining'] }}</strong> يوم (تاريخ الانتهاء: {{ $item['clinic']->ends_at->format('Y-m-d') }}).
+                        <a href="{{ route('admin.clinics.edit', $item['clinic']) }}" class="badge badge-danger p-1 text-white font-weight-bold ml-2">
+                            <i class="fa fa-edit"></i> تجديد العقد الآن
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    @endif
+
     <div class="mb-3">
         <a class="btn btn-primary btn-sm" href="{{ route('admin.clinics.create') }}"><i class="fa fa-plus"></i> {{ __('clinics.create_new') }}</a>
     </div>
@@ -107,7 +129,7 @@
                             <tbody>
                                 @forelse ($clinics as $clinic)
                                 @php
-                                    $activeBilling = $clinic->billings->first();
+                                    $activeBilling = $clinic->activeSubscription;
                                     $currentPackageName = $activeBilling && $activeBilling->package ? $activeBilling->package->name : '-';
                                 @endphp
                                 <tr>

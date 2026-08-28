@@ -61,6 +61,9 @@ return [
     'disable_warning_1'      => 'سيتم فوراً إيقاف إمكانية حجز أي مواعيد أو كشوفات جديدة للمرضى على هذا الفرع.',
     'disable_warning_2'      => 'سيتم تجميد الجداول الزمنية والوردية الخاصة بالطاقم الطبي داخل هذا الفرع مؤقتاً.',
     'confirm_disable_btn'    => 'نعم، قم بالإيقاف',
+    'confirm_enable_title'   => 'تأكيد تفعيل الفرع',
+    'confirm_enable_msg'     => 'هل أنت متأكد من رغبتك في إعادة تفعيل هذا الفرع؟',
+    'confirm_enable_btn'     => 'نعم، قم بالتفعيل',
     'staff_and_coordinators' => 'طاقم العمل والمنسقين',
     'working_schedule'       => 'جدول مواعيد العمل',
     'not_entered'            => 'غير مدخل',
@@ -71,4 +74,8 @@ return [
     'notes'                  => 'ملاحظات',
     'no_appointments'        => 'لا توجد حجوزات مسجلة بهذا الفرع حتى الآن.',
     'status_update_error'    => 'حدث خطأ أثناء تغيير حالة الفرع.',
+    'status_pending'         => 'قيد الانتظار',
+    'status_confirmed'       => 'مؤكد',
+    'status_cancelled'       => 'ملغي',
+    'status_completed'       => 'مكتمل',
 ];

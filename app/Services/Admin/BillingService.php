@@ -61,6 +61,14 @@ class BillingService
             $query->where('payment_status', $filters['payment_status']);
         }
 
+        if (!empty($filters['from_date'])) {
+            $query->whereDate('starts_at', '>=', $filters['from_date']);
+        }
+
+        if (!empty($filters['to_date'])) {
+            $query->whereDate('starts_at', '<=', $filters['to_date']);
+        }
+
         return $query->latest('id')->paginate($perPage)->withQueryString();
     }
 

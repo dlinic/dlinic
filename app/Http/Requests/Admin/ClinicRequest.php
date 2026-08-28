@@ -43,8 +43,6 @@ class ClinicRequest extends FormRequest
         if ($this->isMethod('post')) {
             $rules['app_type'] = ['required', 'string', 'in:white_label,workspace'];
             $rules['package_id'] = ['required', 'exists:packages,id'];
-        } else {
-            $rules['package_id'] = ['nullable', 'exists:packages,id'];
         }
 
         return $rules;

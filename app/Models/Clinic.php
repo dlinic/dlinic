@@ -45,8 +45,16 @@ class Clinic extends Model
                 $clinic->slug = $slug;
             }
 
-            if ($clinic->app_type === 'workspace' && empty($clinic->workspace_qr_token)) {
-                $clinic->workspace_qr_token = Str::random(64);
+            if ($clinic->app_type === 'workspace') {
+                if (empty($clinic->workspace_qr_token)) {
+                    $clinic->workspace_qr_token = Str::random(64);
+                }
+                if (empty($clinic->workspace_short_code)) {
+                    do {
+                        $shortCode = strtoupper(Str::random(6));
+                    } while (static::where('workspace_short_code', $shortCode)->exists());
+                    $clinic->workspace_short_code = $shortCode;
+                }
             }
         });
     }

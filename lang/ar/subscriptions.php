@@ -30,6 +30,8 @@ return [
     'pending'              => 'معلقة (Pending)',
     'failed'               => 'فشلت (Failed)',
     'refunded'             => 'مسترجعة (Refunded)',
+    'from_date'            => 'تاريخ البداية من',
+    'to_date'              => 'تاريخ البداية إلى',
     'created_at'           => 'تاريخ الإنشاء',
     'actions'              => 'العمليات',
     'search_label'         => 'البحث عن فاتورة',

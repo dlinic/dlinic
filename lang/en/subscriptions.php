@@ -30,6 +30,8 @@ return [
     'pending'              => 'Pending',
     'failed'               => 'Failed',
     'refunded'             => 'Refunded',
+    'from_date'            => 'From Date (Starts)',
+    'to_date'              => 'To Date (Starts)',
     'created_at'           => 'Created At',
     'actions'              => 'Actions',
     'search_label'         => 'Search Invoices',

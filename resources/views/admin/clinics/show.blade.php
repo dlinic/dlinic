@@ -320,7 +320,12 @@
 
                 <!-- Tab 7: Subscription & Billing -->
                 <div class="tab-pane fade" id="subscription" role="tabpanel">
-                    <h5 class="text-primary mb-3"><i class="fa fa-credit-card"></i> {{ __('clinics.subscriptions_and_invoices') }}</h5>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="text-primary mb-0"><i class="fa fa-credit-card"></i> {{ __('clinics.subscriptions_and_invoices') }}</h5>
+                        <button type="button" class="btn btn-warning btn-sm open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}">
+                            <i class="fa fa-cubes"></i> {{ __('clinics.btn_package') }}
+                        </button>
+                    </div>
                     <table class="table table-hover table-bordered">
                         <thead>
                             <tr>
@@ -361,6 +366,10 @@
                                 <div class="col-md-4 text-center">
                                     <div class="p-3 bg-white border rounded d-inline-block shadow-sm" id="qr-container">
                                         {!! app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic) !!}
+                                        <div class="mt-2 pt-2 border-top text-center">
+                                            <small class="text-muted d-block" style="font-size: 11px;">{{ __('clinics.workspace_short_code') }}</small>
+                                            <h4 class="font-weight-bold text-primary mb-0" style="letter-spacing: 2px; font-size: 20px;">{{ $clinic->workspace_short_code }}</h4>
+                                        </div>
                                     </div>
                                     <div class="mt-3">
                                         <button type="button" class="btn btn-primary btn-sm px-3" onclick="printQr()">
@@ -373,7 +382,7 @@
                                         <h5><i class="fa fa-info-circle"></i> {{ __('clinics.guide_title') }}</h5>
                                         <ul class="mb-0 pr-3 mt-2" style="list-style-type: arabic-indic;">
                                             <li>{{ __('clinics.guide_step_1') }}</li>
-                                            <li>{!! __('clinics.guide_step_2') !!}</li>
+                                            <li>{!! __('clinics.guide_step_2', ['code' => $clinic->workspace_short_code]) !!}</li>
                                             <li>{{ __('clinics.guide_step_3') }}</li>
                                         </ul>
                                     </div>
@@ -392,6 +401,33 @@
                                                 <button type="submit" class="btn btn-warning font-weight-bold btn-sm">
                                                     <i class="fa fa-refresh"></i> {{ __('clinics.regenerate_qr_submit') }}
                                                 </button>
+                                            </form>
+                                        </div>
+                                    </div>
+
+                                    <div class="card border-primary mt-3">
+                                        <div class="card-header bg-primary text-white font-weight-bold">
+                                            <i class="fa fa-pencil"></i> {{ __('clinics.custom_short_code_label') }}
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="text-muted small mb-3">
+                                                {{ __('clinics.custom_short_code_desc') }}
+                                            </p>
+                                            <form action="{{ route('admin.clinics.update-short-code', $clinic) }}" method="POST">
+                                                @csrf
+                                                <div class="input-group">
+                                                    <input type="text" name="workspace_short_code" class="form-control form-control-sm @error('workspace_short_code') is-invalid @enderror" value="{{ old('workspace_short_code', $clinic->workspace_short_code) }}" required>
+                                                    <div class="input-group-append">
+                                                        <button type="submit" class="btn btn-primary btn-sm">
+                                                            <i class="fa fa-save"></i> {{ __('clinics.custom_short_code_submit') }}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                @error('workspace_short_code')
+                                                    <span class="invalid-feedback d-block" role="alert">
+                                                        <strong>{{ $message }}</strong>
+                                                    </span>
+                                                @enderror
                                             </form>
                                         </div>
                                     </div>
@@ -493,7 +529,86 @@
             </div>
         </div>
     </div>
-</main>
+
+    <!-- Package Change Preview Modal -->
+    <div class="modal fade" id="packageChangeModal" tabindex="-1" role="dialog" aria-labelledby="packageChangeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title" id="packageChangeModalLabel"><i class="fa fa-cubes"></i> {{ __('clinics.change_package_title') }}<span id="modalClinicName"></span></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="packageChangeForm">
+                        @csrf
+                        <input type="hidden" id="modalClinicSlug" name="clinic_slug">
+
+                        <div class="form-group">
+                            <label for="selectNewPackage" class="font-weight-bold">{{ __('clinics.select_new_package') }}</label>
+                            <select id="selectNewPackage" name="package_id" class="form-control" required>
+                                <option value="">{{ __('clinics.select_new_package_placeholder') }}</option>
+                                @foreach($packages as $package)
+                                    <option value="{{ $package->id }}">{{ $package->name }} ({{ number_format($package->price, 2) }} {{ __('clinics.egp') }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <!-- Spinner Loader -->
+                        <div id="previewLoader" class="text-center my-4 d-none">
+                            <i class="fa fa-spinner fa-spin fa-2x text-warning"></i>
+                            <p class="text-muted mt-2">{{ __('clinics.analyzing_package_diff') }}</p>
+                        </div>
+
+                        <!-- Preview Container -->
+                        <div id="previewContainer" class="d-none">
+                            <div class="alert alert-info py-2 small">
+                                <i class="fa fa-info-circle"></i> {{ __('clinics.package_invoice_warning') }}
+                            </div>
+
+                            <!-- 1. Features To Be Activated -->
+                            <div class="card mb-3 border-success">
+                                <div class="card-header bg-success text-white font-weight-bold py-2">
+                                    <i class="fa fa-plus-circle"></i> {{ __('clinics.new_features_activation') }}
+                                </div>
+                                <div class="card-body py-2">
+                                    <ul id="toBeActivatedList" class="mb-0 text-success font-weight-bold pl-3"></ul>
+                                </div>
+                            </div>
+
+                            <!-- 2. Features Remaining Active -->
+                            <div class="card mb-3 border-info">
+                                <div class="card-header bg-info text-white font-weight-bold py-2">
+                                    <i class="fa fa-check-circle"></i> {{ __('clinics.existing_features_retained') }}
+                                </div>
+                                <div class="card-body py-2">
+                                    <ul id="toRemainActiveList" class="mb-0 text-info pl-3"></ul>
+                                </div>
+                            </div>
+
+                            <!-- 3. Candidate Features for Disabling -->
+                            <div class="card mb-3 border-danger">
+                                <div class="card-header bg-danger text-white font-weight-bold py-2">
+                                    <i class="fa fa-exclamation-triangle"></i> {{ __('clinics.features_candidate_for_deactivation') }}
+                                </div>
+                                <div class="card-body py-2">
+                                    <p class="small text-muted mb-2">{{ __('clinics.addons_retained_warning') }}</p>
+                                    <div id="candidatesForDisablingContainer"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('clinics.cancel') }}</button>
+                    <button type="button" id="confirmPackageChangeBtn" class="btn btn-warning font-weight-bold" disabled>
+                        <i class="fa fa-check"></i> {{ __('clinics.confirm_apply_package') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 @endsection
 
 @push('scripts')
@@ -538,16 +653,146 @@
                 }
             });
         });
+
+        var currentClinicSlug = '';
+
+        // Open Package Modal
+        $('.open-package-modal').on('click', function() {
+            currentClinicSlug = $(this).data('slug');
+            var clinicName = $(this).data('name');
+
+            $('#modalClinicSlug').val(currentClinicSlug);
+            $('#modalClinicName').text(clinicName);
+            $('#selectNewPackage').val('');
+            $('#previewContainer').addClass('d-none');
+            $('#confirmPackageChangeBtn').prop('disabled', true);
+
+            $('#packageChangeModal').modal('show');
+        });
+
+        // Package Selection Changed -> Preview Diff via AJAX
+        $('#selectNewPackage').on('change', function() {
+            var packageId = $(this).val();
+            if (!packageId) {
+                $('#previewContainer').addClass('d-none');
+                $('#confirmPackageChangeBtn').prop('disabled', true);
+                return;
+            }
+
+            $('#previewLoader').removeClass('d-none');
+            $('#previewContainer').addClass('d-none');
+
+            var previewUrl = "{{ route('admin.clinics.preview-package-change', ':slug') }}".replace(':slug', currentClinicSlug);
+
+            $.ajax({
+                type: "POST",
+                url: previewUrl,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    package_id: packageId
+                },
+                success: function(res) {
+                    $('#previewLoader').addClass('d-none');
+                    if (res.success) {
+                        // Render 1. To be activated
+                        var activeHtml = '';
+                        if (res.to_be_activated.length > 0) {
+                            $.each(res.to_be_activated, function(i, feat) {
+                                activeHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
+                            });
+                        } else {
+                            activeHtml = '<li class="text-muted font-weight-normal">لا توجد ميزات جديدة تضاف بهذه الباقة.</li>';
+                        }
+                        $('#toBeActivatedList').html(activeHtml);
+
+                        // Render 2. To remain active
+                        var remainHtml = '';
+                        if (res.to_remain_active.length > 0) {
+                            $.each(res.to_remain_active, function(i, feat) {
+                                remainHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
+                            });
+                        } else {
+                            remainHtml = '<li class="text-muted">لا توجد ميزات مشتركة.</li>';
+                        }
+                        $('#toRemainActiveList').html(remainHtml);
+
+                        // Render 3. Candidates for disabling with checkboxes
+                        var disableHtml = '';
+                        if (res.candidates_for_disabling.length > 0) {
+                            $.each(res.candidates_for_disabling, function(i, feat) {
+                                disableHtml += '<div class="custom-control custom-checkbox mb-1">' +
+                                    '<input type="checkbox" class="custom-control-input disable-feat-checkbox" id="disableFeat-' + feat.id + '" name="disable_feature_ids[]" value="' + feat.id + '" checked>' +
+                                    '<label class="custom-control-label font-weight-bold text-danger" for="disableFeat-' + feat.id + '" style="cursor:pointer;">' +
+                                        feat.name + ' (<code>' + feat.key + '</code>) - <span class="text-secondary small">حدد لتعطيل هذه الميزة، أو ألغ التحديد للإبقاء عليها مفعّلة كـ Addon</span>' +
+                                    '</label>' +
+                                '</div>';
+                            });
+                        } else {
+                            disableHtml = '<p class="text-success mb-0 font-weight-bold"><i class="fa fa-check"></i> لا توجد أي ميزات مرشّحة للتعطيل.</p>';
+                        }
+                        $('#candidatesForDisablingContainer').html(disableHtml);
+
+                        $('#previewContainer').removeClass('d-none');
+                        $('#confirmPackageChangeBtn').prop('disabled', false);
+                    }
+                },
+                error: function() {
+                    $('#previewLoader').addClass('d-none');
+                    if (typeof toastr !== "undefined") {
+                        toastr.error("حدث خطأ أثناء معاينة الباقة.");
+                    }
+                }
+            });
+        });
+
+        // Confirm Package Change
+        $('#confirmPackageChangeBtn').on('click', function() {
+            var packageId = $('#selectNewPackage').val();
+            if (!packageId) return;
+
+            var disableFeatureIds = [];
+            $('.disable-feat-checkbox:checked').each(function() {
+                disableFeatureIds.push($(this).val());
+            });
+
+            var confirmUrl = "{{ route('admin.clinics.change-package', ':slug') }}".replace(':slug', currentClinicSlug);
+
+            $.ajax({
+                type: "POST",
+                url: confirmUrl,
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    package_id: packageId,
+                    disable_feature_ids: disableFeatureIds
+                },
+                success: function(res) {
+                    if (res.success) {
+                        $('#packageChangeModal').modal('hide');
+                        if (typeof toastr !== "undefined") {
+                            toastr.success(res.message);
+                        }
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1000);
+                    }
+                },
+                error: function() {
+                    if (typeof toastr !== "undefined") {
+                        toastr.error("{{ __('clinics.package_change_error') }}");
+                    }
+                }
+            });
+        });
     });
 
     function printQr() {
         var win = window.open('', '_blank');
-        win.document.write('<html><head><title>{{ __('clinics.print_qr_title') }}' + "{{ $clinic->name }}" + '</title>');
-        win.document.write('<style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;} svg{width:350px;height:350px;} h2{margin-top:20px; text-align:center;}</style></head><body>');
+        win.document.write('<html><head><title>' + {!! json_encode(__('clinics.print_qr_title')) !!} + {!! json_encode($clinic->name) !!} + '<\/title>');
+        win.document.write('<style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;} svg{width:350px;height:350px;} h2{margin-top:20px; text-align:center;}<\/style><\/head><body>');
         win.document.write(document.getElementById('qr-container').innerHTML);
-        win.document.write('<h2>' + "{{ $clinic->name }}" + '</h2>');
-        win.document.write('<p style="text-align:center;color:#666;">{{ __('clinics.print_qr_footer') }}</p>');
-        win.document.write('</body></html>');
+        win.document.write('<h2>' + {!! json_encode($clinic->name) !!} + '<\/h2>');
+        win.document.write('<p style="text-align:center;color:#666;">' + {!! json_encode(__('clinics.print_qr_footer')) !!} + '<\/p>');
+        win.document.write('<\/body><\/html>');
         win.document.close();
         win.focus();
         setTimeout(function() {

@@ -30,6 +30,8 @@ class BillingController extends Controller
             'package_id'     => $request->package_id,
             'billing_cycle'  => $request->billing_cycle,
             'payment_status' => $request->payment_status,
+            'from_date'      => $request->from_date,
+            'to_date'        => $request->to_date,
         ]);
 
         $clinics = Clinic::orderBy('name')->get();
