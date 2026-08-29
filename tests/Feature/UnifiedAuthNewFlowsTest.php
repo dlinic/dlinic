@@ -267,4 +267,68 @@ class UnifiedAuthNewFlowsTest extends TestCase
         $tokenModel = $patient->tokens()->first();
         $this->assertContains("clinic:{$workspaceClinicB->id}", $tokenModel->abilities);
     }
+
+    /** @test */
+    public function workspace_patient_can_join_additional_clinics_via_short_code()
+    {
+        $workspaceClinicA = Clinic::create([
+            'specialty_id' => $this->specialty->id,
+            'name' => 'عيادة أ',
+            'doctor_name' => 'د. أ',
+            'doctor_phone' => '0590000001',
+            'primary_color' => '#10b981',
+            'slug' => 'clinic-a',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $workspaceClinicB = Clinic::create([
+            'specialty_id' => $this->specialty->id,
+            'name' => 'عيادة ب',
+            'doctor_name' => 'د. ب',
+            'doctor_phone' => '0590000002',
+            'primary_color' => '#10b981',
+            'slug' => 'clinic-b',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $globalProfile = PatientGlobalProfile::create([
+            'phone' => '0577777777',
+            'name' => 'رامي منصور',
+            'password' => Hash::make('password123'),
+        ]);
+
+        $patient = Patient::create([
+            'clinic_id' => $workspaceClinicA->id,
+            'phone' => '0577777777',
+            'name' => 'رامي منصور',
+            'password' => $globalProfile->password,
+            'global_profile_id' => $globalProfile->id,
+        ]);
+
+        $token = $patient->createToken('test_token', ['guard:patient', "clinic:{$workspaceClinicA->id}"])->plainTextToken;
+
+        // Join clinic B via short code
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/auth/workspace/join', [
+                'short_code' => $workspaceClinicB->workspace_short_code,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ]);
+
+        // Assert record created in clinic B patients
+        $this->assertDatabaseHas('patients', [
+            'clinic_id' => $workspaceClinicB->id,
+            'phone' => '0577777777',
+            'global_profile_id' => $globalProfile->id,
+        ]);
+
+        // Assert new ability added to token
+        $tokenModel = $patient->tokens()->first();
+        $this->assertContains("clinic:{$workspaceClinicB->id}", $tokenModel->abilities);
+    }
 }
