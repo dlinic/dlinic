@@ -55,9 +55,10 @@ class EnsureTokenMatchesClinicWorkspace
         }
  
         // استخراج الـ clinic_id المطلوب الوصول إليه في هذا الطلب تحديدًا
-        // (من Route Parameter أولاً، ثم من الـ Body/Query كبديل).
+        // (من Route Parameter أولاً، ثم من الـ Body/Query كبديل، ثم من الهيدر).
         $targetClinicId = $request->route('clinic_id')
             ?? $request->input('clinic_id')
+            ?? $request->header('X-Clinic-ID')
             ?? optional($user)->clinic_id;
  
         if (!$targetClinicId) {

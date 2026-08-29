@@ -35,7 +35,7 @@ class StoreStaffRequest extends FormRequest
                 'nullable',
                 'email',
                 'max:255',
-                'unique:clinic_staff,email',
+                Rule::unique('clinic_staff', 'email')->where('clinic_id', $clinicId),
                 new \App\Rules\UniqueAcrossStaffAndPatients($clinicId),
             ],
             'password' => 'required|string|min:6',

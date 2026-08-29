@@ -160,7 +160,7 @@ class DoctorStaffManagementTest extends TestCase
                 'permissions' => ['appointments.read']
             ]);
 
-        $response->assertStatus(211); // Standard created code or 201
+        $response->assertStatus(201);
         $this->assertDatabaseHas('roles', [
             'clinic_id' => $this->clinic->id,
             'name' => 'مساعد طبي',
@@ -242,5 +242,46 @@ class DoctorStaffManagementTest extends TestCase
 
         // Ensure tokens are deleted
         $this->assertCount(0, $this->secretary->tokens);
+    }
+
+    /** @test */
+    public function has_permission_respects_clinic_feature_flags()
+    {
+        // 1. Create a Feature
+        $feature = \App\Models\Feature::create([
+            'name' => 'الاستشارات المرئية',
+            'key' => 'video_consultation',
+            'price' => 0.00,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+
+        // 2. Associate a permission with this feature
+        $permission = Permission::create([
+            'key' => 'consultation.video',
+            'name' => 'حضور مكالمة الفيديو',
+            'is_active' => true,
+            'feature_id' => $feature->id,
+        ]);
+
+        // 3. Link permission to secretary role
+        $this->secretaryRole->permissions()->attach($permission->id);
+
+        // 4. Since the feature is NOT enabled for the clinic yet, hasPermission should return false
+        $this->secretary->refresh();
+        $this->assertFalse($this->secretary->hasPermission('consultation.video'));
+
+        // 5. Enable the feature for the clinic
+        \App\Models\ClinicFeature::create([
+            'clinic_id' => $this->clinic->id,
+            'feature_id' => $feature->id,
+            'is_enabled' => true,
+            'price' => 0.00,
+            'enabled_at' => now(),
+        ]);
+
+        // 6. Now that the feature is enabled, hasPermission should return true
+        $this->secretary->refresh();
+        $this->assertTrue($this->secretary->hasPermission('consultation.video'));
     }
 }

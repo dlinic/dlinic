@@ -11,6 +11,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class UnifiedAuthTest extends TestCase
@@ -125,13 +126,8 @@ class UnifiedAuthTest extends TestCase
             ->assertJson([
                 'success' => true,
                 'user_type' => 'patient',
-                'requires_otp' => true,
+                'requires_register' => true,
             ]);
-
-        $this->assertDatabaseHas('patient_otps', [
-            'phone' => $phone,
-            'is_used' => false,
-        ]);
     }
 
     /** @test */
@@ -139,14 +135,22 @@ class UnifiedAuthTest extends TestCase
     {
         $phone = '0554443332';
 
-        // First OTP request
-        $this->postJson('/api/v1/auth/check-phone', [
+        // First OTP request via register step 1
+        $this->postJson('/api/v1/auth/patient-register-step1', [
             'phone' => $phone,
+            'name' => 'خالد',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms_accepted' => true,
         ]);
 
         // Immediate second OTP request (resend lock trigger)
-        $response = $this->postJson('/api/v1/auth/check-phone', [
+        $response = $this->postJson('/api/v1/auth/patient-register-step1', [
             'phone' => $phone,
+            'name' => 'خالد',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms_accepted' => true,
         ]);
 
         $response->assertStatus(429)
@@ -160,18 +164,23 @@ class UnifiedAuthTest extends TestCase
     {
         $phone = '0557778899';
 
-        // Create 5 OTP records manually within the past hour
+        // Create 5 OTP records manually within the past hour for purpose: registration
         for ($i = 0; $i < 5; $i++) {
             PatientOtp::create([
                 'phone' => $phone,
                 'code' => '12345' . $i,
+                'purpose' => 'registration',
                 'expires_at' => now()->addMinutes(5),
                 'created_at' => now()->subMinutes(10 * $i + 2),
             ]);
         }
 
-        $response = $this->postJson('/api/v1/auth/check-phone', [
+        $response = $this->postJson('/api/v1/auth/patient-register-step1', [
             'phone' => $phone,
+            'name' => 'خالد',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms_accepted' => true,
         ]);
 
         $response->assertStatus(429)
@@ -227,9 +236,20 @@ class UnifiedAuthTest extends TestCase
         $phone = '0566667777';
         $otpCode = '654321';
 
+        // Populate Cache with temp registration data
+        Cache::put('register_temp_' . $phone, [
+            'name' => 'خالد عبد الله',
+            'email' => 'khaled@example.com',
+            'password' => 'password123',
+            'age' => 25,
+            'gender' => 'male',
+            'clinic_id' => $this->clinic->id,
+        ], 600);
+
         PatientOtp::create([
             'phone' => $phone,
             'code' => $otpCode,
+            'purpose' => 'registration',
             'expires_at' => now()->addMinutes(5),
             'is_used' => false,
         ]);
@@ -273,9 +293,20 @@ class UnifiedAuthTest extends TestCase
         $phone = '0566667777';
         $otpCode = '654321';
 
+        // Populate Cache
+        Cache::put('register_temp_' . $phone, [
+            'name' => 'خالد عبد الله',
+            'email' => 'khaled@example.com',
+            'password' => 'password123',
+            'age' => 25,
+            'gender' => 'male',
+            'clinic_id' => $this->clinic->id,
+        ], 600);
+
         PatientOtp::create([
             'phone' => $phone,
             'code' => $otpCode,
+            'purpose' => 'registration',
             'expires_at' => now()->addMinutes(5),
             'is_used' => true, // Already used
         ]);
@@ -369,7 +400,7 @@ class UnifiedAuthTest extends TestCase
                 'clinic_id' => $workspaceClinic->id,
             ]);
 
-        // 2. If we call check-phone WITHOUT clinic_id (defaults to white-label clinic), it treats them as patient (sends OTP)
+        // 2. If we call check-phone WITHOUT clinic_id (defaults to white-label clinic), it treats them as patient (new patient since they are not registered in white-label)
         $response2 = $this->postJson('/api/v1/auth/check-phone', [
             'phone' => '0502223334',
         ]);
@@ -378,7 +409,7 @@ class UnifiedAuthTest extends TestCase
             ->assertJson([
                 'success' => true,
                 'user_type' => 'patient',
-                'requires_otp' => true,
+                'requires_register' => true,
             ]);
     }
 
@@ -449,9 +480,20 @@ class UnifiedAuthTest extends TestCase
         $phone = '0555554444';
         $otpCode = '777888';
 
+        // Populate Cache
+        Cache::put('register_temp_' . $phone, [
+            'name' => 'خالد المريض المشترك',
+            'email' => 'khaled_ws@example.com',
+            'password' => 'password123',
+            'age' => 30,
+            'gender' => 'male',
+            'clinic_id' => $workspaceClinic->id,
+        ], 600);
+
         PatientOtp::create([
             'phone' => $phone,
             'code' => $otpCode,
+            'purpose' => 'registration',
             'expires_at' => now()->addMinutes(5),
             'is_used' => false,
         ]);

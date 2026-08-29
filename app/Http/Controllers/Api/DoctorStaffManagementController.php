@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Doctor\StoreRoleRequest;
 use App\Http\Requests\Api\Doctor\StoreStaffRequest;
 use App\Http\Requests\Api\Doctor\UpdateStaffRequest;
+use App\Http\Resources\Api\Auth\ClinicStaffResource;
 use App\Models\Branch;
 use App\Models\ClinicStaff;
 use App\Models\Permission;
@@ -18,31 +19,12 @@ use Illuminate\Support\Facades\Hash;
 class DoctorStaffManagementController extends Controller
 {
     /**
-     * Middleware-like check to ensure only the clinic doctor owner can access.
-     */
-    protected function checkDoctorOwner(Request $request): ?JsonResponse
-    {
-        $doctor = $request->user();
-        if (!$doctor || $doctor->staff_type !== 'doctor') {
-            return response()->json([
-                'success' => false,
-                'message' => 'غير مصرح بهذا الإجراء. هذا الإجراء مخصص للطبيب مالك العيادة فقط.'
-            ], 403);
-        }
-        return null;
-    }
-
-    /**
      * List all system permissions (Permission Catalog).
      * 
      * GET /api/v1/doctor/permissions
      */
     public function listPermissions(Request $request): JsonResponse
     {
-        if ($errorResponse = $this->checkDoctorOwner($request)) {
-            return $errorResponse;
-        }
-
         $permissions = Permission::where('is_active', true)->get(['id', 'key', 'name', 'description']);
 
         return response()->json([
@@ -58,10 +40,6 @@ class DoctorStaffManagementController extends Controller
      */
     public function listRoles(Request $request): JsonResponse
     {
-        if ($errorResponse = $this->checkDoctorOwner($request)) {
-            return $errorResponse;
-        }
-
         $doctor = $request->user();
         $roles = Role::where('clinic_id', $doctor->clinic_id)
             ->with(['permissions' => function ($query) {
@@ -119,7 +97,7 @@ class DoctorStaffManagementController extends Controller
                     'name' => $role->name,
                     'permissions' => $role->permissions()->pluck('key')
                 ]
-            ], 211); // 211 or 201 Created
+            ], 201);
         });
     }
 
@@ -179,10 +157,6 @@ class DoctorStaffManagementController extends Controller
      */
     public function listStaff(Request $request): JsonResponse
     {
-        if ($errorResponse = $this->checkDoctorOwner($request)) {
-            return $errorResponse;
-        }
-
         $doctor = $request->user();
 
         $query = ClinicStaff::where('clinic_id', $doctor->clinic_id)
@@ -216,7 +190,7 @@ class DoctorStaffManagementController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $staffList->items(),
+            'data' => ClinicStaffResource::collection($staffList->items()),
             'pagination' => [
                 'total' => $staffList->total(),
                 'per_page' => $staffList->perPage(),
@@ -256,7 +230,7 @@ class DoctorStaffManagementController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'تم إضافة الموظف بنجاح.',
-                'data' => $staff->load(['role', 'branches'])
+                'data' => new ClinicStaffResource($staff->load(['role', 'branches']))
             ], 201);
         });
     }
@@ -309,7 +283,7 @@ class DoctorStaffManagementController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'تم تحديث بيانات الموظف بنجاح.',
-                'data' => $staff->load(['role', 'branches'])
+                'data' => new ClinicStaffResource($staff->load(['role', 'branches']))
             ]);
         });
     }
@@ -321,10 +295,6 @@ class DoctorStaffManagementController extends Controller
      */
     public function toggleStaffStatus(Request $request, $id): JsonResponse
     {
-        if ($errorResponse = $this->checkDoctorOwner($request)) {
-            return $errorResponse;
-        }
-
         $doctor = $request->user();
         $staff = ClinicStaff::where('clinic_id', $doctor->clinic_id)->find($id);
 

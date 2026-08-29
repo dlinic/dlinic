@@ -35,9 +35,19 @@ Route::prefix('v1/auth')->group(function () {
     Route::post('/check-phone', [UnifiedAuthController::class, 'checkPhone']);
     Route::post('/resend-otp', [UnifiedAuthController::class, 'resendOtp']);
     Route::post('/staff-login', [UnifiedAuthController::class, 'staffLogin']);
+    Route::post('/patient-login', [UnifiedAuthController::class, 'patientLogin']);
+    Route::post('/patient-register-step1', [UnifiedAuthController::class, 'patientRegisterStep1']);
+    Route::post('/patient-register-step2', [UnifiedAuthController::class, 'patientRegisterStep2']);
     Route::post('/patient-verify-otp', [UnifiedAuthController::class, 'patientVerifyOtp']);
+    Route::post('/forgot-password', [UnifiedAuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [UnifiedAuthController::class, 'resetPassword']);
 
-    // Authenticated Endpoints
+    // Authenticated Endpoints (Sanctum only)
+    Route::middleware(['auth:sanctum'])->group(function () {
+        Route::post('/workspace/join', [UnifiedAuthController::class, 'joinWorkspaceClinic']);
+    });
+
+    // Authenticated Endpoints (Sanctum + Workspace checking)
     Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::post('/patient-complete-profile', [UnifiedAuthController::class, 'completePatientProfile']);
         Route::post('/device-token', [UnifiedAuthController::class, 'registerDeviceToken']);
@@ -46,7 +56,11 @@ Route::prefix('v1/auth')->group(function () {
 });
 
 // --- DOCTOR STAFF & ROLE MANAGEMENT (SECTION 2.1) ---
-Route::prefix('v1/doctor')->middleware('auth:sanctum')->group(function () {
+Route::prefix('v1/doctor')->middleware([
+    'auth:sanctum',
+    'ensure.clinic.token',
+    'ensure.doctor'
+])->group(function () {
     // Permissions Catalog
     Route::get('/permissions', [DoctorStaffManagementController::class, 'listPermissions']);
 

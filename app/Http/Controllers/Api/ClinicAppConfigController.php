@@ -28,9 +28,9 @@ class ClinicAppConfigController extends Controller
     {
         $clinic = null;
         if ($request->has('clinic_id')) {
-            $clinic = Clinic::find($request->clinic_id);
+            $clinic = Clinic::where('id', $request->clinic_id)->where('status', 'active')->first();
         } else if ($request->has('slug')) {
-            $clinic = Clinic::where('slug', $request->slug)->first();
+            $clinic = Clinic::where('slug', $request->slug)->where('status', 'active')->first();
         } else {
             $clinic = Clinic::where('status', 'active')->first();
         }
@@ -38,7 +38,7 @@ class ClinicAppConfigController extends Controller
         if (!$clinic) {
             return response()->json([
                 'success' => false,
-                'message' => 'العيادة غير موجودة.',
+                'message' => 'العيادة غير موجودة أو غير نشطة.',
             ], 404);
         }
 

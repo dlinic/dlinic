@@ -1,0 +1,270 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\DeviceToken;
+use App\Models\Patient;
+use App\Models\PatientGlobalProfile;
+use App\Models\PatientOtp;
+use App\Models\Role;
+use App\Models\Specialty;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class UnifiedAuthNewFlowsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Clinic $clinic;
+    protected Specialty $specialty;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->specialty = Specialty::create([
+            'name' => 'طب الأسنان',
+            'is_active' => true,
+        ]);
+
+        $this->clinic = Clinic::create([
+            'specialty_id' => $this->specialty->id,
+            'name' => 'عيادة النور',
+            'doctor_name' => 'د. أحمد النور',
+            'doctor_phone' => '0590001112',
+            'primary_color' => '#10b981',
+            'slug' => 'al-noor',
+            'status' => 'active',
+            'app_type' => 'white_label',
+        ]);
+    }
+
+    /** @test */
+    public function patient_register_step1_caches_data_and_sends_otp()
+    {
+        $phone = '0599999999';
+
+        $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'phone' => $phone,
+            'name' => 'سليم محمد',
+            'email' => 'saleem@example.com',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+            'age' => 28,
+            'gender' => 'male',
+            'terms_accepted' => true,
+            'clinic_id' => $this->clinic->id,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ])
+            ->assertJsonStructure(['otp_debug_code']);
+
+        // Assert cached temporary data
+        $cachedData = Cache::get('register_temp_' . $phone);
+        $this->assertNotNull($cachedData);
+        $this->assertEquals('سليم محمد', $cachedData['name']);
+        $this->assertEquals('secret123', $cachedData['password']);
+
+        // Assert OTP created in database
+        $this->assertDatabaseHas('patient_otps', [
+            'phone' => $phone,
+            'purpose' => 'registration',
+            'is_used' => false,
+        ]);
+    }
+
+    /** @test */
+    public function patient_register_step2_creates_user_and_logs_in()
+    {
+        $phone = '0599999998';
+        $otpCode = '112233';
+
+        Cache::put('register_temp_' . $phone, [
+            'name' => 'جمال سعيد',
+            'email' => 'jamal@example.com',
+            'password' => 'secret123',
+            'age' => 35,
+            'gender' => 'male',
+            'clinic_id' => $this->clinic->id,
+        ], 600);
+
+        PatientOtp::create([
+            'phone' => $phone,
+            'code' => $otpCode,
+            'purpose' => 'registration',
+            'expires_at' => now()->addMinutes(5),
+            'is_used' => false,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/patient-register-step2', [
+            'phone' => $phone,
+            'otp_code' => $otpCode,
+            'device_token' => 'fcm_token_xyz',
+            'platform' => 'android',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'guard' => 'patient',
+            ])
+            ->assertJsonStructure(['token', 'user']);
+
+        // Assert patient was created
+        $this->assertDatabaseHas('patients', [
+            'phone' => $phone,
+            'name' => 'جمال سعيد',
+            'email' => 'jamal@example.com',
+            'clinic_id' => $this->clinic->id,
+        ]);
+
+        // Assert cache cleared
+        $this->assertNull(Cache::get('register_temp_' . $phone));
+    }
+
+    /** @test */
+    public function patient_password_login_works_correctly()
+    {
+        $phone = '0599999997';
+
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'phone' => $phone,
+            'name' => 'أحمد سمير',
+            'email' => 'ahmed@example.com',
+            'password' => Hash::make('secret123'),
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/patient-login', [
+            'phone' => $phone,
+            'password' => 'secret123',
+            'clinic_id' => $this->clinic->id,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'guard' => 'patient',
+            ])
+            ->assertJsonStructure(['token', 'user']);
+    }
+
+    /** @test */
+    public function forgot_password_sends_otp_and_reset_password_revokes_tokens()
+    {
+        $phone = '0599999996';
+
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'phone' => $phone,
+            'name' => 'كريم محمود',
+            'password' => Hash::make('old_password'),
+        ]);
+
+        // Issue some tokens first to check revocation later
+        $token1 = $patient->createToken('token1')->plainTextToken;
+        $token2 = $patient->createToken('token2')->plainTextToken;
+
+        // Step 1: Forgot Password Request
+        $response1 = $this->postJson('/api/v1/auth/forgot-password', [
+            'phone' => $phone,
+            'clinic_id' => $this->clinic->id,
+        ]);
+
+        $response1->assertStatus(200);
+
+        $otpRecord = PatientOtp::where('phone', $phone)
+            ->where('purpose', 'password_reset')
+            ->first();
+        $this->assertNotNull($otpRecord);
+
+        // Step 2: Reset Password Request
+        $response2 = $this->postJson('/api/v1/auth/reset-password', [
+            'phone' => $phone,
+            'otp_code' => $otpRecord->code,
+            'password' => 'new_password123',
+            'password_confirmation' => 'new_password123',
+            'clinic_id' => $this->clinic->id,
+        ]);
+
+        $response2->assertStatus(200);
+
+        // Assert password updated
+        $patient->refresh();
+        $this->assertTrue(Hash::check('new_password123', $patient->password));
+
+        // Assert tokens revoked
+        $this->assertEquals(0, $patient->tokens()->count());
+    }
+
+    /** @test */
+    public function workspace_patient_can_join_additional_clinics()
+    {
+        $workspaceClinicA = Clinic::create([
+            'specialty_id' => $this->specialty->id,
+            'name' => 'عيادة أ',
+            'doctor_name' => 'د. أ',
+            'doctor_phone' => '0590000001',
+            'primary_color' => '#10b981',
+            'slug' => 'clinic-a',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $workspaceClinicB = Clinic::create([
+            'specialty_id' => $this->specialty->id,
+            'name' => 'عيادة ب',
+            'doctor_name' => 'د. ب',
+            'doctor_phone' => '0590000002',
+            'primary_color' => '#10b981',
+            'slug' => 'clinic-b',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $globalProfile = PatientGlobalProfile::create([
+            'phone' => '0577777777',
+            'name' => 'رامي منصور',
+            'password' => Hash::make('password123'),
+        ]);
+
+        $patient = Patient::create([
+            'clinic_id' => $workspaceClinicA->id,
+            'phone' => '0577777777',
+            'name' => 'رامي منصور',
+            'password' => $globalProfile->password,
+            'global_profile_id' => $globalProfile->id,
+        ]);
+
+        $token = $patient->createToken('test_token', ['guard:patient', "clinic:{$workspaceClinicA->id}"])->plainTextToken;
+
+        // Join clinic B
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/auth/workspace/join', [
+                'token' => $workspaceClinicB->workspace_qr_token,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ]);
+
+        // Assert record created in clinic B patients
+        $this->assertDatabaseHas('patients', [
+            'clinic_id' => $workspaceClinicB->id,
+            'phone' => '0577777777',
+            'global_profile_id' => $globalProfile->id,
+        ]);
+
+        // Assert new ability added to token
+        $tokenModel = $patient->tokens()->first();
+        $this->assertContains("clinic:{$workspaceClinicB->id}", $tokenModel->abilities);
+    }
+}

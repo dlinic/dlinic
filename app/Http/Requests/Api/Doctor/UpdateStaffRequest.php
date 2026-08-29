@@ -36,7 +36,7 @@ class UpdateStaffRequest extends FormRequest
                 'nullable',
                 'email',
                 'max:255',
-                Rule::unique('clinic_staff', 'email')->ignore($staffId),
+                Rule::unique('clinic_staff', 'email')->where('clinic_id', $clinicId)->ignore($staffId),
                 new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $staffId, \App\Models\ClinicStaff::class),
             ],
             'password' => 'nullable|string|min:6',

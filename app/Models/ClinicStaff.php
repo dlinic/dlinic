@@ -126,8 +126,22 @@ class ClinicStaff extends Authenticatable
             return false;
         }
 
-        return $this->role->permissions
+        $permission = $this->role->permissions
             ->where('is_active', true)
-            ->contains('key', $permissionKey);
+            ->where('key', $permissionKey)
+            ->first();
+
+        if (!$permission) {
+            return false;
+        }
+
+        if ($permission->feature_id !== null) {
+            return \App\Models\ClinicFeature::where('clinic_id', $this->clinic_id)
+                ->where('feature_id', $permission->feature_id)
+                ->where('is_enabled', true)
+                ->exists();
+        }
+
+        return true;
     }
 }
