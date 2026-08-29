@@ -777,7 +777,7 @@ class UnifiedAuthController extends Controller
             // النتيجة، ويجب دعم الاثنين هنا وليس QR فقط.
             $clinic = $request->filled('token')
                 ? $workspaceService->resolveQrToken($request->token)
-                : $workspaceService->resolveShortCode($request->short_code);
+                : $workspaceService->resolveQrToken($request->short_code);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
