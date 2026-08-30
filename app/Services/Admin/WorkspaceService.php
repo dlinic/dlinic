@@ -34,6 +34,12 @@ class WorkspaceService
             ]);
         }
 
+        if ($clinic->status !== 'active') {
+            throw ValidationException::withMessages([
+                'status' => 'لا يمكن توليد أو إعادة توليد QR/الكود القصير لعيادة غير نشطة.',
+            ]);
+        }
+
         do {
             $token = Str::random(48);
         } while (Clinic::where('workspace_qr_token', $token)->exists());
@@ -108,12 +114,16 @@ class WorkspaceService
      * تُستخدم في شاشة دخول الطاقم من تطبيق "My Clinic" المشتركة (بديل الاعتماد على
      * App Config ثابت لعيادة واحدة كما في نموذج White-label).
      *
+     * الحسابات الموقوفة (is_active = false) مستبعدة تمامًا من النتائج، حتى لا
+     * يظهر للمستخدم حساب لن يقدر يسجّل دخول به أصلاً.
+     *
      * @return \Illuminate\Support\Collection<int, ClinicStaff> قائمة الحسابات المطابقة
      *         (غالبًا حساب واحد، ونادرًا أكثر من عيادة بنفس الرقم).
      */
     public function findStaffAcrossWorkspaces(string $phone): \Illuminate\Support\Collection
     {
         return ClinicStaff::where('phone', $phone)
+            ->where('is_active', true)
             ->whereHas('clinic', function ($q) {
                 $q->where('app_type', 'workspace')
                   ->where('status', 'active');

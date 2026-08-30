@@ -21,11 +21,11 @@ use Illuminate\Support\Facades\Route;
 | be assigned to the "api" middleware group. Make something great!
 |
 */
-Route::prefix('v1/workspace')->group(function () {
+Route::prefix('v1/workspace')->middleware('throttle:20,1')->group(function () {
     Route::post('/resolve', [WorkspaceController::class, 'resolveQr']);
     Route::post('/staff/check-phone', [WorkspaceController::class, 'staffCheckPhone']);
 });
- 
+
 
 // --- CLINIC APP CONFIG & FEATURE FLAGS API ---
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
@@ -66,13 +66,15 @@ Route::prefix('v1/doctor')->middleware([
 
     // Roles Management
     Route::get('/roles', [DoctorStaffManagementController::class, 'listRoles']);
+    Route::get('/roles/{id}', [DoctorStaffManagementController::class, 'showRole']);
     Route::post('/roles', [DoctorStaffManagementController::class, 'storeRole']);
     Route::put('/roles/{id}', [DoctorStaffManagementController::class, 'updateRole']);
 
     // Staff Management
     Route::get('/staff', [DoctorStaffManagementController::class, 'listStaff']);
+    Route::get('/staff/{id}', [DoctorStaffManagementController::class, 'showStaff']);
     Route::post('/staff', [DoctorStaffManagementController::class, 'storeStaff']);
-    Route::put('/staff/{staff}', [DoctorStaffManagementController::class, 'updateStaff']);
+    Route::put('/staff/{id}', [DoctorStaffManagementController::class, 'updateStaff']);
     Route::patch('/staff/{id}/toggle-status', [DoctorStaffManagementController::class, 'toggleStaffStatus']);
 });
 
@@ -95,7 +97,7 @@ Route::post('/staff/login', [StaffAuthController::class, 'login']);
 
 Route::middleware('auth:staff')->group(function () {
     Route::post('/staff/logout', [StaffAuthController::class, 'logout']);
-    
+
     Route::get('/staff/me', function (Request $request) {
         return response()->json([
             'staff' => $request->user()

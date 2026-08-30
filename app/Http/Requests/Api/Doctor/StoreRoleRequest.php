@@ -22,20 +22,31 @@ class StoreRoleRequest extends FormRequest
      */
     public function rules(): array
     {
+        $clinicId = $this->user()->clinic_id;
+        $enabledFeatureIds = \App\Models\ClinicFeature::where('clinic_id', $clinicId)
+            ->where('is_enabled', true)
+            ->pluck('feature_id')
+            ->toArray();
+
         return [
             'name' => [
                 'required',
                 'string',
                 'max:255',
                 Rule::unique('roles', 'name')
-                    ->where('clinic_id', $this->user()->clinic_id)
+                    ->where('clinic_id', $clinicId)
                     ->ignore($this->route('id')),
             ],
             'permissions' => 'required|array|min:1',
             'permissions.*' => [
                 'required',
                 'string',
-                Rule::exists('permissions', 'key')->where('is_active', true),
+                Rule::exists('permissions', 'key')
+                    ->where('is_active', true)
+                    ->where(function ($query) use ($enabledFeatureIds) {
+                        $query->whereNull('feature_id')
+                              ->orWhereIn('feature_id', $enabledFeatureIds);
+                    }),
             ],
         ];
     }
@@ -50,7 +61,7 @@ class StoreRoleRequest extends FormRequest
             'permissions.required' => 'يجب اختيار صلاحية واحدة على الأقل لهذا الدور.',
             'permissions.array' => 'الصلاحيات المرسلة غير صالحة.',
             'permissions.min' => 'يجب اختيار صلاحية واحدة على الأقل للـ Role.',
-            'permissions.*.exists' => 'بعض الصلاحيات المحددة غير صالحة أو غير نشطة في النظام.',
+            'permissions.*.exists' => 'بعض الصلاحيات المحددة غير صالحة أو تتبع ميزات غير مفعلة لباقة عيادتك.',
         ];
     }
 }
