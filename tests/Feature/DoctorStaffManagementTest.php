@@ -142,10 +142,13 @@ class DoctorStaffManagementTest extends TestCase
             ->getJson('/api/v1/doctor/roles');
         $response2->assertStatus(200)->assertJsonCount(2, 'data');
 
-        // List Staff
+        // List Staff (Only secretary, doctor owner is excluded)
         $response3 = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->getJson('/api/v1/doctor/staff');
-        $response3->assertStatus(200)->assertJsonCount(2, 'data');
+        $response3->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.staff_type', 'secretary')
+            ->assertJsonPath('data.0.staff_type_label', 'سكرتيرة');
     }
 
     /** @test */
@@ -283,5 +286,238 @@ class DoctorStaffManagementTest extends TestCase
         // 6. Now that the feature is enabled, hasPermission should return true
         $this->secretary->refresh();
         $this->assertTrue($this->secretary->hasPermission('consultation.video'));
+    }
+
+    /** @test */
+    public function created_staff_can_login_without_double_hashing_and_resource_has_required_columns()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+
+        // Create nurse staff with alias 'nursing'
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/doctor/staff', [
+                'name' => 'نورا خالد',
+                'phone' => '0509998877',
+                'email' => 'nora@clinic.com',
+                'password' => 'secret12345',
+                'staff_type' => 'nursing',
+                'role_id' => $this->secretaryRole->id,
+                'branch_ids' => [$this->branch->id],
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'id',
+                    'name',
+                    'phone',
+                    'staff_type',
+                    'role_id',
+                    'role_name',
+                    'permissions',
+                    'is_active',
+                    'branches',
+                    'created_at',
+                ]
+            ])
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'name' => 'نورا خالد',
+                    'staff_type' => 'nurse',
+                    'is_active' => true,
+                    'branches' => [
+                        [
+                            'id' => $this->branch->id,
+                            'name' => $this->branch->name,
+                        ]
+                    ]
+                ]
+            ]);
+
+        // Attempt login via staff login endpoint to prove password is NOT double-hashed
+        $loginResponse = $this->postJson('/api/v1/auth/staff-login', [
+            'clinic_id' => $this->clinic->id,
+            'phone' => '0509998877',
+            'password' => 'secret12345',
+        ]);
+
+        $loginResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ]);
+
+        // Test showStaff endpoint
+        $staffId = $response->json('data.id');
+        $showResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson("/api/v1/doctor/staff/{$staffId}");
+
+        $showResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'id' => $staffId,
+                    'name' => 'نورا خالد',
+                    'staff_type' => 'nurse',
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function doctor_cannot_create_role_with_permissions_of_disabled_features()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+
+        // Create feature that is not enabled for clinic
+        $feature = \App\Models\Feature::create([
+            'name' => 'الدفع الإلكتروني',
+            'key' => 'online_payment',
+            'price' => 100.00,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+
+        Permission::create([
+            'key' => 'payments.manage',
+            'name' => 'إدارة المدفوعات',
+            'is_active' => true,
+            'feature_id' => $feature->id,
+        ]);
+
+        // Attempt to create role with payments.manage (feature not enabled)
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/doctor/roles', [
+                'name' => 'أمين الصندوق',
+                'permissions' => ['payments.manage']
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('permissions.0');
+
+        // Test showRole endpoint for existing role
+        $showRoleResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson("/api/v1/doctor/roles/{$this->secretaryRole->id}");
+
+        $showRoleResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'id' => $this->secretaryRole->id,
+                    'name' => 'سكرتيرة',
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function doctor_cannot_modify_default_system_role()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+        $doctorRole = Role::where('clinic_id', $this->clinic->id)->where('is_default', true)->first();
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->putJson("/api/v1/doctor/roles/{$doctorRole->id}", [
+                'name' => 'تعديل الدور',
+                'permissions' => ['appointments.read']
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).'
+            ]);
+    }
+
+    /** @test */
+    public function doctor_cannot_assign_default_system_role_to_staff()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+        $doctorRole = Role::where('clinic_id', $this->clinic->id)->where('is_default', true)->first();
+
+        // Attempt store staff with doctor's default role
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/doctor/staff', [
+                'name' => 'ممرضة جديدة',
+                'phone' => '0508887766',
+                'password' => 'secret12345',
+                'staff_type' => 'nurse',
+                'role_id' => $doctorRole->id,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('role_id');
+    }
+
+    /** @test */
+    public function updating_staff_password_revokes_active_tokens()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+
+        // Give secretary an active token
+        $this->secretary->createToken('active_session', ['guard:staff']);
+        $this->assertCount(1, $this->secretary->tokens);
+
+        // Doctor updates secretary password
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->putJson("/api/v1/doctor/staff/{$this->secretary->id}", [
+                'name' => $this->secretary->name,
+                'phone' => $this->secretary->phone,
+                'staff_type' => 'secretary',
+                'role_id' => $this->secretaryRole->id,
+                'password' => 'newpassword123',
+            ]);
+
+        $response->assertStatus(200);
+        $this->secretary->refresh();
+        $this->assertCount(0, $this->secretary->tokens);
+    }
+
+    /** @test */
+    public function phone_is_unique_per_clinic_allowing_same_phone_in_different_clinic()
+    {
+        // 1. Create a second clinic
+        $otherClinic = Clinic::create([
+            'specialty_id' => $this->clinic->specialty_id,
+            'name' => 'عيادة أخرى',
+            'doctor_name' => 'د. حسام',
+            'doctor_phone' => '0522222222',
+            'primary_color' => '#10b981',
+            'slug' => 'other-clinic',
+            'status' => 'active',
+        ]);
+
+        $otherRole = Role::create([
+            'clinic_id' => $otherClinic->id,
+            'name' => 'سكرتيرة أخرى',
+            'is_default' => false,
+        ]);
+
+        $otherDoctor = ClinicStaff::create([
+            'clinic_id' => $otherClinic->id,
+            'role_id' => $otherRole->id,
+            'staff_type' => 'doctor',
+            'name' => 'د. حسام',
+            'phone' => '0522222222',
+            'password' => Hash::make('password123'),
+            'is_active' => true,
+        ]);
+
+        $otherDoctorToken = $otherDoctor->createToken('other_doc_token', ['guard:staff'])->plainTextToken;
+
+        // 2. Doctor of second clinic can register a nurse using the SAME phone as secretary in first clinic
+        $response = $this->withHeader('Authorization', 'Bearer ' . $otherDoctorToken)
+            ->postJson('/api/v1/doctor/staff', [
+                'name' => 'ممرضة العيادة الثانية',
+                'phone' => $this->secretary->phone, // same phone as first clinic's secretary!
+                'password' => 'password123',
+                'staff_type' => 'nurse',
+                'role_id' => $otherRole->id,
+            ]);
+
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('clinic_staff', [
+            'clinic_id' => $otherClinic->id,
+            'phone' => $this->secretary->phone,
+        ]);
     }
 }

@@ -33,6 +33,7 @@ class PermissionRequest extends FormRequest
                                 : ['required', 'string', 'max:255', 'alpha_dash', 'unique:permissions,key'],
             'name'        => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'feature_id'  => ['nullable', 'integer', 'exists:features,id'],
             'is_active'   => ['nullable', 'boolean'],
         ];
     }
@@ -55,6 +56,9 @@ class PermissionRequest extends FormRequest
 
             'description.string'  => 'الوصف الوظيفي يجب أن يكون نصاً.',
             'description.max'     => 'الوصف الوظيفي يجب ألا يتجاوز 1000 حرفاً.',
+
+            'feature_id.integer'  => 'الميزة المرتبطة غير صالحة.',
+            'feature_id.exists'   => 'الميزة المحددة غير موجودة في كتالوج الميزات.',
         ];
     }
 }

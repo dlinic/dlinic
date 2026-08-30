@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\ClinicStaff;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Validator;
 
 class ScheduleController extends Controller
 {
+    use ResolvesActingClinicContext;
+
     /**
      * Check if the authenticated user has schedule management permission.
      */
@@ -27,6 +30,17 @@ class ScheduleController extends Controller
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء. يرجى تسجيل الدخول.'
             ], 401);
+        }
+
+        // Managing schedules/exceptions is a staff-only action. A Patient
+        // has neither staff_type nor hasPermission(), so without this check
+        // a patient token hitting this endpoint would crash with a fatal
+        // error instead of a clean 403.
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'إدارة الجداول والاستثناءات متاحة فقط لطاقم العيادة.'
+            ], 403);
         }
 
         if ($user->staff_type === 'doctor') {
@@ -181,7 +195,9 @@ class ScheduleController extends Controller
         $branchId = (int)$request->branch_id;
         $clinicStaffId = $request->clinic_staff_id ? (int)$request->clinic_staff_id : null;
 
-        if (!$this->checkBranchClinic($branchId, $user->clinic_id)) {
+        $actingClinicId = $this->resolveActingClinicId($request, $user);
+
+        if (!$this->checkBranchClinic($branchId, $actingClinicId)) {
             return response()->json([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.'
@@ -299,7 +315,7 @@ class ScheduleController extends Controller
         $branchId = (int)$request->branch_id;
         $clinicStaffId = $request->clinic_staff_id ? (int)$request->clinic_staff_id : null;
 
-        if (!$this->checkBranchClinic($branchId, $user->clinic_id)) {
+        if (!$this->checkBranchClinic($branchId, $this->resolveActingClinicId($request, $user))) {
             return response()->json([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.'
@@ -343,7 +359,7 @@ class ScheduleController extends Controller
         $clinicStaffId = (int)$request->clinic_staff_id;
         $date = $request->date;
 
-        if (!$this->checkBranchClinic($branchId, $user->clinic_id)) {
+        if (!$this->checkBranchClinic($branchId, $this->resolveActingClinicId($request, $user))) {
             return response()->json([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.'

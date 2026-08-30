@@ -16,20 +16,27 @@ class UpdateStaffRequest extends FormRequest
         return $user && $user->staff_type === 'doctor';
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('staff_type') && strtolower($this->staff_type) === 'nursing') {
+            $this->merge(['staff_type' => 'nurse']);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      */
     public function rules(): array
     {
         $clinicId = $this->user()->clinic_id;
-        $staffId = $this->route('staff'); // Assuming route parameter is {staff}
+        $staffId = $this->route('staff') ?: $this->route('id');
 
         return [
             'name' => 'required|string|max:255',
             'phone' => [
                 'required',
                 'string',
-                Rule::unique('clinic_staff', 'phone')->ignore($staffId),
+                Rule::unique('clinic_staff', 'phone')->where('clinic_id', $clinicId)->ignore($staffId),
                 new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $staffId, \App\Models\ClinicStaff::class),
             ],
             'email' => [
@@ -40,12 +47,14 @@ class UpdateStaffRequest extends FormRequest
                 new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $staffId, \App\Models\ClinicStaff::class),
             ],
             'password' => 'nullable|string|min:6',
-            'staff_type' => 'required|string|in:secretary,nurse',
+            'staff_type' => 'required|string|in:secretary,nurse,nursing',
             'role_id' => [
                 'required',
                 'integer',
+                // Role must belong to the doctor's clinic and cannot be a default system role (e.g. Doctor)
                 Rule::exists('roles', 'id')->where(function ($query) use ($clinicId) {
-                    return $query->where('clinic_id', $clinicId);
+                    return $query->where('clinic_id', $clinicId)
+                                 ->where('is_default', false);
                 }),
             ],
             'branch_ids' => 'nullable|array',
@@ -74,7 +83,7 @@ class UpdateStaffRequest extends FormRequest
             'staff_type.required' => 'نوع الموظف إلزامي.',
             'staff_type.in' => 'نوع الموظف يجب أن يكون إما سكرتيرة (secretary) أو تمريض (nurse).',
             'role_id.required' => 'الدور (Role) المرتبط بالموظف إلزامي.',
-            'role_id.exists' => 'الدور المختار غير صالح أو لا ينتمي لعيادتك.',
+            'role_id.exists' => 'الدور المختار غير صالح أو لا ينتمي لعيادتك أو أنه دور نظام افتراضي لا يمكن إسناده للطاقم.',
             'branch_ids.array' => 'قائمة الفروع غير صالحة.',
             'branch_ids.*.exists' => 'بعض الفروع المحددة غير صالحة أو لا تنتمي للعيادة.',
         ];

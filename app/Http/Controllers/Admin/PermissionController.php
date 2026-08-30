@@ -98,7 +98,13 @@ class PermissionController extends Controller
      */
     public function toggleStatus(Request $request, Permission $permission)
     {
-        $updatedPermission = $this->permissionService->toggleStatus($permission, (bool) $request->is_active);
+        $request->validate([
+            'is_active' => 'required|boolean',
+        ]);
+
+        $isActive = filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN);
+
+        $updatedPermission = $this->permissionService->toggleStatus($permission, $isActive);
 
         return response()->json([
             'success'   => true,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\ClinicStaff;
@@ -13,15 +14,28 @@ use Illuminate\Support\Facades\Validator;
 
 class AppointmentController extends Controller
 {
+    use ResolvesActingClinicContext;
+
     /**
      * Create/book a new appointment.
      * Prevents double-booking for the same branch and doctor.
-     * 
+     *
      * POST /api/v1/appointments
      */
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
+
+        // Booking is a staff-only action. A Patient (or any other guard)
+        // has no staff_type/hasPermission() at all, so without this check
+        // the next line below would throw a fatal error instead of a clean
+        // 403 for any non-staff caller.
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'حجز وإدارة المواعيد متاحة فقط لطاقم العيادة.'
+            ], 403);
+        }
 
         // Check permission (doctor or staff with manage_appointments permission)
         if ($user->staff_type !== 'doctor' && !$user->hasPermission('manage_appointments')) {
@@ -128,15 +142,35 @@ class AppointmentController extends Controller
 
     /**
      * List appointments for the current clinic.
-     * 
+     *
      * GET /api/v1/appointments
      */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        $query = Appointment::where('clinic_id', $user->clinic_id)
-            ->with(['branch', 'doctor', 'patient']);
+        if ($user instanceof Patient) {
+            // A patient may only ever see THEIR OWN appointments — never
+            // the clinic's full list, which would leak every other
+            // patient's name, doctor and appointment time. We also resolve
+            // the correct joined-clinic context in case this is a Workspace
+            // patient who has switched clinics client-side (see
+            // ResolvesActingClinicContext for why $user->clinic_id alone
+            // isn't enough here).
+            $actingPatient = $this->resolveActingPatient($request, $user);
+
+            $query = Appointment::where('clinic_id', $actingPatient->clinic_id)
+                ->where('patient_id', $actingPatient->id)
+                ->with(['branch', 'doctor']);
+        } elseif ($user instanceof ClinicStaff) {
+            $query = Appointment::where('clinic_id', $user->clinic_id)
+                ->with(['branch', 'doctor', 'patient']);
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح بهذا الإجراء.'
+            ], 403);
+        }
 
         if ($request->filled('branch_id')) {
             $query->where('branch_id', $request->branch_id);

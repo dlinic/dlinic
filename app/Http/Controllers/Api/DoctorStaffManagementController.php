@@ -14,18 +14,31 @@ use App\Models\Role;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class DoctorStaffManagementController extends Controller
 {
     /**
      * List all system permissions (Permission Catalog).
-     * 
+     *
      * GET /api/v1/doctor/permissions
      */
     public function listPermissions(Request $request): JsonResponse
     {
-        $permissions = Permission::where('is_active', true)->get(['id', 'key', 'name', 'description']);
+        $doctor = $request->user();
+
+        // Get enabled feature IDs for this clinic
+        $enabledFeatureIds = \App\Models\ClinicFeature::where('clinic_id', $doctor->clinic_id)
+            ->where('is_enabled', true)
+            ->pluck('feature_id')
+            ->toArray();
+
+        // Permissions that are either general (feature_id is null) or tied to an enabled feature
+        $permissions = Permission::where('is_active', true)
+            ->where(function ($query) use ($enabledFeatureIds) {
+                $query->whereNull('feature_id')
+                      ->orWhereIn('feature_id', $enabledFeatureIds);
+            })
+            ->get(['id', 'key', 'name', 'description']);
 
         return response()->json([
             'success' => true,
@@ -35,15 +48,25 @@ class DoctorStaffManagementController extends Controller
 
     /**
      * List all roles in the clinic.
-     * 
+     *
      * GET /api/v1/doctor/roles
      */
     public function listRoles(Request $request): JsonResponse
     {
         $doctor = $request->user();
+
+        $enabledFeatureIds = \App\Models\ClinicFeature::where('clinic_id', $doctor->clinic_id)
+            ->where('is_enabled', true)
+            ->pluck('feature_id')
+            ->toArray();
+
         $roles = Role::where('clinic_id', $doctor->clinic_id)
-            ->with(['permissions' => function ($query) {
-                $query->where('is_active', true);
+            ->with(['permissions' => function ($query) use ($enabledFeatureIds) {
+                $query->where('is_active', true)
+                      ->where(function ($q) use ($enabledFeatureIds) {
+                          $q->whereNull('feature_id')
+                            ->orWhereIn('feature_id', $enabledFeatureIds);
+                      });
             }])
             ->get();
 
@@ -66,8 +89,55 @@ class DoctorStaffManagementController extends Controller
     }
 
     /**
+     * Show a single role with its permissions.
+     *
+     * GET /api/v1/doctor/roles/{id}
+     */
+    public function showRole(Request $request, $id): JsonResponse
+    {
+        $doctor = $request->user();
+
+        $enabledFeatureIds = \App\Models\ClinicFeature::where('clinic_id', $doctor->clinic_id)
+            ->where('is_enabled', true)
+            ->pluck('feature_id')
+            ->toArray();
+
+        $role = Role::where('clinic_id', $doctor->clinic_id)
+            ->with(['permissions' => function ($query) use ($enabledFeatureIds) {
+                $query->where('is_active', true)
+                      ->where(function ($q) use ($enabledFeatureIds) {
+                          $q->whereNull('feature_id')
+                            ->orWhereIn('feature_id', $enabledFeatureIds);
+                      });
+            }])
+            ->find($id);
+
+        if (!$role) {
+            return response()->json([
+                'success' => false,
+                'message' => 'الدور المطلوب غير موجود في هذه العيادة.'
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $role->id,
+                'name' => $role->name,
+                'is_default' => $role->is_default,
+                'permissions' => $role->permissions->map(function ($perm) {
+                    return [
+                        'key' => $perm->key,
+                        'name' => $perm->name,
+                    ];
+                })
+            ]
+        ]);
+    }
+
+    /**
      * Create a new role.
-     * 
+     *
      * POST /api/v1/doctor/roles
      */
     public function storeRole(StoreRoleRequest $request): JsonResponse
@@ -81,13 +151,7 @@ class DoctorStaffManagementController extends Controller
                 'is_default' => false,
             ]);
 
-            // Resolve permission IDs from keys
-            $permissionIds = Permission::whereIn('key', $request->permissions)
-                ->where('is_active', true)
-                ->pluck('id')
-                ->toArray();
-
-            $role->permissions()->sync($permissionIds);
+            $this->syncRolePermissions($role, $request->permissions);
 
             return response()->json([
                 'success' => true,
@@ -103,7 +167,7 @@ class DoctorStaffManagementController extends Controller
 
     /**
      * Update an existing role.
-     * 
+     *
      * PUT /api/v1/doctor/roles/{id}
      */
     public function updateRole(StoreRoleRequest $request, $id): JsonResponse
@@ -118,11 +182,10 @@ class DoctorStaffManagementController extends Controller
             ], 404);
         }
 
-        if ($role->is_default && $role->name !== trim($request->name)) {
-            // Default role name cannot be changed easily, but we can update permissions
+        if ($role->is_default) {
             return response()->json([
                 'success' => false,
-                'message' => 'لا يمكن تعديل اسم الأدوار الافتراضية للنظام، ولكن يمكنك تعديل صلاحياتها.'
+                'message' => 'لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).'
             ], 422);
         }
 
@@ -131,12 +194,7 @@ class DoctorStaffManagementController extends Controller
                 'name' => trim($request->name)
             ]);
 
-            $permissionIds = Permission::whereIn('key', $request->permissions)
-                ->where('is_active', true)
-                ->pluck('id')
-                ->toArray();
-
-            $role->permissions()->sync($permissionIds);
+            $this->syncRolePermissions($role, $request->permissions);
 
             return response()->json([
                 'success' => true,
@@ -151,29 +209,83 @@ class DoctorStaffManagementController extends Controller
     }
 
     /**
+     * Sync a role's permissions from the submitted keys, WITHOUT wiping out
+     * permissions the role already has that belong to a feature currently
+     * disabled for the clinic.
+     *
+     * Why: listRoles()/showRole() only ever return permissions tied to
+     * currently-enabled features (by design, so the doctor's UI matches what
+     * the clinic can actually use). If we did a plain sync() with only the
+     * keys the doctor submitted, any permission tied to a temporarily
+     * disabled feature (invisible in the edit screen) would be permanently
+     * detached from the role — even though the feature might get re-enabled
+     * later (e.g. after a billing issue is resolved). We merge those hidden
+     * permission IDs back in so they survive the edit untouched.
+     */
+    private function syncRolePermissions(Role $role, array $permissionKeys): void
+    {
+        $enabledFeatureIds = \App\Models\ClinicFeature::where('clinic_id', $role->clinic_id)
+            ->where('is_enabled', true)
+            ->pluck('feature_id')
+            ->toArray();
+
+        // Permissions the doctor actually submitted (already validated by
+        // StoreRoleRequest to be active + tied to an enabled feature or none).
+        $submittedPermissionIds = Permission::whereIn('key', $permissionKeys)
+            ->where('is_active', true)
+            ->where(function ($query) use ($enabledFeatureIds) {
+                $query->whereNull('feature_id')
+                      ->orWhereIn('feature_id', $enabledFeatureIds);
+            })
+            ->pluck('id')
+            ->toArray();
+
+        // Permissions the role already has that belong to a feature which is
+        // currently disabled — these were invisible on the edit screen, so
+        // preserve them instead of letting sync() drop them.
+        $hiddenExistingPermissionIds = $role->permissions()
+            ->whereNotNull('feature_id')
+            ->whereNotIn('feature_id', $enabledFeatureIds)
+            ->pluck('permissions.id')
+            ->toArray();
+
+        $role->permissions()->sync(
+            array_values(array_unique(array_merge($submittedPermissionIds, $hiddenExistingPermissionIds)))
+        );
+    }
+
+    /**
      * List clinic staff members with search, filters and pagination.
-     * 
+     *
      * GET /api/v1/doctor/staff
      */
     public function listStaff(Request $request): JsonResponse
     {
         $doctor = $request->user();
 
+        // Exclude doctor accounts; this management interface is strictly for staff (secretary & nursing)
         $query = ClinicStaff::where('clinic_id', $doctor->clinic_id)
-            ->with(['role', 'branches']);
+            ->where('staff_type', '!=', 'doctor')
+            ->with(['role.permissions', 'branches']);
 
-        // Search by name or phone
+        // Search by name, phone, email or staff id
         if ($request->filled('search')) {
             $search = trim($request->search);
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+
+                if (is_numeric($search)) {
+                    $q->orWhere('id', (int) $search);
+                }
             });
         }
 
-        // Filter by staff_type (secretary, nurse, doctor)
+        // Filter by staff_type (secretary, nurse, nursing)
         if ($request->filled('staff_type')) {
-            $query->where('staff_type', $request->staff_type);
+            $staffType = strtolower($request->staff_type) === 'nursing' ? 'nurse' : $request->staff_type;
+            $query->where('staff_type', $staffType);
         }
 
         // Filter by role_id
@@ -201,8 +313,40 @@ class DoctorStaffManagementController extends Controller
     }
 
     /**
+     * Show a single staff member with role, permissions, and branches.
+     *
+     * GET /api/v1/doctor/staff/{id}
+     */
+    public function showStaff(Request $request, $id): JsonResponse
+    {
+        $doctor = $request->user();
+        $staff = ClinicStaff::where('clinic_id', $doctor->clinic_id)
+            ->with(['role.permissions', 'branches'])
+            ->find($id);
+
+        if (!$staff) {
+            return response()->json([
+                'success' => false,
+                'message' => 'الموظف المطلوب غير موجود في هذه العيادة.'
+            ], 404);
+        }
+
+        if ($staff->staff_type === 'doctor') {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يمكن إدارة حسابات الأطباء من خلال شاشة إدارة الطاقم.'
+            ], 403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => new ClinicStaffResource($staff)
+        ]);
+    }
+
+    /**
      * Add a new staff member.
-     * 
+     *
      * POST /api/v1/doctor/staff
      */
     public function storeStaff(StoreStaffRequest $request): JsonResponse
@@ -210,7 +354,7 @@ class DoctorStaffManagementController extends Controller
         $doctor = $request->user();
 
         return DB::transaction(function () use ($request, $doctor) {
-            // Create staff member
+            // Note: Password will be automatically hashed by ClinicStaff Eloquent cast ('password' => 'hashed')
             $staff = ClinicStaff::create([
                 'clinic_id' => $doctor->clinic_id,
                 'role_id' => $request->role_id,
@@ -218,7 +362,7 @@ class DoctorStaffManagementController extends Controller
                 'name' => trim($request->name),
                 'phone' => trim($request->phone),
                 'email' => $request->filled('email') ? trim($request->email) : null,
-                'password' => Hash::make($request->password),
+                'password' => $request->password,
                 'is_active' => true,
             ]);
 
@@ -230,14 +374,14 @@ class DoctorStaffManagementController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'تم إضافة الموظف بنجاح.',
-                'data' => new ClinicStaffResource($staff->load(['role', 'branches']))
+                'data' => new ClinicStaffResource($staff->load(['role.permissions', 'branches']))
             ], 201);
         });
     }
 
     /**
      * Update an existing staff member.
-     * 
+     *
      * PUT /api/v1/doctor/staff/{id}
      */
     public function updateStaff(UpdateStaffRequest $request, $id): JsonResponse
@@ -252,11 +396,11 @@ class DoctorStaffManagementController extends Controller
             ], 404);
         }
 
-        // Restrict changing role or type of the doctor owner themselves
-        if ($staff->id === $doctor->id) {
+        // Restrict modifying doctor accounts from this interface
+        if ($staff->staff_type === 'doctor') {
             return response()->json([
                 'success' => false,
-                'message' => 'لا يمكنك تعديل حسابك الشخصي (الدكتور المالك) من هذه الواجهة.'
+                'message' => 'لا يمكنك تعديل حسابات الأطباء من خلال هذه الواجهة المخصصة لإدارة الطاقم.'
             ], 403);
         }
 
@@ -270,27 +414,29 @@ class DoctorStaffManagementController extends Controller
             ];
 
             if ($request->filled('password')) {
-                $updateData['password'] = Hash::make($request->password);
+                $updateData['password'] = $request->password;
+                // Security Rule: Revoke all active sessions on password change
+                $staff->tokens()->delete();
             }
 
             $staff->update($updateData);
 
-            // Sync branches
+            // Sync branches (support empty array to detach branches)
             if ($request->has('branch_ids')) {
-                $staff->branches()->sync($request->branch_ids);
+                $staff->branches()->sync($request->branch_ids ?? []);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'تم تحديث بيانات الموظف بنجاح.',
-                'data' => new ClinicStaffResource($staff->load(['role', 'branches']))
+                'data' => new ClinicStaffResource($staff->load(['role.permissions', 'branches']))
             ]);
         });
     }
 
     /**
      * Toggle active status of a staff member.
-     * 
+     *
      * PATCH /api/v1/doctor/staff/{id}/toggle-status
      */
     public function toggleStaffStatus(Request $request, $id): JsonResponse
@@ -305,10 +451,10 @@ class DoctorStaffManagementController extends Controller
             ], 404);
         }
 
-        if ($staff->id === $doctor->id) {
+        if ($staff->staff_type === 'doctor') {
             return response()->json([
                 'success' => false,
-                'message' => 'لا يمكنك إيقاف حسابك الشخصي (الدكتور المالك).'
+                'message' => 'لا يمكنك إيقاف أو تعديل حالة حساب الطبيب من هذه الواجهة.'
             ], 403);
         }
 
@@ -331,7 +477,8 @@ class DoctorStaffManagementController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "تم {$statusText} حساب الموظف بنجاح" . (!$isActive ? " وإبطال جميع جلسات الدخول الفعالة له." : ".")
+            'message' => "تم {$statusText} حساب الموظف بنجاح" . (!$isActive ? " وإبطال جميع جلسات الدخول الفعالة له." : "."),
+            'data' => new ClinicStaffResource($staff->load(['role.permissions', 'branches']))
         ]);
     }
 }
