@@ -2,7 +2,6 @@ import { createDoctorStoryVideoScreen } from './DoctorStoryVideoScreen.js';
 
 export default {
   title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/05_DoctorStoryVideoScreen (استوري وفيديوهات الطبيب)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

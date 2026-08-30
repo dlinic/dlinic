@@ -2,7 +2,6 @@ import { createPatientProfileScreen } from './PatientProfileScreen.js';
 
 export default {
   title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/01_PatientProfileScreen (الملف الشخصي للمريض)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

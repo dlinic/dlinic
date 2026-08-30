@@ -2,7 +2,6 @@ import { createDoctorScheduleExceptionsScreen } from './DoctorScheduleExceptions
 
 export default {
   title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/08_DoctorScheduleExceptionsScreen (جدول العمل الأسبوعي والإجازات)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

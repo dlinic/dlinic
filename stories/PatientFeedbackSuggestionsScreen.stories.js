@@ -2,7 +2,6 @@ import { createPatientFeedbackSuggestionsScreen } from './PatientFeedbackSuggest
 
 export default {
   title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/07_PatientFeedbackSuggestionsScreen (تقييم الطبيب وإرسال المقترحات)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

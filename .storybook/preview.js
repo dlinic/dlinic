@@ -1,11 +1,10 @@
 import '../resources/css/app.css';
 import { handleGlobalClick } from '../stories/GlobalRouter.js';
-import { initTheme, applyClinicFont, applyClinicFontScale } from '../resources/js/mobile/services/themeManager.js';
+import { applyClinicThemeConfig } from '../resources/js/mobile/services/themeManager.js';
 
 // Global Interaction Router for Storybook
 if (typeof window !== 'undefined') {
   window.addEventListener('click', handleGlobalClick, { capture: true });
-  initTheme();
 }
 
 // Ensure Google Fonts are loaded
@@ -32,10 +31,9 @@ const preview = {
     layout: 'centered',
     options: {
       storySort: (a, b) => {
-        // Extract section numbers (e.g., '0.', '1.', '2.')
         const getCategoryNumber = (title) => {
           const cat = title.split('/')[0] || '';
-          const match = cat.match(/^(d+)/);
+          const match = cat.match(/^(\d+)/);
           return match ? parseInt(match[1], 10) : 999;
         };
 
@@ -46,7 +44,6 @@ const preview = {
           return numA - numB;
         }
 
-        // If in the same category, sort by title using natural numeric comparison
         return a.title.localeCompare(b.title, 'ar', { numeric: true });
       },
     },
@@ -75,6 +72,7 @@ const preview = {
           { value: 'light', icon: 'sun', title: 'Light Mode (الوضع الفاتح)' },
           { value: 'dark', icon: 'moon', title: 'Dark Mode (الوضع الداكن)' },
         ],
+        dynamicTitle: true,
         showName: true,
       },
     },
@@ -84,7 +82,7 @@ const preview = {
       const theme = context.globals.theme || 'light';
       const root = document.documentElement;
       
-      // ضبط اتجاه RTL والوضع الليلي/النهاري
+      // ضبط اتجاه RTL والوضع الليلي/النهاري حسب اختيار شريط Storybook
       root.setAttribute('dir', 'rtl');
       root.setAttribute('lang', 'ar');
       
@@ -94,8 +92,13 @@ const preview = {
         root.classList.remove('dark');
       }
 
-      // تهيئة الثيم والحدود المعيارية
-      initTheme();
+      // تطبيق إعدادات البراندنج المخصصة بدون فرض الوضع الليلي
+      try {
+        const cached = localStorage.getItem('myclinic_custom_branding');
+        if (cached) {
+          applyClinicThemeConfig(JSON.parse(cached), false);
+        }
+      } catch (e) {}
       
       return Story();
     },

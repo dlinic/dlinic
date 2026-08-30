@@ -26,3 +26,8 @@ docs
 .gemini
 .serena
 storybook-static
+# Screenshots & Previews (Ignored from GitHub)
+/screenshots/
+/*.png
+/*.jpg
+/*.jpeg

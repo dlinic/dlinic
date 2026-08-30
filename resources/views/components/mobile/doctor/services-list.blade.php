@@ -55,34 +55,48 @@
 ])
 
 <section class="space-y-2.5 text-right">
-    <div class="flex items-center justify-between px-1">
-        <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">
-                <span class="material-symbols-outlined text-[16px]">stethoscope</span>
-            </div>
-            <h3 class="text-xs font-black text-clinic-text">{{ $title }}</h3>
-        </div>
-        <a href="/mobile/services" class="text-[10px] font-bold text-clinic-primary hover:underline">عرض الكل</a>
-    </div>
+    <x-mobile.section-title
+        :title="$title"
+        icon="stethoscope"
+        actionText="عرض الكل"
+        actionHref="/mobile/services"
+    />
 
-    <div class="space-y-2">
+    <div class="space-y-3">
         @foreach ($services as $service)
-            <div class="bg-clinic-card hover:bg-clinic-bg-subtle border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3 flex items-center justify-between shadow-2xs transition-all group cursor-pointer active:scale-[0.99]"
+            <div class="bg-clinic-card rounded-2xl border border-clinic-border p-4 shadow-sm space-y-3 transition-all hover:shadow-md"
                  data-service-card
                  data-service-json="{{ json_encode($service, JSON_UNESCAPED_UNICODE) }}"
                  role="button"
-                 tabindex="0"
-                 title="اضغط لمعرفة تفاصيل الفحص والتعليمات">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0 group-hover:scale-105 transition-transform">
-                        <span class="material-symbols-outlined text-[18px]">{{ $service['icon'] }}</span>
+                 tabindex="0">
+                <div class="flex justify-between items-start gap-3">
+                    <!-- العنوان والوصف ع اليمين -->
+                    <div class="text-right flex-1 min-w-0">
+                        <h3 class="text-xs font-bold text-clinic-text hover:text-clinic-primary transition-colors">{{ $service['title'] }}</h3>
+                        <p class="text-[11px] text-clinic-muted mt-0.5 leading-relaxed">{{ $service['description'] }}</p>
                     </div>
-                    <div class="text-right">
-                        <h4 class="text-xs font-black text-clinic-text group-hover:text-clinic-primary transition-colors">{{ $service['title'] }}</h4>
-                        <p class="text-[10px] text-clinic-muted mt-0.5">{{ $service['description'] }}</p>
+
+                    <!-- السعر والمدة ع الشمال -->
+                    <div class="text-left shrink-0">
+                        <span class="text-sm font-black text-clinic-primary font-mono block">{{ $service['price'] }}</span>
+                        @if (!empty($service['duration']))
+                            <span class="text-[9px] text-clinic-muted font-bold block mt-0.5">{{ $service['duration'] }}</span>
+                        @endif
                     </div>
                 </div>
-                <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0">chevron_left</span>
+
+                <!-- الشريط السفلي المطابق تماماً لشاشة الخدمات -->
+                <div class="bg-clinic-bg-subtle p-2.5 rounded-xl flex items-center justify-between text-xs">
+                    <span class="text-clinic-muted flex items-center gap-1.5 text-[11px] font-medium">
+                        <span class="material-symbols-outlined text-[15px] text-clinic-primary">check_circle</span>
+                        <span>يشمل تقرير طبي فوري ومتابعة</span>
+                    </span>
+                    <a href="{{ $service['booking_url'] ?? '/mobile/booking' }}"
+                       onclick="event.stopPropagation()"
+                       class="px-3 py-1.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold rounded-xl shadow-xs transition-colors active:scale-95 cursor-pointer">
+                        حجز موعد
+                    </a>
+                </div>
             </div>
         @endforeach
     </div>

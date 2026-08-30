@@ -2,7 +2,6 @@ import { createDoctorProfileBranchesScreen } from './DoctorProfileBranchesScreen
 
 export default {
   title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/03_DoctorProfileBranchesScreen (بروفايل الطبيب والفروع)',
-    undefined,
     tags: ['autodocs'],
     parameters: {
         layout: 'centered',

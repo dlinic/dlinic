@@ -2,7 +2,6 @@ import { createVideoCallWaitingRoomScreen } from './VideoCallWaitingRoomScreen.j
 
 export default {
   title: '4. 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)/02_VideoCallWaitingRoomScreen (غرفة انتظار استشارة الفيديو)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

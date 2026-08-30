@@ -2,7 +2,6 @@ import { createForgotPasswordScreen } from './ForgotPasswordScreen.js';
 
 export default {
   title: '1. 🏥 الترحيب والتهيئة واختيار العيادة (Onboarding & Setup)/09_ForgotPasswordScreen (استعادة كلمة المرور)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
