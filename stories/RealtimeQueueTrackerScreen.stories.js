@@ -2,7 +2,6 @@ import { createRealtimeQueueTrackerScreen } from './RealtimeQueueTrackerScreen.j
 
 export default {
   title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/11_RealtimeQueueTrackerScreen (تتبع طابور العيادة والدور اللحظي)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

@@ -2,7 +2,6 @@ import { createEditProfileScreen } from './EditProfileScreen.js';
 
 export default {
   title: '6. 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)/02_EditProfileScreen (تعديل البيانات الشخصية)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

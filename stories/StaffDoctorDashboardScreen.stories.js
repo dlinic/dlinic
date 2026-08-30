@@ -2,7 +2,6 @@ import { createStaffDoctorDashboardScreen } from './StaffDoctorDashboardScreen.j
 
 export default {
   title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/03_StaffDoctorDashboardScreen (لوحة تحكم الطبيب السريرية)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

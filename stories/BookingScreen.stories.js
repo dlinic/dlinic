@@ -2,7 +2,6 @@ import { createBookingScreen } from './BookingScreen.js';
 
 export default {
   title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/06_BookingScreen (حجز كشف وموعد بالعيادة)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
