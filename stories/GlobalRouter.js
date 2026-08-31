@@ -153,6 +153,8 @@ export const allScreenRenderers = {
     articles: () => createHealthArticlesTipsScreen(),
     article_detail: () => createArticleDetailScreen(),
     nutrition: () => createDietNutritionGuideScreen(),
+    instructions: () => createDietNutritionGuideScreen(),
+    diet_instructions: () => createDietNutritionGuideScreen(),
     family: () => createFamilyMembersScreen(),
     payment_methods: () => createPaymentMethodsScreen(),
     insurance: () => createInsurancePartnersScreen(),
@@ -532,13 +534,25 @@ export function handleGlobalClick(e) {
             if (href.includes('appointment')) { navigateToScreen(rootPhone, 'appointments'); return; }
             if (href.includes('chat')) { navigateToScreen(rootPhone, 'chat'); return; }
             if (href.includes('notification')) { navigateToScreen(rootPhone, 'notifications'); return; }
-            if (href.includes('prescription')) { navigateToScreen(rootPhone, 'prescriptions'); return; }
-            if (href.includes('medical-record') || href.includes('lab') || href.includes('report')) { navigateToScreen(rootPhone, 'reports'); return; }
+            // Profile Specific Sub-Routes
+            if (href.includes('profile/edit')) { navigateToScreen(rootPhone, 'edit_profile'); return; }
+            if (href.includes('profile/medical-history') || href.includes('medical-history')) { navigateToScreen(rootPhone, 'history'); return; }
+            if (href.includes('profile/refill-request') || href.includes('refill')) { navigateToScreen(rootPhone, 'refill'); return; }
+            if (href.includes('profile/prescriptions') || href.includes('prescription')) { navigateToScreen(rootPhone, 'prescriptions'); return; }
+            if (href.includes('profile/lab-reports') || href.includes('lab') || href.includes('report')) { navigateToScreen(rootPhone, 'reports'); return; }
+            if (href.includes('profile/diet-instructions') || href.includes('nutrition') || href.includes('instruction')) { navigateToScreen(rootPhone, 'nutrition'); return; }
+            if (href.includes('profile/family-members') || href.includes('family')) { navigateToScreen(rootPhone, 'family'); return; }
+            if (href.includes('profile/payment-methods') || href.includes('payment-method')) { navigateToScreen(rootPhone, 'payment_methods'); return; }
+            if (href.includes('profile/insurance') || href.includes('insurance')) { navigateToScreen(rootPhone, 'insurance'); return; }
+            if (href.includes('profile/referral') || href.includes('referral')) { navigateToScreen(rootPhone, 'referral'); return; }
+
+            // General Profile
             if (href.includes('profile')) { navigateToScreen(rootPhone, 'profile'); return; }
             if (href.includes('waitlist')) { navigateToScreen(rootPhone, 'waitlist'); return; }
             if (href.includes('emergency') || href.includes('sos')) { navigateToScreen(rootPhone, 'emergency'); return; }
             if (href.includes('service')) { navigateToScreen(rootPhone, 'services'); return; }
             if (href.includes('branch')) { navigateToScreen(rootPhone, 'branches'); return; }
+            if (href.includes('workspace')) { navigateToScreen(rootPhone, 'workspaces'); return; }
             if (href.includes('setting')) { navigateToScreen(rootPhone, 'settings'); return; }
             if (href.includes('help') || href.includes('faq')) { navigateToScreen(rootPhone, 'help'); return; }
             if (href === '/' || href.includes('home')) { navigateToScreen(rootPhone, 'home'); return; }

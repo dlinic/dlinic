@@ -1,0 +1,128 @@
+<x-mobile.layout :activeTab="'profile'">
+    <x-slot:title>تعديل الملف الشخصي - عيادة د. أحمد</x-slot:title>
+
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+        <!-- 🔹 1. Standard Header -->
+        <x-mobile.header 
+            :showBack="true" 
+            :backUrl="route('mobile.profile')" 
+            title="تعديل الملف الشخصي" 
+            subtitle="تحديث بياناتك الطبية والشخصية" 
+            :showMenu="true" 
+            :showThemeToggle="true" 
+        />
+
+        <!-- 🔹 2. Scrollable Form Body -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
+            <!-- صورة الملف الشخصي وتغييرها -->
+            <div class="flex flex-col items-center justify-center pt-2 space-y-2">
+                <div class="relative">
+                    <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-clinic-primary/30 p-0.5 bg-clinic-card shadow-xs">
+                        <img src="{{ $data['avatar_url'] }}" alt="{{ $data['name'] }}" class="w-full h-full object-cover rounded-full" />
+                    </div>
+                    <button type="button" class="w-7 h-7 rounded-full bg-clinic-primary text-white flex items-center justify-center absolute bottom-0 right-0 border-2 border-clinic-card shadow-xs cursor-pointer active:scale-95 transition-transform">
+                        <span class="material-symbols-outlined text-[14px]">photo_camera</span>
+                    </button>
+                </div>
+                <span class="text-[10px] text-clinic-muted font-bold">تغيير الصورة الشخصية</span>
+            </div>
+
+            <!-- 1. البيانات الأساسية -->
+            <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-3">
+                <h3 class="text-xs font-black text-clinic-text border-b border-clinic-border/60 pb-2 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px] text-clinic-primary">person</span>
+                    البيانات الأساسية
+                </h3>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-muted block">الاسم بالكامل</label>
+                    <input type="text" value="{{ $data['name'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-muted block">رقم الهاتف المحمول</label>
+                    <input type="tel" value="{{ $data['phone'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-muted block">البريد الإلكتروني</label>
+                    <input type="email" value="{{ $data['email'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-muted block">العنوان السكني</label>
+                    <input type="text" value="{{ $data['address'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
+                </div>
+            </div>
+
+            <!-- 2. البيانات الصحية والسريرية -->
+            <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-3">
+                <h3 class="text-xs font-black text-clinic-text border-b border-clinic-border/60 pb-2 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px] text-clinic-primary">medical_services</span>
+                    البيانات الصحية والسريرية
+                </h3>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-muted block">فصيلة الدم</label>
+                        <select class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors">
+                            <option value="O+" selected>O+ (إيجابي)</option>
+                            <option value="A+">A+</option>
+                            <option value="B+">B+</option>
+                            <option value="AB+">AB+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-muted block">تاريخ الميلاد</label>
+                        <input type="date" value="{{ $data['birth_date'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-muted block">النوع / الجنس</label>
+                        <select class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors">
+                            <option value="male" selected>ذكر</option>
+                            <option value="female">أنثى</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-muted block">الرقم القومي</label>
+                        <input type="text" value="{{ $data['national_id'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. جهة اتصال الطوارئ -->
+            <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-3">
+                <h3 class="text-xs font-black text-clinic-text border-b border-clinic-border/60 pb-2 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px] text-rose-500">e911_emergency</span>
+                    جهة اتصال الطوارئ (Emergency Contact)
+                </h3>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-muted block">اسم المرافق / الصلة</label>
+                        <input type="text" value="{{ $data['emergency_contact']['name'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-muted block">رقم هاتف الطوارئ</label>
+                        <input type="tel" value="{{ $data['emergency_contact']['phone'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- زر حفظ التعديلات -->
+            <div class="pt-2 pb-6">
+                <button type="button" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs py-3.5 rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    <span>حفظ التعديلات وتحديث الملف</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</x-mobile.layout>

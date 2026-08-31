@@ -23,7 +23,7 @@
                 <!-- Back Button (RTL-aware Anchor) -->
                 <a href="{{ $backUrl ?? 'javascript:history.back()' }}"
                    aria-label="الرجوع للخلف"
-                   class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs shrink-0 cursor-pointer">
+                   class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text hover:text-clinic-primary hover:bg-clinic-primary-light flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
                 </a>
                 <div class="flex flex-col items-start min-w-0 flex-1">

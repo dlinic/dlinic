@@ -9,13 +9,13 @@
             'color' => 'emerald',
             'completed' => 11,
             'total' => 11,
-            'isOpen' => str_contains($currentUrl, 'onboarding') || str_contains($currentUrl, 'choose-doctor') || str_contains($currentUrl, 'workspaces') || str_contains($currentUrl, 'scan-qr') || str_contains($currentUrl, 'login') || str_contains($currentUrl, 'register') || str_contains($currentUrl, 'password') || str_contains($currentUrl, 'complete-profile'),
+            'isOpen' => str_contains($currentUrl, 'onboarding') || str_contains($currentUrl, 'auth-welcome') || str_contains($currentUrl, 'choose-doctor') || str_contains($currentUrl, 'workspaces') || str_contains($currentUrl, 'scan-qr') || str_contains($currentUrl, 'login') || str_contains($currentUrl, 'register') || str_contains($currentUrl, 'password') || str_contains($currentUrl, 'complete-profile'),
             'screens' => [
                 ['name' => '01_OnboardingWelcomeScreen', 'label' => 'شاشة الترحيب والبداية', 'url' => '/mobile/onboarding', 'status' => 'completed', 'icon' => 'waving_hand'],
                 ['name' => '02_ChooseDoctorGatewayScreen', 'label' => 'شاشة اختيار العيادة', 'url' => '/mobile/choose-doctor', 'status' => 'completed', 'icon' => 'login'],
                 ['name' => '03_WorkspaceSelectorScreen', 'label' => 'شاشة العيادات المضافة', 'url' => '/mobile/workspaces', 'status' => 'completed', 'icon' => 'hub'],
                 ['name' => '04_ScanWorkspaceQrScreen', 'label' => 'مسح QR كود العيادة', 'url' => '/mobile/scan-qr', 'status' => 'completed', 'icon' => 'qr_code_scanner'],
-                ['name' => '05_AuthWelcomeScreen', 'label' => 'بوابة الدخول وإنشاء حساب', 'url' => '/mobile/onboarding', 'status' => 'completed', 'icon' => 'key'],
+                ['name' => '05_AuthWelcomeScreen', 'label' => 'بوابة الدخول وإنشاء حساب', 'url' => '/mobile/auth-welcome', 'status' => 'completed', 'icon' => 'key'],
                 ['name' => '06_LoginScreen', 'label' => 'تسجيل الدخول بالهاتف', 'url' => '/mobile/login', 'status' => 'completed', 'icon' => 'phone_iphone'],
                 ['name' => '07_LoginOtpScreen', 'label' => 'التحقق برمز OTP', 'url' => '/mobile/login-otp', 'status' => 'completed', 'icon' => 'mark_email_read'],
                 ['name' => '08_RegisterScreen', 'label' => 'إنشاء حساب مريض جديد', 'url' => '/mobile/register', 'status' => 'completed', 'icon' => 'person_add'],
@@ -54,18 +54,18 @@
             'title' => 'القسم 3: الملف الطبي والتحاليل',
             'icon' => 'clinical_notes',
             'color' => 'indigo',
-            'completed' => 0,
+            'completed' => 1,
             'total' => 9,
-            'isOpen' => false,
+            'isOpen' => str_contains($currentUrl, 'profile'),
             'screens' => [
-                ['name' => '01_PatientProfileMedicalHistory', 'label' => 'الملف الطبي والتاريخ المرضي', 'url' => '#', 'status' => 'pending', 'icon' => 'badge'],
-                ['name' => '02_PrescriptionsArchiveScreen', 'label' => 'الروشتات وصرف الأدوية', 'url' => '#', 'status' => 'pending', 'icon' => 'prescriptions'],
-                ['name' => '03_LabRadiologyReportsScreen', 'label' => 'التحاليل والأشعة الطبية', 'url' => '#', 'status' => 'pending', 'icon' => 'science'],
+                ['name' => '01_PatientProfileMedicalHistory', 'label' => 'الملف الطبي والتاريخ المرضي', 'url' => '/mobile/profile', 'status' => 'completed', 'icon' => 'badge'],
+                ['name' => '02_PrescriptionsArchiveScreen', 'label' => 'الروشتات وصرف الأدوية', 'url' => '/mobile/profile/prescriptions', 'status' => 'pending', 'icon' => 'prescriptions'],
+                ['name' => '03_LabRadiologyReportsScreen', 'label' => 'التحاليل والأشعة الطبية', 'url' => '/mobile/profile/lab-reports', 'status' => 'pending', 'icon' => 'science'],
                 ['name' => '04_BloodPressureTrackerScreen', 'label' => 'متابعة قياس الضغط والنبض', 'url' => '#', 'status' => 'pending', 'icon' => 'vital_signs'],
-                ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '#', 'status' => 'pending', 'icon' => 'nutrition'],
-                ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '#', 'status' => 'pending', 'icon' => 'coronavirus'],
-                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '#', 'status' => 'pending', 'icon' => 'groups'],
-                ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '#', 'status' => 'pending', 'icon' => 'medication'],
+                ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '/mobile/profile/diet-instructions', 'status' => 'pending', 'icon' => 'nutrition'],
+                ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'pending', 'icon' => 'coronavirus'],
+                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'pending', 'icon' => 'groups'],
+                ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'pending', 'icon' => 'medication'],
                 ['name' => '09_EmergencySOSTriageScreen', 'label' => 'طوارئ القلب والدعم العاجل', 'url' => '#', 'status' => 'pending', 'icon' => 'e911_emergency'],
             ]
         ],
@@ -131,7 +131,7 @@
         ],
     ];
 
-    $totalCompleted = 15;
+    $totalCompleted = 17;
     $totalAll = 58;
     $percent = round(($totalCompleted / $totalAll) * 100);
 @endphp
@@ -219,7 +219,7 @@
                             $isCompleted = $screen['status'] === 'completed';
                         @endphp
 
-                        @if ($isCompleted)
+                        @if ($isCompleted || $isCurrent)
                             <a href="{{ $screen['url'] }}" 
                                class="desktop-screen-item flex items-center justify-between p-2 rounded-xl {{ $isCurrent ? 'bg-clinic-primary text-white shadow-md font-black' : 'bg-slate-950/40 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800/60 hover:border-clinic-primary/40' }} transition-all group cursor-pointer"
                                data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
@@ -232,7 +232,7 @@
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
                                     <span class="px-1.5 py-0.2 rounded-full {{ $isCurrent ? 'bg-white/20 text-white' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' }} text-[8px] font-black">
-                                        {{ $isCurrent ? 'الحالية 📍' : 'معتمد ✅' }}
+                                        {{ $isCurrent ? 'الحالية 🔴' : ($isCompleted ? 'معتمد ✅' : 'قيد المراجعة ⏳') }}
                                     </span>
                                     <span class="material-symbols-outlined text-[13px] {{ $isCurrent ? 'text-white' : 'text-slate-500 group-hover:text-clinic-primary' }}">arrow_back</span>
                                 </div>

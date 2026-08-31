@@ -52,7 +52,7 @@ class BookingService
                 'whatsapp' => '+20 101 000 0000',
                 'lat' => 31.2483,
                 'lng' => 29.9774,
-                'type' => 'accent',
+                'type' => 'primary',
                 'is_available' => true,
                 'working_days' => 'الأحد، الأربعاء، الجمعة',
                 'working_hours' => '10:00 ص - 10:00 م',
@@ -131,7 +131,7 @@ class BookingService
                 'price_formatted' => '750 ج.م',
                 'icon' => 'directions_run',
                 'badge' => 'فحص متقدم',
-                'type' => 'accent',
+                'type' => 'primary',
             ],
             [
                 'id' => 'telehealth',

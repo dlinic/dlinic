@@ -12,49 +12,110 @@ export default {
 
     // إضافة التفاعلية المباشرة داخل Storybook (Interactive Events)
     setTimeout(() => {
-        // تفاعل اختيار اليوم
-        const dateButtons = wrapper.querySelectorAll('#date-strip-container button');
-        dateButtons.forEach(btn => {
+        // 1. تفاعل اختيار نوع الكشف (حضوري / فيديو)
+        const typeButtons = wrapper.querySelectorAll('button[data-type-id]');
+        const priceDisplay = wrapper.querySelector('#confirm-booking-btn')?.closest('div')?.querySelector('.text-base.font-black');
+        typeButtons.forEach(btn => {
             btn.addEventListener('click', () => {
-                dateButtons.forEach(b => {
-                    b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-lg', 'shadow-clinic-primary/25', 'scale-[1.03]', 'font-bold');
-                    b.classList.add('bg-clinic-card', 'border-clinic-border', 'text-clinic-text');
+                const isVideo = btn.getAttribute('data-type-id') === 'video_call';
+                typeButtons.forEach(b => {
+                    b.classList.remove('bg-clinic-primary-soft/60', 'border-2', 'border-clinic-primary', 'shadow-xs');
+                    b.classList.add('bg-clinic-card', 'border-clinic-border');
+                    const iconBox = b.querySelector('.w-9.h-9');
+                    if (iconBox) {
+                        iconBox.className = 'w-9 h-9 rounded-xl flex items-center justify-center mb-3 border bg-clinic-primary-soft text-clinic-primary border-clinic-primary/20';
+                    }
+                    const badge = b.querySelector('span[class*="absolute"]');
+                    if (badge) {
+                        badge.className = 'absolute top-2.5 left-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60';
+                    }
                 });
-                btn.classList.remove('bg-clinic-card', 'border-clinic-border', 'text-clinic-text');
-                btn.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-lg', 'shadow-clinic-primary/25', 'scale-[1.03]', 'font-bold');
+
+                btn.classList.remove('bg-clinic-card', 'border-clinic-border');
+                btn.classList.add('bg-clinic-primary-soft/60', 'border-2', 'border-clinic-primary', 'shadow-xs');
+                const activeIconBox = btn.querySelector('.w-9.h-9');
+                if (activeIconBox) {
+                    activeIconBox.className = 'w-9 h-9 rounded-xl flex items-center justify-center mb-3 border bg-clinic-primary text-white border-clinic-primary shadow-2xs';
+                }
+                const activeBadge = btn.querySelector('span[class*="absolute"]');
+                if (activeBadge) {
+                    activeBadge.className = 'absolute top-2.5 left-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary text-white shadow-2xs';
+                }
+
+                if (priceDisplay) {
+                    priceDisplay.textContent = isVideo ? '350 ج.م' : '450 ج.م';
+                }
             });
         });
 
-        // تفاعل اختيار الموعد (Time Slot)
+        // 2. تفاعل اختيار اليوم
+        const dateButtons = wrapper.querySelectorAll('#date-strip-container button');
+        const selectedDateText = wrapper.querySelector('#confirm-booking-btn')?.closest('div')?.querySelector('.flex.items-center.gap-1\\.5.text-xs span:nth-child(2)');
+        dateButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                dateButtons.forEach(b => {
+                    b.classList.remove('bg-gradient-to-b', 'from-clinic-primary', 'to-clinic-primary-hover', 'text-white', 'border-clinic-primary', 'shadow-xs', 'font-bold');
+                    b.classList.add('bg-clinic-card', 'border-clinic-border', 'text-clinic-text', 'shadow-2xs');
+                    const name = b.querySelector('span:first-child');
+                    const num = b.querySelector('span:nth-child(2)');
+                    const dot = b.querySelector('span:last-child');
+                    if (name) name.className = 'text-[10px] font-bold text-clinic-muted';
+                    if (num) num.className = 'text-base font-black text-clinic-text font-mono';
+                    if (dot) dot.className = 'w-1.5 h-1.5 mt-0.5';
+                });
+
+                btn.classList.remove('bg-clinic-card', 'border-clinic-border', 'text-clinic-text', 'shadow-2xs');
+                btn.classList.add('bg-gradient-to-b', 'from-clinic-primary', 'to-clinic-primary-hover', 'text-white', 'border-clinic-primary', 'shadow-xs', 'font-bold');
+                const name = btn.querySelector('span:first-child');
+                const num = btn.querySelector('span:nth-child(2)');
+                const dot = btn.querySelector('span:last-child');
+                if (name) name.className = 'text-[10px] font-bold text-white/90';
+                if (num) num.className = 'text-base font-black text-white font-mono';
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-white mt-0.5';
+
+                if (selectedDateText && name && num) {
+                    selectedDateText.textContent = `${name.textContent} ${num.textContent} أكتوبر`;
+                }
+            });
+        });
+
+        // 3. تفاعل اختيار الموعد (Time Slot)
         const slotButtons = wrapper.querySelectorAll('button[data-slot-id]');
+        const selectedTimeText = wrapper.querySelector('#confirm-booking-btn')?.closest('div')?.querySelector('.flex.items-center.gap-1\\.5.text-xs span:last-child');
         slotButtons.forEach(btn => {
             btn.addEventListener('click', () => {
                 if (btn.disabled) return;
                 slotButtons.forEach(b => {
-                    b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-md', 'shadow-clinic-primary/20', 'scale-[1.02]');
-                    b.classList.add('bg-clinic-card', 'border-clinic-border', 'text-clinic-text');
+                    b.classList.remove('bg-gradient-to-r', 'from-clinic-primary', 'to-clinic-primary-hover', 'text-white', 'border-clinic-primary', 'shadow-xs');
+                    b.classList.add('bg-clinic-card', 'border-clinic-border', 'text-clinic-text', 'shadow-2xs');
                     const icon = b.querySelector('.material-symbols-outlined');
                     if (icon) {
                         icon.classList.remove('text-white');
                         icon.classList.add('text-clinic-muted');
                     }
                 });
-                btn.classList.remove('bg-clinic-card', 'border-clinic-border', 'text-clinic-text');
-                btn.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-md', 'shadow-clinic-primary/20', 'scale-[1.02]');
+
+                btn.classList.remove('bg-clinic-card', 'border-clinic-border', 'text-clinic-text', 'shadow-2xs');
+                btn.classList.add('bg-gradient-to-r', 'from-clinic-primary', 'to-clinic-primary-hover', 'text-white', 'border-clinic-primary', 'shadow-xs');
                 const icon = btn.querySelector('.material-symbols-outlined');
                 if (icon) {
                     icon.classList.remove('text-clinic-muted');
                     icon.classList.add('text-white');
                 }
+
+                if (selectedTimeText) {
+                    selectedTimeText.textContent = btn.getAttribute('data-time') || '';
+                }
             });
         });
 
-        // تفاعل زر الحجز
+        // 4. تفاعل زر الحجز
         const confirmBtn = wrapper.querySelector('#confirm-booking-btn');
         if (confirmBtn) {
             confirmBtn.addEventListener('click', () => {
                 confirmBtn.innerHTML = `
-                    <span class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                     <span>جاري تأكيد حجز الموعد...</span>
                 `;
                 confirmBtn.disabled = true;
@@ -63,9 +124,9 @@ export default {
                         <span class="material-symbols-outlined text-[18px]">check_circle</span>
                         <span>تم تأكيد الحجز بنجاح!</span>
                     `;
-                    confirmBtn.classList.remove('bg-clinic-primary');
-                    confirmBtn.classList.add('bg-clinic-success');
-                }, 1200);
+                    confirmBtn.classList.remove('from-clinic-primary', 'to-clinic-primary-hover');
+                    confirmBtn.classList.add('from-clinic-success', 'to-emerald-600');
+                }, 1000);
             });
         }
     }, 50);

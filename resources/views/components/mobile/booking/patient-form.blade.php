@@ -15,12 +15,9 @@
         icon="person" 
     />
 
-    <div class="bg-clinic-card border border-clinic-border rounded-3xl p-4 shadow-sm space-y-4 relative overflow-hidden">
-        <!-- Subtle Top Accent Line -->
-        <div class="absolute top-0 right-0 left-0 h-1 clinic-patient-gradient"></div>
-
+    <div class="bg-clinic-card border border-clinic-border rounded-3xl p-4 shadow-2xs space-y-4 relative overflow-hidden">
         <!-- Patient Full Name -->
-        <div class="space-y-1.5 pt-1">
+        <div class="space-y-1.5">
             <label for="booking-patient-name" class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">badge</span>
                 <span>اسم المريض بالكامل <span class="text-rose-500">*</span></span>
