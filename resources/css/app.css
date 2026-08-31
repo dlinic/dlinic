@@ -163,12 +163,12 @@ html.dark {
 
 /* Patient Card Dynamic Gradient (Theme Driven) */
 .clinic-patient-gradient {
-    background: linear-gradient(135deg, #0D9488 0%, #0284C7 50%, #2563EB 100%);
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 50%, #1D4ED8 100%);
     box-shadow: 0 10px 25px -5px rgba(30, 107, 255, 0.25);
 }
 
 html.dark .clinic-patient-gradient {
-    background: linear-gradient(135deg, #0F766E 0%, #0369A1 50%, #1D4ED8 100%);
+    background: linear-gradient(135deg, #1E3A8A 0%, #1E40AF 50%, #172554 100%);
     box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
 }
 

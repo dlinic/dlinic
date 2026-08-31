@@ -24,10 +24,9 @@
         @foreach ($branches as $branch)
             @php
                 $isSelected = ($branch['id'] === $selectedBranchId);
-                $isAccent = ($branch['type'] ?? 'primary') === 'accent';
-                $glowClass = $isSelected ? ($isAccent ? 'clinic-glow-accent ring-2 ring-clinic-accent/40' : 'clinic-glow-primary ring-2 ring-clinic-primary/40') : 'hover:border-clinic-border/80';
-                $iconBg = $isAccent ? 'bg-clinic-accent-soft text-clinic-accent border-clinic-accent/25' : 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/25';
-                $badgeBg = $isSelected ? ($isAccent ? 'bg-clinic-accent text-white' : 'bg-clinic-primary text-white') : 'bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/80';
+                $glowClass = $isSelected ? 'clinic-glow-primary ring-2 ring-clinic-primary/30' : 'hover:border-clinic-primary/40';
+                $iconBg = 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/20';
+                $badgeBg = $isSelected ? 'bg-clinic-primary text-white' : 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20';
             @endphp
             <div class="booking-branch-card relative bg-clinic-card border-2 {{ $isSelected ? 'border-clinic-primary bg-clinic-primary-soft/10 shadow-xs' : 'border-clinic-border' }} {{ $glowClass }} rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group"
                  data-branch-id="{{ $branch['id'] }}"
@@ -48,8 +47,8 @@
                                 <h3 class="text-xs font-black text-clinic-text leading-tight truncate group-hover:text-clinic-primary transition-colors">
                                     {{ $branch['name'] }}
                                 </h3>
-                                <span class="text-[9px] font-black px-2 py-0.5 rounded-full {{ $badgeBg }} transition-all flex items-center gap-1">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $isSelected ? 'bg-white' : 'bg-emerald-500' }} animate-pulse"></span>
+                                <span class="branch-city-badge text-[9px] font-black px-2.5 py-0.5 rounded-full {{ $badgeBg }} transition-all flex items-center gap-1.5">
+                                    <span class="branch-city-dot w-1.5 h-1.5 rounded-full {{ $isSelected ? 'bg-white' : 'bg-clinic-primary' }}"></span>
                                     <span>{{ $branch['city'] ?? 'مصر' }}</span>
                                 </span>
                             </div>
@@ -70,7 +69,7 @@
                         <span class="truncate font-semibold">{{ $branch['working_days'] ?? 'أيام العمل' }}</span>
                     </div>
                     <div class="flex items-center gap-1 font-bold text-clinic-text shrink-0 bg-clinic-bg-subtle px-2 py-0.5 rounded-lg border border-clinic-border/60">
-                        <span class="material-symbols-outlined text-[13px] text-clinic-accent">schedule</span>
+                        <span class="material-symbols-outlined text-[13px] text-clinic-primary">schedule</span>
                         <span dir="rtl">{{ $branch['working_hours'] ?? '' }}</span>
                     </div>
                 </div>

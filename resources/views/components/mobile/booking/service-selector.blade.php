@@ -24,10 +24,9 @@
         @foreach ($services as $service)
             @php
                 $isSelected = ($service['id'] === $selectedServiceId || $service['slug'] === $selectedServiceId);
-                $isAccent = ($service['type'] ?? 'primary') === 'accent';
-                $glowClass = $isSelected ? ($isAccent ? 'clinic-glow-accent ring-2 ring-clinic-accent/40' : 'clinic-glow-primary ring-2 ring-clinic-primary/40') : 'hover:border-clinic-border/80';
-                $iconBg = $isAccent ? 'bg-clinic-accent-soft text-clinic-accent border-clinic-accent/25' : 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/25';
-                $badgeBg = $isAccent ? 'bg-clinic-accent-soft text-clinic-accent border-clinic-accent/30' : 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/30';
+                $glowClass = $isSelected ? 'clinic-glow-primary ring-2 ring-clinic-primary/30' : 'hover:border-clinic-primary/40';
+                $iconBg = 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/20';
+                $badgeBg = 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/30';
             @endphp
             <div class="booking-service-card relative bg-clinic-card border-2 {{ $isSelected ? 'border-clinic-primary bg-clinic-primary-soft/10 shadow-xs' : 'border-clinic-border' }} {{ $glowClass }} rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group"
                  data-service-id="{{ $service['id'] }}"

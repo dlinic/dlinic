@@ -87,7 +87,7 @@
                 <div class="bg-clinic-card p-2.5 rounded-2xl border border-clinic-border/60">
                     <span class="text-[9px] text-clinic-muted block font-bold">توقيت الكشف</span>
                     <div class="flex items-center gap-1.5 mt-1 font-black text-clinic-text text-xs">
-                        <span class="material-symbols-outlined text-[14px] text-clinic-accent">schedule</span>
+                        <span class="material-symbols-outlined text-[14px] text-clinic-primary">schedule</span>
                         <span id="confirmed-time" dir="ltr">10:00 ص</span>
                     </div>
                 </div>
@@ -110,7 +110,7 @@
         <div class="space-y-2.5 pt-4">
             <!-- Primary Action: Return Home -->
             <a href="/mobile/home" 
-               class="w-full py-3.5 clinic-patient-gradient hover:opacity-95 text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-[0_8px_20px_-4px_rgba(13,148,136,0.4)] active:scale-95 transition-all border border-white/20 cursor-pointer">
+               class="w-full py-3.5 bg-gradient-to-r from-clinic-primary to-clinic-primary-hover hover:opacity-95 text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/20 active:scale-95 transition-all cursor-pointer">
                 <span class="material-symbols-outlined text-[19px]">home</span>
                 <span>العودة للصفحة الرئيسية</span>
             </a>
