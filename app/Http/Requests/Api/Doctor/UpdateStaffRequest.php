@@ -31,10 +31,13 @@ class UpdateStaffRequest extends FormRequest
         $clinicId = $this->user()->clinic_id;
         $staffId = $this->route('staff') ?: $this->route('id');
 
+        $isPatch = $this->isMethod('PATCH');
+        $sometimes = $isPatch ? 'sometimes|' : '';
+
         return [
-            'name' => 'required|string|max:255',
+            'name' => "{$sometimes}required|string|max:255",
             'phone' => [
-                'required',
+                "{$sometimes}required",
                 'string',
                 Rule::unique('clinic_staff', 'phone')->where('clinic_id', $clinicId)->ignore($staffId),
                 new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $staffId, \App\Models\ClinicStaff::class),
@@ -47,9 +50,9 @@ class UpdateStaffRequest extends FormRequest
                 new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $staffId, \App\Models\ClinicStaff::class),
             ],
             'password' => 'nullable|string|min:6',
-            'staff_type' => 'required|string|in:secretary,nurse,nursing',
+            'staff_type' => "{$sometimes}required|string|in:secretary,nurse,nursing",
             'role_id' => [
-                'required',
+                "{$sometimes}required",
                 'integer',
                 // Role must belong to the doctor's clinic and cannot be a default system role (e.g. Doctor)
                 Rule::exists('roles', 'id')->where(function ($query) use ($clinicId) {

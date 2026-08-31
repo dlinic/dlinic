@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\ClinicFeature;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * CheckStaffPermission
+ * ----------------------
+ * يتحقق من أن المستخدم الحالي يملك الـ Permission المطلوبة قبل السماح له
+ * بالوصول إلى الـ Route.
+ *
+ * السلوك:
+ * - الدكتور (staff_type === 'doctor'): يمر مباشرة بلا فحص (يملك كل الصلاحيات دائماً).
+ * - غير ذلك: يتحقق من أن الـ Role المرتبط بالموظف يحتوي على الـ Permission المطلوبة،
+ *   ومن أن الـ Feature المرتبطة بهذه الصلاحية مفعّلة في العيادة (Feature Flag check).
+ *
+ * الاستخدام في Routes:
+ *   ->middleware('staff.permission:manage_appointments')
+ */
+class CheckStaffPermission
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  string  $permission  مفتاح الصلاحية المطلوبة (مثال: manage_appointments)
+     */
+    public function handle(Request $request, Closure $next, string $permission): Response
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'يجب تسجيل الدخول أولاً.',
+            ], 401);
+        }
+
+        // الدكتور يملك كل الصلاحيات دائماً بلا استثناء
+        if ($user->staff_type === 'doctor') {
+            return $next($request);
+        }
+
+        // الموظف يجب أن يكون مرتبطاً بـ Role
+        if (! $user->role) {
+            return $this->forbidden();
+        }
+
+        $clinicId          = $user->clinic_id;
+        $enabledFeatureIds = ClinicFeature::where('clinic_id', $clinicId)
+            ->where('is_enabled', true)
+            ->pluck('feature_id')
+            ->toArray();
+
+        // التحقق من أن الصلاحية موجودة في الـ Role وأن الـ Feature مفعّلة
+        $hasPermission = $user->role
+            ->permissions()
+            ->where('key', $permission)
+            ->where('is_active', true)
+            ->where(function ($q) use ($enabledFeatureIds) {
+                $q->whereNull('feature_id')
+                  ->orWhereIn('feature_id', $enabledFeatureIds);
+            })
+            ->exists();
+
+        if (! $hasPermission) {
+            return $this->forbidden();
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * إرجاع استجابة رفض موحدة.
+     */
+    private function forbidden(): Response
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'ليس لديك صلاحية للقيام بهذا الإجراء.',
+        ], 403);
+    }
+}
