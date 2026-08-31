@@ -19,62 +19,70 @@
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
-<body class="bg-slate-900 min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
+<body class="bg-slate-950 min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
 
-    <!-- Mobile Device Simulator Shell -->
-    <div class="relative w-full sm:w-[412px] h-screen sm:h-[880px] bg-clinic-bg sm:rounded-[48px] sm:shadow-[0_25px_70px_rgba(0,0,0,0.5)] sm:border-[10px] sm:border-slate-800 flex flex-col overflow-hidden">
+    <!-- 🌟 Master Workspace Container: Side Navigator + Phone Simulator -->
+    <div class="flex items-center justify-center gap-6 w-full max-w-7xl mx-auto px-4">
         
-        <!-- 1. Simulator Status Bar & Dynamic Island (Desktop Preview Mode) -->
-        <header class="hidden sm:flex items-center justify-between px-6 pt-3 pb-2 w-full bg-clinic-card border-b border-clinic-border/40 select-none flex-shrink-0 z-50">
-            <!-- Simulated Clock -->
-            <span class="text-xs font-bold text-clinic-text font-mono" id="sim-clock">09:41</span>
-            <!-- Camera Notch -->
-            <div class="w-24 h-5 bg-slate-900 rounded-full flex items-center justify-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-700"></span>
-                <span class="w-2 h-2 rounded-full bg-blue-950"></span>
-            </div>
-            <!-- Status Icons -->
-            <div class="flex items-center gap-1.5 text-clinic-text">
-                <span class="material-symbols-outlined text-[14px]">signal_cellular_4_bar</span>
-                <span class="material-symbols-outlined text-[14px]">wifi</span>
-                <span class="material-symbols-outlined text-[16px]">battery_full</span>
-            </div>
-        </header>
+        <!-- 1. Desktop Sidebar Navigation (Beside Simulator on Blue Background) -->
+        <x-mobile.desktop-screens-sidebar />
 
-        <!-- 2. Main Scrollable Viewport -->
-        <main class="flex-1 w-full overflow-y-auto hide-scrollbar relative">
-            {{ $slot }}
-        </main>
-
-        <!-- 3. Bottom Navigation Bar or Custom Page Footer -->
-        @if (isset($footer))
-            <div class="w-full z-40 flex-shrink-0">
-                {{ $footer }}
-                <!-- Mobile Home Indicator -->
-                <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
-                    <div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
+        <!-- 2. Mobile Device Simulator Shell -->
+        <div class="relative w-full sm:w-[412px] h-screen sm:h-[880px] bg-clinic-bg sm:rounded-[48px] sm:shadow-[0_25px_70px_rgba(0,0,0,0.5)] sm:border-[10px] sm:border-slate-800 flex flex-col overflow-hidden flex-shrink-0">
+            
+            <!-- Simulator Status Bar & Dynamic Island (Desktop Preview Mode) -->
+            <header class="hidden sm:flex items-center justify-between px-6 pt-3 pb-2 w-full bg-clinic-card border-b border-clinic-border/40 select-none flex-shrink-0 z-50">
+                <!-- Simulated Clock -->
+                <span class="text-xs font-bold text-clinic-text font-mono" id="sim-clock">09:41</span>
+                <!-- Camera Notch -->
+                <div class="w-24 h-5 bg-slate-900 rounded-full flex items-center justify-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-700"></span>
+                    <span class="w-2 h-2 rounded-full bg-blue-950"></span>
                 </div>
-            </div>
-        @elseif (!isset($hideBottomNav) || !$hideBottomNav)
-            <div class="w-full z-40 flex-shrink-0">
-                <x-mobile.bottom-nav :active="$activeTab ?? 'home'" />
-                <!-- Mobile Home Indicator -->
-                <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
-                    <div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
+                <!-- Status Icons -->
+                <div class="flex items-center gap-1.5 text-clinic-text">
+                    <span class="material-symbols-outlined text-[14px]">signal_cellular_4_bar</span>
+                    <span class="material-symbols-outlined text-[14px]">wifi</span>
+                    <span class="material-symbols-outlined text-[16px]">battery_full</span>
                 </div>
-            </div>
-        @endif
+            </header>
 
-        <!-- 4. Global Sliding Side Drawer (Only on authenticated app pages) -->
-        @if (!isset($hideBottomNav) || !$hideBottomNav)
-            <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" />
-        @endif
+            <!-- Main Scrollable Viewport -->
+            <main class="flex-1 w-full overflow-y-auto hide-scrollbar relative">
+                {{ $slot }}
+            </main>
 
-        <!-- 5. Page Modals Slot (Contained strictly inside phone frame) -->
-        {{ $modals ?? '' }}
+            <!-- Bottom Navigation Bar or Custom Page Footer -->
+            @if (isset($footer))
+                <div class="w-full z-40 flex-shrink-0">
+                    {{ $footer }}
+                    <!-- Mobile Home Indicator -->
+                    <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
+                        <div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
+                    </div>
+                </div>
+            @elseif (!isset($hideBottomNav) || !$hideBottomNav)
+                <div class="w-full z-40 flex-shrink-0">
+                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'" />
+                    <!-- Mobile Home Indicator -->
+                    <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
+                        <div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
+                    </div>
+                </div>
+            @endif
 
-        <!-- 6. In-App Toast & Alerts Floating Container -->
-        <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
+            <!-- Global Sliding Side Drawer (Only on authenticated app pages) -->
+            @if (!isset($hideBottomNav) || !$hideBottomNav)
+                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" />
+            @endif
+
+            <!-- Page Modals Slot (Contained strictly inside phone frame) -->
+            {{ $modals ?? '' }}
+
+            <!-- In-App Toast & Alerts Floating Container -->
+            <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+        </div>
 
     </div>
 

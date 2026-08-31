@@ -12,7 +12,28 @@ export function initServiceModal() {
     const backdrop = document.getElementById('service-modal-backdrop');
     const sheet = document.getElementById('service-modal-sheet');
     const closeBtn = document.getElementById('service-modal-close-btn');
+    const expandBtn = document.getElementById('service-modal-expand-btn');
+    const expandIcon = document.getElementById('service-modal-expand-icon');
     const handle = document.getElementById('service-modal-handle');
+
+    let isExpanded = false;
+
+    function setExpandState(expanded) {
+        isExpanded = expanded;
+        if (isExpanded) {
+            sheet.style.height = '94%';
+            if (expandIcon) expandIcon.textContent = 'close_fullscreen';
+            if (expandBtn) expandBtn.title = 'تصغير النافذة';
+        } else {
+            sheet.style.height = '';
+            if (expandIcon) expandIcon.textContent = 'open_in_full';
+            if (expandBtn) expandBtn.title = 'تكبير / توسيع النافذة';
+        }
+    }
+
+    function toggleExpandState() {
+        setExpandState(!isExpanded);
+    }
 
     // Content Elements
     const iconEl = document.getElementById('service-modal-icon');
@@ -62,9 +83,9 @@ export function initServiceModal() {
             if (instructions.length > 0) {
                 instructions.forEach(item => {
                     const li = document.createElement('li');
-                    li.className = 'flex items-start gap-2 leading-relaxed';
+                    li.className = 'flex items-start gap-2 leading-relaxed text-xs text-clinic-text/90 font-medium text-right';
                     li.innerHTML = `
-                        <span class="material-symbols-outlined text-[14px] text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">check_circle</span>
+                        <span class="material-symbols-outlined text-[16px] text-amber-500 shrink-0 mt-0.5">check_circle</span>
                         <span>${item}</span>
                     `;
                     instructionsListEl.appendChild(li);
@@ -104,16 +125,19 @@ export function initServiceModal() {
             modal.classList.remove('opacity-100');
             modal.classList.add('opacity-0', 'pointer-events-none');
             modal.setAttribute('aria-hidden', 'true');
+            setExpandState(false);
         }, 250);
     }
 
-    // Touch Drag handling for smooth dismiss
+    // Touch Drag handling for smooth dismiss & expand
     let startY = 0;
     let currentY = 0;
     let isDragging = false;
 
     if (handle) {
-        handle.addEventListener('click', closeModal);
+        handle.addEventListener('click', () => {
+            toggleExpandState();
+        });
 
         handle.addEventListener('touchstart', (e) => {
             startY = e.touches[0].clientY;
@@ -129,13 +153,20 @@ export function initServiceModal() {
             if (!isDragging) return;
             isDragging = false;
             const diffY = currentY - startY;
-            if (diffY > 40) {
-                closeModal();
+            if (diffY > 50) {
+                if (isExpanded) {
+                    setExpandState(false);
+                } else {
+                    closeModal();
+                }
+            } else if (diffY < -40 && !isExpanded) {
+                setExpandState(true);
             }
         });
     }
 
-    // Bind Close Button & Backdrop Clicks
+    // Bind Expand Button, Close Button & Backdrop Clicks
+    if (expandBtn) expandBtn.addEventListener('click', toggleExpandState);
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (backdrop) backdrop.addEventListener('click', closeModal);
 

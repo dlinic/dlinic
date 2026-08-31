@@ -2,7 +2,6 @@ import { createBloodPressureTrackerScreen } from './BloodPressureTrackerScreen.j
 
 export default {
   title: '3. 🩺 السجلات والروشتات والمتابعة الطبية (Medical Records)/04_BloodPressureTrackerScreen (متتبع قياسات ضغط الدم والنبض)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

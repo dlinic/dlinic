@@ -39,72 +39,67 @@ export const createDoctorProfileBranchesScreen = ({
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-4 text-right">
             
             <!-- 🌟 كارت بروفايل الطبيب الفاخر (Doctor Hero Card) -->
-            <div class="bg-gradient-to-b from-clinic-card via-clinic-card to-clinic-bg border border-clinic-border/70 rounded-3xl p-4.5 relative overflow-hidden shadow-sm space-y-3.5">
-                <!-- خلفيات ضوئية ناعمة -->
-                <div class="absolute -top-10 -right-10 w-36 h-36 bg-clinic-primary/10 rounded-full blur-3xl pointer-events-none"></div>
-                <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-                <div class="relative z-10 flex flex-col items-center text-center space-y-2.5">
-                    <!-- صورة الطبيب الدائرية الأنيقة بحجم منضبط ومثالي -->
-                    <div class="relative group flex-shrink-0">
-                        <div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-clinic-primary via-blue-500 to-indigo-500 shadow-md flex items-center justify-center">
-                            <div class="w-full h-full rounded-full overflow-hidden border-2 border-clinic-card bg-clinic-bg">
-                                <img src="${doctorAvatar}" alt="${doctorName}" class="w-full h-full object-cover rounded-full" />
-                            </div>
+            <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden transition-all">
+                <div class="flex flex-col items-center text-center space-y-3">
+                    <!-- صورة الطبيب الدائرية مع شارة التواجد الحي المتطابقة مع شاشة اختيار الطبيب -->
+                    <div class="relative shrink-0">
+                        <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg">
+                            <img src="${doctorAvatar}" alt="${doctorName}" class="w-full h-full object-cover rounded-full" />
                         </div>
-                        <span class="absolute bottom-0 right-0 px-2 py-0.5 rounded-full bg-clinic-primary text-white text-[9px] font-black border-2 border-clinic-card shadow-xs flex items-center gap-0.5">
-                            <span class="material-symbols-outlined text-[11px]">verified</span>
-                            <span>موثق</span>
-                        </span>
+                        <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-clinic-success ring-2 ring-clinic-card" title="متواجد بالعيادة"></span>
                     </div>
 
-                    <!-- اسم وتخصص الطبيب -->
+                    <!-- اسم وتخصص الطبيب مع علامة التوثيق المعتمدة -->
                     <div class="space-y-0.5">
-                        <h2 class="text-lg font-black text-clinic-text tracking-tight">${doctorName}</h2>
+                        <div class="flex items-center justify-center gap-1.5">
+                            <h2 class="text-base font-black text-clinic-text tracking-tight">${doctorName}</h2>
+                            <span class="material-symbols-outlined text-[18px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
+                        </div>
                         <p class="text-xs font-bold text-clinic-primary">${doctorTitle}</p>
                     </div>
 
-                    <!-- شارات البورد والاعتمادات الطبية الفاخرة -->
+                    <!-- بادجات الاعتمادات والفروع المطابقة لستايل الكروت في المشروع -->
                     <div class="flex items-center gap-1.5 justify-center flex-wrap">
-                        <span data-nav="credentials" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[10px] font-extrabold border border-clinic-primary/20 shadow-2xs cursor-pointer hover:bg-clinic-primary hover:text-white transition-all">
-                            <span class="material-symbols-outlined text-[12px]">workspace_premium</span>
-                            البورد الأمريكي
+                        <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted font-mono font-bold border border-clinic-border/60 text-[10px]">
+                            #8472
                         </span>
-                        <span data-nav="credentials" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[10px] font-extrabold border border-clinic-primary/20 shadow-2xs cursor-pointer hover:bg-clinic-primary hover:text-white transition-all">
+                        <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-text font-bold border border-clinic-border/60 text-[10px]">
+                            عيادة المعادي والتجمع
+                        </span>
+                        <span data-nav="credentials" class="px-2 py-0.5 rounded-md bg-clinic-primary-soft text-clinic-primary font-bold border border-clinic-primary/20 text-[10px] flex items-center gap-1 hover:bg-clinic-primary hover:text-white transition-colors cursor-pointer">
+                            <span class="material-symbols-outlined text-[12px]">workspace_premium</span>
+                            <span>البورد الأمريكي</span>
+                        </span>
+                        <span data-nav="credentials" class="px-2 py-0.5 rounded-md bg-clinic-primary-soft text-clinic-primary font-bold border border-clinic-primary/20 text-[10px] flex items-center gap-1 hover:bg-clinic-primary hover:text-white transition-colors cursor-pointer">
                             <span class="material-symbols-outlined text-[12px]">school</span>
-                            زمالة طب القلب
+                            <span>زمالة طب القلب</span>
                         </span>
                     </div>
 
-                    <!-- شريط الإحصائيات السريعة -->
-                    <div class="grid grid-cols-3 gap-2 w-full pt-2 border-t border-clinic-border/60">
-                        <div class="bg-clinic-bg-subtle/80 rounded-xl p-2 border border-clinic-border/50 text-center flex flex-col items-center justify-center">
-                            <span class="text-xs font-black text-clinic-text font-mono">${experience}</span>
-                            <span class="text-[9px] font-bold text-clinic-muted mt-0.5">سنوات خبرة</span>
+                    <!-- شريط البيانات الثلاثي الموحد -->
+                    <div class="grid grid-cols-3 gap-2 w-full pt-3 px-0.5 border-t border-clinic-border/60">
+                        <div class="bg-clinic-bg-subtle rounded-xl py-2 px-1 border border-clinic-border/60 text-center flex flex-col items-center justify-center shadow-2xs">
+                            <span class="text-xs font-black text-clinic-primary font-mono">15+ سنة</span>
+                            <span class="text-[9px] font-bold text-clinic-muted mt-0.5">الخبرة الطبية</span>
                         </div>
-                        <div data-nav="credentials" class="bg-clinic-bg-subtle/80 rounded-xl p-2 border border-clinic-border/50 text-center flex flex-col items-center justify-center cursor-pointer hover:border-clinic-primary transition-all">
-                            <div class="flex items-center gap-0.5 text-clinic-primary">
-                                <span class="material-symbols-outlined text-[14px]">verified</span>
-                                <span class="text-xs font-black font-mono">استشاري</span>
-                            </div>
-                            <span class="text-[9px] font-bold text-clinic-muted mt-0.5">بورد معتمد</span>
+                        <div class="bg-clinic-bg-subtle rounded-xl py-2 px-1 border border-clinic-border/60 text-center flex flex-col items-center justify-center shadow-2xs">
+                            <span class="text-xs font-black text-clinic-primary font-mono">استشاري</span>
+                            <span class="text-[9px] font-bold text-clinic-muted mt-0.5">الدرجة العلمية</span>
                         </div>
-                        <div class="bg-clinic-bg-subtle/80 rounded-xl p-2 border border-clinic-border/50 text-center flex flex-col items-center justify-center">
-                            <span class="text-xs font-black text-clinic-text font-mono">${cases}</span>
-                            <span class="text-[9px] font-bold text-clinic-muted mt-0.5">حالة ناجحة</span>
+                        <div class="bg-clinic-bg-subtle rounded-xl py-2 px-1 border border-clinic-border/60 text-center flex flex-col items-center justify-center shadow-2xs">
+                            <span class="text-xs font-black text-clinic-primary font-mono">2 فرع</span>
+                            <span class="text-[9px] font-bold text-clinic-muted mt-0.5">فروع العيادة</span>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- 🔹 3. كارت النبذة الطبية الاحترافي (About Doctor Bio Card) -->
-            <section class="bg-clinic-card border border-clinic-border rounded-3xl p-4 shadow-xs space-y-2.5 relative overflow-hidden">
+            <section class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3 relative overflow-hidden">
                 <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div class="w-7 h-7 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
-                            <span class="material-symbols-outlined text-[16px]">medical_information</span>
-                        </div>
-                        <h3 class="text-xs font-black text-clinic-text">نبذة عن الطبيب</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[17px] text-clinic-primary" aria-hidden="true">medical_information</span>
+                        <h3 class="text-xs font-extrabold text-clinic-text tracking-tight">نبذة عن الطبيب</h3>
                     </div>
                     <span class="text-[9px] font-bold text-clinic-muted px-2 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/50">سيرة مهنية</span>
                 </div>
@@ -112,61 +107,133 @@ export const createDoctorProfileBranchesScreen = ({
                 <p class="text-[11px] text-clinic-muted leading-relaxed text-justify font-medium">
                     ${bio}
                 </p>
+
+                <!-- مجالات التميز الإكلينيكي الدقيقة بتصميم كروت متناسقة -->
+                <div class="pt-3 border-t border-clinic-border/60 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-black text-clinic-text flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">verified</span>
+                            <span>مجالات التميز الدقيقة</span>
+                        </span>
+                        <span class="text-[9px] font-bold text-clinic-muted">تخصصات إكلينيكية</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <!-- 1. قسطرة الشرايين -->
+                        <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-primary-soft/40 border border-clinic-border/70 rounded-xl p-2 flex items-center gap-2 transition-all">
+                            <div class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                                <span class="material-symbols-outlined text-[13px]">ecg</span>
+                            </div>
+                            <span class="text-[10px] font-extrabold text-clinic-text truncate">قسطرة الشرايين</span>
+                        </div>
+
+                        <!-- 2. قصور عضلة القلب -->
+                        <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-primary-soft/40 border border-clinic-border/70 rounded-xl p-2 flex items-center gap-2 transition-all">
+                            <div class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                                <span class="material-symbols-outlined text-[13px]">cardiology</span>
+                            </div>
+                            <span class="text-[10px] font-extrabold text-clinic-text truncate">قصور عضلة القلب</span>
+                        </div>
+
+                        <!-- 3. اضطراب النبض -->
+                        <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-primary-soft/40 border border-clinic-border/70 rounded-xl p-2 flex items-center gap-2 transition-all">
+                            <div class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                                <span class="material-symbols-outlined text-[13px]">monitor_heart</span>
+                            </div>
+                            <span class="text-[10px] font-extrabold text-clinic-text truncate">اضطراب النبض</span>
+                        </div>
+
+                        <!-- 4. إيكو القلب المتطور -->
+                        <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-primary-soft/40 border border-clinic-border/70 rounded-xl p-2 flex items-center gap-2 transition-all">
+                            <div class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                                <span class="material-symbols-outlined text-[13px]">vital_signs</span>
+                            </div>
+                            <span class="text-[10px] font-extrabold text-clinic-text truncate">إيكو القلب المتطور</span>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- 🔹 4. الخدمات التخصصية والفحوصات (Specialized Medical Services) -->
             <section class="space-y-2.5">
                 <div class="flex items-center justify-between px-1">
-                    <div class="flex items-center gap-2">
-                        <div class="w-7 h-7 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
-                            <span class="material-symbols-outlined text-[16px]">stethoscope</span>
-                        </div>
-                        <h3 class="text-xs font-black text-clinic-text">الخدمات التخصصية والفحوصات</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[17px] text-clinic-primary" aria-hidden="true">stethoscope</span>
+                        <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">الخدمات التخصصية والفحوصات</h2>
                     </div>
-                    <button type="button" data-nav="services" class="text-[10px] font-bold text-clinic-primary hover:underline">عرض الكل</button>
+                    <button type="button" data-nav="services" class="text-clinic-primary text-[11px] font-bold hover:underline transition-colors">
+                        عرض الكل
+                    </button>
                 </div>
 
-                <div class="space-y-2">
+                <div class="space-y-3">
                     <!-- خدمة 1: رسم القلب -->
-                    <div data-nav="services" class="bg-clinic-card hover:bg-clinic-bg-subtle border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3 flex items-center justify-between shadow-2xs transition-all group cursor-pointer active:scale-[0.99]">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">
-                                <span class="material-symbols-outlined text-[18px]">ecg_heart</span>
+                    <div class="bg-clinic-card rounded-2xl border border-clinic-border p-4 shadow-sm space-y-3 transition-all hover:shadow-md">
+                        <div class="flex justify-between items-start gap-3">
+                            <div class="text-right flex-1 min-w-0">
+                                <h3 class="text-xs font-bold text-clinic-text hover:text-clinic-primary transition-colors">تخطيط القلب الرقمي (ECG)</h3>
+                                <p class="text-[11px] text-clinic-muted mt-0.5 leading-relaxed">فحص دقيق لكهرباء ونبضات القلب الفورية</p>
                             </div>
-                            <div class="text-right">
-                                <h4 class="text-xs font-black text-clinic-text group-hover:text-clinic-primary transition-colors">تخطيط القلب الرقمي (ECG)</h4>
-                                <p class="text-[10px] text-clinic-muted mt-0.5">فحص دقيق لكهرباء ونبضات القلب الفورية</p>
+                            <div class="text-left shrink-0">
+                                <span class="text-sm font-black text-clinic-primary font-mono block">350 ج.م</span>
+                                <span class="text-[9px] text-clinic-muted font-bold block mt-0.5">15 دقيقة</span>
                             </div>
                         </div>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors">chevron_left</span>
+                        <div class="bg-clinic-bg-subtle p-2.5 rounded-xl flex items-center justify-between text-xs">
+                            <span class="text-clinic-muted flex items-center gap-1.5 text-[11px] font-medium">
+                                <span class="material-symbols-outlined text-[15px] text-clinic-primary">check_circle</span>
+                                <span>يشمل تقرير طبي فوري ومتابعة</span>
+                            </span>
+                            <button type="button" data-nav="booking" class="px-3 py-1.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold rounded-xl shadow-xs transition-colors active:scale-95 cursor-pointer">
+                                حجز موعد
+                            </button>
+                        </div>
                     </div>
 
                     <!-- خدمة 2: اختبار المجهود -->
-                    <div data-nav="services" class="bg-clinic-card hover:bg-clinic-bg-subtle border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3 flex items-center justify-between shadow-2xs transition-all group cursor-pointer active:scale-[0.99]">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">
-                                <span class="material-symbols-outlined text-[18px]">directions_run</span>
+                    <div class="bg-clinic-card rounded-2xl border border-clinic-border p-4 shadow-sm space-y-3 transition-all hover:shadow-md">
+                        <div class="flex justify-between items-start gap-3">
+                            <div class="text-right flex-1 min-w-0">
+                                <h3 class="text-xs font-bold text-clinic-text hover:text-clinic-primary transition-colors">اختبار المجهود وسريان الشرايين</h3>
+                                <p class="text-[11px] text-clinic-muted mt-0.5 leading-relaxed">تقييم أداء القلب والشرايين أثناء الجهد</p>
                             </div>
-                            <div class="text-right">
-                                <h4 class="text-xs font-black text-clinic-text group-hover:text-clinic-primary transition-colors">اختبار المجهود وسريان الشرايين</h4>
-                                <p class="text-[10px] text-clinic-muted mt-0.5">تقييم أداء القلب والشرايين أثناء الجهد</p>
+                            <div class="text-left shrink-0">
+                                <span class="text-sm font-black text-clinic-primary font-mono block">750 ج.م</span>
+                                <span class="text-[9px] text-clinic-muted font-bold block mt-0.5">30 دقيقة</span>
                             </div>
                         </div>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors">chevron_left</span>
+                        <div class="bg-clinic-bg-subtle p-2.5 rounded-xl flex items-center justify-between text-xs">
+                            <span class="text-clinic-muted flex items-center gap-1.5 text-[11px] font-medium">
+                                <span class="material-symbols-outlined text-[15px] text-clinic-primary">check_circle</span>
+                                <span>يشمل تقرير طبي فوري ومتابعة</span>
+                            </span>
+                            <button type="button" data-nav="booking" class="px-3 py-1.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold rounded-xl shadow-xs transition-colors active:scale-95 cursor-pointer">
+                                حجز موعد
+                            </button>
+                        </div>
                     </div>
 
                     <!-- خدمة 3: استشارة قلبية شاملة -->
-                    <div data-nav="booking" class="bg-clinic-card hover:bg-clinic-bg-subtle border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3 flex items-center justify-between shadow-2xs transition-all group cursor-pointer active:scale-[0.99]">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">
-                                <span class="material-symbols-outlined text-[18px]">health_and_safety</span>
+                    <div class="bg-clinic-card rounded-2xl border border-clinic-border p-4 shadow-sm space-y-3 transition-all hover:shadow-md">
+                        <div class="flex justify-between items-start gap-3">
+                            <div class="text-right flex-1 min-w-0">
+                                <h3 class="text-xs font-bold text-clinic-text hover:text-clinic-primary transition-colors">استشارة قلبية شاملة وفحص سريري</h3>
+                                <p class="text-[11px] text-clinic-muted mt-0.5 leading-relaxed">تشخيص متكامل وخطة علاجية مخصصة</p>
                             </div>
-                            <div class="text-right">
-                                <h4 class="text-xs font-black text-clinic-text group-hover:text-clinic-primary transition-colors">استشارة قلبية شاملة وفحص سريري</h4>
-                                <p class="text-[10px] text-clinic-muted mt-0.5">تشخيص متكامل وخطة علاجية مخصصة</p>
+                            <div class="text-left shrink-0">
+                                <span class="text-sm font-black text-clinic-primary font-mono block">450 ج.م</span>
+                                <span class="text-[9px] text-clinic-muted font-bold block mt-0.5">25 دقيقة</span>
                             </div>
                         </div>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors">chevron_left</span>
+                        <div class="bg-clinic-bg-subtle p-2.5 rounded-xl flex items-center justify-between text-xs">
+                            <span class="text-clinic-muted flex items-center gap-1.5 text-[11px] font-medium">
+                                <span class="material-symbols-outlined text-[15px] text-clinic-primary">check_circle</span>
+                                <span>يشمل تقرير طبي فوري ومتابعة</span>
+                            </span>
+                            <button type="button" data-nav="booking" class="px-3 py-1.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold rounded-xl shadow-xs transition-colors active:scale-95 cursor-pointer">
+                                حجز موعد
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -185,127 +252,385 @@ export const createDoctorProfileBranchesScreen = ({
 
                 <div class="space-y-3.5">
                     
-                    <!-- 🏢 الفرع الأول: فرع العليا (Main Branch) -->
-                    <div class="bg-clinic-card border border-clinic-border rounded-3xl p-4 shadow-xs space-y-3 relative overflow-hidden">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-clinic-success animate-pulse"></span>
-                                <h4 class="text-xs font-black text-clinic-text">فرع المعادي (الرئيسي)</h4>
+                    <!-- 🏢 الفرع الأول: فرع المعادي (الرئيسي) -->
+                    <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden">
+                        <!-- Branch Header -->
+                        <div class="flex items-center justify-between border-b border-clinic-border pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                                    <span class="material-symbols-outlined text-[18px]">apartment</span>
+                                </div>
+                                <div class="text-right">
+                                    <h3 class="text-xs font-black text-clinic-text">فرع المعادي (الرئيسي)</h3>
+                                    <span class="text-[10px] text-clinic-muted">الفرع الرئيسي • القاهرة</span>
+                                </div>
                             </div>
-                            <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-clinic-success-light text-clinic-success border border-clinic-success/20">مفتوح اليوم</span>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 text-[9px] font-bold border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                مفتوح اليوم
+                            </span>
                         </div>
 
-                        <!-- قائمة بيانات التواصل والعنوان -->
-                        <div class="space-y-2 text-xs bg-clinic-bg-subtle/60 rounded-2xl p-2.5 border border-clinic-border/50">
-                            <div class="flex items-center gap-2 justify-end">
-                                <span class="text-[10px] text-clinic-muted font-medium">شارع النصر، المعادي، القاهرة</span>
-                                <div class="w-5 h-5 rounded-full bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
-                                    <span class="material-symbols-outlined text-[13px]">location_on</span>
+                        <!-- Address Strip (Interactive to open In-App Map) -->
+                        <button type="button"
+                                data-nav="branches"
+                                title="عرض موقع الفرع على الخريطة"
+                                class="w-full flex items-center justify-between gap-2.5 bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 p-2.5 rounded-xl border border-clinic-border transition-all active:scale-[0.99] group cursor-pointer text-right shadow-2xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center shrink-0 border border-clinic-border transition-transform">
+                                    <span class="material-symbols-outlined text-[16px]">location_on</span>
+                                </div>
+                                <div class="min-w-0 text-right">
+                                    <span class="text-xs font-bold text-clinic-text group-hover:text-clinic-primary transition-colors block truncate">شارع النصر، المعادي، القاهرة</span>
+                                    <span class="text-[10px] text-clinic-muted block mt-0.5">اضغط لعرض الموقع المباشر والمسار</span>
                                 </div>
                             </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors shrink-0">chevron_left</span>
+                        </button>
 
-                            <div class="flex items-center gap-2 justify-end">
-                                <span class="text-[10px] text-clinic-text font-bold font-mono" dir="ltr">01012345678</span>
-                                <div class="w-5 h-5 rounded-full bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
-                                    <span class="material-symbols-outlined text-[13px]">call</span>
+                        <!-- Balanced Quick-Contact Hub (Centered) -->
+                        <div class="flex items-stretch justify-center gap-2 text-center">
+                            <a href="tel:01012345678"
+                               title="اتصال بالرقم الموحد"
+                               class="flex-1 min-w-[95px] max-w-[135px] flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">call</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">الرقم الموحد</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">01012345678</span>
+                            </a>
+
+                            <a href="tel:0225190000"
+                               title="اتصال بالهاتف الثابت"
+                               class="flex-1 min-w-[95px] max-w-[135px] flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">deskphone</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">الهاتف الثابت</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">0225190000</span>
+                            </a>
+
+                            <a href="https://wa.me/201012345678"
+                               target="_blank"
+                               title="مراسلة عبر واتساب"
+                               class="flex-1 min-w-[95px] max-w-[135px] flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">chat</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">واتساب العيادة</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">01012345678</span>
+                            </a>
+                        </div>
+
+                        <!-- Unified Schedule Panel (Luxury Medical Table) -->
+                        <div class="bg-clinic-bg-subtle/70 rounded-xl p-3 border border-clinic-border/60 space-y-2">
+                            <div class="flex items-center justify-between text-xs pb-1.5 border-b border-clinic-border/60">
+                                <span class="font-black text-clinic-text flex items-center gap-1.5">
+                                    <span class="material-symbols-outlined text-[16px] text-clinic-primary">schedule</span>
+                                    <span>مواعيد وساعات العمل المتاحة</span>
+                                </span>
+                                <span class="text-[10px] font-bold text-clinic-muted">3 أيام أسبوعياً</span>
+                            </div>
+                            <div class="space-y-1.5 text-xs">
+                                <div class="flex items-center justify-between py-1 px-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
+                                        <span class="font-bold text-clinic-text text-xs">السبت</span>
+                                    </div>
+                                    <span class="font-bold text-xs text-clinic-primary font-mono bg-white dark:bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border shadow-2xs" dir="ltr">09:00 ص - 03:00 م</span>
+                                </div>
+                                <div class="flex items-center justify-between py-1 px-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
+                                        <span class="font-bold text-clinic-text text-xs">الثلاثاء</span>
+                                    </div>
+                                    <span class="font-bold text-xs text-clinic-primary font-mono bg-white dark:bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border shadow-2xs" dir="ltr">10:00 ص - 05:00 م</span>
+                                </div>
+                                <div class="flex items-center justify-between py-1 px-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
+                                        <span class="font-bold text-clinic-text text-xs">الخميس</span>
+                                    </div>
+                                    <span class="font-bold text-xs text-clinic-primary font-mono bg-white dark:bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border shadow-2xs" dir="ltr">05:00 م - 10:00 م</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- أزرار الإجراء السريع للفرع -->
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" data-nav="branches" class="py-1.5 px-2 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft border border-clinic-border hover:border-clinic-primary/30 text-clinic-text hover:text-clinic-primary text-[10px] font-bold flex items-center justify-center gap-1 transition-all shadow-2xs cursor-pointer">
-                                <span class="material-symbols-outlined text-[14px] text-clinic-primary">map</span>
-                                <span>الخريطة</span>
+                        <!-- Branch Actions Grid (Map & Direct Booking) -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button"
+                                    data-nav="branches"
+                                    class="py-2.5 bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-clinic-primary/25 transition-all active:scale-[0.98] cursor-pointer shadow-2xs">
+                                <span class="material-symbols-outlined text-[16px]">map</span>
+                                <span>الخريطة والمسار</span>
                             </button>
-                            <button type="button" class="py-1.5 px-2 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft border border-clinic-border hover:border-clinic-primary/30 text-clinic-text hover:text-clinic-primary text-[10px] font-bold flex items-center justify-center gap-1 transition-all shadow-2xs cursor-pointer">
-                                <span class="material-symbols-outlined text-[14px] text-clinic-primary">call</span>
-                                <span>اتصال</span>
+                            <button type="button" data-nav="booking" class="py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
+                                <span>حجز بهذا الفرع</span>
                             </button>
-                            <button type="button" class="py-1.5 px-2 rounded-xl bg-clinic-card hover:bg-clinic-success-light border border-clinic-border hover:border-clinic-success/30 text-clinic-text hover:text-clinic-success text-[10px] font-bold flex items-center justify-center gap-1 transition-all shadow-2xs cursor-pointer">
-                                <span class="material-symbols-outlined text-[14px] text-clinic-success">chat</span>
-                                <span>واتساب</span>
-                            </button>
-                        </div>
-
-                        <!-- جدول المواعيد التفصيلي للفرع -->
-                        <div class="border-t border-clinic-border/60 pt-2.5 space-y-1.5">
-                            <div class="flex items-center justify-between text-[10px]">
-                                <div class="flex items-center gap-1 font-bold text-clinic-primary">
-                                    <span class="material-symbols-outlined text-[14px]">schedule</span>
-                                    <span>أوقات العمل المتاحة</span>
-                                </div>
-                                <span class="text-[9px] text-clinic-muted font-medium">3 أيام أسبوعياً</span>
-                            </div>
-
-                            <div class="space-y-1">
-                                <div class="bg-clinic-bg-subtle/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-xs border border-clinic-border/40">
-                                    <span class="px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold text-[9px]" dir="ltr">09:00 ص - 03:00 م</span>
-                                    <span class="font-bold text-clinic-text text-[10px]">السبت</span>
-                                </div>
-                                <div class="bg-clinic-bg-subtle/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-xs border border-clinic-border/40">
-                                    <span class="px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold text-[9px]" dir="ltr">10:00 ص - 05:00 م</span>
-                                    <span class="font-bold text-clinic-text text-[10px]">الثلاثاء</span>
-                                </div>
-                                <div class="bg-clinic-bg-subtle/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-xs border border-clinic-border/40">
-                                    <span class="px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold text-[9px]" dir="ltr">05:00 م - 10:00 م</span>
-                                    <span class="font-bold text-clinic-text text-[10px]">الخميس</span>
-                                </div>
-                            </div>
                         </div>
                     </div>
 
                     <!-- 🏢 الفرع الثاني: فرع التجمع الخامس -->
-                    <div class="bg-clinic-card border border-clinic-border rounded-3xl p-4 shadow-xs space-y-3 relative overflow-hidden">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                                <h4 class="text-xs font-black text-clinic-text">فرع التجمع الخامس</h4>
+                    <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden">
+                        <div class="flex items-center justify-between border-b border-clinic-border pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0 border border-blue-500/20">
+                                    <span class="material-symbols-outlined text-[18px]">domain</span>
+                                </div>
+                                <div class="text-right">
+                                    <h3 class="text-xs font-black text-clinic-text">فرع التجمع الخامس</h3>
+                                    <span class="text-[10px] text-clinic-muted">فرع القاهرة الجديدة التخصصي</span>
+                                </div>
                             </div>
-                            <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20">فرع تخصصي</span>
+                            <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 text-[9px] font-bold border border-blue-200 dark:border-blue-800">
+                                فرع تخصصي
+                            </span>
                         </div>
 
-                        <!-- بيانات التواصل -->
-                        <div class="space-y-2 text-xs bg-clinic-bg-subtle/60 rounded-2xl p-2.5 border border-clinic-border/50">
-                            <div class="flex items-center gap-2 justify-end">
-                                <span class="text-[10px] text-clinic-muted font-medium">مجمع التسعين الطبي، التجمع الخامس</span>
-                                <div class="w-5 h-5 rounded-full bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
-                                    <span class="material-symbols-outlined text-[13px]">location_on</span>
+                        <!-- Address Strip -->
+                        <button type="button"
+                                data-nav="branches"
+                                title="عرض موقع الفرع على الخريطة"
+                                class="w-full flex items-center justify-between gap-2.5 bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 p-2.5 rounded-xl border border-clinic-border transition-all active:scale-[0.99] group cursor-pointer text-right shadow-2xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center shrink-0 border border-clinic-border transition-transform">
+                                    <span class="material-symbols-outlined text-[16px]">location_on</span>
+                                </div>
+                                <div class="min-w-0 text-right">
+                                    <span class="text-xs font-bold text-clinic-text group-hover:text-clinic-primary transition-colors block truncate">مجمع التسعين الطبي، التجمع الخامس</span>
+                                    <span class="text-[10px] text-clinic-muted block mt-0.5">اضغط لعرض الموقع المباشر والمسار</span>
                                 </div>
                             </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors shrink-0">chevron_left</span>
+                        </button>
 
-                            <div class="flex items-center gap-2 justify-end">
-                                <span class="text-[10px] text-clinic-text font-bold font-mono" dir="ltr">01098765432</span>
-                                <div class="w-5 h-5 rounded-full bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
-                                    <span class="material-symbols-outlined text-[13px]">call</span>
+                        <!-- Contact Hub (2 Contacts - Grid 50/50) -->
+                        <div class="grid grid-cols-2 gap-2 text-center">
+                            <a href="tel:01098765432"
+                               title="اتصال بالفرع"
+                               class="flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">deskphone</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">الهاتف الثابت</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">0228120000</span>
+                            </a>
+
+                            <a href="https://wa.me/201098765432"
+                               target="_blank"
+                               title="مراسلة عبر واتساب"
+                               class="flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">chat</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">واتساب العيادة</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">201098765432</span>
+                            </a>
+                        </div>
+
+                        <!-- Schedule Panel -->
+                        <div class="bg-clinic-bg-subtle/70 rounded-xl p-3 border border-clinic-border/60 space-y-2">
+                            <div class="flex items-center justify-between text-xs pb-1.5 border-b border-clinic-border/60">
+                                <span class="font-black text-clinic-text flex items-center gap-1.5">
+                                    <span class="material-symbols-outlined text-[16px] text-clinic-primary">schedule</span>
+                                    <span>مواعيد وساعات العمل المتاحة</span>
+                                </span>
+                                <span class="text-[10px] font-bold text-clinic-muted">3 أيام أسبوعياً</span>
+                            </div>
+                            <div class="space-y-1.5 text-xs">
+                                <div class="flex items-center justify-between py-1 px-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
+                                        <span class="font-bold text-clinic-text text-xs">الأحد</span>
+                                    </div>
+                                    <span class="font-bold text-xs text-clinic-primary font-mono bg-white dark:bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border shadow-2xs" dir="ltr">10:00 ص - 04:00 م</span>
+                                </div>
+                                <div class="flex items-center justify-between py-1 px-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
+                                        <span class="font-bold text-clinic-text text-xs">الأربعاء</span>
+                                    </div>
+                                    <span class="font-bold text-xs text-clinic-primary font-mono bg-white dark:bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border shadow-2xs" dir="ltr">10:00 ص - 04:00 م</span>
+                                </div>
+                                <div class="flex items-center justify-between py-1 px-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
+                                        <span class="font-bold text-clinic-text text-xs">الجمعة</span>
+                                    </div>
+                                    <span class="font-bold text-xs text-clinic-primary font-mono bg-white dark:bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border shadow-2xs" dir="ltr">04:00 م - 09:00 م</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- جدول المواعيد -->
-                        <div class="border-t border-clinic-border/60 pt-2.5 space-y-1.5">
-                            <div class="flex items-center justify-between text-[10px]">
-                                <div class="flex items-center gap-1 font-bold text-clinic-primary">
-                                    <span class="material-symbols-outlined text-[14px]">schedule</span>
-                                    <span>أوقات العمل المتاحة</span>
-                                </div>
-                                <span class="text-[9px] text-clinic-muted font-medium">3 أيام أسبوعياً</span>
-                            </div>
+                        <!-- Actions Grid -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button"
+                                    data-nav="branches"
+                                    class="py-2.5 bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-clinic-primary/25 transition-all active:scale-[0.98] cursor-pointer shadow-2xs">
+                                <span class="material-symbols-outlined text-[16px]">map</span>
+                                <span>الخريطة والمسار</span>
+                            </button>
+                            <button type="button" data-nav="booking" class="py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
+                                <span>حجز بهذا الفرع</span>
+                            </button>
+                        </div>
+                    </div>
 
-                            <div class="space-y-1">
-                                <div class="bg-clinic-bg-subtle/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-xs border border-clinic-border/40">
-                                    <span class="px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold text-[9px]" dir="ltr">10:00 ص - 04:00 م</span>
-                                    <span class="font-bold text-clinic-text text-[10px]">الأحد</span>
+                    <!-- 🏢 الفرع الثالث: فرع المهندسين (4 أرقام تواصل - شبكة 2x2) -->
+                    <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden">
+                        <div class="flex items-center justify-between border-b border-clinic-border pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                                    <span class="material-symbols-outlined text-[18px]">medical_services</span>
                                 </div>
-                                <div class="bg-clinic-bg-subtle/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-xs border border-clinic-border/40">
-                                    <span class="px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold text-[9px]" dir="ltr">10:00 ص - 04:00 م</span>
-                                    <span class="font-bold text-clinic-text text-[10px]">الأربعاء</span>
-                                </div>
-                                <div class="bg-clinic-bg-subtle/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-xs border border-clinic-border/40">
-                                    <span class="px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold text-[9px]" dir="ltr">04:00 م - 09:00 م</span>
-                                    <span class="font-bold text-clinic-text text-[10px]">الجمعة</span>
+                                <div class="text-right">
+                                    <h3 class="text-xs font-black text-clinic-text">فرع المهندسين (4 أرقام تواصل)</h3>
+                                    <span class="text-[10px] text-clinic-muted">مركز القلب والقسطرة • الجيزة</span>
                                 </div>
                             </div>
+                            <span class="px-2 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[9px] font-bold border border-clinic-primary/20">
+                                متاح للحجز
+                            </span>
+                        </div>
+
+                        <!-- Address Strip -->
+                        <button type="button"
+                                data-nav="branches"
+                                title="عرض موقع الفرع على الخريطة"
+                                class="w-full flex items-center justify-between gap-2.5 bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 p-2.5 rounded-xl border border-clinic-border transition-all active:scale-[0.99] group cursor-pointer text-right shadow-2xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center shrink-0 border border-clinic-border transition-transform">
+                                    <span class="material-symbols-outlined text-[16px]">location_on</span>
+                                </div>
+                                <div class="min-w-0 text-right">
+                                    <span class="text-xs font-bold text-clinic-text group-hover:text-clinic-primary transition-colors block truncate">شارع جامعة الدول العربية، المهندسين</span>
+                                    <span class="text-[10px] text-clinic-muted block mt-0.5">اضغط لعرض الموقع المباشر والمسار</span>
+                                </div>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors shrink-0">chevron_left</span>
+                        </button>
+
+                        <!-- Contact Hub (4 Contacts - 2x2 Grid) -->
+                        <div class="flex flex-wrap items-stretch justify-center gap-2 text-center">
+                            <a href="tel:01011122334"
+                               title="اتصال: الرقم الموحد"
+                               class="flex-1 min-w-[130px] max-w-[170px] flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">call</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">الرقم الموحد</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">01011122334</span>
+                            </a>
+
+                            <a href="tel:01244455667"
+                               title="اتصال: موبايل إضافي"
+                               class="flex-1 min-w-[130px] max-w-[170px] flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">smartphone</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">موبايل إضافي</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">01244455667</span>
+                            </a>
+
+                            <a href="tel:0237610000"
+                               title="اتصال: الهاتف الثابت"
+                               class="flex-1 min-w-[130px] max-w-[170px] flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">deskphone</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">الهاتف الثابت</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">0237610000</span>
+                            </a>
+
+                            <a href="https://wa.me/201011122334"
+                               target="_blank"
+                               title="مراسلة عبر واتساب"
+                               class="flex-1 min-w-[130px] max-w-[170px] flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">chat</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">واتساب العيادة</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">201011122334</span>
+                            </a>
+                        </div>
+
+                        <!-- Actions Grid -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button"
+                                    data-nav="branches"
+                                    class="py-2.5 bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-clinic-primary/25 transition-all active:scale-[0.98] cursor-pointer shadow-2xs">
+                                <span class="material-symbols-outlined text-[16px]">map</span>
+                                <span>الخريطة والمسار</span>
+                            </button>
+                            <button type="button" data-nav="booking" class="py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
+                                <span>حجز بهذا الفرع</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 🏢 الفرع الرابع: فرع الشيخ زايد (رقم واحد فقط) -->
+                    <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden">
+                        <div class="flex items-center justify-between border-b border-clinic-border pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                                    <span class="material-symbols-outlined text-[18px]">local_hospital</span>
+                                </div>
+                                <div class="text-right">
+                                    <h3 class="text-xs font-black text-clinic-text">فرع الشيخ زايد (رقم واحد فقط)</h3>
+                                    <span class="text-[10px] text-clinic-muted">عيادات بيفرلي هيلز • زايد</span>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 text-[9px] font-bold border border-emerald-200 dark:border-emerald-800">
+                                مفتوح غداً
+                            </span>
+                        </div>
+
+                        <!-- Address Strip -->
+                        <button type="button"
+                                data-nav="branches"
+                                title="عرض موقع الفرع على الخريطة"
+                                class="w-full flex items-center justify-between gap-2.5 bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 p-2.5 rounded-xl border border-clinic-border transition-all active:scale-[0.99] group cursor-pointer text-right shadow-2xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center shrink-0 border border-clinic-border transition-transform">
+                                    <span class="material-symbols-outlined text-[16px]">location_on</span>
+                                </div>
+                                <div class="min-w-0 text-right">
+                                    <span class="text-xs font-bold text-clinic-text group-hover:text-clinic-primary transition-colors block truncate">مول النواة، بيفرلي هيلز، الشيخ زايد</span>
+                                    <span class="text-[10px] text-clinic-muted block mt-0.5">اضغط لعرض الموقع المباشر والمسار</span>
+                                </div>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors shrink-0">chevron_left</span>
+                        </button>
+
+                        <!-- Contact Hub (1 Contact Only - Centered) -->
+                        <div class="flex items-stretch justify-center">
+                            <a href="https://wa.me/201199887766"
+                               target="_blank"
+                               title="مراسلة عبر واتساب"
+                               class="w-full max-w-[260px] flex flex-col items-center justify-center p-2.5 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs text-center">
+                                <div class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center border border-clinic-border transition-transform mb-1">
+                                    <span class="material-symbols-outlined text-[15px]">chat</span>
+                                </div>
+                                <span class="text-[9px] font-bold text-clinic-muted block">واتساب العيادة</span>
+                                <span class="text-[10px] font-extrabold text-clinic-text block truncate font-mono mt-0.5" dir="ltr">201199887766</span>
+                            </a>
+                        </div>
+
+                        <!-- Actions Grid -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button"
+                                    data-nav="branches"
+                                    class="py-2.5 bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-clinic-primary/25 transition-all active:scale-[0.98] cursor-pointer shadow-2xs">
+                                <span class="material-symbols-outlined text-[16px]">map</span>
+                                <span>الخريطة والمسار</span>
+                            </button>
+                            <button type="button" data-nav="booking" class="py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
+                                <span>حجز بهذا الفرع</span>
+                            </button>
                         </div>
                     </div>
 
@@ -394,6 +719,97 @@ export const createDoctorProfileBranchesScreen = ({
                 <span class="material-symbols-outlined text-[20px] fill">person</span>
                 <span class="text-[9px]">حسابي</span>
             </button>
+        </div>
+
+        <!-- 🔹 9. نافذة تفاصيل الخدمة التخصصية (Spacious & Expandable Service Modal) -->
+        <div id="service-modal" 
+             class="absolute inset-0 z-50 flex items-end justify-center pointer-events-none opacity-0 overflow-hidden transition-opacity duration-300"
+             role="dialog"
+             aria-modal="true">
+            <div id="service-modal-backdrop" class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity duration-300 cursor-pointer"></div>
+            <div id="service-modal-sheet" 
+                 class="relative w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-15px_40px_rgba(0,0,0,0.35)] transform transition-all duration-300 ease-out translate-y-full max-h-[90%] overflow-y-auto pointer-events-auto space-y-4 hide-scrollbar">
+                <div class="w-14 h-1.5 bg-clinic-border/80 hover:bg-clinic-primary rounded-full mx-auto mb-2 cursor-pointer transition-colors" id="service-modal-handle"></div>
+                <div class="flex items-start justify-between gap-3 border-b border-clinic-border pb-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shrink-0 shadow-2xs">
+                            <span class="material-symbols-outlined text-[24px]">monitor_heart</span>
+                        </div>
+                        <div class="min-w-0 text-right">
+                            <h3 class="text-sm font-black text-clinic-text leading-snug">استشارة قلبية شاملة وفحص سريري</h3>
+                            <span class="text-xs text-clinic-muted font-medium block mt-0.5">تشخيص متكامل وخطة علاجية مخصصة</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="service-modal-expand-btn" 
+                                type="button" 
+                                title="تكبير / توسيع النافذة" 
+                                class="w-8 h-8 rounded-full bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border shadow-2xs transition-all active:scale-95 cursor-pointer">
+                            <span id="service-modal-expand-icon" class="material-symbols-outlined text-[16px]">open_in_full</span>
+                        </button>
+                        <button id="service-modal-close-btn" 
+                                type="button" 
+                                aria-label="إغلاق" 
+                                class="w-8 h-8 rounded-full bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border shadow-2xs transition-all active:scale-95 cursor-pointer">
+                            <span class="material-symbols-outlined text-[18px]">close</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="flex items-center gap-3 bg-white dark:bg-clinic-card p-3 rounded-2xl border border-clinic-border shadow-2xs">
+                        <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-border">
+                            <span class="material-symbols-outlined text-[18px]">timer</span>
+                        </div>
+                        <div class="min-w-0 text-right">
+                            <span class="text-[10px] text-clinic-muted block leading-tight font-medium">المدة التقديرية</span>
+                            <span class="font-black text-xs text-clinic-text block mt-0.5">25 دقيقة</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white dark:bg-clinic-card p-3 rounded-2xl border border-clinic-border shadow-2xs">
+                        <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-border">
+                            <span class="material-symbols-outlined text-[18px]">payments</span>
+                        </div>
+                        <div class="min-w-0 text-right">
+                            <span class="text-[10px] text-clinic-muted block leading-tight font-medium">التكلفة المتوقعة</span>
+                            <span class="font-black text-xs text-clinic-primary block font-mono mt-0.5">450 ج.م</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-1.5 text-right">
+                    <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-clinic-primary">info</span>
+                        <span>عن الفحص والإجراء الطبي</span>
+                    </h4>
+                    <p class="text-xs text-clinic-text/80 leading-relaxed font-medium bg-white dark:bg-clinic-card p-3.5 rounded-2xl border border-clinic-border shadow-2xs text-right">
+                        جلسة استشارية إكلينيكية متكاملة تشمل الفحص السريري الدقيق للقلب وسماع الأصوات الصمامية وقياس الضغط، مع مراجعة شاملة للتاريخ المرضي والتحاليل وبناء خطة علاجية مخصصة.
+                    </p>
+                </div>
+                <div class="space-y-1.5 text-right">
+                    <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-amber-500">assignment_turned_in</span>
+                        <span>تعليمات وتحضيرات ما قبل الفحص</span>
+                    </h4>
+                    <div class="bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/20 rounded-2xl p-3.5 space-y-2">
+                        <ul class="space-y-2 text-xs text-clinic-text/90 font-medium">
+                            <li class="flex items-start gap-2 leading-relaxed text-xs text-clinic-text/90 font-medium text-right">
+                                <span class="material-symbols-outlined text-[16px] text-amber-500 shrink-0 mt-0.5">check_circle</span>
+                                <span>إحضار كافة الفحوصات والتحاليل الطبية والتقارير السابقة إن وجدت.</span>
+                            </li>
+                            <li class="flex items-start gap-2 leading-relaxed text-xs text-clinic-text/90 font-medium text-right">
+                                <span class="material-symbols-outlined text-[16px] text-amber-500 shrink-0 mt-0.5">check_circle</span>
+                                <span>إحضار قائمة بجميع الأدوية الحالية مع جرعاتها اليومية.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="pt-1">
+                    <button type="button" data-nav="booking" class="w-full bg-gradient-to-r from-clinic-primary to-blue-600 hover:from-clinic-primary-hover hover:to-blue-700 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/20 active:scale-[0.98] transition-all text-xs cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
+                        <span>حجز موعد لهذه الخدمة الآن</span>
+                    </button>
+                    <p class="text-[9px] text-clinic-muted text-center font-medium mt-1">تأكيد فوري للحجز المباشر بالعيادة</p>
+                </div>
+            </div>
         </div>
 
     </div>

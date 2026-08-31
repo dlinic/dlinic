@@ -2,7 +2,6 @@ import { createDoctorCertificatesAwardsScreen } from './DoctorCertificatesAwards
 
 export default {
   title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/04_DoctorCertificatesAwardsScreen (الشهادات والاعتمادات الطبية)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

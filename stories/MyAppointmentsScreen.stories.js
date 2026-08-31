@@ -2,7 +2,6 @@ import { createMyAppointmentsScreen } from './MyAppointmentsScreen.js';
 
 export default {
   title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/12_MyAppointmentsScreen (مواعيدي القادمة والسابقة)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

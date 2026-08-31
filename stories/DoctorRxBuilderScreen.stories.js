@@ -2,7 +2,6 @@ import { createDoctorRxBuilderScreen } from './DoctorRxBuilderScreen.js';
 
 export default {
   title: '7. 👩‍⚕️ بوابة تشغيل واستقبال العيادة (Clinic Staff Operations)/05_DoctorRxBuilderScreen (تحرير الروشتة الطبية الإلكترونية)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

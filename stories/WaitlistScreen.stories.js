@@ -2,7 +2,6 @@ import { createWaitlistScreen } from './WaitlistScreen.js';
 
 export default {
   title: '2. 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)/14_WaitlistScreen (قائمة الانتظار الذكية)',
-  undefined,
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',

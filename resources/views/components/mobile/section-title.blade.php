@@ -19,9 +19,8 @@
         <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">{{ $title }}</h2>
     </div>
     @if ($actionText && $actionHref)
-        <a href="{{ $actionHref }}" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5 transition-colors">
+        <a href="{{ $actionHref }}" class="text-clinic-primary text-[11px] font-bold hover:underline transition-colors">
             <span>{{ $actionText }}</span>
-            <span class="material-symbols-outlined text-[13px]" aria-hidden="true">arrow_back</span>
         </a>
     @endif
 </div>
