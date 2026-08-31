@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'localeViewPath'          => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath::class,
             'ensure.clinic.token'     => \App\Http\Middleware\EnsureTokenMatchesClinicWorkspace::class,
             'ensure.doctor'           => \App\Http\Middleware\EnsureUserIsDoctor::class,
+            'staff.permission'        => \App\Http\Middleware\CheckStaffPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -74,7 +74,7 @@ class StoreStaffRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم الموظف إجاري.',
+            'name.required' => 'اسم الموظف إجباري.',
             'phone.required' => 'رقم الجوال إلزامي.',
             'phone.unique' => 'رقم الجوال مسجل بالفعل لطاقم آخر في النظام أو مريض في هذه العيادة.',
             'email.unique' => 'البريد الإلكتروني مسجل بالفعل لطاقم آخر في النظام أو مريض في هذه العيادة.',

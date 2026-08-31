@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DoctorStaffManagementController;
 use App\Http\Controllers\Api\WorkspaceController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\AppointmentController;
+use App\Http\Controllers\Api\BranchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -74,22 +75,33 @@ Route::prefix('v1/doctor')->middleware([
     Route::get('/staff', [DoctorStaffManagementController::class, 'listStaff']);
     Route::get('/staff/{id}', [DoctorStaffManagementController::class, 'showStaff']);
     Route::post('/staff', [DoctorStaffManagementController::class, 'storeStaff']);
-    Route::put('/staff/{id}', [DoctorStaffManagementController::class, 'updateStaff']);
+    Route::match(['put', 'patch'], '/staff/{id}', [DoctorStaffManagementController::class, 'updateStaff']);
     Route::patch('/staff/{id}/toggle-status', [DoctorStaffManagementController::class, 'toggleStaffStatus']);
+
+    // Branches (Doctor view)
+    Route::get('/branches', [DoctorStaffManagementController::class, 'listBranches']);
 });
 
-// --- SCHEDULES & APPOINTMENTS (SECTIONS 2.2 & 2.3) ---
+// --- SCHEDULES, APPOINTMENTS & BRANCHES (SECTIONS 2.1, 2.2 & 2.3) ---
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
-    // Branch Schedules & Exceptions
-    Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
+    // Clinic Branches (Scoped to the authenticated token's clinic)
+    Route::get('/v1/branches', [BranchController::class, 'index']);
+
+    // Branch Schedules & Exceptions — Doctor only (no staff permission needed; routes are doctor-managed)
+    Route::middleware('staff.permission:manage_clinic_settings')->group(function () {
+        Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
+        Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
+    });
+
     Route::get('/v1/schedules', [ScheduleController::class, 'getSchedule']);
-    Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
     Route::get('/v1/schedules/exceptions', [ScheduleController::class, 'listExceptions']);
     Route::get('/v1/schedules/slots', [ScheduleController::class, 'generateSlots']);
 
     // Appointments & Clash Prevention
-    Route::post('/v1/appointments', [AppointmentController::class, 'store']);
-    Route::get('/v1/appointments', [AppointmentController::class, 'index']);
+    Route::middleware('staff.permission:manage_appointments')->group(function () {
+        Route::post('/v1/appointments', [AppointmentController::class, 'store']);
+        Route::get('/v1/appointments', [AppointmentController::class, 'index']);
+    });
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---

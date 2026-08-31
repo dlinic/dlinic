@@ -38,41 +38,44 @@ class EnsureTokenMatchesClinicWorkspace
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
- 
+
         if (!$user || !$user->currentAccessToken()) {
             abort(401, 'يجب تسجيل الدخول أولاً.');
         }
- 
+
         $token = $user->currentAccessToken();
- 
+
+        // استخراج الـ clinic_id المطلوب الوصول إليه في هذا الطلب تحديدًا
+        // (من Route Parameter أولاً، ثم من الهيدر، ثم من الـ Body/Query، ثم من عيادة المستخدم).
+        $targetClinicId = $request->route('clinic_id')
+            ?? $request->header('X-Clinic-ID')
+            ?? $request->input('clinic_id')
+            ?? optional($user)->clinic_id;
+
+        if (!$targetClinicId) {
+            throw new HttpException(400, 'لا يمكن تحديد العيادة المطلوب الوصول إليها في هذا الطلب.');
+        }
+
         // استخراج أسماء الـ abilities الخاصة بالعيادة من التوكن (نتوقع صيغة "clinic:{id}")
         $clinicAbilities = collect($token->abilities ?? [])
             ->filter(fn($ability) => str_starts_with($ability, 'clinic:'));
- 
-        // Token بلا أي ability بصيغة clinic:X → توكن White-label قديم، لا يحتاج فحصًا هنا.
-        if ($clinicAbilities->isEmpty()) {
-            return $next($request);
+
+        if ($clinicAbilities->isNotEmpty()) {
+            $allowedClinicIds = $clinicAbilities
+                ->map(fn($ability) => (int) str_replace('clinic:', '', $ability))
+                ->all();
+
+            if (!in_array((int) $targetClinicId, $allowedClinicIds, true)) {
+                throw new HttpException(403, 'هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (Workspace مختلف).');
+            }
+        } else {
+            // توكن White-label أو توكن خاص بحساب مستخدم مسجل في عيادة محددة:
+            // يجب التحقق من أن العيادة المطلوبة تتطابق تمامًا مع عيادة المستخدم
+            if ($user->clinic_id && (int) $targetClinicId !== (int) $user->clinic_id) {
+                throw new HttpException(403, 'هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (العيادة لا تتطابق مع حساب المستخدم).');
+            }
         }
- 
-        // استخراج الـ clinic_id المطلوب الوصول إليه في هذا الطلب تحديدًا
-        // (من Route Parameter أولاً، ثم من الـ Body/Query كبديل، ثم من الهيدر).
-        $targetClinicId = $request->route('clinic_id')
-            ?? $request->input('clinic_id')
-            ?? $request->header('X-Clinic-ID')
-            ?? optional($user)->clinic_id;
- 
-        if (!$targetClinicId) {
-            throw new HttpException(400, 'لا يمكن تحديد العيادة (Workspace) المطلوب الوصول إليها في هذا الطلب.');
-        }
- 
-        $allowedClinicIds = $clinicAbilities
-            ->map(fn($ability) => (int) str_replace('clinic:', '', $ability))
-            ->all();
- 
-        if (!in_array((int) $targetClinicId, $allowedClinicIds, true)) {
-            throw new HttpException(403, 'هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (Workspace مختلف).');
-        }
- 
+
         return $next($request);
     }
 }
