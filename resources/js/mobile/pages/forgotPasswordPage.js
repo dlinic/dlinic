@@ -1,11 +1,12 @@
 /**
  * 🔑 Forgot Password Screen Page Controller
- * Handles phone input validation, loading state, and redirect to OTP screen.
+ * Handles phone input validation, loading state, and live API request for password reset OTP.
  */
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
 
 class ForgotPasswordPage {
     constructor() {
@@ -18,7 +19,10 @@ class ForgotPasswordPage {
         initTheme();
         this.setupThemeToggle();
 
-        // 2. Setup Form Submission & Validation
+        // 2. Pre-fill saved phone
+        this.prefillSavedPhone();
+
+        // 3. Setup Form Submission & Validation
         this.setupForgotForm();
     }
 
@@ -43,6 +47,17 @@ class ForgotPasswordPage {
         }
     }
 
+    prefillSavedPhone() {
+        const phoneInput = document.getElementById('forgot-phone-input');
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlPhone = urlParams.get('phone');
+        const savedPhone = urlPhone || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE);
+
+        if (phoneInput && savedPhone) {
+            phoneInput.value = savedPhone;
+        }
+    }
+
     setupForgotForm() {
         const form = document.getElementById('forgot-form');
         const phoneInput = document.getElementById('forgot-phone-input');
@@ -51,7 +66,7 @@ class ForgotPasswordPage {
         const submitIcon = document.getElementById('forgot-submit-icon');
 
         if (form && submitBtn) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
                 if (this.isSubmitting) return;
@@ -76,21 +91,39 @@ class ForgotPasswordPage {
                     submitIcon.classList.add('animate-spin');
                 }
 
-                showToast({
-                    message: 'جاري إرسال كود التحقق إلى هاتفك...',
-                    type: 'info'
-                });
+                try {
+                    const clinicId = getClinicId();
+                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, phone);
 
-                setTimeout(() => {
+                    const res = await authService.forgotPassword({
+                        phone,
+                        clinic_id: clinicId,
+                    });
+
                     showToast({
-                        message: 'تم إرسال كود التحقق بنجاح! 📲',
+                        message: res?.message || 'تم إرسال كود التحقق بنجاح! 📲',
                         type: 'success'
                     });
 
                     setTimeout(() => {
                         window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(phone)}&flow=reset_password`;
                     }, 500);
-                }, 800);
+
+                } catch (error) {
+                    console.error('[ForgotPasswordPage] Error:', error);
+                    showToast({
+                        message: error.message || 'رقم الجوال غير مسجل لدينا أو حدث خطأ أثناء الإرسال.',
+                        type: 'error'
+                    });
+                } finally {
+                    this.isSubmitting = false;
+                    submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'إرسال كود التحقق';
+                    if (submitIcon) {
+                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.classList.remove('animate-spin');
+                    }
+                }
             });
         }
     }
@@ -101,3 +134,4 @@ document.addEventListener('DOMContentLoaded', () => {
     const page = new ForgotPasswordPage();
     page.init();
 });
+

@@ -1,16 +1,18 @@
 /**
  * 📷 Scan Workspace QR Page Controller
- * Handles camera controls simulation, manual code verification, theme toggle, and doctor addition.
+ * Handles camera controls simulation, manual code verification, theme toggle, and live workspace resolution.
  */
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { authService, setClinicId, getClinicId } from '../services/apiService.js';
 
 class ScanWorkspaceQrPage {
     constructor() {
         this.isTorchOn = false;
         this.isFrontCamera = false;
+        this.resolvedClinic = null;
     }
 
     init() {
@@ -24,7 +26,7 @@ class ScanWorkspaceQrPage {
         // 3. Setup Camera Interactive Controls
         this.setupCameraControls();
 
-        // 4. Setup Manual Code Form
+        // 4. Setup Manual Code Form with Live API
         this.setupManualCodeForm();
 
         // 5. Setup Confirm Add Doctor CTA
@@ -86,7 +88,7 @@ class ScanWorkspaceQrPage {
         const input = document.getElementById('manual-doctor-code-input');
 
         if (form && input) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const code = input.value.trim().toUpperCase();
 
@@ -99,7 +101,7 @@ class ScanWorkspaceQrPage {
                     return;
                 }
 
-                if (code.length < 4) {
+                if (code.length < 3) {
                     showToast({
                         message: 'كود الطبيب غير صالح، تأكد من الكود وحاول مجدداً',
                         type: 'error'
@@ -111,12 +113,39 @@ class ScanWorkspaceQrPage {
                     message: `جاري التحقق من كود الطبيب [${code}]...`,
                     type: 'info'
                 });
-                setTimeout(() => {
+
+                try {
+                    const res = await authService.resolveWorkspace({ short_code: code });
+                    const clinic = res?.clinic || res?.data?.clinic;
+
+                    if (clinic && clinic.id) {
+                        this.resolvedClinic = clinic;
+                        setClinicId(clinic.id);
+
+                        showToast({
+                            message: `تم العثور على عيادة (${clinic.name || clinic.doctor_name}) بنجاح! 👨‍⚕️`,
+                            type: 'success'
+                        });
+
+                        // Update confirm button target & dataset if present
+                        const confirmBtn = document.getElementById('confirm-add-doctor-btn');
+                        if (confirmBtn) {
+                            confirmBtn.setAttribute('data-doctor-id', clinic.id);
+                        }
+
+                        setTimeout(() => {
+                            window.location.href = `/mobile/login?clinic_id=${clinic.id}`;
+                        }, 800);
+                    } else {
+                        throw new Error('لم يتم العثور على العيادة المطلوبة.');
+                    }
+                } catch (error) {
+                    console.error('[ScanWorkspaceQrPage] Error:', error);
                     showToast({
-                        message: 'تم العثور على عيادة الطبيب بنجاح! 👨‍⚕️',
-                        type: 'success'
+                        message: error.message || 'لم يتم العثور على العيادة، تأكد من الكود وحاول مجدداً.',
+                        type: 'error'
                     });
-                }, 600);
+                }
             });
         }
     }
@@ -125,8 +154,9 @@ class ScanWorkspaceQrPage {
         const confirmBtn = document.getElementById('confirm-add-doctor-btn');
         if (confirmBtn) {
             confirmBtn.addEventListener('click', (e) => {
-                const doctorId = confirmBtn.getAttribute('data-doctor-id') || '2';
-                localStorage.setItem('active_doctor_id', doctorId);
+                const doctorId = confirmBtn.getAttribute('data-doctor-id') || getClinicId();
+                setClinicId(doctorId);
+                window.location.href = `/mobile/login?clinic_id=${doctorId}`;
             });
         }
     }
@@ -137,3 +167,4 @@ document.addEventListener('DOMContentLoaded', () => {
     const page = new ScanWorkspaceQrPage();
     page.init();
 });
+

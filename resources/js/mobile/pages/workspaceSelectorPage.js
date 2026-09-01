@@ -5,6 +5,7 @@
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
+import { setClinicId } from '../services/apiService.js';
 
 class WorkspaceSelectorPage {
     constructor() {
@@ -26,7 +27,7 @@ class WorkspaceSelectorPage {
         this.submitBtn = document.getElementById('submit-workspace-btn');
 
         // 4. Retrieve stored active doctor or default to selected radio
-        const storedId = localStorage.getItem('active_doctor_id');
+        const storedId = localStorage.getItem('active_doctor_id') || localStorage.getItem('myclinic_clinic_id');
         const checkedRadio = document.querySelector('input[name="active_doctor"]:checked');
 
         if (storedId && this.cards.some(c => c.getAttribute('data-doctor-id') === storedId)) {
@@ -89,7 +90,7 @@ class WorkspaceSelectorPage {
 
     selectDoctor(doctorId) {
         this.selectedDoctorId = doctorId;
-        localStorage.setItem('active_doctor_id', doctorId);
+        setClinicId(doctorId);
 
         // Update radio input state
         const radio = document.querySelector(`input[name="active_doctor"][value="${doctorId}"]`);
@@ -149,7 +150,7 @@ class WorkspaceSelectorPage {
     submitSelection() {
         const targetUrl = this.submitBtn ? this.submitBtn.getAttribute('data-target-url') || '/mobile/home' : '/mobile/home';
         const url = new URL(targetUrl, window.location.origin);
-        url.searchParams.set('doctor_id', this.selectedDoctorId);
+        url.searchParams.set('clinic_id', this.selectedDoctorId);
 
         window.location.href = url.toString();
     }
@@ -160,3 +161,4 @@ document.addEventListener('DOMContentLoaded', () => {
     const page = new WorkspaceSelectorPage();
     page.init();
 });
+

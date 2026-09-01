@@ -9,6 +9,7 @@
 
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { initSimulatorClock } from '../services/simulatorClock.js';
+import { setClinicId } from '../services/apiService.js';
 
 let selectedDoctorId = '1';
 
@@ -78,7 +79,7 @@ function initDoctorSelector() {
      */
     function selectDoctor(docId, activeCard) {
         selectedDoctorId = docId;
-        localStorage.setItem('myclinic_selected_doctor_id', docId);
+        setClinicId(docId);
 
         cards.forEach(c => {
             c.classList.remove('border-2', 'border-clinic-primary', 'bg-clinic-primary-light/15', 'shadow-sm', 'shadow-clinic-primary/10');
@@ -106,7 +107,8 @@ function initDoctorSelector() {
 
         // Update target URL with doctor parameter
         if (continueBtn) {
-            continueBtn.setAttribute('href', `/mobile/home?doctor_id=${docId}`);
+            continueBtn.setAttribute('href', `/mobile/home?clinic_id=${docId}`);
         }
     }
 }
+
