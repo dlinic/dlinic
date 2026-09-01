@@ -1,11 +1,12 @@
 /**
  * 🔐 Login Screen Page Controller
- * Handles password visibility toggling, input validation, theme management, and login submission.
+ * Handles password visibility toggling, input validation, theme management, and API-based login submission.
  */
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { authService, getClinicId, setClinicId, STORAGE_KEYS } from '../services/apiService.js';
 
 class LoginPage {
     constructor() {
@@ -22,7 +23,10 @@ class LoginPage {
         // 2. Setup Password Visibility Toggle
         this.setupPasswordToggle();
 
-        // 3. Setup Form Submission & Validation
+        // 3. Pre-fill phone if available from previous steps
+        this.prefillSavedPhone();
+
+        // 4. Setup Form Submission & Validation with live API
         this.setupLoginForm();
     }
 
@@ -48,9 +52,11 @@ class LoginPage {
     }
 
     setupPasswordToggle() {
-        const toggleBtn = document.getElementById('toggle-password-visibility-btn');
+        const toggleBtn = document.getElementById('toggle-password-btn') 
+            || document.getElementById('toggle-password-visibility-btn');
         const passwordInput = document.getElementById('login-password-input');
-        const visibilityIcon = document.getElementById('password-visibility-icon');
+        const visibilityIcon = document.getElementById('password-visibility-icon') 
+            || document.getElementById('password-icon');
 
         if (toggleBtn && passwordInput && visibilityIcon) {
             toggleBtn.addEventListener('click', () => {
@@ -61,22 +67,35 @@ class LoginPage {
         }
     }
 
+    prefillSavedPhone() {
+        const phoneInput = document.getElementById('login-phone-input');
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlPhone = urlParams.get('phone');
+        const savedPhone = urlPhone || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE);
+
+        if (phoneInput && savedPhone) {
+            phoneInput.value = savedPhone;
+        }
+    }
+
     setupLoginForm() {
         const form = document.getElementById('login-form');
         const phoneInput = document.getElementById('login-phone-input');
         const passwordInput = document.getElementById('login-password-input');
+        const rememberCheckbox = document.querySelector('input[name="remember"]');
         const submitBtn = document.getElementById('login-submit-btn');
         const submitText = document.getElementById('login-submit-text');
         const submitIcon = document.getElementById('login-submit-icon');
 
         if (form && phoneInput && passwordInput && submitBtn) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
                 if (this.isSubmitting) return;
 
                 const phone = phoneInput.value.trim().replace(/\s+/g, '');
                 const password = passwordInput.value;
+                const rememberMe = rememberCheckbox ? rememberCheckbox.checked : true;
 
                 // Validation
                 if (!phone) {
@@ -109,28 +128,78 @@ class LoginPage {
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري تسجيل الدخول...';
+                if (submitText) submitText.textContent = 'جاري التحقق من بيانات الدخول...';
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
                 }
 
-                showToast({
-                    message: 'جاري التحقق من بيانات الدخول...',
-                    type: 'info'
-                });
+                try {
+                    const clinicId = getClinicId();
+                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, phone);
 
-                setTimeout(() => {
+                    // Step 1: Check phone to identify account type (staff or patient)
+                    const checkRes = await authService.checkPhone(phone, clinicId);
+                    const userType = checkRes?.data?.user_type || checkRes?.user_type || 'patient';
+                    const requiresRegister = checkRes?.data?.requires_register || checkRes?.requires_register;
+
+                    if (requiresRegister) {
+                        showToast({
+                            message: 'رقم الهاتف غير مسجل لدينا، جاري توجيهك لإنشاء حساب جديد...',
+                            type: 'info'
+                        });
+                        setTimeout(() => {
+                            window.location.href = `/mobile/register?phone=${encodeURIComponent(phone)}`;
+                        }, 800);
+                        return;
+                    }
+
+                    // Step 2: Perform Login based on user type
+                    let loginRes;
+                    if (userType === 'staff') {
+                        loginRes = await authService.staffLogin({
+                            phone,
+                            password,
+                            clinic_id: clinicId,
+                            remember_me: rememberMe,
+                        });
+                    } else {
+                        loginRes = await authService.patientLogin({
+                            phone,
+                            password,
+                            clinic_id: clinicId,
+                            remember_me: rememberMe,
+                        });
+                    }
+
                     showToast({
-                        message: 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺',
+                        message: loginRes?.message || 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺',
                         type: 'success'
                     });
 
                     setTimeout(() => {
-                        const activeDoctorId = localStorage.getItem('active_doctor_id') || '1';
-                        window.location.href = `/mobile/home?doctor_id=${activeDoctorId}`;
-                    }, 500);
-                }, 800);
+                        if (userType === 'staff') {
+                            window.location.href = `/mobile/doctor-admin/dashboard?clinic_id=${clinicId}`;
+                        } else {
+                            window.location.href = `/mobile/home?clinic_id=${clinicId}`;
+                        }
+                    }, 600);
+
+                } catch (error) {
+                    console.error('[LoginPage] Login error:', error);
+                    showToast({
+                        message: error.message || 'فشل تسجيل الدخول، يرجى التأكد من صحة البيانات.',
+                        type: 'error'
+                    });
+                } finally {
+                    this.isSubmitting = false;
+                    submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'تسجيل الدخول';
+                    if (submitIcon) {
+                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.classList.remove('animate-spin');
+                    }
+                }
             });
         }
     }
@@ -141,3 +210,4 @@ document.addEventListener('DOMContentLoaded', () => {
     const page = new LoginPage();
     page.init();
 });
+

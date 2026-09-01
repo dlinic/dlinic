@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('mobile.onboarding');
 });
 
 Route::get('/dashboard', function () {

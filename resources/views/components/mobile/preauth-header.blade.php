@@ -17,7 +17,7 @@
     Workspaces, Scan QR, Login, Register, OTP, Password recovery).
     ==============================================================================
 --}}
-<header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40 select-none">
+<header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 pb-3 pt-[max(env(safe-area-inset-top),48px)] sm:pt-3 flex items-center justify-between flex-shrink-0 z-40 select-none">
 
     <!-- Right Identity / Back Navigation (RTL Start) -->
     <div class="flex items-center gap-3 min-w-0 flex-1">

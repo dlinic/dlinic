@@ -6,6 +6,7 @@
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { authService, getAuthUser, getClinicId, isAuthenticated } from '../services/apiService.js';
 
 class CompleteProfilePage {
     constructor() {
@@ -72,7 +73,7 @@ class CompleteProfilePage {
         const submitIcon = document.getElementById('medical-profile-submit-icon');
 
         if (form && submitBtn) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
                 if (this.isSubmitting) return;
@@ -86,21 +87,60 @@ class CompleteProfilePage {
                     submitIcon.classList.add('animate-spin');
                 }
 
-                showToast({
-                    message: 'جاري إنشاء وتشفير ملفك الطبي الصحي...',
-                    type: 'info'
-                });
+                try {
+                    const clinicId = getClinicId();
+                    const user = getAuthUser();
 
-                setTimeout(() => {
+                    // Collect selected medical conditions & allergies
+                    const selectedConditions = Array.from(document.querySelectorAll('input[name="conditions[]"]:checked'))
+                        .map(cb => cb.value);
+                    const allergiesInput = document.querySelector('input[name="allergies"]') || document.querySelector('textarea[name="allergies"]');
+                    const allergies = allergiesInput ? allergiesInput.value.trim() : '';
+
+                    const medicalProfile = {
+                        conditions: selectedConditions,
+                        allergies: allergies,
+                        saved_at: new Date().toISOString(),
+                    };
+
+                    localStorage.setItem('myclinic_medical_profile', JSON.stringify(medicalProfile));
+
+                    // If authenticated, update user profile on backend
+                    if (isAuthenticated() && user?.name) {
+                        try {
+                            await authService.completePatientProfile({
+                                name: user.name,
+                                email: user.email || null,
+                            });
+                        } catch (apiErr) {
+                            console.warn('[CompleteProfilePage] API profile update notice:', apiErr.message);
+                        }
+                    }
+
                     showToast({
                         message: 'تم حفظ بياناتك الطبية بنجاح! مرحباً بك 🩺',
                         type: 'success'
                     });
 
                     setTimeout(() => {
-                        window.location.href = '/mobile/home';
+                        window.location.href = `/mobile/home?clinic_id=${clinicId}`;
                     }, 600);
-                }, 800);
+
+                } catch (error) {
+                    console.error('[CompleteProfilePage] Error:', error);
+                    showToast({
+                        message: error.message || 'حدث خطأ أثناء حفظ البيانات.',
+                        type: 'error'
+                    });
+                } finally {
+                    this.isSubmitting = false;
+                    submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'حفظ وبدء استخدام التطبيق';
+                    if (submitIcon) {
+                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.classList.remove('animate-spin');
+                    }
+                }
             });
         }
     }
@@ -111,3 +151,4 @@ document.addEventListener('DOMContentLoaded', () => {
     const page = new CompleteProfilePage();
     page.init();
 });
+

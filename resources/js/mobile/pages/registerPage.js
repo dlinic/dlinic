@@ -1,11 +1,7 @@
-/**
- * 📝 Register Screen Page Controller
- * Handles registration form validation, password visibility toggle, terms modal drawer, and OTP redirection.
- */
-
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
 
 class RegisterPage {
     constructor() {
@@ -31,8 +27,85 @@ class RegisterPage {
         // 5. Setup Terms & Medical Consent Drawer
         this.setupTermsModal();
 
-        // 6. Setup Form Submission & Validation
+        // 6. Pre-fill phone if available in query
+        this.prefillSavedPhone();
+
+        // 7. Setup Form Submission & Validation
         this.setupRegisterForm();
+    }
+
+    prefillSavedPhone() {
+        const phoneInput = document.getElementById('register-phone-input');
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlPhone = urlParams.get('phone');
+        const savedPhone = urlPhone || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE);
+
+        if (phoneInput && savedPhone) {
+            phoneInput.value = savedPhone;
+        }
+    }
+
+    setupGenderDropdown() {
+        const trigger = document.getElementById('register-gender-trigger');
+        const menu = document.getElementById('register-gender-menu');
+        const input = document.getElementById('register-gender-input');
+        const label = document.getElementById('register-gender-label');
+        const chevron = document.getElementById('register-gender-chevron');
+        const items = document.querySelectorAll('.register-gender-item');
+
+        if (!trigger || !menu || !input) return;
+
+        const toggleMenu = (open) => {
+            if (open) {
+                menu.classList.remove('hidden');
+                setTimeout(() => {
+                    menu.classList.remove('opacity-0', 'scale-95');
+                    menu.classList.add('opacity-100', 'scale-100');
+                    if (chevron) chevron.classList.add('rotate-180');
+                }, 10);
+            } else {
+                menu.classList.remove('opacity-100', 'scale-100');
+                menu.classList.add('opacity-0', 'scale-95');
+                if (chevron) chevron.classList.remove('rotate-180');
+                setTimeout(() => {
+                    menu.classList.add('hidden');
+                }, 150);
+            }
+        };
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = !menu.classList.contains('hidden');
+            toggleMenu(!isOpen);
+        });
+
+        items.forEach((item) => {
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const val = item.getAttribute('data-value');
+                const text = item.getAttribute('data-label') || item.textContent.trim();
+
+                input.value = val;
+                if (label) label.textContent = text;
+
+                items.forEach((i) => {
+                    const icon = i.querySelector('.material-symbols-outlined');
+                    if (i === item) {
+                        i.classList.add('bg-clinic-primary-light', 'text-clinic-primary', 'font-black');
+                        if (icon) icon.classList.remove('opacity-0');
+                    } else {
+                        i.classList.remove('bg-clinic-primary-light', 'text-clinic-primary', 'font-black');
+                        if (icon) icon.classList.add('opacity-0');
+                    }
+                });
+
+                toggleMenu(false);
+            });
+        });
+
+        document.addEventListener('click', () => {
+            toggleMenu(false);
+        });
     }
 
     setupBirthDatePicker() {
@@ -123,8 +196,8 @@ class RegisterPage {
             daysGrid.innerHTML = '';
 
             // First day of month
-            const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0 = Sun, 6 = Sat
-            const dayOffset = (firstDay + 1) % 7; // Sat = 0, Sun = 1 ... Fri = 6
+            const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+            const dayOffset = (firstDay + 1) % 7;
 
             const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
             const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
@@ -157,9 +230,9 @@ class RegisterPage {
                 const isSelected = selectedYear === viewYear && selectedMonth === viewMonth && selectedDay === d;
                 const cell = document.createElement('button');
                 cell.type = 'button';
-                cell.className = `w-8 h-8 flex items-center justify-center rounded-xl font-bold transition-all cursor-pointer ${
+                cell.className = `w-8 h-8 flex items-center justify-center rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isSelected 
-                        ? 'bg-clinic-primary text-white shadow-md shadow-clinic-primary/25 font-black scale-105' 
+                        ? 'bg-clinic-primary text-white shadow-xs font-black scale-105' 
                         : 'text-clinic-text hover:bg-clinic-primary-light hover:text-clinic-primary'
                 }`;
                 cell.textContent = d;
@@ -173,6 +246,30 @@ class RegisterPage {
                 });
                 daysGrid.appendChild(cell);
             }
+
+            // Next month padding
+            const totalCells = dayOffset + daysInMonth;
+            const nextPadding = (7 - (totalCells % 7)) % 7;
+            for (let j = 1; j <= nextPadding; j++) {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'w-8 h-8 flex items-center justify-center rounded-xl text-clinic-muted/30 font-semibold cursor-pointer hover:bg-clinic-bg-subtle';
+                cell.textContent = j;
+                cell.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    viewMonth++;
+                    if (viewMonth > 11) {
+                        viewMonth = 0;
+                        viewYear++;
+                    }
+                    selectedYear = viewYear;
+                    selectedMonth = viewMonth;
+                    selectedDay = j;
+                    updateInputAndLabel();
+                    renderCalendar();
+                });
+                daysGrid.appendChild(cell);
+            }
         };
 
         const setMode = (monthYearMode) => {
@@ -180,76 +277,68 @@ class RegisterPage {
             if (isMonthYearMode) {
                 if (daysView) daysView.classList.add('hidden');
                 if (monthYearView) monthYearView.classList.remove('hidden');
-                if (toggleIcon) toggleIcon.classList.add('rotate-180');
+                if (toggleIcon) toggleIcon.textContent = 'calendar_view_day';
                 renderMonthsGrid();
             } else {
-                if (monthYearView) monthYearView.classList.add('hidden');
                 if (daysView) daysView.classList.remove('hidden');
-                if (toggleIcon) toggleIcon.classList.remove('rotate-180');
-                renderCalendar();
+                if (monthYearView) monthYearView.classList.add('hidden');
+                if (toggleIcon) toggleIcon.textContent = 'expand_more';
             }
         };
 
         const toggleMenu = (open) => {
-            const shouldOpen = open !== undefined ? open : menu.classList.contains('hidden');
-            if (shouldOpen) {
-                const genderMenu = document.getElementById('register-gender-menu');
-                if (genderMenu) genderMenu.classList.add('hidden');
-
+            if (open) {
                 menu.classList.remove('hidden');
-                if (chevron) chevron.classList.add('rotate-180');
-                setMode(false);
+                setTimeout(() => {
+                    menu.classList.remove('opacity-0', 'scale-95');
+                    menu.classList.add('opacity-100', 'scale-100');
+                    if (chevron) chevron.classList.add('rotate-180');
+                }, 10);
                 renderCalendar();
             } else {
-                menu.classList.add('hidden');
+                menu.classList.remove('opacity-100', 'scale-100');
+                menu.classList.add('opacity-0', 'scale-95');
                 if (chevron) chevron.classList.remove('rotate-180');
-                setMode(false);
+                setTimeout(() => {
+                    menu.classList.add('hidden');
+                }, 150);
             }
         };
 
         trigger.addEventListener('click', (e) => {
             e.stopPropagation();
-            toggleMenu();
+            const isOpen = !menu.classList.contains('hidden');
+            toggleMenu(!isOpen);
         });
-
-        if (toggleViewBtn) {
-            toggleViewBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                setMode(!isMonthYearMode);
-            });
-        }
 
         if (prevMonthBtn) {
             prevMonthBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (isMonthYearMode) {
+                viewMonth--;
+                if (viewMonth < 0) {
+                    viewMonth = 11;
                     viewYear--;
-                    renderMonthsGrid();
-                } else {
-                    viewMonth--;
-                    if (viewMonth < 0) {
-                        viewMonth = 11;
-                        viewYear--;
-                    }
-                    renderCalendar();
                 }
+                renderCalendar();
             });
         }
 
         if (nextMonthBtn) {
             nextMonthBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (isMonthYearMode) {
+                viewMonth++;
+                if (viewMonth > 11) {
+                    viewMonth = 0;
                     viewYear++;
-                    renderMonthsGrid();
-                } else {
-                    viewMonth++;
-                    if (viewMonth > 11) {
-                        viewMonth = 0;
-                        viewYear++;
-                    }
-                    renderCalendar();
                 }
+                renderCalendar();
+            });
+        }
+
+        if (toggleViewBtn) {
+            toggleViewBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setMode(!isMonthYearMode);
             });
         }
 
@@ -273,86 +362,24 @@ class RegisterPage {
             todayBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const now = new Date();
-                viewYear = now.getFullYear();
-                viewMonth = now.getMonth();
-                selectedYear = viewYear;
-                selectedMonth = viewMonth;
+                selectedYear = now.getFullYear();
+                selectedMonth = now.getMonth();
                 selectedDay = now.getDate();
+                viewYear = selectedYear;
+                viewMonth = selectedMonth;
                 updateInputAndLabel();
-                setMode(false);
                 renderCalendar();
+                toggleMenu(false);
             });
         }
 
         if (confirmBtn) {
             confirmBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
+                updateInputAndLabel();
                 toggleMenu(false);
             });
         }
-
-        menu.addEventListener('click', (e) => {
-            e.stopPropagation();
-        });
-
-        document.addEventListener('click', () => {
-            toggleMenu(false);
-        });
-
-        // Initialize label & input
-        updateInputAndLabel();
-    }
-
-    setupGenderDropdown() {
-        const trigger = document.getElementById('register-gender-trigger');
-        const menu = document.getElementById('register-gender-menu');
-        const input = document.getElementById('register-gender-input');
-        const label = document.getElementById('register-gender-label');
-        const chevron = document.getElementById('register-gender-chevron');
-        const items = document.querySelectorAll('.gender-option-item');
-
-        if (!trigger || !menu) return;
-
-        const toggleMenu = (open) => {
-            const shouldOpen = open !== undefined ? open : menu.classList.contains('hidden');
-            if (shouldOpen) {
-                menu.classList.remove('hidden');
-                if (chevron) chevron.classList.add('rotate-180');
-            } else {
-                menu.classList.add('hidden');
-                if (chevron) chevron.classList.remove('rotate-180');
-            }
-        };
-
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleMenu();
-        });
-
-        items.forEach(item => {
-            item.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const val = item.getAttribute('data-gender-val');
-                if (input) input.value = val;
-                if (label) label.textContent = val === 'female' ? 'أنثى' : 'ذكر';
-
-                // Update active classes
-                items.forEach(i => {
-                    const check = i.querySelector('.gender-check-icon');
-                    if (i === item) {
-                        i.classList.add('bg-clinic-primary-light', 'text-clinic-primary');
-                        i.classList.remove('text-clinic-text');
-                        if (check) check.classList.remove('opacity-0');
-                    } else {
-                        i.classList.remove('bg-clinic-primary-light', 'text-clinic-primary');
-                        i.classList.add('text-clinic-text');
-                        if (check) check.classList.add('opacity-0');
-                    }
-                });
-
-                toggleMenu(false);
-            });
-        });
 
         document.addEventListener('click', () => {
             toggleMenu(false);
@@ -382,9 +409,9 @@ class RegisterPage {
 
     setupPasswordToggle() {
         // Main Password Toggle
-        const toggleBtn = document.getElementById('toggle-register-password-btn');
+        const toggleBtn = document.getElementById('toggle-register-password-btn') || document.getElementById('toggle-password-btn');
         const passwordInput = document.getElementById('register-password-input');
-        const visibilityIcon = document.getElementById('register-password-icon');
+        const visibilityIcon = document.getElementById('register-password-icon') || document.getElementById('password-icon');
 
         if (toggleBtn && passwordInput && visibilityIcon) {
             toggleBtn.addEventListener('click', () => {
@@ -444,7 +471,7 @@ class RegisterPage {
 
         const openModal = () => {
             if (termsContainer && termsCard && termsBackdrop) {
-                setExpanded(false); // Start at standard height
+                setExpanded(false);
                 termsContainer.classList.remove('hidden');
                 setTimeout(() => {
                     termsContainer.classList.remove('pointer-events-none');
@@ -458,11 +485,11 @@ class RegisterPage {
 
         const closeModal = () => {
             if (termsContainer && termsCard && termsBackdrop) {
-                termsContainer.classList.add('pointer-events-none');
-                termsBackdrop.classList.add('opacity-0');
-                termsBackdrop.classList.remove('opacity-100');
-                termsCard.classList.add('translate-y-full');
                 termsCard.classList.remove('translate-y-0');
+                termsCard.classList.add('translate-y-full');
+                termsBackdrop.classList.remove('opacity-100');
+                termsBackdrop.classList.add('opacity-0');
+                termsContainer.classList.add('pointer-events-none');
                 setTimeout(() => {
                     termsContainer.classList.add('hidden');
                     setExpanded(false);
@@ -478,61 +505,6 @@ class RegisterPage {
         if (expandTermsBtn) {
             expandTermsBtn.addEventListener('click', () => {
                 setExpanded(!isExpanded);
-            });
-        }
-
-        // 🔹 Interactive Swipe & Drag Up/Down Gesture Engine
-        let startY = 0;
-        let currentY = 0;
-        let isDragging = false;
-
-        const onTouchStart = (e) => {
-            startY = e.touches ? e.touches[0].clientY : e.clientY;
-            isDragging = true;
-        };
-
-        const onTouchMove = (e) => {
-            if (!isDragging) return;
-            currentY = e.touches ? e.touches[0].clientY : e.clientY;
-        };
-
-        const onTouchEnd = () => {
-            if (!isDragging) return;
-            isDragging = false;
-            const deltaY = currentY - startY;
-
-            // Swipe Up -> Expand
-            if (deltaY < -40) {
-                setExpanded(true);
-            }
-            // Swipe Down -> Collapse or Close
-            else if (deltaY > 50) {
-                if (isExpanded) {
-                    setExpanded(false);
-                } else {
-                    closeModal();
-                }
-            }
-            startY = 0;
-            currentY = 0;
-        };
-
-        if (dragArea) {
-            // Touch gestures
-            dragArea.addEventListener('touchstart', onTouchStart, { passive: true });
-            dragArea.addEventListener('touchmove', onTouchMove, { passive: true });
-            dragArea.addEventListener('touchend', onTouchEnd);
-
-            // Mouse drag gestures (Desktop simulation)
-            dragArea.addEventListener('mousedown', onTouchStart);
-            window.addEventListener('mousemove', onTouchMove);
-            window.addEventListener('mouseup', onTouchEnd);
-
-            // Click handle to toggle
-            dragArea.addEventListener('click', (e) => {
-                if (e.target.closest('#terms-modal-drag-handle') || e.target === dragArea) {
-                    setExpanded(!isExpanded);
-                }
             });
         }
 
@@ -553,6 +525,8 @@ class RegisterPage {
         const nameInput = document.getElementById('register-name-input');
         const phoneInput = document.getElementById('register-phone-input');
         const birthDateInput = document.getElementById('register-birth-date-input');
+        const genderInput = document.getElementById('register-gender-input');
+        const emailInput = document.getElementById('register-email-input');
         const passwordInput = document.getElementById('register-password-input');
         const passwordConfInput = document.getElementById('register-password-conf-input');
         const termsCheckbox = document.getElementById('terms-checkbox');
@@ -561,7 +535,7 @@ class RegisterPage {
         const submitIcon = document.getElementById('register-submit-icon');
 
         if (form && submitBtn) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
                 if (this.isSubmitting) return;
@@ -569,6 +543,8 @@ class RegisterPage {
                 const name = nameInput ? nameInput.value.trim() : '';
                 const phone = phoneInput ? phoneInput.value.trim().replace(/\s+/g, '') : '';
                 const birthDate = birthDateInput ? birthDateInput.value.trim() : '';
+                const gender = genderInput ? genderInput.value : 'male';
+                const email = emailInput ? emailInput.value.trim() : null;
                 const password = passwordInput ? passwordInput.value : '';
                 const passwordConf = passwordConfInput ? passwordConfInput.value : '';
                 const isTermsChecked = termsCheckbox ? termsCheckbox.checked : false;
@@ -589,15 +565,6 @@ class RegisterPage {
                         type: 'warning'
                     });
                     if (phoneInput) phoneInput.focus();
-                    return;
-                }
-
-                if (!birthDate) {
-                    showToast({
-                        message: 'يرجى تحديد تاريخ الميلاد بشكل صحيح',
-                        type: 'warning'
-                    });
-                    if (birthDateInput) birthDateInput.focus();
                     return;
                 }
 
@@ -627,30 +594,64 @@ class RegisterPage {
                     return;
                 }
 
+                // Calculate approximate age from birth date if available
+                let age = null;
+                if (birthDate) {
+                    const birthYear = new Date(birthDate).getFullYear();
+                    if (!isNaN(birthYear)) {
+                        age = Math.max(0, new Date().getFullYear() - birthYear);
+                    }
+                }
+
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري إنشاء الملف وإرسال الـ OTP...';
+                if (submitText) submitText.textContent = 'جاري إنشاء الحساب وإرسال الـ OTP...';
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
                 }
 
-                showToast({
-                    message: 'جاري إنشاء ملفك الطبي وإرسال كود التحقق...',
-                    type: 'info'
-                });
+                try {
+                    const clinicId = getClinicId();
+                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, phone);
 
-                setTimeout(() => {
+                    const res = await authService.registerStep1({
+                        phone,
+                        name,
+                        email,
+                        password,
+                        password_confirmation: passwordConf,
+                        age,
+                        gender,
+                        terms_accepted: true,
+                        clinic_id: clinicId,
+                    });
+
                     showToast({
-                        message: 'تم إنشاء الحساب بنجاح! جاري التحقق من الهاتف 📲',
+                        message: res?.message || 'تم إرسال كود التحقق بنجاح! 📲',
                         type: 'success'
                     });
 
                     setTimeout(() => {
                         window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(phone)}&flow=register`;
                     }, 500);
-                }, 900);
+
+                } catch (error) {
+                    console.error('[RegisterPage] Registration error:', error);
+                    showToast({
+                        message: error.message || 'فشل إتمام خطوة التسجيل، يرجى المحاولة مرة أخرى.',
+                        type: 'error'
+                    });
+                } finally {
+                    this.isSubmitting = false;
+                    submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'إنشاء الحساب والمتابعة';
+                    if (submitIcon) {
+                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.classList.remove('animate-spin');
+                    }
+                }
             });
         }
     }

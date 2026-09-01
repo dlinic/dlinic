@@ -23,10 +23,10 @@
                 changePhoneUrl="/mobile/login"
             />
 
-            <!-- 4-Digit Input Boxes -->
+            <!-- 6-Digit Input Boxes -->
             <x-mobile.auth.otp.otp-digit-inputs
-                :length="4"
-                :defaultValues="['4', '8', '2', '1']"
+                :length="6"
+                :defaultValues="[]"
             />
 
             <!-- Resend Countdown Timer -->

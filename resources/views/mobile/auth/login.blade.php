@@ -27,7 +27,7 @@
                 <x-mobile.auth.phone-field 
                     id="login-phone-input"
                     name="phone"
-                    value="01012345678"
+                    value=""
                     label="رقم الهاتف المحمول *"
                     placeholder="010 1234 5678"
                 />
@@ -38,7 +38,7 @@
                     toggleBtnId="toggle-password-btn"
                     toggleIconId="password-visibility-icon"
                     name="password"
-                    value="secret123"
+                    value=""
                     label="كلمة المرور *"
                     placeholder="••••••••"
                     forgotPasswordUrl="/mobile/forgot-password"

@@ -1,17 +1,20 @@
 /**
  * 🔒 New Password Screen Page Controller
- * Handles dynamic password strength estimation, visibility toggling, validation, and submission.
+ * Handles dynamic password strength estimation, visibility toggling, validation, and live API password reset.
  */
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
 
 class NewPasswordPage {
     constructor() {
         this.isNewPassVisible = false;
         this.isConfirmPassVisible = false;
         this.isSubmitting = false;
+        this.phone = '';
+        this.otpCode = '';
     }
 
     init() {
@@ -20,14 +23,23 @@ class NewPasswordPage {
         initTheme();
         this.setupThemeToggle();
 
-        // 2. Setup Visibility Toggles
+        // 2. Extract Query Parameters
+        this.initParams();
+
+        // 3. Setup Visibility Toggles
         this.setupToggles();
 
-        // 3. Setup Dynamic Strength Meter
+        // 4. Setup Dynamic Strength Meter
         this.setupStrengthMeter();
 
-        // 4. Setup Form Submission & Validation
+        // 5. Setup Form Submission & Validation
         this.setupForm();
+    }
+
+    initParams() {
+        const urlParams = new URLSearchParams(window.location.search);
+        this.phone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
+        this.otpCode = urlParams.get('otp_code') || sessionStorage.getItem('myclinic_reset_otp') || '';
     }
 
     setupThemeToggle() {
@@ -167,7 +179,7 @@ class NewPasswordPage {
         const submitIcon = document.getElementById('new-password-submit-icon');
 
         if (form && submitBtn) {
-            form.addEventListener('submit', (e) => {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
                 if (this.isSubmitting) return;
@@ -193,6 +205,17 @@ class NewPasswordPage {
                     return;
                 }
 
+                if (!this.phone || !this.otpCode) {
+                    showToast({
+                        message: 'بيانات استعادة الحساب غير مكتملة، يرجى إعادة طلب كود التحقق.',
+                        type: 'error'
+                    });
+                    setTimeout(() => {
+                        window.location.href = '/mobile/forgot-password';
+                    }, 1000);
+                    return;
+                }
+
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
@@ -202,21 +225,43 @@ class NewPasswordPage {
                     submitIcon.classList.add('animate-spin');
                 }
 
-                showToast({
-                    message: 'جاري حفظ كلمة المرور وتأمين حسابك...',
-                    type: 'info'
-                });
+                try {
+                    const clinicId = getClinicId();
 
-                setTimeout(() => {
+                    const res = await authService.resetPassword({
+                        phone: this.phone,
+                        otp_code: this.otpCode,
+                        password: pass1,
+                        password_confirmation: pass2,
+                        clinic_id: clinicId,
+                    });
+
+                    sessionStorage.removeItem('myclinic_reset_otp');
+
                     showToast({
-                        message: 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن 🔐',
+                        message: res?.message || 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن 🔐',
                         type: 'success'
                     });
 
                     setTimeout(() => {
-                        window.location.href = '/mobile/login';
+                        window.location.href = `/mobile/login?phone=${encodeURIComponent(this.phone)}`;
                     }, 600);
-                }, 800);
+
+                } catch (error) {
+                    console.error('[NewPasswordPage] Error:', error);
+                    showToast({
+                        message: error.message || 'فشل تحديث كلمة المرور، يرجى التأكد من كود التحقق والمحاولة مجدداً.',
+                        type: 'error'
+                    });
+                } finally {
+                    this.isSubmitting = false;
+                    submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'حفظ وتأكيد كلمة المرور';
+                    if (submitIcon) {
+                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.classList.remove('animate-spin');
+                    }
+                }
             });
         }
     }
@@ -227,3 +272,4 @@ document.addEventListener('DOMContentLoaded', () => {
     const page = new NewPasswordPage();
     page.init();
 });
+

@@ -1,17 +1,20 @@
 /**
  * 🔐 Login OTP Screen Page Controller
- * Handles 4-digit auto-advancing OTP inputs, backspace, paste events, countdown timer, and submit.
+ * Handles 6-digit auto-advancing OTP inputs, backspace, paste events, countdown timer, and live API submit.
  */
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
 
 class LoginOtpPage {
     constructor() {
-        this.countdownSeconds = 45;
+        this.countdownSeconds = 60;
         this.timerInterval = null;
         this.isSubmitting = false;
+        this.phone = '';
+        this.flow = 'login';
     }
 
     init() {
@@ -20,17 +23,32 @@ class LoginOtpPage {
         initTheme();
         this.setupThemeToggle();
 
-        // 2. Setup OTP Input Navigation
+        // 2. Extract Query Parameters & Phone Info
+        this.initParams();
+
+        // 3. Setup OTP Input Navigation
         this.setupOtpInputs();
 
-        // 3. Start Resend Countdown Timer
+        // 4. Start Resend Countdown Timer
         this.startCountdownTimer();
 
-        // 4. Setup Resend Button Click
+        // 5. Setup Resend Button Click
         this.setupResendAction();
 
-        // 5. Setup Submit / Verify Button Click
+        // 6. Setup Submit / Verify Button Click
         this.setupSubmitAction();
+    }
+
+    initParams() {
+        const urlParams = new URLSearchParams(window.location.search);
+        this.flow = urlParams.get('flow') || 'login';
+        this.phone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
+
+        // Display phone in subtitle / intro if element exists
+        const phoneLabel = document.getElementById('otp-phone-display') || document.querySelector('.otp-phone-text');
+        if (phoneLabel && this.phone) {
+            phoneLabel.textContent = this.phone;
+        }
     }
 
     setupThemeToggle() {
@@ -110,9 +128,14 @@ class LoginOtpPage {
                 input.select();
             });
         });
+
+        // Focus first input automatically
+        if (inputs[0] && !inputs[0].value) {
+            setTimeout(() => inputs[0].focus(), 200);
+        }
     }
 
-    startCountdownTimer() {
+    startCountdownTimer(seconds = 60) {
         if (this.timerInterval) clearInterval(this.timerInterval);
 
         const timerWrapper = document.getElementById('otp-timer-wrapper');
@@ -122,7 +145,7 @@ class LoginOtpPage {
         if (timerWrapper) timerWrapper.classList.remove('hidden');
         if (resendWrapper) resendWrapper.classList.add('hidden');
 
-        let remaining = this.countdownSeconds;
+        let remaining = seconds;
 
         const updateDisplay = () => {
             if (timerDisplay) {
@@ -149,12 +172,37 @@ class LoginOtpPage {
     setupResendAction() {
         const resendBtn = document.getElementById('otp-resend-btn');
         if (resendBtn) {
-            resendBtn.addEventListener('click', () => {
-                showToast({
-                    message: 'تم إرسال كود تحقق جديد إلى هاتفك 📩',
-                    type: 'success'
-                });
-                this.startCountdownTimer();
+            resendBtn.addEventListener('click', async () => {
+                if (!this.phone) {
+                    showToast({
+                        message: 'رقم الهاتف غير محدد، يرجى العودة لخطوة تسجيل الدخول.',
+                        type: 'error'
+                    });
+                    return;
+                }
+
+                try {
+                    const clinicId = getClinicId();
+                    const purpose = this.flow === 'reset_password' ? 'password_reset' : 'registration';
+                    const res = await authService.resendOtp({
+                        phone: this.phone,
+                        purpose,
+                        clinic_id: clinicId,
+                    });
+
+                    showToast({
+                        message: res?.message || 'تم إرسال كود تحقق جديد إلى هاتفك 📩',
+                        type: 'success'
+                    });
+
+                    const waitSecs = res?.resend_available_in_seconds || 60;
+                    this.startCountdownTimer(waitSecs);
+                } catch (error) {
+                    showToast({
+                        message: error.message || 'تعذر إعادة إرسال كود التحقق حالياً.',
+                        type: 'error'
+                    });
+                }
             });
         }
     }
@@ -166,18 +214,26 @@ class LoginOtpPage {
         const inputs = Array.from(document.querySelectorAll('.otp-digit-input'));
 
         if (submitBtn) {
-            submitBtn.addEventListener('click', () => {
+            submitBtn.addEventListener('click', async () => {
                 if (this.isSubmitting) return;
 
                 const code = inputs.map(i => i.value).join('');
 
                 if (code.length < inputs.length) {
                     showToast({
-                        message: 'يرجى إدخال جميع أرقام كود التحقق (4 أرقام)',
+                        message: `يرجى إدخال جميع أرقام كود التحقق (${inputs.length} أرقام)`,
                         type: 'warning'
                     });
                     const firstEmpty = inputs.find(i => !i.value) || inputs[0];
-                    firstEmpty.focus();
+                    if (firstEmpty) firstEmpty.focus();
+                    return;
+                }
+
+                if (!this.phone) {
+                    showToast({
+                        message: 'رقم الهاتف غير متوفر، يرجى إعادة تسجيل الدخول.',
+                        type: 'error'
+                    });
                     return;
                 }
 
@@ -190,26 +246,56 @@ class LoginOtpPage {
                     submitIcon.classList.add('animate-spin');
                 }
 
-                setTimeout(() => {
+                try {
+                    const clinicId = getClinicId();
+
+                    if (this.flow === 'reset_password') {
+                        // Password reset flow: Pass code to new password screen
+                        sessionStorage.setItem('myclinic_reset_otp', code);
+                        showToast({
+                            message: 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة 🔒',
+                            type: 'success'
+                        });
+                        setTimeout(() => {
+                            window.location.href = `/mobile/new-password?phone=${encodeURIComponent(this.phone)}&otp_code=${encodeURIComponent(code)}`;
+                        }, 500);
+                    } else {
+                        // Register / Login OTP verification
+                        const verifyRes = await authService.registerStep2({
+                            phone: this.phone,
+                            otp_code: code,
+                            clinic_id: clinicId,
+                        });
+
+                        showToast({
+                            message: verifyRes?.message || 'تم التحقق بنجاح! مرحباً بك 🩺',
+                            type: 'success'
+                        });
+
+                        setTimeout(() => {
+                            if (this.flow === 'register') {
+                                window.location.href = `/mobile/complete-profile?clinic_id=${clinicId}`;
+                            } else {
+                                window.location.href = `/mobile/home?clinic_id=${clinicId}`;
+                            }
+                        }, 600);
+                    }
+
+                } catch (error) {
+                    console.error('[LoginOtpPage] Verification error:', error);
                     showToast({
-                        message: 'تم التحقق بنجاح! جاري توجيهك لعيادتك... 🩺',
-                        type: 'success'
+                        message: error.message || 'كود التحقق غير صحيح أو منتهي الصلاحية.',
+                        type: 'error'
                     });
-
-                    setTimeout(() => {
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const flow = urlParams.get('flow');
-
-                        if (flow === 'reset_password') {
-                            window.location.href = '/mobile/new-password';
-                        } else if (flow === 'register') {
-                            window.location.href = '/mobile/complete-profile';
-                        } else {
-                            const activeDoctorId = localStorage.getItem('active_doctor_id') || '1';
-                            window.location.href = `/mobile/home?doctor_id=${activeDoctorId}`;
-                        }
-                    }, 500);
-                }, 800);
+                } finally {
+                    this.isSubmitting = false;
+                    submitBtn.disabled = false;
+                    if (submitText) submitText.textContent = 'تأكيد الدخول والمتابعة';
+                    if (submitIcon) {
+                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.classList.remove('animate-spin');
+                    }
+                }
             });
         }
     }
@@ -220,3 +306,4 @@ document.addEventListener('DOMContentLoaded', () => {
     const page = new LoginOtpPage();
     page.init();
 });
+
