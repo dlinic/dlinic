@@ -509,4 +509,57 @@ class PatientSubScreensService
             ]
         ];
     }
+
+    /**
+     * Get Blood Pressure & Vitals Tracker Data
+     */
+    public function getBloodPressureData(): array
+    {
+        return [
+            'latest' => [
+                'systolic' => 120,
+                'diastolic' => 80,
+                'heart_rate' => 74,
+                'status' => 'طبيعي ومثالي',
+                'badge_class' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+                'time' => 'اليوم 08:30 ص',
+            ],
+            'chart_points' => [
+                ['day' => 'السبت', 'sys' => 125, 'dia' => 82],
+                ['day' => 'الأحد', 'sys' => 122, 'dia' => 80],
+                ['day' => 'الإثنين', 'sys' => 118, 'dia' => 78],
+                ['day' => 'الثلاثاء', 'sys' => 130, 'dia' => 85],
+                ['day' => 'الأربعاء', 'sys' => 124, 'dia' => 81],
+                ['day' => 'الخميس', 'sys' => 120, 'dia' => 80],
+            ],
+            'history' => [
+                ['date' => 'اليوم 08:30 ص', 'bp' => '120/80', 'hr' => '74 bpm', 'status' => 'طبيعي', 'note' => 'بعد الاستيقاظ مباشرة'],
+                ['date' => 'أمس 09:15 م', 'bp' => '124/82', 'hr' => '78 bpm', 'status' => 'طبيعي', 'note' => 'قبل النوم'],
+                ['date' => '27 أكتوبر 08:00 ص', 'bp' => '130/85', 'hr' => '82 bpm', 'status' => 'مرتفع قليلاً', 'note' => 'بعد مجهود صعود الدرج'],
+            ],
+        ];
+    }
+
+    /**
+     * Get Emergency SOS & Cardiac Triage Data
+     */
+    public function getEmergencySosData(): array
+    {
+        return [
+            'doctor_name' => 'د. أحمد خليل',
+            'emergency_hotline' => '123',
+            'clinic_emergency_phone' => '01099998888',
+            'doctor_emergency_line' => '01234567890',
+            'immediate_guidelines' => [
+                'التزام الهدوء والجلوس في وضع مائل بزاوية 45 درجة',
+                'تناول قرص أسبرين أطفال (مضغ) إذا لم يكن لديك حساسية',
+                'فك أي ملابس ضيقة حول العنق والصدر فوراً',
+                'عدم قيادة السيارة بنفسك تحت أي ظرف',
+            ],
+            'nearest_hospitals' => [
+                ['name' => 'مستشفى دار الفؤاد - مصر الجديدة', 'distance' => '4.2 كم', 'phone' => '16555'],
+                ['name' => 'مستشفى السلام الدولي - المعادي', 'distance' => '2.8 كم', 'phone' => '19097'],
+            ],
+        ];
+    }
 }

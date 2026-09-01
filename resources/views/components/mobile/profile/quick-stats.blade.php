@@ -6,7 +6,7 @@
 <div class="grid grid-cols-3 gap-2.5 text-center">
     
     <!-- 1. الكشوفات والزيارات -->
-    <a href="/mobile/booking" class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs hover:border-clinic-primary/40 flex flex-col items-center justify-center space-y-1.5 transition-all group cursor-pointer">
+    <a href="{{ route('mobile.appointments') }}" class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs hover:border-clinic-primary/40 flex flex-col items-center justify-center space-y-1.5 transition-all group cursor-pointer">
         <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center group-hover:scale-110 transition-transform">
             <span class="material-symbols-outlined text-[18px]">calendar_month</span>
         </div>

@@ -1,0 +1,288 @@
+<x-mobile.layout :activeTab="'appointments'">
+    <x-slot:title>مواعيدي وكشوفاتي - عيادة د. أحمد</x-slot:title>
+
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+        <!-- 🔹 1. Sleek Header with Direct Action -->
+        <x-mobile.header 
+            :showBack="true" 
+            backUrl="/mobile/profile" 
+            title="مواعيدي وكشوفاتي" 
+            subtitle="سجل الزيارات والمواعيد الطبية" 
+            :showMenu="true" 
+            :showThemeToggle="true" 
+        />
+
+        <!-- 🔹 2. Scrollable Content -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+            
+            <!-- 1. شريط التبويبات الفاخر والأزرار السريعة -->
+            <div class="space-y-2.5">
+                <!-- Segmented Control Tabs -->
+                <div class="bg-clinic-card p-1 rounded-2xl border border-clinic-border shadow-2xs flex items-center justify-between text-xs font-bold">
+                    <button type="button" 
+                            data-tab-target="upcoming" 
+                            class="tab-btn flex-1 py-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-clinic-primary text-white shadow-xs font-black">
+                        القادمة ({{ $data['counts']['upcoming'] }})
+                    </button>
+                    <button type="button" 
+                            data-tab-target="past" 
+                            class="tab-btn flex-1 py-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-clinic-text font-bold">
+                        السابقة ({{ $data['counts']['past'] }})
+                    </button>
+                    <button type="button" 
+                            data-tab-target="cancelled" 
+                            class="tab-btn flex-1 py-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-clinic-text font-bold">
+                        الملغاة ({{ $data['counts']['cancelled'] }})
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. التبويب 1: المواعيد القادمة والنشطة -->
+            <div id="tab-upcoming" class="tab-pane space-y-3.5">
+                @foreach ($data['upcoming'] as $apt)
+                    <div class="bg-clinic-card rounded-3xl border border-clinic-border p-4 shadow-xs space-y-3 relative overflow-hidden transition-all hover:border-clinic-primary/40">
+                        
+                        <!-- الرأس: بيانات الطبيب والحالة -->
+                        <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-3">
+                            <div class="flex items-center gap-3">
+                                <div class="relative shrink-0">
+                                    <img src="{{ $apt['avatar'] }}" alt="{{ $apt['doctor_name'] }}" class="w-11 h-11 rounded-2xl object-cover border border-clinic-border shadow-2xs" />
+                                    @if ($apt['status_key'] === 'checked_in')
+                                        <span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-clinic-card animate-pulse"></span>
+                                    @endif
+                                </div>
+                                <div class="space-y-0.5">
+                                    <h4 class="text-xs font-black text-clinic-text">{{ $apt['doctor_name'] }}</h4>
+                                    <p class="text-[10px] text-clinic-muted font-medium">{{ $apt['doctor_specialty'] }}</p>
+                                </div>
+                            </div>
+
+                            <span class="inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded-full {{ $apt['badge_class'] }} border shrink-0 whitespace-nowrap">
+                                <span class="material-symbols-outlined text-[13px]">{{ $apt['badge_icon'] }}</span>
+                                <span>{{ $apt['status'] }}</span>
+                            </span>
+                        </div>
+
+                        <!-- شريط الطابور اللحظي في حال وصول المريض -->
+                        @if (isset($apt['queue_note']))
+                            <div class="bg-clinic-primary-soft border border-clinic-primary/30 p-3 rounded-2xl flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="relative flex h-3 w-3 shrink-0">
+                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                                    </span>
+                                    <div class="space-y-0.5">
+                                        <span class="text-xs font-black text-clinic-primary block">دورك القادم في الكشف: <span class="font-mono text-sm">#3</span></span>
+                                        <span class="text-[9px] text-clinic-muted font-medium block">أنت بالاستراحة - يُرجى الاستعداد للدخول</span>
+                                    </div>
+                                </div>
+                                <span class="text-[9px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20 shrink-0 whitespace-nowrap">
+                                    طابور حي
+                                </span>
+                            </div>
+                        @endif
+
+                        <!-- كارت الموعد والمكان الموحد -->
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/50 space-y-2">
+                            <!-- التاريخ والتوقيت والسعر -->
+                            <div class="flex items-center justify-between text-xs">
+                                <div class="flex items-center gap-1.5 text-clinic-text font-black">
+                                    <span class="material-symbols-outlined text-[16px] text-clinic-primary">event_available</span>
+                                    <span>{{ $apt['date'] }}</span>
+                                </div>
+                                <span class="font-mono font-black text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border shadow-2xs">
+                                    {{ $apt['time'] }}
+                                </span>
+                            </div>
+
+                            <!-- تفاصيل الفرع والخدمة -->
+                            <div class="pt-1.5 border-t border-clinic-border/40 flex items-center justify-between text-[10px] text-clinic-muted font-medium">
+                                <div class="flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">near_me</span>
+                                    <span>{{ $apt['branch'] }}</span>
+                                </div>
+                                <span class="font-bold text-clinic-text shrink-0 font-mono">{{ $apt['cost'] }}</span>
+                            </div>
+                        </div>
+
+                        <!-- أزرار الإجراءات المتناسقة -->
+                        <div class="flex items-center gap-2 pt-1">
+                            @if ($apt['status_key'] === 'checked_in')
+                                <button type="button" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">hourglass_top</span>
+                                    <span>متابعة شاشة الطابور اللحظي</span>
+                                </button>
+                            @elseif ($apt['status_key'] === 'confirmed')
+                                <button type="button" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">confirmation_number</span>
+                                    <span>عرض التذكرة والباركود</span>
+                                </button>
+
+                                <button type="button" class="bg-clinic-primary-soft hover:bg-clinic-primary/20 text-clinic-primary border border-clinic-primary/30 text-[11px] font-black py-2.5 px-3 rounded-xl transition-all active:scale-[0.98] flex items-center justify-center gap-1 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[15px]">edit_calendar</span>
+                                    <span>تعديل</span>
+                                </button>
+                            @else
+                                <button type="button" class="flex-1 bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-[11px] font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[15px]">edit_note</span>
+                                    <span>تعديل الموعد</span>
+                                </button>
+                                <button type="button" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-[11px] font-black py-2.5 px-3 rounded-xl transition-all cursor-pointer">
+                                    إلغاء الطلب
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <!-- 3. التبويب 2: الكشوفات السابقة والمكتملة -->
+            <div id="tab-past" class="tab-pane space-y-3.5 hidden">
+                @foreach ($data['past'] as $pastApt)
+                    <div class="bg-clinic-card rounded-3xl border border-clinic-border p-4 shadow-xs space-y-3 transition-all hover:border-clinic-primary/40">
+                        
+                        <!-- الرأس: اسم الخدمة والحالة -->
+                        <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2.5">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
+                                    <span class="material-symbols-outlined text-[18px]">medical_services</span>
+                                </div>
+                                <div>
+                                    <h5 class="text-xs font-black text-clinic-text">{{ $pastApt['service'] }}</h5>
+                                    <span class="text-[10px] text-clinic-muted font-medium">{{ $pastApt['branch'] }}</span>
+                                </div>
+                            </div>
+
+                            <span class="inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded-full {{ $pastApt['badge_class'] }} border shrink-0 whitespace-nowrap">
+                                <span class="material-symbols-outlined text-[13px]">{{ $pastApt['badge_icon'] }}</span>
+                                <span>{{ $pastApt['status'] }}</span>
+                            </span>
+                        </div>
+
+                        <!-- تاريخ الزيارة والتوقيت -->
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-xs font-bold text-clinic-text">
+                            <div class="flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[16px] text-clinic-primary">event_available</span>
+                                <span>{{ $pastApt['date'] }}</span>
+                            </div>
+                            <span class="text-[10px] text-clinic-muted font-mono font-bold">{{ $pastApt['time'] }}</span>
+                        </div>
+
+                        <!-- التشخيص والتوصية الطبية -->
+                        @if ($pastApt['diagnosis'])
+                            <div class="bg-clinic-bg-subtle p-3 rounded-2xl text-[10px] border border-clinic-border/40 space-y-1">
+                                <span class="text-[9px] text-clinic-muted font-black block">التشخيص والتوصية الطبية:</span>
+                                <p class="font-bold text-clinic-text leading-relaxed">{{ $pastApt['diagnosis'] }}</p>
+                            </div>
+                        @endif
+
+                        <!-- الإجراءات -->
+                        <div class="flex items-center justify-between pt-1 text-[10px]">
+                            @if ($pastApt['prescription_id'])
+                                <a href="{{ route('mobile.profile.prescriptions') }}" class="font-black text-clinic-primary hover:underline flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[15px]">prescriptions</span>
+                                    <span>الروشتة الصادرة ({{ $pastApt['prescription_id'] }})</span>
+                                </a>
+                            @else
+                                <span class="text-[9px] text-clinic-muted font-medium">لا توجد روشتة مسجلة</span>
+                            @endif
+
+                            <a href="{{ route('mobile.booking') }}" class="font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white px-3 py-1.5 rounded-xl border border-clinic-primary/20 transition-all cursor-pointer flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[13px]">add</span>
+                                <span>كشف جديد</span>
+                            </a>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <!-- 4. التبويب 3: المواعيد الملغاة والاعتذارات -->
+            <div id="tab-cancelled" class="tab-pane space-y-3.5 hidden">
+                @foreach ($data['cancelled'] as $cnl)
+                    <div class="bg-clinic-card rounded-3xl border border-clinic-border p-4 shadow-xs space-y-3">
+                        
+                        <!-- الرأس: اسم الخدمة والحالة -->
+                        <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2.5">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+                                    <span class="material-symbols-outlined text-[18px]">event_busy</span>
+                                </div>
+                                <div>
+                                    <h5 class="text-xs font-black text-clinic-text">{{ $cnl['service'] }}</h5>
+                                    <span class="text-[10px] text-clinic-muted font-medium">{{ $cnl['branch'] }}</span>
+                                </div>
+                            </div>
+
+                            <span class="inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded-full {{ $cnl['badge_class'] }} border shrink-0 whitespace-nowrap">
+                                <span class="material-symbols-outlined text-[13px]">{{ $cnl['badge_icon'] }}</span>
+                                <span>{{ $cnl['status'] }}</span>
+                            </span>
+                        </div>
+
+                        <!-- تاريخ الموعد الملغي -->
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-xs font-bold text-clinic-text">
+                            <div class="flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[16px] text-clinic-muted">schedule</span>
+                                <span>{{ $cnl['date'] }}</span>
+                            </div>
+                            <span class="text-[10px] text-clinic-muted font-mono font-bold">{{ $cnl['time'] }}</span>
+                        </div>
+
+                        <!-- سبب الإلغاء أو الاعتذار -->
+                        <div class="bg-clinic-bg-subtle p-3 rounded-2xl text-[10px] border border-clinic-border/40 space-y-1">
+                            <span class="text-[9px] text-clinic-muted font-black block">ملاحظة وتفاصيل الإلغاء:</span>
+                            <p class="font-medium text-clinic-text leading-relaxed">{{ $cnl['cancel_reason'] }}</p>
+                        </div>
+
+                        <!-- إجراءات الإلغاء -->
+                        <div class="flex items-center justify-between pt-1">
+                            @if ($cnl['can_instant_reschedule'])
+                                <a href="{{ route('mobile.booking') }}" class="w-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">event_repeat</span>
+                                    <span>اختيار موعد بديل فوري (مجاناً)</span>
+                                </a>
+                            @else
+                                <span class="text-[9px] text-clinic-muted font-mono font-bold">{{ $cnl['id'] }}</span>
+                                <a href="{{ route('mobile.booking') }}" class="text-[10px] font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white px-3 py-1.5 rounded-xl border border-clinic-primary/20 transition-all cursor-pointer">
+                                    حجز كشف جديد
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 🔹 Vanilla JS Tab Switcher with Instant Micro-interaction -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const buttons = document.querySelectorAll('.tab-btn');
+            const panes = document.querySelectorAll('.tab-pane');
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.getAttribute('data-tab-target');
+
+                    // Hide all panes
+                    panes.forEach(pane => pane.classList.add('hidden'));
+
+                    // Show selected pane
+                    const activePane = document.getElementById('tab-' + target);
+                    if (activePane) {
+                        activePane.classList.remove('hidden');
+                    }
+
+                    // Reset all button styles
+                    buttons.forEach(b => {
+                        b.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-clinic-text font-bold';
+                    });
+
+                    // Set active button style
+                    btn.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-clinic-primary text-white shadow-xs font-black';
+                });
+            });
+        });
+    </script>
+</x-mobile.layout>

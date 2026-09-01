@@ -101,4 +101,22 @@ class PatientSubScreensController extends Controller
         $data = $this->subScreensService->getReferralData();
         return view('mobile.profile.referral', compact('data'));
     }
+
+    /**
+     * 11. Blood Pressure & Vitals Tracker Screen
+     */
+    public function bloodPressure(): View
+    {
+        $data = $this->subScreensService->getBloodPressureData();
+        return view('mobile.profile.blood-pressure', compact('data'));
+    }
+
+    /**
+     * 12. Emergency SOS & Heart Triage Screen
+     */
+    public function emergencySos(): View
+    {
+        $data = $this->subScreensService->getEmergencySosData();
+        return view('mobile.profile.emergency-sos', compact('data'));
+    }
 }

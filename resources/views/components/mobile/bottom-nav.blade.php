@@ -19,7 +19,7 @@
         </a>
 
         <!-- 2. Appointments / Booking -->
-        <a href="/mobile/booking" 
+        <a href="/mobile/appointments" 
            aria-label="المواعيد"
            aria-current="{{ $active === 'appointments' ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $active === 'appointments' ? 'text-clinic-primary font-bold' : 'text-clinic-muted hover:text-clinic-primary' }}">
