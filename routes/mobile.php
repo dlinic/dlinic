@@ -62,10 +62,22 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // 02_ClinicServicesScreen (Services & Pricing Guide)
     Route::view('/services', 'mobile.services.index')->name('services');
 
-    // Appointment Booking Flow
+    // 11_MyAppointmentsScreen (Patient Appointments & Consultations History)
+    Route::get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
+
+    // Appointment Booking Flow & Section 2 Screens
     Route::get('/booking', [BookingController::class, 'index'])->name('booking');
     Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('/booking/slots', [BookingController::class, 'getSlots'])->name('booking.slots');
+    Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');
+    Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
+    Route::get('/booking/home-visit', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'homeVisit'])->name('booking.home-visit');
+    Route::get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
+    Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
+    Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
+    Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');
+    Route::get('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'waitlist'])->name('booking.waitlist');
+    Route::get('/booking/reschedule-cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'rescheduleCancel'])->name('booking.reschedule-cancel');
 
     // 01_PatientProfileMedicalHistory (Patient Profile & Records)
     Route::get('/profile', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'index'])->name('profile');
@@ -80,7 +92,41 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
     Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
     Route::get('/profile/insurance', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'insurance'])->name('profile.insurance');
-    Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
+    Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
+    Route::get('/profile/emergency-sos', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'emergencySos'])->name('profile.emergency-sos');
+
+    // Section 4: Telehealth & Consultations Flow
+    Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
+    Route::get('/telehealth/video-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');
+    Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');
+    Route::get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])->name('telehealth.qa');
+    Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
+
+    // Section 5: Clinic Store & Medical Supplies Flow
+    Route::get('/store', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'index'])->name('store');
+    Route::get('/store/product/{id?}', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'productDetails'])->name('store.product-details');
+    Route::get('/store/cart', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cart'])->name('store.cart');
+    Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
+    Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
+    Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
+
+    // Section 6: Doctor Admin Hub (16 Management Screens)
+    Route::get('/doctor-admin/dashboard', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'dashboard'])->name('doctor-admin.dashboard');
+    Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
+    Route::get('/doctor-admin/rx-builder', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rxBuilder'])->name('doctor-admin.rx-builder');
+    Route::get('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'branding'])->name('doctor-admin.branding');
+    Route::get('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'featuresToggle'])->name('doctor-admin.features-toggle');
+    Route::get('/doctor-admin/schedules', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'schedules'])->name('doctor-admin.schedules');
+    Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
+    Route::get('/doctor-admin/medicines-bank', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicinesBank'])->name('doctor-admin.medicines-bank');
+    Route::get('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storiesUpload'])->name('doctor-admin.stories-upload');
+    Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'finance'])->name('doctor-admin.finance');
+    Route::get('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'broadcast'])->name('doctor-admin.broadcast');
+    Route::get('/doctor-admin/audit-logs', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'auditLogs'])->name('doctor-admin.audit-logs');
+    Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
+    Route::get('/doctor-admin/printable-rx', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'printableRx'])->name('doctor-admin.printable-rx');
+    Route::get('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProducts'])->name('doctor-admin.store-products');
+    Route::get('/doctor-admin/store-orders', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeOrders'])->name('doctor-admin.store-orders');
 
     // Phase 0: Design System & Foundation Showcase
     Route::view('/foundation', 'mobile.foundation')->name('foundation');

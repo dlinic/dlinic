@@ -1,0 +1,84 @@
+<x-mobile.layout :activeTab="'home'">
+    <x-slot:title>متجر مستلزمات العيادة - عيادة د. أحمد خليل</x-slot:title>
+
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+        <!-- 🔹 Header -->
+        <header class="bg-clinic-card border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40">
+            <div class="flex items-center gap-3">
+                <a href="/mobile/home" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-center text-clinic-text hover:bg-clinic-primary/10 transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </a>
+                <div class="text-right">
+                    <h1 class="text-sm font-black text-clinic-text">متجر مستلزمات العيادة</h1>
+                    <p class="text-[10px] text-clinic-muted">أجهزة ومكملات معتمدة من د. أحمد خليل</p>
+                </div>
+            </div>
+
+            <!-- زر السلة -->
+            <a href="{{ route('mobile.store.cart') }}" class="relative w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 flex items-center justify-center hover:bg-clinic-primary hover:text-white transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+                <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center font-mono">{{ $data['cart_count'] }}</span>
+            </a>
+        </header>
+
+        <!-- 🔹 الفئات والبحث -->
+        <div class="p-4 pb-2 space-y-2.5 flex-shrink-0 bg-clinic-bg text-right">
+            <div class="relative">
+                <input type="text" placeholder="ابحث عن جهاز ضغط، مكملات، أجهزة سكر..." class="w-full bg-clinic-card border border-clinic-border rounded-xl py-2 pr-9 pl-3 text-xs text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary transition-all text-right" />
+                <span class="material-symbols-outlined absolute right-3 top-2.5 text-[16px] text-clinic-muted">search</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 text-xs font-bold">
+                @foreach ($data['categories'] as $index => $cat)
+                    <button class="px-3 py-1.5 rounded-xl {{ $index === 0 ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-text' }} text-[11px] shrink-0 transition-all cursor-pointer">
+                        {{ $cat }}
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- 🔹 شبكة المنتجات (Product Grid) -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-28 text-right">
+            
+            <div class="grid grid-cols-2 gap-3">
+                @foreach ($data['products'] as $product)
+                    <div class="bg-clinic-card rounded-3xl border border-clinic-border overflow-hidden shadow-2xs flex flex-col justify-between transition-all hover:border-clinic-primary/40 group">
+                        
+                        <!-- صورة المنتج وشارة التوصية -->
+                        <div class="relative h-32 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-2">
+                            <img src="{{ $product['image'] }}" alt="{{ $product['name'] }}" class="h-full w-full object-contain group-hover:scale-105 transition-transform" />
+                            @if ($product['doctor_recommended'])
+                                <span class="absolute top-2 right-2 bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md shadow-2xs">
+                                    توصية الطبيب
+                                </span>
+                            @endif
+                        </div>
+
+                        <!-- تفاصيل المنتج -->
+                        <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                            <div class="space-y-1">
+                                <span class="text-[9px] text-clinic-muted font-bold block">{{ $product['category'] }}</span>
+                                <a href="{{ route('mobile.store.product-details', $product['id']) }}" class="text-xs font-black text-clinic-text hover:text-clinic-primary transition-colors line-clamp-2 leading-tight">
+                                    {{ $product['name'] }}
+                                </a>
+                            </div>
+
+                            <div class="pt-2 border-t border-clinic-border/50 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-black text-clinic-primary font-mono block">{{ $product['price'] }}</span>
+                                    <span class="text-[9px] text-clinic-muted font-mono line-through block">{{ $product['original_price'] }}</span>
+                                </div>
+
+                                <a href="{{ route('mobile.store.cart') }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs hover:bg-clinic-primary-hover transition-all cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                @endforeach
+            </div>
+
+        </div>
+    </div>
+</x-mobile.layout>

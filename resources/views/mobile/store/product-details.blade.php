@@ -1,0 +1,74 @@
+<x-mobile.layout :activeTab="'home'">
+    <x-slot:title>تفاصيل المنتج - متجر عيادة د. أحمد خليل</x-slot:title>
+
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+        <!-- 🔹 Header -->
+        <x-mobile.header 
+            :showBack="true" 
+            backUrl="/mobile/store" 
+            title="تفاصيل المنتج" 
+            subtitle="مستلزمات طبية معتمدة" 
+            :showMenu="true" 
+            :showThemeToggle="true" 
+        />
+
+        <!-- 🔹 Content -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+            
+            <!-- صورة المنتج الكبيرة -->
+            <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border shadow-xs flex items-center justify-center relative">
+                <img src="{{ $data['image'] }}" alt="{{ $data['name'] }}" class="h-48 object-contain" />
+                <span class="absolute top-3 right-3 bg-clinic-primary-soft text-clinic-primary text-[10px] font-black px-2.5 py-1 rounded-full border border-clinic-primary/20">
+                    {{ $data['category'] }}
+                </span>
+            </div>
+
+            <!-- تفاصيل الاسم والسعر -->
+            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-base font-black text-clinic-primary font-mono">{{ $data['price'] }}</span>
+                    <div class="flex items-center gap-1 text-amber-500 text-xs font-black">
+                        <span class="material-symbols-outlined text-[16px] fill">star</span>
+                        <span>{{ $data['rating'] }}</span>
+                        <span class="text-[10px] text-clinic-muted font-normal">({{ $data['reviews_count'] }} تقييم)</span>
+                    </div>
+                </div>
+
+                <h2 class="text-sm font-black text-clinic-text leading-snug">{{ $data['name'] }}</h2>
+            </div>
+
+            <!-- توصية الطبيب الخاصة -->
+            <div class="bg-clinic-primary-soft border border-clinic-primary/30 rounded-2xl p-3.5 space-y-1 text-xs">
+                <div class="flex items-center gap-1.5 text-clinic-primary font-black">
+                    <span class="material-symbols-outlined text-[16px]">verified</span>
+                    <span>توصية د. أحمد خليل:</span>
+                </div>
+                <p class="text-[11px] text-clinic-text leading-relaxed font-medium">
+                    {{ $data['doctor_recommendation'] }}
+                </p>
+            </div>
+
+            <!-- المواصفات والمميزات -->
+            <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-2">
+                <h5 class="text-xs font-black text-clinic-text">أبرز المواصفات:</h5>
+                <ul class="space-y-1.5 text-[11px] text-clinic-muted font-medium">
+                    @foreach ($data['features'] as $feat)
+                        <li class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[14px] text-emerald-500 shrink-0">check_circle</span>
+                            <span>{{ $feat }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+
+            <!-- زر إضافة للسلة والشراء -->
+            <div class="pt-2">
+                <a href="{{ route('mobile.store.cart') }}" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">shopping_cart</span>
+                    <span>إضافة إلى سلة المشتريات وإتمام الطلب</span>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</x-mobile.layout>
