@@ -67,20 +67,28 @@ class CheckStaffPermission
             ->exists();
 
         if (! $hasPermission) {
-            return $this->forbidden();
+            return $this->forbidden($permission);
         }
 
         return $next($request);
     }
 
     /**
-     * إرجاع استجابة رفض موحدة.
+     * إرجاع استجابة رفض موحدة أو مخصصة حسب مفتاح الصلاحية.
      */
-    private function forbidden(): Response
+    private function forbidden(?string $permission = null): Response
     {
+        $messages = [
+            'manage_branch_schedule' => 'ليس لديك صلاحية لإدارة جداول الفروع والاستثناءات.',
+            'manage_appointments' => 'ليس لديك صلاحية لحجز وإدارة المواعيد.',
+            'manage_clinic_settings' => 'ليس لديك صلاحية لإدارة إعدادات العيادة.',
+        ];
+
         return response()->json([
             'success' => false,
-            'message' => 'ليس لديك صلاحية للقيام بهذا الإجراء.',
+            'message' => ($permission && isset($messages[$permission]))
+                ? $messages[$permission]
+                : 'ليس لديك صلاحية للقيام بهذا الإجراء.',
         ], 403);
     }
 }

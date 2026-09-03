@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,19 @@ class Appointment extends Model
     protected $casts = [
         'appointment_date' => 'date',
     ];
+
+    protected $appends = [
+        'booking_code',
+    ];
+
+    /**
+     * Accessor: Format standard human-friendly booking code.
+     */
+    public function getBookingCodeAttribute(): string
+    {
+        $year = $this->appointment_date ? Carbon::parse($this->appointment_date)->format('Y') : date('Y');
+        return sprintf('APT-%s-%04d', $year, $this->id ?? 0);
+    }
 
     /**
      * Relationship: Appointment belongs to Clinic.

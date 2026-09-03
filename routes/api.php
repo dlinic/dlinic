@@ -87,8 +87,8 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Clinic Branches (Scoped to the authenticated token's clinic)
     Route::get('/v1/branches', [BranchController::class, 'index']);
 
-    // Branch Schedules & Exceptions — Doctor only (no staff permission needed; routes are doctor-managed)
-    Route::middleware('staff.permission:manage_clinic_settings')->group(function () {
+    // Branch Schedules & Exceptions — Protected with Staff Permission
+    Route::middleware('staff.permission:manage_branch_schedule')->group(function () {
         Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
         Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
     });
@@ -97,11 +97,18 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::get('/v1/schedules/exceptions', [ScheduleController::class, 'listExceptions']);
     Route::get('/v1/schedules/slots', [ScheduleController::class, 'generateSlots']);
 
-    // Appointments & Clash Prevention
+    // Staff-Specific Appointments Management — Protected with Staff Permission
     Route::middleware('staff.permission:manage_appointments')->group(function () {
-        Route::post('/v1/appointments', [AppointmentController::class, 'store']);
-        Route::get('/v1/appointments', [AppointmentController::class, 'index']);
+        Route::post('/v1/staff/appointments', [AppointmentController::class, 'store']);
+        Route::get('/v1/staff/appointments', [AppointmentController::class, 'index']);
     });
+
+    // Patient & General Appointments Lifecycle
+    Route::post('/v1/appointments', [AppointmentController::class, 'store']);
+    Route::get('/v1/appointments', [AppointmentController::class, 'index']);
+    Route::get('/v1/patient/appointments', [AppointmentController::class, 'patientAppointments']);
+    Route::post('/v1/appointments/{id}/cancel', [AppointmentController::class, 'cancel']);
+    Route::post('/v1/appointments/{id}/reschedule', [AppointmentController::class, 'reschedule']);
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---

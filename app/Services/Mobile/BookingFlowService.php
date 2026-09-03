@@ -2,6 +2,8 @@
 
 namespace App\Services\Mobile;
 
+use App\Models\Appointment;
+
 class BookingFlowService
 {
     /**
@@ -154,42 +156,146 @@ class BookingFlowService
     /**
      * Get Booking Success Data
      */
-    public function getBookingSuccessData(): array
+    public function getBookingSuccessData(?string $bookingCode = null, ?int $appointmentId = null): array
     {
+        $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
+
+        if ($appointment) {
+            $code = $appointment->booking_code;
+            $date = is_string($appointment->appointment_date)
+                ? $appointment->appointment_date
+                : $appointment->appointment_date->format('Y-m-d');
+            $time = date('h:i A', strtotime($appointment->start_time));
+            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+
+            return [
+                'appointment_id' => $appointment->id,
+                'booking_id' => $code,
+                'doctor_name' => $appointment->doctor?->name ?? 'د. الطبيب المعالج',
+                'doctor_specialty' => 'استشاري أمراض القلب والأوعية الدموية',
+                'service' => 'كشف عيادة واستشارة أولى',
+                'date' => $date,
+                'raw_date' => $date,
+                'raw_time' => $appointment->start_time,
+                'time' => $timeArabic,
+                'branch' => ($appointment->branch?->name ?? 'فرع العيادة') . ' - ' . ($appointment->branch?->address ?? ''),
+                'branch_name' => $appointment->branch?->name ?? 'فرع العيادة',
+                'branch_address' => $appointment->branch?->address ?? 'مقر العيادة الرئيسي',
+                'amount_paid' => '450 ج.م',
+                'payment_method' => 'الدفع عند الوصول في مقر العيادة',
+                'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($code),
+            ];
+        }
+
         return [
-            'booking_id' => 'APT-2026-908',
+            'appointment_id' => 1,
+            'booking_id' => $bookingCode ?: 'APT-2026-908',
             'doctor_name' => 'د. أحمد خليل',
+            'doctor_specialty' => 'استشاري القلب والقسطرة التداخلية',
             'service' => 'كشف استشاري قلب وقسطرة',
             'date' => 'الخميس 19 أكتوبر 2026',
+            'raw_date' => '2026-10-19',
+            'raw_time' => '16:30',
             'time' => '04:30 م',
             'branch' => 'الفرع الرئيسي - المعادي (شارع النصر)',
+            'branch_name' => 'فرع المعادي الرئيسي',
+            'branch_address' => 'شارع النصر، المعادي، القاهرة',
             'amount_paid' => '400 ج.م',
             'payment_method' => 'بطاقة ائتمانية (مدفوع أونلاين)',
-            'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=APT-2026-908',
+            'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($bookingCode ?: 'APT-2026-908'),
         ];
     }
 
     /**
      * Get Appointment Details & QR Code Data
      */
-    public function getAppointmentDetailsData(): array
+    public function getAppointmentDetailsData(?string $bookingCode = null, ?int $appointmentId = null): array
     {
+        $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
+
+        if ($appointment) {
+            $code = $appointment->booking_code;
+            $date = is_string($appointment->appointment_date)
+                ? $appointment->appointment_date
+                : $appointment->appointment_date->format('Y-m-d');
+            $time = date('h:i A', strtotime($appointment->start_time));
+            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+
+            $statusKey = $appointment->status ?? 'confirmed';
+            $statusLabels = [
+                'confirmed' => 'مؤكد ومعتمد',
+                'pending' => 'قيد الانتظار والتأكيد',
+                'rescheduled' => 'تم تعديل الموعد',
+                'completed' => 'مكتمل ومنتهي',
+                'cancelled' => 'ملغي',
+                'rejected' => 'مرفوض',
+            ];
+
+            return [
+                'id' => $appointment->id,
+                'appointment_id' => $appointment->id,
+                'booking_id' => $code,
+                'status' => $statusLabels[$statusKey] ?? 'مؤكد ومعتمد',
+                'status_key' => $statusKey,
+                'doctor_name' => $appointment->doctor?->name ?? 'د. الطبيب المعالج',
+                'doctor_specialty' => 'استشاري القلب والقسطرة التداخلية',
+                'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
+                'patient_name' => $appointment->patient?->name ?? 'مريض العيادة',
+                'patient_phone' => $appointment->patient?->phone ?? '01012345678',
+                'date' => $date,
+                'raw_date' => $date,
+                'raw_time' => $appointment->start_time,
+                'time' => $timeArabic,
+                'branch' => ($appointment->branch?->name ?? 'فرع العيادة') . ' (' . ($appointment->branch?->address ?? '') . ')',
+                'branch_name' => $appointment->branch?->name ?? 'فرع العيادة',
+                'branch_address' => $appointment->branch?->address ?? 'شارع رئيسي',
+                'branch_phone' => $appointment->branch?->phone ?? '19XXX',
+                'map_url' => 'https://maps.google.com/?q=' . urlencode(($appointment->branch?->name ?? '') . ' ' . ($appointment->branch?->address ?? '')),
+                'service' => 'كشف عيادة واستشارة أولى',
+                'fee' => '450 ج.م',
+                'paid_status' => 'الدفع عند الوصول في مقر العيادة',
+                'notes' => $appointment->notes ?? 'يرجى الحضور قبل الموعد بـ 15 دقيقة وإحضار أي تحاليل أو فحوصات سابقة.',
+                'instructions' => [
+                    'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس العلامات الحيوية.',
+                    'إحضار كافة الفحوصات والتحاليل والأشعة السابقة أو قائمة الأدوية الحالية.',
+                    'في حال إجراء موجات صوتية أو رسم قلب، يفضل ارتداء ملابس مريحة.',
+                    'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.'
+                ],
+                'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($code),
+            ];
+        }
+
         return [
-            'booking_id' => 'APT-2026-908',
+            'id' => 1,
+            'appointment_id' => 1,
+            'booking_id' => $bookingCode ?: 'APT-2026-908',
             'status' => 'مؤكد ومعتمد',
+            'status_key' => 'confirmed',
             'doctor_name' => 'د. أحمد خليل',
             'doctor_specialty' => 'استشاري القلب والقسطرة التداخلية',
             'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
             'patient_name' => 'محمد صابر إبراهيم',
             'patient_phone' => '01012345678',
             'date' => 'الخميس 19 أكتوبر 2026',
+            'raw_date' => '2026-10-19',
+            'raw_time' => '16:30',
             'time' => '04:30 م',
             'branch' => 'الفرع الرئيسي - المعادي (شارع النصر)',
+            'branch_name' => 'فرع المعادي الرئيسي',
+            'branch_address' => 'شارع النصر، المعادي، القاهرة',
+            'branch_phone' => '19XXX',
+            'map_url' => 'https://maps.google.com/?q=' . urlencode('شارع النصر المعادي القاهرة'),
             'service' => 'كشف استشاري قلب وقسطرة',
             'fee' => '450 ج.م',
             'paid_status' => 'مدفوع إلكترونياً (Visa ****4012)',
             'notes' => 'يرجى الحضور قبل الموعد بـ 15 دقيقة وإحضار أي تحاليل أو أشعة سابقة.',
-            'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=APT-2026-908',
+            'instructions' => [
+                'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس العلامات الحيوية.',
+                'إحضار كافة الفحوصات والتحاليل والأشعة السابقة أو قائمة الأدوية الحالية.',
+                'في حال إجراء موجات صوتية أو رسم قلب، يفضل ارتداء ملابس مريحة.',
+                'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.'
+            ],
+            'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($bookingCode ?: 'APT-2026-908'),
         ];
     }
 
@@ -231,18 +337,71 @@ class BookingFlowService
     /**
      * Get Reschedule & Cancel Data
      */
-    public function getRescheduleCancelData(): array
+    public function getRescheduleCancelData(?string $bookingCode = null, ?int $appointmentId = null): array
     {
+        $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
+
+        if ($appointment) {
+            $code = $appointment->booking_code;
+            $date = is_string($appointment->appointment_date)
+                ? $appointment->appointment_date
+                : $appointment->appointment_date->format('Y-m-d');
+            $time = date('h:i A', strtotime($appointment->start_time));
+            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+
+            return [
+                'appointment' => [
+                    'id' => $code,
+                    'raw_id' => $appointment->id,
+                    'doctor_name' => $appointment->doctor?->name ?? 'د. الطبيب المعالج',
+                    'service' => 'كشف عيادة واستشارة أولى',
+                    'date' => $date,
+                    'time' => $timeArabic,
+                    'branch' => $appointment->branch?->name ?? 'فرع العيادة',
+                    'branch_id' => $appointment->branch_id,
+                ],
+                'policy' => 'يحق لك إعادة الجدولة أو الإلغاء مجاناً حتى ساعتين قبل موعد الكشف المحدد.',
+            ];
+        }
+
         return [
             'appointment' => [
-                'id' => 'APT-2026-908',
+                'id' => $bookingCode ?: 'APT-2026-908',
+                'raw_id' => 1,
                 'doctor_name' => 'د. أحمد خليل',
                 'service' => 'كشف استشاري قلب وقسطرة',
                 'date' => 'الخميس 19 أكتوبر 2026',
                 'time' => '04:30 م',
                 'branch' => 'الفرع الرئيسي - المعادي',
+                'branch_id' => 1,
             ],
             'policy' => 'يحق لك إعادة الجدولة أو الإلغاء مجاناً حتى ساعتين قبل موعد الكشف.',
         ];
+    }
+
+    /**
+     * Resolve Appointment with Eager Loaded Relations
+     */
+    protected function resolveAppointment(?string $bookingCode = null, ?int $appointmentId = null): ?Appointment
+    {
+        if ($appointmentId) {
+            return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find($appointmentId);
+        }
+
+        if ($bookingCode) {
+            $appointment = Appointment::with(['branch', 'doctor', 'clinic', 'patient'])
+                ->where('booking_code', $bookingCode)
+                ->first();
+
+            if ($appointment) {
+                return $appointment;
+            }
+
+            if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
+                return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find((int)$m[1]);
+            }
+        }
+
+        return null;
     }
 }

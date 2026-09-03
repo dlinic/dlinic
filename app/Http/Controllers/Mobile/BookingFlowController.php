@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mobile;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Mobile\Booking\BookingFlowQueryRequest;
 use App\Services\Mobile\BookingFlowService;
 use Illuminate\Contracts\View\View;
 
@@ -36,19 +37,23 @@ class BookingFlowController extends Controller
         return view('mobile.booking.payment', compact('data'));
     }
 
-    public function success(): View
+    public function success(BookingFlowQueryRequest $request): View
     {
-        $data = $this->bookingFlowService->getBookingSuccessData();
+        $code = $request->validated('booking_code') ?? $request->validated('code');
+        $id = $request->validated('appointment_id');
+        $data = $this->bookingFlowService->getBookingSuccessData($code, $id);
         return view('mobile.booking.success', compact('data'));
     }
 
-    public function appointmentDetails(): View
+    public function appointmentDetails(BookingFlowQueryRequest $request): View
     {
-        $data = $this->bookingFlowService->getAppointmentDetailsData();
+        $code = $request->validated('booking_code') ?? $request->validated('code');
+        $id = $request->validated('appointment_id');
+        $data = $this->bookingFlowService->getAppointmentDetailsData($code, $id);
         return view('mobile.booking.appointment-details', compact('data'));
     }
 
-    public function queueTracker(): View
+    public function queueTracker(BookingFlowQueryRequest $request): View
     {
         $data = $this->bookingFlowService->getQueueTrackerData();
         return view('mobile.booking.queue-tracker', compact('data'));
@@ -60,9 +65,11 @@ class BookingFlowController extends Controller
         return view('mobile.booking.waitlist', compact('data'));
     }
 
-    public function rescheduleCancel(): View
+    public function rescheduleCancel(BookingFlowQueryRequest $request): View
     {
-        $data = $this->bookingFlowService->getRescheduleCancelData();
+        $code = $request->validated('booking_code') ?? $request->validated('code');
+        $id = $request->validated('appointment_id');
+        $data = $this->bookingFlowService->getRescheduleCancelData($code, $id);
         return view('mobile.booking.reschedule-cancel', compact('data'));
     }
 }
