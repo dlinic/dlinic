@@ -15,10 +15,16 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
+import { api, getAuthToken, getAuthUser, getClinicId } from './services/apiService.js';
 
-// Expose showToast globally
+// Expose core utilities globally on window for seamless Blade scripts
 window.showToast = showToast;
 window.toggleThemeMode = toggleThemeMode;
+window.api = api;
+window.clinicApi = api;
+window.getAuthToken = getAuthToken;
+window.getAuthUser = getAuthUser;
+window.getClinicId = getClinicId;
 
 // Automatically initialize core mobile systems on DOM Ready
 function setupGlobalMobileBehaviors() {

@@ -22,23 +22,51 @@ class BookingService
      */
     public function getAvailableBranches(): array
     {
+        try {
+            $dbBranches = Branch::where('status', 'active')->get();
+            if ($dbBranches->isNotEmpty()) {
+                return $dbBranches->map(function ($b, $index) {
+                    $city = str_contains($b->address ?? '', 'الجيزة') ? 'الجيزة' : (str_contains($b->address ?? '', 'الإسكندرية') ? 'الإسكندرية' : 'القاهرة');
+                    return [
+                        'id' => (string) $b->id,
+                        'name' => $b->name,
+                        'city' => $city,
+                        'tag' => $b->name,
+                        'address' => $b->address ?? 'شارع رئيسي',
+                        'icon' => $index === 0 ? 'apartment' : ($index === 1 ? 'domain' : 'location_city'),
+                        'phone' => $b->phone ?? '19XXX',
+                        'landline' => $b->phone ?? '+20 2 2500 0000',
+                        'whatsapp' => $b->phone ?? '+20 100 000 0000',
+                        'lat' => 30.0444,
+                        'lng' => 31.2357,
+                        'type' => $index === 0 ? 'primary' : 'secondary',
+                        'is_available' => true,
+                        'working_days' => 'يومياً (السبت إلى الخميس)',
+                        'working_hours' => '10:00 ص - 10:00 م',
+                    ];
+                })->toArray();
+            }
+        } catch (\Throwable) {
+            // Fallback to static if table not accessible
+        }
+
         return [
             [
-                'id' => 'smouha',
-                'name' => 'فرع سموحة',
-                'city' => 'الإسكندرية',
-                'tag' => 'الفرع الرئيسي • الإسكندرية',
-                'address' => 'شارع فوزي معاذ، سموحة، الإسكندرية',
+                'id' => '1',
+                'name' => 'فرع مدينة نصر',
+                'city' => 'القاهرة',
+                'tag' => 'الفرع الرئيسي • القاهرة',
+                'address' => 'شارع الطيران بجوار مستشفى الجولف، مدينة نصر، القاهرة',
                 'icon' => 'apartment',
                 'phone' => '19XXX',
-                'landline' => '+20 3 420 0000',
+                'landline' => '+20 2 2260 0000',
                 'whatsapp' => '+20 100 000 0000',
-                'lat' => 31.2156,
-                'lng' => 29.9553,
+                'lat' => 30.0561,
+                'lng' => 31.3301,
                 'type' => 'primary',
                 'is_available' => true,
-                'working_days' => 'السبت، الثلاثاء، الخميس',
-                'working_hours' => '09:00 ص - 09:00 م',
+                'working_days' => 'السبت إلى الخميس',
+                'working_hours' => '10:00 ص - 10:00 م',
             ],
             [
                 'id' => 'lauran',

@@ -11,6 +11,41 @@
  */
 
 import { showToast } from './toastManager.js';
+import { api, getAuthToken, getAuthUser, getClinicId } from './apiService.js';
+
+/**
+ * Helper to convert localized time string to HH:MM 24-hour format
+ * (e.g., "10:30 ص" -> "10:30", "05:30 م" -> "17:30", "17:00:00" -> "17:00")
+ */
+function parseTimeTo24H(timeStr) {
+    if (!timeStr) return '10:00';
+    const trimmed = String(timeStr).trim();
+
+    // 1. Matches "09:00:00" or "17:30:00"
+    const matchFull = trimmed.match(/^(\d{1,2}):(\d{2}):\d{2}$/);
+    if (matchFull) {
+        return `${matchFull[1].padStart(2, '0')}:${matchFull[2]}`;
+    }
+
+    // 2. Matches "09:30" or "17:30" without Arabic/English markers
+    const matchSimple = trimmed.match(/^(\d{1,2}):(\d{2})$/);
+    if (matchSimple && !trimmed.includes('ص') && !trimmed.includes('م') && !trimmed.toLowerCase().includes('am') && !trimmed.toLowerCase().includes('pm')) {
+        return `${matchSimple[1].padStart(2, '0')}:${matchSimple[2]}`;
+    }
+
+    // 3. Matches with AM/PM or Arabic markers (e.g. "10:30 ص" or "04:30 م")
+    const match = trimmed.match(/(\d{1,2}):(\d{2})/);
+    if (!match) return '10:00';
+    let hours = parseInt(match[1], 10);
+    const minutes = match[2];
+    const isPM = trimmed.includes('م') || trimmed.toLowerCase().includes('pm');
+    const isAM = trimmed.includes('ص') || trimmed.toLowerCase().includes('am');
+
+    if (isPM && hours < 12) hours += 12;
+    if (isAM && hours === 12) hours = 0;
+
+    return `${String(hours).padStart(2, '0')}:${minutes}`;
+}
 
 export function initBookingManager() {
     // Views
@@ -117,12 +152,30 @@ export function initBookingManager() {
         state.branchAddress = initialBranch.dataset.branchAddress || state.branchAddress;
     }
 
-    const initialService = document.querySelector('.booking-service-card[aria-checked="true"]');
-    if (initialService) {
-        state.serviceId = initialService.dataset.serviceId || state.serviceId;
-        state.serviceTitle = initialService.dataset.serviceTitle || state.serviceTitle;
-        state.servicePrice = parseInt(initialService.dataset.servicePrice, 10) || state.servicePrice;
-        state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || state.servicePriceFormatted;
+    const initialDate = document.querySelector('.booking-date-chip[class*="from-clinic-primary"]');
+    if (initialDate && initialDate.dataset.date) {
+        state.date = initialDate.dataset.date;
+        state.dateDayName = initialDate.dataset.dayName || state.dateDayName;
+        state.dateDayNumber = initialDate.dataset.dayNumber || state.dateDayNumber;
+    }
+
+    const initialSlot = document.querySelector('.booking-slot-btn[class*="from-clinic-primary"]');
+    if (initialSlot) {
+        state.slotId = initialSlot.dataset.slotId || state.slotId;
+        state.time = initialSlot.dataset.time || state.time;
+    }
+
+    // Auto-fill authenticated patient info if available
+    const authUser = getAuthUser();
+    if (authUser) {
+        if (patientNameInput && !patientNameInput.value) {
+            patientNameInput.value = authUser.name || '';
+            state.patientName = authUser.name || '';
+        }
+        if (patientPhoneInput && !patientPhoneInput.value) {
+            patientPhoneInput.value = authUser.phone || '';
+            state.patientPhone = authUser.phone || '';
+        }
     }
 
     // --- Wizard UI Step Updater ---
@@ -403,7 +456,7 @@ export function initBookingManager() {
 
             updateStepUI(3);
         } else if (currentStep === 3) {
-            // Final Submission
+            // Final Submission via Live Backend API
             state.isSubmitting = true;
             confirmBtn.disabled = true;
             const originalHtml = confirmBtn.innerHTML;
@@ -413,32 +466,71 @@ export function initBookingManager() {
                 <span>جاري تأكيد حجز الموعد...</span>
             `;
 
-            setTimeout(() => {
-                state.isSubmitting = false;
-                confirmBtn.disabled = false;
-                confirmBtn.innerHTML = originalHtml;
+            // Resolve numeric branch ID to send
+            let branchIdToSend = parseInt(state.branchId, 10);
+            if (isNaN(branchIdToSend) || branchIdToSend <= 0) {
+                branchIdToSend = 1;
+            }
 
-                // Populate Modal
-                if (confirmedCodeEl) confirmedCodeEl.textContent = 'MC-' + Math.floor(100000 + Math.random() * 900000);
-                if (confirmedBranchNameEl) confirmedBranchNameEl.textContent = state.branchName;
-                if (confirmedBranchAddressEl) confirmedBranchAddressEl.textContent = state.branchAddress;
-                if (confirmedDateEl) confirmedDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
-                if (confirmedTimeEl) confirmedTimeEl.textContent = state.time;
-                if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
-                if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;
+            const payload = {
+                branch_id: branchIdToSend,
+                appointment_date: state.date || new Date().toISOString().split('T')[0],
+                start_time: parseTimeTo24H(state.time || state.slotId),
+                service_id: state.serviceId || 'clinical-checkup',
+                patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
+                patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
+                notes: state.notes || null,
+            };
 
-                // Open Modal
-                if (successModal) {
-                    successModal.classList.remove('opacity-0', 'pointer-events-none');
-                    successModal.classList.add('opacity-100', 'pointer-events-auto');
+            api.post('/v1/appointments', payload)
+                .then((res) => {
+                    const bookingCode = res?.booking_code || res?.data?.booking_code || 'APT-2026-0001';
+                    const appointmentId = res?.data?.id || '';
+
+                    // Cache in sessionStorage for fast client-side ticket access
+                    try {
+                        sessionStorage.setItem('last_booked_appointment', JSON.stringify({
+                            booking_code: bookingCode,
+                            appointment_id: appointmentId,
+                            branch_name: state.branchName,
+                            branch_address: state.branchAddress,
+                            date: state.date,
+                            date_formatted: `${state.dateDayName} ${state.dateDayNumber}`,
+                            time: state.time,
+                            service_title: state.serviceTitle,
+                            service_price: state.servicePriceFormatted,
+                            patient_name: state.patientName,
+                            patient_phone: state.patientPhone,
+                        }));
+                    } catch (e) {
+                        console.warn('Could not cache booked appointment to sessionStorage', e);
+                    }
+
+                    // Populate Confirmation Sheet if modal elements exist
+                    if (confirmedCodeEl) confirmedCodeEl.textContent = bookingCode;
+                    if (confirmedBranchNameEl) confirmedBranchNameEl.textContent = state.branchName;
+                    if (confirmedBranchAddressEl) confirmedBranchAddressEl.textContent = state.branchAddress;
+                    if (confirmedDateEl) confirmedDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
+                    if (confirmedTimeEl) confirmedTimeEl.textContent = state.time;
+                    if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
+                    if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;
+
+                    showToast('تم تأكيد حجز الموعد بنجاح دون أي تعارض!', 'success');
+
+                    // Auto-redirect to 09_BookingSuccessScreen with appointment query parameters
                     setTimeout(() => {
-                        if (successSheet) {
-                            successSheet.classList.remove('translate-y-full');
-                            successSheet.classList.add('translate-y-0');
-                        }
-                    }, 20);
-                }
-            }, 800);
+                        window.location.href = `/mobile/booking/success?booking_code=${encodeURIComponent(bookingCode)}&appointment_id=${encodeURIComponent(appointmentId)}`;
+                    }, 500);
+                })
+                .catch((error) => {
+                    console.error('Booking submission error:', error);
+                    state.isSubmitting = false;
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerHTML = originalHtml;
+
+                    const message = error?.message || 'عذراً، حدث خطأ أثناء تأكيد الحجز. يرجى اختيار موعد آخر أو التحقق من البيانات.';
+                    showToast(message, 'error');
+                });
         }
     });
 

@@ -327,4 +327,125 @@ class PatientBookingAndAppointmentsTest extends TestCase
         $this->assertEquals('15:00:00', $fresh->start_time);
         $this->assertEquals('rescheduled', $fresh->status);
     }
+
+    /** @test */
+    public function mobile_booking_screen_renders_successfully()
+    {
+        $response = $this->get('/mobile/booking');
+
+        $response->assertStatus(200);
+        $response->assertSee('حجز موعد كشف');
+    }
+
+    /** @test */
+    public function mobile_booking_success_screen_renders_with_real_appointment()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $response = $this->get('/mobile/booking/success?appointment_id=' . $appointment->id);
+
+        $response->assertStatus(200);
+        $response->assertSee('تم حجز موعدك بنجاح');
+        $response->assertSee($appointment->booking_code);
+        $response->assertSee('عرض تفاصيل الموعد');
+        $response->assertSee('إضافة للتقويم');
+        $response->assertSee('العودة للرئيسية');
+    }
+
+    /** @test */
+    public function mobile_appointment_details_screen_renders_real_data_guidelines_and_map()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $response = $this->get('/mobile/booking/appointment-details?appointment_id=' . $appointment->id);
+
+        $response->assertStatus(200);
+        $response->assertSee($appointment->booking_code);
+        $response->assertSee('إرشادات التحضير للكشف');
+        $response->assertSee('فتح في خرائط Google');
+        $response->assertSee('إعادة جدولة');
+        $response->assertSee('إلغاء الموعد');
+    }
+
+    /** @test */
+    public function mobile_reschedule_cancel_screen_renders_with_real_appointment()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $response = $this->get('/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id);
+
+        $response->assertStatus(200);
+        $response->assertSee($appointment->booking_code);
+        $response->assertSee('اختيار موعد وتاريخ جديد (إعادة جدولة)');
+        $response->assertSee('تأكيد إلغاء الموعد نهائياً');
+    }
+
+    /** @test */
+    public function mobile_my_appointments_screen_renders_with_real_appointments()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $response = $this->get('/mobile/appointments?patient_id=' . $this->patient1->id);
+
+        $response->assertStatus(200);
+        $response->assertSee($appointment->booking_code);
+        $response->assertSee('عرض التذكرة والباركود');
+        $response->assertSee('/mobile/booking/appointment-details');
+    }
+
+    /** @test */
+    public function mobile_my_appointments_screen_renders_empty_state_when_no_appointments()
+    {
+        $emptyPatient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'مريض جديد بدون مواعيد',
+            'phone' => '01099887766',
+        ]);
+
+        $response = $this->get('/mobile/appointments?patient_id=' . $emptyPatient->id);
+
+        $response->assertStatus(200);
+        $response->assertSee('لا توجد مواعيد قادمة');
+        $response->assertSee('احجز موعدك الآن');
+    }
 }
