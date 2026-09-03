@@ -15,6 +15,7 @@ class ResendOtpRequest extends FormRequest
     {
         return [
             'phone' => 'required|string',
+            'purpose' => 'nullable|string|in:registration,password_reset',
         ];
     }
 
@@ -22,6 +23,8 @@ class ResendOtpRequest extends FormRequest
     {
         return [
             'phone.required' => 'رقم الهاتف مطلوب.',
+            'purpose.in' => 'الغرض المحدد غير صالح.',
+            'purpose.string' => 'الغرض يجب أن يكون نصاً.',
         ];
     }
 }
