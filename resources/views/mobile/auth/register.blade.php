@@ -5,7 +5,7 @@
         
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header 
-            backUrl="/mobile/login"
+            backUrl="/mobile/auth-welcome"
             title="إنشاء حساب مريض جديد"
             subtitle="فتح ملف طبي وسجل صحي"
         />

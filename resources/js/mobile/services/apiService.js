@@ -285,10 +285,10 @@ export const authService = {
             platform,
         });
 
-        if (res && res.data && res.data.token) {
+        if (res && res.token) {
             storeAuthData({
-                token: res.data.token,
-                user: res.data.user,
+                token: res.token,
+                user: res.user,
                 clinic_id: cId,
                 guard: 'patient',
             });
@@ -312,10 +312,10 @@ export const authService = {
             platform,
         });
 
-        if (res && res.data && res.data.token) {
+        if (res && res.token) {
             storeAuthData({
-                token: res.data.token,
-                user: res.data.user,
+                token: res.token,
+                user: res.user,
                 clinic_id: cId,
                 guard: 'staff',
             });
@@ -358,10 +358,10 @@ export const authService = {
             clinic_id: parseInt(cId, 10),
         });
 
-        if (res && res.data && res.data.token) {
+        if (res && res.token) {
             storeAuthData({
-                token: res.data.token,
-                user: res.data.user,
+                token: res.token,
+                user: res.user,
                 clinic_id: cId,
                 guard: 'patient',
             });
@@ -422,11 +422,8 @@ export const authService = {
      * Complete patient profile
      * POST /api/v1/auth/patient-complete-profile
      */
-    async completePatientProfile({ name, email = null }) {
-        return await api.post('/v1/auth/patient-complete-profile', {
-            name: String(name).trim(),
-            email: email ? String(email).trim() : null,
-        });
+    async completePatientProfile(profileData) {
+        return await api.post('/v1/auth/patient-complete-profile', profileData);
     },
 
     /**
@@ -468,7 +465,7 @@ export const authService = {
     }
 };
 
-// ------------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // Domain-Specific Services with Automatic Mock Fallbacks
 // ------------------------------------------------------------------------------
 

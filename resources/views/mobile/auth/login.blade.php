@@ -5,7 +5,7 @@
         
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header 
-            backUrl="/mobile/workspaces"
+            backUrl="/mobile/auth-welcome"
             title="تسجيل الدخول"
             subtitle="الوصول لملفك الطبي ومواعيدك"
         />
