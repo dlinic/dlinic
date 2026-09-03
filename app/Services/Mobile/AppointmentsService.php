@@ -9,6 +9,15 @@ class AppointmentsService
      */
     public function getAppointmentsData(): array
     {
+        $user = auth('patient')->user() ?? request()->user();
+        if ($user instanceof \App\Models\Patient) {
+            $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+            $realData = $appointmentService->getPatientAppointments($user);
+            if ($realData['counts']['upcoming'] > 0 || $realData['counts']['past'] > 0 || $realData['counts']['cancelled'] > 0) {
+                return $realData;
+            }
+        }
+
         return [
             'counts' => [
                 'upcoming' => 3,

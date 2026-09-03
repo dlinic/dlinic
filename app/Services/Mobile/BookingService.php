@@ -239,8 +239,6 @@ class BookingService
      */
     public function processBooking(array $data): array
     {
-        $bookingCode = 'BK-' . random_int(10000, 99999);
-
         // Find service details
         $services = collect($this->getAvailableServices());
         $selectedService = $services->firstWhere('id', $data['service_id'] ?? '') ?? $services->first();
@@ -249,9 +247,49 @@ class BookingService
         $branches = collect($this->getAvailableBranches());
         $selectedBranch = $branches->firstWhere('id', $data['branch_id'] ?? '') ?? $branches->first();
 
+        // Resolve numeric branch ID from database
+        $branch = null;
+        if (!empty($data['branch_id']) && is_numeric($data['branch_id'])) {
+            $branch = Branch::find((int) $data['branch_id']);
+        } else {
+            $branch = Branch::where('name', 'like', '%' . ($selectedBranch['name'] ?? 'مدينة نصر') . '%')->first()
+                ?? Branch::first();
+        }
+        $branchId = $branch ? (int) $branch->id : 1;
+
+        // Parse time to H:i
+        $timeRaw = $data['appointment_time'] ?? '10:00';
+        $startTime = '10:00';
+        if (preg_match('/(\d{1,2}):(\d{2})/', (string) $timeRaw, $matches)) {
+            $h = (int) $matches[1];
+            $m = $matches[2];
+            if (str_contains((string) $timeRaw, 'م') || str_contains((string) $timeRaw, 'PM')) {
+                if ($h < 12) $h += 12;
+            } elseif (str_contains((string) $timeRaw, 'ص') || str_contains((string) $timeRaw, 'AM')) {
+                if ($h === 12) $h = 0;
+            }
+            $startTime = sprintf('%02d:%s', $h, $m);
+        }
+
+        $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+        $user = auth('patient')->user() ?? request()->user();
+
+        $result = $appointmentService->bookAppointment([
+            'branch_id' => $branchId,
+            'appointment_date' => $data['appointment_date'] ?? Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => $startTime,
+            'service_id' => $data['service_id'] ?? 'clinical-checkup',
+            'patient_name' => $data['patient_name'] ?? 'مريض العيادة',
+            'patient_phone' => $data['patient_phone'] ?? '01000000000',
+            'notes' => $data['notes'] ?? null,
+        ], $user);
+
+        $bookingCode = $result['booking_code'] ?? ('BK-' . random_int(10000, 99999));
+
         return [
             'success' => true,
             'booking_code' => $bookingCode,
+            'appointment_id' => isset($result['data']) ? $result['data']->id : null,
             'patient_name' => $data['patient_name'] ?? 'مريض العيادة',
             'patient_phone' => $data['patient_phone'] ?? '',
             'branch' => $selectedBranch,

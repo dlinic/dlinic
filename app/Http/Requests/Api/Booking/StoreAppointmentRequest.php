@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Api\Booking;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreAppointmentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'clinic_staff_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
+            'patient_id' => ['nullable', 'integer', 'exists:patients,id'],
+            'appointment_date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'service_id' => ['nullable', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'patient_name' => ['nullable', 'string', 'max:255'],
+            'patient_phone' => ['nullable', 'string', 'max:30'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'branch_id.required' => 'يرجى اختيار فرع العيادة.',
+            'branch_id.exists' => 'الفرع المحدد غير موجود.',
+            'clinic_staff_id.exists' => 'الطبيب المعالج المحدد غير موجود.',
+            'patient_id.exists' => 'المريض المحدد غير مسجل لدينا.',
+            'appointment_date.required' => 'تاريخ الموعد مطلوب.',
+            'appointment_date.date_format' => 'صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).',
+            'start_time.required' => 'وقت بدء الموعد مطلوب.',
+            'start_time.date_format' => 'صيغة وقت البدء غير صالحة (يجب أن تكون HH:MM).',
+            'end_time.date_format' => 'صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).',
+            'end_time.after' => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
+            'notes.max' => 'الملاحظات يجب ألا تتجاوز 1000 حرف.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'branch_id' => 'فرع العيادة',
+            'clinic_staff_id' => 'الطبيب المعالج',
+            'patient_id' => 'المريض',
+            'appointment_date' => 'تاريخ الموعد',
+            'start_time' => 'وقت البدء',
+            'end_time' => 'وقت الانتهاء',
+            'service_id' => 'الخدمة الطبية',
+            'notes' => 'الملاحظات',
+            'patient_name' => 'اسم المريض',
+            'patient_phone' => 'رقم هاتف المريض',
+        ];
+    }
+}

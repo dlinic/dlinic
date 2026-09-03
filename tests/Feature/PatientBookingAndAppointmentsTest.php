@@ -1,0 +1,330 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Specialty;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PatientBookingAndAppointmentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Clinic $clinic;
+    protected Branch $branch;
+    protected ClinicStaff $doctor;
+    protected Patient $patient1;
+    protected Patient $patient2;
+    protected string $patient1Token;
+    protected string $patient2Token;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $specialty = Specialty::create([
+            'name' => 'أمراض القلب',
+            'is_active' => true,
+        ]);
+
+        $this->clinic = Clinic::create([
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة الشفاء التخصصية',
+            'doctor_name' => 'د. حسام عادل',
+            'doctor_phone' => '01012349999',
+            'primary_color' => '#1e3a8a',
+            'slug' => 'al-shifa',
+            'status' => 'active',
+        ]);
+
+        $this->branch = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'فرع الإسكندرية الرئيسي',
+            'phone' => '035441122',
+            'address' => 'شارع فوزي معاذ - سموحة',
+            'status' => 'active',
+        ]);
+
+        $doctorRole = \App\Models\Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'طبيب',
+            'is_default' => true,
+        ]);
+
+        $this->doctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'name' => 'د. حسام عادل',
+            'phone' => '01012349999',
+            'password' => bcrypt('Password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+
+        $this->patient1 = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'أحمد محمود مصطفى',
+            'phone' => '01122334455',
+            'password' => bcrypt('Secret123'),
+            'phone_verified_at' => now(),
+        ]);
+
+        $this->patient2 = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'سارة حسن يوسف',
+            'phone' => '01233445566',
+            'password' => bcrypt('Secret123'),
+            'phone_verified_at' => now(),
+        ]);
+
+        $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
+    }
+
+    /** @test */
+    public function patient_can_book_an_appointment_successfully()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $tomorrow,
+                'start_time' => '10:00',
+                'end_time' => '10:30',
+                'service_id' => 'clinical-checkup',
+                'notes' => 'فحص دوري واستشارة',
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonFragment([
+                'success' => true,
+                'message' => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
+            ])
+            ->assertJsonStructure([
+                'success',
+                'message',
+                'booking_code',
+                'data' => [
+                    'id',
+                    'clinic_id',
+                    'branch_id',
+                    'patient_id',
+                    'appointment_date',
+                    'start_time',
+                    'end_time',
+                    'status',
+                    'booking_code',
+                ]
+            ]);
+
+        $this->assertDatabaseHas('appointments', [
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'status' => 'confirmed',
+        ]);
+    }
+
+    /** @test */
+    public function booking_fails_when_slot_overlaps_with_existing_appointment()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        // Existing appointment: 10:00 - 10:30
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        // Patient 2 attempts to book 10:15 - 10:45 (overlapping!)
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $tomorrow,
+                'start_time' => '10:15',
+                'end_time' => '10:45',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.',
+            ]);
+    }
+
+    /** @test */
+    public function patient_can_fetch_categorized_appointments()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+        $yesterday = Carbon::yesterday()->format('Y-m-d');
+
+        // 1 Upcoming
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        // 1 Past
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $yesterday,
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'completed',
+        ]);
+
+        // 1 Cancelled
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '16:00:00',
+            'end_time' => '16:30:00',
+            'status' => 'cancelled',
+            'rejection_reason' => 'اعتذار المريض لظروف طارئة',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->getJson('/api/v1/patient/appointments');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'counts' => ['upcoming', 'past', 'cancelled'],
+                    'upcoming',
+                    'past',
+                    'cancelled',
+                ]
+            ]);
+
+        $data = $response->json('data');
+        $this->assertEquals(1, $data['counts']['upcoming']);
+        $this->assertEquals(1, $data['counts']['past']);
+        $this->assertEquals(1, $data['counts']['cancelled']);
+    }
+
+    /** @test */
+    public function patient_can_cancel_their_own_appointment()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
+                'reason' => 'تغيير جدول المواعيد الشخصية',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم إلغاء الموعد بنجاح.',
+            ]);
+
+        $this->assertEquals('cancelled', $appointment->fresh()->status);
+        $this->assertEquals('تغيير جدول المواعيد الشخصية', $appointment->fresh()->rejection_reason);
+    }
+
+    /** @test */
+    public function patient_cannot_cancel_another_patients_appointment()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        // Patient 2 attempts to cancel Patient 1's appointment
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+            ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
+                'reason' => 'محاولة إلغاء غير مصرح بها',
+            ]);
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'success' => false,
+                'message' => 'غير مصرح لك بإلغاء موعد لا يخصك.',
+            ]);
+    }
+
+    /** @test */
+    public function patient_can_reschedule_their_own_appointment()
+    {
+        $day1 = Carbon::tomorrow()->format('Y-m-d');
+        $day2 = Carbon::tomorrow()->addDays(2)->format('Y-m-d');
+
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $day1,
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
+                'appointment_date' => $day2,
+                'start_time' => '15:00',
+                'end_time' => '15:30',
+                'notes' => 'تعديل بسبب ارتباط مسائي',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم تعديل موعد الكشف بنجاح دون أي تعارض.',
+            ]);
+
+        $fresh = $appointment->fresh();
+        $this->assertEquals($day2, is_string($fresh->appointment_date) ? $fresh->appointment_date : $fresh->appointment_date->format('Y-m-d'));
+        $this->assertEquals('15:00:00', $fresh->start_time);
+        $this->assertEquals('rescheduled', $fresh->status);
+    }
+}
