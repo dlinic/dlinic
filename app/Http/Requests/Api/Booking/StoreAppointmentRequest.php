@@ -19,7 +19,7 @@ class StoreAppointmentRequest extends FormRequest
             'branch_id' => ['required', 'integer', 'exists:branches,id'],
             'clinic_staff_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
             'patient_id' => ['nullable', 'integer', 'exists:patients,id'],
-            'appointment_date' => ['required', 'date_format:Y-m-d'],
+            'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
             'service_id' => ['nullable', 'string', 'max:100'],

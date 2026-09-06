@@ -10,6 +10,8 @@ use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
+use App\Models\Schedule;
+use App\Models\ScheduleException;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -106,12 +108,22 @@ class AppointmentService
                     'message' => 'الطبيب المعالج المحدد غير موجود أو لا ينتمي لعيادتك.',
                 ];
             }
+        } elseif ($actingUser instanceof ClinicStaff && $actingUser->staff_type === 'doctor') {
+            // لو اللي بيحجز هو الطبيب بنفسه، نعتمد حسابه مباشرة
+            $clinicStaffId = (int) $actingUser->id;
         } else {
-            // Auto-assign active doctor for this branch/clinic
+            // Auto-assign active doctor for this branch/clinic (بحث مرن يتجاهل حالة الحروف ويدعم الفروع)
             $doctor = ClinicStaff::where('clinic_id', $clinicId)
-                ->where('staff_type', 'doctor')
+                ->whereRaw('LOWER(staff_type) = ?', ['doctor'])
                 ->where('is_active', true)
                 ->first();
+
+            // لو لم يجد طبيب نشط، يأخذ أي حساب طبيب مسجل في العيادة
+            if (!$doctor) {
+                $doctor = ClinicStaff::where('clinic_id', $clinicId)
+                    ->whereRaw('LOWER(staff_type) = ?', ['doctor'])
+                    ->first();
+            }
 
             $clinicStaffId = $doctor ? (int) $doctor->id : null;
         }
@@ -136,7 +148,24 @@ class AppointmentService
             ? date('H:i:s', strtotime($endTime))
             : date('H:i:s', strtotime($startTime . ' +30 minutes'));
 
-        // 6. Clash / Overlap Check & Atomic Creation within DB Transaction
+        // 6. Validate Against Exceptions (Holidays) & Working Schedules
+        $availabilityCheck = $this->validateSlotAvailability(
+            $branchId,
+            $clinicStaffId,
+            $date,
+            $formattedStart,
+            $formattedEnd
+        );
+
+        if (!$availabilityCheck['available']) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => $availabilityCheck['message'],
+            ];
+        }
+
+        // 7. Clash / Overlap Check & Atomic Creation within DB Transaction
         $notes = $data['notes'] ?? null;
         if (!empty($data['service_id'])) {
             $serviceNote = "الخدمة المطلوبة: " . $data['service_id'];
@@ -455,40 +484,63 @@ class AppointmentService
             ? date('H:i:s', strtotime($endTime))
             : date('H:i:s', strtotime($startTime . ' +30 minutes'));
 
-        // Clash check on the target slot (excluding current appointment)
-        $hasOverlap = Appointment::where('branch_id', $appointment->branch_id)
-            ->where('id', '!=', $appointment->id)
-            ->whereDate('appointment_date', $newDate)
-            ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-            ->where(function ($query) use ($formattedStart, $formattedEnd) {
-                $query->where('start_time', '<', $formattedEnd)
-                    ->where('end_time', '>', $formattedStart);
-            })
-            ->when($appointment->clinic_staff_id, function ($q, $staffId) {
-                $q->where('clinic_staff_id', $staffId);
-            })
-            ->exists();
+        // Validate Against Exceptions (Holidays) & Working Schedules
+        $availabilityCheck = $this->validateSlotAvailability(
+            (int) $appointment->branch_id,
+            $appointment->clinic_staff_id ? (int) $appointment->clinic_staff_id : null,
+            $newDate,
+            $formattedStart,
+            $formattedEnd
+        );
 
-        if ($hasOverlap) {
+        if (!$availabilityCheck['available']) {
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.',
+                'message' => $availabilityCheck['message'],
             ];
         }
 
-        $notes = $appointment->notes;
-        if (!empty($data['notes'])) {
-            $notes = $notes ? ($notes . ' | ' . $data['notes']) : $data['notes'];
-        }
+        // Clash check + update داخل transaction مع lockForUpdate
+        // لمنع حالة Race Condition لو وصلوا طلبان في نفس اللحظة على نفس الـ Slot
+        $updated = DB::transaction(function () use ($appointment, $newDate, $formattedStart, $formattedEnd, $data) {
+            $hasOverlap = Appointment::where('branch_id', $appointment->branch_id)
+                ->where('id', '!=', $appointment->id)
+                ->whereDate('appointment_date', $newDate)
+                ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                ->where('start_time', '<', $formattedEnd)
+                ->where('end_time', '>', $formattedStart)
+                ->when($appointment->clinic_staff_id, fn($q, $staffId) => $q->where('clinic_staff_id', $staffId))
+                ->lockForUpdate()
+                ->exists();
 
-        $appointment->update([
-            'appointment_date' => $newDate,
-            'start_time' => $formattedStart,
-            'end_time' => $formattedEnd,
-            'status' => 'rescheduled',
-            'notes' => $notes,
-        ]);
+            if ($hasOverlap) {
+                return false;
+            }
+
+            $notes = $appointment->notes;
+            if (!empty($data['notes'])) {
+                $notes = $notes ? ($notes . ' | ' . $data['notes']) : $data['notes'];
+            }
+
+            $appointment->update([
+                'appointment_date' => $newDate,
+                'start_time'       => $formattedStart,
+                'end_time'         => $formattedEnd,
+                'status'           => 'rescheduled',
+                'notes'            => $notes,
+            ]);
+
+            return true;
+        });
+
+        if (!$updated) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.',
+            ];
+        }
 
         return [
             'success' => true,
@@ -530,32 +582,118 @@ class AppointmentService
         $timeStr = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '';
 
         return [
-            'id' => $appointment->id,
-            'appointment_id' => $appointment->id,
-            'booking_code' => $appointment->booking_code,
-            'doctor_name' => $appointment->doctor ? $appointment->doctor->name : 'د. أحمد خليل',
-            'doctor_specialty' => $appointment->doctor && $appointment->doctor->specialty ? $appointment->doctor->specialty->name : 'استشاري أمراض القلب والأوعية الدموية',
-            'avatar' => $appointment->doctor && $appointment->doctor->avatar
-                ? asset('storage/' . $appointment->doctor->avatar)
-                : 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
-            'date' => $dateStr,
-            'time' => $timeStr,
-            'start_time' => $appointment->start_time,
-            'end_time' => $appointment->end_time,
-            'branch' => $appointment->branch ? ($appointment->branch->name . ($appointment->branch->address ? ' (' . $appointment->branch->address . ')' : '')) : 'الفرع الرئيسي',
-            'branch_name' => $appointment->branch ? $appointment->branch->name : 'الفرع الرئيسي',
-            'service' => $appointment->notes ?: 'كشف استشاري قلب وقسطرة',
-            'cost' => '450 ج.م',
-            'status' => $statusMeta['label'],
-            'status_key' => $appointment->status,
-            'rejection_reason' => $appointment->rejection_reason,
-            'cancel_reason' => $appointment->rejection_reason ?: ($appointment->notes ?: 'تم إلغاء الموعد بناءً على طلب المريض'),
+            'id'                     => $appointment->id,
+            'appointment_id'         => $appointment->id,
+            'booking_code'           => $appointment->booking_code,
+            'doctor_name'            => $appointment->doctor?->name,
+            'doctor_specialty'       => $appointment->doctor?->specialty?->name,
+            'avatar'                 => $appointment->doctor?->avatar
+                                            ? asset('storage/' . $appointment->doctor->avatar)
+                                            : null,
+            'date'                   => $dateStr,
+            'time'                   => $timeStr,
+            'start_time'             => $appointment->start_time,
+            'end_time'               => $appointment->end_time,
+            'branch'                 => $appointment->branch
+                                            ? ($appointment->branch->name . ($appointment->branch->address ? ' (' . $appointment->branch->address . ')' : ''))
+                                            : null,
+            'branch_name'            => $appointment->branch?->name,
+            'notes'                  => $appointment->notes,
+            'status'                 => $statusMeta['label'],
+            'status_key'             => $appointment->status,
+            'rejection_reason'       => $appointment->rejection_reason,
             'can_instant_reschedule' => true,
-            'diagnosis' => $appointment->status === 'completed' ? ($appointment->notes ?: 'حالة مستقرة - استشارة دورية') : null,
-            'prescription_id' => $appointment->status === 'completed' ? 'RX-2026-' . $appointment->id : null,
-            'notes' => $appointment->notes,
-            'badge_icon' => $statusMeta['icon'],
-            'badge_class' => $statusMeta['badge'],
+            'diagnosis'              => $appointment->status === 'completed' ? $appointment->notes : null,
+            'prescription_id'        => $appointment->status === 'completed' ? 'RX-2026-' . $appointment->id : null,
+            'badge_icon'             => $statusMeta['icon'],
+            'badge_class'            => $statusMeta['badge'],
         ];
+    }
+
+    /**
+     * التحقق من إتاحة الوقت المطلوب للحجز بالنسبة لـ:
+     * 1. جدول الاستثناءات والإجازات (schedule_exceptions).
+     * 2. جدول العمل الأسبوعي وساعات الورديات (schedules).
+     *
+     * @return array{available: bool, message: string}
+     */
+    protected function validateSlotAvailability(
+        int $branchId,
+        ?int $clinicStaffId,
+        string $date,
+        string $startTime,
+        string $endTime
+    ): array {
+        // 1. التحقق من الاستثناءات المخصصة للطبيب في هذا التاريخ
+        $exception = ScheduleException::where('branch_id', $branchId)
+            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->whereDate('date', $date)
+            ->first();
+
+        // لو مفيش استثناء للطبيب، نتحقق من وجود استثناء على مستوى الفرع العام
+        if (!$exception) {
+            $exception = ScheduleException::where('branch_id', $branchId)
+                ->whereNull('clinic_staff_id')
+                ->whereDate('date', $date)
+                ->first();
+        }
+
+        if ($exception) {
+            // يوم إجازة كاملة
+            if ($exception->is_closed) {
+                $reason = $exception->reason ? " ({$exception->reason})" : '';
+                return [
+                    'available' => false,
+                    'message' => "لا يمكن إتمام الحجز، الفرع أو الطبيب في إجازة في هذا التاريخ{$reason}.",
+                ];
+            }
+
+            // استثناء بتعديل ساعات العمل لهذا اليوم فقط
+            if ($exception->start_time && $exception->end_time) {
+                if ($startTime < $exception->start_time || $endTime > $exception->end_time) {
+                    return [
+                        'available' => false,
+                        'message' => "الوقت المختار يقع خارج ساعات العمل الاستثنائية لهذا اليوم (ساعات العمل من {$exception->start_time} إلى {$exception->end_time}).",
+                    ];
+                }
+                return ['available' => true, 'message' => ''];
+            }
+        }
+
+        // 2. التحقق من جدول العمل الأسبوعي العادي
+        $dayName = strtolower(date('l', strtotime($date))); // 'sunday', 'monday', ...
+
+        $workingShifts = Schedule::where('branch_id', $branchId)
+            ->where('day_of_week', $dayName)
+            ->where('is_active', true)
+            ->when($clinicStaffId, function ($q) use ($clinicStaffId) {
+                $q->where(function ($sub) use ($clinicStaffId) {
+                    $sub->where('clinic_staff_id', $clinicStaffId)
+                        ->orWhereNull('clinic_staff_id');
+                });
+            })
+            ->orderByRaw('clinic_staff_id IS NULL ASC') // نفضل جدول الطبيب أولاً
+            ->get();
+
+        if ($workingShifts->isEmpty()) {
+            return [
+                'available' => false,
+                'message' => "لا توجد ساعات عمل مجدولة للفرع أو الطبيب في هذا اليوم ({$dayName}).",
+            ];
+        }
+
+        // التأكد من أن وقت الحجز المطلوب يقع بالكامل داخل إحدى الورديات المتاحة
+        $isInShift = $workingShifts->contains(function ($shift) use ($startTime, $endTime) {
+            return $startTime >= $shift->start_time && $endTime <= $shift->end_time;
+        });
+
+        if (!$isInShift) {
+            return [
+                'available' => false,
+                'message' => 'الوقت المختار لا يقع ضمن أي فترة عمل نشطة في هذا اليوم.',
+            ];
+        }
+
+        return ['available' => true, 'message' => ''];
     }
 }
