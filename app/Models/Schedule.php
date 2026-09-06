@@ -22,10 +22,46 @@ class Schedule extends Model
     ];
 
     protected $casts = [
-        'day_of_week' => 'integer',
+        'day_of_week' => 'string',
         'slot_duration' => 'integer',
         'is_active' => 'boolean',
     ];
+
+    protected $appends = [
+        'day_name',
+        'day_number',
+    ];
+
+    public const DAYS_TO_NUM = [
+        'sunday'    => 1,
+        'monday'    => 2,
+        'tuesday'   => 3,
+        'wednesday' => 4,
+        'thursday'  => 5,
+        'friday'    => 6,
+        'saturday'  => 7,
+    ];
+
+    /**
+     * Get day name as lowercase string ('sunday', 'monday', etc.).
+     */
+    public function getDayNameAttribute(): ?string
+    {
+        return $this->day_of_week ? strtolower($this->day_of_week) : null;
+    }
+
+    /**
+     * Get day number from 1 to 7 (1 = Sunday ... 7 = Saturday).
+     */
+    public function getDayNumberAttribute(): ?int
+    {
+        if (!$this->day_of_week) {
+            return null;
+        }
+
+        $key = strtolower($this->day_of_week);
+        return self::DAYS_TO_NUM[$key] ?? null;
+    }
 
     /**
      * Relationship: Schedule belongs to Branch.
