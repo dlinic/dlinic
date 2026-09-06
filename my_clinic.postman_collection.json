@@ -1595,6 +1595,181 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "2.4 - Patient Management (Staff)",
+      "item": [
+        {
+          "name": "1. List & Search Patients (عرض وبحث المرضى)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staff_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Clinic-ID",
+                "value": "1",
+                "description": "Required in Workspace mode to scope the request to the specific clinic",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/v1/staff/patients?search=أحمد&per_page=15&page=1",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "patients"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "أحمد",
+                  "description": "بحث بالاسم أو برقم الجوال"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "عرض قائمة المرضى التابعين للعيادة تشغيليًا مع إمكانية البحث بالاسم أو برقم الهاتف والتصفح (Pagination)."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Open Patient File & History (فتح ملف المريض وسجل الزيارات)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staff_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Clinic-ID",
+                "value": "1",
+                "description": "Required in Workspace mode",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "patients",
+                "1"
+              ]
+            },
+            "description": "فتح ملف المريض لعرض البيانات الأساسية، الملاحظات التشغيلية، إحصائيات الزيارات، وسجل الحجوزات السابقة والقادمة."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Update Patient Contact & Notes (تحديث بيانات التواصل والملاحظات)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staff_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Clinic-ID",
+                "value": "1",
+                "description": "Required in Workspace mode",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"محمود مصطفى السيد\",\n  \"phone\": \"01055556666\",\n  \"email\": \"mahmoud.mostafa@example.com\",\n  \"notes\": \"مريض يعاني من حساسية موسمية ويفضل المواعيد المسائية بعد الساعة 5\"\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "8000",
+              "path": [
+                "api",
+                "v1",
+                "staff",
+                "patients",
+                "1"
+              ]
+            },
+            "description": "تحديث بيانات التواصل للمريض (الاسم، الجوال، البريد) والملاحظات التشغيلية البسيطة. يتطلب صلاحية manage_patients (أو حساب الطبيب)."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

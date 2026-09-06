@@ -18,6 +18,7 @@ class Patient extends Authenticatable
         'name',
         'phone',
         'email',
+        'notes',
         'password',
         'phone_verified_at',
         'global_profile_id',

@@ -26,9 +26,9 @@ class CheckStaffPermission
     /**
      * Handle an incoming request.
      *
-     * @param  string  $permission  مفتاح الصلاحية المطلوبة (مثال: manage_appointments)
+     * @param  string  ...$permissions  مفاتيح الصلاحيات المطلوبة (مثال: view_patients, manage_patients)
      */
-    public function handle(Request $request, Closure $next, string $permission): Response
+    public function handle(Request $request, Closure $next, string ...$permissions): Response
     {
         $user = $request->user();
 
@@ -37,6 +37,14 @@ class CheckStaffPermission
                 'success' => false,
                 'message' => 'يجب تسجيل الدخول أولاً.',
             ], 401);
+        }
+
+        // هذا الإجراء مخصص لطاقم العيادة فقط
+        if (! ($user instanceof \App\Models\ClinicStaff)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.',
+            ], 403);
         }
 
         // الدكتور يملك كل الصلاحيات دائماً بلا استثناء
@@ -55,10 +63,10 @@ class CheckStaffPermission
             ->pluck('feature_id')
             ->toArray();
 
-        // التحقق من أن الصلاحية موجودة في الـ Role وأن الـ Feature مفعّلة
+        // التحقق من أن أياً من الصلاحيات المطلوبة موجودة في الـ Role وأن الـ Feature مفعّلة
         $hasPermission = $user->role
             ->permissions()
-            ->where('key', $permission)
+            ->whereIn('key', $permissions)
             ->where('is_active', true)
             ->where(function ($q) use ($enabledFeatureIds) {
                 $q->whereNull('feature_id')
@@ -67,7 +75,7 @@ class CheckStaffPermission
             ->exists();
 
         if (! $hasPermission) {
-            return $this->forbidden($permission);
+            return $this->forbidden($permissions[0] ?? null);
         }
 
         return $next($request);
@@ -82,6 +90,8 @@ class CheckStaffPermission
             'manage_branch_schedule' => 'ليس لديك صلاحية لإدارة جداول الفروع والاستثناءات.',
             'manage_appointments' => 'ليس لديك صلاحية لحجز وإدارة المواعيد.',
             'manage_clinic_settings' => 'ليس لديك صلاحية لإدارة إعدادات العيادة.',
+            'view_patients' => 'ليس لديك صلاحية لعرض بيانات ومتابعة المرضى.',
+            'manage_patients' => 'ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.',
         ];
 
         return response()->json([

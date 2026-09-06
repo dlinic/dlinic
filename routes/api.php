@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\WorkspaceController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\AppointmentController;
 use App\Http\Controllers\Api\BranchController;
+use App\Http\Controllers\Api\ClinicPatientController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -101,6 +102,16 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::middleware('staff.permission:manage_appointments')->group(function () {
         Route::post('/v1/staff/appointments', [AppointmentController::class, 'store']);
         Route::get('/v1/staff/appointments', [AppointmentController::class, 'index']);
+    });
+
+    // Staff-Specific Patient Operational Management (Section 2.4)
+    Route::middleware('staff.permission:view_patients,manage_patients')->group(function () {
+        Route::get('/v1/staff/patients', [ClinicPatientController::class, 'index']);
+        Route::get('/v1/staff/patients/{id}', [ClinicPatientController::class, 'show']);
+    });
+
+    Route::middleware('staff.permission:manage_patients')->group(function () {
+        Route::match(['put', 'patch'], '/v1/staff/patients/{id}', [ClinicPatientController::class, 'update']);
     });
 
     // Patient & General Appointments Lifecycle
