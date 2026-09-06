@@ -17,6 +17,12 @@ class PermissionSeeder extends Seeder
                 'is_active'   => true,
             ],
             [
+                'key'         => 'manage_patients',
+                'name'        => 'إدارة وتحديث بيانات المرضى',
+                'description' => 'تحديث بيانات التواصل والملاحظات التشغيلية لمرضى العيادة.',
+                'is_active'   => true,
+            ],
+            [
                 'key'         => 'manage_appointments',
                 'name'        => 'إدارة المواعيد والحجوزات',
                 'description' => 'إنشاء وتعديل وتسكين مواعيد الكشف والاستشارات الطبيّة.',
