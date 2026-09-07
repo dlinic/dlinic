@@ -2,6 +2,13 @@
 
 namespace App\Services\Mobile;
 
+use App\Models\Clinic;
+use App\Models\ClinicApp;
+use App\Services\ActivityLogService;
+use App\Services\FileUploadService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+
 class DoctorAdminHubService
 {
     public function getDashboardData(): array
@@ -19,7 +26,7 @@ class DoctorAdminHubService
                 ['label' => 'روشتة ذكية جديدة', 'url' => '/mobile/doctor-admin/rx-builder', 'icon' => 'medication', 'color' => 'bg-clinic-primary text-white'],
                 ['label' => 'نداء الدور التالي', 'url' => '/mobile/booking/queue-tracker', 'icon' => 'notifications_active', 'color' => 'bg-emerald-600 text-white'],
                 ['label' => 'إرسال إشعار للمرضى', 'url' => '/mobile/doctor-admin/broadcast', 'icon' => 'campaign', 'color' => 'bg-amber-600 text-white'],
-                ['label' => 'تقرير الإيرادات', 'url' => '/mobile/doctor-admin/finance', 'icon' => 'analytics', 'color' => 'bg-indigo-600 text-white'],
+                ['label' => 'مدفوعات اليوم', 'url' => '/mobile/doctor-admin/payments', 'icon' => 'payments', 'color' => 'bg-indigo-600 text-white'],
             ],
         ];
     }
@@ -57,6 +64,182 @@ class DoctorAdminHubService
             'primary_color' => '#0d9488',
             'branches_count' => 2,
         ];
+    }
+
+    public function getClinicProfileData(?Clinic $clinic = null): array
+    {
+        if (!$clinic) {
+            $clinic = Clinic::with(['activeSubscription.package', 'clinicFeatures.feature'])->first();
+        }
+
+        if ($clinic) {
+            $clinic->loadMissing(['activeSubscription.package', 'clinicFeatures.feature']);
+            $activeSub = $clinic->activeSubscription;
+            $package = $activeSub?->package;
+            $startsAt = $clinic->starts_at ?? $activeSub?->starts_at;
+            $endsAt = $clinic->ends_at ?? $activeSub?->ends_at;
+
+            $daysRemaining = null;
+            $statusKey = 'active';
+            $statusLabel = 'نشط';
+
+            if ($endsAt) {
+                $endDate = Carbon::parse($endsAt)->endOfDay();
+                $now = Carbon::now();
+                $daysRemaining = (int) $now->diffInDays($endDate, false);
+
+                if ($daysRemaining < 0) {
+                    $statusKey = 'expired';
+                    $statusLabel = 'منتهي';
+                    $daysRemaining = 0;
+                } elseif ($daysRemaining <= 7) {
+                    $statusKey = 'expiring_soon';
+                    $statusLabel = 'ينتهي قريباً';
+                } else {
+                    $statusKey = 'active';
+                    $statusLabel = 'نشط';
+                }
+            }
+
+            $enabledFeatures = $clinic->clinicFeatures()
+                ->where('is_enabled', true)
+                ->whereHas('feature', fn($q) => $q->where('is_active', true))
+                ->with('feature')
+                ->get()
+                ->map(fn($cf) => [
+                    'id'          => $cf->feature->id,
+                    'key'         => $cf->feature->key,
+                    'name'        => $cf->feature->name,
+                    'description' => $cf->feature->description,
+                    'price_type'  => $cf->feature->price_type,
+                    'is_read_only'=> true,
+                ])
+                ->values()
+                ->all();
+
+            return [
+                'clinic_id'       => $clinic->id,
+                'name'            => $clinic->name,
+                'description'     => $clinic->description,
+                'logo'            => $clinic->logo,
+                'logo_url'        => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
+                'primary_color'   => $clinic->primary_color,
+                'secondary_color' => $clinic->secondary_color ?? '#f0fdfa',
+                'doctor_name'     => $clinic->doctor_name,
+                'status'          => $clinic->status,
+                'can_edit'        => true,
+                'subscription'    => [
+                    'package_name'   => $package ? $package->name : 'الباقة المتقدمة',
+                    'billing_cycle'  => ($activeSub?->billing_cycle === 'yearly') ? 'سنوي' : 'شهري',
+                    'amount'         => (float) ($activeSub?->net_amount ?: ($activeSub?->amount ?: 1500)),
+                    'starts_at'      => $startsAt ? Carbon::parse($startsAt)->format('Y-m-d') : '2026-01-01',
+                    'ends_at'        => $endsAt ? Carbon::parse($endsAt)->format('Y-m-d') : '2026-12-31',
+                    'days_remaining' => $daysRemaining ?? 115,
+                    'status'         => $statusKey,
+                    'status_label'   => $statusLabel,
+                    'auto_renew'     => (bool) ($activeSub?->auto_renew ?? true),
+                    'is_read_only'   => true,
+                ],
+                'features' => !empty($enabledFeatures) ? $enabledFeatures : $this->getDefaultFeaturesMock(),
+            ];
+        }
+
+        // Fallback mock data when DB has no clinic records
+        return [
+            'clinic_id'       => 1,
+            'name'            => 'عيادة د. أحمد خليل لأمراض القلب والقسطرة',
+            'description'     => 'رعاية قلبية تخصصية متكاملة بأحدث المعايير الدولية وقسطرة القلب التداخلية.',
+            'logo'            => null,
+            'logo_url'        => null,
+            'primary_color'   => '#0d9488',
+            'secondary_color' => '#f0fdfa',
+            'doctor_name'     => 'د. أحمد خليل',
+            'status'          => 'active',
+            'can_edit'        => true,
+            'subscription'    => [
+                'package_name'   => 'باقة النخبة (Enterprise Clinic)',
+                'billing_cycle'  => 'سنوي',
+                'amount'         => 12000,
+                'starts_at'      => '2026-01-01',
+                'ends_at'        => '2026-12-31',
+                'days_remaining' => 115,
+                'status'         => 'active',
+                'status_label'   => 'نشط',
+                'auto_renew'     => true,
+                'is_read_only'   => true,
+            ],
+            'features' => $this->getDefaultFeaturesMock(),
+        ];
+    }
+
+    protected function getDefaultFeaturesMock(): array
+    {
+        return [
+            ['id' => 1, 'key' => 'telehealth', 'name' => 'الاستشارات المرئية عن بُعد (Telehealth)', 'description' => 'استقبال مكالمات الفيديو وحجز الكشوفات الأونلاين', 'price_type' => 'monthly', 'is_read_only' => true],
+            ['id' => 2, 'key' => 'online-payments', 'name' => 'المدفوعات الإلكترونية المباشرة', 'description' => 'بوابات دفع Visa, Mastercard وفوري ومحافظ الموبايل', 'price_type' => 'monthly', 'is_read_only' => true],
+            ['id' => 3, 'key' => 'smart_queue', 'name' => 'شاشة الطابور اللحظي الذكي', 'description' => 'تنظيم ترتيب دخول المرضى بالعيادة وشاشة الانتظار', 'price_type' => 'free', 'is_read_only' => true],
+            ['id' => 4, 'key' => 'clinic-stories-video', 'name' => 'فيديوهات وقصص العيادة القصيرة', 'description' => 'محتوى توعوي وفيديوهات تعريفية للمرضى داخل التطبيق', 'price_type' => 'free', 'is_read_only' => true],
+        ];
+    }
+
+    public function updateClinicProfileData(Clinic $clinic, array $data, $logoFile = null): Clinic
+    {
+        if ($logoFile) {
+            $uploadService = app(FileUploadService::class);
+            if ($clinic->logo) {
+                $uploadService->delete($clinic->logo);
+            }
+            $clinic->logo = $uploadService->upload($logoFile, 'clinics/logos');
+        }
+
+        $identityChanged = false;
+        if (isset($data['name']) && $data['name'] !== $clinic->name) {
+            $clinic->name = $data['name'];
+            $identityChanged = true;
+        }
+        if (isset($data['description'])) {
+            $clinic->description = $data['description'];
+        }
+        if (isset($data['primary_color']) && $data['primary_color'] !== $clinic->primary_color) {
+            $clinic->primary_color = $data['primary_color'];
+            $identityChanged = true;
+        }
+        if (isset($data['secondary_color']) && $data['secondary_color'] !== $clinic->secondary_color) {
+            $clinic->secondary_color = $data['secondary_color'];
+            $identityChanged = true;
+        }
+
+        if ($identityChanged) {
+            $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
+            if ($clinicApp) {
+                $clinicApp->update([
+                    'app_name'        => $clinic->name,
+                    'primary_color'   => $clinic->primary_color,
+                    'secondary_color' => $clinic->secondary_color,
+                ]);
+            }
+
+            if ($clinic->app_store_status === 'published') {
+                $clinic->app_store_status = 'needs_update';
+            }
+            if ($clinic->google_play_status === 'published') {
+                $clinic->google_play_status = 'needs_update';
+            }
+
+            Cache::forget("api_clinic_app_config_{$clinic->id}");
+            Cache::forget("clinic_{$clinic->id}_features_matrix");
+            Cache::forget("clinic_{$clinic->id}_active_features");
+
+            app(ActivityLogService::class)->log(
+                $clinic->id,
+                'update_clinic_profile',
+                "تم تحديث هوية وبيانات العيادة '{$clinic->name}' من واجهة الموبايل وتمت المزامنة مع Master Dashboard.",
+                $clinic
+            );
+        }
+
+        $clinic->save();
+        return $clinic;
     }
 
     public function getFeaturesToggleData(): array
@@ -116,7 +299,17 @@ class DoctorAdminHubService
 
     public function getStoriesUploadData(): array
     {
+        $clinic = Clinic::first();
+        $branches = $clinic ? $clinic->branches()->where('status', 'active')->get() : collect();
+        $activeVideos = $clinic ? $clinic->videos()->active()->with('branch')->latest('uploaded_at')->get() : collect();
+        $recentCount = $clinic ? $clinic->videos()->where('uploaded_at', '>=', now()->subDays(7))->count() : 0;
+
         return [
+            'clinic'            => $clinic,
+            'branches'          => $branches,
+            'active_videos'     => $activeVideos,
+            'recent_count'      => $recentCount,
+            'max_allowed'       => 3,
             'published_stories' => [
                 ['title' => 'نصائح لمرضى الضغط في فصل الصيف', 'views' => '4.8K', 'date' => '25 أغسطس 2026'],
                 ['title' => 'كيفية التعامل مع خفقان القلب المفاجئ', 'views' => '9.3K', 'date' => '18 أغسطس 2026'],
@@ -124,14 +317,93 @@ class DoctorAdminHubService
         ];
     }
 
-    public function getFinanceData(): array
+    public function getPaymentsData(): array
     {
         return [
-            'monthly_revenue' => '148,500 ج.م',
-            'consultations_revenue' => '112,000 ج.م',
-            'store_revenue' => '36,500 ج.م',
-            'expenses' => '32,000 ج.م',
-            'net_profit' => '116,500 ج.م',
+            'summary' => [
+                ['label' => 'مدفوع', 'value' => '112,350', 'unit' => 'ج.م', 'color' => 'emerald'],
+                ['label' => 'قيد الانتظار', 'value' => '14,200', 'unit' => 'ج.م', 'color' => 'amber'],
+                ['label' => 'مسترد', 'value' => '2,100', 'unit' => 'ج.م', 'color' => 'blue'],
+                ['label' => 'فشل', 'value' => '850', 'unit' => 'ج.م', 'color' => 'red'],
+            ],
+            'payments' => [
+                [
+                    'ref'         => 'PAY-2026-0182',
+                    'patient'     => 'محمد صابر إبراهيم',
+                    'service'     => 'كشف استشاري قلب',
+                    'amount'      => '450 ج.م',
+                    'status'      => 'paid',
+                    'status_ar'   => 'مدفوع',
+                    'date'        => 'اليوم 03:15 م',
+                    'branch'      => 'فرع المعادي',
+                ],
+                [
+                    'ref'         => 'PAY-2026-0181',
+                    'patient'     => 'خالد عبد الرحمن',
+                    'service'     => 'إيكو على القلب (Echo)',
+                    'amount'      => '600 ج.م',
+                    'status'      => 'pending',
+                    'status_ar'   => 'قيد الانتظار',
+                    'date'        => 'اليوم 02:40 م',
+                    'branch'      => 'فرع التجمع الخامس',
+                ],
+                [
+                    'ref'         => 'PAY-2026-0180',
+                    'patient'     => 'نورهان سامي',
+                    'service'     => 'رسم قلب مجهد (Stress ECG)',
+                    'amount'      => '350 ج.م',
+                    'status'      => 'paid',
+                    'status_ar'   => 'مدفوع',
+                    'date'        => 'اليوم 01:55 م',
+                    'branch'      => 'فرع المعادي',
+                ],
+                [
+                    'ref'         => 'PAY-2026-0178',
+                    'patient'     => 'أشرف كمال',
+                    'service'     => 'زيارة منزلية',
+                    'amount'      => '1,200 ج.م',
+                    'status'      => 'refunded',
+                    'status_ar'   => 'مسترد',
+                    'date'        => 'أمس 11:00 ص',
+                    'branch'      => 'فرع المعادي',
+                ],
+                [
+                    'ref'         => 'PAY-2026-0177',
+                    'patient'     => 'داليا فؤاد',
+                    'service'     => 'كشف استشاري قلب',
+                    'amount'      => '450 ج.م',
+                    'status'      => 'failed',
+                    'status_ar'   => 'فشل الدفع',
+                    'date'        => 'أمس 09:30 ص',
+                    'branch'      => 'فرع التجمع الخامس',
+                ],
+            ],
+        ];
+    }
+
+    public function getRevenueReportData(): array
+    {
+        return [
+            'period'    => 'سبتمبر 2026',
+            'branches'  => ['الكل', 'فرع المعادي', 'فرع التجمع الخامس'],
+            'totals'    => [
+                'revenue'      => '148,500 ج.م',
+                'paid'         => '112,350 ج.م',
+                'pending'      => '14,200 ج.م',
+                'refunded'     => '2,100 ج.م',
+                'failed'       => '850 ج.م',
+                'appointments' => 312,
+            ],
+            'by_service' => [
+                ['service' => 'كشف استشاري قلب وقسطرة', 'count' => 142, 'revenue' => '63,900 ج.م'],
+                ['service' => 'إيكو على القلب (Echo)',     'count' => 88,  'revenue' => '52,800 ج.م'],
+                ['service' => 'رسم قلب مجهد (Stress ECG)','count' => 60,  'revenue' => '21,000 ج.م'],
+                ['service' => 'زيارة منزلية خاصة',        'count' => 22,  'revenue' => '26,400 ج.م'],
+            ],
+            'by_branch' => [
+                ['branch' => 'فرع المعادي الرئيسي',    'revenue' => '89,100 ج.م', 'pct' => 60],
+                ['branch' => 'فرع التجمع الخامس',       'revenue' => '59,400 ج.م', 'pct' => 40],
+            ],
         ];
     }
 

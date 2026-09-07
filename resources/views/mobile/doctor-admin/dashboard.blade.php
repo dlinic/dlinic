@@ -63,6 +63,17 @@
                 <h5 class="text-xs font-black text-clinic-text px-1">أدوات وإعدادات العيادة</h5>
 
                 <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
+                    <a href="{{ route('mobile.doctor-admin.clinic-profile') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                        <div class="flex items-center gap-2.5">
+                            <span class="material-symbols-outlined text-[18px] text-clinic-primary">local_hospital</span>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block">الملف الشخصي للعيادة (Clinic Profile)</span>
+                                <span class="text-[9px] text-clinic-muted block">الهوية، حالة الاشتراك والميزات</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+
                     <a href="{{ route('mobile.doctor-admin.staff') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                         <div class="flex items-center gap-2.5">
                             <span class="material-symbols-outlined text-[18px] text-clinic-primary">group</span>

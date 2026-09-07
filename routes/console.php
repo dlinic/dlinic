@@ -11,3 +11,4 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('subscriptions:check-expiring')->daily();
 Schedule::command('contracts:check-expiring')->daily();
+Schedule::command('clinic-videos:delete-expired')->daily();

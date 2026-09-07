@@ -27,6 +27,42 @@ class ClinicVideo extends Model
         'expires_at' => 'datetime',
     ];
 
+    protected $appends = [
+        'video_url',
+        'is_expired',
+    ];
+
+    /**
+     * Get accessible public URL for the video.
+     */
+    public function getVideoUrlAttribute(): ?string
+    {
+        if (! $this->video_path) {
+            return null;
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->video_path);
+    }
+
+    /**
+     * Check if the video is currently expired.
+     */
+    public function getIsExpiredAttribute(): bool
+    {
+        return $this->expires_at ? $this->expires_at->isPast() : false;
+    }
+
+    /**
+     * Scope a query to only include active (non-expired) videos.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('expires_at')
+              ->orWhere('expires_at', '>', now());
+        });
+    }
+
     /**
      * Relationship: ClinicVideo belongs to Clinic.
      */

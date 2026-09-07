@@ -36,6 +36,37 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.branding', compact('data'));
     }
 
+    public function clinicProfile(): View
+    {
+        $data = $this->adminHubService->getClinicProfileData();
+        return view('mobile.doctor-admin.clinic-profile', compact('data'));
+    }
+
+    public function updateClinicProfile(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'name'            => 'required|string|max:255',
+            'description'     => 'nullable|string|max:1500',
+            'primary_color'   => 'required|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
+            'secondary_color' => 'nullable|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
+            'logo'            => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+        ], [
+            'name.required'         => 'اسم العيادة مطلوب.',
+            'primary_color.required'=> 'اللون الأساسي مطلوب.',
+            'primary_color.regex'   => 'صيغة اللون الأساسي غير صحيحة.',
+            'logo.image'            => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
+            'logo.max'              => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+        ]);
+
+        $clinic = \App\Models\Clinic::first();
+        if ($clinic) {
+            $this->adminHubService->updateClinicProfileData($clinic, $validated, $request->file('logo'));
+        }
+
+        return redirect()->route('mobile.doctor-admin.clinic-profile')
+            ->with('status', 'تم حفظ وتحديث بيانات العيادة بنجاح ومزامنة الهوية مع Master Dashboard.');
+    }
+
     public function featuresToggle(): View
     {
         $data = $this->adminHubService->getFeaturesToggleData();
@@ -66,10 +97,16 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.stories-upload', compact('data'));
     }
 
-    public function finance(): View
+    public function payments(): View
     {
-        $data = $this->adminHubService->getFinanceData();
-        return view('mobile.doctor-admin.finance', compact('data'));
+        $data = $this->adminHubService->getPaymentsData();
+        return view('mobile.doctor-admin.payments', compact('data'));
+    }
+
+    public function revenueReport(): View
+    {
+        $data = $this->adminHubService->getRevenueReportData();
+        return view('mobile.doctor-admin.revenue-report', compact('data'));
     }
 
     public function broadcast(): View

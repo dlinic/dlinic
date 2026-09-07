@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,35 +25,64 @@ class ChatConversation extends Model
         'last_message_at' => 'datetime',
     ];
 
-    /**
-     * Relationship: ChatConversation belongs to Clinic.
-     */
+    // -------------------------------------------------------------------------
+    // Relationships
+    // -------------------------------------------------------------------------
+
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);
     }
 
-    /**
-     * Relationship: ChatConversation belongs to Patient.
-     */
     public function patient()
     {
         return $this->belongsTo(Patient::class);
     }
 
     /**
-     * Relationship: ChatConversation belongs to ClinicStaff (last staff handling conversation).
+     * The last staff member who handled this conversation.
      */
     public function staff()
     {
         return $this->belongsTo(ClinicStaff::class, 'clinic_staff_id');
     }
 
-    /**
-     * Relationship: ChatConversation has many ChatMessages.
-     */
     public function messages()
     {
         return $this->hasMany(ChatMessage::class);
     }
+
+    // -------------------------------------------------------------------------
+    // Query Scopes
+    // -------------------------------------------------------------------------
+
+    /**
+     * Appends the last message text and timestamp for inbox display.
+     */
+    public function scopeWithLastMessage(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'last_message_text' => ChatMessage::select('message')
+                ->whereColumn('chat_conversation_id', 'chat_conversations.id')
+                ->orderByDesc('created_at')
+                ->limit(1),
+        ]);
+    }
+
+    /**
+     * Appends unread count for the given reader.
+     * Counts messages sent by the OTHER party that are still unread.
+     */
+    public function scopeWithUnreadCount(Builder $query, ClinicStaff|Patient $reader): Builder
+    {
+        $otherSenderType = $reader instanceof ClinicStaff ? 'patient' : 'staff';
+
+        return $query->addSelect([
+            'unread_count' => ChatMessage::selectRaw('count(*)')
+                ->whereColumn('chat_conversation_id', 'chat_conversations.id')
+                ->where('sender_type', $otherSenderType)
+                ->where('is_read', false),
+        ]);
+    }
 }
+

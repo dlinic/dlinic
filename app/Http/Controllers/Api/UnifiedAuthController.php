@@ -13,6 +13,7 @@ use App\Http\Requests\Api\Auth\PatientLoginRequest;
 use App\Http\Requests\Api\Auth\PatientRegisterStep1Request;
 use App\Http\Requests\Api\Auth\PatientRegisterStep2Request;
 use App\Http\Requests\Api\Auth\RegisterDeviceTokenRequest;
+use App\Http\Requests\Api\Auth\RemoveDeviceTokenRequest;
 use App\Http\Requests\Api\Auth\ResendOtpRequest;
 use App\Http\Requests\Api\Auth\ResetPasswordRequest;
 use App\Http\Requests\Api\Auth\StaffLoginRequest;
@@ -256,13 +257,29 @@ class UnifiedAuthController extends Controller
     }
 
     /**
+     * Remove FCM Device Token for notifications.
+     *
+     * DELETE /api/v1/auth/device-token
+     */
+    public function removeDeviceToken(RemoveDeviceTokenRequest $request): JsonResponse
+    {
+        $result = $this->authService->removeDeviceToken(
+            $request->user(),
+            (string) $request->validated('device_token')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
      * Logout authenticated staff or patient.
      *
      * POST /api/v1/auth/logout
      */
     public function logout(Request $request): JsonResponse
     {
-        $result = $this->authService->logout($request->user());
+        $deviceToken = $request->input('device_token');
+        $result = $this->authService->logout($request->user(), $deviceToken ? (string) $deviceToken : null);
 
         return response()->json($result, 200);
     }

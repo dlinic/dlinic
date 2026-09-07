@@ -5,6 +5,14 @@
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تخصيص الهوية والبراند" subtitle="ألوان العيادة والشعار الرسمي" :showMenu="true" :showThemeToggle="true" />
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+            <a href="{{ route('mobile.doctor-admin.clinic-profile') }}" class="bg-clinic-primary/10 border border-clinic-primary/30 rounded-2xl p-3 flex items-center justify-between text-clinic-primary hover:bg-clinic-primary/15 transition-colors">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg">local_hospital</span>
+                    <span class="text-xs font-bold">الملف الشخصي الشامل للعيادة (الاشتراك والميزات)</span>
+                </div>
+                <span class="material-symbols-outlined text-sm">arrow_back</span>
+            </a>
+
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
                 <div>
                     <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم العيادة الرسمي</label>
