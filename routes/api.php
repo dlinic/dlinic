@@ -8,8 +8,12 @@ use App\Http\Controllers\Api\DoctorStaffManagementController;
 use App\Http\Controllers\Api\WorkspaceController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\AppointmentController;
+use App\Http\Controllers\Api\WaitlistController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\ClinicPatientController;
+use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\ClinicVideoController;
+use App\Http\Controllers\Api\ClinicProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +36,12 @@ Route::prefix('v1/workspace')->middleware('throttle:20,1')->group(function () {
 // --- CLINIC APP CONFIG & FEATURE FLAGS API ---
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
 
+// --- CLINIC PROFILE (الملف الشخصي للعيادة) ---
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+    Route::get('/v1/clinic/profile', [ClinicProfileController::class, 'show'])->name('api.v1.clinic.profile.show');
+    Route::post('/v1/clinic/profile', [ClinicProfileController::class, 'update'])->name('api.v1.clinic.profile.update');
+});
+
 // --- UNIFIED AUTHENTICATION (SECTION 2.0) ---
 Route::prefix('v1/auth')->group(function () {
     Route::post('/check-phone', [UnifiedAuthController::class, 'checkPhone']);
@@ -53,6 +63,7 @@ Route::prefix('v1/auth')->group(function () {
     Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::post('/patient-complete-profile', [UnifiedAuthController::class, 'completePatientProfile']);
         Route::post('/device-token', [UnifiedAuthController::class, 'registerDeviceToken']);
+        Route::delete('/device-token', [UnifiedAuthController::class, 'removeDeviceToken']);
         Route::post('/logout', [UnifiedAuthController::class, 'logout']);
     });
 });
@@ -83,43 +94,107 @@ Route::prefix('v1/doctor')->middleware([
     Route::get('/branches', [DoctorStaffManagementController::class, 'listBranches']);
 });
 
-// --- SCHEDULES, APPOINTMENTS & BRANCHES (SECTIONS 2.1, 2.2 & 2.3) ---
+// --- SCHEDULES, APPOINTMENTS & BRANCHES (SECTIONS 2.2, 2.3 & 2.5) ---
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
-    // Clinic Branches (Scoped to the authenticated token's clinic)
+    // Clinic Branches
     Route::get('/v1/branches', [BranchController::class, 'index']);
 
-    // Branch Schedules & Exceptions — Protected with Staff Permission
+    // Schedules & Exceptions — staff only (manage_branch_schedule)
     Route::middleware('staff.permission:manage_branch_schedule')->group(function () {
         Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
         Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
     });
 
-    Route::get('/v1/schedules', [ScheduleController::class, 'getSchedule']);
+    Route::get('/v1/schedules',            [ScheduleController::class, 'getSchedule']);
     Route::get('/v1/schedules/exceptions', [ScheduleController::class, 'listExceptions']);
-    Route::get('/v1/schedules/slots', [ScheduleController::class, 'generateSlots']);
+    Route::get('/v1/schedules/slots',      [ScheduleController::class, 'generateSlots']);
 
-    // Staff-Specific Appointments Management — Protected with Staff Permission
+    // -----------------------------------------------------------------------
+    // SECTION 2.5 — Appointment Lifecycle
+    // -----------------------------------------------------------------------
+
+    // Staff: book on behalf of a patient (manage_appointments)
     Route::middleware('staff.permission:manage_appointments')->group(function () {
         Route::post('/v1/staff/appointments', [AppointmentController::class, 'store']);
-        Route::get('/v1/staff/appointments', [AppointmentController::class, 'index']);
+        Route::get('/v1/staff/appointments',  [AppointmentController::class, 'index']);
     });
 
-    // Staff-Specific Patient Operational Management (Section 2.4)
+    // Staff: confirm / reject (confirm_appointments)
+    Route::middleware('staff.permission:confirm_appointments')->group(function () {
+        Route::post('/v1/appointments/{id}/confirm', [AppointmentController::class, 'confirm']);
+        Route::post('/v1/appointments/{id}/reject',  [AppointmentController::class, 'reject']);
+        Route::post('/v1/appointments/cancel-day',   [AppointmentController::class, 'cancelDay']);
+    });
+
+    // Staff: complete visit / no-show (manage_appointments)
+    Route::middleware('staff.permission:manage_appointments')->group(function () {
+        Route::post('/v1/appointments/{id}/complete', [AppointmentController::class, 'complete']);
+        Route::post('/v1/appointments/{id}/no-show',  [AppointmentController::class, 'noShow']);
+    });
+
+    // Patient & Staff shared: book, list, cancel, reschedule
+    Route::post('/v1/appointments',                    [AppointmentController::class, 'store']);
+    Route::get('/v1/appointments',                     [AppointmentController::class, 'index']);
+    Route::get('/v1/patient/appointments',             [AppointmentController::class, 'patientAppointments']);
+    Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
+    Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
+
+    // -----------------------------------------------------------------------
+    // SECTION 2.5 — Waitlist
+    // -----------------------------------------------------------------------
+    Route::get('/v1/waitlist',                  [WaitlistController::class, 'index']);
+    Route::post('/v1/waitlist',                 [WaitlistController::class, 'store']);
+    Route::post('/v1/waitlist/{id}/promote',    [WaitlistController::class, 'promote']);
+
+    // -----------------------------------------------------------------------
+    // SECTION 2.4 — Patient Management (Staff)
+    // -----------------------------------------------------------------------
     Route::middleware('staff.permission:view_patients,manage_patients')->group(function () {
-        Route::get('/v1/staff/patients', [ClinicPatientController::class, 'index']);
+        Route::get('/v1/staff/patients',      [ClinicPatientController::class, 'index']);
         Route::get('/v1/staff/patients/{id}', [ClinicPatientController::class, 'show']);
     });
 
     Route::middleware('staff.permission:manage_patients')->group(function () {
         Route::match(['put', 'patch'], '/v1/staff/patients/{id}', [ClinicPatientController::class, 'update']);
     });
+});
 
-    // Patient & General Appointments Lifecycle
-    Route::post('/v1/appointments', [AppointmentController::class, 'store']);
-    Route::get('/v1/appointments', [AppointmentController::class, 'index']);
-    Route::get('/v1/patient/appointments', [AppointmentController::class, 'patientAppointments']);
-    Route::post('/v1/appointments/{id}/cancel', [AppointmentController::class, 'cancel']);
-    Route::post('/v1/appointments/{id}/reschedule', [AppointmentController::class, 'reschedule']);
+// -----------------------------------------------------------------------
+// SECTION 2.6 — Chat (Real-Time Messaging)
+// -----------------------------------------------------------------------
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+
+    // Patient: start or retrieve their conversation with the clinic
+    // Staff: start or retrieve a conversation with a specific patient (requires patient_id)
+    Route::post('/v1/chat/conversations', [ChatController::class, 'start']);
+
+    // Patient: see their own conversations
+    // Staff (manage_chat): see all clinic conversations
+    Route::get('/v1/chat/conversations', [ChatController::class, 'conversations']);
+
+    // Both: open a conversation and read its messages (also marks incoming as read)
+    Route::get('/v1/chat/conversations/{id}/messages', [ChatController::class, 'messages']);
+
+    // Both: send a message in a conversation
+    Route::post('/v1/chat/conversations/{id}/messages', [ChatController::class, 'send']);
+
+    // Both: explicitly mark all messages as read (e.g. when app comes to foreground)
+    Route::post('/v1/chat/conversations/{id}/read', [ChatController::class, 'markRead']);
+});
+
+// -----------------------------------------------------------------------
+// SECTION 2.9 — Clinic Short Videos (فيديوهات العيادة التعريفية القصيرة)
+// -----------------------------------------------------------------------
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+    // Read & Preview: Accessible by both Staff and Patients within the clinic
+    Route::get('/v1/clinic-videos', [ClinicVideoController::class, 'index']);
+    Route::get('/v1/clinic-videos/{id}', [ClinicVideoController::class, 'show']);
+
+    // Upload & Delete: Doctor or Staff with 'manage_media' permission
+    Route::middleware('staff.permission:manage_media')->group(function () {
+        Route::post('/v1/clinic-videos', [ClinicVideoController::class, 'store']);
+        Route::delete('/v1/clinic-videos/{id}', [ClinicVideoController::class, 'destroy']);
+    });
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---

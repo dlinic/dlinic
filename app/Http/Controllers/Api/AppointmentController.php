@@ -15,11 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Class AppointmentController
- *
- * Implements Thin Controller pattern: acts purely as an HTTP gateway,
- * delegating business logic, booking validations, clash prevention,
- * and database queries to AppointmentService.
+ * Thin controller — all business logic lives in AppointmentService.
  */
 class AppointmentController extends Controller
 {
@@ -29,20 +25,24 @@ class AppointmentController extends Controller
         protected AppointmentService $appointmentService
     ) {}
 
+    // -------------------------------------------------------------------------
+    // Booking
+    // -------------------------------------------------------------------------
+
     /**
-     * Create/book a new appointment.
+     * Book a new appointment (always starts as pending).
      *
      * POST /api/v1/appointments
+     * POST /api/v1/staff/appointments
      */
     public function store(StoreAppointmentRequest $request): JsonResponse
     {
-        $user = $request->user();
+        $user        = $request->user();
         $bookingData = $request->validated();
 
         if ($user instanceof Patient) {
-            $actingPatient = $this->resolveActingPatient($request, $user);
-            $bookingData['clinic_id'] = $actingPatient->clinic_id;
-            $user = $actingPatient;
+            $user                   = $this->resolveActingPatient($request, $user);
+            $bookingData['clinic_id'] = $user->clinic_id;
         }
 
         $result = $this->appointmentService->bookAppointment($bookingData, $user);
@@ -50,10 +50,16 @@ class AppointmentController extends Controller
         return response()->json($result, $result['status_code'] ?? 200);
     }
 
+    // -------------------------------------------------------------------------
+    // Listing
+    // -------------------------------------------------------------------------
+
     /**
-     * List appointments with optional filters and pagination.
+     * List appointments with optional filters.
+     * Filters: branch_id, date, status, patient_id, search, clinic_staff_id
      *
      * GET /api/v1/appointments
+     * GET /api/v1/staff/appointments
      */
     public function index(Request $request): JsonResponse
     {
@@ -62,7 +68,15 @@ class AppointmentController extends Controller
             $user = $this->resolveActingPatient($request, $user);
         }
 
-        $filters = $request->only(['branch_id', 'clinic_staff_id', 'date']);
+        $filters = $request->only([
+            'branch_id',
+            'clinic_staff_id',
+            'date',
+            'status',
+            'patient_id',
+            'search',
+        ]);
+
         $result = $this->appointmentService->listAppointments(
             $user,
             $filters,
@@ -73,7 +87,7 @@ class AppointmentController extends Controller
     }
 
     /**
-     * Get patient's structured appointments (Upcoming, Past, Cancelled).
+     * Get patient's own appointments grouped by Upcoming / Past / Cancelled.
      *
      * GET /api/v1/patient/appointments
      */
@@ -82,20 +96,101 @@ class AppointmentController extends Controller
         $user = $request->user();
 
         if (!$user instanceof Patient) {
-            return response()->json([
-                'success' => false,
-                'message' => 'هذا الإجراء متاح للمرضى فقط.',
-            ], 403);
+            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح للمرضى فقط.'], 403);
         }
 
-        $actingPatient = $this->resolveActingPatient($request, $user);
-        $result = $this->appointmentService->getPatientAppointments($actingPatient);
+        $patient = $this->resolveActingPatient($request, $user);
+        $result  = $this->appointmentService->getPatientAppointments($patient);
 
-        return response()->json([
-            'success' => true,
-            'data' => $result,
-        ], 200);
+        return response()->json(['success' => true, 'data' => $result]);
     }
+
+    // -------------------------------------------------------------------------
+    // Staff Status Actions
+    // -------------------------------------------------------------------------
+
+    /**
+     * Confirm a pending appointment.
+     *
+     * POST /api/v1/appointments/{id}/confirm
+     */
+    public function confirm(Request $request, int $id): JsonResponse
+    {
+        $result = $this->appointmentService->confirmAppointment($id, $request->user());
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Reject an appointment (with optional reason).
+     *
+     * POST /api/v1/appointments/{id}/reject
+     */
+    public function reject(Request $request, int $id): JsonResponse
+    {
+        $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+
+        $result = $this->appointmentService->rejectAppointment(
+            $id,
+            $request->user(),
+            $request->input('reason')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Mark an appointment as completed after the visit.
+     *
+     * POST /api/v1/appointments/{id}/complete
+     */
+    public function complete(Request $request, int $id): JsonResponse
+    {
+        $result = $this->appointmentService->completeAppointment($id, $request->user());
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Mark an appointment as no-show.
+     *
+     * POST /api/v1/appointments/{id}/no-show
+     */
+    public function noShow(Request $request, int $id): JsonResponse
+    {
+        $result = $this->appointmentService->markNoShow($id, $request->user());
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Cancel all appointments in a branch for a specific day.
+     * Send confirmed=false first to preview affected count.
+     * Send confirmed=true to execute.
+     *
+     * POST /api/v1/appointments/cancel-day
+     */
+    public function cancelDay(Request $request): JsonResponse
+    {
+        $request->validate([
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'date'      => ['required', 'date_format:Y-m-d'],
+            'confirmed' => ['nullable', 'boolean'],
+        ]);
+
+        $result = $this->appointmentService->cancelDay(
+            (int) $request->input('branch_id'),
+            $request->input('date'),
+            $request->user(),
+            (bool) $request->input('confirmed', false)
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    // -------------------------------------------------------------------------
+    // Cancel & Reschedule (Patient or Staff)
+    // -------------------------------------------------------------------------
 
     /**
      * Cancel an appointment.
@@ -114,7 +209,7 @@ class AppointmentController extends Controller
     }
 
     /**
-     * Reschedule an appointment.
+     * Reschedule an appointment to a new slot.
      *
      * POST /api/v1/appointments/{id}/reschedule
      */

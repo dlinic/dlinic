@@ -1,0 +1,498 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\Chat\MessageSent;
+use App\Events\Chat\MessagesRead;
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\DeviceToken;
+use App\Models\Patient;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Specialty;
+use App\Services\Booking\AppointmentService;
+use App\Services\Chat\ChatService;
+use App\Services\PushNotificationService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PushNotificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Clinic $clinic;
+    protected Branch $branch;
+    protected ClinicStaff $doctor;
+    protected ClinicStaff $receptionist;
+    protected Patient $patient1;
+    protected Patient $patient2;
+    protected string $patient1Token;
+    protected string $doctorToken;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['broadcasting.default' => 'null']);
+
+        $specialty = Specialty::create([
+            'name' => 'طب الأطفال',
+            'is_active' => true,
+        ]);
+
+        $this->clinic = Clinic::create([
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة الأمل التخصصية',
+            'doctor_name' => 'د. محمود حسن',
+            'doctor_phone' => '01099887766',
+            'primary_color' => '#1e3a8a',
+            'slug' => 'al-amal',
+            'status' => 'active',
+        ]);
+
+        $this->branch = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'فرع المعادي',
+            'phone' => '0225110000',
+            'address' => 'شارع 9 المعادي، القاهرة',
+            'status' => 'active',
+        ]);
+
+        $doctorRole = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'طبيب',
+            'is_default' => true,
+        ]);
+
+        $receptionRole = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'موظف استقبال',
+            'is_default' => false,
+        ]);
+
+        $permAppointments = Permission::firstOrCreate(
+            ['key' => 'manage_appointments'],
+            ['name' => 'إدارة المواعيد', 'is_active' => true]
+        );
+        $permChat = Permission::firstOrCreate(
+            ['key' => 'manage_chat'],
+            ['name' => 'إدارة المحادثات', 'is_active' => true]
+        );
+        $permConfirm = Permission::firstOrCreate(
+            ['key' => 'confirm_appointments'],
+            ['name' => 'تأكيد وإلغاء المواعيد', 'is_active' => true]
+        );
+
+        $receptionRole->permissions()->sync([
+            $permAppointments->id,
+            $permChat->id,
+            $permConfirm->id,
+        ]);
+
+        $this->doctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'name' => 'د. محمود حسن',
+            'phone' => '01099887766',
+            'password' => bcrypt('Password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+
+        $this->receptionist = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $receptionRole->id,
+            'name' => 'سارة موظفة الاستقبال',
+            'phone' => '01011223344',
+            'password' => bcrypt('Password123'),
+            'staff_type' => 'nurse',
+            'is_active' => true,
+        ]);
+
+        $this->patient1 = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'علي إبراهيم',
+            'phone' => '01122334455',
+            'password' => bcrypt('Password123'),
+            'phone_verified_at' => now(),
+        ]);
+
+        $this->patient2 = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'مريم خالد',
+            'phone' => '01223344556',
+            'password' => bcrypt('Password123'),
+            'phone_verified_at' => now(),
+        ]);
+
+        $this->patient1Token = $this->patient1->createToken('test', [
+            'guard:patient',
+            'clinic:' . $this->clinic->id,
+        ])->plainTextToken;
+
+        $this->doctorToken = $this->doctor->createToken('test', [
+            'guard:staff',
+            'clinic:' . $this->clinic->id,
+        ])->plainTextToken;
+    }
+
+    /** @test */
+    public function patient_can_register_device_token()
+    {
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/auth/device-token', [
+                'device_token' => 'fcm_token_patient_123',
+                'platform'     => 'android',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم تسجيل توكن الجهاز للإشعارات بنجاح.',
+            ]);
+
+        $this->assertDatabaseHas('device_tokens', [
+            'token'          => 'fcm_token_patient_123',
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'platform'       => 'android',
+        ]);
+    }
+
+    /** @test */
+    public function staff_can_register_device_token()
+    {
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->postJson('/api/v1/auth/device-token', [
+                'device_token' => 'fcm_token_doctor_456',
+                'platform'     => 'ios',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم تسجيل توكن الجهاز للإشعارات بنجاح.',
+            ]);
+
+        $this->assertDatabaseHas('device_tokens', [
+            'token'          => 'fcm_token_doctor_456',
+            'tokenable_type' => ClinicStaff::class,
+            'tokenable_id'   => $this->doctor->id,
+            'platform'       => 'ios',
+        ]);
+    }
+
+    /** @test */
+    public function user_can_remove_device_token()
+    {
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'token_to_remove',
+            'platform'       => 'android',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->deleteJson('/api/v1/auth/device-token', [
+                'device_token' => 'token_to_remove',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم حذف توكن الجهاز بنجاح.',
+            ]);
+
+        $this->assertDatabaseMissing('device_tokens', [
+            'token' => 'token_to_remove',
+        ]);
+    }
+
+    /** @test */
+    public function logout_removes_device_token_when_provided()
+    {
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'token_logout_test',
+            'platform'       => 'android',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/auth/logout', [
+                'device_token' => 'token_logout_test',
+            ]);
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseMissing('device_tokens', [
+            'token' => 'token_logout_test',
+        ]);
+    }
+
+    /** @test */
+    public function push_service_logs_payload_gracefully_when_fcm_key_is_not_set()
+    {
+        config(['services.fcm.server_key' => null]);
+
+        $pushService = app(PushNotificationService::class);
+
+        $sent = $pushService->send(
+            ['dummy_token_1', 'dummy_token_2'],
+            'عنوان تجريبي',
+            'نص الإشعار التجريبي',
+            ['key' => 'value']
+        );
+
+        $this->assertTrue($sent);
+    }
+
+    /** @test */
+    public function push_service_dispatches_http_to_firebase_when_key_is_configured()
+    {
+        config(['services.fcm.server_key' => 'fake_server_key_12345']);
+
+        Http::fake([
+            'https://fcm.googleapis.com/fcm/send' => Http::response(['success' => 1, 'failure' => 0], 200),
+        ]);
+
+        $pushService = app(PushNotificationService::class);
+
+        $sent = $pushService->send(
+            ['fcm_token_abc'],
+            'عنوان الإشعار',
+            'نص الإشعار'
+        );
+
+        $this->assertTrue($sent);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://fcm.googleapis.com/fcm/send' &&
+                $request->hasHeader('Authorization', 'key=fake_server_key_12345') &&
+                $request['registration_ids'] === ['fcm_token_abc'] &&
+                $request['notification']['title'] === 'عنوان الإشعار';
+        });
+    }
+
+    /** @test */
+    public function confirming_appointment_sends_operational_push_notification_with_branch_and_time()
+    {
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'patient1_device_token',
+            'platform'       => 'android',
+        ]);
+
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        $appointment = Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient1->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time'       => '14:30:00',
+            'end_time'         => '15:00:00',
+            'status'           => 'pending',
+        ]);
+
+        $pushMock = $this->createMock(PushNotificationService::class);
+        $pushMock->expects($this->once())
+            ->method('notifyAppointmentConfirmed')
+            ->with($this->callback(function (Appointment $appt) use ($appointment) {
+                return $appt->id === $appointment->id &&
+                    $appt->status === 'confirmed';
+            }));
+
+        $service = new AppointmentService($pushMock);
+        $result = $service->confirmAppointment($appointment->id, $this->doctor);
+
+        $this->assertTrue($result['success']);
+        $this->assertEquals('confirmed', $appointment->fresh()->status);
+    }
+
+    /** @test */
+    public function canceling_day_sends_push_notification_to_all_affected_patients()
+    {
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'p1_token',
+            'platform'       => 'android',
+        ]);
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient2->id,
+            'token'          => 'p2_token',
+            'platform'       => 'ios',
+        ]);
+
+        $targetDate = Carbon::tomorrow()->format('Y-m-d');
+
+        Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient1->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => $targetDate,
+            'start_time'       => '10:00:00',
+            'end_time'         => '10:30:00',
+            'status'           => 'confirmed',
+        ]);
+
+        Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient2->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => $targetDate,
+            'start_time'       => '11:00:00',
+            'end_time'         => '11:30:00',
+            'status'           => 'pending',
+        ]);
+
+        $pushMock = $this->createMock(PushNotificationService::class);
+        $pushMock->expects($this->once())
+            ->method('notifyDayCancelled')
+            ->with(
+                $this->callback(fn ($b) => $b->id === $this->branch->id),
+                $targetDate,
+                $this->callback(fn ($appts) => count($appts) === 2)
+            );
+
+        $service = new AppointmentService($pushMock);
+        $result = $service->cancelDay($this->branch->id, $targetDate, $this->doctor, true);
+
+        $this->assertTrue($result['success']);
+        $this->assertEquals(2, $result['affected_count']);
+    }
+
+    /** @test */
+    public function rejecting_appointment_sends_push_notification_to_patient()
+    {
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        $appointment = Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient1->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time'       => '10:00:00',
+            'end_time'         => '10:30:00',
+            'status'           => 'pending',
+        ]);
+
+        $pushMock = $this->createMock(PushNotificationService::class);
+        $pushMock->expects($this->once())
+            ->method('notifyAppointmentRejected')
+            ->with(
+                $this->callback(fn ($appt) => $appt->id === $appointment->id),
+                'عذراً، الطبيب في مؤتمر طبي'
+            );
+
+        $service = new AppointmentService($pushMock);
+        $result = $service->rejectAppointment($appointment->id, $this->doctor, 'عذراً، الطبيب في مؤتمر طبي');
+
+        $this->assertTrue($result['success']);
+        $this->assertEquals('rejected', $appointment->fresh()->status);
+    }
+
+    /** @test */
+    public function chat_message_triggers_push_notification()
+    {
+        Event::fake([MessageSent::class, MessagesRead::class]);
+
+        $chatService = app(ChatService::class);
+        $conversation = $chatService->getOrCreateConversation($this->patient1->id, $this->clinic->id);
+
+        DeviceToken::create([
+            'tokenable_type' => ClinicStaff::class,
+            'tokenable_id'   => $this->receptionist->id,
+            'token'          => 'receptionist_fcm_token',
+            'platform'       => 'android',
+        ]);
+
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'patient_fcm_token',
+            'platform'       => 'ios',
+        ]);
+
+        config(['services.fcm.server_key' => 'dummy_fcm_key']);
+
+        Http::fake([
+            'https://fcm.googleapis.com/fcm/send' => Http::response(['success' => 1], 200),
+        ]);
+
+        // 1. Patient sends message -> staff notified
+        $chatService->sendMessage($conversation, $this->patient1, 'السلام عليكم، هل الطبيب متواجد؟');
+
+        Http::assertSent(function ($request) {
+            return in_array('receptionist_fcm_token', $request['registration_ids']) &&
+                str_contains($request['notification']['title'], 'رسالة جديدة من');
+        });
+
+        // 2. Staff sends reply -> patient notified
+        $chatService->sendMessage($conversation, $this->receptionist, 'وعليكم السلام، نعم الطبيب متواجد حالياً.');
+
+        Http::assertSent(function ($request) {
+            return in_array('patient_fcm_token', $request['registration_ids']) &&
+                str_contains($request['notification']['title'], 'رسالة جديدة من');
+        });
+    }
+
+    /** @test */
+    public function push_service_extracts_correct_payload_for_confirmed_appointment()
+    {
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'patient_token_confirmed_check',
+            'platform'       => 'android',
+        ]);
+
+        config(['services.fcm.server_key' => 'test_fcm_key']);
+
+        Http::fake([
+            'https://fcm.googleapis.com/fcm/send' => Http::response(['success' => 1], 200),
+        ]);
+
+        $tomorrow = Carbon::tomorrow()->format('Y-m-d');
+
+        $appointment = Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient1->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => $tomorrow,
+            'start_time'       => '16:00:00',
+            'end_time'         => '16:30:00',
+            'status'           => 'confirmed',
+        ]);
+
+        $pushService = app(PushNotificationService::class);
+        $pushService->notifyAppointmentConfirmed($appointment->load(['clinic', 'branch', 'patient']));
+
+        Http::assertSent(function ($request) use ($tomorrow, $appointment) {
+            $body = $request['notification']['body'];
+            $data = $request['data'];
+
+            return in_array('patient_token_confirmed_check', $request['registration_ids']) &&
+                str_contains($body, 'تم تأكيد حجز موعدك بنجاح') &&
+                str_contains($body, $tomorrow) &&
+                str_contains($body, 'فرع المعادي') &&
+                str_contains($body, 'شارع 9 المعادي') &&
+                $data['type'] === 'appointment_confirmed' &&
+                $data['booking_code'] === $appointment->booking_code;
+        });
+    }
+}

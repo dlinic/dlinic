@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | FCM — Firebase Cloud Messaging
+    |--------------------------------------------------------------------------
+    | Fill FCM_SERVER_KEY and FCM_SENDER_ID in .env after creating a Firebase
+    | project. Until then, push notifications are logged to the stack channel.
+    */
+    'fcm' => [
+        'server_key' => env('FCM_SERVER_KEY'),
+        'sender_id'  => env('FCM_SENDER_ID'),
+    ],
+
 ];
+

@@ -871,6 +871,33 @@ class UnifiedAuthService
     }
 
     /**
+     * Remove FCM Device Token for notifications.
+     *
+     * @return array<string, mixed>
+     */
+    public function removeDeviceToken($user, string $deviceToken): array
+    {
+        if (!$user) {
+            return [
+                'success' => false,
+                'status_code' => 401,
+                'message' => 'غير مسجل الدخول.',
+            ];
+        }
+
+        DeviceToken::where('token', $deviceToken)
+            ->where('tokenable_type', get_class($user))
+            ->where('tokenable_id', $user->id)
+            ->delete();
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => 'تم حذف توكن الجهاز بنجاح.',
+        ];
+    }
+
+    /**
      * Store polymorphic device token.
      */
     public function storeDeviceToken($user, string $token, ?string $platform = null): void
@@ -889,13 +916,21 @@ class UnifiedAuthService
 
     /**
      * Logout authenticated user and revoke active token.
+     * Optionally remove device token if provided.
      *
      * @return array<string, mixed>
      */
-    public function logout($user): array
+    public function logout($user, ?string $deviceToken = null): array
     {
         if ($user && $user->currentAccessToken()) {
             $user->currentAccessToken()->delete();
+        }
+
+        if ($user && $deviceToken) {
+            DeviceToken::where('token', $deviceToken)
+                ->where('tokenable_type', get_class($user))
+                ->where('tokenable_id', $user->id)
+                ->delete();
         }
 
         return [

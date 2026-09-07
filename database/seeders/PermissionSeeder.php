@@ -97,6 +97,19 @@ class PermissionSeeder extends Seeder
                 'description' => 'إضافة طاقم العمل بالعيادة وإنشاء الأدوار وتوزيع الصلاحيات عليهم.',
                 'is_active'   => true,
             ],
+            [
+                'key'         => 'manage_media',
+                'name'        => 'إدارة وسائط وفيديوهات العيادة',
+                'description' => 'رفع وإدارة الفيديوهات والقصص التعريفية القصيرة الخاصة بالعيادة.',
+                'is_active'   => true,
+                'feature_key' => 'clinic-stories-video',
+            ],
+            [
+                'key'         => 'manage_clinic_settings',
+                'name'        => 'إدارة وتعديل الملف الشخصي للعيادة',
+                'description' => 'تعديل بيانات العيادة الأساسية والهوية البصرية والألوان والشعار.',
+                'is_active'   => true,
+            ],
         ];
 
         $featuresMap = \App\Models\Feature::pluck('id', 'key')->toArray();

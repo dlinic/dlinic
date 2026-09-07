@@ -112,6 +112,8 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
 
     // Section 6: Doctor Admin Hub (16 Management Screens)
     Route::get('/doctor-admin/dashboard', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'dashboard'])->name('doctor-admin.dashboard');
+    Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
+    Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
     Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
     Route::get('/doctor-admin/rx-builder', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rxBuilder'])->name('doctor-admin.rx-builder');
     Route::get('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'branding'])->name('doctor-admin.branding');
@@ -120,7 +122,8 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
     Route::get('/doctor-admin/medicines-bank', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicinesBank'])->name('doctor-admin.medicines-bank');
     Route::get('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storiesUpload'])->name('doctor-admin.stories-upload');
-    Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'finance'])->name('doctor-admin.finance');
+    Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
+    Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
     Route::get('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'broadcast'])->name('doctor-admin.broadcast');
     Route::get('/doctor-admin/audit-logs', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'auditLogs'])->name('doctor-admin.audit-logs');
     Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
