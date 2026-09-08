@@ -272,15 +272,53 @@ class DoctorAdminHubService
         ];
     }
 
-    public function getServicesPricingData(): array
+    public function getServicesPricingData(?Clinic $clinic = null): array
     {
+        if (!$clinic) {
+            $clinic = Clinic::first();
+        }
+
+        if (!$clinic) {
+            return [
+                'clinic'   => null,
+                'services' => collect(),
+                'branches' => collect(),
+            ];
+        }
+
+        // إذا لم توجد أي خدمات بعد، نقوم بتهيئة خدمات أساسية للعيادة
+        if (\App\Models\Service::where('clinic_id', $clinic->id)->count() === 0) {
+            $initialServices = [
+                ['title' => 'كشف استشاري قلب وقسطرة', 'price' => 450.00, 'branch_id' => null, 'is_active' => true],
+                ['title' => 'رسم قلب رقمي مجهد (Stress ECG)', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
+                ['title' => 'موجات صوتية على القلب (إيكو - Echo)', 'price' => 600.00, 'branch_id' => null, 'is_active' => true],
+                ['title' => 'استشارة وزيارة منزلية خاصة', 'price' => 1200.00, 'branch_id' => null, 'is_active' => true],
+            ];
+
+            foreach ($initialServices as $srv) {
+                \App\Models\Service::create([
+                    'clinic_id' => $clinic->id,
+                    'branch_id' => $srv['branch_id'],
+                    'title'     => $srv['title'],
+                    'price'     => $srv['price'],
+                    'is_active' => $srv['is_active'],
+                ]);
+            }
+        }
+
+        $services = \App\Models\Service::where('clinic_id', $clinic->id)
+            ->with('branch:id,name')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $branches = \App\Models\Branch::where('clinic_id', $clinic->id)
+            ->where('status', 'active')
+            ->get(['id', 'name']);
+
         return [
-            'services' => [
-                ['name' => 'كشف استشاري قلب وقسطرة', 'price' => '450 ج.م', 'duration' => '30 دقيقة'],
-                ['name' => 'رسم قلب رقمي مجهد (Stress ECG)', 'price' => '350 ج.م', 'duration' => '20 دقيقة'],
-                ['name' => 'موجات صوتية على القلب (إيكو - Echo)', 'price' => '600 ج.م', 'duration' => '25 دقيقة'],
-                ['name' => 'استشارة وزيارة منزلية خاصة', 'price' => '1,200 ج.م', 'duration' => '60 دقيقة'],
-            ],
+            'clinic'   => $clinic,
+            'services' => $services,
+            'branches' => $branches,
         ];
     }
 

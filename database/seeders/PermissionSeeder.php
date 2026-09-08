@@ -110,6 +110,12 @@ class PermissionSeeder extends Seeder
                 'description' => 'تعديل بيانات العيادة الأساسية والهوية البصرية والألوان والشعار.',
                 'is_active'   => true,
             ],
+            [
+                'key'         => 'manage_services',
+                'name'        => 'إدارة الخدمات والأسعار',
+                'description' => 'إضافة وتعديل وحذف وتفعيل خدمات العيادة وأسعارها.',
+                'is_active'   => true,
+            ],
         ];
 
         $featuresMap = \App\Models\Feature::pluck('id', 'key')->toArray();

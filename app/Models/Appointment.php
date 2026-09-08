@@ -17,6 +17,7 @@ class Appointment extends Model
         'branch_id',
         'patient_id',
         'clinic_staff_id',
+        'service_id',
         'appointment_date',
         'start_time',
         'end_time',
@@ -72,6 +73,14 @@ class Appointment extends Model
     public function doctor()
     {
         return $this->belongsTo(ClinicStaff::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Relationship: Appointment belongs to Service.
+     */
+    public function service()
+    {
+        return $this->belongsTo(Service::class);
     }
 
     /**

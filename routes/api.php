@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\ClinicPatientController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\ClinicVideoController;
 use App\Http\Controllers\Api\ClinicProfileController;
+use App\Http\Controllers\Api\ServiceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -195,6 +196,18 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::post('/v1/clinic-videos', [ClinicVideoController::class, 'store']);
         Route::delete('/v1/clinic-videos/{id}', [ClinicVideoController::class, 'destroy']);
     });
+});
+
+// -----------------------------------------------------------------------
+// SERVICES MANAGEMENT (إدارة الخدمات الطبية والأسعار)
+// -----------------------------------------------------------------------
+Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:manage_services'])->group(function () {
+    Route::get('/v1/services', [ServiceController::class, 'index']);
+    Route::post('/v1/services', [ServiceController::class, 'store']);
+    Route::get('/v1/services/{id}', [ServiceController::class, 'show']);
+    Route::match(['put', 'patch'], '/v1/services/{id}', [ServiceController::class, 'update']);
+    Route::delete('/v1/services/{id}', [ServiceController::class, 'destroy']);
+    Route::patch('/v1/services/{id}/toggle-status', [ServiceController::class, 'toggleStatus']);
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---

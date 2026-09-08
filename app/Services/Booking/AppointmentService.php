@@ -69,10 +69,6 @@ class AppointmentService
 
         // 7. Build notes
         $notes = $data['notes'] ?? null;
-        if (!empty($data['service_id'])) {
-            $serviceNote = 'الخدمة المطلوبة: ' . $data['service_id'];
-            $notes       = $notes ? ($notes . ' | ' . $serviceNote) : $serviceNote;
-        }
 
         // 8. Clash check + create (atomic)
         try {
@@ -98,10 +94,11 @@ class AppointmentService
                     'branch_id'        => $branchId,
                     'patient_id'       => $patientId,
                     'clinic_staff_id'  => $clinicStaffId,
+                    'service_id'       => isset($data['service_id']) ? (int) $data['service_id'] : null,
                     'appointment_date' => $date,
                     'start_time'       => $formattedStart,
                     'end_time'         => $formattedEnd,
-                    'status'           => 'pending', // ← دائمًا pending، لا auto-confirm
+                    'status'           => 'pending',
                     'notes'            => $notes,
                 ]);
             });
@@ -113,7 +110,7 @@ class AppointmentService
             return $this->error(422, 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.');
         }
 
-        $appointment->load(['branch', 'doctor', 'patient', 'clinic']);
+        $appointment->load(['branch', 'doctor', 'patient', 'service', 'clinic']);
 
         // Send Push Notification
         $this->pushNotification->notifyNewAppointment($appointment, $actingUser);
@@ -433,10 +430,10 @@ class AppointmentService
         if ($actingUser instanceof Patient) {
             $query = Appointment::where('clinic_id', $actingUser->clinic_id)
                 ->where('patient_id', $actingUser->id)
-                ->with(['branch', 'doctor']);
+                ->with(['branch', 'doctor', 'service']);
         } elseif ($actingUser instanceof ClinicStaff) {
             $query = Appointment::where('clinic_id', $actingUser->clinic_id)
-                ->with(['branch', 'doctor', 'patient']);
+                ->with(['branch', 'doctor', 'patient', 'service']);
         } else {
             return $this->error(403, 'غير مصرح بهذا الإجراء.');
         }
@@ -712,6 +709,9 @@ class AppointmentService
             'patient_phone'    => $appointment->patient?->phone,
             'doctor_name'      => $appointment->doctor?->name,
             'branch_name'      => $appointment->branch?->name,
+            'service_id'       => $appointment->service_id,
+            'service_name'     => $appointment->service?->title,
+            'service_price'    => $appointment->service?->price,
             'date'             => $dateStr,
             'start_time'       => $appointment->start_time,
             'end_time'         => $appointment->end_time,

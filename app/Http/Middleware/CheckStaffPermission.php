@@ -94,6 +94,7 @@ class CheckStaffPermission
             'manage_patients'        => 'ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.',
             'manage_chat'            => 'ليس لديك صلاحية للتواصل مع المرضى عبر الشات.',
             'manage_media'           => 'ليس لديك صلاحية لإدارة ورفع وسائط وفيديوهات العيادة.',
+            'manage_services'        => 'ليس لديك صلاحية لإدارة خدمات وأسعار العيادة.',
         ];
 
         return response()->json([
