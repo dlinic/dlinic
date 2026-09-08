@@ -24,13 +24,13 @@ class WaitlistController extends Controller
 
     /**
      * List waitlist entries for the clinic. Staff only.
-     * Filters: branch_id, status (default: waiting)
+     * Filters: branch_id, service_id, status (default: waiting)
      *
      * GET /api/v1/waitlist
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->only(['branch_id', 'status']);
+        $filters = $request->only(['branch_id', 'service_id', 'status']);
 
         $result = $this->appointmentService->listWaitlist(
             $request->user(),
@@ -58,6 +58,7 @@ class WaitlistController extends Controller
 
         $request->validate([
             'branch_id'      => ['required', 'integer', 'exists:branches,id'],
+            'service_id'     => ['nullable', 'integer', 'exists:services,id'],
             'patient_id'     => ['nullable', 'integer', 'exists:patients,id'],
             'preferred_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
@@ -69,7 +70,7 @@ class WaitlistController extends Controller
 
     /**
      * Promote a waitlist entry to a pending appointment. Staff only.
-     * Requires: appointment_date, start_time (and optionally end_time).
+     * Requires: appointment_date, start_time (and optionally end_time, service_id).
      *
      * POST /api/v1/waitlist/{id}/promote
      */
@@ -79,11 +80,12 @@ class WaitlistController extends Controller
             'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'start_time'       => ['required', 'date_format:H:i'],
             'end_time'         => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'service_id'       => ['nullable', 'integer', 'exists:services,id'],
         ]);
 
         $result = $this->appointmentService->promoteWaitlist(
             $id,
-            $request->only(['appointment_date', 'start_time', 'end_time']),
+            $request->only(['appointment_date', 'start_time', 'end_time', 'service_id']),
             $request->user()
         );
 

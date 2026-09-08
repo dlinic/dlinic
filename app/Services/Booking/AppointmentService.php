@@ -70,11 +70,13 @@ class AppointmentService
         // 7. Build notes
         $notes = $data['notes'] ?? null;
 
+        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int) $data['service_id'] : null;
+
         // 8. Clash check + create (atomic)
         try {
             $appointment = DB::transaction(function () use (
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
-                $clinicId, $patientId, $notes
+                $clinicId, $patientId, $notes, $serviceId
             ) {
                 $clash = Appointment::where('branch_id', $branchId)
                     ->whereDate('appointment_date', $date)
@@ -94,7 +96,7 @@ class AppointmentService
                     'branch_id'        => $branchId,
                     'patient_id'       => $patientId,
                     'clinic_staff_id'  => $clinicStaffId,
-                    'service_id'       => isset($data['service_id']) ? (int) $data['service_id'] : null,
+                    'service_id'       => $serviceId,
                     'appointment_date' => $date,
                     'start_time'       => $formattedStart,
                     'end_time'         => $formattedEnd,
@@ -562,27 +564,31 @@ class AppointmentService
             return $this->error(403, 'الفرع المحدد لا ينتمي لعيادتك.');
         }
 
-        // Prevent duplicate waitlist entry for same branch+date
+        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int) $data['service_id'] : null;
+
+        // Prevent duplicate waitlist entry for same branch+patient+date
         $existing = Waitlist::where('clinic_id', $clinicId)
             ->where('branch_id', $branchId)
             ->where('patient_id', $patientId)
             ->where('status', 'waiting')
             ->when(!empty($data['preferred_date']), fn($q) => $q->whereDate('preferred_date', $data['preferred_date']))
+            ->when($serviceId, fn($q) => $q->where('service_id', $serviceId))
             ->exists();
 
         if ($existing) {
-            return $this->error(422, 'المريض مسجل بالفعل في قائمة الانتظار لهذا الفرع.');
+            return $this->error(422, 'المريض مسجل بالفعل في قائمة الانتظار لهذا الفرع والخدمة.');
         }
 
         $waitlist = Waitlist::create([
             'clinic_id'      => $clinicId,
             'branch_id'      => $branchId,
             'patient_id'     => $patientId,
+            'service_id'     => $serviceId,
             'preferred_date' => $data['preferred_date'] ?? null,
             'status'         => 'waiting',
         ]);
 
-        $waitlist->load(['patient', 'branch']);
+        $waitlist->load(['patient', 'branch', 'service']);
 
         return [
             'success'     => true,
@@ -602,11 +608,15 @@ class AppointmentService
         }
 
         $query = Waitlist::where('clinic_id', $actingUser->clinic_id)
-            ->with(['patient', 'branch'])
+            ->with(['patient', 'branch', 'service'])
             ->orderBy('created_at', 'asc');
 
         if (!empty($filters['branch_id'])) {
             $query->where('branch_id', $filters['branch_id']);
+        }
+
+        if (!empty($filters['service_id'])) {
+            $query->where('service_id', $filters['service_id']);
         }
 
         if (!empty($filters['status'])) {
@@ -652,7 +662,9 @@ class AppointmentService
         }
 
         // Book using the existing bookAppointment flow
-        $bookingData = array_merge($data, [
+        $bookingData = array_merge([
+            'service_id' => $entry->service_id,
+        ], $data, [
             'patient_id' => $entry->patient_id,
             'branch_id'  => $entry->branch_id,
         ]);
@@ -660,10 +672,10 @@ class AppointmentService
         $result = $this->bookAppointment($bookingData, $actingUser);
 
         if ($result['success']) {
-            $entry->update(['status' => 'promoted']);
+            $entry->update(['status' => 'converted']);
 
             if (isset($result['data']['id'])) {
-                $appointment = Appointment::with(['branch.clinic', 'doctor', 'patient'])->find($result['data']['id']);
+                $appointment = Appointment::with(['branch.clinic', 'doctor', 'patient', 'service'])->find($result['data']['id']);
                 if ($appointment) {
                     $this->pushNotification->notifyWaitlistPromoted($entry, $appointment);
                 }
@@ -709,6 +721,12 @@ class AppointmentService
             'patient_phone'    => $appointment->patient?->phone,
             'doctor_name'      => $appointment->doctor?->name,
             'branch_name'      => $appointment->branch?->name,
+            'service'          => $appointment->service ? [
+                'id'         => $appointment->service->id,
+                'title'      => $appointment->service->title,
+                'price'      => $appointment->service->price,
+                'is_active'  => $appointment->service->is_active,
+            ] : null,
             'service_id'       => $appointment->service_id,
             'service_name'     => $appointment->service?->title,
             'service_price'    => $appointment->service?->price,
