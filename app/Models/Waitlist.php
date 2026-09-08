@@ -15,6 +15,7 @@ class Waitlist extends Model
         'clinic_id',
         'branch_id',
         'patient_id',
+        'service_id',
         'preferred_date',
         'status',
     ];
@@ -45,5 +46,13 @@ class Waitlist extends Model
     public function patient()
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    /**
+     * Relationship: Waitlist belongs to Service.
+     */
+    public function service()
+    {
+        return $this->belongsTo(Service::class);
     }
 }
