@@ -150,6 +150,14 @@ class Clinic extends Model
     }
 
     /**
+     * Relationship: Clinic has many Services.
+     */
+    public function services()
+    {
+        return $this->hasMany(Service::class);
+    }
+
+    /**
      * Relationship: Clinic has many Roles.
      */
     public function roles()

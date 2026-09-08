@@ -60,6 +60,14 @@ class Branch extends Model
     }
 
     /**
+     * Relationship: Branch has many Services.
+     */
+    public function services()
+    {
+        return $this->hasMany(Service::class);
+    }
+
+    /**
      * Relationship: Branch has many Appointments.
      */
     public function appointments()

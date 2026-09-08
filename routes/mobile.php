@@ -120,6 +120,10 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     Route::get('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'featuresToggle'])->name('doctor-admin.features-toggle');
     Route::get('/doctor-admin/schedules', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'schedules'])->name('doctor-admin.schedules');
     Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
+    Route::post('/doctor-admin/services', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeService'])->name('doctor-admin.services.store');
+    Route::put('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateService'])->name('doctor-admin.services.update');
+    Route::delete('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteService'])->name('doctor-admin.services.delete');
+    Route::patch('/doctor-admin/services/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleServiceStatus'])->name('doctor-admin.services.toggle-status');
     Route::get('/doctor-admin/medicines-bank', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicinesBank'])->name('doctor-admin.medicines-bank');
     Route::get('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storiesUpload'])->name('doctor-admin.stories-upload');
     Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');

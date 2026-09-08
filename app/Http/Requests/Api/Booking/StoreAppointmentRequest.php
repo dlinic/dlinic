@@ -16,16 +16,16 @@ class StoreAppointmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'branch_id' => ['required', 'integer', 'exists:branches,id'],
-            'clinic_staff_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
-            'patient_id' => ['nullable', 'integer', 'exists:patients,id'],
+            'branch_id'        => ['required', 'integer', 'exists:branches,id'],
+            'clinic_staff_id'  => ['nullable', 'integer', 'exists:clinic_staff,id'],
+            'patient_id'       => ['nullable', 'integer', 'exists:patients,id'],
+            'service_id'       => ['nullable', 'integer', 'exists:services,id'],
             'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
-            'service_id' => ['nullable', 'string', 'max:100'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-            'patient_name' => ['nullable', 'string', 'max:255'],
-            'patient_phone' => ['nullable', 'string', 'max:30'],
+            'start_time'       => ['required', 'date_format:H:i'],
+            'end_time'         => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'notes'            => ['nullable', 'string', 'max:1000'],
+            'patient_name'     => ['nullable', 'string', 'max:255'],
+            'patient_phone'    => ['nullable', 'string', 'max:30'],
         ];
     }
 
@@ -49,16 +49,16 @@ class StoreAppointmentRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'branch_id' => 'فرع العيادة',
-            'clinic_staff_id' => 'الطبيب المعالج',
-            'patient_id' => 'المريض',
+            'branch_id'        => 'فرع العيادة',
+            'clinic_staff_id'  => 'الطبيب المعالج',
+            'patient_id'       => 'المريض',
+            'service_id'       => 'الخدمة الطبية',
             'appointment_date' => 'تاريخ الموعد',
-            'start_time' => 'وقت البدء',
-            'end_time' => 'وقت الانتهاء',
-            'service_id' => 'الخدمة الطبية',
-            'notes' => 'الملاحظات',
-            'patient_name' => 'اسم المريض',
-            'patient_phone' => 'رقم هاتف المريض',
+            'start_time'       => 'وقت البدء',
+            'end_time'         => 'وقت الانتهاء',
+            'notes'            => 'الملاحظات',
+            'patient_name'     => 'اسم المريض',
+            'patient_phone'    => 'رقم هاتف المريض',
         ];
     }
 }

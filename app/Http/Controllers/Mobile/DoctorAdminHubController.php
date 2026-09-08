@@ -85,6 +85,78 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.services-pricing', compact('data'));
     }
 
+    public function storeService(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'title'     => 'required|string|max:255',
+            'price'     => 'required|numeric|min:0',
+            'branch_id' => 'nullable|exists:branches,id',
+            'is_active' => 'nullable',
+        ], [
+            'title.required' => 'اسم الخدمة مطلوب.',
+            'price.required' => 'سعر الخدمة مطلوب.',
+            'price.numeric'  => 'سعر الخدمة يجب أن يكون رقماً صحيحاً أو عشرياً.',
+        ]);
+
+        $clinic = \App\Models\Clinic::first();
+        if ($clinic) {
+            \App\Models\Service::create([
+                'clinic_id' => $clinic->id,
+                'branch_id' => !empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
+                'title'     => $validated['title'],
+                'price'     => $validated['price'],
+                'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
+            ]);
+        }
+
+        return redirect()->route('mobile.doctor-admin.services-pricing')
+            ->with('status', 'تمت إضافة الخدمة الطبية بنجاح.');
+    }
+
+    public function updateService(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'title'     => 'required|string|max:255',
+            'price'     => 'required|numeric|min:0',
+            'branch_id' => 'nullable|exists:branches,id',
+            'is_active' => 'nullable',
+        ], [
+            'title.required' => 'اسم الخدمة مطلوب.',
+            'price.required' => 'سعر الخدمة مطلوب.',
+        ]);
+
+        $service = \App\Models\Service::findOrFail($id);
+        $service->update([
+            'branch_id' => !empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
+            'title'     => $validated['title'],
+            'price'     => $validated['price'],
+            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : false,
+        ]);
+
+        return redirect()->route('mobile.doctor-admin.services-pricing')
+            ->with('status', 'تم تحديث بيانات الخدمة بنجاح.');
+    }
+
+    public function deleteService(int $id): \Illuminate\Http\RedirectResponse
+    {
+        $service = \App\Models\Service::findOrFail($id);
+        $service->delete();
+
+        return redirect()->route('mobile.doctor-admin.services-pricing')
+            ->with('status', 'تم حذف الخدمة بنجاح.');
+    }
+
+    public function toggleServiceStatus(int $id): \Illuminate\Http\RedirectResponse
+    {
+        $service = \App\Models\Service::findOrFail($id);
+        $service->is_active = !$service->is_active;
+        $service->save();
+
+        $msg = $service->is_active ? 'تم تفعيل الخدمة بنجاح.' : 'تم تعطيل الخدمة بنجاح.';
+        return redirect()->route('mobile.doctor-admin.services-pricing')
+            ->with('status', $msg);
+    }
+
     public function medicinesBank(): View
     {
         $data = $this->adminHubService->getMedicinesBankData();
