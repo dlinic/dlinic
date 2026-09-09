@@ -1,0 +1,395 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Payment;
+
+use App\Models\Branch;
+use App\Models\ClinicStaff;
+use App\Models\Payment;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+class PaymentReportService
+{
+    /**
+     * Map status to Arabic labels and UI badge styles.
+     */
+    public const STATUS_META = [
+        'paid' => [
+            'label' => 'مدفوع',
+            'color' => 'emerald',
+            'badge' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        ],
+        'pending' => [
+            'label' => 'قيد الانتظار',
+            'color' => 'amber',
+            'badge' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+        ],
+        'refunded' => [
+            'label' => 'مسترد',
+            'color' => 'blue',
+            'badge' => 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+        ],
+        'failed' => [
+            'label' => 'فشل الدفع',
+            'color' => 'red',
+            'badge' => 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
+        ],
+    ];
+
+    /**
+     * List payments for clinic with filters, summary cards, and pagination.
+     *
+     * @param  ClinicStaff  $staff
+     * @param  array<string, mixed>  $filters
+     * @param  int  $perPage
+     * @return array<string, mixed>
+     */
+    public function listPayments(ClinicStaff $staff, array $filters = [], int $perPage = 15): array
+    {
+        $clinicId = (int) $staff->clinic_id;
+
+        // Base query scoped to clinic through appointment
+        $baseQuery = Payment::whereHas('appointment', function (Builder $q) use ($clinicId) {
+            $q->where('clinic_id', $clinicId);
+        });
+
+        // Summary counts and amounts across the 4 statuses
+        $summary = $this->calculateSummary(clone $baseQuery, $filters);
+
+        // Filtered query for pagination
+        $query = clone $baseQuery;
+        $this->applyFilters($query, $filters);
+
+        /** @var LengthAwarePaginator $paginated */
+        $paginated = $query->with([
+            'appointment.branch:id,name',
+            'appointment.doctor:id,name',
+            'appointment.service:id,title,price',
+            'patient:id,name,phone',
+        ])
+        ->orderBy('id', 'desc')
+        ->paginate($perPage);
+
+        $paymentsData = collect($paginated->items())->map(function (Payment $p) {
+            $meta = self::STATUS_META[$p->status] ?? [
+                'label' => $p->status,
+                'color' => 'gray',
+                'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20',
+            ];
+
+            return [
+                'id'              => $p->id,
+                'payment_ref'     => sprintf('PAY-%s-%04d', $p->created_at ? $p->created_at->format('Y') : date('Y'), $p->id),
+                'amount'          => (float) $p->amount,
+                'currency'        => $p->currency ?? 'EGP',
+                'amount_formatted'=> number_format((float) $p->amount, 2) . ' ' . ($p->currency ?? 'ج.م'),
+                'status'          => $p->status,
+                'status_label'    => $meta['label'],
+                'status_badge'    => $meta['badge'],
+                'status_color'    => $meta['color'],
+                'paymob_order_id' => $p->paymob_order_id,
+                'transaction_id'  => $p->transaction_id,
+                'paid_at'         => $p->paid_at ? $p->paid_at->toDateTimeString() : null,
+                'created_at'      => $p->created_at?->toDateTimeString(),
+                'appointment'     => $p->appointment ? [
+                    'id'               => $p->appointment->id,
+                    'booking_code'     => $p->appointment->booking_code,
+                    'appointment_date' => $p->appointment->appointment_date ? Carbon::parse($p->appointment->appointment_date)->format('Y-m-d') : null,
+                    'branch_id'        => $p->appointment->branch_id,
+                    'branch_name'      => $p->appointment->branch?->name,
+                    'doctor_name'      => $p->appointment->doctor?->name,
+                    'service_name'     => $p->appointment->service?->title ?? 'كشف واستشارة طبية',
+                ] : null,
+                'patient'         => $p->patient ? [
+                    'id'    => $p->patient->id,
+                    'name'  => $p->patient->name,
+                    'phone' => $p->patient->phone,
+                ] : null,
+                'is_read_only'    => true,
+            ];
+        })->all();
+
+        return [
+            'success' => true,
+            'data'    => [
+                'summary'    => $summary,
+                'payments'   => $paymentsData,
+                'pagination' => [
+                    'current_page' => $paginated->currentPage(),
+                    'last_page'    => $paginated->lastPage(),
+                    'per_page'     => $paginated->perPage(),
+                    'total'        => $paginated->total(),
+                ],
+                'note'       => 'حالة الدفع للقراءة فقط ويتم تحديثها تلقائياً عبر Webhook بوابة الدفع الإلكتروني Paymob.',
+            ],
+        ];
+    }
+
+    /**
+     * Get single payment details.
+     */
+    public function getPaymentDetails(ClinicStaff $staff, int $id): array
+    {
+        $clinicId = (int) $staff->clinic_id;
+
+        $payment = Payment::whereHas('appointment', function (Builder $q) use ($clinicId) {
+            $q->where('clinic_id', $clinicId);
+        })
+        ->with([
+            'appointment.branch',
+            'appointment.doctor',
+            'appointment.service',
+            'patient',
+        ])
+        ->find($id);
+
+        if (!$payment) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'عملية الدفع غير موجودة أو لا تنتمي لعيادتك.',
+            ];
+        }
+
+        $meta = self::STATUS_META[$payment->status] ?? [
+            'label' => $payment->status,
+            'color' => 'gray',
+            'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20',
+        ];
+
+        return [
+            'success' => true,
+            'data'    => [
+                'id'              => $payment->id,
+                'payment_ref'     => sprintf('PAY-%s-%04d', $payment->created_at ? $payment->created_at->format('Y') : date('Y'), $payment->id),
+                'amount'          => (float) $payment->amount,
+                'currency'        => $payment->currency ?? 'EGP',
+                'amount_formatted'=> number_format((float) $payment->amount, 2) . ' ' . ($payment->currency ?? 'ج.م'),
+                'status'          => $payment->status,
+                'status_label'    => $meta['label'],
+                'status_badge'    => $meta['badge'],
+                'paymob_order_id' => $payment->paymob_order_id,
+                'transaction_id'  => $payment->transaction_id,
+                'paid_at'         => $payment->paid_at ? $payment->paid_at->toDateTimeString() : null,
+                'created_at'      => $payment->created_at?->toDateTimeString(),
+                'appointment'     => $payment->appointment ? [
+                    'id'               => $payment->appointment->id,
+                    'booking_code'     => $payment->appointment->booking_code,
+                    'appointment_date' => $payment->appointment->appointment_date ? Carbon::parse($payment->appointment->appointment_date)->format('Y-m-d') : null,
+                    'start_time'       => $payment->appointment->start_time,
+                    'status'           => $payment->appointment->status,
+                    'branch'           => $payment->appointment->branch ? [
+                        'id'   => $payment->appointment->branch->id,
+                        'name' => $payment->appointment->branch->name,
+                    ] : null,
+                    'doctor'           => $payment->appointment->doctor ? [
+                        'id'   => $payment->appointment->doctor->id,
+                        'name' => $payment->appointment->doctor->name,
+                    ] : null,
+                    'service'          => $payment->appointment->service ? [
+                        'id'    => $payment->appointment->service->id,
+                        'title' => $payment->appointment->service->title,
+                        'price' => $payment->appointment->service->price,
+                    ] : null,
+                ] : null,
+                'patient'         => $payment->patient ? [
+                    'id'    => $payment->patient->id,
+                    'name'  => $payment->patient->name,
+                    'phone' => $payment->patient->phone,
+                    'email' => $payment->patient->email,
+                ] : null,
+                'verification_source' => 'Backend Webhook (Paymob)',
+                'is_read_only'        => true,
+            ],
+        ];
+    }
+
+    /**
+     * Generate revenue report by period and branch.
+     *
+     * @param  ClinicStaff  $staff
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function getRevenueReport(ClinicStaff $staff, array $filters = []): array
+    {
+        $clinicId = (int) $staff->clinic_id;
+
+        $startDate = !empty($filters['start_date']) ? Carbon::parse($filters['start_date'])->startOfDay() : Carbon::now()->startOfMonth();
+        $endDate   = !empty($filters['end_date'])   ? Carbon::parse($filters['end_date'])->endOfDay()     : Carbon::now()->endOfMonth();
+
+        $branchId = !empty($filters['branch_id']) ? (int) $filters['branch_id'] : null;
+
+        $basePayments = Payment::whereHas('appointment', function (Builder $q) use ($clinicId, $branchId) {
+            $q->where('clinic_id', $clinicId);
+            if ($branchId) {
+                $q->where('branch_id', $branchId);
+            }
+        })
+        ->whereBetween('created_at', [$startDate, $endDate]);
+
+        // Totals
+        $allPayments = (clone $basePayments)->get();
+        $paidPayments = $allPayments->where('status', 'paid');
+        $pendingPayments = $allPayments->where('status', 'pending');
+        $refundedPayments = $allPayments->where('status', 'refunded');
+        $failedPayments = $allPayments->where('status', 'failed');
+
+        $totalRevenue  = (float) $paidPayments->sum('amount');
+        $totalPending  = (float) $pendingPayments->sum('amount');
+        $totalRefunded = (float) $refundedPayments->sum('amount');
+        $totalFailed   = (float) $failedPayments->sum('amount');
+
+        // Revenue by branch
+        $branchesQuery = Branch::where('clinic_id', $clinicId)->where('status', 'active');
+        if ($branchId) {
+            $branchesQuery->where('id', $branchId);
+        }
+        $clinicBranches = $branchesQuery->get(['id', 'name']);
+
+        $byBranch = [];
+        foreach ($clinicBranches as $br) {
+            $brPayments = $paidPayments->filter(fn($p) => $p->appointment && (int) $p->appointment->branch_id === (int) $br->id);
+            $brRevenue  = (float) $brPayments->sum('amount');
+            $pct        = $totalRevenue > 0 ? round(($brRevenue / $totalRevenue) * 100, 1) : 0;
+
+            $byBranch[] = [
+                'branch_id'         => $br->id,
+                'branch_name'       => $br->name,
+                'paid_count'        => $brPayments->count(),
+                'revenue'           => $brRevenue,
+                'revenue_formatted' => number_format($brRevenue, 2) . ' ج.م',
+                'percentage'        => $pct,
+            ];
+        }
+
+        // Revenue by service
+        $byServiceRaw = $paidPayments->groupBy(function ($p) {
+            return $p->appointment?->service?->title ?? 'كشف واستشارة طبية';
+        });
+
+        $byService = [];
+        foreach ($byServiceRaw as $serviceTitle => $srvPayments) {
+            $srvRevenue = (float) $srvPayments->sum('amount');
+            $byService[] = [
+                'service'           => $serviceTitle,
+                'appointments_count'=> $srvPayments->count(),
+                'revenue'           => $srvRevenue,
+                'revenue_formatted' => number_format($srvRevenue, 2) . ' ج.م',
+            ];
+        }
+
+        return [
+            'success' => true,
+            'data'    => [
+                'period' => [
+                    'start_date'     => $startDate->toDateString(),
+                    'end_date'       => $endDate->toDateString(),
+                    'formatted_label'=> $startDate->translatedFormat('F Y'),
+                ],
+                'filter' => [
+                    'branch_id'   => $branchId,
+                    'branch_name' => $branchId ? ($clinicBranches->firstWhere('id', $branchId)?->name ?? 'غير محدد') : 'جميع الفروع',
+                ],
+                'totals' => [
+                    'total_revenue'           => $totalRevenue,
+                    'total_revenue_formatted' => number_format($totalRevenue, 2) . ' ج.م',
+                    'paid_amount'             => $totalRevenue,
+                    'paid_amount_formatted'   => number_format($totalRevenue, 2) . ' ج.م',
+                    'pending_amount'          => $totalPending,
+                    'pending_amount_formatted'=> number_format($totalPending, 2) . ' ج.م',
+                    'refunded_amount'         => $totalRefunded,
+                    'refunded_amount_formatted'=> number_format($totalRefunded, 2) . ' ج.م',
+                    'failed_amount'           => $totalFailed,
+                    'failed_amount_formatted' => number_format($totalFailed, 2) . ' ج.م',
+                    'paid_appointments_count' => $paidPayments->count(),
+                    'total_transactions'      => $allPayments->count(),
+                ],
+                'by_branch'  => $byBranch,
+                'by_service' => $byService,
+            ],
+        ];
+    }
+
+    /**
+     * Apply filter criteria to payment query.
+     */
+    protected function applyFilters(Builder $query, array $filters): void
+    {
+        if (!empty($filters['status']) && in_array($filters['status'], ['pending', 'paid', 'refunded', 'failed'], true)) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['branch_id'])) {
+            $branchId = (int) $filters['branch_id'];
+            $query->whereHas('appointment', fn(Builder $q) => $q->where('branch_id', $branchId));
+        }
+
+        if (!empty($filters['date'])) {
+            $query->whereDate('created_at', $filters['date']);
+        }
+
+        if (!empty($filters['start_date'])) {
+            $query->whereDate('created_at', '>=', $filters['start_date']);
+        }
+
+        if (!empty($filters['end_date'])) {
+            $query->whereDate('created_at', '<=', $filters['end_date']);
+        }
+
+        if (!empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+            $query->where(function (Builder $q) use ($search) {
+                $q->where('transaction_id', 'like', "%{$search}%")
+                  ->orWhere('paymob_order_id', 'like', "%{$search}%")
+                  ->orWhereHas('patient', fn($pq) => $pq->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
+                  ->orWhereHas('appointment', fn($aq) => $aq->where('id', 'like', "%{$search}%"));
+            });
+        }
+    }
+
+    /**
+     * Calculate summary numbers for the 4 statuses.
+     */
+    protected function calculateSummary(Builder $query, array $filters): array
+    {
+        // If branch filter is present in filters, apply it to summary as well
+        if (!empty($filters['branch_id'])) {
+            $branchId = (int) $filters['branch_id'];
+            $query->whereHas('appointment', fn(Builder $q) => $q->where('branch_id', $branchId));
+        }
+        if (!empty($filters['start_date'])) {
+            $query->whereDate('created_at', '>=', $filters['start_date']);
+        }
+        if (!empty($filters['end_date'])) {
+            $query->whereDate('created_at', '<=', $filters['end_date']);
+        }
+
+        $all = $query->get(['amount', 'status']);
+
+        $statuses = ['paid', 'pending', 'refunded', 'failed'];
+        $result = [];
+
+        foreach ($statuses as $st) {
+            $group = $all->where('status', $st);
+            $sum   = (float) $group->sum('amount');
+            $count = $group->count();
+            $meta  = self::STATUS_META[$st];
+
+            $result[] = [
+                'status'          => $st,
+                'label'           => $meta['label'],
+                'color'           => $meta['color'],
+                'badge'           => $meta['badge'],
+                'count'           => $count,
+                'total_amount'    => $sum,
+                'formatted_value' => number_format($sum, 2) . ' ج.م',
+            ];
+        }
+
+        return $result;
+    }
+}
