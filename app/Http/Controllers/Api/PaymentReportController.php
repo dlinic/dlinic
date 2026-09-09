@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\ClinicStaff;
+use App\Services\Payment\PaymentReportService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Class PaymentReportController
+ *
+ * Section 2.8: Revenue & Payments API (المدفوعات وتقرير الدخل التشغيلي للعيادة)
+ * - List payments linked to clinic appointments and their statuses
+ * - Get single payment details (read-only verification from backend webhook)
+ * - Operational revenue report categorized by period, branch, and service
+ *
+ * Security:
+ * - Doctors have full access always.
+ * - Secretary/Staff access requires `view_payments` permission and `online-payments` feature active.
+ * - Nursing has no access by default unless explicitly given permission by the Doctor.
+ */
+class PaymentReportController extends Controller
+{
+    public function __construct(
+        protected PaymentReportService $paymentService
+    ) {}
+
+    /**
+     * List clinic payments with summary cards, branch/status filtering, and pagination.
+     *
+     * GET /api/v1/payments
+     */
+    public function index(Request $request): JsonResponse
+    {
+        /** @var ClinicStaff $staff */
+        $staff = $request->user();
+
+        $filters = $request->only([
+            'status',
+            'branch_id',
+            'date',
+            'start_date',
+            'end_date',
+            'search',
+        ]);
+
+        $perPage = $request->integer('per_page', 15);
+
+        $result = $this->paymentService->listPayments($staff, $filters, $perPage);
+
+        return response()->json($result, 200);
+    }
+
+    /**
+     * Get single payment details with appointment and patient context.
+     *
+     * GET /api/v1/payments/{id}
+     */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        /** @var ClinicStaff $staff */
+        $staff = $request->user();
+
+        $result = $this->paymentService->getPaymentDetails($staff, $id);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Get clinic revenue report grouped by period, branch, and service.
+     *
+     * GET /api/v1/revenue/report
+     */
+    public function revenueReport(Request $request): JsonResponse
+    {
+        /** @var ClinicStaff $staff */
+        $staff = $request->user();
+
+        $filters = $request->only([
+            'branch_id',
+            'start_date',
+            'end_date',
+        ]);
+
+        $result = $this->paymentService->getRevenueReport($staff, $filters);
+
+        return response()->json($result, 200);
+    }
+}

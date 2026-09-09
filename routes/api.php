@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\ClinicVideoController;
 use App\Http\Controllers\Api\ClinicProfileController;
 use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\PaymentReportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -208,6 +209,15 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:mana
     Route::match(['put', 'patch'], '/v1/services/{id}', [ServiceController::class, 'update']);
     Route::delete('/v1/services/{id}', [ServiceController::class, 'destroy']);
     Route::patch('/v1/services/{id}/toggle-status', [ServiceController::class, 'toggleStatus']);
+});
+
+// -----------------------------------------------------------------------
+// SECTION 2.8 — Revenue & Payments (المدفوعات وتقرير الدخل)
+// -----------------------------------------------------------------------
+Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:view_payments'])->group(function () {
+    Route::get('/v1/payments', [PaymentReportController::class, 'index']);
+    Route::get('/v1/payments/{id}', [PaymentReportController::class, 'show']);
+    Route::get('/v1/revenue/report', [PaymentReportController::class, 'revenueReport']);
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---

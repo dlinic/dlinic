@@ -3099,12 +3099,540 @@
       ]
     },
     {
-      "name": "New Request",
-      "request": {
-        "method": "GET",
-        "header": []
-      },
-      "response": []
+      "name": "payments",
+      "item": [
+        {
+          "name": "clinic",
+          "item": [
+            {
+              "name": "عرض قائمة المدفوعات وملخص الحالات",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/payments",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments"
+                  ]
+                },
+                "description": "- **من يستخدمها؟**\n    \n    - **الدكتور دائماً** لمتابعة حركة التحصيل الإلكتروني لمواعيد العيادة.\n        \n    - **السكرتيرة** إذا منحها الطبيب صلاحية `view_payments`.\n        \n    - **التمريض**: محظور افتراضياً (`403 Forbidden`).\n        \n- **وظيفتها**:\n    \n    - ترجع كروت ملخص لـ 4 حالات: (`paid` / `pending` / `refunded` / `failed`).\n        \n    - ترجع قائمة المعاملات المالية مرتبطة ببيانات المريض، الخدمة، الفرع، الموعد، ورقم العملية بـ Paymob.\n        \n    - تدعم الفلترة بـ (`status`, `branch_id`, `date`, `start_date`, `end_date`, `search`).\n        \n    - **القراءة فقط**: التحقق وتغيير الحالة يتم آلياً من الـ Backend عبر Webhook.\n        \n- **إعدادات الطلب في Postman**:\n    \n    - **Method**: `GET`\n        \n    - **URL**: `http://127.0.0.1:8000/api/v1/payments`\n        \n    - **Query Params (اختيارية)**:\n        \n        - `status`: `paid` (أو `pending` أو `refunded` أو `failed`)\n            \n        - `branch_id`: `1` (فرع مدينة نصر) أو `2` (فرع التجمع الخامس)\n            \n        - `per_page`: `10`"
+              },
+              "response": []
+            },
+            {
+              "name": "عرض تفاصيل عملية دفع واحدة",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/payments/1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "1"
+                  ]
+                },
+                "description": "- **من يستخدمها؟**\n    \n    - الدكتور أو السكرتيرة لمراجعة مرجع Paymob وتأكيد استلام المبلغ عند استقبال المريض بالعيادة.\n        \n- **وظيفتها**:\n    \n    - عرض تفاصيل عملية الدفع بدقة: رقم الطلب `paymob_order_id`، رقم المعاملة `transaction_id`، تاريخ وساعة السداد، تفاصيل الحجز والمريض.\n        \n    - عزل متعدد المستأجرين (Tenant Isolation): الموظف لا يمكنه استعراض مدفوعات عيادة أخرى إطلاقاً."
+              },
+              "response": []
+            },
+            {
+              "name": "تقرير الدخل التشغيلي حسب الفترة والفرع والخدمة",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/revenue/report",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "revenue",
+                    "report"
+                  ]
+                },
+                "description": "- **من يستخدمها؟**\n    \n    - **الدكتور** لتحليل ومراقبة دخل العيادة، مقارنة الفروع، ومعرفة أكثر الخدمات إيراداً.\n        \n    - **السكرتيرة / الإدارة المالية** في حال امتلاك صلاحية `view_payments`.\n        \n- **وظيفتها**:\n    \n    - احتساب إجمالي الإيرادات المحصلة فعلياً (`paid_amount`).\n        \n    - حصر المبالغ المعلقة قيد التحصيل والمبالغ المستردة للمرضى.\n        \n    - توزيع الإيرادات حسب الفروع مع حساب النسبة المئوية لكل فرع (مثلاً: فرع مدينة نصر 57%، فرع التجمع 43%).\n        \n    - توزيع الإيرادات حسب نوع الخدمة وعدد الكشوفات.\n        \n- **إعدادات الطلب في Postman**:\n    \n    - **Method**: `GET`\n        \n    - **URL**: `http://127.0.0.1:8000/api/v1/revenue/report`\n        \n    - **Query Params (اختيارية)**:\n        \n        - `start_date`: `2026-09-01`\n            \n        - `end_date`: `2026-09-30`\n            \n        - `branch_id`: `1` (أو اتركه فارغاً لعرض كل الفروع)"
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "videos",
+      "item": [
+        {
+          "name": "clinic",
+          "item": [
+            {
+              "name": "رفع فيديو تعريفي جديد (Upload Clinic Video)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "video",
+                      "type": "file",
+                      "uuid": "ca755e82-9378-4a9e-91ab-49403d85e387",
+                      "src": "/C:/Users/win10/Downloads/WhatsApp Video 2026-09-09 at 22.03.13.mp4"
+                    },
+                    {
+                      "key": "description",
+                      "value": "نصائح وإرشادات د. أحمد الشريف للتعامل مع التوتر والقلق اليومي",
+                      "type": "text",
+                      "uuid": "cd2017bb-b55b-4f20-9f0e-fa3cc38e98b2"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "clinic-videos"
+                  ]
+                },
+                "description": "- **مين بيستخدمها؟**\n    \n    - **الدكتور المالك:** يمر مباشرة بدون قيود صلاحيات فردية (بشرط تفعيل ميزة `clinic-stories-video` للعيادة).\n        \n    - **السكرتيرة:** تتطلب امتلاك دورها لصلاحية `manage_media` وميزة الوسائط مفعلة.\n        \n    - **المريض:** ممنوع (يرجع `403 Forbidden`).\n        \n\n- فحص نوع الملف (MP4, MOV, WebM).\n    \n- فحص المدة (لو أكثر من 60 ثانية يرفض بـ 422).\n    \n- فحص الحصة: لو تم رفع 3 فيديوهات خلال آخر 7 أيام، يرفض الطلب: `\"تم الوصول إلى الحد الأقصى المسموح به (3 فيديوهات خلال 7 أيام) للعيادة.\"`\n    \n- احتساب تاريخ الانتهاء تلقائياً: `expires_at = uploaded_at + 7 days`."
+              },
+              "response": []
+            },
+            {
+              "name": "حذف الفيديو يدوياً (Delete Video Manually)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "video",
+                      "type": "file",
+                      "uuid": "ca755e82-9378-4a9e-91ab-49403d85e387",
+                      "src": "/C:/Users/win10/Downloads/WhatsApp Video 2026-09-09 at 22.03.13.mp4"
+                    },
+                    {
+                      "key": "description",
+                      "value": "نصائح وإرشادات د. أحمد الشريف للتعامل مع التوتر والقلق اليومي",
+                      "type": "text",
+                      "uuid": "cd2017bb-b55b-4f20-9f0e-fa3cc38e98b2"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos/1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "clinic-videos",
+                    "1"
+                  ]
+                },
+                "description": "  \n\n- **مين بيستخدمها؟**\n    \n    - الدكتور أو السكرتيرة المصرح لها عند الرغبة في إزالة فيديو قبل موعد انتهائه.\n        \n    - يقوم بحذف السجل من قاعدة البيانات وحذف الملف الفعلي من مجلد التخزين `storage/app/public/clinic_videos/`."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "general",
+          "item": [
+            {
+              "name": "عرض الفيديوهات النشطة وحصة الـ 7 أيام (List Active Videos & Quota)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "clinic-videos"
+                  ]
+                },
+                "description": "- **مين بيستخدمها؟**\n    \n    1. **المريض:** لعرض الفيديوهات والقصص التعريفية للعيادة في الصفحة الرئيسية (Home Reels/Stories)، ولا يرى إلا الفيديوهات السارية (`active`).\n        \n    2. **الدكتور والسكرتيرة:** لعرض الفيديوهات الحالية ومتابعة العداد الأسبوعي (`quota`) لمعرفة كم فيديو متبقي من حد الـ 3 فيديوهات خلال 7 أيام.\n        \n\n- **Query Parameters (اختيارية):**\n    \n    - `branch_id=1`: لفلترة الفيديوهات الخاصة بفرع معين (مثل فرع مدينة نصر).\n        \n    - `include_expired=1`: (متاح للطاقم الطبي فقط) لعرض الفيديوهات المنتهية أيضاً مع الحالية للأرشفة."
+              },
+              "response": []
+            },
+            {
+              "name": "تفاصيل ومعاينة فيديو محدد (Get Single Video Preview)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos/1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "clinic-videos",
+                    "1"
+                  ]
+                },
+                "description": "- **مين بيستخدمها؟**\n    \n    - الدكتور / السكرتيرة / المريض عند الضغط على فيديو محدد لتشغيل المعاينة والحصول على رابط التشغيل المباشر `video_url`.\n        \n    - **الأمان وعزل العيادات:** لو حاول مستخدم عيادة 1 فتح فيديو خاص بعيادة 3، النظام يرفض الطلب فوراً بـ `404 Not Found`."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clinic profile",
+      "item": [
+        {
+          "name": "clinic",
+          "item": [
+            {
+              "name": "استعراض الملف الشخصي للعيادة (Get Clinic Profile)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/clinic/profile",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "clinic",
+                    "profile"
+                  ]
+                },
+                "description": "- **مين يستخدمها:**\n    \n    - الطبيب المالك (Doctor Owner).\n        \n    - أو موظف الاستقبال / سكرتارية العيادة لعرض بيانات المنشأة.\n        \n- **بتعمل إيه:**\n    \n    1. تجلب بيانات الهوية البصرية للعيادة (الاسم، الوصف، الشعار، الألوان).\n        \n    2. **حالة الاشتراك (قراءة فقط)**: اسم الباقة، دورية الدفع، المبلغ، تاريخ البداية والنهاية، والأيام المتبقية وحالة الاشتراك (`active` / `expiring_soon` / `expired`).\n        \n    3. **الميزات المفعّلة Features (قراءة فقط)**: قائمة الميزات المشتركة بها العيادة فقط مع شارة `is_read_only: true`.\n        \n    4. ترجع `can_edit: true` للطبيب ومن يحمل الصلاحية، و`false` للموظف العادي."
+              },
+              "response": []
+            },
+            {
+              "name": "تعديل بيانات وهوية العيادة (Update Clinic Profile)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"name\": \"مركز الشفاء التخصصي للطب النفسي والأسري المتطور\",\r\n    \"description\": \"أكبر صرح طبي متكامل لتقديم أحدث الاستشارات النفسية والعلاج السلوكي وتعديل سلوك الأطفال.\",\r\n    \"primary_color\": \"#0D6EFD\",\r\n    \"secondary_color\": \"#E8F0FE\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/clinic/profile",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "clinic",
+                    "profile"
+                  ]
+                },
+                "description": "##### ب) عبر Body نوع `form-data` (في حال رفع ملف شعار Logo جديد):\n\n- اختر في Postman تبويب **Body -> form-data**:\n    \n    - `name` (text): `مركز الشفاء التخصصي للطب النفسي والأسري`\n        \n    - `description` (text): `مركز متكامل لتقديم أحدث الاستشارات والعلاج السلوكي.`\n        \n    - `primary_color` (text): `#1E6BFF`\n        \n    - `secondary_color` (text): `#E2E8F0`\n        \n    - `logo` (File): اختر ملف صورة من جهازك (PNG أو JPG بحجم أقل من 2MB).\n        \n- **مين يستخدمها (الصلاحية):**\n    \n    - الطبيب المالك للعيادة فقط (`staff_type === 'doctor'`).\n        \n    - أو موظف إداري حاصل على صلاحية `manage_clinic_settings`.\n        \n    - _(لو جربت تنفذ الطلب بتوكن سكرتيرة غير مصرح لها هيرجع لك_ `_403 Forbidden_` _فوراً)._\n        \n- **بتعمل إيه خلف الكواليس (المزامنة مع Master Dashboard):**\n    \n    1. تحديث جدول `clinics`.\n        \n    2. تحديث إعدادات التطبيق المرتبط `clinic_apps` بالاسم والألوان الجديدة.\n        \n    3. تغيير حالة التطبيق في المتاجر إلى `needs_update` لتنبيه مسؤولي الـ Master Dashboard بإعادة بناء التطبيق وتحديثه.\n        \n    4. مسح الكاش المعتمد للعيادة تلقائياً.\n        \n    5. تسجيل قيد في `activity_logs` يبين مين عدل وإيه الحقول اللي اتغيرت وتوثيق حدوث المزامنة."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "general",
+          "item": [
+            {
+              "name": "إعدادات وثيم تطبيق الموبايل (Clinic App Config)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/clinic-app/config?clinic_id=1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "clinic-app",
+                    "config"
+                  ],
+                  "query": [
+                    {
+                      "key": "clinic_id",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": "- **مين يستخدمها:**\n    \n    - تطبيق الموبايل (سواء White-Label أو Workspace) بدون الحاجة لتسجيل دخول (Public Config Endpoint) عند شاشة الـ Splash Screen.\n        \n- **بتعمل إيه:**\n    \n    - يقرأ منها الموبايل الألوان (`primary_color`) ويطبقها فورياً على كل شاشات التطبيق عبر الـ CSS Variables.\n        \n    - يقرأ منها الـ Features المفعّلة ليقرر التطبيق إظهار أو إخفاء أزرار (مثل: زر الاستشارات الأونلاين، زر الدفع الإلكتروني، إلخ)."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }
