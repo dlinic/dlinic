@@ -29,7 +29,7 @@
                     name="phone"
                     value=""
                     label="رقم الهاتف المحمول المسجل *"
-                    placeholder="010 1234 5678"
+                    placeholder="01012345678"
                 />
 
                 <!-- SMS Information Card -->

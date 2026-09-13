@@ -1,6 +1,18 @@
 <x-mobile.layout :hideBottomNav="true">
     <x-slot:title>استكمال الملف الطبي - العيادة الرقمية</x-slot:title>
 
+    <script>
+        (function() {
+            try {
+                localStorage.removeItem('myclinic_custom_branding');
+                var root = document.documentElement;
+                ['--clinic-primary','--clinic-primary-hover','--clinic-primary-soft','--clinic-primary-ghost','--clinic-primary-light','--clinic-primary-ring','--clinic-accent','--clinic-accent-hover'].forEach(function(p) {
+                    root.style.removeProperty(p);
+                });
+            } catch(e) {}
+        })();
+    </script>
+
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
@@ -25,6 +37,9 @@
 
                 <!-- Chronic Diseases Multi-Picker -->
                 <x-mobile.auth.medical-profile.chronic-diseases-picker />
+
+                <!-- Blood Type Custom Selector -->
+                <x-mobile.auth.medical-profile.blood-type-picker />
 
                 <!-- Drug Allergies Field -->
                 <x-mobile.auth.medical-profile.allergies-field 

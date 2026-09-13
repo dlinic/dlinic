@@ -18,40 +18,40 @@
  * 🔤 Supported Arabic Font Presets
  */
 export const FONT_PRESETS = [
-    { id: 'Cairo', name: 'Cairo (القاهرة - الخط الطبي المعتمد)', family: "'Cairo', sans-serif" },
-    { id: 'Tajawal', name: 'Tajawal (تجوال - حديث وواضح)', family: "'Tajawal', sans-serif" },
-    { id: 'Almarai', name: 'Almarai (المراعي - فائق الوضوح والأناقة)', family: "'Almarai', sans-serif" },
-    { id: 'Alexandria', name: 'Alexandria (الإسكندرية - عصري هندسي)', family: "'Alexandria', sans-serif" },
-    { id: 'Readex Pro', name: 'Readex Pro (ريديكس - شاشات طبية دقيقة)', family: "'Readex Pro', sans-serif" },
-    { id: 'IBM Plex Sans Arabic', name: 'IBM Plex Sans (تقني وطبي رصين)', family: "'IBM Plex Sans Arabic', sans-serif" },
+    {id: 'Cairo', name: 'Cairo (القاهرة - الخط الطبي المعتمد)', family: "'Cairo', sans-serif"},
+    {id: 'Tajawal', name: 'Tajawal (تجوال - حديث وواضح)', family: "'Tajawal', sans-serif"},
+    {id: 'Almarai', name: 'Almarai (المراعي - فائق الوضوح والأناقة)', family: "'Almarai', sans-serif"},
+    {id: 'Alexandria', name: 'Alexandria (الإسكندرية - عصري هندسي)', family: "'Alexandria', sans-serif"},
+    {id: 'Readex Pro', name: 'Readex Pro (ريديكس - شاشات طبية دقيقة)', family: "'Readex Pro', sans-serif"},
+    {id: 'IBM Plex Sans Arabic', name: 'IBM Plex Sans (تقني وطبي رصين)', family: "'IBM Plex Sans Arabic', sans-serif"},
 ];
 
 /**
  * 🎨 Supported Brand Color Palettes
  */
 export const COLOR_PRESETS = [
-    { id: 'royal_blue', name: 'أزرق ملكي كلاسيكي', primary: '#0D6EFD', accent: '#10B981' },
-    { id: 'sapphire', name: 'أزرق ياقوتي طبي', primary: '#1E6BFF', accent: '#0D9488' },
-    { id: 'emerald', name: 'أخضر زمردي وصحي', primary: '#10B981', accent: '#0D9488' },
-    { id: 'indigo', name: 'نيلي سريري راقي', primary: '#4F46E5', accent: '#06B6D4' },
-    { id: 'purple', name: 'بنفسجي استشاري فخم', primary: '#7C3AED', accent: '#EC4899' },
-    { id: 'cyan', name: 'سماوي بحري هادئ', primary: '#0891B2', accent: '#10B981' },
-    { id: 'rose', name: 'وردي عناية ونساء وتوليد', primary: '#E11D48', accent: '#F59E0B' },
+    {id: 'royal_blue', name: 'أزرق ملكي كلاسيكي', primary: '#0D6EFD', accent: '#10B981'},
+    {id: 'sapphire', name: 'أزرق ياقوتي طبي', primary: '#1E6BFF', accent: '#0D9488'},
+    {id: 'emerald', name: 'أخضر زمردي وصحي', primary: '#10B981', accent: '#0D9488'},
+    {id: 'indigo', name: 'نيلي سريري راقي', primary: '#4F46E5', accent: '#06B6D4'},
+    {id: 'purple', name: 'بنفسجي استشاري فخم', primary: '#7C3AED', accent: '#EC4899'},
+    {id: 'cyan', name: 'سماوي بحري هادئ', primary: '#0891B2', accent: '#10B981'},
+    {id: 'rose', name: 'وردي عناية ونساء وتوليد', primary: '#E11D48', accent: '#F59E0B'},
 ];
 
 /**
  * 📏 Supported Font Scale Multipliers
  */
 export const FONT_SCALE_PRESETS = [
-    { id: 'compact', name: 'مدمج (90%)', scale: 0.9 },
-    { id: 'standard', name: 'قياسي (100%)', scale: 1.0 },
-    { id: 'large', name: 'كبير ومريح (110%)', scale: 1.1 },
-    { id: 'xlarge', name: 'كبير جداً لكبار السن (120%)', scale: 1.2 },
+    {id: 'compact', name: 'مدمج (90%)', scale: 0.9},
+    {id: 'standard', name: 'قياسي (100%)', scale: 1.0},
+    {id: 'large', name: 'كبير ومريح (110%)', scale: 1.1},
+    {id: 'xlarge', name: 'كبير جداً لكبار السن (120%)', scale: 1.2},
 ];
 
 /**
  * Converts a hexadecimal color string into RGB numerical channels (0-255).
- * 
+ *
  * Supports both 3-digit shorthand (e.g. `#03F`) and standard 6-digit (e.g. `#0033FF`).
  *
  * @param {string} hex - The hex color string (e.g., '#0050CB')
@@ -63,15 +63,15 @@ export function hexToRgb(hex) {
 
     // 2. Remove leading '#' and trim surrounding whitespace
     let cleanHex = hex.replace('#', '').trim();
-    
+
     // 3. Expand 3-digit shorthand (e.g. "F00" -> "FF0000") by duplicating each character
     if (cleanHex.length === 3) {
         cleanHex = cleanHex.split('').map(c => c + c).join('');
     }
-    
+
     // 4. Verify that we now have an exact 6-character hex string
     if (cleanHex.length !== 6) return null;
-    
+
     // 5. Parse the hexadecimal string as a 24-bit integer
     const num = parseInt(cleanHex, 16);
     if (isNaN(num)) return null;
@@ -94,12 +94,12 @@ export function hexToRgb(hex) {
 export function adjustBrightness(hex, percent) {
     const rgb = hexToRgb(hex);
     if (!rgb) return hex;
-    
+
     const factor = percent / 100;
     const r = Math.min(255, Math.max(0, Math.round(rgb.r + (factor > 0 ? (255 - rgb.r) * factor : rgb.r * factor))));
     const g = Math.min(255, Math.max(0, Math.round(rgb.g + (factor > 0 ? (255 - rgb.g) * factor : rgb.g * factor))));
     const b = Math.min(255, Math.max(0, Math.round(rgb.b + (factor > 0 ? (255 - rgb.b) * factor : rgb.b * factor))));
-    
+
     return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
@@ -159,7 +159,7 @@ export function applyClinicFontScale(scale, saveToStorage = true) {
  */
 export function applyClinicColors(branding = {}, saveToStorage = true) {
     if (!branding || typeof branding !== 'object') return;
-    
+
     const root = document.documentElement;
     const dark = isDarkMode();
 
@@ -167,10 +167,10 @@ export function applyClinicColors(branding = {}, saveToStorage = true) {
     if (branding.primary_color) {
         const primary = branding.primary_color;
         const rgb = hexToRgb(primary);
-        
+
         root.style.setProperty('--clinic-primary', primary);
         root.style.setProperty('--clinic-primary-hover', adjustBrightness(primary, dark ? 15 : -15));
-        
+
         if (rgb) {
             root.style.setProperty('--clinic-primary-soft', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${dark ? 0.15 : 0.12})`);
             root.style.setProperty('--clinic-primary-ghost', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${dark ? 0.08 : 0.05})`);
@@ -183,10 +183,10 @@ export function applyClinicColors(branding = {}, saveToStorage = true) {
     if (branding.accent_color) {
         const accent = branding.accent_color;
         const rgb = hexToRgb(accent);
-        
+
         root.style.setProperty('--clinic-accent', accent);
         root.style.setProperty('--clinic-accent-hover', adjustBrightness(accent, dark ? 15 : -15));
-        
+
         if (rgb) {
             root.style.setProperty('--clinic-accent-soft', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${dark ? 0.15 : 0.12})`);
             root.style.setProperty('--clinic-accent-ghost', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${dark ? 0.08 : 0.05})`);
@@ -275,8 +275,8 @@ export function initTheme() {
     if (cachedBranding) {
         try {
             const parsed = JSON.parse(cachedBranding);
-            // If stale primary or border exists in storage, migrate to standard #1E6BFF
-            if (parsed.primary_color === '#1E88E5' || parsed.primary_color === '#0D6EFD' || parsed.primary_color === '#0050CB' || !parsed.primary_color) {
+            // If stale primary or non-default border exists in storage, migrate to standard #1E6BFF
+            if (!parsed.primary_color || parsed.primary_color.toUpperCase() !== '#1E6BFF') {
                 parsed.primary_color = '#1E6BFF';
                 parsed.accent_color = '#0D9488';
             }
@@ -301,14 +301,15 @@ export function toggleThemeMode() {
     const newMode = isDark ? 'dark' : 'light';
 
     localStorage.setItem('myclinic_theme_mode', newMode);
-    
+
     const cachedBranding = localStorage.getItem('myclinic_custom_branding');
     if (cachedBranding) {
         try {
             applyClinicThemeConfig(JSON.parse(cachedBranding), false);
-        } catch (e) {}
+        } catch (e) {
+        }
     }
-    
+
     return newMode;
 }
 
@@ -353,7 +354,7 @@ export function resetClinicTheme() {
         '--clinic-font-body',
         '--clinic-font-scale',
     ];
-    
+
     properties.forEach(prop => root.style.removeProperty(prop));
     localStorage.removeItem('myclinic_custom_branding');
 }
@@ -368,7 +369,8 @@ export function getAppliedThemeConfig() {
     if (saved) {
         try {
             return JSON.parse(saved);
-        } catch (e) {}
+        } catch (e) {
+        }
     }
     return {
         primary_color: '#1E6BFF',

@@ -36,7 +36,7 @@
                     name="phone"
                     value=""
                     label="رقم الهاتف المحمول (لتلقي الـ OTP) *"
-                    placeholder="010 1234 5678"
+                    placeholder="01012345678"
                 />
 
                 <!-- Gender & Birth Date 2-Column Row -->
