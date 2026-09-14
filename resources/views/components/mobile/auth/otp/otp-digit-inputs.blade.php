@@ -1,15 +1,15 @@
 @props([
-    'length' => 4,
-    'defaultValues' => ['4', '8', '2', '1'],
+    'length' => 6,
+    'defaultValues' => [],
 ])
 
 {{--
     ==============================================================================
-    🌟 OTP 4-Digit Input Boxes Component
+    🌟 OTP Digit Input Boxes Component (Responsive 4 or 6 Digits)
     ==============================================================================
 --}}
-<div class="py-2 select-none">
-    <div class="flex justify-center items-center gap-3" dir="ltr" id="otp-inputs-container">
+<div class="py-2 select-none w-full">
+    <div class="flex justify-center items-center {{ $length > 4 ? 'gap-2 sm:gap-2.5 max-w-[360px]' : 'gap-3 max-w-[280px]' }} mx-auto w-full px-1" dir="ltr" id="otp-inputs-container">
         @for($i = 0; $i < $length; $i++)
             <input type="tel"
                    inputmode="numeric"
@@ -19,7 +19,7 @@
                    value="{{ $defaultValues[$i] ?? '' }}"
                    autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
                    aria-label="الرقم {{ $i + 1 }} من رمز التحقق"
-                   class="otp-digit-input w-14 h-16 text-center text-2xl font-black rounded-2xl bg-clinic-card border-2 border-clinic-border text-clinic-text focus:border-clinic-primary focus:ring-4 focus:ring-clinic-primary/20 shadow-xs transition-all outline-hidden cursor-text selection:bg-transparent" />
+                   class="otp-digit-input bg-clinic-card text-clinic-text text-xl sm:text-2xl font-black font-mono caret-clinic-primary cursor-text selection:bg-transparent shrink-0" />
         @endfor
     </div>
 </div>

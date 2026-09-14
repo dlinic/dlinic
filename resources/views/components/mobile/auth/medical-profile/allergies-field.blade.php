@@ -21,6 +21,20 @@
                name="{{ $name }}"
                placeholder="{{ $placeholder }}"
                value="{{ $value }}"
-               class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right" />
+               class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right placeholder:text-clinic-muted" />
+    </div>
+
+    <!-- Quick Fill Options -->
+    <div class="flex items-center gap-1.5 pt-0.5 overflow-x-auto hide-scrollbar">
+        <span class="text-[10px] text-clinic-muted font-bold shrink-0">اختيار سريع:</span>
+        <button type="button" data-allergy-val="لا أعاني من أي حساسية دوائية" class="allergy-quick-fill px-2 py-0.5 rounded-lg bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 text-clinic-muted hover:text-clinic-primary text-[11px] font-bold transition-all cursor-pointer shrink-0 shadow-2xs">
+            ✅ لا يوجد حساسية
+        </button>
+        <button type="button" data-allergy-val="حساسية البنسلين ومشتقاته" class="allergy-quick-fill px-2 py-0.5 rounded-lg bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 text-clinic-muted hover:text-clinic-primary text-[11px] font-bold transition-all cursor-pointer shrink-0 shadow-2xs">
+            بنسلين
+        </button>
+        <button type="button" data-allergy-val="حساسية الأسبرين والمسكنات" class="allergy-quick-fill px-2 py-0.5 rounded-lg bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 text-clinic-muted hover:text-clinic-primary text-[11px] font-bold transition-all cursor-pointer shrink-0 shadow-2xs">
+            مسكنات وأسبرين
+        </button>
     </div>
 </div>

@@ -1,5 +1,6 @@
 @props([
-    'phone' => '010 1234 5678',
+    'phone' => '01012345678',
+    'digitsCount' => 6,
     'doctorName' => 'عيادة د. أحمد خليل',
     'doctorSpecialty' => 'استشاري أمراض القلب والأوعية الدموية',
     'doctorImage' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
@@ -16,7 +17,7 @@
     <div class="space-y-1.5 px-2">
         <h2 class="text-lg sm:text-xl font-black text-clinic-text leading-snug">رمز التحقق الطبي 🔐</h2>
         <p class="text-xs text-clinic-muted font-medium leading-relaxed max-w-[92%] mx-auto">
-            أدخل رمز التحقق المكون من 4 أرقام المرسل عبر رسالة نصية (SMS) إلى هاتفك.
+            أدخل رمز التحقق المكون من {{ $digitsCount }} أرقام المرسل عبر رسالة نصية (SMS) إلى هاتفك.
         </p>
     </div>
     

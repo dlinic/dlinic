@@ -1,5 +1,5 @@
 @php
-    $phone = '010 1234 5678';
+    $phone = '01012345678';
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">

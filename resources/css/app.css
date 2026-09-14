@@ -323,3 +323,65 @@ html.dark .glass-panel {
 .animate-pulse-subtle {
     animation: pulse-subtle 3s infinite ease-in-out;
 }
+
+/* 🌟 OTP Digit Inputs Perfection & Clean Square Proportions */
+.otp-digit-input {
+    width: 44px !important;
+    height: 44px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    text-align: center !important;
+    line-height: 44px !important;
+    box-sizing: border-box !important;
+    border-width: 2px !important;
+    border-color: var(--clinic-border) !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 10px !important;
+    transition: border-color 0.15s ease !important;
+}
+
+@media (min-width: 640px) {
+    .otp-digit-input {
+        width: 48px !important;
+        height: 48px !important;
+        line-height: 48px !important;
+        border-radius: 10px !important;
+    }
+}
+
+.otp-digit-input:focus {
+    border-color: var(--clinic-primary) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* 🌟 Pixel-Perfect Medical Condition Card & Custom Checkbox (Matching media_1789250600061.png) */
+.condition-card {
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.condition-card.active-selected,
+.condition-card:has(input[type="checkbox"]:checked) {
+    background-color: var(--clinic-primary-light) !important;
+    border-color: var(--clinic-primary) !important;
+}
+
+.condition-card .custom-checkbox {
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.condition-card.active-selected .custom-checkbox,
+.condition-card input[type="checkbox"]:checked ~ .custom-checkbox,
+.condition-card:has(input[type="checkbox"]:checked) .custom-checkbox {
+    background-color: var(--clinic-primary) !important;
+    border-color: var(--clinic-primary) !important;
+}
+
+.condition-card.active-selected .check-svg,
+.condition-card input[type="checkbox"]:checked ~ .custom-checkbox .check-svg,
+.condition-card:has(input[type="checkbox"]:checked) .check-svg {
+    display: block !important;
+}
+

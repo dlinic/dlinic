@@ -3,7 +3,7 @@
     'name' => 'phone',
     'value' => '',
     'label' => 'رقم الهاتف المحمول *',
-    'placeholder' => '010 1234 5678',
+    'placeholder' => '01012345678',
     'required' => true,
 ])
 
@@ -30,7 +30,7 @@
                value="{{ $value }}"
                autocomplete="tel"
                @if($required) required @endif
-               class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0"
-               dir="ltr" />
+               class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right placeholder:text-right font-mono"
+               dir="rtl" />
     </div>
 </div>
