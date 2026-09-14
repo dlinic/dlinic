@@ -29,7 +29,7 @@
                 <div class="flex flex-col items-start min-w-0 flex-1">
                     <h1 class="text-xs font-black text-clinic-text tracking-tight leading-tight truncate w-full">{{ $title }}</h1>
                     @if ($subtitle)
-                        <span class="text-clinic-muted text-[10px] font-bold truncate w-full block mt-0.5">{{ $subtitle }}</span>
+                        <span class="text-clinic-muted text-[9px] font-bold truncate w-full block mt-0.5">{{ $subtitle }}</span>
                     @endif
                 </div>
             @else

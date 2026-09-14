@@ -54,7 +54,7 @@
     ]
 ])
 
-<section class="space-y-2.5 text-right">
+<section class="space-y-3 text-right">
     <x-mobile.section-title
         :title="$title"
         icon="stethoscope"
@@ -64,16 +64,22 @@
 
     <div class="space-y-3">
         @foreach ($services as $service)
-            <div class="bg-clinic-card rounded-2xl border border-clinic-border p-4 shadow-sm space-y-3 transition-all hover:shadow-md"
-                 data-service-card
-                 data-service-json="{{ json_encode($service, JSON_UNESCAPED_UNICODE) }}"
-                 role="button"
-                 tabindex="0">
+            <div
+                class="bg-clinic-card rounded-2xl border border-clinic-border p-4 shadow-sm space-y-3 transition-all hover:border-clinic-primary/40 cursor-pointer"
+                data-service-card
+                data-service-json="{{ json_encode($service, JSON_UNESCAPED_UNICODE) }}"
+                role="button"
+                tabindex="0">
                 <div class="flex justify-between items-start gap-3">
-                    <!-- العنوان والوصف ع اليمين -->
-                    <div class="text-right flex-1 min-w-0">
-                        <h3 class="text-xs font-bold text-clinic-text hover:text-clinic-primary transition-colors">{{ $service['title'] }}</h3>
-                        <p class="text-[11px] text-clinic-muted mt-0.5 leading-relaxed">{{ $service['description'] }}</p>
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div
+                            class="w-10 h-10 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20 shadow-2xs mt-0.5">
+                            <span class="material-symbols-outlined text-[20px]">{{ $service['icon'] ?? 'medical_services' }}</span>
+                        </div>
+                        <div class="text-right min-w-0">
+                            <h3 class="text-xs font-black text-clinic-text hover:text-clinic-primary transition-colors tracking-tight">{{ $service['title'] }}</h3>
+                            <p class="text-[11px] text-clinic-muted mt-0.5 leading-relaxed line-clamp-2 font-medium">{{ $service['description'] }}</p>
+                        </div>
                     </div>
 
                     <!-- السعر والمدة ع الشمال -->
@@ -86,14 +92,15 @@
                 </div>
 
                 <!-- الشريط السفلي المطابق تماماً لشاشة الخدمات -->
-                <div class="bg-clinic-bg-subtle p-2.5 rounded-xl flex items-center justify-between text-xs">
+                <div
+                    class="bg-clinic-bg-subtle/70 dark:bg-clinic-bg-subtle/40 p-2.5 rounded-xl flex items-center justify-between text-xs border border-clinic-border/60">
                     <span class="text-clinic-muted flex items-center gap-1.5 text-[11px] font-medium">
                         <span class="material-symbols-outlined text-[15px] text-clinic-primary">check_circle</span>
                         <span>يشمل تقرير طبي فوري ومتابعة</span>
                     </span>
                     <a href="{{ $service['booking_url'] ?? '/mobile/booking' }}"
                        onclick="event.stopPropagation()"
-                       class="px-3 py-1.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold rounded-xl shadow-xs transition-colors active:scale-95 cursor-pointer">
+                       class="px-3.5 py-1.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-bold rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer">
                         حجز موعد
                     </a>
                 </div>

@@ -4,15 +4,36 @@
  * ==============================================================================
  */
 
-import { initTheme } from '../services/themeManager.js';
+import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { initDrawer } from '../services/drawerManager.js';
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initServiceModal } from '../services/serviceModalManager.js';
 import { initBranchMapModal } from '../services/branchMapModalManager.js';
 
+function setupThemeToggleButton() {
+    const toggleBtn = document.getElementById('theme-toggle-btn');
+    const themeIcon = document.getElementById('theme-icon');
+    if (!toggleBtn) return;
+
+    const updateIcon = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        if (themeIcon) {
+            themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        }
+    };
+
+    updateIcon();
+
+    toggleBtn.addEventListener('click', () => {
+        toggleThemeMode();
+        updateIcon();
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Initialize Theme (Dark/Light Mode)
     initTheme();
+    setupThemeToggleButton();
 
     // 2. Initialize Side Navigation Drawer
     initDrawer();
