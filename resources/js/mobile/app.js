@@ -15,6 +15,7 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
+import { initInFrameNavigator } from './services/inFrameNavigator.js';
 import { api, getAuthToken, getAuthUser, getClinicId } from './services/apiService.js';
 
 // Expose core utilities globally on window for seamless Blade scripts
@@ -59,6 +60,9 @@ function setupGlobalMobileBehaviors() {
 
     // 5. Intelligent Fast Prefetching on Hover/Touch to eliminate navigation lag
     setupLinkPrefetcher();
+
+    // 6. Zero-Flash In-Frame SPA Navigator
+    initInFrameNavigator();
 }
 
 function setupLinkPrefetcher() {
