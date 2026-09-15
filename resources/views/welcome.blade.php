@@ -10,7 +10,7 @@
     <!-- Font-icon css-->
     <link rel="stylesheet" type="text/css"
         href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
-    <title>Dashboard - My Clinic</title>
+    <title>Dashboard - Dlinic</title>
 </head>
 
 <body>
@@ -19,7 +19,7 @@
     </section>
     <section class="login-content">
         <div class="logo">
-            <h1>My Clinic</h1>
+            <h1>Dlinic</h1>
         </div>
         @if (Route::has('admin.login'))
         <nav class="-mx-3 flex flex-1 justify-end">

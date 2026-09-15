@@ -228,21 +228,31 @@ export function navigateToScreen(targetContainer, screenKey, isBack = false) {
 
     const htmlContent = allScreenRenderers[screenKey]();
     
-    const storybookRoot = document.getElementById('storybook-root');
-    const simWrapper = document.getElementById('active-mobile-simulator');
-    const phoneContainer = document.querySelector('.relative.w-\\[390px\\]');
+    const applyDomChange = () => {
+        const storybookRoot = document.getElementById('storybook-root');
+        const simWrapper = document.getElementById('active-mobile-simulator');
+        const phoneContainer = document.querySelector('.relative.w-\\[390px\\]');
 
-    if (simWrapper) {
-        simWrapper.innerHTML = htmlContent;
-    } else if (phoneContainer) {
-        phoneContainer.outerHTML = htmlContent;
-    } else if (storybookRoot) {
-        storybookRoot.innerHTML = htmlContent;
+        if (simWrapper) {
+            simWrapper.innerHTML = htmlContent;
+        } else if (phoneContainer) {
+            phoneContainer.outerHTML = htmlContent;
+        } else if (storybookRoot) {
+            storybookRoot.innerHTML = htmlContent;
+        }
+
+        // Scroll to top
+        const scrollable = document.querySelector('.overflow-y-auto');
+        if (scrollable) scrollable.scrollTop = 0;
+    };
+
+    if (document.startViewTransition) {
+        document.startViewTransition(() => {
+            applyDomChange();
+        });
+    } else {
+        applyDomChange();
     }
-
-    // Scroll to top
-    const scrollable = document.querySelector('.overflow-y-auto');
-    if (scrollable) scrollable.scrollTop = 0;
 }
 
 export function handleBackNavigation(targetContainer) {
@@ -708,7 +718,7 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'feedback');
             return;
         }
-        if (text.includes('عياداتي (Workspaces)') || text.includes('الـ Workspaces') || text.includes('تطبيق My Clinic المشترك') || text.includes('اختيار الطبيب والعيادة')) {
+        if (text.includes('عياداتي (Workspaces)') || text.includes('الـ Workspaces') || text.includes('تطبيق Dlinic المشترك') || text.includes('تطبيق My Clinic المشترك') || text.includes('اختيار الطبيب والعيادة')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'workspaces');
             return;

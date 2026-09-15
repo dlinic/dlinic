@@ -6,7 +6,7 @@ return [
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
 
     // Custom Admin Login keys
-    'login_title' => 'Login - My Clinic',
+    'login_title' => 'Login - Dlinic',
     'login_header' => 'Login',
     'login_input_label' => 'Email or Phone',
     'password_label' => 'Password',
@@ -14,5 +14,5 @@ return [
     'login_btn' => 'Login',
     'profile' => 'Profile',
     'logout' => 'Logout',
-    'app_name' => 'My Clinic',
+    'app_name' => 'Dlinic',
 ];

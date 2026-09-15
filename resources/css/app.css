@@ -107,13 +107,24 @@ html.dark {
         background-color: var(--clinic-bg);
         color: var(--clinic-text);
         font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-        transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html.theme-transitioning,
+    html.theme-transitioning body,
+    html.theme-transitioning *,
+    html.theme-transitioning *::before,
+    html.theme-transitioning *::after {
+        transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
     }
 
     ::selection {
         background-color: var(--clinic-primary-soft);
         color: var(--clinic-primary);
     }
+}
+
+@view-transition {
+    navigation: auto;
 }
 
 /* Local High-Performance Material Symbols Font (Vite Bundled) */

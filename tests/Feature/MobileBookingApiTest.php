@@ -8,6 +8,8 @@ use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Role;
+use App\Models\Schedule;
+use App\Models\Service;
 use App\Models\Specialty;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +24,7 @@ class MobileBookingApiTest extends TestCase
     protected ClinicStaff $doctor;
     protected Patient $patient1;
     protected Patient $patient2;
+    protected Service $service;
     protected string $patient1Token;
     protected string $patient2Token;
 
@@ -86,6 +89,28 @@ class MobileBookingApiTest extends TestCase
 
         $this->patient1Token = $this->patient1->createToken('patient-token', ["clinic:{$this->clinic->id}"])->plainTextToken;
         $this->patient2Token = $this->patient2->createToken('patient-token', ["clinic:{$this->clinic->id}"])->plainTextToken;
+
+        $this->service = Service::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'title'     => 'كشف عيادة',
+            'price'     => 200.00,
+            'is_active' => true,
+        ]);
+
+        // إضافة Schedule لكل أيام الأسبوع حتى تنجح validateSlotAvailability
+        $days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        foreach ($days as $day) {
+            Schedule::create([
+                'branch_id'       => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'day_of_week'     => $day,
+                'start_time'      => '08:00:00',
+                'end_time'        => '22:00:00',
+                'slot_duration'   => 30,
+                'is_active'       => true,
+            ]);
+        }
     }
 
     /**
@@ -96,13 +121,13 @@ class MobileBookingApiTest extends TestCase
         $appointmentDate = Carbon::tomorrow()->format('Y-m-d');
 
         $payload = [
-            'branch_id' => $this->branch->id,
+            'branch_id'    => $this->branch->id,
             'appointment_date' => $appointmentDate,
-            'start_time' => '10:30',
-            'service_id' => 'clinical-checkup',
+            'start_time'   => '10:30',
+            'service_id'   => $this->service->id,
             'patient_name' => $this->patient1->name,
             'patient_phone' => $this->patient1->phone,
-            'notes' => 'فحص دوري واستشارة',
+            'notes'        => 'فحص دوري واستشارة',
         ];
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
@@ -162,10 +187,10 @@ class MobileBookingApiTest extends TestCase
 
         // محاولة الحجز الثاني لمريض 2 في نفس السلوت بالتمام
         $conflictPayload = [
-            'branch_id' => $this->branch->id,
+            'branch_id'    => $this->branch->id,
             'appointment_date' => $appointmentDate,
-            'start_time' => '11:00',
-            'service_id' => 'clinical-checkup',
+            'start_time'   => '11:00',
+            'service_id'   => $this->service->id,
             'patient_name' => $this->patient2->name,
             'patient_phone' => $this->patient2->phone,
         ];
@@ -328,10 +353,10 @@ class MobileBookingApiTest extends TestCase
 
         // التأكد من إمكانية حجز نفس السلوت بعد إلغائه دون أي تعارض
         $rebookPayload = [
-            'branch_id' => $this->branch->id,
+            'branch_id'    => $this->branch->id,
             'appointment_date' => $tomorrow,
-            'start_time' => '16:00',
-            'service_id' => 'clinical-checkup',
+            'start_time'   => '16:00',
+            'service_id'   => $this->service->id,
             'patient_name' => $this->patient2->name,
             'patient_phone' => $this->patient2->phone,
         ];

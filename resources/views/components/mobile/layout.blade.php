@@ -1,15 +1,48 @@
 @props([
-    'title' => 'MyClinic - عيادة د. أحمد',
+    'title' => 'Dlinic - عيادة د. أحمد',
     'activeTab' => 'home',
     'hideBottomNav' => false,
 ])
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="bg-slate-950 dark" style="background-color: #020617; color-scheme: dark;">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#020617">
+    <meta name="color-scheme" content="dark">
+    <meta name="view-transition" content="same-origin">
     <title>{{ $title }}</title>
+
+    <!-- 🚀 Critical Inline Styles to Kill White Flash Instantly -->
+    <script>
+        (function() {
+            try {
+                const savedMode = localStorage.getItem('myclinic_theme_mode');
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (savedMode === 'dark' || (!savedMode && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                } else if (savedMode === 'light') {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        /* Force dark canvas before any external CSS or fonts are downloaded */
+        :root, html, body {
+            background-color: #020617 !important;
+            color-scheme: dark !important;
+        }
+        @view-transition {
+            navigation: auto;
+        }
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation-duration: 0.15s;
+            animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
 
     <!-- Preconnect & Fast Google Fonts for Arabic Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

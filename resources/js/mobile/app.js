@@ -56,6 +56,39 @@ function setupGlobalMobileBehaviors() {
 
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();
+
+    // 5. Intelligent Fast Prefetching on Hover/Touch to eliminate navigation lag
+    setupLinkPrefetcher();
+}
+
+function setupLinkPrefetcher() {
+    const prefetchedUrls = new Set();
+
+    const prefetch = (url) => {
+        if (!url || prefetchedUrls.has(url)) return;
+        if (!url.startsWith('/mobile') && !url.startsWith(window.location.origin + '/mobile')) return;
+        prefetchedUrls.add(url);
+
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = url;
+        link.as = 'document';
+        document.head.appendChild(link);
+    };
+
+    document.addEventListener('mouseover', (e) => {
+        const anchor = e.target.closest('a[href]');
+        if (anchor) {
+            prefetch(anchor.getAttribute('href'));
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchstart', (e) => {
+        const anchor = e.target.closest('a[href]');
+        if (anchor) {
+            prefetch(anchor.getAttribute('href'));
+        }
+    }, { passive: true });
 }
 
 if (document.readyState === 'loading') {
