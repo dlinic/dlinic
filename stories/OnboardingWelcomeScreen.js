@@ -23,7 +23,7 @@ export const createOnboardingWelcomeScreen = () => {
 
         <!-- 🔹 2. Top Skip Button -->
         <div class="px-6 pt-2 flex justify-between items-center z-40">
-            <span class="text-xs font-black text-clinic-primary font-mono tracking-wider">MY CLINIC</span>
+            <span class="text-xs font-black text-clinic-primary font-mono tracking-wider">DLINIC</span>
             <button type="button" data-nav="auth_welcome" class="text-xs font-bold text-clinic-muted hover:text-clinic-text">
                 تخطي
             </button>

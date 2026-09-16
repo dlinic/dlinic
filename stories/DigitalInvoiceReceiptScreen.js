@@ -161,7 +161,7 @@ export const createDigitalInvoiceReceiptScreen = () => {
                             <span class="text-[7px]">ZATCA / ETA COMPLIANT</span>
                         </div>
                     </div>
-                    <p class="text-[8px] text-clinic-muted max-w-[240px]">هذه فاتورة إلكترونية ضريبية معتمدة صادرة من النظام السحابي لعيادات My Clinic</p>
+                    <p class="text-[8px] text-clinic-muted max-w-[240px]">هذه فاتورة إلكترونية ضريبية معتمدة صادرة من النظام السحابي لعيادات Dlinic</p>
                 </div>
 
             </div>

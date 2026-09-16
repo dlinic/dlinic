@@ -95,7 +95,7 @@
                                     <span>{{ $apt['date'] }}</span>
                                 </div>
                                 <span class="font-mono font-black text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border shadow-2xs">
-                                    {{ $apt['time'] }}
+                                    {{ $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '' }}
                                 </span>
                             </div>
 
@@ -103,7 +103,7 @@
                             <div class="pt-1.5 border-t border-clinic-border/40 flex items-center justify-between text-[10px] text-clinic-muted font-medium">
                                 <div class="flex items-center gap-1 truncate">
                                     <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">near_me</span>
-                                    <span class="truncate">{{ $apt['branch'] }}</span>
+                                    <span class="truncate">{{ $apt['branch_name'] ?? $apt['branch'] ?? '' }}</span>
                                 </div>
                                 <span class="font-bold text-clinic-text shrink-0 font-mono">{{ $apt['cost'] ?? '450 ج.م' }}</span>
                             </div>

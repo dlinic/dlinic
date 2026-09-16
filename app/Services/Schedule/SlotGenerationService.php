@@ -1,0 +1,205 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Schedule;
+
+use App\Models\Appointment;
+use App\Models\Schedule;
+use App\Models\ScheduleException;
+use Carbon\Carbon;
+
+class SlotGenerationService
+{
+    /**
+     * الوقت الفاصل بين فترة الصباح والمساء.
+     * أي slot يبدأ من هذا الوقت أو بعده يُعتبر مسائياً.
+     */
+    public const EVENING_CUTOFF = '13:00:00';
+
+    /**
+     * توليد الـ Slots المتاحة ليوم معيّن لفرع وطبيب.
+     */
+    public function generateSlots(int $branchId, int $clinicStaffId, string $date): array
+    {
+        $workingShifts = $this->resolveWorkingShifts($branchId, $clinicStaffId, $date);
+
+        if ($workingShifts === null) {
+            return [
+                'success' => true,
+                'message' => 'الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.',
+                'data'    => ['morning' => [], 'evening' => []],
+            ];
+        }
+
+        if (empty($workingShifts)) {
+            return [
+                'success' => true,
+                'message' => 'لا توجد ساعات عمل مجدولة في هذا اليوم.',
+                'data'    => ['morning' => [], 'evening' => []],
+            ];
+        }
+
+        [$morningSlots, $eveningSlots] = $this->buildSlots($workingShifts, $branchId, $clinicStaffId, $date);
+
+        return [
+            'success' => true,
+            'data'    => [
+                'morning' => $morningSlots,
+                'evening' => $eveningSlots,
+            ],
+        ];
+    }
+
+    /**
+     * يحدد الشيفتات الفعلية لليوم المطلوب مع مراعاة الاستثناءات.
+     */
+    public function resolveWorkingShifts(int $branchId, int $clinicStaffId, string $date): ?array
+    {
+        $dayName = strtolower(date('l', strtotime($date)));
+
+        // 1. استثناء خاص بالطبيب في هذا التاريخ
+        $exception = ScheduleException::where('branch_id', $branchId)
+            ->where('clinic_staff_id', $clinicStaffId)
+            ->whereDate('date', $date)
+            ->first();
+
+        // 2. استثناء على مستوى الفرع كاملاً (بدون طبيب محدد)
+        $exception ??= ScheduleException::where('branch_id', $branchId)
+            ->whereNull('clinic_staff_id')
+            ->whereDate('date', $date)
+            ->first();
+
+        if ($exception) {
+            if ($exception->is_closed) {
+                return null;
+            }
+
+            $duration = $this->findClosestSlotDuration($branchId, $clinicStaffId, $dayName, $exception->start_time);
+
+            return [(object) [
+                'start_time'    => $exception->start_time,
+                'end_time'      => $exception->end_time,
+                'slot_duration' => $duration,
+            ]];
+        }
+
+        // 3. جدول الطبيب الأسبوعي
+        $shifts = Schedule::where('branch_id', $branchId)
+            ->where('clinic_staff_id', $clinicStaffId)
+            ->where('day_of_week', $dayName)
+            ->where('is_active', true)
+            ->get()
+            ->toArray();
+
+        // 4. Fallback لجدول الفرع العام
+        if (empty($shifts)) {
+            $shifts = Schedule::where('branch_id', $branchId)
+                ->whereNull('clinic_staff_id')
+                ->where('day_of_week', $dayName)
+                ->where('is_active', true)
+                ->get()
+                ->toArray();
+        }
+
+        return $shifts;
+    }
+
+    /**
+     * يجلب slot_duration من الشيفت الأقرب لوقت بداية الاستثناء.
+     */
+    public function findClosestSlotDuration(int $branchId, int $clinicStaffId, string $dayName, ?string $targetTime): int
+    {
+        $defaultDuration = 30;
+
+        $schedules = Schedule::where('branch_id', $branchId)
+            ->where('day_of_week', $dayName)
+            ->where(function ($q) use ($clinicStaffId) {
+                $q->where('clinic_staff_id', $clinicStaffId)
+                  ->orWhereNull('clinic_staff_id');
+            })
+            ->orderByRaw('clinic_staff_id IS NULL ASC')
+            ->get();
+
+        if ($schedules->isEmpty()) {
+            return $defaultDuration;
+        }
+
+        if (!$targetTime) {
+            return (int) $schedules->first()->slot_duration;
+        }
+
+        $targetMinutes = $this->timeToMinutes($targetTime);
+
+        return (int) $schedules->sortBy(function ($s) use ($targetMinutes) {
+            return abs($this->timeToMinutes($s->start_time) - $targetMinutes);
+        })->first()->slot_duration;
+    }
+
+    /**
+     * يحوّل وقت HH:MM أو HH:MM:SS لعدد دقائق منذ منتصف الليل.
+     */
+    public function timeToMinutes(string $time): int
+    {
+        [$h, $m] = explode(':', $time);
+        return ((int) $h) * 60 + ((int) $m);
+    }
+
+    /**
+     * يبني قائمة الـ Slots مقسّمة لصباح ومساء.
+     */
+    public function buildSlots(array $shifts, int $branchId, int $clinicStaffId, string $date): array
+    {
+        $morningSlots = [];
+        $eveningSlots = [];
+
+        foreach ($shifts as $shift) {
+            $shift        = (object) $shift;
+            $currentStart = Carbon::parse("{$date} {$shift->start_time}");
+            $shiftEnd     = Carbon::parse("{$date} {$shift->end_time}");
+            $duration     = (int) $shift->slot_duration;
+
+            while ($currentStart->copy()->addMinutes($duration)->lte($shiftEnd)) {
+                $slotStart = $currentStart->format('H:i:s');
+                $slotEnd   = $currentStart->copy()->addMinutes($duration)->format('H:i:s');
+
+                $isBooked = Appointment::where('branch_id', $branchId)
+                    ->where('clinic_staff_id', $clinicStaffId)
+                    ->whereDate('appointment_date', $date)
+                    ->whereIn('status', ['confirmed', 'pending'])
+                    ->where('start_time', '<', $slotEnd)
+                    ->where('end_time', '>', $slotStart)
+                    ->exists();
+
+                $slotData = [
+                    'time'        => $this->formatTimeToArabic($slotStart),
+                    'start_time'  => $slotStart,
+                    'end_time'    => $slotEnd,
+                    'is_available' => !$isBooked,
+                    'status'      => $isBooked ? 'booked' : 'available',
+                ];
+
+                if ($slotStart < self::EVENING_CUTOFF) {
+                    $morningSlots[] = $slotData;
+                } else {
+                    $eveningSlots[] = $slotData;
+                }
+
+                $currentStart->addMinutes($duration);
+            }
+        }
+
+        return [$morningSlots, $eveningSlots];
+    }
+
+    /**
+     * يحوّل وقت HH:MM:SS لتنسيق عربي مع ص/م.
+     */
+    public function formatTimeToArabic(string $timeString): string
+    {
+        $time   = Carbon::parse($timeString);
+        $hour   = $time->format('g:i');
+        $suffix = $time->format('A') === 'AM' ? 'ص' : 'م';
+        return "{$hour} {$suffix}";
+    }
+}

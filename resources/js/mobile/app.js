@@ -15,6 +15,7 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
+import { initInFrameNavigator } from './services/inFrameNavigator.js';
 import { api, getAuthToken, getAuthUser, getClinicId } from './services/apiService.js';
 
 // Expose core utilities globally on window for seamless Blade scripts
@@ -56,6 +57,42 @@ function setupGlobalMobileBehaviors() {
 
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();
+
+    // 5. Intelligent Fast Prefetching on Hover/Touch to eliminate navigation lag
+    setupLinkPrefetcher();
+
+    // 6. Zero-Flash In-Frame SPA Navigator
+    initInFrameNavigator();
+}
+
+function setupLinkPrefetcher() {
+    const prefetchedUrls = new Set();
+
+    const prefetch = (url) => {
+        if (!url || prefetchedUrls.has(url)) return;
+        if (!url.startsWith('/mobile') && !url.startsWith(window.location.origin + '/mobile')) return;
+        prefetchedUrls.add(url);
+
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = url;
+        link.as = 'document';
+        document.head.appendChild(link);
+    };
+
+    document.addEventListener('mouseover', (e) => {
+        const anchor = e.target.closest('a[href]');
+        if (anchor) {
+            prefetch(anchor.getAttribute('href'));
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchstart', (e) => {
+        const anchor = e.target.closest('a[href]');
+        if (anchor) {
+            prefetch(anchor.getAttribute('href'));
+        }
+    }, { passive: true });
 }
 
 if (document.readyState === 'loading') {

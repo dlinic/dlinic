@@ -1,6 +1,6 @@
 <!-- Navbar-->
 <header class="app-header"><a class="app-header__logo" style="font-family: 'Cairo', 'sans-serif';"
-        href="{{ route('admin.dashboard') }}">My Clinic</a>
+        href="{{ route('admin.dashboard') }}">Dlinic</a>
 
     <!-- Sidebar toggle button-->
     <a class="app-sidebar__toggle" href="#" data-toggle="sidebar" aria-label="Hide Sidebar"></a>

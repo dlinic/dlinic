@@ -297,8 +297,13 @@ export function initTheme() {
  * @returns {'dark'|'light'} The newly active theme mode
  */
 export function toggleThemeMode() {
+    document.documentElement.classList.add('theme-transitioning');
     const isDark = document.documentElement.classList.toggle('dark');
     const newMode = isDark ? 'dark' : 'light';
+
+    setTimeout(() => {
+        document.documentElement.classList.remove('theme-transitioning');
+    }, 350);
 
     localStorage.setItem('myclinic_theme_mode', newMode);
 

@@ -7,6 +7,8 @@ use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
+use App\Models\Schedule;
+use App\Models\Service;
 use App\Models\Specialty;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +23,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
     protected ClinicStaff $doctor;
     protected Patient $patient1;
     protected Patient $patient2;
+    protected Service $service;
     protected string $patient1Token;
     protected string $patient2Token;
 
@@ -85,6 +88,28 @@ class PatientBookingAndAppointmentsTest extends TestCase
 
         $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
         $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
+
+        $this->service = Service::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'title'     => 'كشف عيادة',
+            'price'     => 150.00,
+            'is_active' => true,
+        ]);
+
+        // إضافة Schedule لكل أيام الأسبوع حتى تنجح validateSlotAvailability
+        $days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        foreach ($days as $day) {
+            Schedule::create([
+                'branch_id'       => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'day_of_week'     => $day,
+                'start_time'      => '08:00:00',
+                'end_time'        => '22:00:00',
+                'slot_duration'   => 30,
+                'is_active'       => true,
+            ]);
+        }
     }
 
     /** @test */
@@ -99,7 +124,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
                 'appointment_date' => $tomorrow,
                 'start_time' => '10:00',
                 'end_time' => '10:30',
-                'service_id' => 'clinical-checkup',
+                'service_id' => $this->service->id,
                 'notes' => 'فحص دوري واستشارة',
             ]);
 

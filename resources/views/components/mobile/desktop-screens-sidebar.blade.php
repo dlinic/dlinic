@@ -137,7 +137,7 @@
 @endphp
 
 <!-- 🌟 Desktop Sidebar Container Beside Simulator -->
-<aside class="hidden lg:flex flex-col w-[350px] h-[880px] bg-slate-900/95 text-slate-100 border border-slate-800 rounded-[36px] shadow-2xl p-4 overflow-hidden flex-shrink-0 space-y-3 backdrop-blur-xl select-none text-right">
+<aside id="desktop-screens-sidebar" class="hidden lg:flex flex-col w-[350px] h-[880px] bg-slate-900/95 text-slate-100 border border-slate-800 rounded-[36px] shadow-2xl p-4 overflow-hidden flex-shrink-0 space-y-3 backdrop-blur-xl select-none text-right">
     
     <!-- 🔹 1. رأس القائمة: العنوان وشريط الإنجاز -->
     <div class="space-y-3 pb-3 border-b border-slate-800/80 flex-shrink-0">

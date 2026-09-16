@@ -16,7 +16,7 @@ class FileUploadService
      */
     public function upload(UploadedFile $file, string $folder = 'uploads', string $disk = 'public'): string
     {
-        $path = 'my_clinic/' . trim($folder, '/');
+        $path = 'dlinic/' . trim($folder, '/');
 
         return $file->store($path, $disk);
     }

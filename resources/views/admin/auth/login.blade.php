@@ -23,7 +23,7 @@
     </section>
     <section class="login-content">
         <div class="logo">
-            <h1>My Clinic</h1>
+            <h1>Dlinic</h1>
         </div>
         {{-- @include('admin.partials.success')
         @include('admin.partials.error') --}}

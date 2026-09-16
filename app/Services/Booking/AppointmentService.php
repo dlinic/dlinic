@@ -100,7 +100,7 @@ class AppointmentService
                     'appointment_date' => $date,
                     'start_time'       => $formattedStart,
                     'end_time'         => $formattedEnd,
-                    'status'           => 'pending',
+                    'status'           => 'confirmed',
                     'notes'            => $notes,
                 ]);
             });
@@ -120,7 +120,7 @@ class AppointmentService
         return [
             'success'      => true,
             'status_code'  => 201,
-            'message'      => 'تم استلام طلب الحجز وهو الآن قيد المراجعة من العيادة.',
+            'message'      => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
             'booking_code' => $appointment->booking_code,
             'data'         => $this->formatAppointmentItem($appointment),
         ];
@@ -314,7 +314,10 @@ class AppointmentService
         }
 
         if (!$this->canActOnAppointment($appointment, $actingUser)) {
-            return $this->error(403, 'غير مصرح لك بإلغاء هذا الموعد.');
+            $msg = ($actingUser instanceof Patient)
+                ? 'غير مصرح لك بإلغاء موعد لا يخصك.'
+                : 'غير مصرح لك بإلغاء هذا الموعد.';
+            return $this->error(403, $msg);
         }
 
         if (in_array($appointment->status, ['completed', 'cancelled'], true)) {
@@ -415,7 +418,7 @@ class AppointmentService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تعديل موعد الكشف بنجاح.',
+            'message'     => 'تم تعديل موعد الكشف بنجاح دون أي تعارض.',
             'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
@@ -716,10 +719,16 @@ class AppointmentService
 
         return [
             'id'               => $appointment->id,
+            'clinic_id'        => $appointment->clinic_id,
+            'branch_id'        => $appointment->branch_id,
+            'patient_id'       => $appointment->patient_id,
+            'clinic_staff_id'  => $appointment->clinic_staff_id,
             'booking_code'     => $appointment->booking_code,
             'patient_name'     => $appointment->patient?->name,
             'patient_phone'    => $appointment->patient?->phone,
             'doctor_name'      => $appointment->doctor?->name,
+            'doctor_specialty' => $appointment->branch?->clinic?->specialty?->name ?? '',
+            'avatar'           => $appointment->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
             'branch_name'      => $appointment->branch?->name,
             'service'          => $appointment->service ? [
                 'id'         => $appointment->service->id,
@@ -730,11 +739,15 @@ class AppointmentService
             'service_id'       => $appointment->service_id,
             'service_name'     => $appointment->service?->title,
             'service_price'    => $appointment->service?->price,
+            'appointment_date' => $dateStr,
             'date'             => $dateStr,
             'start_time'       => $appointment->start_time,
             'end_time'         => $appointment->end_time,
             'time_display'     => $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : null,
             'status'           => $appointment->status,
+            'status_key'       => $appointment->status,
+            'badge_class'      => $statusMeta['badge'],
+            'badge_icon'       => $statusMeta['icon'],
             'status_label'     => $statusMeta['label'],
             'status_icon'      => $statusMeta['icon'],
             'status_badge'     => $statusMeta['badge'],

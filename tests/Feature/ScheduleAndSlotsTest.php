@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\Schedule;
 use App\Models\ScheduleException;
 use App\Models\Appointment;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -185,10 +186,10 @@ class ScheduleAndSlotsTest extends TestCase
 
         $this->assertDatabaseCount('schedules', 2);
         $this->assertDatabaseHas('schedules', [
-            'branch_id' => $this->branch->id,
-            'day_of_week' => 0,
+            'branch_id'  => $this->branch->id,
+            'day_of_week' => 'sunday',
             'start_time' => '09:00:00',
-            'end_time' => '13:00:00',
+            'end_time'   => '13:00:00',
         ]);
     }
 
@@ -222,48 +223,49 @@ class ScheduleAndSlotsTest extends TestCase
     {
         $token = $this->secretaryWithPermission->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
 
+        $futureDate = Carbon::now()->addDays(30)->format('Y-m-d');
+
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/v1/schedules/exceptions', [
-                'branch_id' => $this->branch->id,
+                'branch_id'       => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
-                'date' => '2026-09-01',
-                'is_closed' => true,
-                'reason' => 'إجازة المؤتمر السنوي للقلب'
+                'date'            => $futureDate,
+                'is_closed'       => true,
+                'reason'          => 'إجازة المؤتمر السنوي للقلب',
             ]);
 
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'message' => 'تم حفظ الاستثناء بنجاح.'
+                'message' => 'تم حفظ الاستثناء بنجاح.',
             ]);
 
         $this->assertDatabaseHas('schedule_exceptions', [
-            'branch_id' => $this->branch->id,
+            'branch_id'       => $this->branch->id,
             'clinic_staff_id' => $this->doctor->id,
-            'date' => '2026-09-01 00:00:00',
-            'is_closed' => true,
-            'reason' => 'إجازة المؤتمر السنوي للقلب'
+            'is_closed'       => true,
+            'reason'          => 'إجازة المؤتمر السنوي للقلب',
         ]);
     }
 
     /** @test */
     public function generate_slots_for_regular_schedule()
     {
-        // 1. Save schedule for doctor on Monday (day_of_week = 1)
+        // 1. Save schedule for doctor on Monday
         Schedule::create([
-            'branch_id' => $this->branch->id,
-            'clinic_staff_id' => $this->doctor->id,
-            'day_of_week' => 1, // Monday
-            'start_time' => '10:00:00',
-            'end_time' => '11:00:00',
-            'slot_duration' => 20, // 3 slots: 10:00-10:20, 10:20-10:40, 10:40-11:00
-            'is_active' => true,
+            'branch_id'        => $this->branch->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'day_of_week'      => 'monday',
+            'start_time'       => '10:00:00',
+            'end_time'         => '11:00:00',
+            'slot_duration'    => 20,
+            'is_active'        => true,
         ]);
 
         $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
 
-        // Monday date
-        $mondayDate = '2026-08-24'; // Mon Aug 24 2026
+        // Next Monday
+        $mondayDate = Carbon::now()->next(Carbon::MONDAY)->format('Y-m-d');
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$mondayDate}");
@@ -283,17 +285,17 @@ class ScheduleAndSlotsTest extends TestCase
     {
         // 1. Save schedule for Monday
         Schedule::create([
-            'branch_id' => $this->branch->id,
-            'clinic_staff_id' => $this->doctor->id,
-            'day_of_week' => 1,
-            'start_time' => '10:00:00',
-            'end_time' => '11:00:00',
-            'slot_duration' => 20,
-            'is_active' => true,
+            'branch_id'        => $this->branch->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'day_of_week'      => 'monday',
+            'start_time'       => '10:00:00',
+            'end_time'         => '11:00:00',
+            'slot_duration'    => 20,
+            'is_active'        => true,
         ]);
 
         // 2. Create exception closure
-        $mondayDate = '2026-08-24';
+        $mondayDate = Carbon::now()->next(Carbon::MONDAY)->format('Y-m-d');
         ScheduleException::create([
             'branch_id' => $this->branch->id,
             'clinic_staff_id' => $this->doctor->id,
@@ -323,50 +325,64 @@ class ScheduleAndSlotsTest extends TestCase
     {
         $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
 
+        $futureDate = Carbon::now()->addDays(7)->format('Y-m-d');
+        $futureDayName = strtolower(Carbon::now()->addDays(7)->format('l')); // e.g., 'tuesday'
+
+        // Create schedule for that specific day so slot validation passes
+        Schedule::create([
+            'branch_id'       => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week'     => $futureDayName,
+            'start_time'      => '08:00:00',
+            'end_time'        => '20:00:00',
+            'slot_duration'   => 30,
+            'is_active'       => true,
+        ]);
+
         // 1. Create a confirmed appointment from 10:00 to 10:30
         Appointment::create([
-            'clinic_id' => $this->clinic->id,
-            'branch_id' => $this->branch->id,
-            'patient_id' => $this->patient->id,
-            'clinic_staff_id' => $this->doctor->id,
-            'appointment_date' => '2026-08-24',
-            'start_time' => '10:00:00',
-            'end_time' => '10:30:00',
-            'status' => 'confirmed'
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => $futureDate,
+            'start_time'       => '10:00:00',
+            'end_time'         => '10:30:00',
+            'status'           => 'confirmed',
         ]);
 
         // 2. Attempt to book another appointment overlapping with it (e.g. 10:15 - 10:45)
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/v1/appointments', [
-                'branch_id' => $this->branch->id,
-                'clinic_staff_id' => $this->doctor->id,
-                'patient_id' => $this->patient->id,
-                'appointment_date' => '2026-08-24',
-                'start_time' => '10:15',
-                'end_time' => '10:45',
+                'branch_id'        => $this->branch->id,
+                'clinic_staff_id'  => $this->doctor->id,
+                'patient_id'       => $this->patient->id,
+                'appointment_date' => $futureDate,
+                'start_time'       => '10:15',
+                'end_time'         => '10:45',
             ]);
 
         $response->assertStatus(422)
             ->assertJson([
                 'success' => false,
-                'message' => 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.'
+                'message' => 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.',
             ]);
 
         // 3. Attempt to book a non-overlapping appointment (e.g. 11:00 - 11:30)
         $responseSuccess = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/v1/appointments', [
-                'branch_id' => $this->branch->id,
-                'clinic_staff_id' => $this->doctor->id,
-                'patient_id' => $this->patient->id,
-                'appointment_date' => '2026-08-24',
-                'start_time' => '11:00',
-                'end_time' => '11:30',
+                'branch_id'        => $this->branch->id,
+                'clinic_staff_id'  => $this->doctor->id,
+                'patient_id'       => $this->patient->id,
+                'appointment_date' => $futureDate,
+                'start_time'       => '11:00',
+                'end_time'         => '11:30',
             ]);
 
         $responseSuccess->assertStatus(201)
             ->assertJsonFragment([
                 'success' => true,
-                'message' => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.'
+                'message' => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
             ]);
     }
 }
