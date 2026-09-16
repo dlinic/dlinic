@@ -43,13 +43,19 @@ class EnsureTokenMatchesClinicWorkspace
             abort(401, 'يجب تسجيل الدخول أولاً.');
         }
 
+        // Allow central admin bypass
+        if (app(\App\Services\Tenancy\TenantManager::class)->isCentralBypassEnabled()) {
+            return $next($request);
+        }
+
         $token = $user->currentAccessToken();
 
         // استخراج الـ clinic_id المطلوب الوصول إليه في هذا الطلب تحديدًا
-        // (من Route Parameter أولاً، ثم من الهيدر، ثم من الـ Body/Query، ثم من عيادة المستخدم).
+        // (من Route Parameter أولاً، ثم من الهيدر، ثم من الـ Body/Query، ثم من سياق الـ tenant أو عيادة المستخدم).
         $targetClinicId = $request->route('clinic_id')
             ?? $request->header('X-Clinic-ID')
             ?? $request->input('clinic_id')
+            ?? tenant_id()
             ?? optional($user)->clinic_id;
 
         if (!$targetClinicId) {

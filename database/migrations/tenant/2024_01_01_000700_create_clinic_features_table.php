@@ -17,8 +17,8 @@ return new class extends Migration
     {
         Schema::create('clinic_features', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
-            $table->foreignId('feature_id')->constrained()->cascadeOnDelete(); // معرف الميزة
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
+            $table->unsignedBigInteger('feature_id')->nullable()->index(); // معرف الميزة
             $table->boolean('is_enabled')->default(true); // هل الميزة مفعّلة لهذه العيادة
             $table->decimal('price', 10, 2); // سعر الميزة وقت التفعيل (نسخة محفوظة لا تتأثر بتغيير السعر لاحقًا)
             $table->timestamp('enabled_at')->nullable(); // تاريخ تفعيل الميزة

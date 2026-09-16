@@ -56,11 +56,19 @@ trait ResolvesActingClinicContext
         // EnsureTokenMatchesClinicWorkspace middleware already guarantees
         // the token holds a clinic:{id} ability for this clinic before the
         // request reaches here, so we only need to fetch the matching row.
-        $acting = Patient::where('global_profile_id', $user->global_profile_id)
+        $acting = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('global_profile_id', $user->global_profile_id)
             ->where('clinic_id', $targetClinicId)
             ->first();
 
-        return $acting ?: $user;
+        $resolved = $acting ?: $user;
+
+        // Keep TenantManager in sync with the acting clinic
+        if ($resolved->clinic_id) {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $resolved->clinic_id);
+        }
+
+        return $resolved;
     }
 
     /**
@@ -69,13 +77,17 @@ trait ResolvesActingClinicContext
     protected function resolveActingClinicId(Request $request, $user): int
     {
         if ($user instanceof ClinicStaff) {
-            return (int) $user->clinic_id;
+            $clinicId = (int) $user->clinic_id;
+        } elseif ($user instanceof Patient) {
+            $clinicId = (int) $this->resolveActingPatient($request, $user)->clinic_id;
+        } else {
+            $clinicId = (int) ($user->clinic_id ?? 0);
         }
 
-        if ($user instanceof Patient) {
-            return (int) $this->resolveActingPatient($request, $user)->clinic_id;
+        if ($clinicId > 0 && tenant_id() !== $clinicId) {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
         }
 
-        return (int) $user->clinic_id;
+        return $clinicId;
     }
 }

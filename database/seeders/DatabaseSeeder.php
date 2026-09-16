@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             FeatureSeeder::class,
             PermissionSeeder::class,
             PackageSeeder::class,
+            CentralTenantSeeder::class,
             ClinicSeeder::class,
         ]);
     }

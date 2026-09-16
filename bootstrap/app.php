@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Register IdentifyTenant to run on every request (global)
+        $middleware->append(\App\Http\Middleware\IdentifyTenant::class);
+
         $middleware->alias([
             'localize'                => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
             'localizationRedirect'    => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
@@ -27,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'ensure.clinic.token'     => \App\Http\Middleware\EnsureTokenMatchesClinicWorkspace::class,
             'ensure.doctor'           => \App\Http\Middleware\EnsureUserIsDoctor::class,
             'staff.permission'        => \App\Http\Middleware\CheckStaffPermission::class,
+            'identify.tenant'         => \App\Http\Middleware\IdentifyTenant::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

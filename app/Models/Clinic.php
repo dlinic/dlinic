@@ -2,17 +2,30 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToCentral;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class Clinic extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToCentral;
 
     protected $table = 'clinics';
 
     protected $guarded = ['id'];
+
+    /**
+     * Get the physical database name for this clinic.
+     */
+    public function getDatabaseName(): string
+    {
+        if (! empty($this->database_name)) {
+            return $this->database_name;
+        }
+
+        return config('tenancy.default_tenant_database', 'dlinic_app');
+    }
 
     protected $casts = [
         'starts_at' => 'date',

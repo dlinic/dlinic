@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('roles', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة صاحبة الدور
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة صاحبة الدور
             $table->string('name'); // اسم الدور
             $table->boolean('is_default')->default(false); // هل هو دور افتراضي للنظام (مثل الدكتور Owner)
             $table->timestamps(); // تاريخ الإنشاء والتحديث

@@ -17,12 +17,12 @@ return new class extends Migration
     {
         Schema::create('support_tickets', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة صاحبة التذكرة
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة صاحبة التذكرة
             $table->string('subject'); // موضوع التذكرة
             $table->text('description'); // وصف المشكلة
             $table->enum('priority', ['low', 'medium', 'high'])->default('medium'); // أولوية التذكرة
             $table->enum('status', ['open', 'in_progress', 'resolved', 'closed'])->default('open'); // حالة التذكرة
-            $table->foreignId('assigned_to')->nullable()->constrained('users')->nullOnDelete(); // موظف الدعم الفني المسؤول عن التذكرة
+            $table->unsignedBigInteger('assigned_to')->nullable()->index(); // موظف الدعم الفني المسؤول عن التذكرة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
     }

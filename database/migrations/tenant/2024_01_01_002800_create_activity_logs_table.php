@@ -19,7 +19,7 @@ return new class extends Migration
             $table->id(); // المعرف الفريد
             $table->string('causer_type')->nullable(); // نوع من قام بالعملية (User أو ClinicStaff)
             $table->unsignedBigInteger('causer_id')->nullable(); // معرف من قام بالعملية
-            $table->foreignId('clinic_id')->nullable()->constrained()->nullOnDelete(); // معرف العيادة المرتبطة بالعملية (إن وجدت)
+            $table->unsignedBigInteger('clinic_id')->nullable()->index()->nullOnDelete(); // معرف العيادة المرتبطة بالعملية (إن وجدت)
             $table->string('action'); // نوع العملية (إضافة / تعديل / حذف / تفعيل / تعطيل...)
             $table->text('description')->nullable(); // وصف العملية
             $table->string('subject_type')->nullable(); // نوع الكيان المتأثر بالعملية

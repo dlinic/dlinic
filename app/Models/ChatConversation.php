@@ -4,13 +4,14 @@ namespace App\Models;
 
 use App\Models\ClinicStaff;
 use App\Models\Patient;
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatConversation extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToTenant;
 
     protected $table = 'chat_conversations';
 

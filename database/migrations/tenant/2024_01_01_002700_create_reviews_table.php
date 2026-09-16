@@ -19,7 +19,7 @@ return new class extends Migration
             $table->id(); // المعرف الفريد
             $table->foreignId('appointment_id')->constrained()->cascadeOnDelete()->unique(); // معرف الموعد (تقييم واحد فقط لكل موعد)
             $table->foreignId('patient_id')->constrained()->cascadeOnDelete(); // معرف المريض المُقيِّم
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة المُقيَّمة
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة المُقيَّمة
             $table->unsignedTinyInteger('rating'); // التقييم من 1 إلى 5 نجوم
             $table->text('comment')->nullable(); // تعليق المريض الاختياري
             $table->timestamps(); // تاريخ الإنشاء والتحديث
