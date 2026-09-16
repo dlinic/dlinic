@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('clinic_staff', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->foreignId('role_id')->constrained(); // معرف الدور المرتبط (يحدد الصلاحيات الفعلية)
             $table->enum('staff_type', ['doctor', 'secretary', 'nurse']); // نوع الموظف (لأغراض العرض فقط، الصلاحيات الفعلية من role_id)
             $table->string('name'); // اسم الموظف

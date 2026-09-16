@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Models\Clinic;
+use App\Services\Tenancy\TenantManager;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * IdentifyTenant
+ * ──────────────
+ * Resolves the current clinic (tenant) for every incoming request and
+ * stores it in the TenantManager singleton, before any controller or
+ * global scope runs.
+ *
+ * Resolution strategy (in order of priority):
+ *
+ * ┌─ Dedicated Mode ─────────────────────────────────────────────────┐
+ * │  Lock to the clinic defined in DEDICATED_CLINIC_SLUG.            │
+ * │  No dynamic resolution needed.                                   │
+ * └──────────────────────────────────────────────────────────────────┘
+ *
+ * ┌─ Hub Mode ───────────────────────────────────────────────────────┐
+ * │  1. Super Admin (auth guard 'web' / User model) → Central Bypass │
+ * │  2. Header X-Clinic-ID → resolve by ID                           │
+ * │  3. Authenticated user (ClinicStaff / Patient) → user→clinic_id  │
+ * │  4. Public / unauthenticated routes → no tenant (Scopes skip)    │
+ * └──────────────────────────────────────────────────────────────────┘
+ */
+class IdentifyTenant
+{
+    public function __construct(
+        protected TenantManager $tenantManager,
+    ) {}
+
+    /**
+     * Handle an incoming request.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        // ── Dedicated Mode: lock to a single clinic ────────────────
+        if ($this->tenantManager->isDedicatedMode()) {
+            $this->resolveDedicatedTenant();
+            return $next($request);
+        }
+
+        // ── Hub Mode ───────────────────────────────────────────────
+        $this->resolveHubTenant($request);
+
+        return $next($request);
+    }
+
+    /**
+     * In dedicated mode, lock the tenant to the configured clinic slug.
+     */
+    protected function resolveDedicatedTenant(): void
+    {
+        $slug = config('tenancy.dedicated_clinic_slug');
+
+        if (! $slug) {
+            return;
+        }
+
+        $clinic = Clinic::where('slug', $slug)->first();
+
+        if ($clinic) {
+            $this->tenantManager->setTenant($clinic);
+        }
+    }
+
+    /**
+     * In hub mode, resolve the tenant dynamically from the request context.
+     */
+    protected function resolveHubTenant(Request $request): void
+    {
+        // 1. Super Admin logged in via web guard → central bypass
+        //    They should see ALL clinics without scoping.
+        $webUser = null;
+        try {
+            $webUser = auth()->guard('web')->user();
+        } catch (\Throwable) {
+            // Guard not available in this context — skip.
+        }
+
+        if ($webUser && $webUser instanceof \App\Models\User) {
+            $this->tenantManager->enableCentralBypass();
+            return;
+        }
+
+        // 2. Explicit header X-Clinic-ID (sent by mobile app / API client)
+        $headerClinicId = $request->header('X-Clinic-ID');
+        if ($headerClinicId) {
+            $clinic = Clinic::find((int) $headerClinicId);
+            if ($clinic) {
+                $this->tenantManager->setTenant($clinic);
+                return;
+            }
+        }
+
+        // 3. Authenticated Sanctum user (ClinicStaff or Patient)
+        $user = $request->user();
+        if ($user && isset($user->clinic_id) && $user->clinic_id) {
+            $clinic = Clinic::find((int) $user->clinic_id);
+            if ($clinic) {
+                $this->tenantManager->setTenant($clinic);
+                return;
+            }
+        }
+
+        // 4. Query/body parameter clinic_id (fallback)
+        $inputClinicId = $request->input('clinic_id');
+        if ($inputClinicId) {
+            $clinic = Clinic::find((int) $inputClinicId);
+            if ($clinic) {
+                $this->tenantManager->setTenant($clinic);
+                return;
+            }
+        }
+
+        // 5. No tenant could be resolved — scopes will be skipped,
+        //    which is correct for public routes (e.g. /api/v1/clinic-app/config)
+    }
+}

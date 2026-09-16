@@ -105,6 +105,9 @@ class ClinicSeeder extends Seeder
                 'app_type' => $cData['app_type'] ?? 'white_label',
             ]);
 
+            // Switch to tenant database (dlinic_app) for tenant-scoped records
+            app(\App\Services\Tenancy\TenantManager::class)->switchDatabase($clinic->getDatabaseName());
+
             // Create App Config
             ClinicApp::create([
                 'clinic_id' => $clinic->id,
@@ -343,5 +346,7 @@ class ClinicSeeder extends Seeder
                 'assigned_to' => $admin->id,
             ]);
         }
+
+        app(\App\Services\Tenancy\TenantManager::class)->switchCentral();
     }
 }

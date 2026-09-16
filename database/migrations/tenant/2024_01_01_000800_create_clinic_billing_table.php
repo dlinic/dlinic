@@ -17,8 +17,8 @@ return new class extends Migration
     {
         Schema::create('clinic_billing', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
-            $table->foreignId('package_id')->constrained(); // معرف الباقة المشترك بها
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
+            $table->unsignedBigInteger('package_id')->nullable()->index(); // معرف الباقة المشترك بها
             $table->decimal('amount', 10, 2); // مبلغ الفاتورة
             $table->enum('billing_cycle', ['monthly', 'yearly']); // دورية الفاتورة
             $table->date('starts_at'); // تاريخ بداية الفاتورة

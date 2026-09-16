@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * جدول: waitlist
- * الوصف: قائمة انتظار المرضى عند عدم توفر موعد
+ * جدول: chat_conversations
+ * الوصف: محادثات الشات بين العيادة والمريض
  */
 return new class extends Migration
 {
@@ -15,13 +15,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('waitlist', function (Blueprint $table) {
+        Schema::create('chat_conversations', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
-            $table->foreignId('branch_id')->constrained()->cascadeOnDelete(); // معرف الفرع
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->foreignId('patient_id')->constrained()->cascadeOnDelete(); // معرف المريض
-            $table->date('preferred_date')->nullable(); // التاريخ المفضل للمريض
-            $table->enum('status', ['waiting', 'notified', 'converted', 'expired'])->default('waiting'); // حالة الانتظار
+            $table->foreignId('clinic_staff_id')->nullable()->constrained('clinic_staff')->nullOnDelete(); // آخر موظف تعامل مع المحادثة
+            $table->timestamp('last_message_at')->nullable(); // وقت آخر رسالة في المحادثة (لترتيب القائمة)
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
     }
@@ -31,6 +30,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('waitlist');
+        Schema::dropIfExists('chat_conversations');
     }
 };

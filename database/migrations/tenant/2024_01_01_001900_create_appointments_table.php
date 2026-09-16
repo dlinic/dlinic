@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('appointments', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->foreignId('branch_id')->constrained(); // معرف الفرع
             $table->foreignId('patient_id')->constrained()->cascadeOnDelete(); // معرف المريض
             $table->foreignId('clinic_staff_id')->nullable()->constrained('clinic_staff'); // معرف الطبيب المعالج

@@ -2,16 +2,18 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Schedule extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToTenant;
 
     protected $table = 'schedules';
 
     protected $fillable = [
+        'clinic_id',
         'branch_id',
         'clinic_staff_id',
         'day_of_week',
@@ -31,6 +33,23 @@ class Schedule extends Model
         'day_name',
         'day_number',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Schedule $schedule) {
+            if (empty($schedule->clinic_id)) {
+                if ($schedule->branch_id) {
+                    $schedule->clinic_id = Branch::withoutGlobalScopes()
+                        ->where('id', $schedule->branch_id)
+                        ->value('clinic_id');
+                } elseif ($schedule->clinic_staff_id) {
+                    $schedule->clinic_id = ClinicStaff::withoutGlobalScopes()
+                        ->where('id', $schedule->clinic_staff_id)
+                        ->value('clinic_id');
+                }
+            }
+        });
+    }
 
     public const DAYS_TO_NUM = [
         'sunday'    => 1,

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToCentral;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Specialty extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToCentral;
 
     protected $table = 'specialties';
 

@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('clinic_apps', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->string('app_name'); // اسم التطبيق كما يظهر على المتجرين
             $table->string('icon')->nullable(); // مسار أيقونة التطبيق
             $table->string('splash_screen')->nullable(); // مسار شاشة البداية

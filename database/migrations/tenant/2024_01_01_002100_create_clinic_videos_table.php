@@ -17,7 +17,7 @@ return new class extends Migration
     {
         Schema::create('clinic_videos', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
-            $table->foreignId('clinic_id')->constrained()->cascadeOnDelete(); // معرف العيادة
+            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->foreignId('branch_id')->nullable()->constrained()->nullOnDelete(); // معرف الفرع (إن كان الفيديو خاصًا بفرع معيّن)
             $table->string('video_path'); // مسار ملف الفيديو المخزّن
             $table->text('description')->nullable(); // وصف الفيديو
