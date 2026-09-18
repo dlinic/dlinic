@@ -25,11 +25,11 @@ export const mockClinicConfig = {
             reviews_count: 142,
             experience_years: 15
         },
-        // White-label dynamic theme colors
+        // White-label dynamic theme colors (Dlinic Official System)
         branding: {
-            primary_color: "#1E6BFF",   // Official Sapphire Royal Blue
+            primary_color: "#0875D1",   // Official Dlinic Brand Blue
             secondary_color: "#E2E8F0", // Standard Neutral Gray Border
-            accent_color: "#0D9488"     // Official Teal Accent
+            accent_color: "#00A6B5"     // Official Dlinic Teal Accent
         },
         // Active feature flags for the client application
         features: {

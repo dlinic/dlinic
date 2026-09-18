@@ -24,7 +24,7 @@
 - [ ] **القسم 2: 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)** [3/15]
   - [x] `01_HomeScreen` (الصفحة الرئيسية للعيادة) -> `/mobile/home`
   - [ ] `02_ClinicServicesScreen` (دليل خدمات وأسعار العيادة)
-  - [x] `03_DoctorProfileBranchesScreen` (بروفايل الطبيب والفروع) -> `/mobile/doctor-profile`
+  - [x] `03_DoctorProfileBranchesScreen` (بروفايل الطبيب والفروع) -> `/mobile/doctor-profile` [مكتمل ومطور]
   - [ ] `04_DoctorCertificatesAwardsScreen` (الشهادات والاعتمادات الطبية)
   - [ ] `05_DoctorStoryVideoScreen` (استوري وفيديوهات الطبيب)
   - [x] `06_BookingScreen` (حجز كشف وموعد بالعيادة) -> `/mobile/booking`

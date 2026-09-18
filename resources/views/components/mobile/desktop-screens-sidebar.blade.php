@@ -3,6 +3,19 @@
 
     $sections = [
         [
+            'id' => 'sec_foundation',
+            'title' => 'المرحلة 0: نظام التصميم ومكتبة المكونات (UI Kit)',
+            'icon' => 'widgets',
+            'color' => 'blue',
+            'completed' => 2,
+            'total' => 2,
+            'isOpen' => str_contains($currentUrl, 'ui-kit') || str_contains($currentUrl, 'foundation'),
+            'screens' => [
+                ['name' => '00_MobileUiKitShowcase', 'label' => 'مكتبة المكونات الموحدة (UI Kit)', 'url' => '/mobile/ui-kit', 'status' => 'completed', 'icon' => 'widgets'],
+                ['name' => '00_DesignSystemFoundation', 'label' => 'دليل الأساسيات والألوان', 'url' => '/mobile/foundation', 'status' => 'completed', 'icon' => 'palette'],
+            ]
+        ],
+        [
             'id' => 'sec_auth',
             'title' => 'القسم 1: شاشات التهيئة وبوابة الدخول',
             'icon' => 'rocket_launch',

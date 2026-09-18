@@ -30,8 +30,9 @@ export const FONT_PRESETS = [
  * 🎨 Supported Brand Color Palettes
  */
 export const COLOR_PRESETS = [
+    {id: 'dlinic', name: 'هوية Dlinic الرسمية (أزرق وتيل طبي)', primary: '#0875D1', accent: '#00A6B5'},
+    {id: 'classic_clinic', name: 'الأزرق الياقوتي الكلاسيكي (القديم)', primary: '#1E6BFF', accent: '#0D9488'},
     {id: 'royal_blue', name: 'أزرق ملكي كلاسيكي', primary: '#0D6EFD', accent: '#10B981'},
-    {id: 'sapphire', name: 'أزرق ياقوتي طبي', primary: '#1E6BFF', accent: '#0D9488'},
     {id: 'emerald', name: 'أخضر زمردي وصحي', primary: '#10B981', accent: '#0D9488'},
     {id: 'indigo', name: 'نيلي سريري راقي', primary: '#4F46E5', accent: '#06B6D4'},
     {id: 'purple', name: 'بنفسجي استشاري فخم', primary: '#7C3AED', accent: '#EC4899'},
@@ -275,10 +276,9 @@ export function initTheme() {
     if (cachedBranding) {
         try {
             const parsed = JSON.parse(cachedBranding);
-            // If stale primary or non-default border exists in storage, migrate to standard #1E6BFF
-            if (!parsed.primary_color || parsed.primary_color.toUpperCase() !== '#1E6BFF') {
-                parsed.primary_color = '#1E6BFF';
-                parsed.accent_color = '#0D9488';
+            if (!parsed.primary_color) {
+                parsed.primary_color = '#0875D1';
+                parsed.accent_color = '#00A6B5';
             }
             if (parsed.secondary_color === '#BBDEFB' || parsed.secondary_color === '#D9E3F3' || parsed.secondary_color === '#93C5FD' || parsed.secondary_color === '#DBEAFE' || parsed.secondary_color === '#E2E8F0' || parsed.secondary_color === 'default') {
                 delete parsed.secondary_color;
@@ -288,6 +288,14 @@ export function initTheme() {
         } catch (e) {
             console.error('[themeManager] Failed to parse cached clinic branding:', e);
         }
+    } else {
+        // Apply default Dlinic theme
+        applyClinicThemeConfig({
+            primary_color: '#0875D1',
+            accent_color: '#00A6B5',
+            font_family: 'Cairo',
+            font_scale: 1.0,
+        }, false);
     }
 }
 
@@ -378,8 +386,8 @@ export function getAppliedThemeConfig() {
         }
     }
     return {
-        primary_color: '#1E6BFF',
-        accent_color: '#0D9488',
+        primary_color: '#0875D1',
+        accent_color: '#00A6B5',
         font_family: 'Cairo',
         font_scale: 1.0,
     };

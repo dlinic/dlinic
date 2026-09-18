@@ -59,6 +59,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     // Doctor Profile, Bio & Branches Screen
     Route::view('/doctor-profile', 'mobile.doctor-profile')->name('doctor-profile');
 
+
     // 02_ClinicServicesScreen (Services & Pricing Guide)
     Route::view('/services', 'mobile.services.index')->name('services');
 
@@ -81,7 +82,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
 
     // 01_PatientProfileMedicalHistory (Patient Profile & Records)
     Route::get('/profile', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'index'])->name('profile');
-    
+
     // Profile Sub-Screens & Flow Routes
     Route::get('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'editProfile'])->name('profile.edit');
     Route::get('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'medicalHistory'])->name('profile.medical-history');
@@ -138,6 +139,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
 
     // Phase 0: Design System & Foundation Showcase
     Route::view('/foundation', 'mobile.foundation')->name('foundation');
+    Route::view('/ui-kit', 'mobile.ui-kit')->name('ui-kit');
 
     // Unified Mobile App Preview
     Route::view('/clinic-app', 'clinic_app.unified_app')->name('clinic-app.preview');
