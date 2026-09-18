@@ -22,6 +22,8 @@ return [
     'appointments_count'     => 'عدد الحجوزات',
     'created_at'             => 'تاريخ الإنشاء',
     'updated_at'             => 'آخر تحديث',
+    'from'                   => 'من',
+    'to'                     => 'إلى',
     'actions'                => 'العمليات',
     'search'                 => 'بحث',
     'search_label'           => 'بحث (الاسم / الهاتف / العنوان)',

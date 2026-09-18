@@ -13,6 +13,7 @@ use App\Models\Patient;
 use App\Models\Waitlist;
 use Modules\Notification\Models\DeviceToken;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -20,13 +21,14 @@ use Illuminate\Support\Facades\Log;
  * PushNotificationService
  * -----------------------
  * Service for dispatching Push Notifications via Firebase (FCM).
+ * Supports FCM HTTP v1 (modern standard) and legacy fallback.
  * Supports polymorphic tokens for:
  * - Patients (Patient)
  * - Clinic Staff & Doctors (ClinicStaff)
  */
 class PushNotificationService
 {
-    private const FCM_ENDPOINT = 'https://fcm.googleapis.com/fcm/send';
+    private const FCM_LEGACY_ENDPOINT = 'https://fcm.googleapis.com/fcm/send';
 
     // =========================================================================
     // 1. Core Sending Engine
@@ -52,25 +54,121 @@ class PushNotificationService
             return false;
         }
 
-        $serverKey = config('services.fcm.server_key');
+        // 1. Check for Modern FCM HTTP v1 Credentials
+        $credentials = $this->getCredentials();
+        $accessToken = $this->getAccessToken();
+        $projectId = $credentials['project_id'] ?? config('services.fcm.project_id');
 
-        if (empty($serverKey)) {
-            Log::channel('stack')->info('[PushNotification] FCM not configured. Logged payload:', [
-                'tokens_count' => count($cleanTokens),
-                'tokens'       => $cleanTokens,
-                'title'        => $title,
-                'body'         => $body,
-                'data'         => $data,
-            ]);
-            return true;
+        if ($accessToken && $projectId) {
+            return $this->sendViaHttpV1($cleanTokens, $title, $body, $data, $accessToken, $projectId);
         }
 
+        // 2. Fallback to Legacy FCM Server Key if configured
+        $serverKey = config('services.fcm.server_key');
+        if (!empty($serverKey)) {
+            return $this->sendViaLegacy($cleanTokens, $title, $body, $data, $serverKey);
+        }
+
+        // 3. Graceful Fallback: Log payload when neither v1 nor legacy is configured
+        Log::channel('stack')->info('[PushNotification] FCM not configured. Logged payload:', [
+            'tokens_count' => count($cleanTokens),
+            'tokens'       => $cleanTokens,
+            'title'        => $title,
+            'body'         => $body,
+            'data'         => $data,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Send via FCM HTTP v1 API (OAuth2 Bearer Token).
+     */
+    protected function sendViaHttpV1(
+        array $tokens,
+        string $title,
+        string $body,
+        array $data,
+        string $accessToken,
+        string $projectId
+    ): bool {
+        $endpoint = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
+
+        // FCM v1 requires all values in data to be strings
+        $formattedData = [];
+        foreach ($data as $key => $value) {
+            $formattedData[(string) $key] = is_scalar($value) ? (string) $value : json_encode($value);
+        }
+
+        $allSuccessful = true;
+
+        foreach ($tokens as $token) {
+            $payload = [
+                'message' => [
+                    'token'        => $token,
+                    'notification' => [
+                        'title' => $title,
+                        'body'  => $body,
+                    ],
+                ],
+            ];
+
+            if (!empty($formattedData)) {
+                $payload['message']['data'] = $formattedData;
+            }
+
+            try {
+                $response = Http::withHeaders([
+                    'Authorization' => "Bearer {$accessToken}",
+                    'Content-Type'  => 'application/json',
+                ])->post($endpoint, $payload);
+
+                if ($response->failed()) {
+                    $allSuccessful = false;
+                    $responseBody = $response->json();
+
+                    Log::warning('[PushNotification] FCM v1 send failed for token', [
+                        'status'   => $response->status(),
+                        'response' => $responseBody,
+                        'token'    => substr($token, 0, 15) . '...',
+                    ]);
+
+                    // Clean up unregistered or invalid tokens automatically
+                    $errorCode = $responseBody['error']['details'][0]['errorCode'] ?? null;
+                    $status = $responseBody['error']['status'] ?? null;
+
+                    if ($errorCode === 'UNREGISTERED' || $status === 'NOT_FOUND' || $response->status() === 404) {
+                        DeviceToken::where('token', $token)->delete();
+                        Log::info("[PushNotification] Removed dead device token from database: {$token}");
+                    }
+                }
+            } catch (\Throwable $e) {
+                $allSuccessful = false;
+                Log::error('[PushNotification] FCM v1 dispatch exception: ' . $e->getMessage(), [
+                    'exception' => $e,
+                ]);
+            }
+        }
+
+        return $allSuccessful;
+    }
+
+    /**
+     * Send via Legacy FCM HTTP API (Server Key).
+     */
+    protected function sendViaLegacy(
+        array $tokens,
+        string $title,
+        string $body,
+        array $data,
+        string $serverKey
+    ): bool {
         try {
             $response = Http::withHeaders([
                 'Authorization' => "key={$serverKey}",
                 'Content-Type'  => 'application/json',
-            ])->post(self::FCM_ENDPOINT, [
-                'registration_ids' => $cleanTokens,
+            ])->post(self::FCM_LEGACY_ENDPOINT, [
+                'registration_ids' => $tokens,
                 'notification'     => [
                     'title' => $title,
                     'body'  => $body,
@@ -80,7 +178,7 @@ class PushNotificationService
             ]);
 
             if ($response->failed()) {
-                Log::warning('[PushNotification] FCM request failed', [
+                Log::warning('[PushNotification] FCM Legacy request failed', [
                     'status'   => $response->status(),
                     'response' => $response->body(),
                 ]);
@@ -89,11 +187,122 @@ class PushNotificationService
 
             return true;
         } catch (\Throwable $e) {
-            Log::error('[PushNotification] FCM dispatch error: ' . $e->getMessage(), [
+            Log::error('[PushNotification] FCM Legacy dispatch error: ' . $e->getMessage(), [
                 'exception' => $e,
             ]);
             return false;
         }
+    }
+
+    /**
+     * Get OAuth 2.0 Access Token using Google Service Account credentials.
+     * Caches token for 50 minutes to avoid hitting Google token endpoint on every request.
+     */
+    public function getAccessToken(): ?string
+    {
+        $credentials = $this->getCredentials();
+        if (!$credentials || empty($credentials['client_email']) || empty($credentials['private_key'])) {
+            return null;
+        }
+
+        $cacheKey = 'fcm_v1_access_token_' . md5($credentials['client_email']);
+
+        return Cache::remember($cacheKey, now()->addMinutes(50), function () use ($credentials) {
+            $now = time();
+
+            $header = $this->base64UrlEncode(json_encode([
+                'alg' => 'RS256',
+                'typ' => 'JWT',
+            ]));
+
+            $claims = $this->base64UrlEncode(json_encode([
+                'iss'   => $credentials['client_email'],
+                'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+                'aud'   => 'https://oauth2.googleapis.com/token',
+                'exp'   => $now + 3600,
+                'iat'   => $now,
+            ]));
+
+            $signatureInput = $header . '.' . $claims;
+            $privateKey = $credentials['private_key'];
+
+            $key = openssl_pkey_get_private($privateKey);
+            if (!$key) {
+                Log::error('[PushNotification] Invalid Firebase private key provided.');
+                return null;
+            }
+
+            $signature = '';
+            if (!openssl_sign($signatureInput, $signature, $key, OPENSSL_ALGO_SHA256)) {
+                Log::error('[PushNotification] Failed to sign JWT with private key: ' . openssl_error_string());
+                return null;
+            }
+
+            $jwt = $signatureInput . '.' . $this->base64UrlEncode($signature);
+
+            $response = Http::asForm()->post('https://oauth2.googleapis.com/token', [
+                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                'assertion'  => $jwt,
+            ]);
+
+            if ($response->failed()) {
+                Log::error('[PushNotification] Failed to fetch OAuth2 token from Google', [
+                    'status' => $response->status(),
+                    'body'   => $response->body(),
+                ]);
+                return null;
+            }
+
+            return $response->json('access_token');
+        });
+    }
+
+    /**
+     * Resolve Google Service Account credentials.
+     */
+    public function getCredentials(): ?array
+    {
+        // 1. Direct raw JSON in config/env
+        $json = config('services.fcm.credentials_json');
+        if (!empty($json)) {
+            $decoded = json_decode($json, true);
+            if (is_array($decoded) && !empty($decoded['client_email']) && !empty($decoded['private_key'])) {
+                return $decoded;
+            }
+        }
+
+        // 2. Service Account JSON file path
+        $filePath = config('services.fcm.credentials_file');
+        if (!empty($filePath) && file_exists($filePath)) {
+            $content = file_get_contents($filePath);
+            $decoded = json_decode($content, true);
+            if (is_array($decoded) && !empty($decoded['client_email']) && !empty($decoded['private_key'])) {
+                return $decoded;
+            }
+        }
+
+        // 3. Individual config keys (client_email, private_key, project_id)
+        $clientEmail = config('services.fcm.client_email');
+        $privateKey = config('services.fcm.private_key');
+        $projectId = config('services.fcm.project_id');
+
+        if (!empty($clientEmail) && !empty($privateKey)) {
+            return [
+                'client_email' => $clientEmail,
+                'private_key'  => str_replace('\n', "\n", $privateKey),
+                'project_id'   => $projectId,
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * URL-safe Base64 encode helper.
+     */
+    protected function base64UrlEncode(string $data): string
+    {
+        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }
 
     /**

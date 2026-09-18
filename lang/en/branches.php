@@ -22,6 +22,8 @@ return [
     'appointments_count'     => 'Appointments Count',
     'created_at'             => 'Created At',
     'updated_at'             => 'Last Updated',
+    'from'                   => 'From',
+    'to'                     => 'To',
     'actions'                => 'Actions',
     'search'                 => 'Search',
     'search_label'           => 'Search (Name / Phone / Address)',

@@ -447,6 +447,18 @@ class BillingService
                         'System',
                         0
                     );
+
+                    // Notify Admins
+                    try {
+                        $days = $lastBilling ? (int) now()->diffInDays($lastBilling->ends_at, false) : 0;
+                        if ($days <= 0) {
+                            app(\App\Services\Admin\AdminNotificationService::class)->notifySubscriptionExpired($clinic);
+                        } else {
+                            app(\App\Services\Admin\AdminNotificationService::class)->notifySubscriptionExpiring($clinic, $days);
+                        }
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify subscription expiry: ' . $e->getMessage());
+                    }
                 }
             }
         }

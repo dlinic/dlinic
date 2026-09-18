@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ClinicFeatureController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FeatureController;
 use App\Http\Controllers\Admin\LoginController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PackageController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\SpecialtyController;
@@ -104,6 +105,15 @@ Route::group([
             Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
             Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->name('clinic-apps.download-artifact');
             Route::resource('clinic-apps', ClinicAppController::class)->except(['destroy']);
+
+            // notifications management
+            Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+            Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+            Route::get('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+            Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.mark-read');
+            Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
+            Route::post('notifications/clear-read', [NotificationController::class, 'clearRead'])->name('notifications.clear-read');
+            Route::delete('notifications/{id}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
         });
 
 });

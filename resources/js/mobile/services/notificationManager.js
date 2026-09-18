@@ -1,0 +1,223 @@
+/**
+ * ==============================================================================
+ * 🔔 notificationManager.js — Firebase Cloud Messaging (Web Push) Client Manager
+ * ==============================================================================
+ *
+ * Handles client-side Web Push notifications:
+ * - Requesting user notification permissions (Notification.requestPermission)
+ * - Registering the background service worker (/firebase-messaging-sw.js)
+ * - Obtaining the FCM device token via Firebase Web SDK
+ * - Syncing the token with the Laravel backend (/api/v1/notifications/device-token)
+ * - Handling foreground in-app notifications with toast alerts
+ */
+
+import { api, getAuthToken } from './apiService.js';
+import { showToast } from './toastManager.js';
+
+const STORAGE_KEY_TOKEN = 'myclinic_device_token';
+const STORAGE_KEY_PERMISSION = 'myclinic_notification_permission';
+
+/**
+ * Checks if Push Notifications are supported in the current environment.
+ * @returns {boolean}
+ */
+export function isPushNotificationSupported() {
+    return typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;
+}
+
+/**
+ * Requests notification permission from the user.
+ * @returns {Promise<'granted'|'denied'|'default'>}
+ */
+export async function requestNotificationPermission() {
+    if (!isPushNotificationSupported()) {
+        console.warn('[NotificationManager] Notifications are not supported in this browser.');
+        return 'denied';
+    }
+
+    try {
+        const permission = await Notification.requestPermission();
+        localStorage.setItem(STORAGE_KEY_PERMISSION, permission);
+        return permission;
+    } catch (e) {
+        console.error('[NotificationManager] Error requesting notification permission:', e);
+        return 'denied';
+    }
+}
+
+/**
+ * Registers device token with the Laravel backend.
+ * @param {string} token
+ * @param {string} platform
+ * @returns {Promise<boolean>}
+ */
+export async function registerDeviceTokenWithBackend(token, platform = 'web') {
+    if (!token) return false;
+
+    // Only register if user is logged in
+    const authToken = getAuthToken();
+    if (!authToken) {
+        console.log('[NotificationManager] No authenticated user session; token stored locally until login.');
+        localStorage.setItem(STORAGE_KEY_TOKEN, token);
+        return false;
+    }
+
+    try {
+        const res = await api.post('/v1/notifications/device-token', {
+            device_token: token,
+            platform: platform,
+        });
+
+        if (res && res.success) {
+            localStorage.setItem(STORAGE_KEY_TOKEN, token);
+            return true;
+        }
+
+        return false;
+    } catch (e) {
+        console.error('[NotificationManager] Failed to register token with backend:', e);
+        return false;
+    }
+}
+
+/**
+ * Removes device token from the backend (used on logout).
+ * @param {string|null} token
+ * @returns {Promise<boolean>}
+ */
+export async function removeDeviceTokenFromBackend(token = null) {
+    const tokenToRemove = token || localStorage.getItem(STORAGE_KEY_TOKEN);
+    if (!tokenToRemove) return true;
+
+    try {
+        await api.delete('/v1/notifications/device-token', {
+            device_token: tokenToRemove,
+        });
+        localStorage.removeItem(STORAGE_KEY_TOKEN);
+        return true;
+    } catch (e) {
+        console.warn('[NotificationManager] Could not remove token from backend:', e);
+        localStorage.removeItem(STORAGE_KEY_TOKEN);
+        return false;
+    }
+}
+
+/**
+ * Loads Firebase Scripts dynamically if not already available on window.
+ */
+async function loadFirebaseScripts() {
+    if (window.firebase && window.firebase.messaging) {
+        return window.firebase;
+    }
+
+    const loadScript = (src) =>
+        new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = (err) => reject(err);
+            document.head.appendChild(script);
+        });
+
+    try {
+        if (!window.firebase) {
+            await loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js');
+        }
+        if (!window.firebase.messaging) {
+            await loadScript('https://www.gstatic.com/firebasejs/10.13.0/firebase-messaging-compat.js');
+        }
+        return window.firebase;
+    } catch (e) {
+        console.error('[NotificationManager] Failed to load Firebase Web SDK scripts:', e);
+        return null;
+    }
+}
+
+/**
+ * Initializes Firebase Push Notifications.
+ *
+ * @param {Object} options
+ * @param {Object} [options.firebaseConfig] - Firebase client credentials
+ * @param {string} [options.vapidKey] - VAPID Key from Firebase Console
+ * @returns {Promise<string|null>} - Returns device token if successful
+ */
+export async function initPushNotifications(options = {}) {
+    if (!isPushNotificationSupported()) {
+        return null;
+    }
+
+    const config = options.firebaseConfig || window.FIREBASE_CONFIG || {
+        apiKey: import.meta.env?.VITE_FIREBASE_API_KEY || '',
+        authDomain: import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN || '',
+        projectId: import.meta.env?.VITE_FIREBASE_PROJECT_ID || '',
+        storageBucket: import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET || '',
+        messagingSenderId: import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+        appId: import.meta.env?.VITE_FIREBASE_APP_ID || '',
+    };
+
+    const vapidKey = options.vapidKey || window.FIREBASE_VAPID_KEY || import.meta.env?.VITE_FIREBASE_VAPID_KEY || '';
+
+    // If Firebase credentials are not yet configured, exit gracefully
+    if (!config.projectId) {
+        console.info('[NotificationManager] Firebase client configuration not set. Push notifications are currently dormant.');
+        return null;
+    }
+
+    // 1. Request permission if not already determined
+    if (Notification.permission === 'default') {
+        const permission = await requestNotificationPermission();
+        if (permission !== 'granted') {
+            return null;
+        }
+    } else if (Notification.permission !== 'granted') {
+        return null;
+    }
+
+    // 2. Load Firebase SDK and initialize app
+    const firebase = await loadFirebaseScripts();
+    if (!firebase) return null;
+
+    if (!firebase.apps.length) {
+        firebase.initializeApp(config);
+    }
+
+    try {
+        // 3. Register Service Worker with query params
+        const swUrl = `/firebase-messaging-sw.js?projectId=${encodeURIComponent(config.projectId || '')}&apiKey=${encodeURIComponent(config.apiKey || '')}&messagingSenderId=${encodeURIComponent(config.messagingSenderId || '')}&appId=${encodeURIComponent(config.appId || '')}`;
+        const registration = await navigator.serviceWorker.register(swUrl);
+
+        // 4. Get FCM Device Token
+        const messaging = firebase.messaging();
+        const tokenParams = { serviceWorkerRegistration: registration };
+        if (vapidKey) {
+            tokenParams.vapidKey = vapidKey;
+        }
+
+        const currentToken = await messaging.getToken(tokenParams);
+
+        if (currentToken) {
+            console.log('[NotificationManager] FCM Device Token obtained successfully.');
+            await registerDeviceTokenWithBackend(currentToken, 'web');
+
+            // 5. Setup foreground notification listener (when user is active on the page)
+            messaging.onMessage((payload) => {
+                console.log('[NotificationManager] Foreground message received:', payload);
+                const title = payload.notification?.title || payload.data?.title || 'إشعار جديد';
+                const body = payload.notification?.body || payload.data?.body || '';
+
+                if (typeof showToast === 'function') {
+                    showToast(`${title}: ${body}`, 'info');
+                }
+            });
+
+            return currentToken;
+        } else {
+            console.warn('[NotificationManager] No registration token available. Request permission to generate one.');
+            return null;
+        }
+    } catch (e) {
+        console.error('[NotificationManager] An error occurred while retrieving token:', e);
+        return null;
+    }
+}

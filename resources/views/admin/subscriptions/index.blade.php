@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('subscriptions.subscriptions') }}
@@ -136,9 +136,9 @@
                                     <th>{{ __('subscriptions.gross_amount') }}</th>
                                     <th>{{ __('subscriptions.discount_percent_amount') }}</th>
                                     <th>{{ __('subscriptions.net_amount') }}</th>
-                                    <th style="width: 130px;">{{ __('subscriptions.payment_status') }}</th>
+                                    <th class="text-center" style="min-width: 125px;">{{ __('subscriptions.payment_status') }}</th>
                                     <th>تاريخ الإنشاء</th>
-                                    <th style="width: 200px;">{{ __('subscriptions.actions') }}</th>
+                                    <th class="text-center" style="min-width: 160px;">{{ __('subscriptions.actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -163,7 +163,7 @@
                                     <td><small>{{ $sub->starts_at ? $sub->starts_at->format('Y-m-d') : '-' }}</small></td>
                                     <td>
                                         @php
-                                            $isExpired = $sub->ends_at && $sub->ends_at->isPast();
+                                             $isExpired = $sub->ends_at && $sub->ends_at->isPast();
                                         @endphp
                                         <small class="{{ $isExpired ? 'text-danger font-weight-bold' : '' }}">
                                             {{ $sub->ends_at ? $sub->ends_at->format('Y-m-d') : '-' }}
@@ -181,7 +181,7 @@
                                         @endif
                                     </td>
                                     <td class="text-success font-weight-bold"><strong>{{ number_format($sub->net_amount > 0 ? $sub->net_amount : $sub->amount, 2) }}</strong> {{ __('clinics.egp') }}</td>
-                                    <td>
+                                    <td class="text-center">
                                         <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}">
                                             <option value="paid" {{ $sub->payment_status === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
                                             <option value="pending" {{ $sub->payment_status === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
@@ -190,28 +190,30 @@
                                         </select>
                                     </td>
                                     <td><small>{{ $sub->created_at ? $sub->created_at->format('Y-m-d') : '-' }}</small></td>
-                                    <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.subscriptions.invoice', $sub) }}" title="{{ __('subscriptions.show_invoice') }}" target="_blank">
-                                            <i class="fa fa-print"></i>
-                                        </a>
+                                    <td class="text-center">
+                                        <div class="table-actions">
+                                            <a class="btn btn-sm btn-info" href="{{ route('admin.subscriptions.invoice', $sub) }}" title="{{ __('subscriptions.show_invoice') }}" target="_blank">
+                                                <i class="fa fa-print"></i>
+                                            </a>
 
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.subscriptions.edit', $sub) }}" title="{{ __('subscriptions.edit') }}">
-                                            <i class="fa fa-edit"></i>
-                                        </a>
+                                            <a class="btn btn-sm btn-dark" href="{{ route('admin.subscriptions.edit', $sub) }}" title="{{ __('subscriptions.edit') }}">
+                                                <i class="fa fa-edit"></i>
+                                            </a>
 
-                                        <button type="button" class="btn btn-sm btn-success open-renew-modal" data-id="{{ $sub->id }}" data-clinic="{{ $sub->clinic ? $sub->clinic->name : '' }}" title="{{ __('subscriptions.renew') }}">
-                                            <i class="fa fa-refresh"></i>
-                                        </button>
-                                        
-                                        <form id="renewForm-{{ $sub->id }}" action="{{ route('admin.subscriptions.renew', $sub) }}" method="POST" class="d-none">
-                                            @csrf
-                                        </form>
+                                            <button type="button" class="btn btn-sm btn-success open-renew-modal" data-id="{{ $sub->id }}" data-clinic="{{ $sub->clinic ? $sub->clinic->name : '' }}" title="{{ __('subscriptions.renew') }}">
+                                                <i class="fa fa-refresh"></i>
+                                            </button>
+                                            
+                                            <form id="renewForm-{{ $sub->id }}" action="{{ route('admin.subscriptions.renew', $sub) }}" method="POST" class="d-none">
+                                                @csrf
+                                            </form>
 
-                                        <form action="{{ route('admin.subscriptions.destroy', $sub) }}" method="POST" class="delete-form d-inline-block">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('subscriptions.delete_invoice') }}"><i class="fa fa-trash"></i></button>
-                                        </form>
+                                            <form action="{{ route('admin.subscriptions.destroy', $sub) }}" method="POST" class="delete-form d-inline-block m-0">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger" title="{{ __('subscriptions.delete_invoice') }}"><i class="fa fa-trash"></i></button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                                 @empty

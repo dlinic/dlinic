@@ -242,6 +242,13 @@ class ClinicAppService
                 'description'  => "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$app->app_name}' وتوليد الملفات جاهزة للنشر.",
             ]);
 
+            // Notify Admins
+            try {
+                app(\App\Services\Admin\AdminNotificationService::class)->notifyAppStatusChanged($app, $app->status);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify app build: ' . $e->getMessage());
+            }
+
             return $app;
         });
     }
@@ -554,6 +561,17 @@ class ClinicAppService
                 'action'       => 'update_app_status',
                 'description'  => "تم تغيير حالة نشر تطبيق العيادة '{$app->app_name}' إلى '{$status}'." . ($status === 'rejected' ? " (سبب الرفض: {$app->rejection_reason})" : ""),
             ]);
+
+            // Notify Admins
+            try {
+                app(\App\Services\Admin\AdminNotificationService::class)->notifyAppStatusChanged(
+                    $app,
+                    $status,
+                    $data['rejection_reason'] ?? null
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify app status update: ' . $e->getMessage());
+            }
 
             return $app;
         });

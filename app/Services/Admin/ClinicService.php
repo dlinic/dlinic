@@ -169,6 +169,13 @@ class ClinicService
                 $clinic
             );
 
+            // Notify Admins
+            try {
+                app(\App\Services\Admin\AdminNotificationService::class)->notifyClinicCreated($clinic);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify clinic created: ' . $e->getMessage());
+            }
+
             return $clinic;
         });
     }
