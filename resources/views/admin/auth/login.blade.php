@@ -11,7 +11,9 @@
     @if (app()->getLocale() == 'ar')
         <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Cairo:400,600&display=swap">
     @endif
-    <!-- Font-icon css-->
+    <!-- Google Material Symbols Outlined (Modern Icons) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+    <!-- Font-icon css (Legacy fallback) -->
     <link rel="stylesheet" type="text/css"
         href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
     <title>{{ __('auth.login_title') }}</title>
@@ -23,7 +25,7 @@
     </section>
     <section class="login-content">
         <div class="logo">
-            <h1>Dlinic</h1>
+            <h1><i class="fa fa-hospital-o mr-2 ml-2"></i>{{ __('auth.app_name') }}</h1>
         </div>
         {{-- @include('admin.partials.success')
         @include('admin.partials.error') --}}

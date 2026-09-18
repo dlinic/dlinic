@@ -495,4 +495,77 @@ class PushNotificationTest extends TestCase
                 $data['booking_code'] === $appointment->booking_code;
         });
     }
+
+    /** @test */
+    public function notifications_module_endpoints_register_and_remove_device_token()
+    {
+        // 1. Register token via Notification module endpoint
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/notifications/device-token', [
+                'device_token' => 'module_notif_token_123',
+                'platform'     => 'android',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم تسجيل توكن الجهاز للإشعارات بنجاح.',
+            ]);
+
+        $this->assertDatabaseHas('device_tokens', [
+            'token'          => 'module_notif_token_123',
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+        ]);
+
+        // 2. Remove token via Notification module endpoint
+        $delResponse = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->deleteJson('/api/v1/notifications/device-token', [
+                'device_token' => 'module_notif_token_123',
+            ]);
+
+        $delResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم حذف توكن الجهاز بنجاح.',
+            ]);
+
+        $this->assertDatabaseMissing('device_tokens', [
+            'token' => 'module_notif_token_123',
+        ]);
+    }
+
+    /** @test */
+    public function staff_can_broadcast_notification_to_patients()
+    {
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'patient_broadcast_token_1',
+            'platform'       => 'android',
+        ]);
+
+        config(['services.fcm.server_key' => 'broadcast_key']);
+
+        Http::fake([
+            'https://fcm.googleapis.com/fcm/send' => Http::response(['success' => 1], 200),
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->postJson('/api/v1/notifications/broadcast', [
+                'title' => 'تنبيه صحي هام',
+                'body'  => 'يرجى مراجعة العيادة للكشف الدوري.',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم إرسال الإشعار الجماعي بنجاح.',
+            ]);
+
+        Http::assertSent(function ($request) {
+            return in_array('patient_broadcast_token_1', $request['registration_ids']) &&
+                $request['notification']['title'] === 'تنبيه صحي هام';
+        });
+    }
 }

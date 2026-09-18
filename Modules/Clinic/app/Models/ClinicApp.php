@@ -1,0 +1,49 @@
+<?php
+
+namespace Modules\Clinic\Models;
+
+use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use App\Models\Clinic;
+
+class ClinicApp extends Model
+{
+    use HasFactory, BelongsToTenant;
+
+    protected $table = 'clinic_apps';
+
+    protected $fillable = [
+        'clinic_id',
+        'app_name',
+        'icon',
+        'splash_screen',
+        'primary_color',
+        'secondary_color',
+        'android_package_name',
+        'ios_bundle_id',
+        'version',
+        'build_number',
+        'store_description',
+        'store_keywords',
+        'status',
+        'google_play_url',
+        'app_store_url',
+        'rejection_reason',
+        'build_logs',
+        'build_artifacts',
+    ];
+
+    protected $casts = [
+        'build_number'    => 'integer',
+        'build_artifacts' => 'array',
+    ];
+
+    /**
+     * Relationship: ClinicApp belongs to Clinic.
+     */
+    public function clinic()
+    {
+        return $this->belongsTo(Clinic::class);
+    }
+}

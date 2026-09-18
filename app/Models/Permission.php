@@ -2,64 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-
-class Permission extends Model
+class Permission extends \Modules\Clinic\Models\Permission
 {
-    use HasFactory;
-
-    protected $table = 'permissions';
-
-    protected $fillable = [
-        'key',
-        'name',
-        'description',
-        'is_active',
-        'feature_id',
-    ];
-
-    protected $casts = [
-        'is_active' => 'boolean',
-    ];
-
-    /**
-     * Get the route key for the model (uses key instead of ID).
-     */
-    public function getRouteKeyName(): string
-    {
-        return 'key';
-    }
-
-    /**
-     * Scope to return active permissions.
-     */
-    public function scopeActive($query)
-    {
-        return $query->where('is_active', true);
-    }
-
-    /**
-     * Check if permission is currently assigned to any clinic roles.
-     */
-    public function inUse(): bool
-    {
-        return $this->roles()->exists();
-    }
-
-    /**
-     * Relationship: Permission belongs to many Roles.
-     */
-    public function roles()
-    {
-        return $this->belongsToMany(Role::class, 'role_permission')->withTimestamps();
-    }
-
-    /**
-     * Relationship: Permission belongs to Feature (optional).
-     */
-    public function feature()
-    {
-        return $this->belongsTo(Feature::class);
-    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Models\ActivityLog;
 use App\Models\Clinic;
 use App\Models\ClinicBilling;
 use App\Models\ClinicFeature;
@@ -432,8 +433,7 @@ class BillingService
                 ];
 
                 // Log daily reminder in activity logs if not already logged today
-                $alreadyLoggedToday = DB::table('activity_logs')
-                    ->where('clinic_id', $clinic->id)
+                $alreadyLoggedToday = ActivityLog::where('clinic_id', $clinic->id)
                     ->where('action', 'daily_subscription_expiry_reminder')
                     ->whereDate('created_at', now()->toDateString())
                     ->exists();

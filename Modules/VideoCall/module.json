@@ -1,0 +1,11 @@
+{
+    "name": "VideoCall",
+    "alias": "videocall",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\VideoCall\\Providers\\VideoCallServiceProvider"
+    ],
+    "files": []
+}

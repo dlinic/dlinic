@@ -107,7 +107,7 @@ return [
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
-            'database' => null,
+            'database' => env('DB_TENANT_DATABASE', env('DEFAULT_TENANT_DATABASE', 'dlinic_app')),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),

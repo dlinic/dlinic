@@ -45,16 +45,65 @@ class TelehealthService
     /**
      * Get Video Consultation Data
      */
-    public function getVideoConsultationData(): array
+    public function getVideoConsultationData(?string $roomId = null, ?string $token = null): array
     {
+        $videoCall = null;
+        if ($roomId) {
+            $videoCall = \Modules\VideoCall\Models\VideoCall::where('room_id', $roomId)->first();
+        }
+
+        if ($videoCall) {
+            if ($token && $videoCall->call_token === $token && !auth()->check()) {
+                if (!$videoCall->patient_id && !empty($videoCall->patient_phone)) {
+                    $patient = \App\Models\Patient::firstOrCreate(
+                        ['clinic_id' => $videoCall->clinic_id, 'phone' => $videoCall->patient_phone],
+                        ['name' => $videoCall->patient_name ?? 'مريض', 'is_active' => true]
+                    );
+                    $videoCall->update(['patient_id' => $patient->id]);
+                    auth('patient')->login($patient);
+                } elseif ($videoCall->patient_id) {
+                    auth('patient')->loginUsingId($videoCall->patient_id);
+                }
+            }
+
+            $signalingService = app(\Modules\VideoCall\Services\WebRtcSignalingService::class);
+            $iceServers = $signalingService->getIceServers();
+            $user = auth()->user();
+            $isDoctor = ($user instanceof \App\Models\ClinicStaff);
+
+            return [
+                'call_id'        => $videoCall->id,
+                'room_id'        => $videoCall->room_id,
+                'call_token'     => $videoCall->call_token,
+                'doctor_name'    => $videoCall->doctor?->name ?? 'د. أحمد خليل',
+                'patient_name'   => $videoCall->patient_name ?? $videoCall->patient?->name ?? 'المريض',
+                'session_id'     => 'VCON-' . $videoCall->id,
+                'specialty'      => $videoCall->doctor?->title ?? 'استشاري العيادة',
+                'duration'       => '30 دقيقة',
+                'status'         => 'غرفة الاتصال المباشر جاهزة',
+                'doctor_avatar'  => $videoCall->doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
+                'patient_avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+                'ice_servers'    => $iceServers,
+                'user_role'      => $isDoctor ? 'doctor' : 'patient',
+                'call_status'    => $videoCall->call_status,
+            ];
+        }
+
         return [
-            'doctor_name' => 'د. أحمد خليل',
-            'session_id' => 'VCON-2026-881',
-            'specialty' => 'استشاري أمراض القلب والقسطرة',
-            'duration' => '20 دقيقة',
-            'status' => 'غرفة الاتصال المباشر جاهزة',
-            'doctor_avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
+            'call_id'        => 0,
+            'room_id'        => 'room_demo_' . uniqid(),
+            'call_token'     => '',
+            'doctor_name'    => 'د. أحمد خليل',
+            'patient_name'   => 'المريض',
+            'session_id'     => 'VCON-2026-881',
+            'specialty'      => 'استشاري أمراض القلب والقسطرة',
+            'duration'       => '20 دقيقة',
+            'status'         => 'غرفة الاتصال المباشر جاهزة',
+            'doctor_avatar'  => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
             'patient_avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+            'ice_servers'    => app(\Modules\VideoCall\Services\WebRtcSignalingService::class)->getIceServers(),
+            'user_role'      => 'patient',
+            'call_status'    => 'confirmed',
         ];
     }
 

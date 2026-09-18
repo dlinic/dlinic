@@ -939,4 +939,138 @@ class UnifiedAuthService
             'message' => 'تم تسجيل الخروج بنجاح.',
         ];
     }
+
+    /**
+     * Legacy Staff Login with Email and Password.
+     *
+     * @return array<string, mixed>
+     */
+    public function legacyStaffLogin(string $email, string $password): array
+    {
+        $staff = ClinicStaff::where('email', $email)->first();
+
+        if (!$staff || !Hash::check($password, $staff->password)) {
+            return [
+                'success'     => false,
+                'status_code' => 401,
+                'message'     => 'بيانات الدخول غير صحيحة.',
+            ];
+        }
+
+        if (!$staff->is_active) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+            ];
+        }
+
+        $tokenName = "staff_token_" . $staff->id;
+        $abilities = is_array($staff->permissions) ? $staff->permissions : [];
+        $token = $staff->createToken($tokenName, $abilities)->plainTextToken;
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم تسجيل الدخول بنجاح.',
+            'token'       => $token,
+            'staff'       => $staff,
+        ];
+    }
+
+    /**
+     * Legacy Patient OTP Request.
+     *
+     * @return array<string, mixed>
+     */
+    public function legacyRequestOtp(string $phone, string $channel = 'whatsapp'): array
+    {
+        $otpCode = (string) rand(100000, 999999);
+
+        PatientOtp::create([
+            'phone'      => $phone,
+            'otp_code'   => $otpCode,
+            'channel'    => $channel,
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        $sender = app(\App\Services\OtpSenderService::class);
+        $sent = $sender->send($phone, $otpCode, $channel);
+
+        if (!$sent) {
+            return [
+                'success'     => false,
+                'status_code' => 500,
+                'message'     => 'عذراً، فشل إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
+            ];
+        }
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم إرسال كود التحقق بنجاح.',
+        ];
+    }
+
+    /**
+     * Legacy Patient OTP Verification.
+     *
+     * @return array<string, mixed>
+     */
+    public function legacyVerifyOtp(string $phone, string $otpCode, int $clinicId): array
+    {
+        $otpRecord = PatientOtp::where('phone', $phone)
+            ->where('otp_code', $otpCode)
+            ->where('expires_at', '>', now())
+            ->whereNull('verified_at')
+            ->latest()
+            ->first();
+
+        if (!$otpRecord) {
+            return [
+                'success'     => false,
+                'status_code' => 400,
+                'message'     => 'كود التحقق غير صحيح أو منتهي الصلاحية.',
+            ];
+        }
+
+        $otpRecord->update([
+            'verified_at' => now(),
+            'is_used'     => true,
+        ]);
+
+        $patient = Patient::where('clinic_id', $clinicId)
+            ->where('phone', $phone)
+            ->first();
+
+        $isNewRegister = false;
+
+        if (!$patient) {
+            $patient = Patient::create([
+                'clinic_id'         => $clinicId,
+                'phone'             => $phone,
+                'name'              => 'مريض جديد',
+                'phone_verified_at' => now(),
+            ]);
+            $isNewRegister = true;
+        } else {
+            if (!$patient->phone_verified_at) {
+                $patient->update([
+                    'phone_verified_at' => now(),
+                ]);
+            }
+        }
+
+        $tokenName = "patient_token_" . $patient->id;
+        $token = $patient->createToken($tokenName)->plainTextToken;
+
+        return [
+            'success'         => true,
+            'status_code'     => 200,
+            'message'         => 'تم تسجيل الدخول بنجاح.',
+            'is_new_register' => $isNewRegister,
+            'token'           => $token,
+            'patient'         => $patient,
+        ];
+    }
 }

@@ -1,0 +1,286 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Auth\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\Auth\CheckPhoneRequest;
+use App\Http\Requests\Api\Auth\CompletePatientProfileRequest;
+use App\Http\Requests\Api\Auth\ForgotPasswordRequest;
+use App\Http\Requests\Api\Auth\JoinWorkspaceClinicRequest;
+use App\Http\Requests\Api\Auth\PatientLoginRequest;
+use App\Http\Requests\Api\Auth\PatientRegisterStep1Request;
+use App\Http\Requests\Api\Auth\PatientRegisterStep2Request;
+use App\Http\Requests\Api\Auth\RegisterDeviceTokenRequest;
+use App\Http\Requests\Api\Auth\RemoveDeviceTokenRequest;
+use App\Http\Requests\Api\Auth\ResendOtpRequest;
+use App\Http\Requests\Api\Auth\ResetPasswordRequest;
+use App\Http\Requests\Api\Auth\StaffLoginRequest;
+use App\Http\Resources\Api\Auth\AuthLoginResource;
+use App\Http\Resources\Api\Auth\CheckPhoneResource;
+use App\Http\Resources\Api\Auth\PatientResource;
+use App\Services\Auth\UnifiedAuthService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Class UnifiedAuthController
+ *
+ * Implements Thin Controller pattern: acts purely as an HTTP layer gateway,
+ * delegating all authentication logic, token lifecycle, OTP management,
+ * and data manipulation to UnifiedAuthService.
+ */
+class UnifiedAuthController extends Controller
+{
+    public function __construct(
+        protected UnifiedAuthService $authService
+    ) {
+        app()->setLocale(request()->header('Accept-Language', 'ar') === 'en' ? 'en' : 'ar');
+    }
+
+    /**
+     * Step 1: Check Phone Number to determine User Type (Staff or Patient).
+     *
+     * POST /api/v1/auth/check-phone
+     */
+    public function checkPhone(CheckPhoneRequest $request): JsonResponse
+    {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->checkPhone($request->validated('phone'), $clinicId);
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 400);
+        }
+
+        return (new CheckPhoneResource($result))->response()->setStatusCode(200);
+    }
+
+    /**
+     * Resend OTP code for patient.
+     *
+     * POST /api/v1/auth/resend-otp
+     */
+    public function resendOtp(ResendOtpRequest $request): JsonResponse
+    {
+        $result = $this->authService->resendOtp(
+            (string) $request->validated('phone'),
+            (string) $request->input('purpose', 'registration')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Step 2A: Staff Login with Password.
+     *
+     * POST /api/v1/auth/staff-login
+     */
+    public function staffLogin(StaffLoginRequest $request): JsonResponse
+    {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->staffLogin(
+            $request->validated('phone'),
+            $request->validated('password'),
+            $clinicId,
+            $request->validated('device_token'),
+            $request->validated('platform'),
+            $request->boolean('remember_me')
+        );
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 400);
+        }
+
+        return (new AuthLoginResource($result))->response()->setStatusCode(200);
+    }
+
+    /**
+     * Patient Register - Step 1: Submit details and send OTP.
+     *
+     * POST /api/v1/auth/patient-register-step1
+     */
+    public function patientRegisterStep1(PatientRegisterStep1Request $request): JsonResponse
+    {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->patientRegisterStep1($request->validated(), $clinicId);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Patient Register - Step 2: Verify OTP, create records, and auto-login.
+     *
+     * POST /api/v1/auth/patient-register-step2
+     */
+    public function patientRegisterStep2(PatientRegisterStep2Request $request): JsonResponse
+    {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->patientRegisterStep2(
+            (string) $request->validated('phone'),
+            (string) $request->validated('otp_code'),
+            $clinicId,
+            $request->validated('device_token'),
+            $request->validated('platform'),
+            $request->boolean('remember_me')
+        );
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 400);
+        }
+
+        return (new AuthLoginResource($result))->response()->setStatusCode(200);
+    }
+
+    /**
+     * Step 2B: Patient Verify OTP Code (Legacy alias).
+     *
+     * POST /api/v1/auth/patient-verify-otp
+     */
+    public function patientVerifyOtp(PatientRegisterStep2Request $request): JsonResponse
+    {
+        return $this->patientRegisterStep2($request);
+    }
+
+    /**
+     * Patient Login with Password (OTP-free).
+     *
+     * POST /api/v1/auth/patient-login
+     */
+    public function patientLogin(PatientLoginRequest $request): JsonResponse
+    {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->patientLogin(
+            (string) $request->validated('phone'),
+            (string) $request->validated('password'),
+            $clinicId,
+            $request->validated('device_token'),
+            $request->validated('platform'),
+            $request->boolean('remember_me')
+        );
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 400);
+        }
+
+        return (new AuthLoginResource($result))->response()->setStatusCode(200);
+    }
+
+    /**
+     * Request Password Reset OTP (Forgot Password).
+     *
+     * POST /api/v1/auth/forgot-password
+     */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->forgotPassword(
+            (string) $request->validated('phone'),
+            $clinicId
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Reset Password using OTP.
+     *
+     * POST /api/v1/auth/reset-password
+     */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->resetPassword(
+            (string) $request->validated('phone'),
+            (string) $request->validated('otp_code'),
+            (string) $request->validated('password'),
+            $clinicId
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Join an additional Workspace clinic without registering a new profile.
+     *
+     * POST /api/v1/auth/workspace/join
+     */
+    public function joinWorkspaceClinic(JoinWorkspaceClinicRequest $request): JsonResponse
+    {
+        $result = $this->authService->joinWorkspaceClinic(
+            $request->user(),
+            $request->validated('token'),
+            $request->validated('short_code')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Complete Patient Profile (for new patients).
+     *
+     * POST /api/v1/auth/patient-complete-profile
+     */
+    public function completePatientProfile(CompletePatientProfileRequest $request): JsonResponse
+    {
+        $result = $this->authService->completePatientProfile(
+            $request->user(),
+            (string) $request->validated('name'),
+            $request->filled('email') ? (string) $request->validated('email') : null
+        );
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 400);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'user' => new PatientResource($result['user']),
+        ], 200);
+    }
+
+    /**
+     * Register FCM Device Token for notifications.
+     *
+     * POST /api/v1/auth/device-token
+     */
+    public function registerDeviceToken(RegisterDeviceTokenRequest $request): JsonResponse
+    {
+        $result = $this->authService->registerDeviceToken(
+            $request->user(),
+            (string) $request->validated('device_token'),
+            $request->validated('platform')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Remove FCM Device Token for notifications.
+     *
+     * DELETE /api/v1/auth/device-token
+     */
+    public function removeDeviceToken(RemoveDeviceTokenRequest $request): JsonResponse
+    {
+        $result = $this->authService->removeDeviceToken(
+            $request->user(),
+            (string) $request->validated('device_token')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Logout authenticated staff or patient.
+     *
+     * POST /api/v1/auth/logout
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $deviceToken = $request->input('device_token');
+        $result = $this->authService->logout($request->user(), $deviceToken ? (string) $deviceToken : null);
+
+        return response()->json($result, 200);
+    }
+}

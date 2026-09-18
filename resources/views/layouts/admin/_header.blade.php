@@ -1,53 +1,24 @@
 <!-- Navbar-->
-<header class="app-header"><a class="app-header__logo" style="font-family: 'Cairo', 'sans-serif';"
-        href="{{ route('admin.dashboard') }}">Dlinic</a>
+<header class="app-header">
+    <a class="app-header__logo" href="{{ route('admin.dashboard') }}">
+        <span class="logo-badge">
+            <span class="material-symbols-outlined">medical_services</span>
+        </span>
+        <span>{{ __('auth.app_name') }}</span>
+    </a>
 
     <!-- Sidebar toggle button-->
-    <a class="app-sidebar__toggle" href="#" data-toggle="sidebar" aria-label="Hide Sidebar"></a>
+    <a class="app-sidebar__toggle" href="#" data-toggle="sidebar" aria-label="تبديل القائمة">
+        <span class="material-symbols-outlined">menu</span>
+    </a>
 
     <!-- Navbar Right Menu-->
     <ul class="app-nav">
-
-
-
-        {{-- notification --}}
-        <li class="dropdown" id="notifications">
-            {{-- <a class="app-nav__item" href="#" data-toggle="dropdown" aria-label="Show notifications"
-                style="position:relative;">
-                <i class="fa fa-bell-o fa-lg"></i>
-                <span class="badge badge-danger" id="unread-notifications-count"
-                    style="position:absolute; top: 10px; right: 5px;">10</span>
-            </a> --}}
-
-            <ul class="app-notification dropdown-menu dropdown-menu-right">
-
-                <div class="app-notification__content">
-
-
-                    <li>
-                        <a class="app-notification__item" href="#">
-                            <span class="app-notification__icon">
-                                <span class="fa-stack fa-lg">
-                                    <i class="fa fa-circle fa-stack-2x text-primary"></i>
-                                    <i class="fa fa-address-book fa-stack-1x fa-inverse"></i>
-                                </span>
-                            </span>
-                            <div>
-                                <p class="app-notification__message">Notification title</p>
-                                <p class="app-notification__meta">2 mins ago</p>
-                            </div>
-                        </a>
-                    </li>
-
-                </div>
-
-                <li class="app-notification__footer"><a href="#">@lang('site.all') @lang('notifications.notifications')</a></li>
-            </ul>
-        </li>
         <!-- Language Switcher -->
         <li class="dropdown">
-            <a class="app-nav__item" href="#" data-toggle="dropdown" aria-label="Open Language Menu">
-                <i class="fa fa-globe fa-lg"></i> {{ LaravelLocalization::getCurrentLocaleNative() }}
+            <a class="app-nav__item" href="#" data-toggle="dropdown" aria-label="اختيار اللغة">
+                <span class="material-symbols-outlined">translate</span>
+                <span>{{ LaravelLocalization::getCurrentLocaleNative() }}</span>
             </a>
             <ul class="dropdown-menu settings-menu dropdown-menu-right">
                 @foreach(LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
@@ -60,23 +31,33 @@
             </ul>
         </li>
 
-        <li class="dropdown"><a class="app-nav__item" href="#" data-toggle="dropdown"
-                aria-label="Open Profile Menu"><i class="fa fa-user fa-lg"></i></a>
+        <!-- User Profile Dropdown -->
+        <li class="dropdown">
+            <a class="app-nav__item" href="#" data-toggle="dropdown" aria-label="الملف الشخصي">
+                <span class="material-symbols-outlined" style="font-size: 26px;">account_circle</span>
+            </a>
             <ul class="dropdown-menu settings-menu dropdown-menu-right">
-                <li><a class="dropdown-item" href="#"><i class="fa fa-user fa-lg"></i> {{ __('auth.profile') }}</a></li>
+                <li class="px-3 py-2 border-bottom mb-2">
+                    <div class="font-weight-bold text-dark text-truncate" style="font-size: 13.5px;">{{ auth('web')->user()->name }}</div>
+                    <small class="text-muted text-truncate d-block" dir="ltr" style="text-align: right; font-size: 11px;">{{ auth('web')->user()->email }}</small>
+                </li>
                 <li>
-                    <a class="dropdown-item" href="page-login.html" href="{{ route('admin.logout') }}"
+                    <a class="dropdown-item d-flex align-items-center" href="#">
+                        <span class="material-symbols-outlined text-primary">person</span>
+                        <span>{{ __('auth.profile') }}</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center text-danger" href="{{ route('admin.logout') }}"
                         onclick="event.preventDefault();document.getElementById('logout-form').submit();">
-                        <i class="fa fa-sign-out fa-lg"></i>
-                        {{ __('auth.logout') }}
-                        <form id="logout-form" action="{{ route('admin.logout') }}" method="get"
-                            style="display: none;">
+                        <span class="material-symbols-outlined text-danger">logout</span>
+                        <span>{{ __('auth.logout') }}</span>
+                        <form id="logout-form" action="{{ route('admin.logout') }}" method="get" style="display: none;">
                             @csrf
                         </form>
                     </a>
                 </li>
             </ul>
         </li>
-
     </ul>
 </header>

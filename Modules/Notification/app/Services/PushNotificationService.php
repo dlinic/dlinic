@@ -1,0 +1,632 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Notification\Services;
+
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Waitlist;
+use Modules\Notification\Models\DeviceToken;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * PushNotificationService
+ * -----------------------
+ * Service for dispatching Push Notifications via Firebase (FCM).
+ * Supports polymorphic tokens for:
+ * - Patients (Patient)
+ * - Clinic Staff & Doctors (ClinicStaff)
+ */
+class PushNotificationService
+{
+    private const FCM_ENDPOINT = 'https://fcm.googleapis.com/fcm/send';
+
+    // =========================================================================
+    // 1. Core Sending Engine
+    // =========================================================================
+
+    /**
+     * Send notification to a list of tokens.
+     *
+     * @param  string[]  $tokens
+     * @param  string    $title
+     * @param  string    $body
+     * @param  array     $data
+     */
+    public function send(
+        array $tokens,
+        string $title,
+        string $body,
+        array $data = []
+    ): bool {
+        $cleanTokens = array_values(array_filter(array_unique($tokens)));
+
+        if (empty($cleanTokens)) {
+            return false;
+        }
+
+        $serverKey = config('services.fcm.server_key');
+
+        if (empty($serverKey)) {
+            Log::channel('stack')->info('[PushNotification] FCM not configured. Logged payload:', [
+                'tokens_count' => count($cleanTokens),
+                'tokens'       => $cleanTokens,
+                'title'        => $title,
+                'body'         => $body,
+                'data'         => $data,
+            ]);
+            return true;
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => "key={$serverKey}",
+                'Content-Type'  => 'application/json',
+            ])->post(self::FCM_ENDPOINT, [
+                'registration_ids' => $cleanTokens,
+                'notification'     => [
+                    'title' => $title,
+                    'body'  => $body,
+                    'sound' => 'default',
+                ],
+                'data' => $data,
+            ]);
+
+            if ($response->failed()) {
+                Log::warning('[PushNotification] FCM request failed', [
+                    'status'   => $response->status(),
+                    'response' => $response->body(),
+                ]);
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('[PushNotification] FCM dispatch error: ' . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * Send notification to a specific user (Patient or ClinicStaff).
+     */
+    public function sendToUser(Model $user, string $title, string $body, array $data = []): bool
+    {
+        $tokens = $this->getUserTokens($user);
+        return $this->send($tokens, $title, $body, $data);
+    }
+
+    /**
+     * Send notification to multiple users.
+     */
+    public function sendToUsers(iterable $users, string $title, string $body, array $data = []): bool
+    {
+        $allTokens = [];
+        foreach ($users as $user) {
+            if ($user instanceof Model) {
+                $allTokens = array_merge($allTokens, $this->getUserTokens($user));
+            }
+        }
+
+        return $this->send($allTokens, $title, $body, $data);
+    }
+
+    // =========================================================================
+    // 2. Token Helpers
+    // =========================================================================
+
+    /**
+     * Get tokens for a given user model.
+     *
+     * @return string[]
+     */
+    public function getUserTokens(Model $user): array
+    {
+        return DeviceToken::where('tokenable_type', get_class($user))
+            ->where('tokenable_id', $user->getKey())
+            ->pluck('token')
+            ->toArray();
+    }
+
+    /**
+     * Get tokens for patient ID(s).
+     *
+     * @param  int|int[]  $patientIds
+     * @return string[]
+     */
+    public function getPatientTokens(int|array $patientIds): array
+    {
+        $ids = is_array($patientIds) ? $patientIds : [$patientIds];
+
+        return DeviceToken::where('tokenable_type', Patient::class)
+            ->whereIn('tokenable_id', $ids)
+            ->pluck('token')
+            ->toArray();
+    }
+
+    /**
+     * Get tokens for staff ID(s).
+     *
+     * @param  int|int[]  $staffIds
+     * @return string[]
+     */
+    public function getStaffTokens(int|array $staffIds): array
+    {
+        $ids = is_array($staffIds) ? $staffIds : [$staffIds];
+
+        return DeviceToken::where('tokenable_type', ClinicStaff::class)
+            ->whereIn('tokenable_id', $ids)
+            ->pluck('token')
+            ->toArray();
+    }
+
+    /**
+     * Get tokens for clinic staff, optionally filtered by permission.
+     *
+     * @param  int          $clinicId
+     * @param  string|null  $permission
+     * @return string[]
+     */
+    public function getStaffTokensForClinic(int $clinicId, ?string $permission = null): array
+    {
+        $staffQuery = ClinicStaff::where('clinic_id', $clinicId)
+            ->where('is_active', true);
+
+        if ($permission) {
+            $staffQuery->with('role.permissions');
+            $staff = $staffQuery->get()->filter(fn (ClinicStaff $s) => $s->hasPermission($permission));
+            $staffIds = $staff->pluck('id')->toArray();
+        } else {
+            $staffIds = $staffQuery->pluck('id')->toArray();
+        }
+
+        if (empty($staffIds)) {
+            return [];
+        }
+
+        return DeviceToken::where('tokenable_type', ClinicStaff::class)
+            ->whereIn('tokenable_id', $staffIds)
+            ->pluck('token')
+            ->toArray();
+    }
+
+    // =========================================================================
+    // 3. Operational Events
+    // =========================================================================
+
+    /**
+     * New chat message notification.
+     */
+    public function notifyNewMessage(ChatConversation $conversation, ChatMessage $message): void
+    {
+        if ($message->sender_type === 'patient') {
+            $tokens = $this->getStaffTokensForClinic($conversation->clinic_id, 'manage_chat');
+            $patientName = $conversation->patient?->name ?? 'مريض';
+            $title  = "رسالة جديدة من {$patientName}";
+            $body   = $this->truncate($message->message);
+        } else {
+            $tokens = $this->getPatientTokens($conversation->patient_id);
+            $clinicName = $conversation->clinic?->name ?? 'العيادة';
+            $title  = "رسالة جديدة من {$clinicName}";
+            $body   = $this->truncate($message->message);
+        }
+
+        if (empty($tokens)) {
+            return;
+        }
+
+        $this->send($tokens, $title, $body, [
+            'type'            => 'new_chat_message',
+            'conversation_id' => (string) $conversation->id,
+            'clinic_id'       => (string) $conversation->clinic_id,
+        ]);
+    }
+
+    /**
+     * Entire day cancellation notification.
+     */
+    public function notifyDayCancelled(Branch $branch, string $date, iterable $affectedAppointments): void
+    {
+        $patientIds = [];
+        foreach ($affectedAppointments as $appt) {
+            if ($appt->patient_id) {
+                $patientIds[] = $appt->patient_id;
+            }
+        }
+
+        $patientIds = array_unique($patientIds);
+        if (empty($patientIds)) {
+            return;
+        }
+
+        $tokens = $this->getPatientTokens($patientIds);
+        if (empty($tokens)) {
+            return;
+        }
+
+        $clinicName = $branch->clinic?->name ?? 'العيادة';
+        $branchName = $branch->name;
+
+        $title = "إلغاء المواعيد - {$clinicName}";
+        $body  = "نعتذر منكم، تم إلغاء جميع مواعيد يوم {$date} في فرع {$branchName}. يرجى حجز موعد جديد أو التواصل معنا.";
+
+        $this->send($tokens, $title, $body, [
+            'type'      => 'day_cancelled',
+            'branch_id' => (string) $branch->id,
+            'clinic_id' => (string) $branch->clinic_id,
+            'date'      => $date,
+        ]);
+    }
+
+    /**
+     * Appointment confirmation notification.
+     */
+    public function notifyAppointmentConfirmed(Appointment $appointment): void
+    {
+        if (!$appointment->patient_id) {
+            return;
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        if (empty($tokens)) {
+            return;
+        }
+
+        $clinicName    = $appointment->clinic?->name ?? 'العيادة';
+        $branchName    = $appointment->branch?->name ?? 'الفرع الرئيسي';
+        $branchAddress = $appointment->branch?->address;
+
+        $date = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+
+        $time = $appointment->start_time
+            ? date('H:i', strtotime($appointment->start_time))
+            : '';
+
+        $title = "تأكيد الحجز - {$clinicName}";
+        $locationText = $branchAddress ? " ({$branchAddress})" : "";
+        $body  = "تم تأكيد حجز موعدك بنجاح! التاريخ: {$date} | الوقت: {$time} | الفرع: {$branchName}{$locationText}. كود الحجز: {$appointment->booking_code}";
+
+        $this->send($tokens, $title, $body, [
+            'type'             => 'appointment_confirmed',
+            'appointment_id'   => (string) $appointment->id,
+            'booking_code'     => (string) $appointment->booking_code,
+            'appointment_date' => (string) $date,
+            'start_time'       => (string) $time,
+            'branch_id'        => (string) $appointment->branch_id,
+            'branch_name'      => (string) $branchName,
+            'clinic_id'        => (string) $appointment->clinic_id,
+        ]);
+    }
+
+    /**
+     * New appointment request notification.
+     */
+    public function notifyNewAppointment(Appointment $appointment, $actingUser = null): void
+    {
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
+        $date       = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+        $time       = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
+
+        if ($actingUser instanceof Patient || $actingUser === null) {
+            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
+            if (empty($tokens)) {
+                return;
+            }
+
+            $patientName = $appointment->patient?->name ?? 'مريض جديد';
+            $title = "طلب حجز موعد جديد";
+            $body  = "حجز جديد قيد المراجعة من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+
+            $this->send($tokens, $title, $body, [
+                'type'           => 'new_appointment',
+                'appointment_id' => (string) $appointment->id,
+                'booking_code'   => (string) $appointment->booking_code,
+                'clinic_id'      => (string) $appointment->clinic_id,
+            ]);
+        } else {
+            $tokens = $this->getPatientTokens((int) $appointment->patient_id);
+            if (empty($tokens)) {
+                return;
+            }
+
+            $title = "حجز موعد جديد - {$clinicName}";
+            $body  = "تم تسجيل طلب حجز جديد لك ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+
+            $this->send($tokens, $title, $body, [
+                'type'           => 'new_appointment',
+                'appointment_id' => (string) $appointment->id,
+                'booking_code'   => (string) $appointment->booking_code,
+                'clinic_id'      => (string) $appointment->clinic_id,
+            ]);
+        }
+    }
+
+    /**
+     * Appointment rejected notification.
+     */
+    public function notifyAppointmentRejected(Appointment $appointment, ?string $reason = null): void
+    {
+        if (!$appointment->patient_id) {
+            return;
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        if (empty($tokens)) {
+            return;
+        }
+
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $date       = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+
+        $title = "تحديث بشأن حجزك - {$clinicName}";
+        $reasonText = $reason ? ": {$reason}" : " من قِبل العيادة.";
+        $body  = "نعتذر، تم رفض طلب حجزك ليوم {$date}{$reasonText}";
+
+        $this->send($tokens, $title, $body, [
+            'type'           => 'appointment_rejected',
+            'appointment_id' => (string) $appointment->id,
+            'clinic_id'      => (string) $appointment->clinic_id,
+            'reason'         => (string) ($reason ?? ''),
+        ]);
+    }
+
+    /**
+     * Appointment cancelled notification.
+     */
+    public function notifyAppointmentCancelled(
+        Appointment $appointment,
+        $actingUser = null,
+        ?string $reason = null
+    ): void {
+        $date = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+        $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
+
+        if ($actingUser instanceof Patient) {
+            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
+            if (empty($tokens)) {
+                return;
+            }
+
+            $patientName = $appointment->patient?->name ?? 'المريض';
+            $title = "إلغاء موعد كشف";
+            $body  = "قام {$patientName} بإلغاء موعده المقبول ليوم {$date} الساعة {$time}." . ($reason ? " السبب: {$reason}" : "");
+
+            $this->send($tokens, $title, $body, [
+                'type'           => 'appointment_cancelled',
+                'appointment_id' => (string) $appointment->id,
+                'cancelled_by'   => 'patient',
+                'clinic_id'      => (string) $appointment->clinic_id,
+            ]);
+        } else {
+            $tokens = $this->getPatientTokens((int) $appointment->patient_id);
+            if (empty($tokens)) {
+                return;
+            }
+
+            $clinicName = $appointment->clinic?->name ?? 'العيادة';
+            $title = "إلغاء الموعد - {$clinicName}";
+            $body  = "تم إلغاء موعدك ليوم {$date} الساعة {$time}." . ($reason ? " السبب: {$reason}" : "");
+
+            $this->send($tokens, $title, $body, [
+                'type'           => 'appointment_cancelled',
+                'appointment_id' => (string) $appointment->id,
+                'cancelled_by'   => 'clinic',
+                'clinic_id'      => (string) $appointment->clinic_id,
+            ]);
+        }
+    }
+
+    /**
+     * Appointment rescheduled notification.
+     */
+    public function notifyAppointmentRescheduled(Appointment $appointment, $actingUser = null): void
+    {
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $branchName = $appointment->branch?->name ?? 'الفرع';
+        $date       = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+        $time       = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
+
+        if ($actingUser instanceof Patient) {
+            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
+            if (empty($tokens)) {
+                return;
+            }
+
+            $patientName = $appointment->patient?->name ?? 'المريض';
+            $title = "تعديل موعد كشف";
+            $body  = "قام المريض {$patientName} بتعديل موعده ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+
+            $this->send($tokens, $title, $body, [
+                'type'           => 'appointment_rescheduled',
+                'appointment_id' => (string) $appointment->id,
+                'clinic_id'      => (string) $appointment->clinic_id,
+            ]);
+        } else {
+            $tokens = $this->getPatientTokens((int) $appointment->patient_id);
+            if (empty($tokens)) {
+                return;
+            }
+
+            $title = "تعديل موعد الحجز - {$clinicName}";
+            $body  = "تم تعديل موعد كشفك ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+
+            $this->send($tokens, $title, $body, [
+                'type'           => 'appointment_rescheduled',
+                'appointment_id' => (string) $appointment->id,
+                'clinic_id'      => (string) $appointment->clinic_id,
+            ]);
+        }
+    }
+
+    /**
+     * Waitlist promoted notification.
+     */
+    public function notifyWaitlistPromoted(Waitlist $waitlist, Appointment $appointment): void
+    {
+        $tokens = $this->getPatientTokens((int) $waitlist->patient_id);
+        if (empty($tokens)) {
+            return;
+        }
+
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $branchName = $appointment->branch?->name ?? 'الفرع';
+        $date       = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+        $time       = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
+
+        $title = "توفر موعد من قائمة الانتظار - {$clinicName}";
+        $body  = "يسرنا إبلاغك بتوفر موعد لك! تم حجز موعد يوم {$date} الساعة {$time} في فرع {$branchName}. كود الحجز: {$appointment->booking_code}";
+
+        $this->send($tokens, $title, $body, [
+            'type'           => 'waitlist_promoted',
+            'appointment_id' => (string) $appointment->id,
+            'booking_code'   => (string) $appointment->booking_code,
+            'clinic_id'      => (string) $appointment->clinic_id,
+        ]);
+    }
+
+    // =========================================================================
+    // 3.5 Video Call Telehealth Notifications
+    // =========================================================================
+
+    public function notifyVideoCallRequested($videoCall): void
+    {
+        if ($videoCall->clinic_staff_id) {
+            $tokens = $this->getStaffTokens((int) $videoCall->clinic_staff_id);
+            $this->send($tokens, 'طلب استشارة فيديو جديدة', "طلب المريض {$videoCall->patient_name} حجز استشارة فيديو يوم {$videoCall->call_date} الساعة {$videoCall->start_time}.", [
+                'type'     => 'video_call_requested',
+                'call_id'  => (string) $videoCall->id,
+                'room_id'  => (string) $videoCall->room_id,
+            ]);
+        }
+    }
+
+    public function notifyVideoCallApproved($videoCall): void
+    {
+        if ($videoCall->patient_id) {
+            $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
+            $this->send($tokens, 'تمت الموافقة على طلب استشارة الفيديو', 'تمت الموافقة على موعدك. يرجى إتمام السداد خلال 3 ساعات لتأكيد الحجز وتفعيل رابط المكالمة.', [
+                'type'        => 'video_call_approved',
+                'call_id'     => (string) $videoCall->id,
+                'room_id'     => (string) $videoCall->room_id,
+                'deadline_at' => (string) $videoCall->payment_deadline_at,
+            ]);
+        }
+    }
+
+    public function notifyVideoCallRejected($videoCall, string $reason): void
+    {
+        if ($videoCall->patient_id) {
+            $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
+            $this->send($tokens, 'اعتذار عن موعد استشارة الفيديو', "نعتذر عن عدم إمكانية تأكيد الموعد للسبب التالي: {$reason}", [
+                'type'    => 'video_call_rejected',
+                'call_id' => (string) $videoCall->id,
+                'reason'  => $reason,
+            ]);
+        }
+    }
+
+    public function notifyVideoCallRescheduled($videoCall): void
+    {
+        if ($videoCall->patient_id) {
+            $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
+            $this->send($tokens, 'اقتراح موعد بديل لاستشارة الفيديو', "اقترحت العيادة موعداً بديلاً يوم {$videoCall->rescheduled_to_date} الساعة {$videoCall->rescheduled_to_start_time}. يرجى تأكيد قبولك أو رفضك للموعد.", [
+                'type'     => 'video_call_rescheduled',
+                'call_id'  => (string) $videoCall->id,
+                'new_date' => (string) $videoCall->rescheduled_to_date,
+                'new_time' => (string) $videoCall->rescheduled_to_start_time,
+            ]);
+        }
+    }
+
+    public function notifyVideoCallConfirmed($videoCall): void
+    {
+        if ($videoCall->patient_id) {
+            $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
+            $this->send($tokens, 'تم تأكيد استشارة الفيديو بنجاح', "تم تأكيد موعدك يوم {$videoCall->call_date} الساعة {$videoCall->start_time}. يمكنك الانضمام للغرفة مباشرة في الموعد المحدد.", [
+                'type'       => 'video_call_confirmed',
+                'call_id'    => (string) $videoCall->id,
+                'room_id'    => (string) $videoCall->room_id,
+                'call_token' => (string) $videoCall->call_token,
+            ]);
+        }
+    }
+
+    public function notifyVideoCallCancelled($videoCall, string $reason, bool $hasRefund = false): void
+    {
+        if ($videoCall->patient_id) {
+            $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
+            $refundMsg = $hasRefund ? ' وتم تسجيل طلب استرداد المبلغ كمعلق للمراجعة.' : '';
+            $this->send($tokens, 'تم إلغاء استشارة الفيديو', "تم إلغاء موعد استشارة الفيديو: {$reason}{$refundMsg}", [
+                'type'       => 'video_call_cancelled',
+                'call_id'    => (string) $videoCall->id,
+                'has_refund' => $hasRefund ? '1' : '0',
+            ]);
+        }
+    }
+
+    // =========================================================================
+    // 4. Token Management & Registration
+    // =========================================================================
+
+    /**
+     * Register or update a device token for an authenticated user.
+     */
+    public function registerDeviceToken(Model $user, string $token, string $platform = 'android'): DeviceToken
+    {
+        return DeviceToken::updateOrCreate(
+            ['token' => $token],
+            [
+                'tokenable_type' => get_class($user),
+                'tokenable_id'   => $user->getKey(),
+                'platform'       => $platform ?: 'android',
+            ]
+        );
+    }
+
+    /**
+     * Remove a device token for a user.
+     */
+    public function removeDeviceToken(Model $user, string $token): bool
+    {
+        return (bool) DeviceToken::where('token', $token)
+            ->where('tokenable_type', get_class($user))
+            ->where('tokenable_id', $user->getKey())
+            ->delete();
+    }
+
+    // =========================================================================
+    // 5. Helper Utilities
+    // =========================================================================
+
+    /**
+     * Truncate long strings for notification preview.
+     */
+    private function truncate(string $text, int $limit = 100): string
+    {
+        return mb_strlen($text) > $limit
+            ? mb_substr($text, 0, $limit - 3) . '...'
+            : $text;
+    }
+}

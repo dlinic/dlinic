@@ -1,0 +1,13 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Notification\Http\Controllers\NotificationController;
+
+Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
+    // Canonical notification device token endpoints
+    Route::post('/notifications/device-token', [NotificationController::class, 'registerDeviceToken']);
+    Route::delete('/notifications/device-token', [NotificationController::class, 'removeDeviceToken']);
+
+    // Broadcast notifications to patients
+    Route::post('/notifications/broadcast', [NotificationController::class, 'broadcast']);
+});

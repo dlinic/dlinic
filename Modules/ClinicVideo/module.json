@@ -1,0 +1,11 @@
+{
+    "name": "ClinicVideo",
+    "alias": "clinicvideo",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\ClinicVideo\\Providers\\ClinicVideoServiceProvider"
+    ],
+    "files": []
+}

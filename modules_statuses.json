@@ -1,0 +1,11 @@
+{
+    "Clinic": true,
+    "Auth": true,
+    "Appointment": true,
+    "Payment": true,
+    "Chat": true,
+    "VideoCall": true,
+    "ClinicVideo": true,
+    "Patient": true,
+    "Notification": true
+}

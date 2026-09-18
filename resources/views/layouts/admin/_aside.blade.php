@@ -3,48 +3,107 @@
 
 <aside class="app-sidebar">
     <div class="app-sidebar__user">
-        <div>
-            <p class="app-sidebar__user-name">{{ auth('web')->user()->name }}</p>
-            <p class="app-sidebar__user-designation">{{ auth('web')->user()->email }}</p>
+        <div class="app-sidebar__user-avatar">
+            <span>{{ mb_substr(auth('web')->user()->name, 0, 1) }}</span>
+            <span class="user-status-dot" title="نشط الآن"></span>
+        </div>
+        <div class="app-sidebar__user-info">
+            <p class="app-sidebar__user-name" title="{{ auth('web')->user()->name }}">{{ auth('web')->user()->name }}</p>
+            <p class="app-sidebar__user-email" title="{{ auth('web')->user()->email }}" dir="ltr">{{ auth('web')->user()->email }}</p>
         </div>
     </div>
 
     <ul class="app-menu">
+        <!-- 1. General Section -->
+        <li class="app-menu__section">
+            <span>{{ __('admins.home') }}</span>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
+                <span class="material-symbols-outlined app-menu__icon">grid_view</span>
+                <span class="app-menu__label">{{ __('admins.home') }}</span>
+            </a>
+        </li>
 
-        <li><a class="app-menu__item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="app-menu__icon fa fa-home"></i>
-                <span class="app-menu__label">{{ __('admins.home') }}</span></a></li>
+        <!-- 2. System & Clinics Management -->
+        <li class="app-menu__section">
+            <span>{{ __('clinics.clinics') }} والإدارة</span>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.clinics.*') ? 'active' : '' }}" href="{{ route('admin.clinics.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">local_hospital</span>
+                <span class="app-menu__label">{{ __('clinics.clinics') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.branches.*') ? 'active' : '' }}" href="{{ route('admin.branches.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">location_on</span>
+                <span class="app-menu__label">{{ __('branches.branches') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.specialties.*') ? 'active' : '' }}" href="{{ route('admin.specialties.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">medical_services</span>
+                <span class="app-menu__label">{{ __('specialties.specialties') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.admins.*') ? 'active' : '' }}" href="{{ route('admin.admins.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">admin_panel_settings</span>
+                <span class="app-menu__label">{{ __('admins.admins') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.permissions.*') ? 'active' : '' }}" href="{{ route('admin.permissions.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">lock_person</span>
+                <span class="app-menu__label">{{ __('permissions.permissions') }}</span>
+            </a>
+        </li>
 
-        <li><a class="app-menu__item {{ request()->routeIs('admin.admins.*') ? 'active' : '' }}" href="{{ route('admin.admins.index') }}"><i class="app-menu__icon fa fa-user"></i>
-                <span class="app-menu__label">{{ __('admins.admins') }}</span></a></li>
+        <!-- 3. Packages & Subscriptions -->
+        <li class="app-menu__section">
+            <span>{{ __('subscriptions.subscriptions') }} والخدمات</span>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.packages.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">inventory_2</span>
+                <span class="app-menu__label">{{ __('packages.packages') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.features.*') ? 'active' : '' }}" href="{{ route('admin.features.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">extension</span>
+                <span class="app-menu__label">{{ __('features.features') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.clinic-features.*') ? 'active' : '' }}" href="{{ route('admin.clinic-features.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">toggle_on</span>
+                <span class="app-menu__label">{{ __('features.clinic_feature_flags') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.subscriptions.*') ? 'active' : '' }}" href="{{ route('admin.subscriptions.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">loyalty</span>
+                <span class="app-menu__label">{{ __('subscriptions.subscriptions') }}</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.patient-payments.*') ? 'active' : '' }}" href="{{ route('admin.patient-payments.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">payments</span>
+                <span class="app-menu__label">{{ __('subscriptions.patient_payments') }}</span>
+            </a>
+        </li>
 
-        <li><a class="app-menu__item {{ request()->routeIs('admin.specialties.*') ? 'active' : '' }}" href="{{ route('admin.specialties.index') }}"><i class="app-menu__icon fa fa-stethoscope"></i>
-                <span class="app-menu__label">{{ __('specialties.specialties') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.features.*') ? 'active' : '' }}" href="{{ route('admin.features.index') }}"><i class="app-menu__icon fa fa-cubes"></i>
-                <span class="app-menu__label">{{ __('features.features') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.permissions.*') ? 'active' : '' }}" href="{{ route('admin.permissions.index') }}"><i class="app-menu__icon fa fa-key"></i>
-                <span class="app-menu__label">{{ __('permissions.permissions') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.packages.index') }}"><i class="app-menu__icon fa fa-archive"></i>
-                <span class="app-menu__label">{{ __('packages.packages') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.clinics.*') ? 'active' : '' }}" href="{{ route('admin.clinics.index') }}"><i class="app-menu__icon fa fa-hospital-o"></i>
-                <span class="app-menu__label">{{ __('clinics.clinics') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.branches.*') ? 'active' : '' }}" href="{{ route('admin.branches.index') }}"><i class="app-menu__icon fa fa-map-marker"></i>
-                <span class="app-menu__label">{{ __('branches.branches') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.subscriptions.*') ? 'active' : '' }}" href="{{ route('admin.subscriptions.index') }}"><i class="app-menu__icon fa fa-credit-card"></i>
-                <span class="app-menu__label">{{ __('subscriptions.subscriptions') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.clinic-features.*') ? 'active' : '' }}" href="{{ route('admin.clinic-features.index') }}"><i class="app-menu__icon fa fa-flag"></i>
-                <span class="app-menu__label">{{ __('features.clinic_feature_flags') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.clinic-apps.*') ? 'active' : '' }}" href="{{ route('admin.clinic-apps.index') }}"><i class="app-menu__icon fa fa-mobile"></i>
-                <span class="app-menu__label">{{ __('apps.white_label_factory') }}</span></a></li>
-
-        <li><a class="app-menu__item {{ request()->routeIs('admin.patient-payments.*') ? 'active' : '' }}" href="{{ route('admin.patient-payments.index') }}"><i class="app-menu__icon fa fa-money"></i>
-                <span class="app-menu__label">{{ __('subscriptions.patient_payments') }}</span></a></li>
+        <!-- 4. Mobile Apps Factory -->
+        <li class="app-menu__section">
+            <span>تطبيقات الجوال</span>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.clinic-apps.*') ? 'active' : '' }}" href="{{ route('admin.clinic-apps.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">smartphone</span>
+                <span class="app-menu__label">{{ __('apps.white_label_factory') }}</span>
+            </a>
+        </li>
     </ul>
 </aside>

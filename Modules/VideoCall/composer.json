@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/videocall",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\VideoCall\\": "app/",
+            "Modules\\VideoCall\\Database\\Factories\\": "database/factories/",
+            "Modules\\VideoCall\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\VideoCall\\Tests\\": "tests/"
+        }
+    }
+}
