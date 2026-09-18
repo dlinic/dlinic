@@ -1,0 +1,422 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\VideoCall\Services;
+
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Services\OtpSenderService;
+use App\Services\Payment\PaymobService;
+use App\Services\PushNotificationService;
+use Carbon\Carbon;
+use Illuminate\Support\Str;
+use Modules\VideoCall\Models\VideoCall;
+
+class VideoCallBookingService
+{
+    public function __construct(
+        protected VideoCallScheduleService $scheduleService,
+        protected ClinicVideoSettingsService $settingsService,
+        protected WebRtcSignalingService $signalingService,
+        protected PaymobService $paymobService,
+        protected PushNotificationService $pushNotification,
+        protected OtpSenderService $otpSender
+    ) {}
+
+    /**
+     * Calculate 3-hour payment deadline based on approval time (12 PM - 12 AM rule).
+     *
+     * Rule:
+     * - If approved between 12:00 PM and 11:59:59 PM:
+     *   Deadline = Approval Time + 3 hours
+     * - If approved between 12:00 AM (midnight) and 11:59:59 AM:
+     *   Timer waits until 12:00 PM noon of that day, then starts 3 hours (Deadline = 3:00 PM).
+     */
+    public function calculatePaymentDeadline(?Carbon $approvedAt = null): Carbon
+    {
+        $approvedAt = $approvedAt ? $approvedAt->copy() : Carbon::now();
+        $hour = (int) $approvedAt->format('H');
+
+        if ($hour >= 12) {
+            return $approvedAt->addHours(3);
+        } else {
+            return $approvedAt->setHour(15)->setMinute(0)->setSecond(0);
+        }
+    }
+
+    /**
+     * Generate a unique, secure Room ID and Call Token for WebRTC.
+     */
+    public function generateRoomCredentials(): array
+    {
+        return [
+            'room_id'    => 'room_' . Str::lower(Str::random(12)),
+            'call_token' => Str::random(32),
+        ];
+    }
+
+    /**
+     * 1. Patient requests a video call booking.
+     */
+    public function requestBooking(Patient $patient, array $data): array
+    {
+        $clinicId = (int) ($patient->clinic_id ?? $data['clinic_id'] ?? tenant_id() ?? 0);
+        $clinicStaffId = isset($data['clinic_staff_id']) ? (int) $data['clinic_staff_id'] : null;
+
+        if (!$clinicStaffId) {
+            $doctor = ClinicStaff::where('clinic_id', $clinicId)
+                ->whereRaw('LOWER(staff_type) = ?', ['doctor'])
+                ->first();
+            $clinicStaffId = $doctor?->id;
+        }
+
+        $date      = $data['call_date'];
+        $startTime = date('H:i:s', strtotime($data['start_time']));
+        $endTime   = isset($data['end_time'])
+            ? date('H:i:s', strtotime($data['end_time']))
+            : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
+
+        // Check feature enabled for clinic
+        if (!$this->settingsService->isFeatureEnabled($clinicId)) {
+            return [
+                'success'     => false,
+                'message'     => 'ميزة مكالمات الفيديو غير مفعلة في باقة هذه العيادة حالياً.',
+                'status_code' => 403,
+            ];
+        }
+
+        // Lock & check slot availability
+        if (!$this->scheduleService->isSlotAvailable($clinicId, $clinicStaffId, $date, $startTime, $endTime)) {
+            return [
+                'success'     => false,
+                'message'     => 'الموعد المختار غير متاح أو محجوز حالياً.',
+                'status_code' => 422,
+            ];
+        }
+
+        $settings = $this->settingsService->getSettings($clinicId);
+        $isAutoConfirm = ($settings->booking_mode === 'auto_confirm');
+
+        $initialStatus = $isAutoConfirm ? 'pending_payment' : 'pending_approval';
+        $deadline      = $isAutoConfirm ? $this->calculatePaymentDeadline(Carbon::now()) : null;
+        $creds         = $this->generateRoomCredentials();
+
+        $videoCall = VideoCall::create([
+            'clinic_id'           => $clinicId,
+            'clinic_staff_id'     => $clinicStaffId,
+            'patient_id'          => $patient->id,
+            'patient_name'        => $patient->name,
+            'patient_phone'       => $patient->phone,
+            'booked_by_type'      => 'patient',
+            'booked_by_id'        => $patient->id,
+            'call_date'           => $date,
+            'start_time'          => $startTime,
+            'end_time'            => $endTime,
+            'room_id'             => $creds['room_id'],
+            'call_token'          => $creds['call_token'],
+            'status'              => 'scheduled',
+            'call_status'         => $initialStatus,
+            'payment_status'      => 'unpaid',
+            'refund_status'       => 'none',
+            'paid_amount'         => $settings->consultation_fee,
+            'payment_deadline_at' => $deadline,
+        ]);
+
+        if ($isAutoConfirm) {
+            $this->pushNotification->notifyVideoCallApproved($videoCall);
+        } else {
+            $this->pushNotification->notifyVideoCallRequested($videoCall);
+        }
+
+        return [
+            'success'     => true,
+            'message'     => $isAutoConfirm
+                ? 'تم حجز الموعد وتأكيده مبدئياً. يرجى إتمام السداد لتفعيل مكالمة الفيديو.'
+                : 'تم إرسال طلب الحجز بنجاح وهو بانتظار موافقة الطبيب/العيادة.',
+            'status_code' => 201,
+            'data'        => $videoCall,
+        ];
+    }
+
+    /**
+     * 2. Doctor / Staff approves a pending request.
+     */
+    public function approveBooking(int $videoCallId, ClinicStaff $actingStaff): array
+    {
+        $videoCall = VideoCall::where('id', $videoCallId)
+            ->where('clinic_id', $actingStaff->clinic_id)
+            ->first();
+
+        if (!$videoCall) {
+            return ['success' => false, 'message' => 'طلب المكالمة غير موجود.', 'status_code' => 404];
+        }
+
+        if ($videoCall->call_status !== 'pending_approval') {
+            return ['success' => false, 'message' => 'لا يمكن قبول هذا الطلب لأنه ليس في حالة قيد الموافقة.', 'status_code' => 422];
+        }
+
+        $deadline = $this->calculatePaymentDeadline(Carbon::now());
+
+        $videoCall->update([
+            'call_status'         => 'pending_payment',
+            'payment_deadline_at' => $deadline,
+        ]);
+
+        $this->pushNotification->notifyVideoCallApproved($videoCall);
+
+        return [
+            'success'     => true,
+            'message'     => 'تمت الموافقة على طلب الحجز وتحديد مهلة السداد للمريض (3 ساعات).',
+            'status_code' => 200,
+            'data'        => $videoCall,
+        ];
+    }
+
+    /**
+     * 3. Doctor / Staff rejects a request with reason.
+     */
+    public function rejectBooking(int $videoCallId, ClinicStaff $actingStaff, string $rejectionReason): array
+    {
+        $videoCall = VideoCall::where('id', $videoCallId)
+            ->where('clinic_id', $actingStaff->clinic_id)
+            ->first();
+
+        if (!$videoCall) {
+            return ['success' => false, 'message' => 'طلب المكالمة غير موجود.', 'status_code' => 404];
+        }
+
+        if (empty(trim($rejectionReason))) {
+            return ['success' => false, 'message' => 'يجب توضيح سبب رفض الموعد للمريض.', 'status_code' => 422];
+        }
+
+        $videoCall->update([
+            'call_status'      => 'rejected',
+            'rejection_reason' => $rejectionReason,
+        ]);
+
+        $this->pushNotification->notifyVideoCallRejected($videoCall, $rejectionReason);
+
+        return [
+            'success'     => true,
+            'message'     => 'تم رفض طلب الموعد وإبلاغ المريض بالسبب بنجاح.',
+            'status_code' => 200,
+            'data'        => $videoCall,
+        ];
+    }
+
+    /**
+     * 4. Doctor / Staff reschedules an appointment.
+     */
+    public function rescheduleByStaff(
+        int $videoCallId,
+        ClinicStaff $actingStaff,
+        string $newDate,
+        string $newStartTime,
+        ?string $newEndTime = null
+    ): array {
+        $videoCall = VideoCall::where('id', $videoCallId)
+            ->where('clinic_id', $actingStaff->clinic_id)
+            ->first();
+
+        if (!$videoCall) {
+            return ['success' => false, 'message' => 'طلب المكالمة غير موجود.', 'status_code' => 404];
+        }
+
+        $formattedStart = date('H:i:s', strtotime($newStartTime));
+        $formattedEnd   = $newEndTime ? date('H:i:s', strtotime($newEndTime)) : date('H:i:s', strtotime($newStartTime . ' +30 minutes'));
+
+        if (!$this->scheduleService->isSlotAvailable($videoCall->clinic_id, $videoCall->clinic_staff_id, $newDate, $formattedStart, $formattedEnd)) {
+            return ['success' => false, 'message' => 'الموعد المقترح الجديد غير متاح أو به تعارض.', 'status_code' => 422];
+        }
+
+        $videoCall->update([
+            'call_status'               => 'rescheduled',
+            'rescheduled_to_date'       => $newDate,
+            'rescheduled_to_start_time' => $formattedStart,
+            'rescheduled_to_end_time'   => $formattedEnd,
+            'rescheduled_by'            => 'staff',
+        ]);
+
+        $this->pushNotification->notifyVideoCallRescheduled($videoCall);
+
+        return [
+            'success'     => true,
+            'message'     => 'تم اقتراح موعد بديل وإشعار المريض للرد عليه.',
+            'status_code' => 200,
+            'data'        => $videoCall,
+        ];
+    }
+
+    /**
+     * 5. Patient responds to rescheduled appointment.
+     */
+    public function respondToReschedule(int $videoCallId, Patient $patient, string $responseAction): array
+    {
+        $videoCall = VideoCall::where('id', $videoCallId)
+            ->where('patient_id', $patient->id)
+            ->first();
+
+        if (!$videoCall || $videoCall->call_status !== 'rescheduled') {
+            return ['success' => false, 'message' => 'لا يوجد طلب إعادة جدولة معلق لهذا الموعد.', 'status_code' => 422];
+        }
+
+        if ($responseAction === 'accept') {
+            $videoCall->update([
+                'call_date'                 => $videoCall->rescheduled_to_date,
+                'start_time'                => $videoCall->rescheduled_to_start_time,
+                'end_time'                  => $videoCall->rescheduled_to_end_time,
+                'call_status'               => $videoCall->payment_status === 'paid' ? 'confirmed' : 'pending_payment',
+                'rescheduled_to_date'       => null,
+                'rescheduled_to_start_time' => null,
+                'rescheduled_to_end_time'   => null,
+                'rescheduled_by'            => null,
+            ]);
+
+            return ['success' => true, 'message' => 'تم قبول الموعد الجديد بنجاح.', 'data' => $videoCall];
+        }
+
+        if ($responseAction === 'reject') {
+            $hasRefund = ($videoCall->payment_status === 'paid');
+            $videoCall->update([
+                'call_status'         => 'cancelled',
+                'cancellation_reason' => 'رفض المريض الموعد البديل المقترح من العيادة',
+                'refund_status'       => $hasRefund ? 'pending' : 'none',
+            ]);
+
+            $this->pushNotification->notifyVideoCallCancelled($videoCall, 'تم إلغاء الموعد بناءً على طلبك بعد تعذر التوافق على موعد بديل.', $hasRefund);
+
+            return [
+                'success' => true,
+                'message' => $hasRefund
+                    ? 'تم إلغاء الموعد وتسجيل طلب استرداد المبلغ المدفوع كمعلق.'
+                    : 'تم إلغاء الموعد بنجاح.',
+                'data' => $videoCall,
+            ];
+        }
+
+        return ['success' => false, 'message' => 'إجراء غير معروف.', 'status_code' => 422];
+    }
+
+    /**
+     * 6. Doctor / Staff directly books a video call for a patient (existing or new) with WebRTC room.
+     */
+    public function bookByStaff(ClinicStaff $actingStaff, array $data): array
+    {
+        $clinicId = (int) $actingStaff->clinic_id;
+        $doctorId = ($actingStaff->staff_type === 'doctor') ? $actingStaff->id : ($data['clinic_staff_id'] ?? null);
+
+        if (!$doctorId) {
+            $doctor = ClinicStaff::where('clinic_id', $clinicId)->whereRaw('LOWER(staff_type) = ?', ['doctor'])->first();
+            $doctorId = $doctor?->id;
+        }
+
+        $date      = $data['call_date'];
+        $startTime = date('H:i:s', strtotime($data['start_time']));
+        $endTime   = isset($data['end_time'])
+            ? date('H:i:s', strtotime($data['end_time']))
+            : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
+
+        if (!$this->scheduleService->isSlotAvailable($clinicId, $doctorId, $date, $startTime, $endTime)) {
+            return ['success' => false, 'message' => 'الموعد المختار محجوز أو به تعارض.', 'status_code' => 422];
+        }
+
+        $patient = null;
+        if (!empty($data['patient_id'])) {
+            $patient = Patient::where('id', $data['patient_id'])->where('clinic_id', $clinicId)->first();
+        }
+
+        $patientName  = $patient ? $patient->name : ($data['patient_name'] ?? 'مريض غير مسجل');
+        $patientPhone = $patient ? $patient->phone : ($data['patient_phone'] ?? '');
+        $creds        = $this->generateRoomCredentials();
+
+        $videoCall = VideoCall::create([
+            'clinic_id'       => $clinicId,
+            'clinic_staff_id' => $doctorId,
+            'patient_id'      => $patient?->id,
+            'patient_name'    => $patientName,
+            'patient_phone'   => $patientPhone,
+            'booked_by_type'  => 'staff',
+            'booked_by_id'    => $actingStaff->id,
+            'call_date'       => $date,
+            'start_time'      => $startTime,
+            'end_time'        => $endTime,
+            'room_id'         => $creds['room_id'],
+            'call_token'      => $creds['call_token'],
+            'status'          => 'scheduled',
+            'call_status'     => 'confirmed',
+            'payment_status'  => 'paid',
+            'refund_status'   => 'none',
+        ]);
+
+        if ($patient) {
+            $this->pushNotification->notifyVideoCallConfirmed($videoCall);
+        } elseif (!empty($patientPhone)) {
+            $callUrl = url("/mobile/telehealth/video-call/room/{$videoCall->room_id}?token={$videoCall->call_token}");
+            $smsMessage = "تم حجز استشارة فيديو لك مع الطبيب يوم {$date} الساعة " . date('h:i A', strtotime($startTime)) . ". رابط الدخول المباشر: {$callUrl}";
+            $this->otpSender->send($patientPhone, $smsMessage, 'sms');
+        }
+
+        return [
+            'success'     => true,
+            'message'     => 'تم إنشاء موعد مكالمة الفيديو وتجهيز الغرفة بنجاح.',
+            'status_code' => 201,
+            'data'        => $videoCall->fresh(),
+        ];
+    }
+
+    /**
+     * 7. Handle Payment Success (Paymob).
+     */
+    public function handlePaymentSuccess(int $videoCallId, string $paymentRef, float $amount): array
+    {
+        $videoCall = VideoCall::find($videoCallId);
+        if (!$videoCall) {
+            return ['success' => false, 'message' => 'الموعد غير موجود.'];
+        }
+
+        $videoCall->update([
+            'call_status'       => 'confirmed',
+            'payment_status'    => 'paid',
+            'payment_reference' => $paymentRef,
+            'paid_amount'       => $amount,
+        ]);
+
+        $this->pushNotification->notifyVideoCallConfirmed($videoCall);
+
+        return [
+            'success' => true,
+            'message' => 'تم تسجيل الدفع وتأكيد الحجز بنجاح.',
+            'data'    => $videoCall->fresh(),
+        ];
+    }
+
+    /**
+     * 8. Cancel booking with refund tracking.
+     */
+    public function cancelBooking(int $videoCallId, string $cancelledByType, int $cancelledById, string $reason): array
+    {
+        $videoCall = VideoCall::find($videoCallId);
+        if (!$videoCall) {
+            return ['success' => false, 'message' => 'الموعد غير موجود.', 'status_code' => 404];
+        }
+
+        $hasPaid = ($videoCall->payment_status === 'paid');
+
+        $videoCall->update([
+            'call_status'         => 'cancelled',
+            'cancellation_reason' => $reason,
+            'refund_status'       => $hasPaid ? 'pending' : 'none',
+        ]);
+
+        $this->pushNotification->notifyVideoCallCancelled($videoCall, $reason, $hasPaid);
+
+        return [
+            'success'     => true,
+            'message'     => $hasPaid ? 'تم إلغاء الموعد وتحديد حالة استرداد المبلغ كمعلقة (Pending Refund).' : 'تم إلغاء الموعد بنجاح.',
+            'status_code' => 200,
+            'data'        => $videoCall,
+        ];
+    }
+}

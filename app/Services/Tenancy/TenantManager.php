@@ -100,7 +100,8 @@ class TenantManager
         $this->centralBypass = true;
 
         if (config('tenancy.multi_database') && config('database.default') !== 'sqlite') {
-            $this->switchCentral();
+            $defaultTenantDb = config('tenancy.default_tenant_database', 'dlinic_app');
+            $this->switchDatabase($defaultTenantDb);
         }
     }
 

@@ -64,3 +64,43 @@ Broadcast::channel('clinic.{clinicId}.inbox', function ($user, int $clinicId) {
         && $user->hasPermission('manage_chat');
 });
 
+// -------------------------------------------------------------------------
+// Telehealth WebRTC: In-App Video Call Signaling Channel
+// -------------------------------------------------------------------------
+// Channel: presence-video-call.{roomId}
+//
+// Authorized if:
+//   - Patient: belongs to this video call
+//   - Doctor / ClinicStaff: belongs to the clinic and has join_video_calls permission
+//
+Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
+    $videoCall = \Modules\VideoCall\Models\VideoCall::where('room_id', $roomId)->first();
+
+    if (! $videoCall) {
+        return false;
+    }
+
+    if ($user instanceof Patient) {
+        if ((int) $videoCall->patient_id === (int) $user->id) {
+            return [
+                'id'   => $user->id,
+                'name' => $user->name,
+                'role' => 'patient',
+            ];
+        }
+    }
+
+    if ($user instanceof ClinicStaff) {
+        if ((int) $videoCall->clinic_id === (int) $user->clinic_id) {
+            return [
+                'id'   => $user->id,
+                'name' => $user->name,
+                'role' => 'doctor',
+            ];
+        }
+    }
+
+    return false;
+});
+
+

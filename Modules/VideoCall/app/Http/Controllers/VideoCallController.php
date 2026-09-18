@@ -1,0 +1,461 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\VideoCall\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\VideoCall\Http\Requests\CancelCallRequest;
+use Modules\VideoCall\Http\Requests\GetAvailableVideoSlotsRequest;
+use Modules\VideoCall\Http\Requests\RejectCallRequest;
+use Modules\VideoCall\Http\Requests\RequestVideoCallRequest;
+use Modules\VideoCall\Http\Requests\RescheduleCallRequest;
+use Modules\VideoCall\Http\Requests\RespondRescheduleRequest;
+use Modules\VideoCall\Http\Requests\SaveSchedulesRequest;
+use Modules\VideoCall\Http\Requests\SignalRequest;
+use Modules\VideoCall\Http\Requests\StaffBookVideoCallRequest;
+use Modules\VideoCall\Http\Requests\UpdateSettingsRequest;
+use Modules\VideoCall\Http\Resources\ClinicVideoSettingResource;
+use Modules\VideoCall\Http\Resources\VideoCallResource;
+use Modules\VideoCall\Http\Resources\VideoCallScheduleResource;
+use Modules\VideoCall\Models\VideoCall;
+use Modules\VideoCall\Services\ClinicVideoSettingsService;
+use Modules\VideoCall\Services\VideoCallBookingService;
+use Modules\VideoCall\Services\VideoCallScheduleService;
+use Modules\VideoCall\Services\WebRtcSignalingService;
+
+class VideoCallController extends Controller
+{
+    use ResolvesActingClinicContext;
+
+    public function __construct(
+        protected VideoCallBookingService $bookingService,
+        protected VideoCallScheduleService $scheduleService,
+        protected ClinicVideoSettingsService $settingsService,
+        protected WebRtcSignalingService $signalingService
+    ) {}
+
+    /**
+     * List video calls for the current user/clinic.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $clinicId = $this->resolveActingClinicId($request, $user);
+
+        $query = VideoCall::with(['doctor', 'patient', 'clinic'])
+            ->where('clinic_id', $clinicId);
+
+        if ($user instanceof ClinicStaff) {
+            if ($request->filled('clinic_staff_id')) {
+                $query->where('clinic_staff_id', (int) $request->clinic_staff_id);
+            } elseif ($user->staff_type === 'doctor') {
+                $query->where('clinic_staff_id', $user->id);
+            }
+        } elseif ($user instanceof Patient) {
+            $actingPatient = $this->resolveActingPatient($request, $user);
+            $query->where('patient_id', $actingPatient->id);
+        }
+
+        if ($request->filled('call_status')) {
+            $query->where('call_status', $request->call_status);
+        }
+
+        if ($request->filled('date')) {
+            $query->whereDate('call_date', $request->date);
+        }
+
+        $calls = $query->orderBy('call_date', 'desc')
+            ->orderBy('start_time', 'desc')
+            ->paginate((int) $request->input('per_page', 15));
+
+        return response()->json([
+            'success' => true,
+            'data'    => VideoCallResource::collection($calls),
+            'meta'    => [
+                'current_page' => $calls->currentPage(),
+                'last_page'    => $calls->lastPage(),
+                'per_page'     => $calls->perPage(),
+                'total'        => $calls->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Show video call details.
+     */
+    public function show(int $id, Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $clinicId = $this->resolveActingClinicId($request, $user);
+
+        $query = VideoCall::with(['doctor', 'patient', 'clinic'])
+            ->where('id', $id)
+            ->where('clinic_id', $clinicId);
+
+        if ($user instanceof Patient) {
+            $actingPatient = $this->resolveActingPatient($request, $user);
+            $query->where('patient_id', $actingPatient->id);
+        }
+
+        $videoCall = $query->first();
+
+        if (!$videoCall) {
+            return response()->json([
+                'success' => false,
+                'message' => 'تفاصيل مكالمة الفيديو غير موجودة.',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => new VideoCallResource($videoCall),
+        ]);
+    }
+
+    /**
+     * Get clinic video settings.
+     */
+    public function getSettings(Request $request): JsonResponse
+    {
+        $clinicId = $this->resolveActingClinicId($request, $request->user());
+        $settings = $this->settingsService->getSettings($clinicId);
+
+        return response()->json([
+            'success' => true,
+            'data'    => new ClinicVideoSettingResource($settings),
+        ]);
+    }
+
+    /**
+     * Update clinic video settings (staff only).
+     */
+    public function updateSettings(UpdateSettingsRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بتعديل إعدادات العيادة.'], 403);
+        }
+
+        $settings = $this->settingsService->updateSettings((int) $user->clinic_id, $request->validated());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تحديث إعدادات مكالمات الفيديو بنجاح.',
+            'data'    => new ClinicVideoSettingResource($settings),
+        ]);
+    }
+
+    /**
+     * Get schedules for clinic / doctor.
+     */
+    public function getSchedules(Request $request): JsonResponse
+    {
+        $clinicId = $this->resolveActingClinicId($request, $request->user());
+        $staffId = $request->query('clinic_staff_id') ? (int) $request->query('clinic_staff_id') : null;
+
+        $schedules = $this->scheduleService->getSchedules($clinicId, $staffId);
+
+        return response()->json([
+            'success' => true,
+            'data'    => VideoCallScheduleResource::collection($schedules),
+        ]);
+    }
+
+    /**
+     * Save weekly schedules (staff only).
+     */
+    public function saveSchedules(SaveSchedulesRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بحفظ جدول المواعيد.'], 403);
+        }
+
+        $clinicId = (int) $user->clinic_id;
+        $staffId = $request->validated('clinic_staff_id') ? (int) $request->validated('clinic_staff_id') : null;
+
+        if (!$staffId && $user->staff_type === 'doctor') {
+            $staffId = (int) $user->id;
+        }
+
+        $saved = $this->scheduleService->saveWeeklySchedule($clinicId, $staffId, $request->validated('schedules'));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم حفظ جدول مواعيد مكالمات الفيديو بنجاح.',
+            'data'    => VideoCallScheduleResource::collection($saved),
+        ]);
+    }
+
+    /**
+     * Get available video slots for a specific date.
+     */
+    public function getAvailableSlots(GetAvailableVideoSlotsRequest $request): JsonResponse
+    {
+        $clinicId = $this->resolveActingClinicId($request, $request->user());
+        $staffId = $request->validated('clinic_staff_id') ? (int) $request->validated('clinic_staff_id') : null;
+
+        $slots = $this->scheduleService->getAvailableSlots($clinicId, $staffId, (string) $request->validated('date'));
+
+        return response()->json([
+            'success' => true,
+            'data'    => $slots,
+        ]);
+    }
+
+    /**
+     * Patient requests a video call booking.
+     */
+    public function requestBooking(RequestVideoCallRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $patient = null;
+
+        if ($user instanceof Patient) {
+            $patient = $this->resolveActingPatient($request, $user);
+        } else {
+            return response()->json(['success' => false, 'message' => 'هذا الإجراء مخصص للمرضى.'], 403);
+        }
+
+        $result = $this->bookingService->requestBooking($patient, $request->validated());
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => new VideoCallResource($result['data']),
+        ], $result['status_code'] ?? 201);
+    }
+
+    /**
+     * Doctor/Staff creates a video booking directly.
+     */
+    public function bookByStaff(StaffBookVideoCallRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بحجز موعد نيابة عن العيادة.'], 403);
+        }
+
+        $result = $this->bookingService->bookByStaff($user, $request->validated());
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => new VideoCallResource($result['data']),
+        ], $result['status_code'] ?? 201);
+    }
+
+    /**
+     * Doctor/Staff approves a pending booking.
+     */
+    public function approve(int $id, Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بالموافقة على الطلبات.'], 403);
+        }
+
+        $result = $this->bookingService->approveBooking($id, $user);
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => new VideoCallResource($result['data']),
+        ]);
+    }
+
+    /**
+     * Doctor/Staff rejects a booking with reason.
+     */
+    public function reject(int $id, RejectCallRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك برفض الطلبات.'], 403);
+        }
+
+        $result = $this->bookingService->rejectBooking($id, $user, (string) $request->validated('reason'));
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => new VideoCallResource($result['data']),
+        ]);
+    }
+
+    /**
+     * Doctor/Staff reschedules an appointment.
+     */
+    public function reschedule(int $id, RescheduleCallRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!($user instanceof ClinicStaff)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بتعديل المواعيد.'], 403);
+        }
+
+        $result = $this->bookingService->rescheduleByStaff(
+            $id,
+            $user,
+            (string) $request->validated('new_date'),
+            (string) $request->validated('new_start_time'),
+            $request->validated('new_end_time')
+        );
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => new VideoCallResource($result['data']),
+        ]);
+    }
+
+    /**
+     * Patient responds to reschedule (accept/reject).
+     */
+    public function respondReschedule(int $id, RespondRescheduleRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!($user instanceof Patient)) {
+            return response()->json(['success' => false, 'message' => 'هذا الإجراء مخصص للمريض فقط.'], 403);
+        }
+
+        $patient = $this->resolveActingPatient($request, $user);
+        $result = $this->bookingService->respondToReschedule($id, $patient, (string) $request->validated('action'));
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => new VideoCallResource($result['data']),
+        ]);
+    }
+
+    /**
+     * Cancel a booking (by patient or staff).
+     */
+    public function cancel(int $id, CancelCallRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $userType = ($user instanceof ClinicStaff) ? 'staff' : 'patient';
+
+        $result = $this->bookingService->cancelBooking($id, $userType, (int) $user->id, (string) $request->validated('reason'));
+
+        if (!$result['success']) {
+            return response()->json($result, $result['status_code'] ?? 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => new VideoCallResource($result['data']),
+        ]);
+    }
+
+    /**
+     * Get ICE Servers (STUN/TURN) for WebRTC connection.
+     */
+    public function getIceServers(): JsonResponse
+    {
+        $servers = $this->signalingService->getIceServers();
+
+        return response()->json([
+            'success'     => true,
+            'ice_servers' => $servers,
+        ]);
+    }
+
+    /**
+     * Send WebRTC signal (offer/answer/ice-candidate).
+     */
+    public function signal(int $id, SignalRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $clinicId = $this->resolveActingClinicId($request, $user);
+
+        $videoCall = VideoCall::where('id', $id)->where('clinic_id', $clinicId)->first();
+        if (!$videoCall) {
+            return response()->json(['success' => false, 'message' => 'الموعد غير موجود.'], 404);
+        }
+
+        $result = $this->signalingService->sendSignal(
+            $videoCall,
+            (string) $request->validated('type'),
+            (array) $request->validated('payload'),
+            $user
+        );
+
+        return response()->json($result);
+    }
+
+    /**
+     * Start the call session.
+     */
+    public function startCall(int $id, Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $clinicId = $this->resolveActingClinicId($request, $user);
+
+        $videoCall = VideoCall::where('id', $id)->where('clinic_id', $clinicId)->first();
+        if (!$videoCall) {
+            return response()->json(['success' => false, 'message' => 'الموعد غير موجود.'], 404);
+        }
+
+        $updated = $this->signalingService->startCallSession($videoCall);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم بدء جلسة المكالمة.',
+            'data'    => new VideoCallResource($updated),
+        ]);
+    }
+
+    /**
+     * End the call session.
+     */
+    public function endCall(int $id, Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $clinicId = $this->resolveActingClinicId($request, $user);
+
+        $videoCall = VideoCall::where('id', $id)->where('clinic_id', $clinicId)->first();
+        if (!$videoCall) {
+            return response()->json(['success' => false, 'message' => 'الموعد غير موجود.'], 404);
+        }
+
+        $updated = $this->signalingService->endCallSession($videoCall, $user);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم إنهاء جلسة المكالمة بنجاح.',
+            'data'    => new VideoCallResource($updated),
+        ]);
+    }
+}

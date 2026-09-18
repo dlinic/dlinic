@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\VideoCall\Services;
+
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Modules\VideoCall\Models\VideoCall;
+use Modules\VideoCall\Models\VideoCallSchedule;
+
+class VideoCallScheduleService
+{
+    /**
+     * Get schedules for a clinic and doctor.
+     */
+    public function getSchedules(int $clinicId, ?int $clinicStaffId = null): Collection
+    {
+        $query = VideoCallSchedule::where('clinic_id', $clinicId);
+
+        if ($clinicStaffId) {
+            $query->where('clinic_staff_id', $clinicStaffId);
+        }
+
+        return $query->orderBy('day_of_week')->orderBy('start_time')->get();
+    }
+
+    /**
+     * Save weekly schedules.
+     */
+    public function saveWeeklySchedule(int $clinicId, ?int $clinicStaffId, array $schedulesData): Collection
+    {
+        return DB::transaction(function () use ($clinicId, $clinicStaffId, $schedulesData) {
+            $days = collect($schedulesData)->pluck('day_of_week')->unique()->all();
+
+            VideoCallSchedule::where('clinic_id', $clinicId)
+                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->whereIn('day_of_week', $days)
+                ->delete();
+
+            $created = collect();
+            foreach ($schedulesData as $item) {
+                $created->push(VideoCallSchedule::create([
+                    'clinic_id'       => $clinicId,
+                    'clinic_staff_id' => $clinicStaffId,
+                    'day_of_week'     => strtolower($item['day_of_week']),
+                    'start_time'      => $item['start_time'],
+                    'end_time'        => $item['end_time'],
+                    'slot_duration'   => $item['slot_duration'] ?? 30,
+                    'is_active'       => $item['is_active'] ?? true,
+                ]));
+            }
+
+            return $created;
+        });
+    }
+
+    /**
+     * Generate available slots for a given date.
+     */
+    public function getAvailableSlots(int $clinicId, ?int $clinicStaffId, string $date): array
+    {
+        $carbonDate = Carbon::parse($date);
+        $dayName = strtolower($carbonDate->englishDayOfWeek);
+
+        $schedules = VideoCallSchedule::where('clinic_id', $clinicId)
+            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->where('day_of_week', $dayName)
+            ->where('is_active', true)
+            ->get();
+
+        if ($schedules->isEmpty()) {
+            return [];
+        }
+
+        $existingBookings = VideoCall::where('clinic_id', $clinicId)
+            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->whereDate('call_date', $date)
+            ->activeSlotLocks()
+            ->get(['start_time', 'end_time']);
+
+        $slots = [];
+
+        foreach ($schedules as $schedule) {
+            $duration = $schedule->slot_duration > 0 ? $schedule->slot_duration : 30;
+            $start = Carbon::createFromFormat('H:i:s', strlen($schedule->start_time) === 5 ? "{$schedule->start_time}:00" : $schedule->start_time);
+            $end   = Carbon::createFromFormat('H:i:s', strlen($schedule->end_time) === 5 ? "{$schedule->end_time}:00" : $schedule->end_time);
+
+            while ($start->copy()->addMinutes($duration)->lte($end)) {
+                $slotStart = $start->format('H:i:s');
+                $slotEnd   = $start->copy()->addMinutes($duration)->format('H:i:s');
+
+                $isClashing = $existingBookings->contains(function ($booking) use ($slotStart, $slotEnd) {
+                    $bStart = date('H:i:s', strtotime($booking->start_time));
+                    $bEnd   = date('H:i:s', strtotime($booking->end_time));
+                    return ($slotStart < $bEnd) && ($slotEnd > $bStart);
+                });
+
+                if (!$isClashing) {
+                    $slots[] = [
+                        'start_time' => substr($slotStart, 0, 5),
+                        'end_time'   => substr($slotEnd, 0, 5),
+                        'formatted'  => date('h:i A', strtotime($slotStart)) . ' - ' . date('h:i A', strtotime($slotEnd)),
+                    ];
+                }
+
+                $start->addMinutes($duration);
+            }
+        }
+
+        return $slots;
+    }
+
+    /**
+     * Check if a specific slot is available.
+     */
+    public function isSlotAvailable(int $clinicId, ?int $clinicStaffId, string $date, string $startTime, string $endTime): bool
+    {
+        $formattedStart = date('H:i:s', strtotime($startTime));
+        $formattedEnd   = date('H:i:s', strtotime($endTime));
+
+        $clashExists = VideoCall::where('clinic_id', $clinicId)
+            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->whereDate('call_date', $date)
+            ->activeSlotLocks()
+            ->where('start_time', '<', $formattedEnd)
+            ->where('end_time', '>', $formattedStart)
+            ->exists();
+
+        return !$clashExists;
+    }
+}

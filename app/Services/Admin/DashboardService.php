@@ -108,11 +108,14 @@ class DashboardService
                 ->first();
 
             // 7. Monthly Revenue Chart (12 Months)
+            $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+            $monthSql = $isSqlite ? "CAST(strftime('%m', created_at) AS INTEGER) as month" : 'MONTH(created_at) as month';
+
             $monthlyRevenueChart = array_fill(0, 12, 0);
             $monthlyBillingData = ClinicBilling::where('payment_status', 'paid')
                 ->whereYear('created_at', $currentYear)
                 ->select(
-                    DB::raw('MONTH(created_at) as month'),
+                    DB::raw($monthSql),
                     DB::raw('SUM(net_amount) as total')
                 )
                 ->groupBy('month')
@@ -127,7 +130,7 @@ class DashboardService
             $monthlyClinicGrowthChart = array_fill(0, 12, 0);
             $monthlyClinicData = Clinic::whereYear('created_at', $currentYear)
                 ->select(
-                    DB::raw('MONTH(created_at) as month'),
+                    DB::raw($monthSql),
                     DB::raw('COUNT(id) as total')
                 )
                 ->groupBy('month')

@@ -98,7 +98,7 @@
 
                             <div class="col-md-4 form-group">
                                 <label for="primary_color" class="control-label"><strong>{{ __('clinics.primary_color') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('primary_color') is-invalid @enderror" id="primary_color" name="primary_color" type="color" value="{{ old('primary_color', '#009688') }}" required>
+                                <input class="form-control @error('primary_color') is-invalid @enderror" id="primary_color" name="primary_color" type="color" value="{{ old('primary_color', '#1E6BFF') }}" required>
                                 @error('primary_color')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -106,7 +106,7 @@
 
                             <div class="col-md-4 form-group">
                                 <label for="secondary_color" class="control-label"><strong>{{ __('clinics.secondary_color') }}</strong></label>
-                                <input class="form-control @error('secondary_color') is-invalid @enderror" id="secondary_color" name="secondary_color" type="color" value="{{ old('secondary_color', '#e0f2f1') }}">
+                                <input class="form-control @error('secondary_color') is-invalid @enderror" id="secondary_color" name="secondary_color" type="color" value="{{ old('secondary_color', '#DBEAFE') }}">
                                 @error('secondary_color')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror

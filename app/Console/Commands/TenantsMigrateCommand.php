@@ -70,9 +70,18 @@ class TenantsMigrateCommand extends Command
 
                 $command = $this->option('fresh') ? 'migrate:fresh' : 'migrate';
 
+                $migrationPaths = ['database/migrations/tenant'];
+                foreach (\Nwidart\Modules\Facades\Module::allEnabled() as $mod) {
+                    $tenantMigPath = $mod->getPath() . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'migrations' . DIRECTORY_SEPARATOR . 'tenant';
+                    if (is_dir($tenantMigPath)) {
+                        $relPath = str_replace([base_path() . DIRECTORY_SEPARATOR, base_path() . '/'], '', $tenantMigPath);
+                        $migrationPaths[] = str_replace('\\', '/', $relPath);
+                    }
+                }
+
                 $params = [
                     '--database' => 'tenant',
-                    '--path'     => 'database/migrations/tenant',
+                    '--path'     => $migrationPaths,
                     '--force'    => true,
                 ];
 

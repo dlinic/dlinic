@@ -52,7 +52,7 @@ Route::group([
             Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
 
             // admins
-            Route::resource('admins', AdminController::class);
+            Route::resource('admins', AdminController::class)->except(['show']);
 
             // specialties
             Route::resource('specialties', SpecialtyController::class);
@@ -89,7 +89,7 @@ Route::group([
             Route::post('subscriptions/renew/{subscription}', [BillingController::class, 'renew'])->name('subscriptions.renew');
             Route::post('subscriptions/update-status/{subscription}', [BillingController::class, 'updateStatus'])->name('subscriptions.update-status');
             Route::get('subscriptions/{subscription}/invoice', [BillingController::class, 'invoice'])->name('subscriptions.invoice');
-            Route::resource('subscriptions', BillingController::class);
+            Route::resource('subscriptions', BillingController::class)->except(['show']);
 
             // patient payments (read-only)
             Route::get('patient-payments', [BillingController::class, 'patientPayments'])->name('patient-payments.index');

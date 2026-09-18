@@ -1,16 +1,120 @@
-/* Custom CSS overrides for Vali Admin RTL */
+/* ==============================================================================
+ * 🚀 Ultra-Modern SaaS Admin Dashboard Design System (Mobile-Inspired)
+ * Powered by Google Material Symbols, Deep Slate Palette & Royal Blue Tokens
+ * ============================================================================== */
 
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
+
+:root {
+    /* — السطوح والخلفيات — */
+    --clinic-bg:            #F8FAFC;
+    --clinic-bg-subtle:     #F1F5F9;
+    --clinic-card:          #FFFFFF;
+    --clinic-border:        #E2E8F0;   /* Slate-200 */
+    --clinic-border-subtle: #F1F5F9;
+
+    /* — النصوص — */
+    --clinic-text:          #0F172A;
+    --clinic-muted:         #64748B;
+    --clinic-subtle:        #94A3B8;
+
+    /* — اللون الأساسي (Primary) — الأزرق الملكي الطبي — */
+    --clinic-primary:       #1E6BFF;
+    --clinic-primary-hover: #1557D6;
+    --clinic-primary-active:#1045B2;
+    --clinic-primary-soft:  #DBEAFE;   /* خلفية خفيفة للأزرار والبادجات */
+    --clinic-primary-ghost: #EFF6FF;   /* خلفية أخف جداً للـ hover */
+    --clinic-primary-light: #EEF4FF;
+    --clinic-primary-ring:  rgba(30, 107, 255, 0.20);
+
+    /* — اللون الثانوي (Accent) — التيل الفيروزي — */
+    --clinic-accent:        #0D9488;
+    --clinic-accent-hover:  #0F766E;
+    --clinic-accent-soft:   #CCFBF1;
+    --clinic-accent-ghost:  #F0FDFA;
+
+    /* — ألوان الحالات (Statuses) — */
+    --clinic-success:       #059669;
+    --clinic-success-light: #ECFDF5;
+    --clinic-warning:       #D97706;
+    --clinic-warning-light: #FFFBEB;
+    --clinic-danger:        #DC2626;
+    --clinic-danger-light:  #FEF2F2;
+    --clinic-info:          #0284C7;
+    --clinic-info-light:    #E0F2FE;
+}
+
+/* Base styling */
 html[dir="rtl"] body {
     font-family: 'Cairo', 'sans-serif';
     direction: rtl !important;
     text-align: right !important;
 }
 
-/* --- HEADER RTL --- */
+::selection {
+    background-color: var(--clinic-primary-soft) !important;
+    color: var(--clinic-primary) !important;
+}
+
+body.app,
+.app-content {
+    background-color: var(--clinic-bg) !important;
+    color: var(--clinic-text) !important;
+}
+
+/* ============================================================
+ * 💎 Google Material Symbols Outlined Icon Standard
+ * ============================================================ */
+.material-symbols-outlined {
+    font-family: 'Material Symbols Outlined' !important;
+    font-weight: normal;
+    font-style: normal;
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+}
+
+.material-symbols-outlined.fill {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-outlined.sm {
+    font-size: 18px !important;
+}
+
+.material-symbols-outlined.lg {
+    font-size: 28px !important;
+}
+
+.material-symbols-outlined.xl {
+    font-size: 36px !important;
+}
+
+/* --- HEADER RTL & Modern Glassmorphism --- */
 html[dir="rtl"] .app-header {
-    flex-direction: row !important; /* Keep flex-direction row, so dir=rtl will automatically lay it out right-to-left */
+    flex-direction: row !important;
     padding-right: 0 !important;
-    padding-left: 15px !important;
+    padding-left: 20px !important;
+}
+
+.app-header {
+    background: rgba(15, 23, 42, 0.96) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+    height: 60px !important;
 }
 
 html[dir="rtl"] .app-header__logo {
@@ -19,23 +123,162 @@ html[dir="rtl"] .app-header__logo {
     float: right !important;
 }
 
+.app-header__logo {
+    background-color: #0B1120 !important;
+    color: #F8FAFC !important;
+    font-family: 'Cairo', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 1.15rem !important;
+    letter-spacing: 0.3px;
+    height: 60px !important;
+    line-height: 60px !important;
+    padding: 0 20px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    text-decoration: none !important;
+}
+
+.app-header__logo .logo-badge {
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(135deg, #1E6BFF 0%, #1557D6 100%);
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(30, 107, 255, 0.35);
+}
+
+.app-header__logo .logo-badge .material-symbols-outlined {
+    font-size: 20px;
+}
+
 html[dir="rtl"] .app-sidebar__toggle {
     order: 2 !important;
 }
 
-html[dir="rtl"] .app-nav {
-    order: 3 !important;
-    margin-right: auto !important; /* Pushes the menu to the far left in RTL */
-    margin-left: 0 !important;
+.app-sidebar__toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 10px !important;
+    color: #94A3B8 !important;
+    margin: 8px 12px !important;
+    padding: 0 !important;
+    transition: all 0.2s ease !important;
+    background: transparent !important;
 }
 
-/* --- SIDEBAR RTL --- */
+.app-sidebar__toggle:hover {
+    color: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    text-decoration: none !important;
+}
+
+.app-sidebar__toggle:before {
+    display: none !important; /* Remove old FontAwesome toggle content */
+}
+
+html[dir="rtl"] .app-nav {
+    order: 3 !important;
+    margin-right: auto !important;
+    margin-left: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.app-nav__item {
+    color: #94A3B8 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 8px 14px !important;
+    border-radius: 10px !important;
+    transition: all 0.2s ease !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+.app-nav__item:hover,
+.app-nav__item:focus {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #FFFFFF !important;
+    text-decoration: none !important;
+}
+
+/* --- Dropdown Menus in Header & RTL Alignment --- */
+.dropdown-menu {
+    background: #FFFFFF !important;
+    border: 1px solid var(--clinic-border) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.15), 0 4px 12px -2px rgba(15, 23, 42, 0.08) !important;
+    padding: 8px !important;
+    min-width: 210px !important;
+    margin-top: 6px !important;
+    z-index: 1050 !important;
+}
+
+/* In RTL, navbar is pushed to the left edge; menus must align to the left of their parent so they extend inwards into the screen */
+html[dir="rtl"] .app-nav .dropdown-menu,
+html[dir="rtl"] .app-nav .dropdown-menu-right,
+html[dir="rtl"] .app-nav .settings-menu {
+    left: 0 !important;
+    right: auto !important;
+    transform: none !important;
+    top: 100% !important;
+}
+
+html[dir="ltr"] .app-nav .dropdown-menu,
+html[dir="ltr"] .app-nav .dropdown-menu-right,
+html[dir="ltr"] .app-nav .settings-menu {
+    right: 0 !important;
+    left: auto !important;
+    transform: none !important;
+    top: 100% !important;
+}
+
+.dropdown-item {
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    padding: 9px 14px !important;
+    border-radius: 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    transition: all 0.18s ease !important;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--clinic-primary-ghost) !important;
+    color: var(--clinic-primary) !important;
+}
+
+.dropdown-item .material-symbols-outlined {
+    font-size: 20px !important;
+}
+
+/* --- SIDEBAR RTL & Modern Layout --- */
 html[dir="rtl"] .app-sidebar {
     left: auto !important;
     right: 0 !important;
     border-right: none !important;
-    border-left: 1px solid rgba(0, 0, 0, 0.1) !important;
-    transition: right 0.3s ease, left 0.3s ease, width 0.3s ease !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.06) !important;
+    transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.app-sidebar {
+    background-color: #0F172A !important;
+    box-shadow: -4px 0 25px rgba(0, 0, 0, 0.12) !important;
+    padding-top: 75px !important;
 }
 
 html[dir="rtl"] .app-menu {
@@ -43,128 +286,203 @@ html[dir="rtl"] .app-menu {
     padding-left: 0 !important;
     margin-right: 0 !important;
     margin-left: 0 !important;
+    padding-bottom: 30px !important;
 }
 
-html[dir="rtl"] .app-sidebar__user {
-    text-align: right !important;
-    padding: 15px 15px !important;
-    margin-right: 0 !important;
-    margin-left: 0 !important;
-}
-
-html[dir="rtl"] .app-menu__item {
+/* User Card in Sidebar */
+.app-sidebar__user {
+    padding: 14px 16px !important;
+    margin: 4px 12px 18px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
     display: flex !important;
     align-items: center !important;
-    flex-direction: row !important;
-    justify-content: flex-start !important;
-    padding: 12px 15px !important;
-    border-right: 4px solid transparent !important;
-    border-left: none !important;
-    transition: all 0.2s ease-in-out !important;
+    gap: 12px !important;
+    transition: background 0.2s ease !important;
 }
 
-html[dir="rtl"] .app-menu__item.active,
-html[dir="rtl"] .app-menu__item:hover,
-html[dir="rtl"] .app-menu__item:focus {
-    border-right-color: #009688 !important;
-    border-left-color: transparent !important;
-    background: #0d1218 !important;
-    color: #ffffff !important;
+.app-sidebar__user:hover {
+    background: rgba(255, 255, 255, 0.07) !important;
 }
 
-html[dir="rtl"] .app-menu__icon {
-    order: 1 !important;
-    margin-left: 10px !important;
-    margin-right: 0 !important;
-    font-size: 18px !important;
-    min-width: 24px !important;
-    text-align: center !important;
+.app-sidebar__user-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1E6BFF 0%, #1557D6 100%);
+    color: #FFFFFF;
+    font-size: 1.15rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(30, 107, 255, 0.35);
+    flex-shrink: 0;
 }
 
-html[dir="rtl"] .app-menu__label {
-    order: 2 !important;
+.app-sidebar__user-avatar .user-status-dot {
+    position: absolute;
+    bottom: -1px;
+    right: -1px;
+    width: 11px;
+    height: 11px;
+    background-color: #10B981;
+    border: 2px solid #0F172A;
+    border-radius: 50%;
+}
+
+.app-sidebar__user-info {
+    min-width: 0 !important;
+    flex: 1 !important;
+    overflow: hidden !important;
+}
+
+.app-sidebar__user-name {
+    color: #F8FAFC !important;
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
+    margin-bottom: 3px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+}
+
+.app-sidebar__user-designation,
+.app-sidebar__user-email {
+    color: #94A3B8 !important;
+    font-size: 11px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 0 !important;
+    display: block;
+    direction: ltr !important;
+    text-align: right;
+    font-family: inherit;
+}
+
+/* Sidebar Section Headers */
+.app-menu__section {
+    padding: 16px 18px 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #64748B !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+/* Modern Pill Sidebar Menu Items */
+.app-menu__item {
+    margin: 3px 12px !important;
+    border-radius: 10px !important;
+    border: none !important;
+    padding: 10px 14px !important;
+    color: #94A3B8 !important;
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    background: transparent !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    text-decoration: none !important;
+}
+
+.app-menu__icon {
+    font-size: 22px !important;
+    opacity: 0.85 !important;
+    transition: transform 0.2s ease, opacity 0.2s ease !important;
+    color: inherit !important;
+    flex-shrink: 0 !important;
+}
+
+.app-menu__label {
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
-    font-size: 14px !important;
-    font-weight: 600 !important;
+    letter-spacing: -0.1px !important;
 }
 
-html[dir="rtl"] .treeview-menu {
-    margin-right: 0 !important;
-    padding-right: 20px !important;
-    padding-left: 0 !important;
+/* Menu Hover */
+.app-menu__item:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #F8FAFC !important;
+    transform: translateX(-3px) !important;
+    text-decoration: none !important;
 }
 
-html[dir="rtl"] .treeview-menu .app-menu__icon {
-    margin-left: 8px !important;
-    margin-right: 0 !important;
+html[dir="ltr"] .app-menu__item:hover {
+    transform: translateX(3px) !important;
 }
 
-html[dir="rtl"] .treeview-indicator {
-    float: left !important;
-    transform: rotate(180deg) !important;
+.app-menu__item:hover .app-menu__icon {
+    opacity: 1 !important;
+    color: #60A5FA !important;
+    transform: scale(1.08) !important;
+}
+
+/* Active State (Royal Blue Glow) */
+.app-menu__item.active {
+    background: rgba(30, 107, 255, 0.15) !important;
+    color: #3B82F6 !important;
+    font-weight: 700 !important;
+    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.3) !important;
+}
+
+.app-menu__item.active .app-menu__icon {
+    color: #3B82F6 !important;
+    opacity: 1 !important;
+    font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24 !important;
+}
+
+html[dir="rtl"] .app-menu__item.active {
+    border-right: 3px solid #1E6BFF !important;
+}
+
+html[dir="ltr"] .app-menu__item.active {
+    border-left: 3px solid #1E6BFF !important;
 }
 
 /* --- CONTENT RTL --- */
 html[dir="rtl"] .app-content {
     margin-left: 0 !important;
     margin-right: 230px !important;
-    transition: margin-right 0.3s ease, margin-left 0.3s ease !important;
+    padding: 24px 28px !important;
+    transition: margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 /* --- SIDEBAR TOGGLED STATES --- */
-
-/* Desktop (min-width: 768px) Toggled State */
 @media (min-width: 768px) {
-    html[dir="rtl"] .app-header {
-        padding-right: 0 !important;
-        padding-left: 30px !important;
-    }
-
-    /* When sidebar is minimized to 50px */
     html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-sidebar {
         right: 0 !important;
         left: auto !important;
-        width: 50px !important;
+        width: 60px !important;
     }
     
     html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-content {
-        margin-right: 50px !important;
+        margin-right: 60px !important;
         margin-left: 0 !important;
     }
     
-    /* Minimized menu hover label */
-    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-menu__label {
-        left: auto !important;
-        right: 50px !important;
-        margin-left: 0 !important;
-        margin-right: -3px !important;
-        border-top-left-radius: 4px;
-        border-bottom-left-radius: 4px;
-        border-top-right-radius: 0 !important;
-        border-bottom-right-radius: 0 !important;
-        text-align: right !important;
-    }
-    
-    /* Minimized submenu */
-    html[dir="rtl"] .sidebar-mini.sidenav-toggled .treeview-menu {
-        left: auto !important;
-        right: 50px !important;
-        border-bottom-left-radius: 4px;
-        border-bottom-right-radius: 0 !important;
+    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-menu__label,
+    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-sidebar__user,
+    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-menu__section {
+        display: none !important;
     }
 }
 
-/* Mobile (max-width: 767px) Sidebar Behavior */
 @media (max-width: 767px) {
-    /* Hidden state by default on mobile */
     html[dir="rtl"] .app .app-sidebar {
-        right: -230px !important;
+        right: -240px !important;
         left: auto !important;
     }
     
-    /* Open state when toggled on mobile */
     html[dir="rtl"] .app.sidenav-toggled .app-sidebar {
         right: 0 !important;
         left: auto !important;
@@ -173,101 +491,150 @@ html[dir="rtl"] .app-content {
     html[dir="rtl"] .app-content {
         margin-right: 0 !important;
         margin-left: 0 !important;
+        padding: 16px !important;
     }
-    
-    html[dir="rtl"] .app.sidenav-toggled .app-content {
-        margin-right: 0 !important;
-        margin-left: 0 !important;
-    }
-}
-
-/* --- OTHER ELEMENTS --- */
-html[dir="rtl"] .tile-title {
-    text-align: right !important;
-}
-
-html[dir="rtl"] .table th, 
-html[dir="rtl"] .table td {
-    text-align: right !important;
-}
-
-html[dir="rtl"] .dataTables_wrapper {
-    direction: rtl !important;
-}
-
-html[dir="rtl"] div.dataTables_wrapper div.dataTables_filter {
-    text-align: left !important;
-}
-
-html[dir="rtl"] div.dataTables_wrapper div.dataTables_filter input {
-    margin-right: 0.5em !important;
-    margin-left: 0 !important;
-}
-
-html[dir="rtl"] div.dataTables_wrapper div.dataTables_paginate {
-    text-align: left !important;
-}
-
-/* Forms alignment */
-html[dir="rtl"] .form-group label {
-    display: block;
-    text-align: right !important;
-}
-
-html[dir="rtl"] .form-control {
-    text-align: right !important;
-}
-
-html[dir="rtl"] .select2-container {
-    text-align: right !important;
-}
-
-/* Pagination RTL styling */
-.pagination {
-    display: flex;
-    padding-left: 0;
-    list-style: none;
-    border-radius: 0.25rem;
-}
-
-html[dir="rtl"] .pagination .page-item:first-child .page-link {
-    border-top-right-radius: 0.25rem !important;
-    border-bottom-right-radius: 0.25rem !important;
-    border-top-left-radius: 0 !important;
-    border-bottom-left-radius: 0 !important;
-}
-
-html[dir="rtl"] .pagination .page-item:last-child .page-link {
-    border-top-left-radius: 0.25rem !important;
-    border-bottom-left-radius: 0.25rem !important;
-    border-top-right-radius: 0 !important;
-    border-bottom-right-radius: 0 !important;
-}
-
-html[dir="rtl"] .page-link {
-    margin-right: -1px;
-    margin-left: 0;
-}
-
-/* Notifications and dropdown alignment */
-html[dir="rtl"] .dropdown-menu-right {
-    right: auto !important;
-    left: 0 !important;
 }
 
 /* ============================================================
- * 💎 Premium Aesthetic Enhancements (Modern Layout & UI Polish)
+ * 🌟 Ultra-Modern SaaS Floating KPI Metric Cards
  * ============================================================ */
+.widget-small {
+    background: var(--clinic-card) !important;
+    border: 1px solid var(--clinic-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02),
+                0 4px 12px rgba(15, 23, 42, 0.03),
+                0 15px 30px -5px rgba(15, 23, 42, 0.04) !important;
+    padding: 20px 22px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    position: relative !important;
+    overflow: hidden !important;
+    transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    height: 100% !important;
+    min-height: 155px !important;
+}
+
+.widget-small:hover {
+    transform: translateY(-4px) !important;
+    border-color: rgba(30, 107, 255, 0.3) !important;
+    box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.08),
+                0 25px 40px -10px rgba(15, 23, 42, 0.07) !important;
+}
+
+/* Card Top Bar: Title on Right, Icon on Left (RTL) */
+.widget-small-top {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 12px !important;
+    margin-bottom: 12px !important;
+}
+
+.widget-small .info {
+    padding: 0 !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+}
+
+.widget-small .info h4 {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--clinic-muted) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.3px !important;
+    margin-bottom: 6px !important;
+    line-height: 1.4 !important;
+    word-break: break-word !important;
+}
+
+.widget-small .info p b,
+.widget-small .kpi-value {
+    font-size: 26px !important;
+    font-weight: 800 !important;
+    color: var(--clinic-text) !important;
+    letter-spacing: -0.5px !important;
+    line-height: 1.2 !important;
+    display: block !important;
+}
+
+/* Floating Soft Pastel Icon Badges */
+.widget-small .icon,
+.kpi-icon-badge {
+    width: 50px !important;
+    height: 50px !important;
+    min-width: 50px !important;
+    border-radius: 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    transition: transform 0.2s ease !important;
+}
+
+.widget-small:hover .icon,
+.widget-small:hover .kpi-icon-badge {
+    transform: scale(1.08) !important;
+}
+
+.widget-small .icon .material-symbols-outlined,
+.kpi-icon-badge .material-symbols-outlined {
+    font-size: 26px !important;
+}
+
+/* Primary KPI Badge (Royal Blue) */
+.widget-small.primary .icon,
+.kpi-icon-badge.primary {
+    background-color: var(--clinic-primary-soft) !important;
+    color: var(--clinic-primary) !important;
+    box-shadow: 0 4px 12px rgba(30, 107, 255, 0.15) !important;
+}
+
+/* Warning KPI Badge (Warm Amber) */
+.widget-small.warning .icon,
+.kpi-icon-badge.warning {
+    background-color: var(--clinic-warning-light) !important;
+    color: var(--clinic-warning) !important;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.15) !important;
+}
+
+/* Info KPI Badge (Sky Cyan) */
+.widget-small.info .icon,
+.kpi-icon-badge.info {
+    background-color: var(--clinic-info-light) !important;
+    color: var(--clinic-info) !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15) !important;
+}
+
+/* Danger KPI Badge (Rose Red) */
+.widget-small.danger .icon,
+.kpi-icon-badge.danger {
+    background-color: var(--clinic-danger-light) !important;
+    color: var(--clinic-danger) !important;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15) !important;
+}
+
+/* Success KPI Badge (Emerald) */
+.widget-small.success .icon,
+.kpi-icon-badge.success {
+    background-color: var(--clinic-success-light) !important;
+    color: var(--clinic-success) !important;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.15) !important;
+}
 
 /* --- Card Tiles (`.tile`) Overhaul --- */
 .tile {
-    border-radius: 14px !important;
-    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    border-radius: 18px !important;
+    border: 1px solid var(--clinic-border) !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02),
                 0 4px 12px rgba(15, 23, 42, 0.03),
                 0 15px 30px -5px rgba(15, 23, 42, 0.04) !important;
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    background: #FFFFFF !important;
+    background: var(--clinic-card) !important;
+    padding: 24px !important;
+    margin-bottom: 24px !important;
 }
 
 .tile:hover {
@@ -276,128 +643,180 @@ html[dir="rtl"] .dropdown-menu-right {
                 0 25px 40px -10px rgba(15, 23, 42, 0.06) !important;
 }
 
-/* --- Small Widget Cards --- */
-.widget-small {
-    border-radius: 14px !important;
-    border: 1px solid rgba(0, 0, 0, 0.04) !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02),
-                0 4px 12px rgba(15, 23, 42, 0.03) !important;
-    overflow: hidden !important;
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-.widget-small:hover {
-    transform: translateY(-3px) !important;
-    box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.08) !important;
-}
-
-.widget-small .icon {
-    font-size: 2.2rem !important;
-    width: 70px !important;
-    min-width: 70px !important;
-    height: 100% !important;
+.tile-title {
+    color: var(--clinic-text) !important;
+    font-weight: 700 !important;
+    font-size: 1.15rem !important;
     display: flex !important;
     align-items: center !important;
-    justify-content: center !important;
+    gap: 8px !important;
+    margin-bottom: 20px !important;
 }
 
-/* --- Premium Sidebar Redesign --- */
-.app-sidebar {
-    background-color: #0F172A !important; /* Elegant slate dark background */
-    border-left: 1px solid rgba(255, 255, 255, 0.05) !important;
-    box-shadow: -4px 0 25px rgba(0, 0, 0, 0.08) !important;
+.tile-title .material-symbols-outlined {
+    font-size: 24px !important;
 }
 
-.app-sidebar__user {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-    margin-bottom: 15px !important;
+/* --- Page Header Banner (`.app-title`) --- */
+.app-title {
+    background-color: var(--clinic-card) !important;
+    border: 1px solid var(--clinic-border) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+    padding: 20px 24px !important;
+    margin-bottom: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
 }
 
-.app-sidebar__user-name {
-    color: #F8FAFC !important;
+.app-title h1 {
+    color: var(--clinic-text) !important;
+    font-weight: 800 !important;
+    font-size: 1.45rem !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+.app-title h1 .material-symbols-outlined {
+    font-size: 28px !important;
+    color: var(--clinic-primary) !important;
+}
+
+.app-breadcrumb {
+    background: var(--clinic-bg-subtle) !important;
+    border-radius: 10px !important;
+    padding: 6px 14px !important;
+    margin: 0 !important;
+}
+
+.app-breadcrumb a {
+    color: var(--clinic-primary) !important;
     font-weight: 600 !important;
-}
-
-.app-sidebar__user-designation {
-    color: #94A3B8 !important;
-}
-
-/* Pill-Shaped Floating Sidebar Links */
-.app-menu__item {
-    margin: 4px 12px !important;
-    border-radius: 8px !important;
-    border-right: none !important;
-    border-left: none !important;
-    padding: 11px 16px !important;
-    color: #94A3B8 !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    background: transparent !important;
-}
-
-/* Active and Hover Menu Item */
-html[dir="rtl"] .app-menu__item.active,
-html[dir="rtl"] .app-menu__item:hover,
-html[dir="rtl"] .app-menu__item:focus {
-    border-right: none !important;
-    border-left: none !important;
-}
-
-.app-menu__item.active {
-    background-color: rgba(0, 182, 176, 0.12) !important; /* primary color transparent overlay */
-    color: #00B6B0 !important;
-    font-weight: 600 !important;
-}
-
-.app-menu__item:hover {
-    background-color: rgba(255, 255, 255, 0.04) !important;
-    color: #F8FAFC !important;
-}
-
-.app-menu__icon {
-    font-size: 20px !important;
-    opacity: 0.85 !important;
-    margin-left: 12px !important;
-    margin-right: 0 !important;
-}
-
-/* Treeview Submenu Cleanups */
-.treeview-menu {
-    background: #0B1120 !important;
-    margin: 4px 12px !important;
-    border-radius: 8px !important;
-    padding: 6px 0 !important;
-}
-
-.treeview-menu .app-menu__item {
-    margin: 2px 8px !important;
-    font-size: 13px !important;
-    padding: 8px 12px !important;
-}
-
-/* --- Premium Header Styling --- */
-.app-header {
-    background-color: #0F172A !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
-}
-
-.app-header__logo {
-    background-color: #0B1120 !important;
-    color: #F8FAFC !important;
-    font-family: 'Cairo', sans-serif !important;
-    font-weight: 700 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-}
-
-.app-sidebar__toggle {
-    color: #94A3B8 !important;
-    transition: color 0.2s ease !important;
-}
-
-.app-sidebar__toggle:hover {
-    color: #F8FAFC !important;
-    background-color: rgba(255, 255, 255, 0.05) !important;
     text-decoration: none !important;
+}
+
+.app-breadcrumb a:hover {
+    color: var(--clinic-primary-hover) !important;
+}
+
+/* --- Modern Buttons --- */
+.btn {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    padding: 0.55rem 1.25rem !important;
+    font-size: 13.5px !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+}
+
+.btn .material-symbols-outlined {
+    font-size: 18px !important;
+}
+
+.btn:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+.btn-primary {
+    background-color: var(--clinic-primary) !important;
+    border-color: var(--clinic-primary) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(30, 107, 255, 0.25) !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+    background-color: var(--clinic-primary-hover) !important;
+    border-color: var(--clinic-primary-hover) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(30, 107, 255, 0.35) !important;
+}
+
+.btn-outline-primary {
+    color: var(--clinic-primary) !important;
+    border-color: var(--clinic-primary) !important;
+    background-color: transparent !important;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+    background-color: var(--clinic-primary) !important;
+    border-color: var(--clinic-primary) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(30, 107, 255, 0.25) !important;
+}
+
+/* Form Controls */
+.form-control {
+    border-radius: 10px !important;
+    border: 1px solid #CBD5E1 !important;
+    padding: 0.6rem 0.95rem !important;
+    font-size: 14px !important;
+    color: #1E293B !important;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
+    background-color: #FFFFFF !important;
+}
+
+.form-control:focus {
+    border-color: var(--clinic-primary) !important;
+    box-shadow: 0 0 0 3px var(--clinic-primary-ring) !important;
+    outline: none !important;
+}
+
+/* Modern Soft Pill Badges */
+.badge {
+    padding: 5px 10px !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    font-size: 11.5px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    line-height: 1.3 !important;
+}
+
+.badge .material-symbols-outlined {
+    font-size: 14px !important;
+}
+
+.badge-primary {
+    background-color: var(--clinic-primary-soft) !important;
+    color: var(--clinic-primary) !important;
+}
+
+.badge-success {
+    background-color: var(--clinic-success-light) !important;
+    color: #065F46 !important;
+}
+
+.badge-danger {
+    background-color: var(--clinic-danger-light) !important;
+    color: #991B1B !important;
+}
+
+.badge-warning {
+    background-color: var(--clinic-warning-light) !important;
+    color: #92400E !important;
+}
+
+.badge-info {
+    background-color: var(--clinic-info-light) !important;
+    color: #075985 !important;
+}
+
+.badge-secondary {
+    background-color: #F1F5F9 !important;
+    color: #475569 !important;
 }
 
 /* --- Table Makeover --- */
@@ -408,22 +827,22 @@ html[dir="rtl"] .app-menu__item:focus {
 
 .table th {
     background-color: #F8FAFC !important;
-    color: #475569 !important;
-    font-weight: 600 !important;
-    font-size: 13px !important;
+    color: #64748B !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+    letter-spacing: 0.3px !important;
     padding: 14px 16px !important;
-    border-bottom: 2px solid #E2E8F0 !important;
+    border-bottom: 2px solid var(--clinic-border) !important;
     border-top: none !important;
-    text-transform: none !important;
 }
 
 .table td {
     padding: 14px 16px !important;
     vertical-align: middle !important;
-    border-bottom: 1px solid #F1F5F9 !important;
+    border-bottom: 1px solid var(--clinic-border-subtle) !important;
     border-top: none !important;
     color: #334155 !important;
-    font-size: 14px !important;
+    font-size: 13.5px !important;
 }
 
 .table tbody tr {
@@ -434,151 +853,71 @@ html[dir="rtl"] .app-menu__item:focus {
     background-color: #F8FAFC !important;
 }
 
-/* --- Form Fields & Buttons --- */
-.form-control {
+/* Pagination */
+.pagination .page-item.active .page-link {
+    background-color: var(--clinic-primary) !important;
+    border-color: var(--clinic-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.pagination .page-link {
+    color: var(--clinic-primary) !important;
     border-radius: 8px !important;
-    border: 1px solid #CBD5E1 !important;
-    padding: 0.55rem 0.95rem !important;
-    font-size: 14px !important;
-    color: #1E293B !important;
-    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
-    background-color: #FFFFFF !important;
+    margin: 0 2px !important;
 }
 
-.form-control:focus {
-    border-color: #00B6B0 !important;
-    box-shadow: 0 0 0 3px rgba(0, 182, 176, 0.15) !important;
-    outline: none !important;
+.pagination .page-link:hover {
+    background-color: var(--clinic-primary-ghost) !important;
+    color: var(--clinic-primary-hover) !important;
 }
 
-select.form-control {
-    height: auto !important;
+/* Utilities */
+.text-primary {
+    color: var(--clinic-primary) !important;
 }
 
-.btn {
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-    padding: 0.55rem 1.3rem !important;
-    font-size: 14px !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-    display: inline-flex !important;
+.bg-primary {
+    background-color: var(--clinic-primary) !important;
+}
+
+.border-primary {
+    border-color: var(--clinic-primary) !important;
+}
+
+/* Pace Loader */
+.pace .pace-progress {
+    background: var(--clinic-primary) !important;
+    height: 3px !important;
+}
+
+/* Login Page Aesthetic */
+.material-half-bg .cover {
+    background: linear-gradient(135deg, #1E3A8A 0%, #1E6BFF 50%, #1557D6 100%) !important;
+    height: 50vh !important;
+}
+
+.login-content .logo h1 {
+    font-family: 'Cairo', sans-serif !important;
+    font-weight: 800 !important;
+    color: #FFFFFF !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2) !important;
+    display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 6px !important;
+    gap: 10px !important;
 }
 
-.btn:hover {
-    transform: translateY(-1px) !important;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+.login-content .logo h1 .material-symbols-outlined {
+    font-size: 38px !important;
 }
 
-.btn:active {
-    transform: translateY(0) !important;
+.login-box {
+    border-radius: 20px !important;
+    box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.12) !important;
+    border: 1px solid var(--clinic-border) !important;
 }
 
-.btn-primary {
-    background-color: #00B6B0 !important;
-    border-color: #00B6B0 !important;
-    color: #FFFFFF !important;
-}
-
-.btn-primary:hover {
-    background-color: #009D97 !important;
-    border-color: #009D97 !important;
-}
-
-.btn-outline-primary {
-    color: #00B6B0 !important;
-    border-color: #00B6B0 !important;
-    background-color: transparent !important;
-}
-
-.btn-outline-primary:hover {
-    background-color: #00B6B0 !important;
-    color: #FFFFFF !important;
-}
-
-/* --- Elegant Soft-Pastel Badges --- */
-.badge {
-    padding: 6px 12px !important;
-    font-weight: 600 !important;
-    border-radius: 6px !important;
-    font-size: 11px !important;
-    letter-spacing: 0.3px !important;
-}
-
-.badge-success {
-    background-color: #D1FAE5 !important;
-    color: #065F46 !important;
-}
-
-.badge-danger {
-    background-color: #FEE2E2 !important;
-    color: #991B1B !important;
-}
-
-.badge-warning {
-    background-color: #FEF3C7 !important;
-    color: #92400E !important;
-}
-
-.badge-info {
-    background-color: #E0F2FE !important;
-    color: #075985 !important;
-}
-
-.badge-primary {
-    background-color: rgba(0, 182, 176, 0.12) !important;
-    color: #00B6B0 !important;
-}
-
-/* --- Modal Redesigns --- */
-.modal-content {
-    border-radius: 16px !important;
-    border: none !important;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
-    overflow: hidden !important;
-}
-
-.modal-header {
-    border-bottom: 1px solid #F1F5F9 !important;
-    padding: 1.25rem 1.5rem !important;
-}
-
-.modal-footer {
-    border-top: 1px solid #F1F5F9 !important;
-    padding: 1.25rem 1.5rem !important;
-}
-
-/* --- Clean Custom Scrollbars for Sidebar --- */
-.app-sidebar::-webkit-scrollbar {
-    width: 6px;
-}
-
-.app-sidebar::-webkit-scrollbar-track {
-    background: #0F172A;
-}
-
-.app-sidebar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: 3px;
-}
-
-.app-sidebar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
-}
-
-/* ============================================================
- * 🛠️ Table Alignment, Button spacing, & Global RTL Utility Fixes
- * ============================================================ */
-
-/* --- Table Rows & Cells Polish --- */
-.table td {
-    vertical-align: middle !important;
-}
-
-/* --- Table Action Cells Layout & Wrap Prevention --- */
+/* Table Actions & RTL Helpers */
 .table td:last-child,
 .table th:last-child {
     white-space: nowrap !important;
@@ -586,13 +925,8 @@ select.form-control {
     text-align: center !important;
 }
 
-/* --- Margin and Display adjustments on Table Action Elements --- */
 .table td .btn {
     margin: 3px 2px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    vertical-align: middle !important;
 }
 
 .table td form.d-inline-block,
@@ -603,10 +937,9 @@ select.form-control {
 }
 
 .table td form .btn {
-    margin: 0 !important; /* Prevent double margin spacing inside inline forms */
+    margin: 0 !important;
 }
 
-/* --- Clinic Logo & Name Alignment Container --- */
 .table td .d-flex {
     display: flex !important;
     align-items: center !important;
@@ -615,12 +948,7 @@ select.form-control {
     flex-wrap: nowrap !important;
 }
 
-/* --- Badge Padding Safeguard (Stops 32x32px Circular Icon Distortion) --- */
-.badge[style*="width"] {
-    padding: 0 !important;
-}
-
-/* --- Global RTL Spacing Utility Corrective Reversals --- */
+/* Global RTL Spacing Reversals */
 html[dir="rtl"] .mr-1 { margin-right: 0 !important; margin-left: .25rem !important; }
 html[dir="rtl"] .mr-2 { margin-right: 0 !important; margin-left: .5rem !important; }
 html[dir="rtl"] .mr-3 { margin-right: 0 !important; margin-left: 1rem !important; }
@@ -634,15 +962,3 @@ html[dir="rtl"] .ml-3 { margin-left: 0 !important; margin-right: 1rem !important
 html[dir="rtl"] .ml-4 { margin-left: 0 !important; margin-right: 1.5rem !important; }
 html[dir="rtl"] .ml-5 { margin-left: 0 !important; margin-right: 3rem !important; }
 html[dir="rtl"] .ml-auto { margin-left: 0 !important; margin-right: auto !important; }
-
-html[dir="rtl"] .pr-1 { padding-right: 0 !important; padding-left: .25rem !important; }
-html[dir="rtl"] .pr-2 { padding-right: 0 !important; padding-left: .5rem !important; }
-html[dir="rtl"] .pr-3 { padding-right: 0 !important; padding-left: 1rem !important; }
-html[dir="rtl"] .pr-4 { padding-right: 0 !important; padding-left: 1.5rem !important; }
-html[dir="rtl"] .pr-5 { padding-right: 0 !important; padding-left: 3rem !important; }
-
-html[dir="rtl"] .pl-1 { padding-left: 0 !important; padding-right: .25rem !important; }
-html[dir="rtl"] .pl-2 { padding-left: 0 !important; padding-right: .5rem !important; }
-html[dir="rtl"] .pl-3 { padding-left: 0 !important; padding-right: 1rem !important; }
-html[dir="rtl"] .pl-4 { padding-left: 0 !important; padding-right: 1.5rem !important; }
-html[dir="rtl"] .pl-5 { padding-left: 0 !important; padding-right: 3rem !important; }

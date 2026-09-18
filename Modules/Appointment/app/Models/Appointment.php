@@ -1,0 +1,118 @@
+<?php
+
+namespace Modules\Appointment\Models;
+
+use Carbon\Carbon;
+use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use App\Models\Clinic;
+use App\Models\Branch;
+use App\Models\Patient;
+use App\Models\ClinicStaff;
+use App\Models\Service;
+use Modules\Payment\Models\Payment;
+use Modules\VideoCall\Models\VideoCall;
+use Modules\Clinic\Models\Review;
+
+class Appointment extends Model
+{
+    use HasFactory, BelongsToTenant;
+
+    protected $table = 'appointments';
+
+    protected $fillable = [
+        'clinic_id',
+        'branch_id',
+        'patient_id',
+        'clinic_staff_id',
+        'service_id',
+        'appointment_date',
+        'start_time',
+        'end_time',
+        'status',
+        'notes',
+        'rejection_reason',
+    ];
+
+    protected $casts = [
+        'appointment_date' => 'date',
+    ];
+
+    protected $appends = [
+        'booking_code',
+    ];
+
+    /**
+     * Accessor: Format standard human-friendly booking code.
+     */
+    public function getBookingCodeAttribute(): string
+    {
+        $year = $this->appointment_date ? Carbon::parse($this->appointment_date)->format('Y') : date('Y');
+        return sprintf('APT-%s-%04d', $year, $this->id ?? 0);
+    }
+
+    /**
+     * Relationship: Appointment belongs to Clinic.
+     */
+    public function clinic()
+    {
+        return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: Appointment belongs to Branch.
+     */
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Relationship: Appointment belongs to Patient.
+     */
+    public function patient()
+    {
+        return $this->belongsTo(Patient::class);
+    }
+
+    /**
+     * Relationship: Appointment belongs to ClinicStaff (doctor).
+     */
+    public function doctor()
+    {
+        return $this->belongsTo(ClinicStaff::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Relationship: Appointment belongs to Service.
+     */
+    public function service()
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    /**
+     * Relationship: Appointment has many Payments.
+     */
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Relationship: Appointment has one VideoCall.
+     */
+    public function videoCall()
+    {
+        return $this->hasOne(VideoCall::class);
+    }
+
+    /**
+     * Relationship: Appointment has one Review.
+     */
+    public function review()
+    {
+        return $this->hasOne(Review::class);
+    }
+}

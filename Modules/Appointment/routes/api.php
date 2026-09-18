@@ -1,0 +1,60 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Appointment\Http\Controllers\ScheduleController;
+use Modules\Appointment\Http\Controllers\AppointmentController;
+use Modules\Appointment\Http\Controllers\WaitlistController;
+use Modules\Appointment\Http\Controllers\ServiceController;
+
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+    // Schedules & Exceptions — staff only (manage_branch_schedule)
+    Route::middleware('staff.permission:manage_branch_schedule')->group(function () {
+        Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
+        Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
+    });
+
+    Route::get('/v1/schedules',            [ScheduleController::class, 'getSchedule']);
+    Route::get('/v1/schedules/exceptions', [ScheduleController::class, 'listExceptions']);
+    Route::get('/v1/schedules/slots',      [ScheduleController::class, 'generateSlots']);
+
+    // Staff: book on behalf of a patient (manage_appointments)
+    Route::middleware('staff.permission:manage_appointments')->group(function () {
+        Route::post('/v1/staff/appointments', [AppointmentController::class, 'store']);
+        Route::get('/v1/staff/appointments',  [AppointmentController::class, 'index']);
+    });
+
+    // Staff: confirm / reject (confirm_appointments)
+    Route::middleware('staff.permission:confirm_appointments')->group(function () {
+        Route::post('/v1/appointments/{id}/confirm', [AppointmentController::class, 'confirm']);
+        Route::post('/v1/appointments/{id}/reject',  [AppointmentController::class, 'reject']);
+        Route::post('/v1/appointments/cancel-day',   [AppointmentController::class, 'cancelDay']);
+    });
+
+    // Staff: complete visit / no-show (manage_appointments)
+    Route::middleware('staff.permission:manage_appointments')->group(function () {
+        Route::post('/v1/appointments/{id}/complete', [AppointmentController::class, 'complete']);
+        Route::post('/v1/appointments/{id}/no-show',  [AppointmentController::class, 'noShow']);
+    });
+
+    // Patient & Staff shared: book, list, cancel, reschedule
+    Route::post('/v1/appointments',                    [AppointmentController::class, 'store']);
+    Route::get('/v1/appointments',                     [AppointmentController::class, 'index']);
+    Route::get('/v1/patient/appointments',             [AppointmentController::class, 'patientAppointments']);
+    Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
+    Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
+
+    // Waitlist
+    Route::get('/v1/waitlist',                  [WaitlistController::class, 'index']);
+    Route::post('/v1/waitlist',                 [WaitlistController::class, 'store']);
+    Route::post('/v1/waitlist/{id}/promote',    [WaitlistController::class, 'promote']);
+});
+
+// Services Management
+Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:manage_services'])->group(function () {
+    Route::get('/v1/services', [ServiceController::class, 'index']);
+    Route::post('/v1/services', [ServiceController::class, 'store']);
+    Route::get('/v1/services/{id}', [ServiceController::class, 'show']);
+    Route::match(['put', 'patch'], '/v1/services/{id}', [ServiceController::class, 'update']);
+    Route::delete('/v1/services/{id}', [ServiceController::class, 'destroy']);
+    Route::patch('/v1/services/{id}/toggle-status', [ServiceController::class, 'toggleStatus']);
+});

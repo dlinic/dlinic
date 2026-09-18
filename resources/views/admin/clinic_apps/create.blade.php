@@ -89,8 +89,8 @@
                             <div class="col-md-4 form-group">
                                 <label for="primary_color" class="control-label"><strong>{{ __('apps.primary_color') }} <span class="text-danger">*</span></strong></label>
                                 <div class="input-group">
-                                    <input type="color" id="primary_color_picker" class="form-control form-control-color" value="{{ old('primary_color', $clinic->primary_color ?: '#1E88E5') }}" style="max-width: 60px;">
-                                    <input type="text" name="primary_color" id="primary_color" class="form-control @error('primary_color') is-invalid @enderror" value="{{ old('primary_color', $clinic->primary_color ?: '#1E88E5') }}" placeholder="#1E88E5" required>
+                                    <input type="color" id="primary_color_picker" class="form-control form-control-color" value="{{ old('primary_color', $clinic->primary_color ?: '#1E6BFF') }}" style="max-width: 60px;">
+                                    <input type="text" name="primary_color" id="primary_color" class="form-control @error('primary_color') is-invalid @enderror" value="{{ old('primary_color', $clinic->primary_color ?: '#1E6BFF') }}" placeholder="#1E6BFF" required>
                                 </div>
                                 @error('primary_color')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
@@ -103,8 +103,8 @@
                             <div class="col-md-6 form-group">
                                 <label for="secondary_color" class="control-label"><strong>{{ __('apps.secondary_color') }}</strong></label>
                                 <div class="input-group">
-                                    <input type="color" id="secondary_color_picker" class="form-control form-control-color" value="{{ old('secondary_color', $clinic->secondary_color ?: '#0D47A1') }}" style="max-width: 60px;">
-                                    <input type="text" name="secondary_color" id="secondary_color" class="form-control @error('secondary_color') is-invalid @enderror" value="{{ old('secondary_color', $clinic->secondary_color ?: '#0D47A1') }}" placeholder="#0D47A1">
+                                    <input type="color" id="secondary_color_picker" class="form-control form-control-color" value="{{ old('secondary_color', $clinic->secondary_color ?: '#0D9488') }}" style="max-width: 60px;">
+                                    <input type="text" name="secondary_color" id="secondary_color" class="form-control @error('secondary_color') is-invalid @enderror" value="{{ old('secondary_color', $clinic->secondary_color ?: '#0D9488') }}" placeholder="#0D9488">
                                 </div>
                                 @error('secondary_color')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>

@@ -60,4 +60,16 @@ trait BelongsToTenant
     {
         return $this->belongsTo(Clinic::class, 'clinic_id');
     }
+
+    /**
+     * Set the connection name for tenant models.
+     */
+    public function getConnectionName(): ?string
+    {
+        if (app()->runningUnitTests()) {
+            return null;
+        }
+
+        return config('tenancy.tenant_connection', 'tenant');
+    }
 }

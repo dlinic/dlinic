@@ -65,7 +65,7 @@
         .loader-sm {
             border: 5px solid #f3f3f3;
             border-radius: 50%;
-            border-top: 5px solid #009688;
+            border-top: 5px solid #1E6BFF;
             width: 40px;
             height: 40px;
         }
@@ -73,7 +73,7 @@
         .loader-md {
             border: 8px solid #f3f3f3;
             border-radius: 50%;
-            border-top: 8px solid #009688;
+            border-top: 8px solid #1E6BFF;
             width: 90px;
             height: 90px;
         }
@@ -100,7 +100,10 @@
         }
     </style>
 
-    <!-- Font-icon css-->
+    <!-- Google Material Symbols Outlined (Modern Icons) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+
+    <!-- Font-icon css (Legacy fallback) -->
     <link rel="stylesheet" type="text/css"
         href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
 </head>
