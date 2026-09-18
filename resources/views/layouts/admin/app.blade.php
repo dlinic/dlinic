@@ -26,15 +26,13 @@
     <!-- Main CSS-->
     <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.css') }}?v=1">
 
+    <!-- Google Fonts: Cairo (Arabic) & Plus Jakarta Sans (English/Latin) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     @if (app()->getLocale() == 'ar')
-        {{-- google font --}}
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Cairo:400,600&display=swap">
-
         <style>
-            body {
-                font-family: 'cairo', 'sans-serif';
-            }
-
             .breadcrumb-item+.breadcrumb-item {
                 padding-left: .5rem;
             }
@@ -142,26 +140,26 @@
         <!-- Global Delete Confirmation Modal -->
         <div class="modal fade" id="deleteConfirmModal" tabindex="-1" role="dialog" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <div class="modal-header bg-danger text-white">
-                        <h5 class="modal-title" id="deleteConfirmModalLabel">
-                            <i class="fa fa-exclamation-triangle mr-1 ml-1"></i> {{ __('admins.confirm_delete') }}
-                        </h5>
-                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <div class="modal-content text-center">
+                    <div class="modal-header border-0 pb-0 justify-content-end">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
-                    <div class="modal-body text-center py-4">
-                        <i class="fa fa-trash fa-3x text-danger mb-3"></i>
-                        <h5 class="mb-2">{{ __('admins.delete_confirm_msg') }}</h5>
+                    <div class="modal-body pt-0 pb-4 px-4 text-center">
+                        <div class="delete-modal-icon-badge mb-3">
+                            <span class="material-symbols-outlined" style="font-size: 38px; color: #DC2626;">delete_forever</span>
+                        </div>
+                        <h4 class="font-weight-bold mb-2 text-dark" style="font-size: 1.25rem;">{{ __('admins.confirm_delete') }}</h4>
+                        <p class="text-secondary mb-2" style="font-size: 14px;">{{ __('admins.delete_confirm_msg') }}</p>
                         <p class="text-muted small mb-0">{{ __('admins.delete_warning_msg') }}</p>
                     </div>
-                    <div class="modal-footer justify-content-center">
-                        <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">
-                            <i class="fa fa-times mr-1 ml-1"></i> {{ __('admins.cancel') }}
+                    <div class="modal-footer border-0 pt-0 pb-4 justify-content-center" style="gap: 12px; background: transparent;">
+                        <button type="button" class="btn btn-secondary px-4 py-2" data-dismiss="modal">
+                            <span class="material-symbols-outlined sm">close</span> {{ __('admins.cancel') }}
                         </button>
-                        <button type="button" class="btn btn-danger px-4" id="confirmDeleteBtn">
-                            <i class="fa fa-trash mr-1 ml-1"></i> {{ __('admins.delete') }}
+                        <button type="button" class="btn btn-danger px-4 py-2" id="confirmDeleteBtn">
+                            <span class="material-symbols-outlined sm">delete</span> {{ __('admins.delete') }}
                         </button>
                     </div>
                 </div>

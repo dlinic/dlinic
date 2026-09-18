@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('apps.app_details') }} - {{ $app->app_name }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-mobile text-primary"></i> {{ $app->app_name }}</h1>
@@ -223,7 +222,6 @@
         </div>
     </div>
     @endif
-</main>
 
 <!-- Modal: Build Confirmation Bootstrap Modal -->
 <div class="modal fade" id="buildConfirmModal" tabindex="-1" role="dialog" aria-labelledby="buildConfirmModalLabel" aria-hidden="true">

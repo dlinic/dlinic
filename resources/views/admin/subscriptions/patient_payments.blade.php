@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('subscriptions.patient_payments') }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-money"></i> {{ __('subscriptions.patient_payments') }}</h1>
@@ -122,5 +121,4 @@
             </div>
         </div>
     </div>
-</main>
 @endsection

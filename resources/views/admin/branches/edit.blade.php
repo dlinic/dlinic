@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('branches.edit_branch') }} - {{ $branch->name }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-edit"></i> {{ __('branches.edit_branch') }}</h1>
@@ -124,5 +123,4 @@
             </div>
         </div>
     </div>
-</main>
 @endsection

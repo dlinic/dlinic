@@ -27,7 +27,7 @@
 
         <!-- 2. System & Clinics Management -->
         <li class="app-menu__section">
-            <span>{{ __('clinics.clinics') }} والإدارة</span>
+            <span>{{ __('clinics.clinics') }}</span>
         </li>
         <li>
             <a class="app-menu__item {{ request()->routeIs('admin.clinics.*') ? 'active' : '' }}" href="{{ route('admin.clinics.index') }}">
@@ -62,7 +62,7 @@
 
         <!-- 3. Packages & Subscriptions -->
         <li class="app-menu__section">
-            <span>{{ __('subscriptions.subscriptions') }} والخدمات</span>
+            <span>{{ __('subscriptions.subscriptions') }}</span>
         </li>
         <li>
             <a class="app-menu__item {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}" href="{{ route('admin.packages.index') }}">
@@ -97,7 +97,7 @@
 
         <!-- 4. Mobile Apps Factory -->
         <li class="app-menu__section">
-            <span>تطبيقات الجوال</span>
+            <span>{{ __('dashboard.mobile_apps') }}</span>
         </li>
         <li>
             <a class="app-menu__item {{ request()->routeIs('admin.clinic-apps.*') ? 'active' : '' }}" href="{{ route('admin.clinic-apps.index') }}">

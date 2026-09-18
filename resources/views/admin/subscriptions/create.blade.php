@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('subscriptions.create_new') }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-credit-card"></i> {{ __('subscriptions.subscriptions') }}</h1>
@@ -181,7 +180,6 @@
             </div>
         </div>
     </div>
-</main>
 @endsection
 
 @push('scripts')
