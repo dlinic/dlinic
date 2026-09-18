@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('clinics.clinics') }}
@@ -109,20 +109,19 @@
                         <table class="table table-hover table-bordered">
                             <thead>
                                 <tr>
-                                    <th>{{ __('clinics.clinic_id') }}</th>
-                                    <th>{{ __('clinics.doctor_name') }}</th>
-                                    <th>{{ __('clinics.name') }}</th>
-                                    <th>{{ __('clinics.specialty') }}</th>
-                                    <th>{{ __('clinics.doctor_phone') }}</th>
-                                    <th>{{ __('clinics.current_package') }}</th>
-                                    <th>{{ __('clinics.app_type') }}</th>
-                                    <th>{{ __('clinics.status') }}</th>
-                                    <th>{{ __('clinics.contract_period') }}</th>
-                                    <th>{{ __('clinics.app_status') }}</th>
-                                    <th>{{ __('clinics.created_at') }}</th>
-                                    <th>{{ __('clinics.created_by') }}</th>
-                                    <th>{{ __('clinics.updated_at') }}</th>
-                                    <th style="width: 250px;">{{ __('clinics.actions') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.clinic_id') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.doctor_name') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.name') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.specialty') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.doctor_phone') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.current_package') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.app_type') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.status') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.contract_period') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.app_status') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.created_at') }}</th>
+                                    <th style="white-space: nowrap;">{{ __('clinics.updated_at') }}</th>
+                                    <th class="text-center" style="min-width: 155px; white-space: nowrap;">{{ __('clinics.actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -135,21 +134,21 @@
                                     <td><strong>#{{ $clinic->id }}</strong></td>
                                     <td><strong>{{ $clinic->doctor_name }}</strong></td>
                                     <td>
-                                        <div class="d-flex align-items-center">
+                                        <div class="d-flex align-items-center" style="gap: 10px; white-space: nowrap;">
                                             @if($clinic->logo)
-                                                <img src="{{ asset('storage/' . $clinic->logo) }}" alt="Logo" class="rounded-circle mr-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                                <img src="{{ asset('storage/' . $clinic->logo) }}" alt="Logo" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover;">
                                             @else
-                                                <span class="badge badge-secondary mr-2" style="background-color: {{ $clinic->primary_color }}; color: #fff; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;">
+                                                <span class="badge badge-secondary flex-shrink-0" style="background-color: {{ $clinic->primary_color }}; color: #fff; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;">
                                                     <i class="fa fa-hospital-o"></i>
                                                 </span>
                                             @endif
-                                            <strong>{{ $clinic->name }}</strong>
+                                            <strong class="text-dark">{{ $clinic->name }}</strong>
                                         </div>
                                     </td>
                                     <td><span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></td>
                                     <td><dir dir="ltr" class="text-right d-inline-block">{{ $clinic->doctor_phone }}</dir></td>
                                     <td>
-                                        <span class="badge badge-dark p-2" style="font-size: 13px;">
+                                        <span class="badge badge-dark p-2" style="font-size: 12px; white-space: nowrap;">
                                             <i class="fa fa-archive"></i> {{ $currentPackageName }}
                                         </span>
                                     </td>
@@ -171,35 +170,45 @@
                                             </label>
                                         </div>
                                     </td>
-                                    <td>
-                                        <span class="badge badge-light border d-block mb-1">{{ __('branches.from') }}: {{ $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : '-' }}</span>
-                                        <span class="badge badge-light border d-block">{{ __('branches.to') }}: {{ $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '-' }}</span>
+                                    <td style="white-space: nowrap;">
+                                        <div class="small">
+                                            <span class="text-muted">{{ __('clinics.from') }}:</span> <strong class="text-dark">{{ $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : '-' }}</strong>
+                                        </div>
+                                        <div class="small">
+                                            <span class="text-muted">{{ __('clinics.to') }}:</span> <strong class="text-dark">{{ $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '-' }}</strong>
+                                        </div>
                                     </td>
                                     <td>
                                         <span class="badge badge-warning">{{ $clinic->app ? $clinic->app->status : 'draft' }}</span>
                                     </td>
-                                    <td><small>{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d') : '-' }}</small></td>
-                                    <td><small>{{ $clinic->user ? $clinic->user->name : 'Master Admin' }}</small></td>
-                                    <td><small>{{ $clinic->updated_at ? $clinic->updated_at->format('Y-m-d H:i') : '-' }}</small></td>
-                                    <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.clinics.show', $clinic) }}" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.clinics.edit', $clinic) }}" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>
-                                        
-                                        <!-- Package Change Trigger Button -->
-                                        <button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="{{ __('clinics.btn_package') }}">
-                                            <i class="fa fa-cubes"></i> {{ __('clinics.btn_package') }}
-                                        </button>
+                                    <td style="white-space: nowrap;">
+                                        <div class="small font-weight-bold text-dark">{{ $clinic->created_at ? $clinic->created_at->format('Y-m-d') : '-' }}</div>
+                                        <div class="small text-muted"><i class="fa fa-user-circle-o"></i> {{ $clinic->user ? $clinic->user->name : 'Master Admin' }}</div>
+                                    </td>
+                                    <td style="white-space: nowrap;">
+                                        <small class="text-muted">{{ $clinic->updated_at ? $clinic->updated_at->format('Y-m-d H:i') : '-' }}</small>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="table-actions">
+                                            <a class="btn btn-sm btn-info" href="{{ route('admin.clinics.show', $clinic) }}" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>
+                                            <a class="btn btn-sm btn-dark" href="{{ route('admin.clinics.edit', $clinic) }}" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>
+                                            
+                                            <!-- Package Change Trigger Button -->
+                                            <button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="{{ __('clinics.btn_package') }}">
+                                                <i class="fa fa-cubes"></i>
+                                            </button>
 
-                                        <form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form d-inline-block">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('clinics.delete') }}"><i class="fa fa-trash"></i></button>
-                                        </form>
+                                            <form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form d-inline-block m-0">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger" title="{{ __('clinics.delete') }}"><i class="fa fa-trash"></i></button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="12" class="text-center text-muted p-4">{{ __('clinics.no_records') }}</td>
+                                    <td colspan="13" class="text-center text-muted p-4">{{ __('clinics.no_records') }}</td>
                                 </tr>
                                 @endforelse
                             </tbody>

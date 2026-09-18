@@ -1444,20 +1444,47 @@ html[dir="ltr"] .form-group label {
 /* ============================================================
  * 📊 Ultra-Modern Tables & DataTables Overhaul
  * ============================================================ */
+.table-responsive,
 .tile .table-responsive {
     border: 1px solid var(--clinic-border) !important;
     border-radius: 14px !important;
-    overflow: hidden !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
     background: #FFFFFF !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
     margin-top: 10px !important;
     margin-bottom: 15px !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: #94A3B8 #F1F5F9 !important;
+}
+
+/* Elegant Slim Scrollbar for Responsive Tables */
+.table-responsive::-webkit-scrollbar {
+    height: 8px !important;
+    width: 8px !important;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #F1F5F9 !important;
+    border-radius: 10px !important;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #94A3B8 !important;
+    border-radius: 10px !important;
+    border: 2px solid #F1F5F9 !important;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+    background: #64748B !important;
 }
 
 .table {
     border-collapse: separate !important;
     border-spacing: 0 !important;
     margin-bottom: 0 !important;
+    width: 100% !important;
 }
 
 .table-bordered {
@@ -1476,11 +1503,25 @@ html[dir="ltr"] .form-group label {
     font-weight: 700 !important;
     font-size: 12px !important;
     letter-spacing: 0.4px !important;
-    padding: 14px 18px !important;
+    padding: 10px 14px !important;
     border-bottom: 2px solid var(--clinic-border) !important;
     border-top: none !important;
-    text-transform: uppercase !important;
     white-space: nowrap !important;
+}
+
+html[dir="rtl"] .table th:not(.text-center),
+html[dir="rtl"] .table td:not(.text-center) {
+    text-align: right !important;
+}
+
+html[dir="ltr"] .table th:not(.text-center),
+html[dir="ltr"] .table td:not(.text-center) {
+    text-align: left !important;
+}
+
+.table th.text-center,
+.table td.text-center {
+    text-align: center !important;
 }
 
 .table tbody tr {
@@ -1492,13 +1533,43 @@ html[dir="ltr"] .form-group label {
 }
 
 .table tbody td {
-    padding: 14px 18px !important;
+    padding: 10px 14px !important;
     vertical-align: middle !important;
     border-bottom: 1px solid var(--clinic-border-subtle) !important;
     border-top: none !important;
     color: #1E293B !important;
-    font-size: 13.5px !important;
+    font-size: 13px !important;
     font-weight: 500 !important;
+}
+
+/* In-Table Select Dropdowns (Payment Status, etc.) */
+.table td select.status-select,
+.table td select.form-control-sm {
+    min-width: 110px !important;
+    max-width: 130px !important;
+    height: 32px !important;
+    line-height: 30px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    background-size: 11px 11px !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+
+html[dir="rtl"] .table td select.status-select,
+html[dir="rtl"] .table td select.form-control-sm {
+    padding-right: 10px !important;
+    padding-left: 24px !important;
+    background-position: left 8px center !important;
+    text-align: right !important;
+}
+
+html[dir="ltr"] .table td select.status-select,
+html[dir="ltr"] .table td select.form-control-sm {
+    padding-left: 10px !important;
+    padding-right: 24px !important;
+    background-position: right 8px center !important;
+    text-align: left !important;
 }
 
 /* Modern iOS-Style Toggle Switch */
@@ -1829,13 +1900,41 @@ html[dir="ltr"] .alert-info { border-left-color: #0284C7 !important; }
 .table td:last-child,
 .table th:last-child {
     white-space: nowrap !important;
-    min-width: 200px !important;
     text-align: center !important;
 }
 
+.table-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    flex-wrap: nowrap !important;
+    white-space: nowrap !important;
+}
+
+.table-actions .btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    flex-shrink: 0 !important;
+}
+
+.table-actions form {
+    display: inline-flex !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
 .table td .btn {
-    margin: 2px 3px !important;
-    padding: 6px 12px !important;
+    margin: 2px 2px !important;
+    padding: 6px 10px !important;
     font-size: 12px !important;
     font-weight: 600 !important;
     border-radius: 8px !important;
@@ -1860,16 +1959,24 @@ html[dir="ltr"] .alert-info { border-left-color: #0284C7 !important; }
 }
 
 .table td form .btn {
-    margin: 2px 3px !important;
+    margin: 2px 2px !important;
 }
 
 .table td .d-flex {
     display: flex !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    min-width: 180px !important;
+    gap: 8px !important;
     flex-wrap: nowrap !important;
+}
+
+html[dir="rtl"] .table td .d-flex:not(.table-actions) {
+    justify-content: flex-start !important;
+    text-align: right !important;
+}
+
+html[dir="ltr"] .table td .d-flex:not(.table-actions) {
+    justify-content: flex-start !important;
+    text-align: left !important;
 }
 
 /* Global RTL Spacing Reversals */

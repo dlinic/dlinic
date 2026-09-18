@@ -39,7 +39,15 @@ class PushNotificationTest extends TestCase
     {
         parent::setUp();
 
-        config(['broadcasting.default' => 'null']);
+        config([
+            'broadcasting.default'          => 'null',
+            'services.fcm.project_id'       => null,
+            'services.fcm.credentials_file' => null,
+            'services.fcm.credentials_json' => null,
+            'services.fcm.client_email'     => null,
+            'services.fcm.private_key'      => null,
+            'services.fcm.server_key'       => null,
+        ]);
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال',
@@ -278,6 +286,70 @@ class PushNotificationTest extends TestCase
                 $request['registration_ids'] === ['fcm_token_abc'] &&
                 $request['notification']['title'] === 'عنوان الإشعار';
         });
+    }
+
+    /** @test */
+    public function push_service_dispatches_http_v1_and_cleans_up_unregistered_tokens()
+    {
+        config([
+            'services.fcm.project_id' => 'my-test-project',
+            'services.fcm.client_email' => 'firebase-test@my-test-project.iam.gserviceaccount.com',
+            'services.fcm.server_key' => null,
+        ]);
+
+        DeviceToken::create([
+            'tokenable_type' => Patient::class,
+            'tokenable_id'   => $this->patient1->id,
+            'token'          => 'invalid_token_xyz',
+            'platform'       => 'android',
+        ]);
+
+        Http::fake([
+            'https://fcm.googleapis.com/v1/projects/my-test-project/messages:send' => Http::response([
+                'error' => [
+                    'code'    => 404,
+                    'message' => 'Requested entity was not found.',
+                    'status'  => 'NOT_FOUND',
+                    'details' => [
+                        [
+                            '@type'     => 'type.googleapis.com/google.firebase.fcm.v1.FcmError',
+                            'errorCode' => 'UNREGISTERED',
+                        ],
+                    ],
+                ],
+            ], 404),
+        ]);
+
+        $pushService = $this->getMockBuilder(PushNotificationService::class)
+            ->onlyMethods(['getAccessToken', 'getCredentials'])
+            ->getMock();
+
+        $pushService->method('getAccessToken')->willReturn('mock_oauth2_access_token_abc123');
+        $pushService->method('getCredentials')->willReturn([
+            'project_id'   => 'my-test-project',
+            'client_email' => 'firebase-test@my-test-project.iam.gserviceaccount.com',
+        ]);
+
+        $sent = $pushService->send(
+            ['invalid_token_xyz'],
+            'عنوان v1',
+            'نص v1',
+            ['clinic_id' => 1]
+        );
+
+        // Assert request was made to v1 endpoint with Bearer token
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://fcm.googleapis.com/v1/projects/my-test-project/messages:send' &&
+                $request->hasHeader('Authorization', 'Bearer mock_oauth2_access_token_abc123') &&
+                $request['message']['token'] === 'invalid_token_xyz' &&
+                $request['message']['notification']['title'] === 'عنوان v1' &&
+                $request['message']['data']['clinic_id'] === '1';
+        });
+
+        // Assert dead token was removed from DB
+        $this->assertDatabaseMissing('device_tokens', [
+            'token' => 'invalid_token_xyz',
+        ]);
     }
 
     /** @test */

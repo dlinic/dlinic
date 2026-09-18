@@ -17,6 +17,13 @@ import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
 import { initInFrameNavigator } from './services/inFrameNavigator.js';
 import { api, getAuthToken, getAuthUser, getClinicId } from './services/apiService.js';
+import {
+    isPushNotificationSupported,
+    requestNotificationPermission,
+    initPushNotifications,
+    registerDeviceTokenWithBackend,
+    removeDeviceTokenFromBackend
+} from './services/notificationManager.js';
 
 // Expose core utilities globally on window for seamless Blade scripts
 window.showToast = showToast;
@@ -26,6 +33,11 @@ window.clinicApi = api;
 window.getAuthToken = getAuthToken;
 window.getAuthUser = getAuthUser;
 window.getClinicId = getClinicId;
+window.isPushNotificationSupported = isPushNotificationSupported;
+window.requestNotificationPermission = requestNotificationPermission;
+window.initPushNotifications = initPushNotifications;
+window.registerDeviceTokenWithBackend = registerDeviceTokenWithBackend;
+window.removeDeviceTokenFromBackend = removeDeviceTokenFromBackend;
 
 // Automatically initialize core mobile systems on DOM Ready
 function setupGlobalMobileBehaviors() {

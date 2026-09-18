@@ -37,14 +37,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | FCM — Firebase Cloud Messaging
+    | FCM — Firebase Cloud Messaging (HTTP v1 & Legacy Fallback)
     |--------------------------------------------------------------------------
-    | Fill FCM_SERVER_KEY and FCM_SENDER_ID in .env after creating a Firebase
-    | project. Until then, push notifications are logged to the stack channel.
+    | Supports HTTP v1 API with Service Account JSON, as required by Google
+    | since June 2024.
     */
     'fcm' => [
-        'server_key' => env('FCM_SERVER_KEY'),
-        'sender_id'  => env('FCM_SENDER_ID'),
+        'project_id'       => env('FIREBASE_PROJECT_ID'),
+        'credentials_file' => env('FIREBASE_CREDENTIALS', storage_path('app/firebase/service-account.json')),
+        'credentials_json' => env('FIREBASE_CREDENTIALS_JSON'),
+        'client_email'     => env('FIREBASE_CLIENT_EMAIL'),
+        'private_key'      => env('FIREBASE_PRIVATE_KEY'),
+        // Legacy fallback
+        'server_key'       => env('FCM_SERVER_KEY'),
+        'sender_id'        => env('FCM_SENDER_ID'),
     ],
 
 ];

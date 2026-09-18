@@ -23,6 +23,8 @@ return [
     'subscription_dates'     => 'Subscription Start / End',
     'starts_at'              => 'Starts At',
     'ends_at'                => 'Ends At',
+    'from'                   => 'From',
+    'to'                     => 'To',
     'app_status'             => 'App Status',
     'created_at'             => 'Created At',
     'created_by'             => 'Created By',

@@ -105,5 +105,22 @@
                 <span class="app-menu__label">{{ __('apps.white_label_factory') }}</span>
             </a>
         </li>
+
+        <!-- 5. System Notifications -->
+        <li class="app-menu__section">
+            <span>النظام والتنبيهات</span>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">notifications</span>
+                <span class="app-menu__label">الإشعارات والتنبيهات</span>
+                @php
+                    $asideUnread = auth('web')->check() ? auth('web')->user()->unreadNotifications()->count() : 0;
+                @endphp
+                @if($asideUnread > 0)
+                    <span class="badge badge-danger badge-pill mr-auto ml-1" style="font-size: 10px;">{{ $asideUnread }}</span>
+                @endif
+            </a>
+        </li>
     </ul>
 </aside>
