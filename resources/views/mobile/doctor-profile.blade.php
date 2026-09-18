@@ -1,54 +1,100 @@
-<x-mobile.layout :activeTab="'home'">
-    <x-slot:title>بروفايل د. أحمد خليل - استشاري أمراض القلب</x-slot:title>
+<x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
+    <x-slot:title>عيادة د. أحمد خليل - استشاري أمراض القلب والأوعية الدموية | MyClinic</x-slot:title>
 
-    <!-- 1. Unified Fixed Header Component -->
-    <x-mobile.header
-        :showBack="true"
-        backUrl="/mobile/home"
-        title="عيادة د. أحمد خليل"
-        subtitle="استشاري أمراض القلب والأوعية الدموية والقسطرة"
-    />
+    <div class="flex flex-col min-h-full bg-white select-none relative">
+        <!-- 1. Hero Doctor Portrait Showcase with Floating Nav -->
+        <x-dlinic.doctor.hero-portrait />
 
-    <!-- 2. Main Scrollable Content Container Matching Original Pure Pattern -->
-    <div class="flex flex-col min-h-full">
-        <div class="p-4 space-y-4 pb-8 text-right select-none flex-1">
+        <!-- 2. Main Identity Sheet Card (No Public Rating) -->
+        <x-dlinic.doctor.profile-card />
 
-            <!-- 🔹 Hero Doctor Spotlight Card -->
-            <x-mobile.doctor.hero-card/>
+        <!-- 3. Key Metrics & Stats Row (3 Squircles with Home Palette) -->
+        <x-dlinic.doctor.stats-row />
 
-            <!-- 🔹 Doctor Biography Card -->
-            <x-mobile.doctor.bio-card/>
+        <!-- 4. Sticky Minimalist Tab Navigation (3 Clinical Tabs) -->
+        <x-dlinic.doctor.tabs-nav />
 
-            <!-- 🔹 Specialized Medical Services List -->
-            <x-mobile.doctor.services-list/>
+        <!-- 5. Dynamic Tab Content Panels -->
+        <div class="flex-1 pb-4 bg-white">
+            <!-- Tab 1: About & Specialties (Default) -->
+            <x-dlinic.doctor.tab-about />
 
-            <!-- 🔹 Detailed Clinic Branches & Working Hours List -->
-            <x-mobile.doctor.branches-list/>
+            <!-- Tab 2: Services & Pricing -->
+            <x-dlinic.doctor.tab-services />
 
-            <!-- 🔹 Direct Contact Channels (Social Media) -->
-            <x-mobile.doctor.social-channels/>
-
+            <!-- Tab 3: Clinic Branches & Hours -->
+            <x-dlinic.doctor.tab-branches />
         </div>
 
-        <!-- 🔹 7. الزر السفلي الثابت لحجز الموعد (Sticky Action Bar) -->
-        <div
-            class="sticky bottom-0 z-30 w-full bg-clinic-card border-t border-clinic-border/80 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] p-3 flex flex-col gap-1 flex-shrink-0 select-none">
-            <a href="/mobile/booking"
-               class="w-full bg-gradient-to-r from-clinic-primary to-blue-600 hover:from-clinic-primary-hover hover:to-blue-700 text-white text-xs font-black py-3 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/25 active:scale-95 transition-all cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">calendar_month</span>
-                <span>حجز موعد كشف أو استشارة</span>
-            </a>
-            <p class="text-[9px] text-clinic-muted text-center font-medium">أقرب موعد متاح: <span class="font-bold text-clinic-primary">غداً 09:00 ص</span></p>
-        </div>
+        <!-- 6. Sticky Bottom Booking Action Bar -->
+        <x-dlinic.doctor.sticky-action-bar />
     </div>
 
-    <!-- 3. Scoped Bottom Sheet Modals (Services & In-App GPS Map) -->
-    <x-slot:modals>
-        <x-mobile.doctor.service-modal/>
-        <x-mobile.doctor.branch-map-modal/>
-    </x-slot:modals>
+    <!-- 7. Interactive Bottom Sheet Modals -->
+    <x-dlinic.doctor.service-modal />
+    <x-dlinic.doctor.branch-map-modal />
 
     @push('scripts')
-        @vite(['resources/js/mobile/pages/doctorProfilePage.js'])
+    <script>
+        function switchDoctorTab(tabName) {
+            document.querySelectorAll('.doctor-tab-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.doctor-tab-btn').forEach(btn => {
+                btn.classList.remove('border-[#0875D1]', 'text-[#0875D1]', 'font-black');
+                btn.classList.add('border-transparent', 'text-[#64748B]', 'font-bold');
+            });
+
+            const activePanel = document.getElementById('tab-panel-' + tabName);
+            if (activePanel) {
+                activePanel.classList.remove('hidden');
+            }
+
+            const activeBtn = document.getElementById('tab-btn-' + tabName);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-[#64748B]', 'font-bold');
+                activeBtn.classList.add('border-[#0875D1]', 'text-[#0875D1]', 'font-black');
+            }
+        }
+
+        // Enable smooth mouse drag-to-scroll on tabs
+        document.addEventListener('DOMContentLoaded', () => {
+            const slider = document.getElementById('doctor-tabs-container');
+            if (slider) {
+                let isDown = false;
+                let startX;
+                let scrollLeft;
+
+                slider.addEventListener('mousedown', (e) => {
+                    isDown = true;
+                    slider.classList.add('cursor-grabbing');
+                    slider.classList.remove('cursor-grab');
+                    startX = e.pageX - slider.offsetLeft;
+                    scrollLeft = slider.scrollLeft;
+                });
+
+                slider.addEventListener('mouseleave', () => {
+                    isDown = false;
+                    slider.classList.remove('cursor-grabbing');
+                    slider.classList.add('cursor-grab');
+                });
+
+                slider.addEventListener('mouseup', () => {
+                    isDown = false;
+                    slider.classList.remove('cursor-grabbing');
+                    slider.classList.add('cursor-grab');
+                });
+
+                slider.addEventListener('mousemove', (e) => {
+                    if (!isDown) return;
+                    e.preventDefault();
+                    const x = e.pageX - slider.offsetLeft;
+                    const walk = (x - startX) * 1.5;
+                    slider.scrollLeft = scrollLeft - walk;
+                });
+            }
+        });
+    </script>
     @endpush
 </x-mobile.layout>

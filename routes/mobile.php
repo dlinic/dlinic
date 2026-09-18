@@ -138,6 +138,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
 
     // Phase 0: Design System & Foundation Showcase
     Route::view('/foundation', 'mobile.foundation')->name('foundation');
+    Route::view('/ui-kit', 'mobile.ui-kit')->name('ui-kit');
 
     // Unified Mobile App Preview
     Route::view('/clinic-app', 'clinic_app.unified_app')->name('clinic-app.preview');

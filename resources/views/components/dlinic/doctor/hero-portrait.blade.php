@@ -1,0 +1,47 @@
+@props([
+    'name' => 'د. أحمد خليل',
+    'avatar' => '/images/dlinic/doctor_clean_hero.png',
+    'backUrl' => '/mobile/home',
+])
+
+<div class="relative w-full bg-[#EBF5FC] overflow-hidden">
+    <!-- Floating Header Actions -->
+    <div class="absolute top-0 inset-x-0 z-30 flex items-center justify-between p-4 pt-5">
+        <!-- Back Button (Points right in RTL) -->
+        <a href="{{ $backUrl }}" 
+           class="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md shadow-sm border border-white/60 flex items-center justify-center text-slate-700 hover:text-dlinic-primary hover:bg-white active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-[20px] rtl:rotate-180">arrow_back</span>
+        </a>
+
+        <!-- Top Actions: Favorite & Share -->
+        <div class="flex items-center gap-2">
+            <button type="button" 
+                    id="doctor-favorite-btn"
+                    onclick="this.classList.toggle('text-rose-500'); this.querySelector('.material-symbols-outlined').classList.toggle('fill');"
+                    class="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md shadow-sm border border-white/60 flex items-center justify-center text-slate-700 hover:text-rose-500 active:scale-95 transition-all">
+                <span class="material-symbols-outlined text-[20px]">favorite</span>
+            </button>
+
+            <button type="button"
+                    onclick="if (navigator.share) { navigator.share({ title: 'عيادة د. أحمد خليل', url: window.location.href }); } else { alert('تم نسخ رابط بروفايل الطبيب بنجاح'); }"
+                    class="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md shadow-sm border border-white/60 flex items-center justify-center text-slate-700 hover:text-dlinic-primary active:scale-95 transition-all">
+                <span class="material-symbols-outlined text-[20px]">share</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Doctor Image Showcase (Smooth Top-Center Fit) -->
+    <div class="relative w-full h-[280px] flex items-end justify-center overflow-hidden bg-gradient-to-b from-[#E1EDF7] to-[#EBF5FC]">
+        <img src="{{ $avatar }}" 
+             alt="{{ $name }}" 
+             class="w-full h-full object-cover object-top" />
+
+        <!-- Soft Live Indicator Badge -->
+        <div class="absolute bottom-7 start-4 z-20">
+            <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 text-emerald-700 text-[11px] font-bold shadow-sm border border-emerald-100 backdrop-blur-md">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>متواجد بالعيادة</span>
+            </div>
+        </div>
+    </div>
+</div>

@@ -15,11 +15,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
 
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
-<body class="bg-slate-950 min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
+<body class="bg-[#EDF4FA] min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
 
     <!-- 🌟 Master Workspace Container: Side Navigator + Phone Simulator -->
     <div class="flex items-center justify-center gap-6 w-full max-w-7xl mx-auto px-4">

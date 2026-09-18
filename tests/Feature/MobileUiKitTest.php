@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class MobileUiKitTest extends TestCase
+{
+    public function test_mobile_ui_kit_screen_renders_successfully(): void
+    {
+        $response = $this->get('/mobile/ui-kit');
+
+        $response->assertStatus(200);
+        $response->assertSee('مكتبة المكونات الموحدة');
+        $response->assertSee('نظام تصميم واجهات الموبايل الأصلية');
+
+        // 1. Tokens
+        $response->assertSee('بالتة الألوان وتوكنز الثيم');
+        $response->assertSee('clinic-primary');
+        $response->assertSee('clinic-accent');
+
+        // 2. Buttons
+        $response->assertSee('أزرار العمليات (Action Buttons)');
+        $response->assertSee('حجز كشف عيادة');
+        $response->assertSee('استشارة فيديو فورية');
+
+        // 3. Badges
+        $response->assertSee('الشارات وحبوب الحالات (Badges & Pills)');
+        $response->assertSee('ملف طبي نشط');
+        $response->assertSee('طبيب معتمد');
+
+        // 4. Inputs
+        $response->assertSee('حقول البحث والإدخال (Inputs)');
+        $response->assertSee('شريط البحث في العيادة');
+
+        // 5. Cards
+        $response->assertSee('الكروت وتأثيرات الإضاءة (Cards & Glow)');
+        $response->assertSee('كرت قياسي');
+        $response->assertSee('كرت تدرج المريض');
+
+        // 6. Clinical Components
+        $response->assertSee('المكونات السريرية الجاهزة (Clinical Components)');
+    }
+
+    public function test_mobile_desktop_sidebar_includes_ui_kit_link(): void
+    {
+        $response = $this->get('/mobile/home');
+
+        $response->assertStatus(200);
+        $response->assertSee('/mobile/ui-kit');
+        $response->assertSee('مكتبة المكونات الموحدة (UI Kit)');
+    }
+}
