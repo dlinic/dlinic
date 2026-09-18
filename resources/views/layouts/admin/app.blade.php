@@ -106,7 +106,14 @@
     <link rel="stylesheet" type="text/css"
         href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
 
-    <!-- Laravel Echo & WebSockets -->
+    <!-- Laravel Config for Echo & WebSockets -->
+    <script>
+        window.Laravel = {
+            csrfToken: '{{ csrf_token() }}',
+            authEndpoint: '{{ url('/broadcasting/auth') }}',
+            adminId: {{ (int) (auth('web')->id() ?? 0) }}
+        };
+    </script>
     @vite(['resources/js/echo.js'])
 </head>
 

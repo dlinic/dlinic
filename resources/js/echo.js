@@ -6,17 +6,25 @@ window.Pusher = Pusher;
 window.axios = axios;
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
-const token = document.head.querySelector('meta[name="csrf-token"]');
+const getCsrfToken = () => {
+    return document.head.querySelector('meta[name="csrf-token"]')?.content
+        || (window.Laravel && window.Laravel.csrfToken)
+        || '';
+};
+
+const token = getCsrfToken();
 if (token) {
-    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token.content;
+    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token;
 }
 
 try {
-    const reverbKey = import.meta.env.VITE_REVERB_APP_KEY;
-    const wsHost = import.meta.env.VITE_REVERB_HOST || window.location.hostname;
-    const wsPort = import.meta.env.VITE_REVERB_PORT ?? 80;
-    const wssPort = import.meta.env.VITE_REVERB_PORT ?? 443;
-    const isHttps = (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https';
+    const reverbKey = import.meta.env.VITE_REVERB_APP_KEY || 'my_clinic_key';
+    const wsHost = window.location.hostname;
+    const wsPort = Number(import.meta.env.VITE_REVERB_PORT || 8080);
+    const isHttps = window.location.protocol === 'https:';
+    const authEndpoint = (window.Laravel && window.Laravel.authEndpoint)
+        ? window.Laravel.authEndpoint
+        : '/broadcasting/auth';
 
     if (reverbKey) {
         window.Echo = new Echo({
@@ -24,12 +32,46 @@ try {
             key: reverbKey,
             wsHost: wsHost,
             wsPort: wsPort,
-            wssPort: wssPort,
+            wssPort: wsPort,
             forceTLS: isHttps,
             enabledTransports: ['ws', 'wss'],
+            authEndpoint: authEndpoint,
+            auth: {
+                headers: {
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            },
+            authorizer: (channel, options) => {
+                return {
+                    authorize: (socketId, callback) => {
+                        const csrf = getCsrfToken();
+                        axios.post(authEndpoint, {
+                            socket_id: socketId,
+                            channel_name: channel.name
+                        }, {
+                            headers: {
+                                'X-CSRF-TOKEN': csrf,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        })
+                        .then(response => {
+                            console.log('[Echo] Channel auth SUCCESS:', channel.name);
+                            callback(null, response.data);
+                        })
+                        .catch(error => {
+                            console.error('[Echo] Channel auth FAILED for ' + channel.name + ':', error);
+                            callback(error);
+                        });
+                    }
+                };
+            }
         });
+
+        window.__echoReady = true;
+        window.dispatchEvent(new CustomEvent('echo:ready', { detail: { echo: window.Echo } }));
+        console.log('[Echo] Reverb WebSockets connected on', wsHost + ':' + wsPort);
     }
 } catch (e) {
-    console.warn('Laravel Echo initialization failed or skipped:', e);
+    console.error('[Echo] Initialization error:', e);
 }
-

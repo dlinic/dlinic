@@ -62,7 +62,7 @@ class AdminSystemNotification extends Notification implements ShouldBroadcastNow
      */
     public function toBroadcast(object $notifiable): BroadcastMessage
     {
-        return new BroadcastMessage([
+        return (new BroadcastMessage([
             'id'         => $this->id,
             'title'      => $this->title,
             'message'    => $this->message,
@@ -72,6 +72,6 @@ class AdminSystemNotification extends Notification implements ShouldBroadcastNow
             'type'       => $this->type,
             'time_ago'   => 'الآن',
             'created_at' => now()->toIso8601String(),
-        ]);
+        ]))->onConnection('sync');
     }
 }

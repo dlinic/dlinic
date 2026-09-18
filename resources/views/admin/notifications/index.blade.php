@@ -5,6 +5,219 @@
 @endsection
 
 @section('content')
+<style>
+    /* Notifications Main Container */
+    .notifications-stream {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    /* Modern Notification Card */
+    .notification-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 16px 20px;
+        transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    @media (min-width: 768px) {
+        .notification-card {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+        }
+    }
+    .notification-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        border-color: #CBD5E1;
+    }
+
+    /* Unread Card Styling */
+    .notification-card.is-unread {
+        background: #F8FAFF;
+        border-color: #DBEAFE;
+    }
+    html[dir="rtl"] .notification-card.is-unread {
+        border-right: 4.5px solid #1E6BFF !important;
+    }
+    html[dir="ltr"] .notification-card.is-unread {
+        border-left: 4.5px solid #1E6BFF !important;
+    }
+
+    /* Category Themed Avatars */
+    .notif-avatar {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: transform 0.2s ease;
+    }
+    .notification-card:hover .notif-avatar {
+        transform: scale(1.06);
+    }
+    .notif-avatar.theme-success {
+        background-color: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        color: #059669;
+    }
+    .notif-avatar.theme-warning {
+        background-color: #FFFBEB;
+        border: 1px solid #FDE68A;
+        color: #D97706;
+    }
+    .notif-avatar.theme-danger {
+        background-color: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #DC2626;
+    }
+    .notif-avatar.theme-info {
+        background-color: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        color: #1E6BFF;
+    }
+    .notif-avatar.theme-primary {
+        background-color: #F5F3FF;
+        border: 1px solid #DDD6FE;
+        color: #7C3AED;
+    }
+    .notif-avatar.theme-secondary {
+        background-color: #F1F5F9;
+        border: 1px solid #E2E8F0;
+        color: #475569;
+    }
+
+    /* Content Typography */
+    .notif-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0F172A;
+        line-height: 1.4;
+        margin: 0;
+    }
+    .notif-message {
+        font-size: 13.5px;
+        color: #475569;
+        line-height: 1.6;
+        margin-top: 5px;
+        margin-bottom: 8px;
+    }
+    .notif-meta {
+        font-size: 11.5px;
+        color: #64748B;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    /* Modern Unread Pill */
+    .unread-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #DC2626;
+        background-color: #FEF2F2;
+        border: 1px solid #FECACA;
+        border-radius: 999px;
+        line-height: 14px;
+    }
+    .unread-pill .pulse-dot {
+        width: 6px;
+        height: 6px;
+        background-color: #EF4444;
+        border-radius: 50%;
+        display: inline-block;
+        margin-inline-end: 5px;
+        animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+        0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+        70% { transform: scale(1); box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); }
+        100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Category Pill */
+    .category-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2.5px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #475569;
+        background-color: #F1F5F9;
+        border: 1px solid #E2E8F0;
+        border-radius: 6px;
+        line-height: 14px;
+    }
+
+    /* Action Buttons */
+    .notification-actions {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        margin-top: 12px;
+    }
+    @media (min-width: 768px) {
+        .notification-actions {
+            margin-top: 0;
+            margin-inline-start: 16px;
+        }
+    }
+    .notification-actions .btn-action-square {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 8px !important;
+        font-size: 13px !important;
+        border: none !important;
+        color: #fff !important;
+        transition: all 0.2s ease !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+        margin: 0 3px !important;
+    }
+    .notification-actions .btn-action-square:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15) !important;
+        color: #fff !important;
+    }
+    .notification-actions .btn-preview-link {
+        height: 34px !important;
+        padding: 0 14px !important;
+        border-radius: 8px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: none !important;
+        color: #fff !important;
+        transition: all 0.2s ease !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+        margin: 0 3px !important;
+    }
+    .notification-actions .btn-preview-link:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15) !important;
+        color: #fff !important;
+        text-decoration: none !important;
+    }
+</style>
+
     <div class="app-title">
         <div>
             <h1><span class="material-symbols-outlined align-middle ml-1">notifications_active</span> مركز الإشعارات والتنبيهات</h1>
@@ -94,21 +307,21 @@
                 </div>
 
                 <!-- Global Action Buttons -->
-                <div class="d-flex gap-2">
+                <div class="d-flex align-items-center" style="gap: 8px;">
                     @if($stats['unread'] > 0)
-                        <form action="{{ route('admin.notifications.mark-all-read') }}" method="POST" class="d-inline mr-2">
+                        <form action="{{ route('admin.notifications.mark-all-read') }}" method="POST" class="d-inline-block m-0 mr-2">
                             @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-primary font-weight-bold">
+                            <button type="submit" class="btn btn-sm btn-outline-primary font-weight-bold" style="border-radius: 8px;">
                                 <span class="material-symbols-outlined align-middle" style="font-size: 16px;">done_all</span> تحديد الكل كمقروء
                             </button>
                         </form>
                     @endif
 
                     @if($stats['total'] > $stats['unread'])
-                        <form action="{{ route('admin.notifications.clear-read') }}" method="POST" class="d-inline" onsubmit="return confirm('هل أنت متأكد من مسح جميع الإشعارات المقروءة؟');">
+                        <form action="{{ route('admin.notifications.clear-read') }}" method="POST" class="delete-form d-inline-block m-0">
                             @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                <span class="material-symbols-outlined align-middle" style="font-size: 16px;">delete_sweep</span> مسح المقروء
+                            <button type="submit" class="btn btn-sm btn-outline-danger font-weight-bold" style="border-radius: 8px;">
+                                <i class="fa fa-trash-o ml-1"></i> مسح المقروء
                             </button>
                         </form>
                     @endif
@@ -117,98 +330,136 @@
         </div>
     </div>
 
-    <!-- Notifications List -->
-    <div class="tile shadow-sm" style="border-radius: 12px;">
-        <div class="tile-body p-0">
-            @if($notifications->count() > 0)
-                <div class="list-group list-group-flush">
-                    @foreach($notifications as $notification)
-                        @php
-                            $data = $notification->data;
-                            $isUnread = is_null($notification->read_at);
-                            $color = $data['color'] ?? 'primary';
-                            $icon = $data['icon'] ?? 'notifications';
-                            $targetUrl = $data['url'] ?? null;
+    <!-- Notifications Stream -->
+    @if($notifications->count() > 0)
+        <div class="notifications-stream mb-4">
+            @foreach($notifications as $notification)
+                @php
+                    $data = $notification->data;
+                    $isUnread = is_null($notification->read_at);
+                    $color = $data['color'] ?? 'primary';
+                    $icon = $data['icon'] ?? 'notifications';
+                    $targetUrl = $data['url'] ?? null;
+                    $type = $data['type'] ?? 'general';
 
-                            $bgBadgeMap = [
-                                'success'   => 'badge-success',
-                                'warning'   => 'badge-warning',
-                                'danger'    => 'badge-danger',
-                                'info'      => 'badge-info',
-                                'primary'   => 'badge-primary',
-                                'secondary' => 'badge-secondary',
-                            ];
-                            $badgeClass = $bgBadgeMap[$color] ?? 'badge-primary';
-                        @endphp
-                        <div class="list-group-item p-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 {{ $isUnread ? 'bg-light' : '' }}" style="transition: all 0.2s ease;">
-                            <div class="d-flex align-items-start gap-3">
-                                <!-- Category Icon Badge -->
-                                <div class="badge {{ $badgeClass }} rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 ml-3 mr-1" style="width: 44px; height: 44px; padding: 0;">
-                                    <span class="material-symbols-outlined text-white" style="font-size: 24px;">{{ $icon }}</span>
-                                </div>
+                    // Dynamic theme class
+                    $themeClass = match($color) {
+                        'success' => 'theme-success',
+                        'warning' => 'theme-warning',
+                        'danger'  => 'theme-danger',
+                        'info'    => 'theme-info',
+                        'secondary' => 'theme-secondary',
+                        default   => 'theme-primary'
+                    };
 
-                                <div>
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <h5 class="mb-0 text-dark font-weight-bold" style="font-size: 15px;">
-                                            {{ $data['title'] ?? 'إشعار إداري' }}
-                                        </h5>
-                                        @if($isUnread)
-                                            <span class="badge badge-danger badge-pill" style="font-size: 10px; padding: 3px 8px;">جديد</span>
-                                        @endif
-                                    </div>
-                                    <p class="text-secondary mb-1" style="font-size: 13px; line-height: 1.5;">
-                                        {{ $data['message'] ?? '' }}
-                                    </p>
-                                    <small class="text-muted d-flex align-items-center gap-1" style="font-size: 11px;">
-                                        <span class="material-symbols-outlined" style="font-size: 13px;">schedule</span>
-                                        {{ $notification->created_at ? $notification->created_at->translatedFormat('l j F Y - h:i A') : '' }}
-                                        ({{ $notification->created_at ? $notification->created_at->diffForHumans() : '' }})
-                                    </small>
-                                </div>
-                            </div>
+                    // Category label
+                    $categoryLabel = match($type) {
+                        'clinic_created'    => 'عيادة جديدة',
+                        'clinic_app_build'  => 'تطبيق العيادة',
+                        'subscription_alert'=> 'الاشتراكات',
+                        default             => null
+                    };
+                @endphp
+                <div class="notification-card {{ $isUnread ? 'is-unread' : 'is-read' }}">
+                    <!-- Content (Avatar + Texts) -->
+                    <div class="d-flex align-items-start" style="flex: 1; min-width: 0;">
+                        <!-- Category Avatar -->
+                        <div class="notif-avatar {{ $themeClass }}" style="margin-inline-end: 16px;">
+                            <span class="material-symbols-outlined" style="font-size: 24px;">{{ $icon }}</span>
+                        </div>
 
-                            <!-- Actions -->
-                            <div class="d-flex align-items-center justify-content-end gap-2 mt-2 mt-md-0 flex-shrink-0">
-                                @if($targetUrl)
-                                    <a href="{{ route('admin.notifications.read', $notification->id) }}" class="btn btn-sm btn-primary px-3 font-weight-bold" style="border-radius: 6px;">
-                                        معاينة <span class="material-symbols-outlined align-middle" style="font-size: 15px;">open_in_new</span>
-                                    </a>
-                                @endif
+                        <!-- Details -->
+                        <div style="flex: 1; min-width: 0;">
+                            <!-- Header Row -->
+                            <div class="d-flex align-items-center flex-wrap" style="margin-bottom: 4px;">
+                                <h5 class="notif-title text-truncate" style="margin-inline-end: 10px;">
+                                    {{ $data['title'] ?? 'إشعار إداري' }}
+                                </h5>
 
                                 @if($isUnread)
-                                    <form action="{{ route('admin.notifications.mark-read', $notification->id) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="تحديد كمقروء" style="border-radius: 6px;">
-                                            <span class="material-symbols-outlined align-middle" style="font-size: 16px;">check</span>
-                                        </button>
-                                    </form>
+                                    <span class="unread-pill" style="margin-inline-end: 8px;">
+                                        <span class="pulse-dot"></span> جديد
+                                    </span>
                                 @endif
 
-                                <form action="{{ route('admin.notifications.destroy', $notification->id) }}" method="POST" class="d-inline" onsubmit="return confirm('حذف هذا الإشعار؟');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="حذف" style="border-radius: 6px;">
-                                        <span class="material-symbols-outlined align-middle" style="font-size: 16px;">delete</span>
-                                    </button>
-                                </form>
+                                @if($categoryLabel)
+                                    <span class="category-pill">
+                                        {{ $categoryLabel }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            <!-- Body Text -->
+                            <div class="notif-message">
+                                {{ $data['message'] ?? '' }}
+                            </div>
+
+                            <!-- Meta info: Date & Time -->
+                            <div class="notif-meta">
+                                <span class="d-inline-flex align-items-center" style="margin-inline-end: 14px;">
+                                    <i class="fa fa-calendar-o" style="margin-inline-end: 5px; opacity: 0.7;"></i>
+                                    {{ $notification->created_at ? $notification->created_at->translatedFormat('l j F Y') : '' }}
+                                </span>
+                                <span class="d-inline-flex align-items-center" style="margin-inline-end: 14px;">
+                                    <i class="fa fa-clock-o" style="margin-inline-end: 5px; opacity: 0.7;"></i>
+                                    {{ $notification->created_at ? $notification->created_at->translatedFormat('h:i A') : '' }}
+                                </span>
+                                <span class="badge badge-light border text-secondary" style="font-size: 11px; padding: 3px 8px; border-radius: 6px;">
+                                    <i class="fa fa-history" style="margin-inline-end: 4px; opacity: 0.7;"></i>
+                                    {{ $notification->created_at ? $notification->created_at->diffForHumans() : '' }}
+                                </span>
                             </div>
                         </div>
-                    @endforeach
-                </div>
-
-                <!-- Pagination -->
-                @if($notifications->hasPages())
-                    <div class="p-3 border-top d-flex justify-content-center">
-                        {{ $notifications->appends(request()->query())->links() }}
                     </div>
-                @endif
-            @else
-                <div class="text-center py-5">
-                    <span class="material-symbols-outlined text-muted mb-2" style="font-size: 64px; opacity: 0.3;">notifications_off</span>
-                    <h4 class="text-dark font-weight-bold">لا توجد إشعارات مطابقة</h4>
-                    <p class="text-muted" style="font-size: 13px;">لم يتم العثور على أي تنبيهات في هذا التصنيف حالياً.</p>
+
+                    <!-- Action Buttons -->
+                    <div class="notification-actions">
+                        @if($targetUrl)
+                            <a href="{{ route('admin.notifications.read', $notification->id) }}" 
+                               class="btn btn-primary btn-preview-link" 
+                               title="معاينة والانتقال للهدف">
+                                <i class="fa fa-external-link" style="margin-inline-end: 5px;"></i>
+                                <span>معاينة</span>
+                            </a>
+                        @endif
+
+                        @if($isUnread)
+                            <form action="{{ route('admin.notifications.mark-read', $notification->id) }}" method="POST" class="d-inline-block m-0">
+                                @csrf
+                                <button type="submit" 
+                                        class="btn btn-success btn-action-square" 
+                                        title="تحديد كمقروء">
+                                    <i class="fa fa-check"></i>
+                                </button>
+                            </form>
+                        @endif
+
+                        <form action="{{ route('admin.notifications.destroy', $notification->id) }}" method="POST" class="delete-form d-inline-block m-0">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" 
+                                    class="btn btn-danger btn-action-square" 
+                                    title="حذف الإشعار">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
-            @endif
+            @endforeach
         </div>
-    </div>
+
+        <!-- Pagination -->
+        @if($notifications->hasPages())
+            <div class="tile p-3 shadow-sm d-flex justify-content-center" style="border-radius: 12px;">
+                {{ $notifications->appends(request()->query())->links() }}
+            </div>
+        @endif
+    @else
+        <div class="tile shadow-sm text-center py-5" style="border-radius: 12px;">
+            <span class="material-symbols-outlined text-muted mb-2" style="font-size: 64px; opacity: 0.3;">notifications_off</span>
+            <h4 class="text-dark font-weight-bold">لا توجد إشعارات مطابقة</h4>
+            <p class="text-muted" style="font-size: 13px;">لم يتم العثور على أي تنبيهات في هذا التصنيف حالياً.</p>
+        </div>
+    @endif
+
 @endsection
