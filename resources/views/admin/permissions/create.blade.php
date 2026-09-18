@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('permissions.create_new') }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-key"></i> {{ __('permissions.permissions') }}</h1>
@@ -82,7 +81,6 @@
             </div>
         </div>
     </div>
-</main>
 @endsection
 
 @push('scripts')

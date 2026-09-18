@@ -5,27 +5,26 @@
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-map-marker"></i> {{ __('branches.branches') }}</h1>
-            <p class="text-muted mb-0">{{ __('branches.index_branch_subtitle') }}</p>
+            <h1><span class="material-symbols-outlined">location_on</span> {{ __('branches.branches') }}</h1>
+            <p class="text-muted mb-0 small">{{ __('branches.index_branch_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.branches.index') }}">{{ __('branches.branches') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}"><span class="material-symbols-outlined sm">home</span></a></li>
+            <li class="breadcrumb-item active">{{ __('branches.branches') }}</li>
         </ul>
     </div>
 
     <div class="mb-3">
-        <a class="btn btn-primary btn-sm" href="{{ route('admin.branches.create') }}"><i class="fa fa-plus"></i> {{ __('branches.create_new') }}</a>
+        <a class="btn btn-primary btn-sm" href="{{ route('admin.branches.create') }}"><span class="material-symbols-outlined sm">add</span> {{ __('branches.create_new') }}</a>
     </div>
 
     <!-- Filters Section -->
     <div class="tile mb-4">
         <div class="tile-body">
             <form method="GET" action="{{ route('admin.branches.index') }}">
-                <div class="row">
+                <div class="row align-items-end">
                     <div class="col-md-4 form-group mb-md-0">
                         <label>{{ __('branches.search_label') }}</label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('branches.search_placeholder') }}" value="{{ request('search') }}">
@@ -39,7 +38,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-md-2 form-group mb-md-0">
                         <label>{{ __('branches.status') }}</label>
                         <select name="status" class="form-control form-control-sm">
                             <option value="">{{ __('branches.all_statuses') }}</option>
@@ -47,9 +46,9 @@
                             <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('branches.inactive') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
-                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('branches.search') }}</button>
-                        <a href="{{ route('admin.branches.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('branches.reset') }}</a>
+                    <div class="col-md-3 form-group mb-0 d-flex align-items-end" style="gap: 8px;">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><span class="material-symbols-outlined sm">search</span> {{ __('branches.search') }}</button>
+                        <a href="{{ route('admin.branches.index') }}" class="btn btn-secondary btn-sm flex-fill"><span class="material-symbols-outlined sm">refresh</span> {{ __('branches.reset') }}</a>
                     </div>
                 </div>
             </form>

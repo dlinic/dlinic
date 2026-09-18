@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('subscriptions.invoice_number_title') }} #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-file-text-o"></i> {{ __('subscriptions.myclinic_subscription_invoice') }}</h1>
@@ -123,5 +122,4 @@
             </div>
         </div>
     </div>
-</main>
 @endsection

@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('clinics.edit_clinic') }} - {{ $clinic->name }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-hospital-o"></i> {{ __('clinics.clinics') }}</h1>
@@ -185,5 +184,4 @@
             </div>
         </div>
     </div>
-</main>
 @endsection

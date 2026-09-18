@@ -44,11 +44,238 @@
     --clinic-info-light:    #E0F2FE;
 }
 
-/* Base styling */
-html[dir="rtl"] body {
-    font-family: 'Cairo', 'sans-serif';
+/* ==============================================================================
+ * 🖋️ Comprehensive Modern SaaS Typography Design System (Arabic & English)
+ * ============================================================================== */
+
+/* RTL (Arabic) Font & Reading Experience */
+html[dir="rtl"] body,
+body.rtl {
+    font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     direction: rtl !important;
     text-align: right !important;
+    line-height: 1.68 !important;
+    letter-spacing: 0 !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* LTR (English) Font & Reading Experience */
+html[dir="ltr"] body,
+body:not(.rtl) {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    direction: ltr !important;
+    text-align: left !important;
+    line-height: 1.55;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Prevent Arabic Letter Spacing Breaks (Ligature Preservation) */
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+html[dir="rtl"] h4,
+html[dir="rtl"] h5,
+html[dir="rtl"] h6,
+html[dir="rtl"] p,
+html[dir="rtl"] span,
+html[dir="rtl"] a,
+html[dir="rtl"] button,
+html[dir="rtl"] label,
+html[dir="rtl"] th,
+html[dir="rtl"] td,
+html[dir="rtl"] .btn,
+html[dir="rtl"] .badge,
+html[dir="rtl"] .app-menu__item,
+html[dir="rtl"] .widget-small .info h4 {
+    letter-spacing: 0 !important;
+}
+
+/* Headings Scale & Hierarchy */
+h1, .h1 {
+    font-size: 1.75rem !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    color: var(--clinic-text) !important;
+}
+
+h2, .h2 {
+    font-size: 1.45rem !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: var(--clinic-text) !important;
+}
+
+h3, .h3 {
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    color: var(--clinic-text) !important;
+}
+
+h4, .h4 {
+    font-size: 1.1rem !important;
+    font-weight: 600 !important;
+    line-height: 1.45 !important;
+    color: var(--clinic-text) !important;
+}
+
+h5, .h5 {
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    line-height: 1.5 !important;
+    color: var(--clinic-text) !important;
+}
+
+h6, .h6 {
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    line-height: 1.5 !important;
+    color: var(--clinic-muted) !important;
+}
+
+html[dir="ltr"] h1, html[dir="ltr"] .h1 { letter-spacing: -0.025em; }
+html[dir="ltr"] h2, html[dir="ltr"] .h2 { letter-spacing: -0.022em; }
+html[dir="ltr"] h3, html[dir="ltr"] .h3 { letter-spacing: -0.018em; }
+html[dir="ltr"] h4, html[dir="ltr"] .h4 { letter-spacing: -0.012em; }
+
+/* Paragraph & Body Text Styling */
+p {
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+    color: #334155;
+    font-weight: 400;
+}
+
+.text-muted, small.text-muted {
+    color: var(--clinic-muted) !important; /* #64748B */
+    font-weight: 500;
+}
+
+.text-dark {
+    color: var(--clinic-text) !important;
+}
+
+/* Modern Hyperlinks */
+a {
+    color: var(--clinic-primary);
+    text-decoration: none;
+    transition: color 0.15s ease, text-decoration 0.15s ease;
+}
+
+a:hover {
+    color: var(--clinic-primary-hover);
+    text-decoration: underline;
+}
+
+/* Tabular Numbers for Data, IDs, Dates, Prices */
+.tabular-nums,
+.table td,
+.dataTables_wrapper,
+.widget-small .info p b,
+.widget-small .kpi-value {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+}
+
+/* Modern Inline Code / Chips */
+code, kbd, samp {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+    font-size: 0.8125rem !important;
+    background: var(--clinic-bg-subtle) !important;
+    border: 1px solid var(--clinic-border) !important;
+    border-radius: 6px !important;
+    padding: 2px 7px !important;
+    color: #0F172A !important;
+    direction: ltr !important;
+    display: inline-block;
+}
+
+/* Form Labels & Help Text Typography */
+label,
+.col-form-label {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: #1E293B !important;
+    margin-bottom: 6px !important;
+}
+
+.form-text,
+.form-group small {
+    font-size: 0.775rem !important;
+    font-weight: 500 !important;
+    color: var(--clinic-muted) !important;
+}
+
+/* Input Fields Typography */
+.form-control,
+select.form-control,
+textarea.form-control {
+    font-size: 0.875rem !important;
+    font-weight: 500 !important;
+    color: #0F172A !important;
+}
+
+.form-control::placeholder {
+    color: #94A3B8 !important;
+    font-weight: 400 !important;
+    font-size: 0.85rem !important;
+}
+
+/* Breadcrumb Typography */
+.breadcrumb {
+    font-size: 0.8125rem !important;
+    font-weight: 500 !important;
+}
+
+.breadcrumb-item a {
+    color: var(--clinic-muted) !important;
+    text-decoration: none !important;
+}
+
+.breadcrumb-item a:hover {
+    color: var(--clinic-primary) !important;
+}
+
+.breadcrumb-item.active {
+    color: var(--clinic-text) !important;
+    font-weight: 600 !important;
+}
+
+/* Table Text Hierarchy */
+.table thead th {
+    font-size: 0.775rem !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+}
+
+html[dir="ltr"] .table thead th {
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+}
+
+html[dir="rtl"] .table thead th {
+    font-size: 0.825rem !important;
+    letter-spacing: 0 !important;
+}
+
+.table tbody td {
+    font-size: 0.86rem !important;
+    font-weight: 500 !important;
+    color: #334155 !important;
+}
+
+/* Badges Typography */
+.badge {
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    letter-spacing: 0.02em;
+    padding: 5px 10px !important;
 }
 
 ::selection {
@@ -185,6 +412,36 @@ html[dir="rtl"] .app-sidebar__toggle {
     display: none !important; /* Remove old FontAwesome toggle content */
 }
 
+/* --- Header LTR Support (English) --- */
+html[dir="ltr"] .app-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding-left: 0 !important;
+    padding-right: 20px !important;
+}
+
+html[dir="ltr"] .app-header__logo {
+    order: 1 !important;
+    text-align: center !important;
+    width: 230px !important;
+    flex-shrink: 0 !important;
+    float: left !important;
+}
+
+html[dir="ltr"] .app-sidebar__toggle {
+    order: 2 !important;
+}
+
+html[dir="ltr"] .app-nav {
+    order: 3 !important;
+    margin-left: auto !important;
+    margin-right: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* --- Header RTL Support (Arabic) --- */
 html[dir="rtl"] .app-nav {
     order: 3 !important;
     margin-right: auto !important;
@@ -449,35 +706,80 @@ html[dir="ltr"] .app-menu__item.active {
     border-left: 3px solid #1E6BFF !important;
 }
 
-/* --- CONTENT RTL --- */
-html[dir="rtl"] .app-content {
-    margin-left: 0 !important;
-    margin-right: 230px !important;
+/* ============================================================
+ * 📐 Bi-Directional Content & Sidebar Toggled States (LTR & RTL)
+ * ============================================================ */
+
+/* --- Content Layout --- */
+.app-content {
+    background-color: var(--clinic-bg) !important;
+    color: var(--clinic-text) !important;
+    min-height: calc(100vh - 60px) !important;
+    margin-top: 60px !important;
     padding: 24px 28px !important;
     transition: margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
-/* --- SIDEBAR TOGGLED STATES --- */
 @media (min-width: 768px) {
-    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-sidebar {
-        right: 0 !important;
-        left: auto !important;
-        width: 60px !important;
-    }
-    
-    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-content {
-        margin-right: 60px !important;
+    html[dir="rtl"] .app-content {
         margin-left: 0 !important;
+        margin-right: 230px !important;
     }
-    
-    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-menu__label,
-    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-sidebar__user,
-    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-menu__section {
-        display: none !important;
+
+    html[dir="ltr"] .app-content {
+        margin-right: 0 !important;
+        margin-left: 230px !important;
     }
 }
 
+/* --- SIDEBAR TOGGLED STATES (Desktop min-width 768px) --- */
+@media (min-width: 768px) {
+    /* RTL Toggled (Arabic) */
+    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-sidebar {
+        right: 0 !important;
+        left: auto !important;
+        width: 64px !important;
+    }
+    
+    html[dir="rtl"] .sidebar-mini.sidenav-toggled .app-content {
+        margin-right: 64px !important;
+        margin-left: 0 !important;
+    }
+
+    /* LTR Toggled (English) */
+    html[dir="ltr"] .sidebar-mini.sidenav-toggled .app-sidebar {
+        left: 0 !important;
+        right: auto !important;
+        width: 64px !important;
+    }
+    
+    html[dir="ltr"] .sidebar-mini.sidenav-toggled .app-content {
+        margin-left: 64px !important;
+        margin-right: 0 !important;
+    }
+    
+    /* Hide Labels, User Card & Headers when Toggled (in BOTH LTR & RTL) */
+    .sidebar-mini.sidenav-toggled .app-menu__label,
+    .sidebar-mini.sidenav-toggled .app-sidebar__user,
+    .sidebar-mini.sidenav-toggled .app-menu__section {
+        display: none !important;
+    }
+
+    .sidebar-mini.sidenav-toggled .app-menu__item {
+        justify-content: center !important;
+        padding: 12px 0 !important;
+        margin: 4px 8px !important;
+    }
+
+    .sidebar-mini.sidenav-toggled .app-menu__icon {
+        margin: 0 !important;
+        font-size: 24px !important;
+    }
+}
+
+/* --- MOBILE TOGGLED STATES (max-width 767px) --- */
 @media (max-width: 767px) {
+    /* RTL Mobile */
     html[dir="rtl"] .app .app-sidebar {
         right: -240px !important;
         left: auto !important;
@@ -487,8 +789,19 @@ html[dir="rtl"] .app-content {
         right: 0 !important;
         left: auto !important;
     }
+
+    /* LTR Mobile */
+    html[dir="ltr"] .app .app-sidebar {
+        left: -240px !important;
+        right: auto !important;
+    }
     
-    html[dir="rtl"] .app-content {
+    html[dir="ltr"] .app.sidenav-toggled .app-sidebar {
+        left: 0 !important;
+        right: auto !important;
+    }
+    
+    .app-content {
         margin-right: 0 !important;
         margin-left: 0 !important;
         padding: 16px !important;
@@ -543,11 +856,14 @@ html[dir="rtl"] .app-content {
     font-size: 13px !important;
     font-weight: 700 !important;
     color: var(--clinic-muted) !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.3px !important;
     margin-bottom: 6px !important;
     line-height: 1.4 !important;
     word-break: break-word !important;
+}
+
+html[dir="ltr"] .widget-small .info h4 {
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
 }
 
 .widget-small .info p b,
@@ -702,69 +1018,207 @@ html[dir="rtl"] .app-content {
     color: var(--clinic-primary-hover) !important;
 }
 
-/* --- Modern Buttons --- */
+/* ============================================================
+ * 💎 Ultra-Modern SaaS Button System
+ * ============================================================ */
 .btn {
     border-radius: 10px !important;
     font-weight: 600 !important;
     padding: 0.55rem 1.25rem !important;
     font-size: 13.5px !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    letter-spacing: -0.1px !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 6px !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    position: relative !important;
+    border: 1px solid transparent !important;
+    line-height: 1.4 !important;
 }
 
 .btn .material-symbols-outlined {
     font-size: 18px !important;
+    transition: transform 0.2s ease !important;
 }
 
-.btn:hover {
-    transform: translateY(-1px) !important;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+.btn:hover .material-symbols-outlined {
+    transform: scale(1.08) !important;
 }
 
+.btn:active {
+    transform: scale(0.97) !important;
+}
+
+/* Primary Button (Royal Blue Gradient) */
 .btn-primary {
-    background-color: var(--clinic-primary) !important;
-    border-color: var(--clinic-primary) !important;
+    background: linear-gradient(135deg, #1E6BFF 0%, #1557D6 100%) !important;
+    border: none !important;
     color: #FFFFFF !important;
-    box-shadow: 0 2px 6px rgba(30, 107, 255, 0.25) !important;
+    box-shadow: 0 4px 14px rgba(30, 107, 255, 0.28) !important;
 }
 
 .btn-primary:hover,
-.btn-primary:focus,
-.btn-primary:active {
-    background-color: var(--clinic-primary-hover) !important;
-    border-color: var(--clinic-primary-hover) !important;
+.btn-primary:focus {
+    background: linear-gradient(135deg, #2B75FF 0%, #175DE8 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 4px 14px rgba(30, 107, 255, 0.35) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(30, 107, 255, 0.42) !important;
 }
 
+/* Success Button (Emerald Gradient) */
+.btn-success {
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25) !important;
+}
+
+.btn-success:hover,
+.btn-success:focus {
+    background: linear-gradient(135deg, #34D399 0%, #059669 100%) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.38) !important;
+}
+
+/* Danger Button (Crimson Gradient) */
+.btn-danger {
+    background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25) !important;
+}
+
+.btn-danger:hover,
+.btn-danger:focus {
+    background: linear-gradient(135deg, #F87171 0%, #DC2626 100%) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.38) !important;
+}
+
+/* Warning Button (Warm Amber Gradient) */
+.btn-warning {
+    background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25) !important;
+}
+
+.btn-warning:hover,
+.btn-warning:focus {
+    background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.38) !important;
+}
+
+/* Info Button (Sky Blue Gradient) */
+.btn-info {
+    background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25) !important;
+}
+
+.btn-info:hover,
+.btn-info:focus {
+    background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.38) !important;
+}
+
+/* Secondary Button (Sleek Slate) */
+.btn-secondary {
+    background: #F1F5F9 !important;
+    color: #475569 !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus {
+    background: #E2E8F0 !important;
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+    transform: translateY(-1px) !important;
+}
+
+/* Outline Buttons */
 .btn-outline-primary {
     color: var(--clinic-primary) !important;
-    border-color: var(--clinic-primary) !important;
+    border: 1.5px solid var(--clinic-primary) !important;
     background-color: transparent !important;
 }
 
 .btn-outline-primary:hover,
-.btn-outline-primary:focus,
-.btn-outline-primary:active {
-    background-color: var(--clinic-primary) !important;
-    border-color: var(--clinic-primary) !important;
+.btn-outline-primary:focus {
+    background: var(--clinic-primary) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 4px 12px rgba(30, 107, 255, 0.25) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 14px rgba(30, 107, 255, 0.28) !important;
 }
 
-/* Form Controls */
+.btn-outline-danger {
+    color: var(--clinic-danger) !important;
+    border: 1.5px solid var(--clinic-danger) !important;
+    background-color: transparent !important;
+}
+
+.btn-outline-danger:hover,
+.btn-outline-danger:focus {
+    background: var(--clinic-danger) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.28) !important;
+}
+
+.btn-outline-info {
+    color: var(--clinic-info) !important;
+    border: 1.5px solid var(--clinic-info) !important;
+    background-color: transparent !important;
+}
+
+.btn-outline-info:hover,
+.btn-outline-info:focus {
+    background: var(--clinic-info) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28) !important;
+}
+
+/* Compact Buttons (`.btn-sm`) */
+.btn-sm {
+    padding: 0 14px !important;
+    height: 38px !important;
+    font-size: 12.5px !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    gap: 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+}
+
+/* ============================================================
+ * 📝 Modern Forms, Inputs & Select Dropdowns Overhaul
+ * ============================================================ */
 .form-control {
     border-radius: 10px !important;
     border: 1px solid #CBD5E1 !important;
-    padding: 0.6rem 0.95rem !important;
-    font-size: 14px !important;
+    padding: 0.55rem 0.95rem !important;
+    font-size: 13.5px !important;
+    height: 44px !important;
     color: #1E293B !important;
-    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
     background-color: #FFFFFF !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+    line-height: 1.5 !important;
+    box-sizing: border-box !important;
 }
 
 .form-control:focus {
@@ -773,16 +1227,177 @@ html[dir="rtl"] .app-content {
     outline: none !important;
 }
 
-/* Modern Soft Pill Badges */
-.badge {
-    padding: 5px 10px !important;
-    font-weight: 600 !important;
+/* Compact Inputs & Filters (`.form-control-sm`) */
+.form-control-sm,
+input.form-control-sm {
+    height: 38px !important;
+    padding: 0.35rem 0.85rem !important;
+    font-size: 13px !important;
     border-radius: 8px !important;
+    line-height: 1.4 !important;
+    box-sizing: border-box !important;
+}
+
+/* --- Native <select> Dropdown Modernization --- */
+select.form-control,
+select.form-control-sm {
+    display: block !important;
+    width: 100% !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-color: #FFFFFF !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-size: 14px 14px !important;
+    cursor: pointer !important;
+    vertical-align: middle !important;
+    font-weight: 500 !important;
+    color: #1E293B !important;
+    box-sizing: border-box !important;
+}
+
+select.form-control {
+    height: 44px !important;
+    line-height: 42px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+select.form-control-sm {
+    height: 38px !important;
+    line-height: 36px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* RTL Arrow & Text Alignment for <select> */
+html[dir="rtl"] select.form-control,
+html[dir="rtl"] select.form-control-sm {
+    background-position: left 12px center !important;
+    padding-right: 14px !important;
+    padding-left: 36px !important;
+    text-align: right !important;
+    direction: rtl !important;
+}
+
+/* LTR Arrow & Text Alignment for <select> */
+html[dir="ltr"] select.form-control,
+html[dir="ltr"] select.form-control-sm {
+    background-position: right 12px center !important;
+    padding-left: 14px !important;
+    padding-right: 36px !important;
+    text-align: left !important;
+    direction: ltr !important;
+}
+
+/* Dropdown Option Items */
+select.form-control option,
+select.form-control-sm option {
+    background-color: #FFFFFF !important;
+    color: #1E293B !important;
+    padding: 8px 12px !important;
+    font-size: 13.5px !important;
+}
+
+/* Select2 Library Modernization */
+.select2-container {
+    width: 100% !important;
+}
+
+.select2-container .select2-selection--single {
+    height: 44px !important;
+    border-radius: 10px !important;
+    border: 1px solid #CBD5E1 !important;
+    display: flex !important;
+    align-items: center !important;
+    background-color: #FFFFFF !important;
+    transition: all 0.2s ease !important;
+}
+
+.select2-container--default .select2-selection--single:focus,
+.select2-container--default.select2-container--open .select2-selection--single {
+    border-color: var(--clinic-primary) !important;
+    box-shadow: 0 0 0 3px var(--clinic-primary-ring) !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 42px !important;
+    color: #1E293B !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+}
+
+html[dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__rendered {
+    padding-right: 14px !important;
+    padding-left: 36px !important;
+    text-align: right !important;
+}
+
+html[dir="ltr"] .select2-container--default .select2-selection--single .select2-selection__rendered {
+    padding-left: 14px !important;
+    padding-right: 36px !important;
+    text-align: left !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 42px !important;
+    top: 1px !important;
+}
+
+html[dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+    left: 10px !important;
+    right: auto !important;
+}
+
+html[dir="ltr"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+    right: 10px !important;
+    left: auto !important;
+}
+
+.select2-dropdown {
+    border-radius: 12px !important;
+    border: 1px solid var(--clinic-border) !important;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12) !important;
+    overflow: hidden !important;
+    background-color: #FFFFFF !important;
+}
+
+.select2-results__option {
+    padding: 9px 14px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #334155 !important;
+}
+
+.select2-results__option--highlighted[aria-selected] {
+    background-color: var(--clinic-primary) !important;
+    color: #FFFFFF !important;
+}
+
+.form-group label {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    margin-bottom: 6px !important;
+    letter-spacing: normal !important;
+}
+
+html[dir="ltr"] .form-group label {
+    letter-spacing: -0.01em !important;
+}
+
+/* Modern Pill Badges */
+.badge {
+    padding: 5px 12px !important;
+    font-weight: 600 !important;
+    border-radius: 20px !important;
     font-size: 11.5px !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
     line-height: 1.3 !important;
+    border: 1px solid transparent !important;
 }
 
 .badge .material-symbols-outlined {
@@ -792,57 +1407,80 @@ html[dir="rtl"] .app-content {
 .badge-primary {
     background-color: var(--clinic-primary-soft) !important;
     color: var(--clinic-primary) !important;
+    border-color: rgba(30, 107, 255, 0.2) !important;
 }
 
 .badge-success {
-    background-color: var(--clinic-success-light) !important;
+    background-color: #ECFDF5 !important;
     color: #065F46 !important;
+    border-color: #A7F3D0 !important;
 }
 
 .badge-danger {
-    background-color: var(--clinic-danger-light) !important;
+    background-color: #FEF2F2 !important;
     color: #991B1B !important;
+    border-color: #FECACA !important;
 }
 
 .badge-warning {
-    background-color: var(--clinic-warning-light) !important;
+    background-color: #FFFBEB !important;
     color: #92400E !important;
+    border-color: #FDE68A !important;
 }
 
 .badge-info {
-    background-color: var(--clinic-info-light) !important;
-    color: #075985 !important;
+    background-color: #EFF6FF !important;
+    color: #1E40AF !important;
+    border-color: #BFDBFE !important;
 }
 
-.badge-secondary {
+.badge-secondary,
+.badge-dark {
     background-color: #F1F5F9 !important;
-    color: #475569 !important;
+    color: #334155 !important;
+    border-color: #E2E8F0 !important;
 }
 
-/* --- Table Makeover --- */
+/* ============================================================
+ * 📊 Ultra-Modern Tables & DataTables Overhaul
+ * ============================================================ */
+.tile .table-responsive {
+    border: 1px solid var(--clinic-border) !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    margin-top: 10px !important;
+    margin-bottom: 15px !important;
+}
+
 .table {
     border-collapse: separate !important;
     border-spacing: 0 !important;
+    margin-bottom: 0 !important;
 }
 
-.table th {
+.table-bordered {
+    border: none !important;
+}
+
+.table-bordered th,
+.table-bordered td {
+    border: none !important;
+    border-bottom: 1px solid var(--clinic-border-subtle) !important;
+}
+
+.table thead th {
     background-color: #F8FAFC !important;
-    color: #64748B !important;
+    color: #475569 !important;
     font-weight: 700 !important;
     font-size: 12px !important;
-    letter-spacing: 0.3px !important;
-    padding: 14px 16px !important;
+    letter-spacing: 0.4px !important;
+    padding: 14px 18px !important;
     border-bottom: 2px solid var(--clinic-border) !important;
     border-top: none !important;
-}
-
-.table td {
-    padding: 14px 16px !important;
-    vertical-align: middle !important;
-    border-bottom: 1px solid var(--clinic-border-subtle) !important;
-    border-top: none !important;
-    color: #334155 !important;
-    font-size: 13.5px !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
 }
 
 .table tbody tr {
@@ -853,23 +1491,293 @@ html[dir="rtl"] .app-content {
     background-color: #F8FAFC !important;
 }
 
+.table tbody td {
+    padding: 14px 18px !important;
+    vertical-align: middle !important;
+    border-bottom: 1px solid var(--clinic-border-subtle) !important;
+    border-top: none !important;
+    color: #1E293B !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+}
+
+/* Modern iOS-Style Toggle Switch */
+.custom-switch {
+    padding-right: 2.5rem !important;
+    padding-left: 0 !important;
+}
+
+.custom-switch .custom-control-label::before {
+    height: 22px !important;
+    width: 40px !important;
+    border-radius: 20px !important;
+    background-color: #CBD5E1 !important;
+    border: none !important;
+    transition: background-color 0.2s ease !important;
+    top: 1px !important;
+    right: -2.5rem !important;
+    left: auto !important;
+}
+
+.custom-switch .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: var(--clinic-primary) !important;
+}
+
+.custom-switch .custom-control-label::after {
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 50% !important;
+    background-color: #FFFFFF !important;
+    top: 3px !important;
+    right: calc(-2.5rem + 2px) !important;
+    left: auto !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
+    transition: transform 0.2s ease !important;
+}
+
+.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+    transform: translateX(-18px) !important;
+}
+
+/* DataTables Styling */
+.dataTables_wrapper {
+    padding-top: 8px !important;
+}
+
+.dataTables_wrapper .dataTables_filter {
+    margin-bottom: 12px !important;
+}
+
+.dataTables_wrapper .dataTables_filter label {
+    font-weight: 600 !important;
+    color: #475569 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.dataTables_wrapper .dataTables_filter input {
+    border-radius: 10px !important;
+    border: 1px solid var(--clinic-border) !important;
+    padding: 6px 14px !important;
+    font-size: 13px !important;
+    background-color: #FFFFFF !important;
+    color: #1E293B !important;
+    transition: all 0.2s ease !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+.dataTables_wrapper .dataTables_filter input:focus {
+    border-color: var(--clinic-primary) !important;
+    box-shadow: 0 0 0 3px var(--clinic-primary-ring) !important;
+    outline: none !important;
+}
+
+.dataTables_wrapper .dataTables_length label {
+    font-weight: 600 !important;
+    color: #475569 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+.dataTables_wrapper .dataTables_length select {
+    border-radius: 8px !important;
+    border: 1px solid var(--clinic-border) !important;
+    padding: 5px 12px !important;
+    font-size: 13px !important;
+    background-color: #FFFFFF !important;
+    color: #1E293B !important;
+}
+
+.dataTables_wrapper .dataTables_info {
+    font-size: 12.5px !important;
+    color: #64748B !important;
+    font-weight: 500 !important;
+    padding-top: 12px !important;
+}
+
+.dataTables_wrapper .dataTables_paginate {
+    padding-top: 8px !important;
+}
+
 /* Pagination */
+.pagination .page-item .page-link {
+    border-radius: 8px !important;
+    margin: 0 3px !important;
+    border: 1px solid var(--clinic-border) !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+    padding: 6px 12px !important;
+    font-size: 13px !important;
+    transition: all 0.18s ease !important;
+}
+
 .pagination .page-item.active .page-link {
     background-color: var(--clinic-primary) !important;
     border-color: var(--clinic-primary) !important;
     color: #FFFFFF !important;
-}
-
-.pagination .page-link {
-    color: var(--clinic-primary) !important;
-    border-radius: 8px !important;
-    margin: 0 2px !important;
+    box-shadow: 0 4px 12px rgba(30, 107, 255, 0.3) !important;
 }
 
 .pagination .page-link:hover {
     background-color: var(--clinic-primary-ghost) !important;
+    border-color: var(--clinic-primary-soft) !important;
     color: var(--clinic-primary-hover) !important;
 }
+
+/* ============================================================
+ * 🪟 Ultra-Modern Popups, Modals & Alerts
+ * ============================================================ */
+.modal-backdrop {
+    background-color: rgba(15, 23, 42, 0.65) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+}
+
+.modal-backdrop.show {
+    opacity: 1 !important;
+}
+
+.modal-dialog {
+    margin: 2.5rem auto;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.modal.fade .modal-dialog {
+    transform: scale(0.95) translateY(-10px) !important;
+}
+
+.modal.show .modal-dialog {
+    transform: scale(1) translateY(0) !important;
+}
+
+.modal-content {
+    border: 1px solid var(--clinic-border) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.28) !important;
+    background: #FFFFFF !important;
+    overflow: hidden !important;
+}
+
+.modal-header {
+    padding: 18px 24px !important;
+    border-bottom: 1px solid var(--clinic-border-subtle) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    background-color: #FFFFFF !important;
+}
+
+.modal-title {
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    color: var(--clinic-text) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.modal-header .close {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #F1F5F9 !important;
+    color: #64748B !important;
+    opacity: 1 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transition: all 0.2s ease !important;
+    border: none !important;
+    font-size: 20px !important;
+    line-height: 1 !important;
+}
+
+.modal-header .close:hover {
+    background: #E2E8F0 !important;
+    color: #0F172A !important;
+    transform: scale(1.06) !important;
+}
+
+.modal-body {
+    padding: 24px 28px !important;
+    color: #334155 !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+}
+
+.modal-footer {
+    padding: 16px 24px !important;
+    border-top: 1px solid var(--clinic-border-subtle) !important;
+    background-color: #F8FAFC !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+.delete-modal-icon-badge {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background-color: #FEE2E2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.15);
+}
+
+/* Modern Alerts */
+.alert {
+    border-radius: 14px !important;
+    border: 1px solid transparent !important;
+    padding: 16px 20px !important;
+    position: relative !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[dir="rtl"] .alert {
+    border-right-width: 4px !important;
+}
+
+html[dir="ltr"] .alert {
+    border-left-width: 4px !important;
+}
+
+.alert-success {
+    background-color: #ECFDF5 !important;
+    border-color: #A7F3D0 !important;
+    color: #065F46 !important;
+}
+html[dir="rtl"] .alert-success { border-right-color: #059669 !important; }
+html[dir="ltr"] .alert-success { border-left-color: #059669 !important; }
+
+.alert-danger {
+    background-color: #FEF2F2 !important;
+    border-color: #FECACA !important;
+    color: #991B1B !important;
+}
+html[dir="rtl"] .alert-danger { border-right-color: #DC2626 !important; }
+html[dir="ltr"] .alert-danger { border-left-color: #DC2626 !important; }
+
+.alert-warning {
+    background-color: #FFFBEB !important;
+    border-color: #FDE68A !important;
+    color: #92400E !important;
+}
+html[dir="rtl"] .alert-warning { border-right-color: #D97706 !important; }
+html[dir="ltr"] .alert-warning { border-left-color: #D97706 !important; }
+
+.alert-info {
+    background-color: #F0F9FF !important;
+    border-color: #BAE6FD !important;
+    color: #0369A1 !important;
+}
+html[dir="rtl"] .alert-info { border-right-color: #0284C7 !important; }
+html[dir="ltr"] .alert-info { border-left-color: #0284C7 !important; }
 
 /* Utilities */
 .text-primary {
@@ -921,12 +1829,27 @@ html[dir="rtl"] .app-content {
 .table td:last-child,
 .table th:last-child {
     white-space: nowrap !important;
-    min-width: 210px !important;
+    min-width: 200px !important;
     text-align: center !important;
 }
 
 .table td .btn {
-    margin: 3px 2px !important;
+    margin: 2px 3px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    transition: all 0.18s ease !important;
+}
+
+.table td .btn:hover {
+    transform: translateY(-2px) !important;
+}
+
+.table td .btn .material-symbols-outlined,
+.table td .btn .fa {
+    font-size: 14px !important;
 }
 
 .table td form.d-inline-block,
@@ -937,14 +1860,15 @@ html[dir="rtl"] .app-content {
 }
 
 .table td form .btn {
-    margin: 0 !important;
+    margin: 2px 3px !important;
 }
 
 .table td .d-flex {
     display: flex !important;
     align-items: center !important;
-    gap: 10px !important;
-    min-width: 190px !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-width: 180px !important;
     flex-wrap: nowrap !important;
 }
 

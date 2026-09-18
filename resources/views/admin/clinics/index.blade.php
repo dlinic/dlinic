@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('clinics.clinics') }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-hospital-o"></i> {{ __('clinics.clinics') }}</h1>
@@ -215,7 +214,6 @@
             </div>
         </div>
     </div>
-</main>
 
 <!-- Status Toggle Confirmation Modal -->
 <div class="modal fade" id="statusConfirmModal" tabindex="-1" role="dialog" aria-labelledby="statusConfirmModalLabel" aria-hidden="true">

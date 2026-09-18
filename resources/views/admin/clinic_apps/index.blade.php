@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('apps.white_label_factory') }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-mobile text-primary"></i> {{ __('apps.white_label_factory') }}</h1>
@@ -181,7 +180,6 @@
             </div>
         </div>
     </div>
-</main>
 
 <!-- Modal: Change Store Status & Links -->
 <div class="modal fade" id="statusModal" tabindex="-1" role="dialog" aria-labelledby="statusModalLabel" aria-hidden="true">

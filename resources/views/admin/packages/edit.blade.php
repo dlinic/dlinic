@@ -1,11 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title')
 {{ __('packages.edit_package') }} - {{ $package->name }}
 @endsection
 
 @section('content')
-<main class="app sidebar-mini rtl">
     <div class="app-title">
         <div>
             <h1><i class="fa fa-archive"></i> {{ __('packages.packages') }}</h1>
@@ -125,7 +124,6 @@
             </div>
         </div>
     </div>
-</main>
 @endsection
 
 @push('scripts')
