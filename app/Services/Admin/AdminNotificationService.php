@@ -20,7 +20,9 @@ use Illuminate\Support\Facades\Notification;
 class AdminNotificationService
 {
     /**
-     * Send a notification to all Admin users.
+     * Send a notification to Admin users (optionally excluding a specific admin).
+     *
+     * @param int|User|null $except Admin ID or User instance to exclude (e.g. current actor)
      */
     public function sendToAdmins(
         string $title,
@@ -29,9 +31,17 @@ class AdminNotificationService
         string $icon = 'notifications',
         string $color = 'primary',
         string $type = 'general',
-        array $extra = []
+        array $extra = [],
+        int|User|null $except = null
     ): void {
-        $admins = User::all();
+        $query = User::query();
+
+        $excludeId = $except instanceof User ? $except->id : $except;
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+
+        $admins = $query->get();
 
         if ($admins->isEmpty()) {
             return;
@@ -57,10 +67,12 @@ class AdminNotificationService
 
     /**
      * Trigger notification when a new clinic is registered/added.
+     * Excludes the acting admin who performed the creation by default.
      */
-    public function notifyClinicCreated(Clinic $clinic): void
+    public function notifyClinicCreated(Clinic $clinic, int|User|null $except = null): void
     {
         $url = route('admin.clinics.show', $clinic);
+        $exclude = $except ?? auth('web')->id();
 
         $this->sendToAdmins(
             title: 'تمت إضافة عيادة جديدة',
@@ -69,14 +81,16 @@ class AdminNotificationService
             icon: 'add_business',
             color: 'success',
             type: 'clinic_created',
-            extra: ['clinic_id' => $clinic->id]
+            extra: ['clinic_id' => $clinic->id],
+            except: $exclude
         );
     }
 
     /**
      * Trigger notification when a clinic white-label mobile app changes status or starts build.
+     * Excludes the acting admin who initiated the change by default.
      */
-    public function notifyAppStatusChanged(ClinicApp $clinicApp, string $status, ?string $notes = null): void
+    public function notifyAppStatusChanged(ClinicApp $clinicApp, string $status, ?string $notes = null, int|User|null $except = null): void
     {
         $statusLabels = [
             'draft'      => ['label' => 'مسودة جديدة', 'color' => 'secondary', 'icon' => 'edit_note'],
@@ -102,6 +116,8 @@ class AdminNotificationService
             $message .= " السبب/الملاحظات: {$notes}";
         }
 
+        $exclude = $except ?? auth('web')->id();
+
         $this->sendToAdmins(
             title: "تحديث تطبيق عيادة: {$statusInfo['label']}",
             message: $message,
@@ -112,7 +128,8 @@ class AdminNotificationService
             extra: [
                 'clinic_app_id' => $clinicApp->id,
                 'status'        => $status,
-            ]
+            ],
+            except: $exclude
         );
     }
 

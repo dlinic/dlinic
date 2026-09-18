@@ -2,7 +2,7 @@
 <div class="app-sidebar__overlay" data-toggle="sidebar"></div>
 
 <aside class="app-sidebar">
-    <div class="app-sidebar__user">
+    <a href="{{ route('admin.profile.edit') }}" class="app-sidebar__user text-decoration-none" title="{{ __('auth.profile') }}">
         <div class="app-sidebar__user-avatar">
             <span>{{ mb_substr(auth('web')->user()->name, 0, 1) }}</span>
             <span class="user-status-dot" title="نشط الآن"></span>
@@ -11,7 +11,7 @@
             <p class="app-sidebar__user-name" title="{{ auth('web')->user()->name }}">{{ auth('web')->user()->name }}</p>
             <p class="app-sidebar__user-email" title="{{ auth('web')->user()->email }}" dir="ltr">{{ auth('web')->user()->email }}</p>
         </div>
-    </div>
+    </a>
 
     <ul class="app-menu">
         <!-- 1. General Section -->

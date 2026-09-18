@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PackageController;
 use App\Http\Controllers\Admin\PermissionController;
+use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\SpecialtyController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,10 @@ Route::group([
             Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
             // auth
             Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
+
+            // profile
+            Route::get('/profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
+            Route::put('/profile', [AdminProfileController::class, 'update'])->name('profile.update');
 
             // admins
             Route::resource('admins', AdminController::class)->except(['show']);

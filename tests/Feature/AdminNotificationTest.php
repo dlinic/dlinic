@@ -211,4 +211,46 @@ class AdminNotificationTest extends TestCase
         $this->assertEquals(0, $this->admin->unreadNotifications()->count());
         $this->assertEquals(1, $admin2->unreadNotifications()->count());
     }
+
+    /** @test */
+    public function admin_can_authenticate_private_broadcast_channel()
+    {
+        $response = $this->actingAs($this->admin, 'web')
+            ->post('/broadcasting/auth', [
+                'channel_name' => 'private-App.Models.User.' . $this->admin->id,
+                'socket_id' => '1234.5678',
+            ]);
+
+        $response->assertStatus(200);
+    }
+
+    /** @test */
+    public function notify_clinic_created_excludes_acting_admin_who_created_it()
+    {
+        $admin2 = User::factory()->create(['email' => 'otheradmin@example.com']);
+
+        // Acting as admin 1
+        $this->actingAs($this->admin, 'web');
+
+        $specialty = Specialty::create(['name' => 'عيون', 'is_active' => true]);
+        $clinic = Clinic::create([
+            'specialty_id'  => $specialty->id,
+            'name'          => 'عيادة الأمل',
+            'doctor_name'   => 'د. سامي',
+            'doctor_phone'  => '01012345678',
+            'primary_color' => '#1e3a8a',
+            'slug'          => 'al-amal',
+            'status'        => 'active',
+        ]);
+
+        $this->notificationService->notifyClinicCreated($clinic);
+
+        // Admin 1 (the creator) should NOT receive the notification
+        $this->assertEquals(0, $this->admin->notifications()->count());
+
+        // Admin 2 (other admin) SHOULD receive the notification
+        $this->assertEquals(1, $admin2->notifications()->count());
+        $notification = $admin2->notifications()->first();
+        $this->assertEquals('clinic_created', $notification->data['type']);
+    }
 }
