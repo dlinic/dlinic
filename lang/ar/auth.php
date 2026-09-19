@@ -6,12 +6,13 @@ return [
     'throttle' => 'عدد محاولات تسجيل الدخول كثيرة جداً. يرجى المحاولة مرة أخرى بعد :seconds ثانية.',
 
     // Custom Admin Login keys
-    'login_title' => 'تسجيل الدخول - ماي كلينك',
+    'login_title' => 'تسجيل الدخول | Dlinic',
     'login_header' => 'تسجيل الدخول',
-    'login_input_label' => 'البريد الإلكتروني او رقم الهاتف',
-    'password_label' => 'الرقم الســـري',
-    'remember_me' => 'تذكرني',
-    'login_btn' => 'تسجيل الدخول',
+    'login_subtitle' => 'أدخل بيانات الاعتماد للوصول إلى لوحة الإدارة',
+    'login_input_label' => 'البريد الإلكتروني أو رقم الهاتف',
+    'password_label' => 'كلمة المرور',
+    'remember_me' => 'تذكر بيانات الدخول',
+    'login_btn' => 'دخول إلى لوحة التحكم',
     'profile' => 'الملف الشخصي',
     'edit_profile' => 'تعديل الملف الشخصي',
     'profile_updated' => 'تم تعديل بيانات الملف الشخصي بنجاح',
@@ -20,5 +21,5 @@ return [
     'personal_info' => 'البيانات الشخصية',
     'old_password_incorrect' => 'كلمة المرور القديمة غير صحيحة.',
     'logout' => 'تسجيل الخروج',
-    'app_name' => 'ماي كلينك',
+    'app_name' => 'Dlinic',
 ];

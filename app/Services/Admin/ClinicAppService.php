@@ -397,7 +397,7 @@ class ClinicAppService
         $jsonFileName = "{$buildsDir}/{$slug}_config.json";
 
         $aabContent = "====================================================\n";
-        $aabContent .= "MY CLINIC PLATFORM - ANDROID APP BUNDLE (AAB)\n";
+        $aabContent .= "DLINIC PLATFORM - ANDROID APP BUNDLE (AAB)\n";
         $aabContent .= "[SIMULATED FILE - NOT A REAL, INSTALLABLE OR STORE-READY AAB]\n";
         $aabContent .= "====================================================\n";
         $aabContent .= "App Name: {$app->app_name}\n";
@@ -410,7 +410,7 @@ class ClinicAppService
         $aabContent .= "====================================================\n";
 
         $ipaContent = "====================================================\n";
-        $ipaContent .= "MY CLINIC PLATFORM - iOS PACKAGE ARCHIVE (IPA)\n";
+        $ipaContent .= "DLINIC PLATFORM - iOS PACKAGE ARCHIVE (IPA)\n";
         $ipaContent .= "[SIMULATED FILE - NOT A REAL, INSTALLABLE OR STORE-READY IPA]\n";
         $ipaContent .= "====================================================\n";
         $ipaContent .= "App Name: {$app->app_name}\n";

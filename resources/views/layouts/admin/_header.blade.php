@@ -1,10 +1,12 @@
 <!-- Navbar-->
 <header class="app-header">
-    <a class="app-header__logo" href="{{ route('admin.dashboard') }}">
-        <span class="logo-badge">
-            <span class="material-symbols-outlined">medical_services</span>
+    <a class="app-header__logo" href="{{ route('admin.dashboard') }}" title="Dlinic - Care Closer To You">
+        <span class="app-header__logo-badge">
+            <img src="{{ asset('images/dlinic/Dlinic_Symbol_Transparent.png') }}" alt="Dlinic Logo" class="app-header__logo-img">
         </span>
-        <span>{{ __('auth.app_name') }}</span>
+        <span class="app-header__brand-name">
+            Dlinic<span class="brand-dot">.</span>
+        </span>
     </a>
 
     <!-- Sidebar toggle button-->
