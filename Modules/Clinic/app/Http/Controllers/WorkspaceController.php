@@ -15,7 +15,7 @@ use Modules\Clinic\Http\Resources\WorkspaceStaffMatchResource;
 /**
  * WorkspaceController
  * --------------------
- * الـ API الذي يستهلكه تطبيق "My Clinic" المشتركة فقط (وليس تطبيقات White-label
+ * الـ API الذي يستهلكه تطبيق "Dlinic" المشتركة فقط (وليس تطبيقات White-label
  * المستقلة، التي تعتمد على ClinicAppConfigController كما هو معمول به بالفعل).
  */
 class WorkspaceController extends Controller
@@ -53,7 +53,7 @@ class WorkspaceController extends Controller
 
     /**
      * البحث عن رقم جوال موظف طاقم عبر كل عيادات الـ Workspace (خطوة أولى من شاشة
-     * دخول الطاقم داخل تطبيق My Clinic - راجع 2.0، نفس منطق "شاشة الدخول الموحّدة"
+     * دخول الطاقم داخل تطبيق Dlinic - راجع 2.0، نفس منطق "شاشة الدخول الموحّدة"
      * لكن ممتد عبر أكثر من عيادة بدل عيادة واحدة ثابتة من App Config).
      *
      * POST /api/v1/workspace/staff/check-phone

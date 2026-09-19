@@ -65,4 +65,12 @@ return [
     'app_status_building'       => 'Building',
     'app_status_draft'          => 'Draft',
     'app_status_rejected'       => 'Rejected',
+    'revenue_and_growth_subtitle'=> 'Financial trajectory and clinic onboarding metrics',
+    'app_distribution_subtitle' => 'White-label apps publishing status in stores',
+    'filter_all'                => 'All',
+    'filter_revenue'            => 'Revenue',
+    'filter_clinics'            => 'Clinic Growth',
+    'total_new_clinics'         => 'New Clinics',
+    'registered_apps'           => 'Total Apps',
+    'clinics'                   => 'Clinics',
 ];

@@ -6,12 +6,13 @@ return [
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
 
     // Custom Admin Login keys
-    'login_title' => 'Login - Dlinic',
-    'login_header' => 'Login',
-    'login_input_label' => 'Email or Phone',
+    'login_title' => 'Login | Dlinic',
+    'login_header' => 'Sign In',
+    'login_subtitle' => 'Enter your credentials to access the admin portal',
+    'login_input_label' => 'Email or Phone Number',
     'password_label' => 'Password',
     'remember_me' => 'Remember Me',
-    'login_btn' => 'Login',
+    'login_btn' => 'Sign In to Dashboard',
     'profile' => 'Profile',
     'edit_profile' => 'Edit Profile',
     'profile_updated' => 'Profile updated successfully',

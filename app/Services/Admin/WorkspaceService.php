@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * WorkspaceService
  * -----------------
- * مسؤولة عن كل منطق تطبيق "My Clinic" المشتركة (Workspace):
+ * مسؤولة عن كل منطق تطبيق "Dlinic" المشتركة (Workspace):
  * - توليد/إعادة توليد QR Code الخاص بعيادة من نوع Workspace.
  * - فكّ توكن الـ QR وإرجاع بيانات العيادة العامة (لشاشة "تأكيد الإضافة" في تطبيق المريض).
  * - البحث عن رقم جوال الطاقم عبر كل عيادات الـ Workspace فقط (وليس White-label،
@@ -65,7 +65,7 @@ class WorkspaceService
     }
 
     /**
-     * بناء الرابط الكامل المشفّر داخل صورة الـ QR (Deep Link لتطبيق My Clinic).
+     * بناء الرابط الكامل المشفّر داخل صورة الـ QR (Deep Link لتطبيق Dlinic).
      * يتطلب: composer require simplesoftwareio/simple-qrcode
      */
     public function buildQrImageSvg(Clinic $clinic): string
@@ -111,7 +111,7 @@ class WorkspaceService
 
     /**
      * البحث عن رقم جوال موظف (دكتور/سكرتيرة/تمريض) عبر كل عيادات نوع Workspace فقط.
-     * تُستخدم في شاشة دخول الطاقم من تطبيق "My Clinic" المشتركة (بديل الاعتماد على
+     * تُستخدم في شاشة دخول الطاقم من تطبيق "Dlinic" المشتركة (بديل الاعتماد على
      * App Config ثابت لعيادة واحدة كما في نموذج White-label).
      *
      * الحسابات الموقوفة (is_active = false) مستبعدة تمامًا من النتائج، حتى لا

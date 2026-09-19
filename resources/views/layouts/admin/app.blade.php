@@ -2,28 +2,26 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() == 'ar' ? 'rtl' : 'ltr' }}">
 
 <head>
-    <meta name="description"
-        content="Vali is a responsive and free admin theme built with Bootstrap 4, SASS and PUG.js. It's fully customizable and modular.">
-    <!-- Twitter meta-->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:site" content="@pratikborsadiya">
-    <meta property="twitter:creator" content="@pratikborsadiya">
-    <!-- Open Graph Meta-->
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Vali Admin">
-    <meta property="og:title" content="Vali - Free Bootstrap 4 admin theme">
-    <meta property="og:url" content="http://pratikborsadiya.in/blog/vali-admin">
-    <meta property="og:image" content="http://pratikborsadiya.in/blog/vali-admin/hero-social.png">
-    <meta property="og:description"
-        content="Vali is a responsive and free admin theme built with Bootstrap 4, SASS and PUG.js. It's fully customizable and modular.">
-    <title>
-        {{ __('auth.app_name') }} -
-        @yield('title')
-    </title>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>@hasSection('title') @yield('title') | {{ __('auth.app_name') }} @else {{ __('auth.app_name') }} - Care Closer To You @endif</title>
+
+    <!-- Meta & Open Graph -->
+    <meta name="description" content="Dlinic - Care Closer To You | المنصة السحابية المتكاملة لإدارة العيادات الطبية والمنظومة الصحية">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Dlinic Platform">
+    <meta property="og:title" content="Dlinic - Care Closer To You">
+    <meta property="og:description" content="المنصة السحابية المتكاملة لإدارة العيادات الطبية والمنظومة الصحية">
+    <meta property="og:image" content="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}">
+
+    <!-- Dlinic Favicon Suite -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/dlinic/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/dlinic/favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/dlinic/favicon-180x180.png') }}">
+    <link rel="shortcut icon" href="{{ asset('images/dlinic/favicon-32x32.png') }}">
     <!-- Main CSS-->
     <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.css') }}?v=1">
 

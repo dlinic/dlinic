@@ -25,26 +25,39 @@
     </div>
 </div>
 
-<!-- Top KPI Summary Row 1 -->
+<!-- Top KPI Summary Row 1: Primary Platform Metrics -->
 <div class="row">
     <!-- Total Clinics Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="widget-small primary shadow-sm">
-            <div class="widget-small-top">
-                <div class="info">
-                    <h4>{{ __('dashboard.total_clinics') }}</h4>
-                    <div class="kpi-value">{{ $stats['clinics']['total'] }}</div>
+        @php
+            $clinicTotal = $stats['clinics']['total'];
+            $clinicActive = $stats['clinics']['active'];
+            $clinicSuspended = $stats['clinics']['suspended'];
+            $activePercent = $clinicTotal > 0 ? round(($clinicActive / $clinicTotal) * 100) : 0;
+        @endphp
+        <div class="kpi-card primary">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.total_clinics') }}</div>
+                        <div class="kpi-card__value">{{ $clinicTotal }}</div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">local_hospital</span>
+                    </div>
                 </div>
-                <div class="icon">
-                    <span class="material-symbols-outlined">local_hospital</span>
+                <div class="kpi-progress" title="{{ $activePercent }}% {{ __('dashboard.active_clinics') }}">
+                    <div class="kpi-progress-bar bg-primary" style="width: {{ $activePercent }}%;"></div>
                 </div>
             </div>
-            <div class="mt-2 d-flex gap-2 flex-wrap">
-                <span class="badge badge-success">
-                    <span class="material-symbols-outlined sm">check_circle</span> {{ __('dashboard.active_clinics') }}: {{ $stats['clinics']['active'] }}
+            <div class="kpi-card__footer">
+                <span class="kpi-pill success">
+                    <span class="kpi-pill-dot"></span>
+                    {{ $clinicActive }} {{ __('dashboard.active_clinics') }}
                 </span>
-                <span class="badge badge-danger">
-                    <span class="material-symbols-outlined sm">block</span> {{ __('dashboard.suspended_clinics') }}: {{ $stats['clinics']['suspended'] }}
+                <span class="kpi-pill danger">
+                    <span class="kpi-pill-dot"></span>
+                    {{ $clinicSuspended }} {{ __('dashboard.suspended_clinics') }}
                 </span>
             </div>
         </div>
@@ -52,167 +65,354 @@
 
     <!-- Financial Revenues Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="widget-small warning shadow-sm">
-            <div class="widget-small-top">
-                <div class="info">
-                    <h4>{{ __('dashboard.monthly_revenue') }}</h4>
-                    <div class="kpi-value">{{ number_format($stats['revenues']['monthly'], 2) }} <small style="font-size: 13px; font-weight: 600;">{{ __('dashboard.currency') }}</small></div>
-                </div>
-                <div class="icon">
-                    <span class="material-symbols-outlined">payments</span>
+        <div class="kpi-card success">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.monthly_revenue') }}</div>
+                        <div class="kpi-card__value">
+                            {{ number_format($stats['revenues']['monthly'], 2) }}
+                            <span class="kpi-card__unit">{{ __('dashboard.currency') }}</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">payments</span>
+                    </div>
                 </div>
             </div>
-            <div class="mt-2 text-muted small">
-                {{ __('dashboard.total_revenue') }}: <b>{{ number_format($stats['revenues']['total'], 2) }} {{ __('dashboard.currency') }}</b>
+            <div class="kpi-card__footer">
+                <span class="kpi-pill success">
+                    <span class="material-symbols-outlined">trending_up</span>
+                    {{ now()->translatedFormat('F') }}
+                </span>
+                <span class="text-muted small">
+                    {{ __('dashboard.total_revenue') }}: <strong class="text-dark">{{ number_format($stats['revenues']['total'], 0) }} {{ __('dashboard.currency') }}</strong>
+                </span>
             </div>
         </div>
     </div>
 
     <!-- Total Platform Users Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="widget-small info shadow-sm">
-            <div class="widget-small-top">
-                <div class="info">
-                    <h4>{{ __('dashboard.total_staff') }}</h4>
-                    <div class="kpi-value">{{ $stats['users_and_staff']['total_staff'] + $stats['users_and_staff']['patients'] }}</div>
-                </div>
-                <div class="icon">
-                    <span class="material-symbols-outlined">group</span>
+        <div class="kpi-card indigo">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.total_staff') }}</div>
+                        <div class="kpi-card__value">{{ $stats['users_and_staff']['total_staff'] + $stats['users_and_staff']['patients'] }}</div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">group</span>
+                    </div>
                 </div>
             </div>
-            <div class="mt-2 text-muted small">
-                <span>{{ __('dashboard.doctors') }}: <b>{{ $stats['users_and_staff']['doctors'] }}</b></span>
-                <span class="mx-1">|</span>
-                <span>{{ __('dashboard.secretaries') }}: <b>{{ $stats['users_and_staff']['secretaries'] }}</b></span>
-                <div class="mt-1">{{ __('dashboard.patients') }}: <b>{{ $stats['users_and_staff']['patients'] }}</b></div>
+            <div class="kpi-card__footer">
+                <span class="kpi-pill primary" title="{{ __('dashboard.doctors') }}">
+                    <span class="kpi-pill-dot"></span>
+                    {{ $stats['users_and_staff']['doctors'] }} {{ __('dashboard.doctors') }}
+                </span>
+                <span class="kpi-pill info" title="{{ __('dashboard.secretaries') }}">
+                    <span class="kpi-pill-dot"></span>
+                    {{ $stats['users_and_staff']['secretaries'] }} {{ __('dashboard.secretaries') }}
+                </span>
+                <span class="kpi-pill secondary" title="{{ __('dashboard.patients') }}">
+                    <span class="kpi-pill-dot"></span>
+                    {{ $stats['users_and_staff']['patients'] }} {{ __('dashboard.patients') }}
+                </span>
             </div>
         </div>
     </div>
 
-    <!-- Mobile Build Factory Apps Card (1.6) -->
+    <!-- Mobile Build Factory Apps Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="widget-small danger shadow-sm">
-            <div class="widget-small-top">
-                <div class="info">
-                    <h4>{{ __('dashboard.mobile_apps') }}</h4>
-                    <div class="kpi-value">{{ $stats['apps']['total'] }}</div>
-                </div>
-                <div class="icon">
-                    <span class="material-symbols-outlined">smartphone</span>
+        <div class="kpi-card teal">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.mobile_apps') }}</div>
+                        <div class="kpi-card__value">{{ $stats['apps']['total'] }}</div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">smartphone</span>
+                    </div>
                 </div>
             </div>
-            <div class="mt-2 text-muted small d-flex flex-wrap align-items-center">
-                <span>{{ __('dashboard.published_apps') }}: <b class="text-success">{{ $stats['apps']['published'] }}</b></span>
-                <span class="mx-1 text-muted">|</span>
-                <span>{{ __('dashboard.total_builds') }}: <b>{{ $stats['apps']['total_builds'] }}</b></span>
+            <div class="kpi-card__footer">
+                <span class="kpi-pill teal">
+                    <span class="material-symbols-outlined">rocket_launch</span>
+                    {{ $stats['apps']['published'] }} {{ __('dashboard.published_apps') }}
+                </span>
+                <span class="kpi-pill secondary">
+                    <span class="material-symbols-outlined">build</span>
+                    {{ $stats['apps']['total_builds'] }} {{ __('dashboard.total_builds') }}
+                </span>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Secondary KPI Summary Row 2 -->
-<div class="row mb-2">
+<!-- Secondary KPI Summary Row 2: Operational Health & Growth Metrics -->
+<div class="row">
     <!-- Overdue Clinics Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="tile p-3 shadow-sm h-100 mb-0 d-flex flex-column justify-content-between" style="border-right: 4px solid var(--clinic-danger) !important;">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <h6 class="text-secondary mb-1 d-flex align-items-center gap-1 font-weight-bold">
-                        <span class="material-symbols-outlined sm text-danger">warning</span>
-                        {{ __('dashboard.overdue_clinics') }}
-                    </h6>
-                    <h3 class="mb-0 text-danger font-weight-bold" style="font-size: 26px;">{{ $stats['clinics']['overdue'] }}</h3>
-                </div>
-                <div class="kpi-icon-badge danger" style="width: 42px; height: 42px; min-width: 42px;">
-                    <span class="material-symbols-outlined" style="font-size: 20px;">schedule</span>
+        <div class="kpi-card danger">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.overdue_clinics') }}</div>
+                        <div class="kpi-card__value text-danger">{{ $stats['clinics']['overdue'] }}</div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">schedule</span>
+                    </div>
                 </div>
             </div>
-            <small class="text-muted mt-2 d-block">{{ __('dashboard.unpaid_invoices') }}: <b>{{ number_format($stats['revenues']['unpaid_amount'], 2) }} {{ __('dashboard.currency') }}</b></small>
+            <div class="kpi-card__footer">
+                <span class="kpi-pill danger">
+                    <span class="kpi-pill-dot"></span>
+                    {{ __('dashboard.unpaid_invoices') }}
+                </span>
+                <strong class="text-danger">{{ number_format($stats['revenues']['unpaid_amount'], 2) }} {{ __('dashboard.currency') }}</strong>
+            </div>
         </div>
     </div>
 
-    <!-- Feature Flags & Addons Card (1.5) -->
+    <!-- Feature Flags & Addons Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="tile p-3 shadow-sm h-100 mb-0 d-flex flex-column justify-content-between" style="border-right: 4px solid var(--clinic-info) !important;">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <h6 class="text-secondary mb-1 d-flex align-items-center gap-1 font-weight-bold">
-                        <span class="material-symbols-outlined sm text-info">extension</span>
-                        {{ __('dashboard.active_addons') }}
-                    </h6>
-                    <h3 class="mb-0 text-info font-weight-bold" style="font-size: 26px;">{{ $stats['features']['total_addons'] }}</h3>
-                </div>
-                <div class="kpi-icon-badge info" style="width: 42px; height: 42px; min-width: 42px;">
-                    <span class="material-symbols-outlined" style="font-size: 20px;">widgets</span>
+        <div class="kpi-card info">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.active_addons') }}</div>
+                        <div class="kpi-card__value text-info">{{ $stats['features']['total_addons'] }}</div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">widgets</span>
+                    </div>
                 </div>
             </div>
-            <small class="text-muted mt-2 d-block">{{ __('dashboard.popular_addon') }}: <b>{{ $stats['features']['popular_addon'] }}</b></small>
+            <div class="kpi-card__footer">
+                <span class="text-muted small">{{ __('dashboard.popular_addon') }}:</span>
+                <span class="kpi-pill info text-truncate" style="max-width: 140px;" title="{{ $stats['features']['popular_addon'] ?? __('dashboard.no_popular_addon') }}">
+                    <span class="material-symbols-outlined">star</span>
+                    {{ $stats['features']['popular_addon'] ?? __('dashboard.no_popular_addon') }}
+                </span>
+            </div>
         </div>
     </div>
 
     <!-- ARPU & Popular Package Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="tile p-3 shadow-sm h-100 mb-0 d-flex flex-column justify-content-between" style="border-right: 4px solid var(--clinic-success) !important;">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <h6 class="text-secondary mb-1 d-flex align-items-center gap-1 font-weight-bold">
-                        <span class="material-symbols-outlined sm text-success">trending_up</span>
-                        {{ __('dashboard.arpu') }}
-                    </h6>
-                    <h3 class="mb-0 text-success font-weight-bold" style="font-size: 26px;">{{ number_format($stats['revenues']['arpu'], 2) }} <small style="font-size: 13px;">{{ __('dashboard.currency') }}</small></h3>
-                </div>
-                <div class="kpi-icon-badge success" style="width: 42px; height: 42px; min-width: 42px;">
-                    <span class="material-symbols-outlined" style="font-size: 20px;">inventory_2</span>
+        <div class="kpi-card warning">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.arpu') }}</div>
+                        <div class="kpi-card__value">
+                            {{ number_format($stats['revenues']['arpu'], 2) }}
+                            <span class="kpi-card__unit">{{ __('dashboard.currency') }}</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">price_change</span>
+                    </div>
                 </div>
             </div>
-            <small class="text-muted mt-2 d-block">{{ __('dashboard.popular_package') }}: <b>{{ $stats['packages']['popular_package'] }}</b></small>
+            <div class="kpi-card__footer">
+                <span class="text-muted small">{{ __('dashboard.popular_package') }}:</span>
+                <span class="kpi-pill warning text-truncate" style="max-width: 140px;" title="{{ $stats['packages']['popular_package'] ?? 'N/A' }}">
+                    <span class="material-symbols-outlined">inventory_2</span>
+                    {{ $stats['packages']['popular_package'] ?? 'N/A' }}
+                </span>
+            </div>
         </div>
     </div>
 
     <!-- Appointments & Bookings Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="tile p-3 shadow-sm h-100 mb-0 d-flex flex-column justify-content-between" style="border-right: 4px solid var(--clinic-warning) !important;">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <h6 class="text-secondary mb-1 d-flex align-items-center gap-1 font-weight-bold">
-                        <span class="material-symbols-outlined sm text-warning">event_available</span>
-                        {{ __('dashboard.appointments') }}
-                    </h6>
-                    <h3 class="mb-0 text-warning font-weight-bold" style="font-size: 26px;">{{ $stats['users_and_staff']['appointments'] }}</h3>
-                </div>
-                <div class="kpi-icon-badge warning" style="width: 42px; height: 42px; min-width: 42px;">
-                    <span class="material-symbols-outlined" style="font-size: 20px;">calendar_month</span>
+        <div class="kpi-card primary">
+            <div>
+                <div class="kpi-card__header">
+                    <div class="kpi-card__info">
+                        <div class="kpi-card__title">{{ __('dashboard.appointments') }}</div>
+                        <div class="kpi-card__value">{{ number_format($stats['users_and_staff']['appointments']) }}</div>
+                    </div>
+                    <div class="kpi-card__icon">
+                        <span class="material-symbols-outlined">calendar_month</span>
+                    </div>
                 </div>
             </div>
-            <small class="text-muted mt-2 d-block">{{ __('dashboard.total_appointments_registered') }}</small>
+            <div class="kpi-card__footer">
+                <span class="kpi-pill primary">
+                    <span class="material-symbols-outlined">event_available</span>
+                    {{ __('dashboard.total_appointments_registered') }}
+                </span>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Charts Section Row 3 -->
+<!-- Charts Section Row 3: Modern Analytics & Mobile App Distribution -->
 <div class="row">
     <!-- Revenue & Clinic Growth Chart -->
-    <div class="col-md-8 mb-4">
-        <div class="tile shadow-sm h-100 mb-0">
-            <h3 class="tile-title text-primary">
-                <span class="material-symbols-outlined">show_chart</span>
-                {{ __('dashboard.revenue_growth') }} & {{ __('dashboard.clinic_growth') }} ({{ now()->year }})
-            </h3>
-            <div class="embed-responsive embed-responsive-21by9">
-                <canvas class="embed-responsive-item" id="mainAnalyticsChart"></canvas>
+    <div class="col-12 col-lg-8 mb-4">
+        <div class="chart-card h-100 mb-0">
+            <div class="chart-card__header">
+                <div class="chart-card__title-group">
+                    <div class="chart-header-icon blue">
+                        <span class="material-symbols-outlined">query_stats</span>
+                    </div>
+                    <div>
+                        <h3 class="chart-card__title">
+                            {{ __('dashboard.revenue_growth') }} & {{ __('dashboard.clinic_growth') }}
+                        </h3>
+                        <p class="chart-card__subtitle">{{ __('dashboard.revenue_and_growth_subtitle') }} ({{ now()->year }})</p>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Tab Filter Switcher -->
+                    <div class="chart-filter-tabs" id="chartFilterTabs">
+                        <button type="button" class="chart-tab-btn active" data-filter="all">
+                            <span class="material-symbols-outlined" style="font-size: 15px;">layers</span>
+                            {{ __('dashboard.filter_all') }}
+                        </button>
+                        <button type="button" class="chart-tab-btn" data-filter="revenue">
+                            <span class="material-symbols-outlined" style="font-size: 15px;">payments</span>
+                            {{ __('dashboard.filter_revenue') }}
+                        </button>
+                        <button type="button" class="chart-tab-btn" data-filter="clinics">
+                            <span class="material-symbols-outlined" style="font-size: 15px;">domain_add</span>
+                            {{ __('dashboard.filter_clinics') }}
+                        </button>
+                    </div>
+
+                    <!-- Year Badge -->
+                    <span class="chart-summary-chip blue d-none d-sm-inline-flex">
+                        <span class="material-symbols-outlined" style="font-size: 14px;">calendar_today</span>
+                        {{ now()->year }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="chart-canvas-wrapper" style="position: relative; height: 310px; max-height: 310px; width: 100%; overflow: hidden;">
+                <canvas id="mainAnalyticsChart" style="max-height: 310px; width: 100%; display: block;"></canvas>
             </div>
         </div>
     </div>
 
     <!-- Mobile App Status Doughnut Chart -->
-    <div class="col-md-4 mb-4">
-        <div class="tile shadow-sm h-100 mb-0">
-            <h3 class="tile-title text-dark">
-                <span class="material-symbols-outlined">pie_chart</span>
-                {{ __('dashboard.app_distribution') }}
-            </h3>
-            <div class="embed-responsive embed-responsive-1by1">
-                <canvas class="embed-responsive-item" id="appStatusChart"></canvas>
+    @php
+        $totalApps = array_sum($stats['charts']['app_status_distribution']);
+        $publishedCount = $stats['apps']['published'] ?? 0;
+        $inReviewCount = $stats['apps']['in_review'] ?? 0;
+        $readyCount = $stats['apps']['ready'] ?? 0;
+        $buildingCount = $stats['apps']['building'] ?? 0;
+        $draftCount = $stats['apps']['draft'] ?? 0;
+        $rejectedCount = $stats['apps']['rejected'] ?? 0;
+    @endphp
+    <div class="col-12 col-lg-4 mb-4">
+        <div class="chart-card h-100 mb-0 d-flex flex-column justify-content-between" style="overflow: hidden;">
+            <div>
+                <div class="chart-card__header">
+                    <div class="chart-card__title-group">
+                        <div class="chart-header-icon purple">
+                            <span class="material-symbols-outlined">donut_large</span>
+                        </div>
+                        <div>
+                            <h3 class="chart-card__title">{{ __('dashboard.app_distribution') }}</h3>
+                            <p class="chart-card__subtitle">{{ __('dashboard.app_distribution_subtitle') }}</p>
+                        </div>
+                    </div>
+                    <span class="chart-summary-chip purple">
+                        {{ $totalApps }} {{ __('dashboard.registered_apps') }}
+                    </span>
+                </div>
+
+                <!-- Donut Chart with Center Hero Value -->
+                <div class="donut-chart-wrapper" style="position: relative; height: 200px; max-height: 200px; width: 100%; overflow: hidden;">
+                    <canvas id="appStatusChart" style="max-height: 200px; max-width: 100%; display: block;"></canvas>
+                    <div class="donut-center-badge">
+                        <div class="donut-center-value">{{ $totalApps }}</div>
+                        <div class="donut-center-label">{{ __('dashboard.mobile_apps') }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modern Legend Micro-Cards Grid -->
+            <div class="app-status-grid">
+                <!-- Published -->
+                <div class="app-status-pill">
+                    <div class="app-status-pill-info">
+                        <span class="app-status-pill-dot" style="background: #10B981;"></span>
+                        <span class="app-status-pill-title">{{ __('dashboard.app_status_published') }}</span>
+                    </div>
+                    <div class="app-status-pill-count">
+                        <span>{{ $publishedCount }}</span>
+                        <span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($publishedCount / $totalApps) * 100) : 0 }}%)</span>
+                    </div>
+                </div>
+
+                <!-- In Review -->
+                <div class="app-status-pill">
+                    <div class="app-status-pill-info">
+                        <span class="app-status-pill-dot" style="background: #3B82F6;"></span>
+                        <span class="app-status-pill-title">{{ __('dashboard.app_status_in_review') }}</span>
+                    </div>
+                    <div class="app-status-pill-count">
+                        <span>{{ $inReviewCount }}</span>
+                        <span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($inReviewCount / $totalApps) * 100) : 0 }}%)</span>
+                    </div>
+                </div>
+
+                <!-- Ready -->
+                <div class="app-status-pill">
+                    <div class="app-status-pill-info">
+                        <span class="app-status-pill-dot" style="background: #06B6D4;"></span>
+                        <span class="app-status-pill-title">{{ __('dashboard.app_status_ready') }}</span>
+                    </div>
+                    <div class="app-status-pill-count">
+                        <span>{{ $readyCount }}</span>
+                        <span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($readyCount / $totalApps) * 100) : 0 }}%)</span>
+                    </div>
+                </div>
+
+                <!-- Building -->
+                <div class="app-status-pill">
+                    <div class="app-status-pill-info">
+                        <span class="app-status-pill-dot" style="background: #F59E0B;"></span>
+                        <span class="app-status-pill-title">{{ __('dashboard.app_status_building') }}</span>
+                    </div>
+                    <div class="app-status-pill-count">
+                        <span>{{ $buildingCount }}</span>
+                        <span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($buildingCount / $totalApps) * 100) : 0 }}%)</span>
+                    </div>
+                </div>
+
+                <!-- Draft -->
+                <div class="app-status-pill">
+                    <div class="app-status-pill-info">
+                        <span class="app-status-pill-dot" style="background: #64748B;"></span>
+                        <span class="app-status-pill-title">{{ __('dashboard.app_status_draft') }}</span>
+                    </div>
+                    <div class="app-status-pill-count">
+                        <span>{{ $draftCount }}</span>
+                        <span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($draftCount / $totalApps) * 100) : 0 }}%)</span>
+                    </div>
+                </div>
+
+                <!-- Rejected -->
+                <div class="app-status-pill">
+                    <div class="app-status-pill-info">
+                        <span class="app-status-pill-dot" style="background: #EF4444;"></span>
+                        <span class="app-status-pill-title">{{ __('dashboard.app_status_rejected') }}</span>
+                    </div>
+                    <div class="app-status-pill-count">
+                        <span>{{ $rejectedCount }}</span>
+                        <span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($rejectedCount / $totalApps) * 100) : 0 }}%)</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -237,11 +437,11 @@
                 @if(count($stats['overdue_clinics_list']) > 0)
                 <div class="table-responsive">
                     <table class="table table-hover table-striped">
-                        <thead class="bg-danger text-white">
-                            <tr>
-                                <th>{{ __('dashboard.clinic') }}</th>
-                                <th>{{ __('dashboard.expiry_date') }}</th>
-                                <th>{{ __('dashboard.action') }}</th>
+                        <thead>
+                            <tr style="background: #FEF2F2;">
+                                <th style="color: #991B1B; font-weight: 700; border-bottom: 2px solid #FECACA !important;">{{ __('dashboard.clinic') }}</th>
+                                <th style="color: #991B1B; font-weight: 700; border-bottom: 2px solid #FECACA !important;">{{ __('dashboard.expiry_date') }}</th>
+                                <th class="text-center" style="color: #991B1B; font-weight: 700; width: 120px; border-bottom: 2px solid #FECACA !important;">{{ __('dashboard.action') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -328,90 +528,287 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script type="text/javascript">
     document.addEventListener("DOMContentLoaded", function() {
+        var isRtl = document.documentElement.dir === 'rtl';
+        var currencyText = "{{ __('dashboard.currency') }}";
+        var clinicsText = "{{ __('dashboard.clinics') }}";
+
+        // Global Chart Defaults
+        Chart.defaults.font.family = "'Cairo', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        Chart.defaults.color = "#64748B";
+
         // 1. Main Revenue & Clinic Growth Line Chart
-        var ctxMain = document.getElementById('mainAnalyticsChart').getContext('2d');
-        var mainChart = new Chart(ctxMain, {
-            type: 'line',
-            data: {
-                labels: [
-                    "{{ __('dashboard.january') }}",
-                    "{{ __('dashboard.february') }}",
-                    "{{ __('dashboard.march') }}",
-                    "{{ __('dashboard.april') }}",
-                    "{{ __('dashboard.may') }}",
-                    "{{ __('dashboard.june') }}",
-                    "{{ __('dashboard.july') }}",
-                    "{{ __('dashboard.august') }}",
-                    "{{ __('dashboard.september') }}",
-                    "{{ __('dashboard.october') }}",
-                    "{{ __('dashboard.november') }}",
-                    "{{ __('dashboard.december') }}"
-                ],
-                datasets: [
-                    {
-                        label: "{{ __('dashboard.revenue_growth') }} ({{ __('dashboard.currency') }})",
-                        borderColor: "#1E6BFF",
-                        backgroundColor: "rgba(30, 107, 255, 0.12)",
-                        data: @json($stats['charts']['revenue_monthly']),
-                        fill: true,
-                        tension: 0.3
+        var canvasMain = document.getElementById('mainAnalyticsChart');
+        if (canvasMain) {
+            var ctxMain = canvasMain.getContext('2d');
+
+            // Modern Area Gradients
+            var revGradient = ctxMain.createLinearGradient(0, 0, 0, 290);
+            revGradient.addColorStop(0, 'rgba(37, 99, 235, 0.25)');
+            revGradient.addColorStop(1, 'rgba(37, 99, 235, 0.00)');
+
+            var clinicGradient = ctxMain.createLinearGradient(0, 0, 0, 290);
+            clinicGradient.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+            clinicGradient.addColorStop(1, 'rgba(16, 185, 129, 0.00)');
+
+            var mainChart = new Chart(ctxMain, {
+                type: 'line',
+                data: {
+                    labels: [
+                        "{{ __('dashboard.january') }}",
+                        "{{ __('dashboard.february') }}",
+                        "{{ __('dashboard.march') }}",
+                        "{{ __('dashboard.april') }}",
+                        "{{ __('dashboard.may') }}",
+                        "{{ __('dashboard.june') }}",
+                        "{{ __('dashboard.july') }}",
+                        "{{ __('dashboard.august') }}",
+                        "{{ __('dashboard.september') }}",
+                        "{{ __('dashboard.october') }}",
+                        "{{ __('dashboard.november') }}",
+                        "{{ __('dashboard.december') }}"
+                    ],
+                    datasets: [
+                        {
+                            label: "{{ __('dashboard.revenue_growth') }} (" + currencyText + ")",
+                            borderColor: "#2563EB",
+                            borderWidth: 3,
+                            backgroundColor: revGradient,
+                            data: @json($stats['charts']['revenue_monthly']),
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'yRevenue',
+                            pointRadius: 3,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#2563EB',
+                            pointBorderWidth: 2
+                        },
+                        {
+                            label: "{{ __('dashboard.clinic_growth') }}",
+                            borderColor: "#10B981",
+                            borderWidth: 3,
+                            backgroundColor: clinicGradient,
+                            data: @json($stats['charts']['clinic_growth']),
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'yClinics',
+                            pointRadius: 3,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#10B981',
+                            pointBorderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
                     },
-                    {
-                        label: "{{ __('dashboard.clinic_growth') }}",
-                        borderColor: "#0D9488",
-                        backgroundColor: "rgba(13, 148, 136, 0.10)",
-                        data: @json($stats['charts']['clinic_growth']),
-                        fill: true,
-                        tension: 0.3
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: isRtl ? 'start' : 'end',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 18,
+                                font: {
+                                    size: 12,
+                                    weight: '600'
+                                },
+                                color: '#334155'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            titleColor: '#F8FAFC',
+                            bodyColor: '#E2E8F0',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 13,
+                            cornerRadius: 12,
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            boxPadding: 6,
+                            titleFont: {
+                                size: 13,
+                                weight: '700'
+                            },
+                            bodyFont: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    var label = context.dataset.label || '';
+                                    var val = context.parsed.y;
+                                    if (context.datasetIndex === 0) {
+                                        return ' ' + label + ': ' + Number(val).toLocaleString() + ' ' + currencyText;
+                                    }
+                                    return ' ' + label + ': ' + Number(val) + ' ' + clinicsText;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: {
+                                    size: 11,
+                                    weight: '500'
+                                },
+                                color: '#64748B'
+                            }
+                        },
+                        yRevenue: {
+                            type: 'linear',
+                            position: isRtl ? 'right' : 'left',
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(226, 232, 240, 0.7)',
+                                borderDash: [4, 4],
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: {
+                                    size: 11
+                                },
+                                color: '#64748B',
+                                callback: function(value) {
+                                    return Number(value).toLocaleString() + ' ' + currencyText;
+                                }
+                            }
+                        },
+                        yClinics: {
+                            type: 'linear',
+                            position: isRtl ? 'left' : 'right',
+                            beginAtZero: true,
+                            grid: {
+                                drawOnChartArea: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                precision: 0,
+                                font: {
+                                    size: 11
+                                },
+                                color: '#64748B',
+                                callback: function(value) {
+                                    return Number(value) + ' ' + clinicsText;
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        });
+            });
+
+            // Interactive Tab Filters
+            var filterButtons = document.querySelectorAll('#chartFilterTabs .chart-tab-btn');
+            filterButtons.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    filterButtons.forEach(function(b) { b.classList.remove('active'); });
+                    this.classList.add('active');
+                    var filter = this.getAttribute('data-filter');
+
+                    if (filter === 'all') {
+                        mainChart.show(0);
+                        mainChart.show(1);
+                        mainChart.options.scales.yRevenue.display = true;
+                        mainChart.options.scales.yClinics.display = true;
+                    } else if (filter === 'revenue') {
+                        mainChart.show(0);
+                        mainChart.hide(1);
+                        mainChart.options.scales.yRevenue.display = true;
+                        mainChart.options.scales.yClinics.display = false;
+                    } else if (filter === 'clinics') {
+                        mainChart.hide(0);
+                        mainChart.show(1);
+                        mainChart.options.scales.yRevenue.display = false;
+                        mainChart.options.scales.yClinics.display = true;
+                    }
+                    mainChart.update();
+                });
+            });
+        }
 
         // 2. App Store Status Doughnut Chart
-        var ctxApp = document.getElementById('appStatusChart').getContext('2d');
-        var appChart = new Chart(ctxApp, {
-            type: 'doughnut',
-            data: {
-                labels: [
-                    "{{ __('dashboard.app_status_published') }}",
-                    "{{ __('dashboard.app_status_in_review') }}",
-                    "{{ __('dashboard.app_status_ready') }}",
-                    "{{ __('dashboard.app_status_building') }}",
-                    "{{ __('dashboard.app_status_draft') }}",
-                    "{{ __('dashboard.app_status_rejected') }}"
-                ],
-                datasets: [{
-                    data: @json($stats['charts']['app_status_distribution']),
-                    backgroundColor: [
-                        '#28a745', // Published
-                        '#007bff', // In Review
-                        '#17a2b8', // Ready
-                        '#ffc107', // Building
-                        '#6c757d', // Draft
-                        '#dc3545'  // Rejected
-                    ]
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom'
+        var canvasApp = document.getElementById('appStatusChart');
+        if (canvasApp) {
+            var ctxApp = canvasApp.getContext('2d');
+            var appChart = new Chart(ctxApp, {
+                type: 'doughnut',
+                data: {
+                    labels: [
+                        "{{ __('dashboard.app_status_published') }}",
+                        "{{ __('dashboard.app_status_in_review') }}",
+                        "{{ __('dashboard.app_status_ready') }}",
+                        "{{ __('dashboard.app_status_building') }}",
+                        "{{ __('dashboard.app_status_draft') }}",
+                        "{{ __('dashboard.app_status_rejected') }}"
+                    ],
+                    datasets: [{
+                        data: @json($stats['charts']['app_status_distribution']),
+                        backgroundColor: [
+                            '#10B981', // Published (Emerald)
+                            '#3B82F6', // In Review (Blue)
+                            '#06B6D4', // Ready (Cyan)
+                            '#F59E0B', // Building (Amber)
+                            '#64748B', // Draft (Slate)
+                            '#EF4444'  // Rejected (Coral)
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 6,
+                        spacing: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '74%',
+                    plugins: {
+                        legend: {
+                            display: false // Using custom modern status micro-cards below
+                        },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            titleColor: '#F8FAFC',
+                            bodyColor: '#E2E8F0',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 12,
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            boxPadding: 6,
+                            titleFont: {
+                                size: 12,
+                                weight: '700'
+                            },
+                            bodyFont: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    var val = context.parsed;
+                                    var sum = context.dataset.data.reduce(function(a, b) { return a + b; }, 0);
+                                    var pct = sum > 0 ? Math.round((val / sum) * 100) : 0;
+                                    return ' ' + context.label + ': ' + val + ' (' + pct + '%)';
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        });
+            });
+        }
     });
 </script>
 @endpush

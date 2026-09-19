@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('password')->nullable(); // كلمة المرور (Hash) — تُستخدم في الدخول بدل OTP في كل مرة
             $table->timestamp('phone_verified_at')->nullable(); // تاريخ التحقق من رقم الجوال عبر OTP وقت التسجيل
             // رابط اختياري بالهوية العامة — يُملأ فقط للمرضى القادمين من تطبيق
-            // My Clinic المشتركة (Workspace). المرضى القادمون من تطبيقات White-label
+            // Dlinic المشتركة (Workspace). المرضى القادمون من تطبيقات White-label
             // مستقلون تمامًا ويبقى هذا العمود NULL دائمًا لهم.
             $table->unsignedBigInteger('global_profile_id')->nullable()->index(); // معرف الهوية العامة (Workspace فقط)
             $table->rememberToken(); // توكن تذكرني
