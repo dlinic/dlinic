@@ -42,7 +42,7 @@
             'title' => 'القسم 2: رحلة المريض والحجز',
             'icon' => 'calendar_month',
             'color' => 'blue',
-            'completed' => 5,
+            'completed' => 14,
             'total' => 14,
             'isOpen' => str_contains($currentUrl, 'home') || str_contains($currentUrl, 'services') || str_contains($currentUrl, 'doctor-profile') || str_contains($currentUrl, 'booking') || str_contains($currentUrl, 'appointments'),
             'screens' => [
@@ -50,16 +50,16 @@
                 ['name' => '02_ClinicServicesScreen', 'label' => 'دليل الخدمات والأسعار', 'url' => '/mobile/services', 'status' => 'completed', 'icon' => 'medical_services'],
                 ['name' => '03_DoctorProfileBranchesScreen', 'label' => 'بروفايل الطبيب والفروع', 'url' => '/mobile/doctor-profile', 'status' => 'completed', 'icon' => 'account_circle'],
                 ['name' => '06_BookingScreen', 'label' => 'حجز كشف وموعد بالعيادة', 'url' => '/mobile/booking', 'status' => 'completed', 'icon' => 'calendar_today'],
-                ['name' => '04_DoctorCertificatesAwardsScreen', 'label' => 'الشهادات والاعتمادات الطبية', 'url' => '/mobile/booking/doctor-certificates', 'status' => 'pending', 'icon' => 'workspace_premium'],
-                ['name' => '05_DoctorStoryVideoScreen', 'label' => 'استوري وفيديوهات الطبيب', 'url' => '/mobile/booking/doctor-stories', 'status' => 'pending', 'icon' => 'play_circle'],
-                ['name' => '07_HomeVisitBookingScreen', 'label' => 'طلب الكشف المنزلي', 'url' => '/mobile/booking/home-visit', 'status' => 'pending', 'icon' => 'home_health'],
-                ['name' => '08_BookingPaymentScreen', 'label' => 'سداد وحجز الكشف أونلاين', 'url' => '/mobile/booking/payment', 'status' => 'pending', 'icon' => 'payment'],
-                ['name' => '09_BookingSuccessScreen', 'label' => 'تأكيد الحجز وتذكرة الكشف', 'url' => '/mobile/booking/success', 'status' => 'pending', 'icon' => 'check_circle'],
-                ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'pending', 'icon' => 'confirmation_number'],
+                ['name' => '04_DoctorCertificatesAwardsScreen', 'label' => 'الشهادات والاعتمادات الطبية', 'url' => '/mobile/booking/doctor-certificates', 'status' => 'completed', 'icon' => 'workspace_premium'],
+                ['name' => '05_DoctorStoryVideoScreen', 'label' => 'استوري وفيديوهات الطبيب', 'url' => '/mobile/booking/doctor-stories', 'status' => 'completed', 'icon' => 'play_circle'],
+                ['name' => '07_HomeVisitBookingScreen', 'label' => 'طلب الكشف المنزلي', 'url' => '/mobile/booking/home-visit', 'status' => 'completed', 'icon' => 'home_health'],
+                ['name' => '08_BookingPaymentScreen', 'label' => 'سداد وحجز الكشف أونلاين', 'url' => '/mobile/booking/payment', 'status' => 'completed', 'icon' => 'payment'],
+                ['name' => '09_BookingSuccessScreen', 'label' => 'تأكيد الحجز وتذكرة الكشف', 'url' => '/mobile/booking/success', 'status' => 'completed', 'icon' => 'check_circle'],
+                ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'completed', 'icon' => 'confirmation_number'],
                 ['name' => '11_MyAppointmentsScreen', 'label' => 'قائمة مواعيدي وتاريخ الكشوفات', 'url' => '/mobile/appointments', 'status' => 'completed', 'icon' => 'event_note'],
-                ['name' => '12_RealtimeQueueTrackerScreen', 'label' => 'متابعة طابور العيادة اللحظي', 'url' => '/mobile/booking/queue-tracker', 'status' => 'pending', 'icon' => 'hourglass_top'],
-                ['name' => '13_WaitlistScreen', 'label' => 'قائمة الانتظار الذكية', 'url' => '/mobile/booking/waitlist', 'status' => 'pending', 'icon' => 'notifications_active'],
-                ['name' => '14_RescheduleCancelAppointment', 'label' => 'تعديل أو إلغاء الموعد', 'url' => '/mobile/booking/reschedule-cancel', 'status' => 'pending', 'icon' => 'edit_calendar'],
+                ['name' => '12_RealtimeQueueTrackerScreen', 'label' => 'متابعة طابور العيادة اللحظي', 'url' => '/mobile/booking/queue-tracker', 'status' => 'completed', 'icon' => 'hourglass_top'],
+                ['name' => '13_WaitlistScreen', 'label' => 'قائمة الانتظار الذكية', 'url' => '/mobile/booking/waitlist', 'status' => 'completed', 'icon' => 'notifications_active'],
+                ['name' => '14_RescheduleCancelAppointment', 'label' => 'تعديل أو إلغاء الموعد', 'url' => '/mobile/booking/reschedule-cancel', 'status' => 'completed', 'icon' => 'edit_calendar'],
             ]
         ],
         [
@@ -67,19 +67,19 @@
             'title' => 'القسم 3: الملف الطبي والتحاليل',
             'icon' => 'clinical_notes',
             'color' => 'indigo',
-            'completed' => 2,
+            'completed' => 9,
             'total' => 9,
             'isOpen' => str_contains($currentUrl, 'profile'),
             'screens' => [
                 ['name' => '01_PatientProfileMedicalHistory', 'label' => 'الملف الطبي والتاريخ المرضي', 'url' => '/mobile/profile', 'status' => 'completed', 'icon' => 'badge'],
                 ['name' => '02_PrescriptionsArchiveScreen', 'label' => 'الروشتات وصرف الأدوية', 'url' => '/mobile/profile/prescriptions', 'status' => 'completed', 'icon' => 'prescriptions'],
-                ['name' => '03_LabRadiologyReportsScreen', 'label' => 'التحاليل والأشعة الطبية', 'url' => '/mobile/profile/lab-reports', 'status' => 'pending', 'icon' => 'science'],
-                ['name' => '04_BloodPressureTrackerScreen', 'label' => 'متابعة قياس الضغط والنبض', 'url' => '/mobile/profile/blood-pressure', 'status' => 'pending', 'icon' => 'vital_signs'],
-                ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '/mobile/profile/diet-instructions', 'status' => 'pending', 'icon' => 'nutrition'],
-                ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'pending', 'icon' => 'coronavirus'],
-                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'pending', 'icon' => 'groups'],
-                ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'pending', 'icon' => 'medication'],
-                ['name' => '09_EmergencySOSTriageScreen', 'label' => 'طوارئ القلب والدعم العاجل', 'url' => '/mobile/profile/emergency-sos', 'status' => 'pending', 'icon' => 'e911_emergency'],
+                ['name' => '03_LabRadiologyReportsScreen', 'label' => 'التحاليل والأشعة الطبية', 'url' => '/mobile/profile/lab-reports', 'status' => 'completed', 'icon' => 'science'],
+                ['name' => '04_BloodPressureTrackerScreen', 'label' => 'متابعة قياس الضغط والنبض', 'url' => '/mobile/profile/blood-pressure', 'status' => 'completed', 'icon' => 'vital_signs'],
+                ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '/mobile/profile/diet-instructions', 'status' => 'completed', 'icon' => 'nutrition'],
+                ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'completed', 'icon' => 'coronavirus'],
+                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'completed', 'icon' => 'groups'],
+                ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'completed', 'icon' => 'medication'],
+                ['name' => '09_EmergencySOSTriageScreen', 'label' => 'طوارئ القلب والدعم العاجل', 'url' => '/mobile/profile/emergency-sos', 'status' => 'completed', 'icon' => 'e911_emergency'],
             ]
         ],
         [
@@ -87,15 +87,15 @@
             'title' => 'القسم 4: الاستشارات والمحادثة',
             'icon' => 'forum',
             'color' => 'purple',
-            'completed' => 0,
+            'completed' => 5,
             'total' => 5,
             'isOpen' => str_contains($currentUrl, 'telehealth'),
             'screens' => [
-                ['name' => '01_LiveChatWithDoctorScreen', 'label' => 'المحادثة الطبية الفورية', 'url' => '/mobile/telehealth/chat', 'status' => 'pending', 'icon' => 'chat'],
-                ['name' => '02_VideoConsultationScreen', 'label' => 'مكالمة الفيديو مع الطبيب', 'url' => '/mobile/telehealth/video-call', 'status' => 'pending', 'icon' => 'videocam'],
-                ['name' => '03_AudioConsultationCallScreen', 'label' => 'المكالمة الصوتية الطبية', 'url' => '/mobile/telehealth/audio-call', 'status' => 'pending', 'icon' => 'call'],
-                ['name' => '04_DoctorQAScreen', 'label' => 'بنك الأسئلة الشائعة واستشر الطبيب', 'url' => '/mobile/telehealth/qa', 'status' => 'pending', 'icon' => 'quiz'],
-                ['name' => '05_TelehealthPreCallCheck', 'label' => 'فحص الكاميرا والمايك قبل المكالمة', 'url' => '/mobile/telehealth/pre-call-check', 'status' => 'pending', 'icon' => 'settings_voice'],
+                ['name' => '01_LiveChatWithDoctorScreen', 'label' => 'المحادثة الطبية الفورية', 'url' => '/mobile/telehealth/chat', 'status' => 'completed', 'icon' => 'chat'],
+                ['name' => '02_VideoConsultationScreen', 'label' => 'مكالمة الفيديو مع الطبيب', 'url' => '/mobile/telehealth/video-call', 'status' => 'completed', 'icon' => 'videocam'],
+                ['name' => '03_AudioConsultationCallScreen', 'label' => 'المكالمة الصوتية الطبية', 'url' => '/mobile/telehealth/audio-call', 'status' => 'completed', 'icon' => 'call'],
+                ['name' => '04_DoctorQAScreen', 'label' => 'بنك الأسئلة الشائعة واستشر الطبيب', 'url' => '/mobile/telehealth/qa', 'status' => 'completed', 'icon' => 'quiz'],
+                ['name' => '05_TelehealthPreCallCheck', 'label' => 'فحص الكاميرا والمايك قبل المكالمة', 'url' => '/mobile/telehealth/pre-call-check', 'status' => 'completed', 'icon' => 'settings_voice'],
             ]
         ],
         [
@@ -103,16 +103,16 @@
             'title' => 'القسم 5: متجر العيادة والمستلزمات',
             'icon' => 'shopping_bag',
             'color' => 'amber',
-            'completed' => 0,
+            'completed' => 6,
             'total' => 6,
             'isOpen' => str_contains($currentUrl, 'store'),
             'screens' => [
-                ['name' => '01_ClinicStoreCatalogScreen', 'label' => 'كتالوج متجر مستلزمات العيادة', 'url' => '/mobile/store', 'status' => 'pending', 'icon' => 'storefront'],
-                ['name' => '02_ProductDetailsScreen', 'label' => 'تفاصيل المنتج وتوصية الطبيب', 'url' => '/mobile/store/product/101', 'status' => 'pending', 'icon' => 'inventory_2'],
-                ['name' => '03_StoreCartCheckoutScreen', 'label' => 'سلة المشتريات وإتمام الطلب', 'url' => '/mobile/store/cart', 'status' => 'pending', 'icon' => 'shopping_cart'],
-                ['name' => '04_StoreOrderTrackingScreen', 'label' => 'تتبع توصيل وشحن الطلب', 'url' => '/mobile/store/order-tracking', 'status' => 'pending', 'icon' => 'local_shipping'],
-                ['name' => '05_StoreOrdersHistoryScreen', 'label' => 'سجل طلباتي السابقة', 'url' => '/mobile/store/orders-history', 'status' => 'pending', 'icon' => 'receipt_long'],
-                ['name' => '06_StoreReviewsWishlistScreen', 'label' => 'قائمة الرغبات وتقييمات المنتجات', 'url' => '/mobile/store/wishlist-reviews', 'status' => 'pending', 'icon' => 'favorite'],
+                ['name' => '01_ClinicStoreCatalogScreen', 'label' => 'كتالوج متجر مستلزمات العيادة', 'url' => '/mobile/store', 'status' => 'completed', 'icon' => 'storefront'],
+                ['name' => '02_ProductDetailsScreen', 'label' => 'تفاصيل المنتج وتوصية الطبيب', 'url' => '/mobile/store/product/101', 'status' => 'completed', 'icon' => 'inventory_2'],
+                ['name' => '03_StoreCartCheckoutScreen', 'label' => 'سلة المشتريات وإتمام الطلب', 'url' => '/mobile/store/cart', 'status' => 'completed', 'icon' => 'shopping_cart'],
+                ['name' => '04_StoreOrderTrackingScreen', 'label' => 'تتبع توصيل وشحن الطلب', 'url' => '/mobile/store/order-tracking', 'status' => 'completed', 'icon' => 'local_shipping'],
+                ['name' => '05_StoreOrdersHistoryScreen', 'label' => 'سجل طلباتي السابقة', 'url' => '/mobile/store/orders-history', 'status' => 'completed', 'icon' => 'receipt_long'],
+                ['name' => '06_StoreReviewsWishlistScreen', 'label' => 'قائمة الرغبات وتقييمات المنتجات', 'url' => '/mobile/store/wishlist-reviews', 'status' => 'completed', 'icon' => 'favorite'],
             ]
         ],
         [
@@ -120,31 +120,31 @@
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
             'color' => 'sky',
-            'completed' => 0,
+            'completed' => 16,
             'total' => 16,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
             'screens' => [
-                ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'pending', 'icon' => 'dashboard'],
-                ['name' => '02_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'pending', 'icon' => 'group'],
-                ['name' => '03_DoctorRxBuilderScreen', 'label' => 'الروشتة الإلكترونية الذكية', 'url' => '/mobile/doctor-admin/rx-builder', 'status' => 'pending', 'icon' => 'edit_document'],
-                ['name' => '04_AppBrandingCustomizerScreen', 'label' => 'تخصيص هوية وألوان التطبيق', 'url' => '/mobile/doctor-admin/branding', 'status' => 'pending', 'icon' => 'palette'],
-                ['name' => '05_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'pending', 'icon' => 'toggle_on'],
-                ['name' => '06_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'pending', 'icon' => 'apartment'],
-                ['name' => '07_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'pending', 'icon' => 'sell'],
-                ['name' => '08_DoctorMedicinesBankScreen', 'label' => 'بنك الأدوية والجرعات الافتراضية', 'url' => '/mobile/doctor-admin/medicines-bank', 'status' => 'pending', 'icon' => 'medication_liquid'],
-                ['name' => '09_ClinicStoriesContentManager', 'label' => 'محتوى التطبيق والمقالات والاستوري', 'url' => '/mobile/doctor-admin/stories-upload', 'status' => 'pending', 'icon' => 'auto_stories'],
-                ['name' => '10_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'pending', 'icon' => 'attach_money'],
-                ['name' => '11_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'pending', 'icon' => 'campaign'],
-                ['name' => '12_DoctorAuditSecurityLog', 'label' => 'سجل النشاط وتدقيق أمان العيادة', 'url' => '/mobile/doctor-admin/audit-logs', 'status' => 'pending', 'icon' => 'security'],
-                ['name' => '13_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'pending', 'icon' => 'redeem'],
-                ['name' => '14_DoctorPrintableRxScreen', 'label' => 'معاينة وطباعة الروشتة A5', 'url' => '/mobile/doctor-admin/printable-rx', 'status' => 'pending', 'icon' => 'print'],
-                ['name' => '15_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'pending', 'icon' => 'category'],
-                ['name' => '16_DoctorStoreOrdersManager', 'label' => 'إدارة طلبات التوصيل والشحن', 'url' => '/mobile/doctor-admin/store-orders', 'status' => 'pending', 'icon' => 'move_to_inbox'],
+                ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
+                ['name' => '02_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'completed', 'icon' => 'group'],
+                ['name' => '03_DoctorRxBuilderScreen', 'label' => 'الروشتة الإلكترونية الذكية', 'url' => '/mobile/doctor-admin/rx-builder', 'status' => 'completed', 'icon' => 'edit_document'],
+                ['name' => '04_AppBrandingCustomizerScreen', 'label' => 'تخصيص هوية وألوان التطبيق', 'url' => '/mobile/doctor-admin/branding', 'status' => 'completed', 'icon' => 'palette'],
+                ['name' => '05_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'completed', 'icon' => 'toggle_on'],
+                ['name' => '06_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'completed', 'icon' => 'apartment'],
+                ['name' => '07_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'completed', 'icon' => 'sell'],
+                ['name' => '08_DoctorMedicinesBankScreen', 'label' => 'بنك الأدوية والجرعات الافتراضية', 'url' => '/mobile/doctor-admin/medicines-bank', 'status' => 'completed', 'icon' => 'medication_liquid'],
+                ['name' => '09_ClinicStoriesContentManager', 'label' => 'محتوى التطبيق والمقالات والاستوري', 'url' => '/mobile/doctor-admin/stories-upload', 'status' => 'completed', 'icon' => 'auto_stories'],
+                ['name' => '10_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'completed', 'icon' => 'attach_money'],
+                ['name' => '11_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'completed', 'icon' => 'campaign'],
+                ['name' => '12_DoctorAuditSecurityLog', 'label' => 'سجل النشاط وتدقيق أمان العيادة', 'url' => '/mobile/doctor-admin/audit-logs', 'status' => 'completed', 'icon' => 'security'],
+                ['name' => '13_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
+                ['name' => '14_DoctorPrintableRxScreen', 'label' => 'معاينة وطباعة الروشتة A5', 'url' => '/mobile/doctor-admin/printable-rx', 'status' => 'completed', 'icon' => 'print'],
+                ['name' => '15_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
+                ['name' => '16_DoctorStoreOrdersManager', 'label' => 'إدارة طلبات التوصيل والشحن', 'url' => '/mobile/doctor-admin/store-orders', 'status' => 'completed', 'icon' => 'move_to_inbox'],
             ]
         ],
     ];
 
-    $totalCompleted = 19;
+    $totalCompleted = 58;
     $totalAll = 58;
     $percent = round(($totalCompleted / $totalAll) * 100);
 @endphp
@@ -232,39 +232,33 @@
                             $isCompleted = $screen['status'] === 'completed';
                         @endphp
 
-                        @if ($isCompleted || $isCurrent)
-                            <a href="{{ $screen['url'] }}" 
-                               class="desktop-screen-item flex items-center justify-between p-2 rounded-xl {{ $isCurrent ? 'bg-clinic-primary text-white shadow-md font-black' : 'bg-slate-950/40 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800/60 hover:border-clinic-primary/40' }} transition-all group cursor-pointer"
-                               data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="material-symbols-outlined text-[14px] {{ $isCurrent ? 'text-white' : 'text-clinic-primary group-hover:scale-110' }} transition-transform shrink-0">{{ $screen['icon'] }}</span>
-                                    <div class="min-w-0 text-right">
-                                        <span class="text-xs truncate block font-bold">{{ $screen['label'] }}</span>
-                                        <span class="text-[9px] {{ $isCurrent ? 'text-white/80' : 'text-slate-500' }} block truncate font-mono">{{ $screen['name'] }}</span>
-                                    </div>
+                        <a href="{{ $screen['url'] }}" 
+                           class="desktop-screen-item flex items-center justify-between p-2 rounded-xl {{ $isCurrent ? 'bg-clinic-primary text-white shadow-md font-black' : 'bg-slate-950/40 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800/60 hover:border-clinic-primary/40' }} transition-all group cursor-pointer"
+                           data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="material-symbols-outlined text-[14px] {{ $isCurrent ? 'text-white' : 'text-clinic-primary group-hover:scale-110' }} transition-transform shrink-0">{{ $screen['icon'] }}</span>
+                                <div class="min-w-0 text-right">
+                                    <span class="text-xs truncate block font-bold">{{ $screen['label'] }}</span>
+                                    <span class="text-[9px] {{ $isCurrent ? 'text-white/80' : 'text-slate-500' }} block truncate font-mono">{{ $screen['name'] }}</span>
                                 </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <span class="px-1.5 py-0.2 rounded-full {{ $isCurrent ? 'bg-white/20 text-white' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' }} text-[8px] font-black">
-                                        {{ $isCurrent ? 'الحالية 🔴' : ($isCompleted ? 'معتمد ✅' : 'قيد المراجعة ⏳') }}
-                                    </span>
-                                    <span class="material-symbols-outlined text-[13px] {{ $isCurrent ? 'text-white' : 'text-slate-500 group-hover:text-clinic-primary' }}">arrow_back</span>
-                                </div>
-                            </a>
-                        @else
-                            <div class="desktop-screen-item flex items-center justify-between p-2 rounded-xl bg-slate-950/20 border border-slate-800/30 text-slate-500 opacity-60 cursor-not-allowed select-none"
-                                 data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="material-symbols-outlined text-[14px] text-slate-500 shrink-0">{{ $screen['icon'] }}</span>
-                                    <div class="min-w-0 text-right">
-                                        <span class="text-xs truncate block">{{ $screen['label'] }}</span>
-                                        <span class="text-[9px] text-slate-600 block truncate font-mono">{{ $screen['name'] }}</span>
-                                    </div>
-                                </div>
-                                <span class="px-1.5 py-0.2 rounded-full bg-slate-800/50 text-slate-400 text-[8px] font-bold border border-slate-700/40">
-                                    قيد التنفيذ ⏳
-                                </span>
                             </div>
-                        @endif
+                            <div class="flex items-center gap-1 shrink-0">
+                                @if ($isCurrent)
+                                    <span class="px-1.5 py-0.2 rounded-full bg-white/20 text-white text-[8px] font-black">
+                                        الحالية 🔴
+                                    </span>
+                                @elseif ($isCompleted)
+                                    <span class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 text-[8px] font-black">
+                                        معتمد ✅
+                                    </span>
+                                @else
+                                    <span class="px-1.5 py-0.2 rounded-full bg-blue-500/15 text-sky-400 border border-sky-500/20 text-[8px] font-bold">
+                                        معاينة 👁️
+                                    </span>
+                                @endif
+                                <span class="material-symbols-outlined text-[13px] {{ $isCurrent ? 'text-white' : 'text-slate-500 group-hover:text-clinic-primary' }}">arrow_back</span>
+                            </div>
+                        </a>
                     @endforeach
                 </div>
             </div>

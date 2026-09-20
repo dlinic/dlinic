@@ -11,13 +11,13 @@
     />
 
     <!-- Quick Jump Sub-Navigation -->
-    <div class="bg-clinic-card px-4 py-2 border-b border-clinic-border flex items-center gap-1.5 overflow-x-auto hide-scrollbar sticky top-0 z-20 transition-colors">
+    <div class="bg-clinic-card/95 backdrop-blur-md px-4 py-2 border-b border-clinic-border flex items-center gap-1.5 overflow-x-auto hide-scrollbar sticky top-[65px] z-30 transition-colors shadow-xs">
         <a href="#tokens" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🎨 الألوان والرموز</a>
         <a href="#buttons" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🔘 الأزرار</a>
         <a href="#badges" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🏷️ الشارات</a>
         <a href="#inputs" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">📝 المدخلات</a>
         <a href="#cards" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🃏 الكروت</a>
-        <a href="#clinical" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🩺 المكونات السريرية</a>
+        <a href="#clinical" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🩺 المكونات الطبية</a>
     </div>
 
     <!-- 2. Main Showcase Scrollable Content -->
@@ -31,12 +31,12 @@
             </div>
             <h2 class="text-base font-black tracking-tight">نظام تصميم واجهات الموبايل الأصلية</h2>
             <p class="text-xs text-white/90 font-medium leading-relaxed">
-                مرجع بصري وبرمجي شامل لكافة مكونات Blade الذرية المعتمدة في واجهات الموبايل مع دعم الوضع الليلي وتناسق Storybook بنسبة 100%.
+                مرجع بصري وبرمجي شامل لكافة مكونات Blade المعتمدة في واجهات الموبايل مع دعم الوضع الليلي وتناسق Storybook بنسبة 100%.
             </p>
         </div>
 
         <!-- 🔹 01. Design Tokens & Colors -->
-        <section id="tokens" class="space-y-3 scroll-mt-16">
+        <section id="tokens" class="space-y-3 scroll-mt-24">
             <x-mobile.ui.section-header
                 title="01. بالتة الألوان وتوكنز الثيم (Dynamic Tokens)"
                 subtitle="الألوان المعتمدة في Tailwind لنظام الموبايل"
@@ -103,23 +103,26 @@
         </section>
 
         <!-- 🔹 02. Action Buttons -->
-        <section id="buttons" class="space-y-3 scroll-mt-16">
+        <section id="buttons" class="space-y-3 scroll-mt-24">
             <x-mobile.ui.section-header
                 title="02. أزرار العمليات (Action Buttons)"
-                subtitle="مكون x-mobile.ui.button بجميع متغيراته"
+                subtitle="مكون x-mobile.ui.button بجميع متغيراته وأحجامه"
                 icon="smart_button"
             />
 
             <x-mobile.ui.card padding="md" variant="default" class="space-y-3">
-                <div class="space-y-2">
+                <div class="space-y-2.5">
+                    <!-- Primary Full Width -->
                     <x-mobile.ui.button variant="primary" fullWidth icon="calendar_add_on">
                         حجز كشف عيادة (Primary)
                     </x-mobile.ui.button>
 
+                    <!-- Accent Full Width -->
                     <x-mobile.ui.button variant="accent" fullWidth icon="video_camera_front">
                         استشارة فيديو فورية (Accent Teal)
                     </x-mobile.ui.button>
 
+                    <!-- Two Grid Buttons -->
                     <div class="grid grid-cols-2 gap-2">
                         <x-mobile.ui.button variant="secondary" icon="chat">
                             محادثة الطبيب
@@ -130,16 +133,24 @@
                         </x-mobile.ui.button>
                     </div>
 
-                    <div class="flex items-center justify-between pt-1">
-                        <x-mobile.ui.button variant="ghost" size="sm" icon="help">
-                            المساعدة
-                        </x-mobile.ui.button>
+                    <!-- Sizes & Icon-only Row -->
+                    <div class="pt-1 flex items-center justify-between gap-2 border-t border-clinic-border/60">
+                        <div class="flex items-center gap-2">
+                            <x-mobile.ui.button variant="ghost" size="sm" icon="help">
+                                مساعدة
+                            </x-mobile.ui.button>
 
-                        <x-mobile.ui.button variant="danger" size="sm" icon="cancel">
-                            إلغاء الموعد
-                        </x-mobile.ui.button>
+                            <x-mobile.ui.button variant="danger" size="sm" icon="cancel">
+                                إلغاء
+                            </x-mobile.ui.button>
+                        </div>
 
-                        <x-mobile.ui.button variant="primary" size="icon" icon="bookmark" />
+                        <!-- Square Icon-Only Buttons -->
+                        <div class="flex items-center gap-1.5">
+                            <x-mobile.ui.button variant="primary" size="icon" icon="bookmark" title="حفظ" />
+                            <x-mobile.ui.button variant="secondary" size="icon" icon="notifications" title="تنبيه" />
+                            <x-mobile.ui.button variant="outline" size="icon" icon="favorite" title="إعجاب" />
+                        </div>
                     </div>
                 </div>
 
@@ -151,7 +162,7 @@
         </section>
 
         <!-- 🔹 03. Badges & Status Pills -->
-        <section id="badges" class="space-y-3 scroll-mt-16">
+        <section id="badges" class="space-y-3 scroll-mt-24">
             <x-mobile.ui.section-header
                 title="03. الشارات وحبوب الحالات (Badges & Pills)"
                 subtitle="مكون x-mobile.ui.badge للحالات والتنبيهات الطبية"
@@ -197,71 +208,88 @@
         </section>
 
         <!-- 🔹 04. Inputs & Search -->
-        <section id="inputs" class="space-y-3 scroll-mt-16">
+        <section id="inputs" class="space-y-3 scroll-mt-24">
             <x-mobile.ui.section-header
                 title="04. حقول البحث والإدخال (Inputs)"
-                subtitle="مكون x-mobile.ui.input المتوافق مع الثيم الطبي"
+                subtitle="مكون x-mobile.ui.input مع دعم التسميات، الأيقونات، وحالات الخطأ"
                 icon="search"
             />
 
             <x-mobile.ui.card padding="md" variant="default" class="space-y-3">
-                <div class="space-y-2.5">
-                    <div>
-                        <label class="text-[11px] font-bold text-clinic-text block mb-1">شريط البحث في العيادة</label>
-                        <x-mobile.ui.input
-                            type="search"
-                            icon="search"
-                            placeholder="ابحث عن كشف، خدمة، أو روشتة..."
-                        />
-                    </div>
+                <div class="space-y-3">
+                    <!-- Standard Search -->
+                    <x-mobile.ui.input
+                        label="شريط البحث في العيادة"
+                        type="search"
+                        icon="search"
+                        placeholder="ابحث عن كشف، خدمة، أو روشتة..."
+                    />
 
-                    <div>
-                        <label class="text-[11px] font-bold text-clinic-text block mb-1">حقل إدخال مع أيقونة منتهية</label>
-                        <x-mobile.ui.input
-                            type="text"
-                            icon="stethoscope"
-                            iconPosition="end"
-                            placeholder="اكتب التخصص أو الأعراض..."
-                        />
-                    </div>
+                    <!-- Text with trailing icon -->
+                    <x-mobile.ui.input
+                        label="حقل التخصص الطبي"
+                        type="text"
+                        icon="stethoscope"
+                        iconPosition="end"
+                        placeholder="اكتب التخصص أو الأعراض..."
+                        hint="سيتم تصفية الأطباء المتاحين بناءً على التخصص"
+                    />
 
-                    <div>
-                        <label class="text-[11px] font-bold text-clinic-text block mb-1">حقل رقم الملف الطبي (حجم صغير)</label>
-                        <x-mobile.ui.input
-                            type="text"
-                            size="sm"
-                            value="#8472"
-                            readonly
-                            icon="badge"
-                        />
-                    </div>
+                    <!-- Small Readonly Input -->
+                    <x-mobile.ui.input
+                        label="رقم الملف الطبي"
+                        type="text"
+                        size="sm"
+                        value="#8472"
+                        readonly
+                        icon="badge"
+                    />
+
+                    <!-- Input with Validation Error State -->
+                    <x-mobile.ui.input
+                        label="رقم هاتف المريض"
+                        type="tel"
+                        value="010123"
+                        icon="phone"
+                        error="رقم الهاتف يجب أن يتكون من 11 رقماً ويبدأ بـ 01"
+                    />
                 </div>
 
                 <div class="p-2.5 bg-slate-900 rounded-xl text-slate-200 text-[10px] font-mono dir-ltr text-left relative">
                     <button type="button" class="copy-code-btn absolute top-2 right-2 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[9px]">نسخ</button>
-                    <code>&amp;lt;x-mobile.ui.input type="search" icon="search" placeholder="ابحث..." /&gt;</code>
+                    <code>&amp;lt;x-mobile.ui.input label="رقم الهاتف" type="tel" icon="phone" /&gt;</code>
                 </div>
             </x-mobile.ui.card>
         </section>
 
         <!-- 🔹 05. Cards & Glow Effects -->
-        <section id="cards" class="space-y-3 scroll-mt-16">
+        <section id="cards" class="space-y-3 scroll-mt-24">
             <x-mobile.ui.section-header
                 title="05. الكروت وتأثيرات الإضاءة (Cards & Glow)"
-                subtitle="مكون x-mobile.ui.card بمتغيراته الخمسة"
+                subtitle="مكون x-mobile.ui.card بمتغيراته الخمسة ورؤوس الأقسام"
                 icon="dashboard"
             />
 
             <div class="space-y-3">
-                <!-- Default Card -->
-                <x-mobile.ui.card variant="default">
+                <!-- Default Card with Header & Footer -->
+                <x-mobile.ui.card 
+                    variant="default"
+                    title="كرت قياسي برأس مخصص"
+                    subtitle="يدعم العناوين الفرعية والأيقونات"
+                    icon="info"
+                >
                     <div class="flex items-center justify-between">
                         <div>
-                            <span class="text-xs font-black text-clinic-text block">كرت قياسي (Default Card)</span>
-                            <span class="text-[10px] text-clinic-muted">خلفية الكارت مع حدود ناعمة وظلال خفيفة</span>
+                            <span class="text-xs font-bold text-clinic-text block">محتوى الكارت الرئيسي</span>
+                            <span class="text-[10px] text-clinic-muted">خلفية مع حدود ناعمة وظلال خفيفة</span>
                         </div>
-                        <span class="material-symbols-outlined text-clinic-primary">arrow_forward</span>
+                        <span class="material-symbols-outlined text-clinic-primary text-[20px]">arrow_back</span>
                     </div>
+
+                    <x-slot:footer>
+                        <span class="text-[10px] text-clinic-muted font-medium">آخر تحديث: منذ ساعة</span>
+                        <x-mobile.ui.button variant="ghost" size="sm">تفاصيل</x-mobile.ui.button>
+                    </x-slot:footer>
                 </x-mobile.ui.card>
 
                 <!-- Elevated Card -->
@@ -278,10 +306,12 @@
                 <!-- Glow Primary -->
                 <x-mobile.ui.card variant="glow-primary">
                     <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined text-clinic-primary text-[20px]">auto_awesome</span>
-                        <div>
+                        <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+                        </div>
+                        <div class="min-w-0">
                             <span class="text-xs font-black text-clinic-text block">كرت التوهج الأساسي (Clinic Glow Primary)</span>
-                            <span class="text-[10px] text-clinic-muted">تدرج خفيف للأزرق الملكي لتمييز الخدمات البارزة</span>
+                            <span class="text-[10px] text-clinic-muted block">تدرج خفيف للأزرق الملكي لتمييز الخدمات البارزة</span>
                         </div>
                     </div>
                 </x-mobile.ui.card>
@@ -289,10 +319,12 @@
                 <!-- Glow Accent -->
                 <x-mobile.ui.card variant="glow-accent">
                     <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined text-clinic-accent text-[20px]">sparkles</span>
-                        <div>
+                        <div class="w-8 h-8 rounded-xl bg-clinic-accent-soft text-clinic-accent flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+                        </div>
+                        <div class="min-w-0">
                             <span class="text-xs font-black text-clinic-text block">كرت توهج التيل (Clinic Glow Accent)</span>
-                            <span class="text-[10px] text-clinic-muted">تدرج هادئ للون التيل الطبي</span>
+                            <span class="text-[10px] text-clinic-muted block">تدرج هادئ للون التيل الطبي</span>
                         </div>
                     </div>
                 </x-mobile.ui.card>
@@ -311,7 +343,7 @@
         </section>
 
         <!-- 🔹 06. Live Clinical Components -->
-        <section id="clinical" class="space-y-3 scroll-mt-16">
+        <section id="clinical" class="space-y-3 scroll-mt-24">
             <x-mobile.ui.section-header
                 title="06. المكونات السريرية الجاهزة (Clinical Components)"
                 subtitle="مكونات معتمدة ومنفذة في الشاشات الرئيسية"
@@ -335,7 +367,22 @@
 
     @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        function setupUiKitInteractions() {
+            // Smooth scrolling within phone simulator viewport
+            const viewport = document.getElementById('mobile-main-viewport');
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    const targetId = this.getAttribute('href').substring(1);
+                    const targetEl = document.getElementById(targetId);
+                    if (targetEl && viewport) {
+                        e.preventDefault();
+                        const targetPos = targetEl.offsetTop - viewport.offsetTop;
+                        viewport.scrollTo({ top: targetPos, behavior: 'smooth' });
+                    }
+                });
+            });
+
+            // Copy code snippet helper
             document.querySelectorAll('.copy-code-btn').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     const pre = this.closest('div');
@@ -355,7 +402,13 @@
                     }
                 });
             });
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setupUiKitInteractions);
+        } else {
+            setupUiKitInteractions();
+        }
     </script>
     @endpush
 </x-mobile.layout>

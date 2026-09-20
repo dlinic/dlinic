@@ -6,7 +6,7 @@
 ])
 
 @php
-    $baseClasses = 'inline-flex items-center font-bold select-none rounded-full transition-colors font-[\'Cairo\']';
+    $baseClasses = 'inline-flex items-center font-bold select-none rounded-full transition-colors font-sans';
 
     $sizeClasses = match($size) {
         'sm' => 'px-2 py-0.5 text-[10px] gap-1',

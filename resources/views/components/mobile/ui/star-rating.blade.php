@@ -19,7 +19,7 @@
     };
 @endphp
 
-<div {{ $attributes->merge(['class' => 'inline-flex items-center gap-1 font-[\'Cairo\'] select-none']) }}>
+<div {{ $attributes->merge(['class' => 'inline-flex items-center gap-1 font-sans select-none']) }}>
     <span class="material-symbols-outlined {{ $iconSize }} text-amber-400 fill-current">star</span>
     <span class="{{ $textSize }} font-extrabold text-clinic-text font-mono">{{ number_format((float)$rating, 1) }}</span>
     @if($reviewsCount !== null)
