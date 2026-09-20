@@ -162,9 +162,20 @@ class ScanWorkspaceQrPage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initScanWorkspaceQrPage() {
     const page = new ScanWorkspaceQrPage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initScanWorkspaceQrPage);
+} else {
+    initScanWorkspaceQrPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/scan-qr')) {
+        initScanWorkspaceQrPage();
+    }
 });
 

@@ -1,27 +1,27 @@
 <!-- Branch GPS Map Modal (Dlinic Bottom Sheet) -->
 <div id="dlinic-branch-map-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center hidden opacity-0 transition-opacity duration-300">
-    <div class="bg-white w-full max-w-lg rounded-t-[32px] p-6 space-y-4 shadow-2xl text-right transform translate-y-full transition-transform duration-300">
-        <div class="w-12 h-1.5 rounded-full bg-slate-200 mx-auto -mt-2 mb-2"></div>
+    <div class="bg-clinic-card w-full max-w-lg rounded-t-[32px] p-6 space-y-4 shadow-2xl text-right transform translate-y-full transition-transform duration-300 border-t border-clinic-border">
+        <div class="w-12 h-1.5 rounded-full bg-clinic-border mx-auto -mt-2 mb-2"></div>
         
         <div class="flex items-center justify-between">
-            <h3 id="modal-branch-title" class="text-base font-black text-slate-900">موقع الفرع على الخريطة GPS</h3>
-            <button type="button" onclick="closeBranchMapModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800">
+            <h3 id="modal-branch-title" class="text-base font-black text-clinic-text">موقع الفرع على الخريطة GPS</h3>
+            <button type="button" onclick="closeBranchMapModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle flex items-center justify-center text-clinic-muted hover:text-clinic-text">
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
         </div>
 
-        <p id="modal-branch-address" class="text-xs text-slate-600 leading-relaxed">
+        <p id="modal-branch-address" class="text-xs text-clinic-muted leading-relaxed">
             أبراج النيل، شارع النصر، المعادي، القاهرة
         </p>
 
         <!-- Map Mockup Preview -->
-        <div class="w-full h-44 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden relative flex items-center justify-center">
+        <div class="w-full h-44 rounded-2xl bg-clinic-bg-subtle border border-clinic-border overflow-hidden relative flex items-center justify-center">
             <div class="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] opacity-70"></div>
             <div class="relative z-10 flex flex-col items-center gap-1.5">
-                <div class="w-10 h-10 rounded-full bg-dlinic-primary text-white flex items-center justify-center shadow-lg animate-bounce">
+                <div class="w-10 h-10 rounded-full bg-clinic-primary text-white flex items-center justify-center shadow-lg animate-bounce">
                     <span class="material-symbols-outlined text-[20px]">location_on</span>
                 </div>
-                <span id="modal-map-pin-name" class="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md shadow-sm text-slate-800 text-[11px] font-black border border-slate-200">
+                <span id="modal-map-pin-name" class="px-3 py-1 rounded-full bg-clinic-card/95 backdrop-blur-md shadow-xs text-clinic-text text-[11px] font-black border border-clinic-border">
                     عيادة د. أحمد خليل
                 </span>
             </div>
@@ -31,7 +31,7 @@
         <a id="modal-external-map-btn" 
            href="https://maps.google.com" 
            target="_blank" 
-           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-dlinic-primary to-dlinic-teal text-white text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-dlinic-primary/20">
+           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/20">
             <span class="material-symbols-outlined text-[18px]">directions</span>
             <span>فتح الاتجاهات في Google Maps</span>
         </a>

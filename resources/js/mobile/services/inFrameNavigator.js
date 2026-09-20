@@ -8,9 +8,9 @@
  * white flashes, FOUC, and desktop frame blinks.
  */
 
-import { initTheme } from './themeManager.js';
-import { initDrawer } from './drawerManager.js';
-import { initSimulatorClock } from './simulatorClock.js';
+import {initTheme} from './themeManager.js';
+import {initDrawer} from './drawerManager.js';
+import {initSimulatorClock} from './simulatorClock.js';
 
 let isNavigating = false;
 
@@ -153,7 +153,7 @@ export async function navigateToUrl(url, pushState = true) {
 
         // 7. Update History
         if (pushState) {
-            window.history.pushState({ url }, newDoc.title, url);
+            window.history.pushState({url}, newDoc.title, url);
         }
 
         // 8. Execute any embedded scripts in the newly loaded main/body
@@ -163,6 +163,15 @@ export async function navigateToUrl(url, pushState = true) {
         initTheme();
         initDrawer();
         initSimulatorClock();
+
+        // 10. Notify document of seamless in-frame SPA navigation
+        try {
+            const parsedUrl = new URL(url, window.location.origin);
+            document.dispatchEvent(new CustomEvent('mobile:navigated', {
+                detail: {url, pathname: parsedUrl.pathname}
+            }));
+        } catch (_) {
+        }
 
     } catch (err) {
         console.warn('[inFrameNavigator] Navigation error, falling back:', err);
@@ -188,25 +197,28 @@ export async function navigateToUrl(url, pushState = true) {
  * Execute script tags found in the fetched page that are not yet loaded.
  */
 function executePageScripts(newDoc) {
-    const scripts = newDoc.querySelectorAll('main script, #mobile-footer-container script, #mobile-modals-container script, script[data-page-script]');
-    
+    const scripts = newDoc.querySelectorAll('main script, #mobile-footer-container script, #mobile-modals-container script, #mobile-page-scripts script, script[data-page-script]');
+
     scripts.forEach((oldScript) => {
-        const newScript = document.createElement('script');
-        
-        // Copy all attributes (type, src, etc.)
-        Array.from(oldScript.attributes).forEach((attr) => {
-            newScript.setAttribute(attr.name, attr.value);
-        });
-
-        // Copy inline script contents
-        if (oldScript.textContent) {
-            newScript.textContent = oldScript.textContent;
-        }
-
-        document.body.appendChild(newScript);
-        
-        // If inline script, remove tag after execution to keep DOM tidy
-        if (!oldScript.src) {
+        const src = oldScript.getAttribute('src');
+        if (src) {
+            const existing = document.querySelector(`script[src="${src}"]`);
+            if (!existing) {
+                const newScript = document.createElement('script');
+                Array.from(oldScript.attributes).forEach((attr) => {
+                    newScript.setAttribute(attr.name, attr.value);
+                });
+                document.body.appendChild(newScript);
+            }
+        } else {
+            const newScript = document.createElement('script');
+            Array.from(oldScript.attributes).forEach((attr) => {
+                newScript.setAttribute(attr.name, attr.value);
+            });
+            if (oldScript.textContent) {
+                newScript.textContent = oldScript.textContent;
+            }
+            document.body.appendChild(newScript);
             setTimeout(() => newScript.remove(), 50);
         }
     });

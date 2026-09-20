@@ -10,21 +10,23 @@
             subtitle="إعادة تعيين أمان الحساب"
         />
 
-        <!-- 🔹 2. Scrollable Forgot Password Form Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-4 pb-6 text-right">
+        <!-- 🔹 2. Scrollable Forgot Password Form Content (Centered Vertically) -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-right">
 
             <!-- Forgot Intro -->
-            <x-mobile.auth.intro 
-                title="هل نسيت كلمة المرور؟ 🔒"
-                description="أدخل رقم هاتفك المسجل وسنرسل لك كود تحقق (OTP) لتتمكن من تعيين كلمة مرور جديدة لحسابك."
-            />
+            <div class="space-y-2 pt-1">
+                <x-mobile.auth.intro
+                    title="هل نسيت كلمة المرور؟ 🔒"
+                    description="أدخل رقم هاتفك المسجل وسنرسل لك كود تحقق (OTP) لتتمكن من تعيين كلمة مرور جديدة لحسابك."
+                />
+            </div>
 
             <!-- Forgot Form -->
-            <form id="forgot-form" method="POST" action="/mobile/forgot-password" class="space-y-3.5" onsubmit="return false;">
+            <form id="forgot-form" method="POST" action="/mobile/forgot-password" class="space-y-4 pt-1" onsubmit="return false;">
                 @csrf
 
                 <!-- Phone Field -->
-                <x-mobile.auth.phone-field 
+                <x-mobile.auth.phone-field
                     id="forgot-phone-input"
                     name="phone"
                     value=""
@@ -33,27 +35,31 @@
                 />
 
                 <!-- SMS Information Card -->
-                <x-mobile.auth.forgot-password.sms-info-box />
-
-                <!-- Actions Group (Submit, Return to Login) -->
-                <x-mobile.auth.forgot-password.actions 
-                    loginUrl="/mobile/login"
-                    btnText="إرسال رمز التحقق"
-                />
+                <div class="pt-2">
+                    <x-mobile.auth.forgot-password.sms-info-box/>
+                </div>
             </form>
 
         </div>
 
-        <!-- 🔹 3. Pinned Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border">
-            <x-mobile.auth.security-badge 
-                text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
-            />
-        </div>
+        <!-- 🔹 3. Unified Sticky Action Bottom Bar (Identical to Gateway Pattern) -->
+        <x-mobile.auth.sticky-bottom-action
+            type="submit"
+            formId="forgot-form"
+            buttonId="forgot-submit-btn"
+            buttonTextId="forgot-submit-text"
+            buttonIconId="forgot-submit-icon"
+            btnText="إرسال رمز التحقق"
+            btnIcon="send"
+            switchText="تذكرت كلمة المرور؟"
+            switchActionText="تسجيل الدخول"
+            switchActionUrl="/mobile/login"
+            securityText="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
+        />
 
     </div>
 
     @push('scripts')
-    @vite(['resources/js/mobile/pages/forgotPasswordPage.js'])
+        @vite(['resources/js/mobile/pages/forgotPasswordPage.js'])
     @endpush
 </x-mobile.layout>

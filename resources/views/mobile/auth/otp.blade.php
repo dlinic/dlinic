@@ -6,59 +6,59 @@
     <x-slot:title>التحقق من رمز OTP - تسجيل الدخول</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        
+
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
-        <x-mobile.preauth-header 
+        <x-mobile.preauth-header
             backUrl="/mobile/login"
             title="التحقق من رمز OTP"
             subtitle="تسجيل الدخول السريع"
         />
 
-        <!-- 🔹 2. Scrollable OTP Form Content (Starts from Top) -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-5 pb-6 text-center">
-            
+        <!-- 🔹 2. Scrollable OTP Form Content (Centered Vertically) -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-center">
+
             <!-- Phone Intro -->
-            <x-mobile.auth.otp.intro 
-                :phone="$phone"
-                changePhoneUrl="/mobile/login"
-            />
+            <div class="pt-1">
+                <x-mobile.auth.otp.intro
+                    :phone="$phone"
+                    changePhoneUrl="/mobile/login"
+                />
+            </div>
 
             <!-- 6-Digit Input Boxes -->
-            <x-mobile.auth.otp.otp-digit-inputs
-                :length="6"
-                :defaultValues="[]"
-            />
+            <div class="py-2">
+                <x-mobile.auth.otp.otp-digit-inputs
+                    :length="6"
+                    :defaultValues="[]"
+                />
+            </div>
 
             <!-- Resend Countdown Timer -->
-            <x-mobile.auth.otp.resend-timer
-                :seconds="45"
-            />
-
-            <!-- Verify & Submit Action Button -->
-            <x-mobile.auth.otp.submit-button
-                text="تأكيد الدخول والمتابعة"
-            />
-
-            <!-- Unified Bottom Auth Link -->
-            <div class="pt-1 text-center">
-                <p class="text-xs text-clinic-muted font-bold">
-                    تواجه مشكلة في كود التحقق؟
-                    <a href="/mobile/login" class="text-clinic-primary font-black hover:underline mr-1 cursor-pointer">العودة للبدء</a>
-                </p>
+            <div class="pt-1">
+                <x-mobile.auth.otp.resend-timer
+                    :seconds="45"
+                />
             </div>
 
         </div>
 
-        <!-- 🔹 3. Pinned Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border">
-            <x-mobile.auth.security-badge 
-                text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
-            />
-        </div>
+        <!-- 🔹 3. Unified Sticky Action Bottom Bar (Identical to Gateway Pattern) -->
+        <x-mobile.auth.sticky-bottom-action
+            type="button"
+            buttonId="otp-submit-btn"
+            buttonTextId="otp-submit-text"
+            buttonIconId="otp-submit-icon"
+            btnText="تأكيد الدخول والمتابعة"
+            btnIcon="verified"
+            switchText="تواجه مشكلة في كود التحقق؟"
+            switchActionText="العودة للبدء"
+            switchActionUrl="/mobile/login"
+            securityText="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
+        />
 
     </div>
 
     @push('scripts')
-    @vite(['resources/js/mobile/pages/loginOtpPage.js'])
+        @vite(['resources/js/mobile/pages/loginOtpPage.js'])
     @endpush
 </x-mobile.layout>

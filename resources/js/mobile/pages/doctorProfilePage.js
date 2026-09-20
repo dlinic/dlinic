@@ -30,7 +30,7 @@ function setupThemeToggleButton() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+export function initDoctorProfilePage() {
     // 1. Initialize Theme (Dark/Light Mode)
     initTheme();
     setupThemeToggleButton();
@@ -46,4 +46,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 5. Initialize In-App Google Maps & GPS Route Modal
     initBranchMapModal();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initDoctorProfilePage);
+} else {
+    initDoctorProfilePage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/doctor-profile')) {
+        initDoctorProfilePage();
+    }
 });

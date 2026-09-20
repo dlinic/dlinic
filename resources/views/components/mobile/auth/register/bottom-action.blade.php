@@ -10,9 +10,9 @@
 --}}
 <div class="space-y-3 pt-2 select-none">
     <!-- Submit / Next Button -->
-    <button type="submit" 
-            id="register-submit-btn" 
-            class="w-full py-3 px-4 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer">
+    <button type="submit"
+            id="register-submit-btn"
+            class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-xs flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/25 transition-all cursor-pointer">
         <span id="register-submit-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
         <span id="register-submit-text">{{ $btnText }}</span>
     </button>

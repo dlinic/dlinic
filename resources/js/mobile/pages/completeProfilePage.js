@@ -83,32 +83,62 @@ class CompleteProfilePage {
             });
         });
 
-        document.addEventListener('click', () => {
-            toggleMenu(false);
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#bloodtype-dropdown-wrapper')) {
+                toggleMenu(false);
+            }
         });
     }
 
     setupQuickAllergyFills() {
-        const buttons = document.querySelectorAll('.allergy-quick-fill');
+        const checkboxes = document.querySelectorAll('input[name="allergies_quick[]"]');
         const input = document.getElementById('medical-allergies-input');
-        if (!buttons.length || !input) return;
+        if (!checkboxes.length) return;
 
-        buttons.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const val = btn.dataset.allergyVal || btn.textContent.trim();
-                if (val.includes('لا أعاني') || val.includes('لا يوجد')) {
-                    input.value = 'لا أعاني من أي حساسية دوائية';
-                } else {
-                    if (input.value.includes('لا أعاني')) {
-                        input.value = '';
-                    }
-                    if (!input.value.includes(val)) {
-                        input.value = input.value ? `${input.value}، ${val}` : val;
-                    }
+        const noneCheckbox = Array.from(checkboxes).find(cb => cb.value.includes('لا أعاني') || cb.value.includes('لا يوجد'));
+        const allergenCheckboxes = Array.from(checkboxes).filter(cb => cb !== noneCheckbox);
+
+        const syncCard = (cb) => {
+            const label = cb.closest('label');
+            if (!label) return;
+            if (cb.checked) {
+                label.classList.add('active-selected', 'border-clinic-primary', 'bg-clinic-primary-light');
+                label.classList.remove('border-clinic-border');
+            } else {
+                label.classList.remove('active-selected', 'border-clinic-primary', 'bg-clinic-primary-light');
+                label.classList.add('border-clinic-border');
+            }
+        };
+
+        // Initialize cards visual state
+        checkboxes.forEach((cb) => {
+            syncCard(cb);
+            cb.addEventListener('change', () => {
+                if (cb === noneCheckbox && cb.checked) {
+                    // If "No allergies" is selected, uncheck other allergens and clear custom input
+                    allergenCheckboxes.forEach((otherCb) => {
+                        otherCb.checked = false;
+                        syncCard(otherCb);
+                    });
+                    if (input) input.value = '';
+                } else if (cb.checked && noneCheckbox && noneCheckbox.checked) {
+                    // If an allergen is checked, uncheck "No allergies"
+                    noneCheckbox.checked = false;
+                    syncCard(noneCheckbox);
                 }
-                input.focus();
+                syncCard(cb);
             });
         });
+
+        // If user writes into the custom other-allergy input, uncheck "No allergies"
+        if (input) {
+            input.addEventListener('input', () => {
+                if (input.value.trim() && noneCheckbox && noneCheckbox.checked) {
+                    noneCheckbox.checked = false;
+                    syncCard(noneCheckbox);
+                }
+            });
+        }
     }
 
     setupThemeToggle() {
@@ -188,10 +218,19 @@ class CompleteProfilePage {
                     const bloodTypeInput = document.getElementById('selected-blood-type-input');
                     const bloodType = bloodTypeInput ? bloodTypeInput.value.trim() : '';
 
+                    // Collect selected allergies & custom allergy text
+                    const selectedAllergies = Array.from(document.querySelectorAll('input[name="allergies_quick[]"]:checked'))
+                        .map(cb => cb.value);
+
                     const allergiesInput = document.getElementById('medical-allergies-input')
                         || document.querySelector('input[name="allergies"]')
                         || document.querySelector('textarea[name="allergies"]');
-                    const allergies = allergiesInput ? allergiesInput.value.trim() : '';
+                    const customAllergy = allergiesInput ? allergiesInput.value.trim() : '';
+
+                    if (customAllergy) {
+                        selectedAllergies.push(customAllergy);
+                    }
+                    const allergies = selectedAllergies.join('، ');
 
                     const emRelInput = document.getElementById('emergency-relation-input')
                         || document.querySelector('input[name="emergency_relation"]');
@@ -230,7 +269,7 @@ class CompleteProfilePage {
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/home?clinic_id=${clinicId}`;
+                        window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
                     }, 600);
 
                 } catch (error) {
@@ -253,9 +292,20 @@ class CompleteProfilePage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initCompleteProfilePage() {
     const page = new CompleteProfilePage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCompleteProfilePage);
+} else {
+    initCompleteProfilePage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/complete-profile')) {
+        initCompleteProfilePage();
+    }
 });
 

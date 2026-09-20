@@ -15,10 +15,12 @@
     Shows verified doctor details detected by camera with confirmation action.
     ==============================================================================
 --}}
-<div class="bg-clinic-card rounded-2xl p-4 border-2 border-clinic-primary bg-clinic-primary-light/10 shadow-sm shadow-clinic-primary/10 space-y-3.5 select-none transition-all">
+<div
+    class="bg-clinic-card rounded-2xl p-4 border-2 border-clinic-primary bg-clinic-primary-light/10 shadow-sm shadow-clinic-primary/10 space-y-3.5 select-none transition-all">
     <!-- Status Header: Recognition Badge + Code -->
     <div class="flex items-center justify-between">
-        <span class="text-[10px] font-black px-2.5 py-1 rounded-full bg-clinic-success-light text-clinic-success flex items-center gap-1.5 border border-clinic-success/20">
+        <span
+            class="text-[10px] font-black px-2.5 py-1 rounded-full bg-clinic-success-light text-clinic-success flex items-center gap-1.5 border border-clinic-success/20">
             <span class="w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse"></span>
             <span>تم التعرف على الطبيب بنجاح</span>
         </span>
@@ -32,7 +34,7 @@
         <!-- Clean Circular Avatar -->
         <div class="relative shrink-0">
             <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg">
-                <img src="{{ $doctorImage }}" alt="{{ $doctorName }}" class="w-full h-full object-cover rounded-full" />
+                <img src="{{ $doctorImage }}" alt="{{ $doctorName }}" class="w-full h-full object-cover rounded-full"/>
             </div>
             <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="متاح الآن"></span>
         </div>
@@ -44,7 +46,8 @@
             </div>
             <p class="text-[10px] text-clinic-primary font-bold truncate">{{ $doctorSpecialty }}</p>
             <div class="pt-0.5">
-                <span class="inline-flex px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-text font-bold border border-clinic-border/60 text-[9px] truncate max-w-full">
+                <span
+                    class="inline-flex px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-text font-bold border border-clinic-border/60 text-[9px] truncate max-w-full">
                     {{ $doctorBranches }}
                 </span>
             </div>
@@ -69,7 +72,7 @@
         <a href="{{ $confirmUrl }}"
            id="confirm-add-doctor-btn"
            data-doctor-id="{{ $doctorId }}"
-           class="w-full py-3.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
             <span>تأكيد إضافة الطبيب والدخول لعيادته</span>
         </a>

@@ -28,7 +28,7 @@ const state = {
 /**
  * Main Page Entry: Runs automatically once the browser has parsed the HTML DOM
  */
-document.addEventListener('DOMContentLoaded', async () => {
+export async function initHomePage() {
     // --------------------------------------------------------------------------
     // Step 1: Initialize Local UI Controls & Services
     // --------------------------------------------------------------------------
@@ -58,6 +58,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Fetch patient vitals and upcoming appointment to populate DOM elements
     await loadHomeData();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHomePage);
+} else {
+    initHomePage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/home')) {
+        initHomePage();
+    }
 });
 
 /**
