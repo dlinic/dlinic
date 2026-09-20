@@ -129,9 +129,20 @@ class ForgotPasswordPage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initForgotPasswordPage() {
     const page = new ForgotPasswordPage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initForgotPasswordPage);
+} else {
+    initForgotPasswordPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/forgot-password')) {
+        initForgotPasswordPage();
+    }
 });
 

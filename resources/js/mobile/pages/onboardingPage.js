@@ -6,24 +6,46 @@
  * Controls interactive slides, pagination dots, touch swipes, and navigation.
  */
 
-import { initTheme, toggleThemeMode } from '../services/themeManager.js';
-import { initSimulatorClock } from '../services/simulatorClock.js';
+import {initTheme, toggleThemeMode} from '../services/themeManager.js';
+import {initSimulatorClock} from '../services/simulatorClock.js';
+import {getAuthToken} from '../services/apiService.js';
 
 let currentSlide = 0;
 const totalSlides = 3;
 
-/**
- * Initializes the onboarding screen interactions.
- */
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Initialize Simulator Phone Header Clock & Theme
+export function initOnboardingPage() {
+    // 1. Guard Check: If already authenticated, forward to active doctor screen
+    if (getAuthToken()) {
+        window.location.href = '/mobile/active-doctor';
+        return;
+    }
+
+    // 2. Guard Check: If user has already seen onboarding and not forced, forward to login screen
+    const urlParams = new URLSearchParams(window.location.search);
+    if (localStorage.getItem('myclinic_has_seen_onboarding') === 'true' && !urlParams.has('force')) {
+        window.location.href = '/mobile/login';
+        return;
+    }
+
+    // 3. Mark seen on clicking any CTA or Skip button
+    document.querySelectorAll('a[href*="/mobile/register"], a[href*="/mobile/login"], a[href*="/mobile/auth-welcome"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            localStorage.setItem('myclinic_has_seen_onboarding', 'true');
+            try {
+                document.cookie = 'myclinic_has_seen_onboarding=1; path=/; max-age=31536000';
+            } catch (_) {
+            }
+        });
+    });
+
+    // 4. Initialize Simulator Phone Header Clock & Theme
     initSimulatorClock();
     initTheme();
     setupThemeToggleButton();
 
-    // 2. Initialize Slider Engine
+    // 5. Initialize Slider Engine
     initOnboardingSlider();
-});
+}
 
 /**
  * Configures the dark/light mode toggle button in the header.
@@ -59,11 +81,11 @@ function initOnboardingSlider() {
 
     /**
      * Moves to specific slide index (0-indexed).
-     * @param {number} index 
+     * @param {number} index
      */
     function goToSlide(index) {
         currentSlide = Math.max(0, Math.min(index, totalSlides - 1));
-        
+
         // In RTL, sliding to index N requires translating by + (index * 100)%
         container.style.transform = `translateX(${currentSlide * 100}%)`;
 
@@ -90,12 +112,12 @@ function initOnboardingSlider() {
     if (wrapper) {
         wrapper.addEventListener('touchstart', (e) => {
             startX = e.touches[0].clientX;
-        }, { passive: true });
+        }, {passive: true});
 
         wrapper.addEventListener('touchend', (e) => {
             endX = e.changedTouches[0].clientX;
             handleSwipe();
-        }, { passive: true });
+        }, {passive: true});
     }
 
     function handleSwipe() {
@@ -120,6 +142,19 @@ function initOnboardingSlider() {
 
     // Pause on interaction
     if (wrapper) {
-        wrapper.addEventListener('touchstart', () => clearInterval(autoTimer), { passive: true });
+        wrapper.addEventListener('touchstart', () => clearInterval(autoTimer), {passive: true});
     }
 }
+
+// Bootstrap execution: supports direct page load and in-frame SPA navigation
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initOnboardingPage);
+} else {
+    initOnboardingPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/onboarding')) {
+        initOnboardingPage();
+    }
+});

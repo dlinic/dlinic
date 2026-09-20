@@ -3,10 +3,10 @@
  * Handles password visibility toggling, input validation, theme management, and API-based login submission.
  */
 
-import { initSimulatorClock } from '../services/simulatorClock.js';
-import { initTheme, toggleThemeMode } from '../services/themeManager.js';
-import { showToast } from '../services/toastManager.js';
-import { authService, getClinicId, setClinicId, STORAGE_KEYS } from '../services/apiService.js';
+import {initSimulatorClock} from '../services/simulatorClock.js';
+import {initTheme, toggleThemeMode} from '../services/themeManager.js';
+import {showToast} from '../services/toastManager.js';
+import {authService, getClinicId, setClinicId, STORAGE_KEYS} from '../services/apiService.js';
 
 class LoginPage {
     constructor() {
@@ -52,10 +52,10 @@ class LoginPage {
     }
 
     setupPasswordToggle() {
-        const toggleBtn = document.getElementById('toggle-password-btn') 
+        const toggleBtn = document.getElementById('toggle-password-btn')
             || document.getElementById('toggle-password-visibility-btn');
         const passwordInput = document.getElementById('login-password-input');
-        const visibilityIcon = document.getElementById('password-visibility-icon') 
+        const visibilityIcon = document.getElementById('password-visibility-icon')
             || document.getElementById('password-icon');
 
         if (toggleBtn && passwordInput && visibilityIcon) {
@@ -181,7 +181,7 @@ class LoginPage {
                         if (userType === 'staff') {
                             window.location.href = `/mobile/doctor-admin/dashboard?clinic_id=${clinicId}`;
                         } else {
-                            window.location.href = `/mobile/home?clinic_id=${clinicId}`;
+                            window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
                         }
                     }, 600);
 
@@ -205,9 +205,20 @@ class LoginPage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initLoginPage() {
     const page = new LoginPage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initLoginPage);
+} else {
+    initLoginPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/login')) {
+        initLoginPage();
+    }
 });
 

@@ -9,7 +9,7 @@ import {initDrawer} from '../services/drawerManager.js';
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initServiceModal} from '../services/serviceModalManager.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+export function initServicesPage() {
     // 1. Initialize Theme, Navigation Drawer & Simulator Clock
     initTheme();
     initDrawer();
@@ -19,88 +19,121 @@ document.addEventListener('DOMContentLoaded', () => {
     initServiceModal();
 
     // 3. Category Filter Chips Controller
-    const filterButtons = document.querySelectorAll('.service-filter-btn');
+    const scrollContainer = document.getElementById('category-filters-container');
     const serviceCards = document.querySelectorAll('[data-service-card]');
+    const filterButtons = document.querySelectorAll('.service-filter-btn');
 
-    if (filterButtons.length && serviceCards.length) {
+    if (!scrollContainer || !filterButtons.length) return;
+
+    // Clean up previous event listeners if re-initializing
+    if (scrollContainer._servicesCleanup) {
+        scrollContainer._servicesCleanup();
+    }
+
+    /**
+     * Applies category filter and updates UI states.
+     * @param {string} targetFilter
+     * @param {HTMLElement} activeBtn
+     */
+    function applyFilter(targetFilter, activeBtn) {
+        // Update Filter Button Styling
         filterButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const targetFilter = btn.dataset.filter || 'all';
+            if (btn === activeBtn) {
+                btn.className = 'service-filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 bg-clinic-primary text-white border-transparent cursor-pointer';
+            } else {
+                btn.className = 'service-filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-primary hover:border-clinic-primary/40 cursor-pointer';
+            }
+        });
 
-                // Update Active Tab Styling
-                filterButtons.forEach(b => {
-                    if (b === btn) {
-                        b.className = 'service-filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 bg-clinic-primary text-white border-transparent cursor-pointer';
-                    } else {
-                        b.className = 'service-filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-primary hover:border-clinic-primary/40 cursor-pointer';
-                    }
-                });
-
-                // Filter Cards
-                serviceCards.forEach(card => {
-                    const cardCategory = card.dataset.category || '';
-                    if (targetFilter === 'all' || cardCategory === targetFilter) {
-                        card.classList.remove('hidden');
-                    } else {
-                        card.classList.add('hidden');
-                    }
-                });
-            });
+        // Show/Hide Service Cards based on target category
+        serviceCards.forEach(card => {
+            const cardCategory = card.dataset.category || '';
+            if (targetFilter === 'all' || cardCategory === targetFilter) {
+                card.classList.remove('hidden');
+            } else {
+                card.classList.add('hidden');
+            }
         });
     }
 
-    // 4. Horizontal Drag-to-Scroll & Mouse-Wheel Navigation for Category Chips
-    const scrollContainer = document.getElementById('category-filters-container');
-    if (scrollContainer) {
-        let isDown = false;
-        let startX = 0;
-        let initialScroll = 0;
-        let isDragging = false;
-
-        // Mouse Dragging
-        scrollContainer.addEventListener('mousedown', (e) => {
-            isDown = true;
-            isDragging = false;
-            startX = e.pageX - scrollContainer.offsetLeft;
-            initialScroll = scrollContainer.scrollLeft;
-            scrollContainer.classList.add('cursor-grabbing');
-            scrollContainer.classList.remove('cursor-grab');
-        });
-
-        window.addEventListener('mouseup', () => {
-            if (isDown) {
-                isDown = false;
-                scrollContainer.classList.remove('cursor-grabbing');
-                scrollContainer.classList.add('cursor-grab');
-                setTimeout(() => { isDragging = false; }, 50);
-            }
-        });
-
-        scrollContainer.addEventListener('mousemove', (e) => {
-            if (!isDown) return;
+    // Attach click listener to each filter button
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
             e.preventDefault();
-            const x = e.pageX - scrollContainer.offsetLeft;
-            const walk = (x - startX) * 1.5;
-            if (Math.abs(walk) > 3) {
-                isDragging = true;
-            }
-            scrollContainer.scrollLeft = initialScroll - walk;
+            const targetFilter = btn.dataset.filter || 'all';
+            applyFilter(targetFilter, btn);
         });
+    });
 
-        // Mouse Wheel Horizontal Scroll
-        scrollContainer.addEventListener('wheel', (e) => {
-            if (Math.abs(e.deltaY) > 0) {
-                e.preventDefault();
-                scrollContainer.scrollLeft += (e.deltaY > 0 ? 60 : -60);
-            }
-        }, { passive: false });
+    // 4. Horizontal Mouse-Drag & Wheel Scrolling for Desktop Simulator
+    let isMouseDown = false;
+    let startX = 0;
+    let initialScroll = 0;
+    let hasDragged = false;
 
-        // Prevent tab activation if user was dragging horizontally
-        scrollContainer.addEventListener('click', (e) => {
-            if (isDragging) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-            }
-        }, true);
+    const onMouseDown = (e) => {
+        if (e.button !== 0) return; // Left click only
+        isMouseDown = true;
+        hasDragged = false;
+        startX = e.pageX - scrollContainer.offsetLeft;
+        initialScroll = scrollContainer.scrollLeft;
+        scrollContainer.classList.add('cursor-grabbing');
+        scrollContainer.classList.remove('cursor-grab');
+    };
+
+    const onMouseMove = (e) => {
+        if (!isMouseDown) return;
+        const x = e.pageX - scrollContainer.offsetLeft;
+        const walk = x - startX;
+        // Require at least 10px drag distance before considering it a swipe
+        if (Math.abs(walk) > 10) {
+            hasDragged = true;
+            scrollContainer.scrollLeft = initialScroll - walk;
+        }
+    };
+
+    const onMouseUp = () => {
+        if (!isMouseDown) return;
+        isMouseDown = false;
+        scrollContainer.classList.remove('cursor-grabbing');
+        scrollContainer.classList.add('cursor-grab');
+        // Reset hasDragged after click dispatch window
+        setTimeout(() => {
+            hasDragged = false;
+        }, 50);
+    };
+
+    const onWheel = (e) => {
+        if (Math.abs(e.deltaY) > 0) {
+            e.preventDefault();
+            scrollContainer.scrollLeft += (e.deltaY > 0 ? 60 : -60);
+        }
+    };
+
+    scrollContainer.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    scrollContainer.addEventListener('wheel', onWheel, {passive: false});
+
+    // Store cleanup method for SPA navigations
+    scrollContainer._servicesCleanup = () => {
+        scrollContainer.removeEventListener('mousedown', onMouseDown);
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+        scrollContainer.removeEventListener('wheel', onWheel);
+    };
+}
+
+// 5. Bootstrap Trigger: Works seamlessly on direct page load & SPA in-frame navigation
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initServicesPage);
+} else {
+    initServicesPage();
+}
+
+// React to in-frame SPA navigation events
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/services')) {
+        initServicesPage();
     }
 });

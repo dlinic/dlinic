@@ -3,10 +3,10 @@
  * Handles 6-digit auto-advancing OTP inputs, backspace, paste events, countdown timer, and live API submit.
  */
 
-import { initSimulatorClock } from '../services/simulatorClock.js';
-import { initTheme, toggleThemeMode } from '../services/themeManager.js';
-import { showToast } from '../services/toastManager.js';
-import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
+import {initSimulatorClock} from '../services/simulatorClock.js';
+import {initTheme, toggleThemeMode} from '../services/themeManager.js';
+import {showToast} from '../services/toastManager.js';
+import {authService, getClinicId, STORAGE_KEYS} from '../services/apiService.js';
 
 class LoginOtpPage {
     constructor() {
@@ -276,7 +276,7 @@ class LoginOtpPage {
                             if (this.flow === 'register') {
                                 window.location.href = `/mobile/complete-profile?clinic_id=${clinicId}`;
                             } else {
-                                window.location.href = `/mobile/home?clinic_id=${clinicId}`;
+                                window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
                             }
                         }, 600);
                     }
@@ -301,9 +301,20 @@ class LoginOtpPage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initLoginOtpPage() {
     const page = new LoginOtpPage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initLoginOtpPage);
+} else {
+    initLoginOtpPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/login-otp')) {
+        initLoginOtpPage();
+    }
 });
 

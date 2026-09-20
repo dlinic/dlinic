@@ -18,6 +18,7 @@ export function initDesktopSidebar() {
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.desktop-section-btn');
         if (!btn) return;
+        e.preventDefault();
 
         const group = btn.closest('.desktop-section-group');
         if (!group) return;

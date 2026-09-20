@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
     <x-slot:title>عيادة د. أحمد خليل - استشاري أمراض القلب والأوعية الدموية | MyClinic</x-slot:title>
 
-    <div class="flex flex-col min-h-full bg-white select-none relative">
+    <div class="flex flex-col min-h-full bg-clinic-bg select-none relative">
         <!-- 1. Hero Doctor Portrait Showcase with Floating Nav -->
         <x-dlinic.doctor.hero-portrait />
 
@@ -15,7 +15,7 @@
         <x-dlinic.doctor.tabs-nav />
 
         <!-- 5. Dynamic Tab Content Panels -->
-        <div class="flex-1 pb-4 bg-white">
+        <div class="flex-1 pb-4 bg-clinic-bg">
             <!-- Tab 1: About & Specialties (Default) -->
             <x-dlinic.doctor.tab-about />
 
@@ -42,8 +42,8 @@
             });
 
             document.querySelectorAll('.doctor-tab-btn').forEach(btn => {
-                btn.classList.remove('border-[#0875D1]', 'text-[#0875D1]', 'font-black');
-                btn.classList.add('border-transparent', 'text-[#64748B]', 'font-bold');
+                btn.classList.remove('border-clinic-primary', 'text-clinic-primary', 'font-black');
+                btn.classList.add('border-transparent', 'text-clinic-muted', 'font-bold');
             });
 
             const activePanel = document.getElementById('tab-panel-' + tabName);
@@ -53,8 +53,8 @@
 
             const activeBtn = document.getElementById('tab-btn-' + tabName);
             if (activeBtn) {
-                activeBtn.classList.remove('border-transparent', 'text-[#64748B]', 'font-bold');
-                activeBtn.classList.add('border-[#0875D1]', 'text-[#0875D1]', 'font-black');
+                activeBtn.classList.remove('border-transparent', 'text-clinic-muted', 'font-bold');
+                activeBtn.classList.add('border-clinic-primary', 'text-clinic-primary', 'font-black');
             }
         }
 

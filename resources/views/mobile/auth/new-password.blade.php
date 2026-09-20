@@ -10,21 +10,23 @@
             subtitle="تأمين حسابك الطبي"
         />
 
-        <!-- 🔹 2. Scrollable New Password Form Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-5 space-y-4 pb-6 text-right">
+        <!-- 🔹 2. Scrollable New Password Form Content (Centered Vertically) -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-right">
 
             <!-- Intro Heading -->
-            <x-mobile.auth.intro 
-                title="اختر كلمة مرور قوية 🛡️"
-                description="تأكد من اختيار كلمة مرور يصعب تخمينها لحماية ملفك الطبي وسجلاتك الصحية."
-            />
+            <div class="space-y-2 pt-1">
+                <x-mobile.auth.intro
+                    title="اختر كلمة مرور قوية 🛡️"
+                    description="تأكد من اختيار كلمة مرور يصعب تخمينها لحماية ملفك الطبي وسجلاتك الصحية."
+                />
+            </div>
 
             <!-- Form -->
-            <form id="new-password-form" method="POST" action="/mobile/new-password" class="space-y-3.5" onsubmit="return false;">
+            <form id="new-password-form" method="POST" action="/mobile/new-password" class="space-y-4 pt-1" onsubmit="return false;">
                 @csrf
 
                 <!-- New Password Field -->
-                <x-mobile.auth.password-field 
+                <x-mobile.auth.password-field
                     id="new-password-input"
                     toggleBtnId="toggle-new-password-btn"
                     toggleIconId="new-password-icon"
@@ -37,10 +39,10 @@
                 />
 
                 <!-- Dynamic Strength Meter -->
-                <x-mobile.auth.new-password.strength-meter />
+                <x-mobile.auth.new-password.strength-meter/>
 
                 <!-- Confirm Password Field -->
-                <x-mobile.auth.password-field 
+                <x-mobile.auth.password-field
                     id="confirm-password-input"
                     toggleBtnId="toggle-confirm-password-btn"
                     toggleIconId="confirm-password-icon"
@@ -51,31 +53,28 @@
                     autocomplete="new-password"
                     icon="lock_clock"
                 />
-
-                <!-- Submit Action -->
-                <div class="space-y-3 pt-2 select-none">
-                    <x-mobile.auth.submit-button 
-                        id="new-password-submit-btn"
-                        textId="new-password-submit-text"
-                        iconId="new-password-submit-icon"
-                        text="حفظ وتحديث كلمة المرور"
-                        icon="check"
-                    />
-                </div>
             </form>
 
         </div>
 
-        <!-- 🔹 3. Pinned Bottom Security Trust Badge -->
-        <div class="shrink-0 pb-3 pt-1 bg-clinic-bg/80 backdrop-blur-xs border-t border-clinic-border">
-            <x-mobile.auth.security-badge 
-                text="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
-            />
-        </div>
+        <!-- 🔹 3. Unified Sticky Action Bottom Bar (Identical to Gateway Pattern) -->
+        <x-mobile.auth.sticky-bottom-action
+            type="submit"
+            formId="new-password-form"
+            buttonId="new-password-submit-btn"
+            buttonTextId="new-password-submit-text"
+            buttonIconId="new-password-submit-icon"
+            btnText="حفظ وتحديث كلمة المرور"
+            btnIcon="check"
+            switchText="تذكرت كلمة المرور القديمة؟"
+            switchActionText="تسجيل الدخول"
+            switchActionUrl="/mobile/login"
+            securityText="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
+        />
 
     </div>
 
     @push('scripts')
-    @vite(['resources/js/mobile/pages/newPasswordPage.js'])
+        @vite(['resources/js/mobile/pages/newPasswordPage.js'])
     @endpush
 </x-mobile.layout>

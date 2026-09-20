@@ -49,9 +49,10 @@
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header 
-            avatarIcon="hub"
-            title="بوابة العيادات والأطباء"
-            subtitle="اختر عيادة الطبيب لبدء الجلسة"
+            backUrl="/mobile/active-doctor"
+            avatarIcon="manage_accounts"
+            title="اختيار وتغيير الطبيب"
+            subtitle="اختر الطبيب الذي ترغب بالتبديل إليه"
         />
 
         <!-- 🔹 2. Scrollable Selection Content -->
@@ -94,7 +95,7 @@
         <!-- 🔹 3. Sticky Action Bottom Bar -->
         <x-mobile.gateway.bottom-action
             targetUrl="/mobile/home"
-            btnText="متابعة"
+            btnText="دخول للعيادة"
             caption="يمكنك التبديل بين الأطباء في أي وقت من التطبيق"
         />
 

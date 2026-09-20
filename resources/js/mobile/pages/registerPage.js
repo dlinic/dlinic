@@ -657,8 +657,19 @@ class RegisterPage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initRegisterPage() {
     const page = new RegisterPage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initRegisterPage);
+} else {
+    initRegisterPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/register')) {
+        initRegisterPage();
+    }
 });

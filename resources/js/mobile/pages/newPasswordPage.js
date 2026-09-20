@@ -267,9 +267,20 @@ class NewPasswordPage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initNewPasswordPage() {
     const page = new NewPasswordPage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initNewPasswordPage);
+} else {
+    initNewPasswordPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/new-password')) {
+        initNewPasswordPage();
+    }
 });
 

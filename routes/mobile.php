@@ -16,12 +16,13 @@ use App\Http\Controllers\Mobile\BookingController;
 
 Route::prefix('mobile')->name('mobile.')->group(function () {
     // Default Mobile Gateway
-    Route::get('/', function () {
-        return redirect()->route('mobile.onboarding');
-    });
+    Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index']);
 
     // 01_OnboardingWelcomeScreen
-    Route::view('/onboarding', 'mobile.onboarding.welcome')->name('onboarding');
+    Route::get('/onboarding', [\App\Http\Controllers\Mobile\WelcomeController::class, 'onboarding'])->name('onboarding');
+
+    // Active Doctor Screen (Current Doctor with Enter / Change buttons)
+    Route::get('/active-doctor', [\App\Http\Controllers\Mobile\WelcomeController::class, 'activeDoctor'])->name('active-doctor');
 
     // 02_ChooseDoctorGatewayScreen
     Route::view('/choose-doctor', 'mobile.gateway.choose-doctor')->name('choose-doctor');
@@ -33,7 +34,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     Route::view('/scan-qr', 'mobile.workspace.scan-qr')->name('scan-qr');
 
     // 05_AuthWelcomeScreen (Patient Entry & Auth Gateway)
-    Route::view('/auth-welcome', 'mobile.auth.welcome')->name('auth-welcome');
+    Route::get('/auth-welcome', [\App\Http\Controllers\Mobile\WelcomeController::class, 'authWelcome'])->name('auth-welcome');
 
     // 06_LoginScreen (Direct Login)
     Route::view('/login', 'mobile.auth.login')->name('login');

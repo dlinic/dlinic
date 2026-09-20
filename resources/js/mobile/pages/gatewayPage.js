@@ -14,9 +14,9 @@ import { setClinicId } from '../services/apiService.js';
 let selectedDoctorId = '1';
 
 /**
- * Initializes the gateway interactions upon DOM readiness.
+ * Initializes the gateway interactions upon DOM readiness or SPA navigation.
  */
-document.addEventListener('DOMContentLoaded', () => {
+export function initGatewayPage() {
     // 1. Initialize Clock & Theme
     initSimulatorClock();
     initTheme();
@@ -24,6 +24,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. Initialize Doctor Selection Logic
     initDoctorSelector();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGatewayPage);
+} else {
+    initGatewayPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/choose-doctor')) {
+        initGatewayPage();
+    }
 });
 
 /**

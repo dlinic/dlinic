@@ -156,9 +156,20 @@ class WorkspaceSelectorPage {
     }
 }
 
-// 🚀 Boot Page Controller on DOM Ready
-document.addEventListener('DOMContentLoaded', () => {
+export function initWorkspaceSelectorPage() {
     const page = new WorkspaceSelectorPage();
     page.init();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWorkspaceSelectorPage);
+} else {
+    initWorkspaceSelectorPage();
+}
+
+document.addEventListener('mobile:navigated', () => {
+    if (window.location.pathname.includes('/workspaces')) {
+        initWorkspaceSelectorPage();
+    }
 });
 

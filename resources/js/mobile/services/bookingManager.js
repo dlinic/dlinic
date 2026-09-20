@@ -279,68 +279,97 @@ export function initBookingManager() {
     }
 
     // --- 1. Branch Selection Handler ---
-    branchCards.forEach((card) => {
-        card.addEventListener('click', () => {
-            branchCards.forEach((c) => {
-                c.setAttribute('aria-checked', 'false');
-                c.className = 'booking-branch-card relative bg-clinic-card border-2 border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
-                const check = c.querySelector('.branch-radio-check');
-                if (check) {
-                    check.className = 'branch-radio-check w-6 h-6 rounded-full border-2 border-clinic-subtle/40 bg-clinic-bg-subtle text-transparent flex items-center justify-center shrink-0 transition-all';
-                }
-                const badge = c.querySelector('.branch-city-badge');
-                if (badge) {
-                    badge.className = 'branch-city-badge text-[9px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 transition-all flex items-center gap-1.5';
-                    const dot = badge.querySelector('.branch-city-dot');
-                    if (dot) dot.className = 'branch-city-dot w-1.5 h-1.5 rounded-full bg-clinic-primary';
-                }
-            });
-
-            card.setAttribute('aria-checked', 'true');
-            card.className = 'booking-branch-card relative bg-clinic-card border-2 border-clinic-primary bg-clinic-primary-soft/10 shadow-xs clinic-glow-primary ring-2 ring-clinic-primary/30 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
-            const activeCheck = card.querySelector('.branch-radio-check');
-            if (activeCheck) {
-                activeCheck.className = 'branch-radio-check w-6 h-6 rounded-full border-2 border-clinic-primary bg-clinic-primary text-white shadow-xs flex items-center justify-center shrink-0 transition-all';
+    function handleBranchSelect(card) {
+        if (!card) return;
+        const allBranches = document.querySelectorAll('.booking-branch-card');
+        allBranches.forEach((c) => {
+            c.setAttribute('aria-checked', 'false');
+            c.className = 'booking-branch-card relative bg-clinic-card border-2 border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
+            const check = c.querySelector('.branch-radio-check');
+            if (check) {
+                check.className = 'branch-radio-check w-6 h-6 rounded-full border-2 border-clinic-subtle/40 bg-clinic-bg-subtle text-transparent flex items-center justify-center shrink-0 transition-all';
             }
-            const activeBadge = card.querySelector('.branch-city-badge');
-            if (activeBadge) {
-                activeBadge.className = 'branch-city-badge text-[9px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white transition-all flex items-center gap-1.5';
-                const dot = activeBadge.querySelector('.branch-city-dot');
-                if (dot) dot.className = 'branch-city-dot w-1.5 h-1.5 rounded-full bg-white';
+            const badge = c.querySelector('.branch-city-badge');
+            if (badge) {
+                badge.className = 'branch-city-badge text-[9px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 transition-all flex items-center gap-1.5';
+                const dot = badge.querySelector('.branch-city-dot');
+                if (dot) dot.className = 'branch-city-dot w-1.5 h-1.5 rounded-full bg-clinic-primary';
             }
-
-            state.branchId = card.dataset.branchId || '';
-            state.branchName = card.dataset.branchName || '';
-            state.branchAddress = card.dataset.branchAddress || '';
         });
+
+        card.setAttribute('aria-checked', 'true');
+        card.className = 'booking-branch-card relative bg-clinic-card border-2 border-clinic-primary bg-clinic-primary-soft/10 shadow-xs clinic-glow-primary ring-2 ring-clinic-primary/30 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
+        const activeCheck = card.querySelector('.branch-radio-check');
+        if (activeCheck) {
+            activeCheck.className = 'branch-radio-check w-6 h-6 rounded-full border-2 border-clinic-primary bg-clinic-primary text-white shadow-xs flex items-center justify-center shrink-0 transition-all';
+        }
+        const activeBadge = card.querySelector('.branch-city-badge');
+        if (activeBadge) {
+            activeBadge.className = 'branch-city-badge text-[9px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white transition-all flex items-center gap-1.5';
+            const dot = activeBadge.querySelector('.branch-city-dot');
+            if (dot) dot.className = 'branch-city-dot w-1.5 h-1.5 rounded-full bg-white';
+        }
+
+        state.branchId = card.dataset.branchId || '';
+        state.branchName = card.dataset.branchName || '';
+        state.branchAddress = card.dataset.branchAddress || '';
+        if (reviewBranchNameEl) reviewBranchNameEl.textContent = state.branchName;
+        if (reviewBranchAddressEl) reviewBranchAddressEl.textContent = state.branchAddress;
+    }
+
+    branchCards.forEach((card) => {
+        card.addEventListener('click', () => handleBranchSelect(card));
     });
 
     // --- 2. Service Selection Handler ---
-    serviceCards.forEach((card) => {
-        card.addEventListener('click', () => {
-            serviceCards.forEach((c) => {
-                c.setAttribute('aria-checked', 'false');
-                c.className = 'booking-service-card relative bg-clinic-card border-2 border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
-                const check = c.querySelector('.service-radio-check');
-                if (check) {
-                    check.className = 'service-radio-check w-6 h-6 rounded-full border-2 border-clinic-subtle/40 bg-clinic-bg-subtle text-transparent flex items-center justify-center shrink-0 transition-all mt-0.5';
-                }
-            });
-
-            card.setAttribute('aria-checked', 'true');
-            card.className = 'booking-service-card relative bg-clinic-card border-2 border-clinic-primary bg-clinic-primary-soft/10 shadow-xs clinic-glow-primary ring-2 ring-clinic-primary/30 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
-            const activeCheck = card.querySelector('.service-radio-check');
-            if (activeCheck) {
-                activeCheck.className = 'service-radio-check w-6 h-6 rounded-full border-2 border-clinic-primary bg-clinic-primary text-white shadow-xs flex items-center justify-center shrink-0 transition-all mt-0.5';
+    function handleServiceSelect(card) {
+        if (!card) return;
+        const allServices = document.querySelectorAll('.booking-service-card');
+        allServices.forEach((c) => {
+            c.setAttribute('aria-checked', 'false');
+            c.className = 'booking-service-card relative bg-clinic-card border-2 border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
+            const check = c.querySelector('.service-radio-check');
+            if (check) {
+                check.className = 'service-radio-check w-6 h-6 rounded-full border-2 border-clinic-subtle/40 bg-clinic-bg-subtle text-transparent flex items-center justify-center shrink-0 transition-all mt-0.5';
             }
-
-            state.serviceId = card.dataset.serviceId || '';
-            state.serviceTitle = card.dataset.serviceTitle || '';
-            state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 450;
-            state.servicePriceFormatted = card.dataset.servicePriceFormatted || '450 ج.م';
-
-            if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
         });
+
+        card.setAttribute('aria-checked', 'true');
+        card.className = 'booking-service-card relative bg-clinic-card border-2 border-clinic-primary bg-clinic-primary-soft/10 shadow-xs clinic-glow-primary ring-2 ring-clinic-primary/30 rounded-2xl p-3.5 transition-all duration-200 cursor-pointer select-none active:scale-[0.98] group';
+        const activeCheck = card.querySelector('.service-radio-check');
+        if (activeCheck) {
+            activeCheck.className = 'service-radio-check w-6 h-6 rounded-full border-2 border-clinic-primary bg-clinic-primary text-white shadow-xs flex items-center justify-center shrink-0 transition-all mt-0.5';
+        }
+
+        state.serviceId = card.dataset.serviceId || '';
+        state.serviceTitle = card.dataset.serviceTitle || '';
+        state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 450;
+        state.servicePriceFormatted = card.dataset.servicePriceFormatted || '450 ج.م';
+
+        const summaryPrice = document.getElementById('summary-price-value');
+        if (summaryPrice) summaryPrice.textContent = String(state.servicePrice);
+        if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
+        if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
+    }
+
+    serviceCards.forEach((card) => {
+        card.addEventListener('click', () => handleServiceSelect(card));
+    });
+
+    // Delegated click listener on wizard wrapper to catch any clicks dynamically
+    const wizardWrapper = document.getElementById('booking-wizard-wrapper') || document.body;
+    wizardWrapper.addEventListener('click', (e) => {
+        const serviceCard = e.target.closest('.booking-service-card');
+        if (serviceCard) {
+            handleServiceSelect(serviceCard);
+            return;
+        }
+
+        const branchCard = e.target.closest('.booking-branch-card');
+        if (branchCard) {
+            handleBranchSelect(branchCard);
+            return;
+        }
     });
 
     // --- 3. Date Selection Handler ---
