@@ -10,13 +10,16 @@
 ])
 
 @php
-    $baseClasses = 'inline-flex items-center justify-center font-bold font-[\'Cairo\'] transition-all duration-200 select-none disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]';
+    $hasSlot = !empty(trim((string) $slot));
+    $isIconOnly = $size === 'icon' || (!$hasSlot && !empty($icon));
+
+    $baseClasses = 'inline-flex items-center justify-center font-bold font-sans transition-all duration-200 select-none disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]';
 
     $sizeClasses = match($size) {
         'sm' => 'px-3 py-1.5 text-xs rounded-xl gap-1.5',
         'lg' => 'px-6 py-3.5 text-base rounded-2xl gap-2.5',
-        'icon' => 'w-10 h-10 rounded-xl p-0',
-        default => 'px-4 py-2.5 text-sm rounded-2xl gap-2',
+        'icon' => 'w-10 h-10 rounded-xl p-0 shrink-0',
+        default => $isIconOnly ? 'w-10 h-10 rounded-xl p-0 shrink-0' : 'px-4 py-2.5 text-sm rounded-2xl gap-2',
     };
 
     $variantClasses = match($variant) {
@@ -28,32 +31,36 @@
         default => 'bg-clinic-primary hover:bg-clinic-primary-hover text-white shadow-xs',
     };
 
-    $widthClass = $fullWidth ? 'w-full' : '';
+    $widthClass = ($fullWidth && !$isIconOnly) ? 'w-full' : '';
     $classes = "{$baseClasses} {$sizeClasses} {$variantClasses} {$widthClass}";
 @endphp
 
 @if($href && !$disabled)
     <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}>
-        @if($icon && $iconPosition === 'start')
-            <span class="material-symbols-outlined text-[18px]">{{ $icon }}</span>
+        @if($icon && ($iconPosition === 'start' || $isIconOnly))
+            <span class="material-symbols-outlined text-[19px]">{{ $icon }}</span>
         @endif
         
-        <span>{{ $slot }}</span>
+        @if($hasSlot)
+            <span>{{ $slot }}</span>
+        @endif
 
-        @if($icon && $iconPosition === 'end')
-            <span class="material-symbols-outlined text-[18px]">{{ $icon }}</span>
+        @if($icon && $iconPosition === 'end' && !$isIconOnly)
+            <span class="material-symbols-outlined text-[19px]">{{ $icon }}</span>
         @endif
     </a>
 @else
     <button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }} @disabled($disabled)>
-        @if($icon && $iconPosition === 'start')
-            <span class="material-symbols-outlined text-[18px]">{{ $icon }}</span>
+        @if($icon && ($iconPosition === 'start' || $isIconOnly))
+            <span class="material-symbols-outlined text-[19px]">{{ $icon }}</span>
         @endif
         
-        <span>{{ $slot }}</span>
+        @if($hasSlot)
+            <span>{{ $slot }}</span>
+        @endif
 
-        @if($icon && $iconPosition === 'end')
-            <span class="material-symbols-outlined text-[18px]">{{ $icon }}</span>
+        @if($icon && $iconPosition === 'end' && !$isIconOnly)
+            <span class="material-symbols-outlined text-[19px]">{{ $icon }}</span>
         @endif
     </button>
 @endif

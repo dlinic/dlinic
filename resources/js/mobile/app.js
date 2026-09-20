@@ -16,6 +16,7 @@ import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
 import { initInFrameNavigator } from './services/inFrameNavigator.js';
+import { initDesktopSidebar } from './services/sidebarManager.js';
 import { api, getAuthToken, getAuthUser, getClinicId } from './services/apiService.js';
 import {
     isPushNotificationSupported,
@@ -75,6 +76,9 @@ function setupGlobalMobileBehaviors() {
 
     // 6. Zero-Flash In-Frame SPA Navigator
     initInFrameNavigator();
+
+    // 7. Initialize Desktop Sidebar Accordion & Filter
+    initDesktopSidebar();
 }
 
 function setupLinkPrefetcher() {
