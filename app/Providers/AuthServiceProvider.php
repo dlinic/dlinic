@@ -23,5 +23,7 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
         auth()->shouldUse('web');
+
+        \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\App\Models\PersonalAccessToken::class);
     }
 }

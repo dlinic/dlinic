@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
+use App\Models\Patient;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -122,13 +123,261 @@ class WorkspaceService
      */
     public function findStaffAcrossWorkspaces(string $phone): \Illuminate\Support\Collection
     {
-        return ClinicStaff::where('phone', $phone)
+        $staffMembers = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('phone', $phone)
             ->where('is_active', true)
-            ->whereHas('clinic', function ($q) {
-                $q->where('app_type', 'workspace')
-                  ->where('status', 'active');
-            })
-            ->with('clinic:id,name,logo,primary_color')
             ->get();
+
+        if ($staffMembers->isEmpty()) {
+            return collect();
+        }
+
+        $clinicIds = $staffMembers->pluck('clinic_id')->filter()->unique()->all();
+
+        $clinics = Clinic::whereIn('id', $clinicIds)
+            ->where('app_type', 'workspace')
+            ->where('status', 'active')
+            ->select('id', 'name', 'logo', 'primary_color')
+            ->get()
+            ->keyBy('id');
+
+        $validStaff = $staffMembers->filter(fn($staff) => $clinics->has($staff->clinic_id));
+
+        $validStaff->each(function ($staff) use ($clinics) {
+            $staff->setRelation('clinic', $clinics->get($staff->clinic_id));
+        });
+
+        return $validStaff->values();
+    }
+
+    /**
+     * جلب قائمة العيادات التابعة لنظام Workspace التي انضم إليها المريض عبر ملفه العام.
+     * متوافقة 100% مع بيئة قواعد البيانات المتعددة (Multi-Database Tenancy).
+     *
+     * @param Patient $patient
+     * @param int|null $currentClinicId
+     * @return \Illuminate\Support\Collection<int, Patient>
+     * @throws ValidationException
+     */
+    public function getPatientWorkspaces(Patient $patient, ?int $currentClinicId = null): \Illuminate\Support\Collection
+    {
+        if (!$patient->global_profile_id) {
+            throw ValidationException::withMessages([
+                'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
+            ]);
+        }
+
+        // 1. Fetch patient records from the tenant database
+        $patientRecords = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('global_profile_id', $patient->global_profile_id)
+            ->get();
+
+        $clinicIds = $patientRecords->pluck('clinic_id')->filter()->unique()->all();
+
+        if (empty($clinicIds)) {
+            return collect();
+        }
+
+        // 2. Fetch those clinics from the central platform database
+        $clinics = Clinic::whereIn('id', $clinicIds)
+            ->where('app_type', 'workspace')
+            ->where('status', 'active')
+            ->select('id', 'name', 'doctor_name', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
+            ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+            ->get()
+            ->keyBy('id');
+
+        // 3. Filter patient records to those with active workspace clinics and attach the relation
+        $cachedActiveClinicId = \Illuminate\Support\Facades\Cache::get("patient_active_clinic_{$patient->global_profile_id}");
+        $activeClinicId = $currentClinicId ?: (int) ($cachedActiveClinicId ?: $patient->clinic_id);
+
+        $validRecords = $patientRecords->filter(fn($p) => $clinics->has($p->clinic_id));
+
+        $validRecords->each(function ($item) use ($clinics, $activeClinicId) {
+            $item->setRelation('clinic', $clinics->get($item->clinic_id));
+            $item->is_current = ((int) $item->clinic_id === (int) $activeClinicId);
+        });
+
+        return $validRecords->values();
+    }
+
+    /**
+     * التحقق من انضمام المريض لعيادة معينة في الـ Workspace والتبديل إليها،
+     * مع تحديث صلاحيات الـ Sanctum Token الحالي ومزامنة التينانت.
+     *
+     * @param Patient $patient
+     * @param int $targetClinicId
+     * @return array<string, mixed>
+     * @throws ValidationException
+     */
+    public function switchWorkspaceClinic(Patient $patient, int $targetClinicId): array
+    {
+        if (!$patient->global_profile_id) {
+            throw ValidationException::withMessages([
+                'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
+            ]);
+        }
+
+        $targetPatientRecord = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('global_profile_id', $patient->global_profile_id)
+            ->where('clinic_id', $targetClinicId)
+            ->first();
+
+        if (!$targetPatientRecord) {
+            throw ValidationException::withMessages([
+                'clinic_id' => 'أنت غير منضم لهذه العيادة حالياً. يرجى مسح رمز الـ QR أو إدخال كود العيادة أولاً.',
+            ]);
+        }
+
+        $clinic = Clinic::find($targetClinicId);
+        if (!$clinic || $clinic->app_type !== 'workspace' || $clinic->status !== 'active') {
+            throw ValidationException::withMessages([
+                'clinic_id' => 'هذه العيادة غير متاحة أو متوقفة حالياً.',
+            ]);
+        }
+
+        // Add clinic ability to current active token if missing and switch tokenable_id to target clinic
+        $currentToken = $patient->currentAccessToken();
+        if ($currentToken) {
+            $abilities = $currentToken->abilities ?? [];
+            $clinicAbility = "clinic:{$clinic->id}";
+
+            if (!in_array($clinicAbility, $abilities, true)) {
+                $abilities[] = $clinicAbility;
+                $currentToken->abilities = $abilities;
+            }
+
+            // Switch the active tokenable so future requests automatically resolve to this clinic's patient record
+            $currentToken->tokenable_id = $targetPatientRecord->id;
+            $currentToken->save();
+        }
+
+        // Cache the active clinic ID for this global profile
+        \Illuminate\Support\Facades\Cache::put(
+            "patient_active_clinic_{$patient->global_profile_id}",
+            $clinic->id,
+            now()->addDays(30)
+        );
+
+        // Sync tenant context
+        if (class_exists(\App\Services\Tenancy\TenantManager::class)) {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
+        }
+
+        return [
+            'success' => true,
+            'message' => "تم التبديل إلى عيادة ({$clinic->name}) بنجاح.",
+            'clinic'  => [
+                'id'            => $clinic->id,
+                'name'          => $clinic->name,
+                'doctor_name'   => $clinic->doctor_name,
+                'logo_url'      => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
+                'primary_color' => $clinic->primary_color,
+            ],
+            'patient' => [
+                'id'          => $targetPatientRecord->id,
+                'name'        => $targetPatientRecord->name,
+                'clinic_id'   => $clinic->id,
+                'file_number' => (string) $targetPatientRecord->id,
+            ],
+        ];
+    }
+
+    /**
+     * جلب بيانات العيادة/الطبيب الحالي النشط للمريض وسياق حسابه ومواعيده القادمة.
+     *
+     * @param Patient $patient
+     * @param int|null $requestedClinicId
+     * @return array<string, mixed>
+     * @throws ValidationException
+     */
+    public function getCurrentPatientWorkspace(Patient $patient, ?int $requestedClinicId = null): array
+    {
+        if (!$patient->global_profile_id) {
+            throw ValidationException::withMessages([
+                'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
+            ]);
+        }
+
+        // Determine target clinic: check explicitly requested, then cached active clinic, then current bound clinic
+        $cachedActiveClinicId = \Illuminate\Support\Facades\Cache::get("patient_active_clinic_{$patient->global_profile_id}");
+        $targetClinicId = $requestedClinicId 
+            ?: (int) ($cachedActiveClinicId ?: $patient->clinic_id);
+
+        $targetPatientRecord = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('global_profile_id', $patient->global_profile_id)
+            ->where('clinic_id', $targetClinicId)
+            ->first();
+
+        // If requested clinic is not joined, fallback to the current patient's bound clinic
+        if (!$targetPatientRecord) {
+            $targetPatientRecord = $patient;
+            $targetClinicId = (int) $patient->clinic_id;
+        }
+
+        $clinic = Clinic::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+            ->where('id', $targetClinicId)
+            ->where('app_type', 'workspace')
+            ->where('status', 'active')
+            ->first();
+
+        if (!$clinic) {
+            throw ValidationException::withMessages([
+                'clinic' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+            ]);
+        }
+
+        // Upcoming appointment for this patient in this clinic
+        $upcomingAppointment = \App\Models\Appointment::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('clinic_id', $clinic->id)
+            ->where('patient_id', $targetPatientRecord->id)
+            ->whereDate('appointment_date', '>=', now()->toDateString())
+            ->whereNotIn('status', ['cancelled', 'rejected', 'completed'])
+            ->orderBy('appointment_date')
+            ->orderBy('start_time')
+            ->with('branch:id,name')
+            ->first();
+
+        $appointmentData = null;
+        if ($upcomingAppointment) {
+            $appointmentData = [
+                'id'           => $upcomingAppointment->id,
+                'booking_code' => $upcomingAppointment->booking_code,
+                'date'         => $upcomingAppointment->appointment_date?->format('Y-m-d'),
+                'start_time'   => $upcomingAppointment->start_time,
+                'status'       => $upcomingAppointment->status,
+                'branch_name'  => $upcomingAppointment->branch?->name,
+            ];
+        }
+
+        return [
+            'clinic' => [
+                'id'              => $clinic->id,
+                'name'            => $clinic->name,
+                'doctor_name'     => $clinic->doctor_name,
+                'doctor_phone'    => $clinic->doctor_phone,
+                'specialty'       => $clinic->specialty?->name,
+                'description'     => $clinic->description,
+                'logo_url'        => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
+                'primary_color'   => $clinic->primary_color,
+                'secondary_color' => $clinic->secondary_color,
+                'branches_count'  => $clinic->branches->count(),
+                'branches'        => $clinic->branches->map(fn($b) => [
+                    'id'      => $b->id,
+                    'name'    => $b->name,
+                    'address' => $b->address,
+                    'phone'   => $b->phone,
+                ]),
+            ],
+            'patient' => [
+                'id'          => $targetPatientRecord->id,
+                'name'        => $targetPatientRecord->name,
+                'clinic_id'   => $clinic->id,
+                'file_number' => (string) $targetPatientRecord->id,
+                'joined_at'   => $targetPatientRecord->created_at?->toIso8601String(),
+            ],
+            'upcoming_appointment' => $appointmentData,
+        ];
     }
 }

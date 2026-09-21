@@ -48,12 +48,47 @@ class UnifiedAuthFormRequestsTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['phone', 'name', 'password', 'terms_accepted']);
+            ->assertJsonValidationErrors(['phone', 'name', 'password', 'terms_accepted', 'birth_date']);
 
         $errors = $response->json('errors');
         $this->assertEquals('رقم الهاتف مطلوب.', $errors['phone'][0]);
         $this->assertEquals('الاسم مطلوب.', $errors['name'][0]);
+        $this->assertEquals('تاريخ الميلاد مطلوب.', $errors['birth_date'][0]);
         $this->assertEquals('يجب الموافقة على الشروط والأحكام لتسجيل حساب جديد.', $errors['terms_accepted'][0]);
+    }
+
+    /** @test */
+    public function patient_register_step1_validates_birth_date_must_be_valid_and_in_the_past(): void
+    {
+        // Future date test
+        $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'clinic_id' => $this->clinic->id,
+            'phone' => '01011112222',
+            'name' => 'أحمد علي',
+            'birth_date' => now()->addDays(2)->format('Y-m-d'),
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms_accepted' => true,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['birth_date']);
+
+        $this->assertEquals('تاريخ الميلاد يجب أن يكون تاريخاً سابقاً لتاريخ اليوم.', $response->json('errors.birth_date.0'));
+
+        // Invalid format test
+        $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'clinic_id' => $this->clinic->id,
+            'phone' => '01011112222',
+            'name' => 'أحمد علي',
+            'birth_date' => 'invalid-date',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms_accepted' => true,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['birth_date']);
     }
 
     /** @test */

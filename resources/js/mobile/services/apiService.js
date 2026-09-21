@@ -328,7 +328,7 @@ export const authService = {
      * Register Step 1: Submit patient info & trigger OTP dispatch
      * POST /api/v1/auth/patient-register-step1
      */
-    async registerStep1({ phone, name, email = null, password, password_confirmation, age = null, gender = null, terms_accepted = true, clinic_id = null }) {
+    async registerStep1({ phone, name, email = null, password, password_confirmation, birth_date = null, age = null, gender = null, terms_accepted = true, clinic_id = null }) {
         const cId = clinic_id || getClinicId();
         return await api.post('/v1/auth/patient-register-step1', {
             phone: String(phone).trim(),
@@ -336,6 +336,7 @@ export const authService = {
             email: email ? String(email).trim() : null,
             password,
             password_confirmation: password_confirmation || password,
+            birth_date: birth_date || null,
             age: age ? parseInt(age, 10) : null,
             gender: gender || null,
             terms_accepted: Boolean(terms_accepted),

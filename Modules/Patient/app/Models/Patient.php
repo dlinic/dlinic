@@ -28,6 +28,9 @@ class Patient extends Authenticatable
         'name',
         'phone',
         'email',
+        'birth_date',
+        'gender',
+        'age',
         'notes',
         'password',
         'phone_verified_at',
@@ -41,7 +44,10 @@ class Patient extends Authenticatable
 
     protected $casts = [
         'password' => 'hashed',
+        'birth_date' => 'date',
+        'age' => 'integer',
         'phone_verified_at' => 'datetime',
+        'notes' => 'array',
     ];
 
     /**

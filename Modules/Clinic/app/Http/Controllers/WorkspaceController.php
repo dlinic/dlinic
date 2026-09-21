@@ -9,8 +9,11 @@ use Illuminate\Validation\ValidationException;
 
 use Modules\Clinic\Http\Requests\ResolveWorkspaceQrRequest;
 use Modules\Clinic\Http\Requests\StaffCheckPhoneRequest;
+use Modules\Clinic\Http\Requests\SwitchWorkspaceClinicRequest;
 use Modules\Clinic\Http\Resources\WorkspaceClinicResource;
 use Modules\Clinic\Http\Resources\WorkspaceStaffMatchResource;
+use Modules\Clinic\Http\Resources\PatientWorkspaceResource;
+use App\Models\Patient;
 
 /**
  * WorkspaceController
@@ -36,8 +39,10 @@ class WorkspaceController extends Controller
      */
     public function resolveQr(ResolveWorkspaceQrRequest $request)
     {
+        $tokenOrCode = (string) ($request->validated('token') ?? $request->validated('code') ?? $request->validated('short_code'));
+
         try {
-            $clinic = $this->workspaceService->resolveQrToken($request->validated('token'));
+            $clinic = $this->workspaceService->resolveQrToken($tokenOrCode);
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
@@ -75,6 +80,110 @@ class WorkspaceController extends Controller
         return response()->json([
             'success' => true,
             'matches' => WorkspaceStaffMatchResource::collection($matches),
+        ]);
+    }
+
+    /**
+     * جلب جميع عيادات الـ Workspace التي يتابع معها المريض المسجّل.
+     *
+     * GET /api/v1/workspace/my-clinics
+     */
+    public function myClinics(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user instanceof Patient || !$user->global_profile_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
+            ], 403);
+        }
+
+        $currentClinicId = $request->header('X-Clinic-ID');
+
+        try {
+            $records = $this->workspaceService->getPatientWorkspaces(
+                $user,
+                $currentClinicId ? (int) $currentClinicId : null
+            );
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => PatientWorkspaceResource::collection($records),
+        ]);
+    }
+
+    /**
+     * اختيار عيادة محددة والتبديل إليها لمتابعة الحجز والتعامل معها.
+     *
+     * POST /api/v1/workspace/switch
+     * Body: { "clinic_id": 2 }
+     */
+    public function switchClinic(SwitchWorkspaceClinicRequest $request)
+    {
+        $user = $request->user();
+
+        if (!$user instanceof Patient || !$user->global_profile_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
+            ], 403);
+        }
+
+        try {
+            $result = $this->workspaceService->switchWorkspaceClinic(
+                $user,
+                (int) $request->validated('clinic_id')
+            );
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first(),
+            ], 422);
+        }
+
+        return response()->json($result);
+    }
+
+    /**
+     * جلب بيانات العيادة/الطبيب الحالي النشط للمريض وسياق حسابه ومواعيده القادمة.
+     *
+     * GET /api/v1/workspace/current
+     */
+    public function currentClinic(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user instanceof Patient || !$user->global_profile_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
+            ], 403);
+        }
+
+        $targetClinicId = $request->header('X-Clinic-ID') ?? $request->query('clinic_id');
+
+        try {
+            $data = $this->workspaceService->getCurrentPatientWorkspace(
+                $user,
+                $targetClinicId ? (int) $targetClinicId : null
+            );
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => $data,
         ]);
     }
 }

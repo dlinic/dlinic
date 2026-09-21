@@ -116,6 +116,12 @@ class PermissionSeeder extends Seeder
                 'description' => 'إضافة وتعديل وحذف وتفعيل خدمات العيادة وأسعارها.',
                 'is_active'   => true,
             ],
+            [
+                'key'         => 'manage_terms_and_policies',
+                'name'        => 'إدارة الشروط والأحكام وسياسة الخصوصية',
+                'description' => 'تعديل وصياغة بنود الشروط والأحكام وسياسة الخصوصية بالعيادة.',
+                'is_active'   => true,
+            ],
         ];
 
         $featuresMap = \App\Models\Feature::pluck('id', 'key')->toArray();

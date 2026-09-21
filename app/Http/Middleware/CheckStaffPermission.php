@@ -40,7 +40,7 @@ class CheckStaffPermission
         }
 
         // هذا الإجراء مخصص لطاقم العيادة فقط
-        if (! ($user instanceof \App\Models\ClinicStaff)) {
+        if (! ($user instanceof \App\Models\ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff)) {
             return response()->json([
                 'success' => false,
                 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.',
@@ -95,6 +95,7 @@ class CheckStaffPermission
             'manage_chat'            => 'ليس لديك صلاحية للتواصل مع المرضى عبر الشات.',
             'manage_media'           => 'ليس لديك صلاحية لإدارة ورفع وسائط وفيديوهات العيادة.',
             'manage_services'        => 'ليس لديك صلاحية لإدارة خدمات وأسعار العيادة.',
+            'manage_terms_and_policies' => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام أو سياسة الخصوصية للعيادة.',
             'view_payments'          => 'ليس لديك صلاحية للاطلاع على المدفوعات والتقارير المالية للعيادة.',
         ];
 

@@ -225,8 +225,7 @@ class UnifiedAuthController extends Controller
     {
         $result = $this->authService->completePatientProfile(
             $request->user(),
-            (string) $request->validated('name'),
-            $request->filled('email') ? (string) $request->validated('email') : null
+            $request->validated()
         );
 
         if (!$result['success']) {

@@ -139,6 +139,7 @@ class UnifiedAuthTest extends TestCase
         $this->postJson('/api/v1/auth/patient-register-step1', [
             'phone' => $phone,
             'name' => 'خالد',
+            'birth_date' => '1995-05-15',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'terms_accepted' => true,
@@ -148,6 +149,7 @@ class UnifiedAuthTest extends TestCase
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
             'phone' => $phone,
             'name' => 'خالد',
+            'birth_date' => '1995-05-15',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'terms_accepted' => true,
@@ -178,6 +180,7 @@ class UnifiedAuthTest extends TestCase
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
             'phone' => $phone,
             'name' => 'خالد',
+            'birth_date' => '1995-05-15',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'terms_accepted' => true,
@@ -354,6 +357,55 @@ class UnifiedAuthTest extends TestCase
             'name' => 'خالد عبد الله',
             'email' => 'khaled@example.com',
         ]);
+    }
+
+    /** @test */
+    public function patient_can_complete_medical_profile_and_store_in_notes_as_json()
+    {
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'phone' => '0599992222',
+            'name' => 'سارة أحمد',
+        ]);
+
+        $token = $patient->createToken('test_token', ['guard:patient'])->plainTextToken;
+
+        $medicalData = [
+            'blood_type' => 'O+',
+            'chronic_conditions' => ['السكري', 'ارتفاع ضغط الدم'],
+            'allergies' => 'حساسية من البنسلين',
+            'emergency_contact' => [
+                'relation' => 'الزوج / محمد',
+                'phone' => '01223456789',
+            ],
+        ];
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/auth/patient-complete-profile', $medicalData);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'user' => [
+                    'notes' => [
+                        'blood_type' => 'O+',
+                        'chronic_conditions' => ['السكري', 'ارتفاع ضغط الدم'],
+                        'allergies' => 'حساسية من البنسلين',
+                        'emergency_contact' => [
+                            'relation' => 'الزوج / محمد',
+                            'phone' => '01223456789',
+                        ],
+                    ]
+                ]
+            ]);
+
+        $freshPatient = $patient->fresh();
+        $this->assertIsArray($freshPatient->notes);
+        $this->assertEquals('O+', $freshPatient->notes['blood_type']);
+        $this->assertEquals(['السكري', 'ارتفاع ضغط الدم'], $freshPatient->notes['chronic_conditions']);
+        $this->assertEquals('حساسية من البنسلين', $freshPatient->notes['allergies']);
+        $this->assertEquals('01223456789', $freshPatient->notes['emergency_contact']['phone']);
+        $this->assertArrayHasKey('updated_at', $freshPatient->notes);
     }
 
     /** @test */

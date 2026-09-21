@@ -77,6 +77,11 @@ class IdentifyTenant
      */
     protected function resolveHubTenant(Request $request): void
     {
+        // 0. Cross-workspace discovery and switching routes operate across tenants
+        if ($request->is('api/v1/workspace/*') || $request->is('api/v1/auth/workspace/*')) {
+            return;
+        }
+
         // 1. Super Admin logged in via web guard → central bypass
         //    They should see ALL clinics without scoping.
         $webUser = null;
@@ -102,7 +107,12 @@ class IdentifyTenant
         }
 
         // 3. Authenticated Sanctum user (ClinicStaff or Patient)
-        $user = $request->user();
+        $user = null;
+        try {
+            $user = auth('sanctum')->user() ?? $request->user();
+        } catch (\Throwable) {
+            // Guard not available in this context — skip.
+        }
         if ($user && isset($user->clinic_id) && $user->clinic_id) {
             $clinic = Clinic::find((int) $user->clinic_id);
             if ($clinic) {

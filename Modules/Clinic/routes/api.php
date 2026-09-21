@@ -6,11 +6,27 @@ use Modules\Clinic\Http\Controllers\ClinicAppConfigController;
 use Modules\Clinic\Http\Controllers\ClinicProfileController;
 use Modules\Clinic\Http\Controllers\DoctorStaffManagementController;
 use Modules\Clinic\Http\Controllers\BranchController;
+use Modules\Clinic\Http\Controllers\ClinicPolicyController;
 
 Route::prefix('v1/workspace')->middleware('throttle:20,1')->group(function () {
     Route::post('/resolve', [WorkspaceController::class, 'resolveQr']);
     Route::post('/staff/check-phone', [WorkspaceController::class, 'staffCheckPhone']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/my-clinics', [WorkspaceController::class, 'myClinics']);
+        Route::get('/current', [WorkspaceController::class, 'currentClinic']);
+        Route::post('/switch', [WorkspaceController::class, 'switchClinic']);
+    });
 });
+
+// Public Clinic Policies (Terms & Conditions & Privacy Policy for Patients / Web / Outside App)
+Route::get('/v1/public/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.public.terms');
+Route::get('/v1/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.terms');
+Route::get('/v1/clinic/terms/public', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.clinic.terms.public');
+
+Route::get('/v1/public/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.public.privacy-policy');
+Route::get('/v1/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.privacy-policy');
+Route::get('/v1/clinic/privacy-policy/public', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.clinic.privacy-policy.public');
 
 // Clinic App Config & Feature Flags
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
@@ -19,6 +35,18 @@ Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfi
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::get('/v1/clinic/profile', [ClinicProfileController::class, 'show'])->name('api.v1.clinic.profile.show');
     Route::post('/v1/clinic/profile', [ClinicProfileController::class, 'update'])->name('api.v1.clinic.profile.update');
+
+    // Terms & Conditions (Doctor & Authorized Staff)
+    Route::get('/v1/clinic/terms', [ClinicPolicyController::class, 'getTerms'])->name('api.v1.clinic.terms.show');
+    Route::match(['put', 'post'], '/v1/clinic/terms', [ClinicPolicyController::class, 'updateTerms'])
+        ->middleware('staff.permission:manage_terms_and_policies,manage_clinic_settings')
+        ->name('api.v1.clinic.terms.update');
+
+    // Privacy Policy (Doctor & Authorized Staff)
+    Route::get('/v1/clinic/privacy-policy', [ClinicPolicyController::class, 'getPrivacyPolicy'])->name('api.v1.clinic.privacy-policy.show');
+    Route::match(['put', 'post'], '/v1/clinic/privacy-policy', [ClinicPolicyController::class, 'updatePrivacyPolicy'])
+        ->middleware('staff.permission:manage_terms_and_policies,manage_clinic_settings')
+        ->name('api.v1.clinic.privacy-policy.update');
 });
 
 // Doctor Staff & Role Management

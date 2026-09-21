@@ -40,7 +40,9 @@ trait ResolvesActingClinicContext
      */
     protected function resolveActingPatient(Request $request, Patient $user): Patient
     {
-        $targetClinicId = $request->input('clinic_id') ?? $request->header('X-Clinic-ID');
+        $targetClinicId = $request->input('clinic_id')
+            ?? $request->header('X-Clinic-ID')
+            ?? ($user->global_profile_id ? \Illuminate\Support\Facades\Cache::get("patient_active_clinic_{$user->global_profile_id}") : null);
 
         if (!$targetClinicId || !$user->global_profile_id) {
             return $user;

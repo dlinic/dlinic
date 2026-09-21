@@ -622,6 +622,7 @@ class RegisterPage {
                         email,
                         password,
                         password_confirmation: passwordConf,
+                        birth_date: birthDate,
                         age,
                         gender,
                         terms_accepted: true,

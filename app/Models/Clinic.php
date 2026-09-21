@@ -249,4 +249,30 @@ class Clinic extends Model
     {
         return $this->hasMany(SupportTicket::class);
     }
+
+    /**
+     * Relationship: Clinic has many ClinicPolicies.
+     */
+    public function policies()
+    {
+        return $this->hasMany(\Modules\Clinic\Models\ClinicPolicy::class);
+    }
+
+    /**
+     * Relationship: Clinic has one Terms and Conditions policy.
+     */
+    public function termsPolicy()
+    {
+        return $this->hasOne(\Modules\Clinic\Models\ClinicPolicy::class)
+            ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_TERMS);
+    }
+
+    /**
+     * Relationship: Clinic has one Privacy Policy.
+     */
+    public function privacyPolicy()
+    {
+        return $this->hasOne(\Modules\Clinic\Models\ClinicPolicy::class)
+            ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_PRIVACY);
+    }
 }
