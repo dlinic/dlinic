@@ -13,25 +13,36 @@ class CompletePatientProfileRequest extends FormRequest
 
     public function rules(): array
     {
-        $clinicId = $this->user()->clinic_id;
-        $patientId = $this->user()->id;
+        $clinicId = $this->user()?->clinic_id;
+        $patientId = $this->user()?->id;
 
         return [
-            'name' => 'required|string|max:255',
+            'name' => 'sometimes|nullable|string|max:255',
             'email' => [
                 'nullable',
                 'email',
                 'max:255',
                 new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $patientId, \App\Models\Patient::class),
             ],
+            'blood_type' => 'nullable|string|max:20',
+            'chronic_conditions' => 'nullable|array',
+            'chronic_conditions.*' => 'string|max:150',
+            'allergies' => 'nullable',
+            'emergency_contact' => 'nullable|array',
+            'emergency_contact.relation' => 'nullable|string|max:100',
+            'emergency_contact.phone' => 'nullable|string|max:30',
+            'notes' => 'nullable|array',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'name.required' => 'الاسم مطلوب.',
+            'name.string' => 'الاسم يجب أن يكون نصاً صالحاً.',
             'email.email' => 'البريد الإلكتروني يجب أن يكون صالحاً.',
+            'blood_type.string' => 'فصيلة الدم يجب أن تكون نصاً صالحاً.',
+            'chronic_conditions.array' => 'الأمراض المزمنة يجب أن تكون في صيغة قائمة.',
+            'emergency_contact.array' => 'بيانات الطوارئ يجب أن تكون بصيغة صحيحة.',
         ];
     }
 }

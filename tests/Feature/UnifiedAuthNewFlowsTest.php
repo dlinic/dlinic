@@ -54,6 +54,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
             'email' => 'saleem@example.com',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
+            'birth_date' => '1996-03-20',
             'age' => 28,
             'gender' => 'male',
             'terms_accepted' => true,

@@ -251,12 +251,16 @@ class CompleteProfilePage {
 
                     localStorage.setItem('myclinic_medical_profile', JSON.stringify(medicalProfile));
 
-                    // If authenticated, update user profile on backend
-                    if (isAuthenticated() && user?.name) {
+                    // If authenticated, update user profile and medical notes on backend
+                    if (isAuthenticated()) {
                         try {
                             await authService.completePatientProfile({
-                                name: user.name,
-                                email: user.email || null,
+                                name: user?.name,
+                                email: user?.email || null,
+                                blood_type: bloodType || null,
+                                chronic_conditions: selectedConditions,
+                                allergies: allergies || null,
+                                emergency_contact: emergencyContact,
                             });
                         } catch (apiErr) {
                             console.warn('[CompleteProfilePage] API profile update notice:', apiErr.message);

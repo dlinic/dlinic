@@ -350,13 +350,18 @@ class UnifiedAuthService
             }
         }
 
+        // Calculate age from birth_date if provided
+        $birthDate = !empty($data['birth_date']) ? (string) $data['birth_date'] : null;
+        $calculatedAge = $birthDate ? \Carbon\Carbon::parse($birthDate)->age : ($data['age'] ?? null);
+
         // Cache the registration data temporarily for 10 minutes
         $cacheKey = "register_temp_" . $phone;
         Cache::put($cacheKey, [
             'name' => trim((string) $data['name']),
             'email' => !empty($data['email']) ? trim((string) $data['email']) : null,
             'password' => $data['password'],
-            'age' => $data['age'] ?? null,
+            'birth_date' => $birthDate,
+            'age' => $calculatedAge,
             'gender' => $data['gender'] ?? null,
             'clinic_id' => $clinicId,
         ], 600); // 10 minutes
@@ -426,8 +431,9 @@ class UnifiedAuthService
                 'name' => $tempData['name'],
                 'email' => $tempData['email'],
                 'password' => Hash::make($tempData['password']),
-                'age' => $tempData['age'],
-                'gender' => $tempData['gender'],
+                'birth_date' => $tempData['birth_date'] ?? null,
+                'age' => $tempData['age'] ?? null,
+                'gender' => $tempData['gender'] ?? null,
                 'terms_accepted_at' => now(),
                 'phone_verified_at' => now(),
             ]);
@@ -439,6 +445,9 @@ class UnifiedAuthService
                 'name' => $tempData['name'],
                 'email' => $tempData['email'],
                 'password' => $globalProfile->password,
+                'birth_date' => $tempData['birth_date'] ?? null,
+                'age' => $tempData['age'] ?? null,
+                'gender' => $tempData['gender'] ?? null,
                 'global_profile_id' => $globalProfile->id,
                 'phone_verified_at' => now(),
             ]);
@@ -452,6 +461,9 @@ class UnifiedAuthService
                 'name' => $tempData['name'],
                 'email' => $tempData['email'],
                 'password' => Hash::make($tempData['password']),
+                'birth_date' => $tempData['birth_date'] ?? null,
+                'age' => $tempData['age'] ?? null,
+                'gender' => $tempData['gender'] ?? null,
                 'global_profile_id' => null,
                 'phone_verified_at' => now(),
             ]);
@@ -786,6 +798,9 @@ class UnifiedAuthService
                 'name' => $globalProfile->name,
                 'email' => $globalProfile->email,
                 'password' => $globalProfile->password,
+                'birth_date' => $globalProfile->birth_date,
+                'age' => $globalProfile->age,
+                'gender' => $globalProfile->gender,
                 'global_profile_id' => $globalProfile->id,
                 'phone_verified_at' => now(),
             ]);
@@ -819,11 +834,14 @@ class UnifiedAuthService
     }
 
     /**
-     * Complete Patient Profile (for new patients).
+     * Complete Patient Profile and Medical Record (stored as JSON in notes).
      *
+     * @param mixed $user
+     * @param array<string, mixed>|string $dataOrName
+     * @param string|null $email
      * @return array<string, mixed>
      */
-    public function completePatientProfile($user, string $name, ?string $email = null): array
+    public function completePatientProfile($user, array|string $dataOrName, ?string $email = null): array
     {
         if (!$user instanceof Patient) {
             return [
@@ -833,16 +851,53 @@ class UnifiedAuthService
             ];
         }
 
-        $user->update([
-            'name' => trim($name),
-            'email' => $email ? trim($email) : $user->email,
-        ]);
+        $data = is_array($dataOrName) ? $dataOrName : ['name' => $dataOrName, 'email' => $email];
+
+        $updates = [];
+
+        // Basic Profile updates (if provided)
+        if (!empty($data['name'])) {
+            $updates['name'] = trim((string) $data['name']);
+        }
+        if (array_key_exists('email', $data) && !empty($data['email'])) {
+            $updates['email'] = trim((string) $data['email']);
+        }
+
+        // Retrieve existing notes array (handling Eloquent cast, string JSON, or empty)
+        $currentNotes = is_array($user->notes)
+            ? $user->notes
+            : (json_decode((string) ($user->notes ?? ''), true) ?: []);
+
+        $medicalKeys = ['blood_type', 'chronic_conditions', 'allergies', 'emergency_contact'];
+        $hasMedicalUpdates = false;
+
+        foreach ($medicalKeys as $key) {
+            if (array_key_exists($key, $data) && $data[$key] !== null) {
+                $currentNotes[$key] = $data[$key];
+                $hasMedicalUpdates = true;
+            }
+        }
+
+        // If extra custom notes/fields are passed directly in 'notes'
+        if (isset($data['notes']) && is_array($data['notes'])) {
+            $currentNotes = array_merge($currentNotes, $data['notes']);
+            $hasMedicalUpdates = true;
+        }
+
+        if ($hasMedicalUpdates) {
+            $currentNotes['updated_at'] = now()->format('Y-m-d H:i:s');
+            $updates['notes'] = $currentNotes;
+        }
+
+        if (!empty($updates)) {
+            $user->update($updates);
+        }
 
         return [
             'success' => true,
             'status_code' => 200,
             'message' => 'تم استكمال البيانات بنجاح.',
-            'user' => $user,
+            'user' => $user->fresh(),
         ];
     }
 

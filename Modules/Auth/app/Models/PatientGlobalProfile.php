@@ -20,6 +20,7 @@ class PatientGlobalProfile extends Authenticatable
         'name',
         'email',
         'password',
+        'birth_date',
         'age',
         'gender',
         'terms_accepted_at',
@@ -33,6 +34,8 @@ class PatientGlobalProfile extends Authenticatable
 
     protected $casts = [
         'password' => 'hashed',
+        'birth_date' => 'date',
+        'age' => 'integer',
         'terms_accepted_at' => 'datetime',
         'phone_verified_at' => 'datetime',
     ];

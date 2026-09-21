@@ -16,15 +16,18 @@ class ResolveWorkspaceQrRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => ['required', 'string'],
+            'token'      => ['required_without_all:code,short_code', 'nullable', 'string'],
+            'code'       => ['required_without_all:token,short_code', 'nullable', 'string'],
+            'short_code' => ['required_without_all:token,code', 'nullable', 'string'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'token.required' => 'رمز الاستجابة السريعة (QR Token) مطلوب.',
-            'token.string'   => 'رمز الاستجابة السريعة يجب أن يكون نصاً صالحاً.',
+            'token.required_without_all'      => 'يرجى إرسال رمز الـ QR أو كود العيادة.',
+            'code.required_without_all'       => 'يرجى إرسال رمز الـ QR أو كود العيادة.',
+            'short_code.required_without_all' => 'يرجى إرسال رمز الـ QR أو كود العيادة.',
         ];
     }
 }
