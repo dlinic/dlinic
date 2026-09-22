@@ -1,61 +1,252 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div dir="rtl">
 
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="public/images/dlinic/logo.png" width="240" alt="شعار دلينيك - Dlinic Logo">
 </p>
 
-## About Laravel
+<h1 align="center">دلينيك - Dlinic</h1>
+<h3 align="center">المنظومة الطبية الذكية لإدارة العيادات وتجربة المريض للهواتف المحمولة</h3>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+<p align="center">
+  <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12">
+  <img src="https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.2+">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Storybook-10.x-FF4785?style=for-the-badge&logo=storybook&logoColor=white" alt="Storybook">
+  <img src="https://img.shields.io/badge/Vite-6.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite">
+  <img src="https://img.shields.io/badge/WebSockets-Reverb-F59E0B?style=for-the-badge&logo=socketdotio&logoColor=white" alt="Reverb WebSockets">
+  <img src="https://img.shields.io/badge/RTL-Native_Arabic-10B981?style=for-the-badge" alt="Native Arabic RTL">
+</p>
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 📋 فهرس المحتويات
+1. [عن المشروع](#-عن-المشروع)
+2. [المميزات والخصائص الهندسية](#-المميزات-والخصائص-الهندسية)
+3. [المتطلبات الأساسية](#-المتطلبات-الأساسية-prerequisites)
+4. [خطوات التثبيت والإعداد](#-خطوات-التثبيت-والإعداد)
+5. [أوامر تشغيل المشروع](#-أوامر-تشغيل-المشروع)
+6. [تشغيل ستوريبوك (Storybook)](#-تشغيل-ستوريبوك-storybook)
+7. [محاكي الهاتف ودليل الشاشات المكتبي (Simulator)](#-محاكي-الهاتف-ودليل-الشاشات-المكتبي-simulator)
+8. [تشغيل الاختبارات الآلية (Automated Tests)](#-تشغيل-الاختبارات-الآلية-automated-tests)
+9. [هيكلية ومجلدات المشروع](#-هيكلية-ومجلدات-المشروع)
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 🌟 عن المشروع
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+**دلينيك (Dlinic)** هي منصة طبية متكاملة تربط بين الأطباء، المرضى، وإدارات المراكز والعيادات الطبية. تتميز المنصة بتقديم **تجربة مستخدم حصرية للهواتف الذكية (Mobile-First)** مبنية بنظام الـ RTL العربي الأصيل، وتتضمن:
+- **نظام تصميم موحد (Design System & UI Kit)** مستوحى من أحدث معايير تجربة المستخدم الطبية.
+- **محاكي هاتف واقعي (Interactive Phone Simulator)** يعرض واجهات الهواتف داخل المتصفح مع إمكانية التبديل بين الوضع الليلي والنهاري.
+- **سايدبار مكتبي ذكي (Desktop Screens Navigator)** يضم **58 شاشة** موزعة على مراحل المشروع مع مؤشرات إنجاز واعتماد فورية.
+- **تصفح فوري خالي من الوميض (Zero-Flash In-Frame SPA Router)** يتنقل داخل إطار الهاتف بسلاسة تامة بدون إعادة تحميل كامل للصفحة.
+- **ربط لحظي تفاعلي** للإشعارات وتتبع أدوار الكشف وقوائم الانتظار عبر **Laravel Reverb WebSockets**.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## ⚙️ المميزات والخصائص الهندسية
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+* **الواجهة الأمامية**: Tailwind CSS 3 + Vanilla JS المعياري فائق السرعة + Vite 6.
+* **البنية التحتية الخلفية**: Laravel 12 بتطبيق صارم لطبقة الخدمات (Service Layer Pattern) ونماذج الطلبات المخصصة (Form Requests).
+* **دعم RTL العربي**: خط `Cairo` بأوزانه الكاملة، أيقونات `Material Symbols Outlined`، وتجاوب دقيق للهوامش والاتجاهات.
+* **Storybook 10**: بيئة معزولة لعرض وتطوير واختبار كافة المكونات الذرية (Buttons, Cards, Inputs, Modals, Screens).
+* **محاكاة الهاتف الذكي**: فريم أجهزة ذكية مع نوتش الكاميرا، ساعة النظام المحاكية، وشبكة وبطارية حية.
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## 📦 المتطلبات الأساسية (Prerequisites)
 
-## Contributing
+تأكد من توفر الأدوات التالية على بيئة عملك:
+* **PHP**: `>= 8.2` مع الامتدادات الأساسية: `pdo`, `mbstring`, `openssl`, `gd`, `bcmath`, `curl`, `xml`, `sqlite3` أو `pdo_mysql`.
+* **Composer**: `>= 2.2`
+* **Node.js**: `>= 18.x` أو `>= 20.x`
+* **NPM**: `>= 9.x`
+* **قاعدة بيانات**: `SQLite` (افتراضية للتطوير السريع) أو `MySQL 8.0+`
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## 🚀 خطوات التثبيت والإعداد
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 1. استنساخ المشروع والدخول للمجلد
+```bash
+git clone <repository_url>
+cd my_clinic
+```
 
-## Security Vulnerabilities
+### 2. تثبيت حزم PHP والاعتماديات
+```bash
+composer install
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 3. تثبيت حزم JavaScript و Node
+```bash
+npm install
+```
 
-## License
+### 4. إعداد ملف البيئة (.env) وتوليد المفتاح
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 5. إعداد قاعدة البيانات والهجرة (Migrations & Seeds)
+لتهيئة قاعدة البيانات بالبيانات الطبية التجريبية، المستخدمين، والصلاحيات:
+```bash
+php artisan migrate --seed
+```
+
+### 6. ربط مجلد التخزين للملفات والوسائط
+```bash
+php artisan storage:link
+```
+
+---
+
+## 💻 أوامر تشغيل المشروع
+
+### 🟢 الخيار الأول: التشغيل الموحد التلقائي (الأسهل والأسرع)
+يقوم هذا الأمر بتشغيل سيرفر Laravel، معالج الطوابير (Queue)، مراقب السجلات (Pail)، وسيرفر Vite بالتوازي في نافذة واحدة:
+```bash
+composer run dev
+```
+
+---
+
+### 🔵 الخيار الثاني: التشغيل اليدوي المنفصل (Manual Services)
+إذا كنت تفضل تشغيل كل خدمة في Terminal منفصل:
+
+#### 1. تشغيل خادم Laravel (Port 8000):
+```bash
+php artisan serve --port=8000
+```
+> رابط المشروع في المتصفح: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+#### 2. تشغيل مجمع الأصول ومراقب التغييرات (Vite):
+```bash
+npm run dev
+```
+> أو لبناء أصول الإنتاج النهائية (Production Build):
+```bash
+npm run build
+```
+
+#### 3. تشغيل خادم الويب سوكيت اللحظي (Laravel Reverb):
+```bash
+php artisan reverb:start
+```
+> يعمل على المنفذ: `127.0.0.1:8080` لدعم تحديثات أدوار الكشف والإشعارات الفورية.
+
+#### 4. تشغيل معالج الطوابير (Queue Listener):
+```bash
+php artisan queue:listen --tries=1
+```
+
+---
+
+## 📚 تشغيل ستوريبوك (Storybook)
+
+يحتوي المشروع على بيئة **Storybook 10** المتكاملة لعرض وتطوير جميع مكونات وشاشات واجهة المستخدم الطبية بشكل منفصل وتفاعلي:
+
+### أمر تشغيل Storybook:
+```bash
+npm run storybook
+```
+- المنفذ الافتراضي: **`http://localhost:6006`**
+- يتم فتح لوحة التحكم التفاعلية التي تمكنك من:
+  - فحص المكونات التفاعلية (Buttons, Inputs, Badges, Modals).
+  - معاينة الشاشات الطبية مع بيانات افتراضية مختلفة.
+  - اختبار التباين وسهولة الوصول (Accessibility / a11y).
+  - اختبار ألوان الثيم ونظام التصميم الموحد.
+
+### بناء Storybook للإنتاج:
+```bash
+npm run build-storybook
+```
+
+---
+
+## 📱 محاكي الهاتف ودليل الشاشات المكتبي (Simulator)
+
+عند تشغيل الخادم والدخول لأي رابط تحت بادئة `/mobile/*`، ستظهر لك بيئة التطوير المزدوجة المتقدمة:
+
+```
+http://127.0.0.1:8000/mobile/home
+```
+
+### 1. مميزات محاكي الهاتف (Simulator Shell)
+* **إطار هاتف واقعي**: أبعاد مطابقة لمعايير شاشات الهواتف الحديثة (عرض 412px مع حواف ناعمة).
+* **Dynamic Header**: يضم ساعة محاكاة دقيقة، مؤشرات البطارية والشبكة، ونوتش الكاميرا.
+* **مبدل الثيم (Dark / Light)**: زر فوري في الرأس للتبديل بين الوضع الليلي والنهاري مع حفظ الحالة تلقائياً في `localStorage`.
+* **Zero-Flash SPA Router**: ميزة انتقال ذكية تعترض النقرات وتحدث المحتوى الداخلي فقط بدون وميض الصفحة أو إعادة تحميل السايدبار.
+
+### 2. دليل الشاشات الجانبي (Desktop Screens Sidebar)
+* يظهر يسار الهاتف على الشاشات الكبيرة ليمنح المطور والمختبر نظرة بانورامية لجميع الشاشات.
+* **أكورديون تفاعلي**: لفتح وغلق أقسام المشروع بسلاسة.
+* **بحث فوري**: فلترة الشاشات فورياً بمجرد كتابة جزء من الاسم أو الوظيفة.
+* **شارات الحالة**: تصنيف الشاشات (معتمد 100% ✅، قيد التنفيذ ⏳، أو قيد الانتظار).
+* **زر مباشر لفتح Storybook** (Port 6006) بنقرة واحدة.
+
+### 3. خريطة المراحل والشاشات (58 شاشة)
+| القسم / المرحلة | عدد الشاشات | الرابط الاستكشافي |
+| :--- | :---: | :--- |
+| **المرحلة 0: نظام التصميم ومكتبة المكونات** | 2 | `/mobile/ui-kit` & `/mobile/foundation` |
+| **القسم 1: شاشات التهيئة وبوابة الدخول** | 12 | `/mobile/onboarding` |
+| **القسم 2: رحلة المريض والحجز** (معتمد 100%) | 14 | `/mobile/home`, `/mobile/booking`, `/mobile/booking/reschedule-cancel` |
+| **القسم 3: إدارة الملف الطبي والتقارير** | 8 | `/mobile/profile` |
+| **القسم 4: التفاعل مع العيادة والاستشارات** | 7 | `/mobile/consultations` |
+| **القسم 5: متجر العيادة والمنتجات الطبية** | 8 | `/mobile/store` |
+| **القسم 6: الإعدادات والأمان** | 7 | `/mobile/settings` |
+
+---
+
+## 🧪 تشغيل الاختبارات الآلية (Automated Tests)
+
+المشروع مغطى باختبارات تكامل ومميزات دقيقة (Feature Tests) تفحص استجابة الصفحات، طبقة الخدمات، والبيانات:
+
+### تشغيل كافة الاختبارات:
+```bash
+php artisan test
+```
+
+### تشغيل اختبارات رحلة الحجز والموبايل فقط:
+```bash
+php artisan test tests/Feature/Booking* tests/Feature/RescheduleCancelScreenTest.php tests/Feature/WaitlistScreenTest.php
+```
+
+---
+
+## 📂 هيكلية ومجلدات المشروع
+
+```text
+my_clinic/
+├── app/
+│   ├── Http/Controllers/Mobile/      # وحدات التحكم الخاصة بواجهات الموبايل
+│   ├── Services/Mobile/              # طبقة منطق الأعمال والخدمات الطبية للموبايل
+│   └── Services/Booking/             # خدمات الحجز، المواعيد، الإلغاء، وإعادة الجدولة
+├── database/
+│   ├── migrations/                   # هجرات قواعد البيانات
+│   └── seeders/                      # بذور البيانات الافتراضية والتجريبية
+├── resources/
+│   ├── css/                          # ملفات Tailwind CSS والأساسيات
+│   ├── js/
+│   │   ├── mobile/                   # حزم JavaScript الخاصة بالمحاكي والصفحات
+│   │   │   ├── services/             # مديري الثيم، السايدبار، التنقل SPA، والتوست
+│   │   │   └── pages/                # ملفات التحكم بالصفحات المحددة
+│   └── views/
+│       ├── components/mobile/        # المكونات القابلة لإعادة الاستخدام (Blade Components)
+│       │   ├── booking/              # مكونات رحلة الحجز الفرعية
+│       │   ├── ui/                   # المكونات الذرية (أزرار، حقول، مربعات حوار)
+│       │   └── desktop-screens-sidebar.blade.php # السايدبار الجانبي للشاشات
+│       └── mobile/                   # شاشات وواجهات المريض والموبايل
+├── stories/                          # قصص ومكونات Storybook 10
+├── tests/
+│   └── Feature/                      # اختبارات المميزات والـ Endpoints
+└── package.json                      # نصوص وأدوات Storybook, Vite, Tailwind
+```
+
+---
+
+## 🤝 الدعم والمساهمة
+
+لأي استفسارات برمجية أو متطلبات تطويرية جديدة، يُرجى الرجوع لتوثيق المشروع الداخلي أو مراجعة مهندس النظام.
+
+</div>

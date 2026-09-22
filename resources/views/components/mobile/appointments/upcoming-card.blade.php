@@ -1,0 +1,162 @@
+@props([
+    'apt' => [],
+])
+
+@php
+    $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
+    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-908';
+    
+    // Doctor Details & High-Res Avatar Fallback
+    $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : 'د. أحمد خليل';
+    $doctorSpecialty = !empty($apt['doctor_specialty']) ? $apt['doctor_specialty'] : 'استشاري القلب والقسطرة التداخلية';
+    $defaultAvatar = 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80';
+    $rawAvatar = $apt['avatar'] ?? null;
+    $avatar = (!empty($rawAvatar) && !str_contains($rawAvatar, 'default-doctor.svg') && !str_contains($rawAvatar, 'localhost/images')) ? $rawAvatar : $defaultAvatar;
+
+    // Status Label & Styling
+    $statusKey = $apt['status_key'] ?? 'confirmed';
+    $status = $apt['status_label'] ?? $apt['status'] ?? 'مؤكد';
+    $statusTranslations = [
+        'confirmed' => 'مؤكد',
+        'pending' => 'قيد الانتظار',
+        'rescheduled' => 'تم التعديل',
+        'completed' => 'مكتمل',
+        'cancelled' => 'ملغي',
+        'rejected' => 'مرفوض',
+    ];
+    if (isset($statusTranslations[$status])) {
+        $status = $statusTranslations[$status];
+    }
+    $badgeClass = $apt['badge_class'] ?? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
+    $badgeIcon = $apt['badge_icon'] ?? 'check_circle';
+
+    // Arabic Date Formatter
+    $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-10-19';
+    $timestamp = strtotime($rawDate);
+    $days = ['Sunday' => 'الأحد', 'Monday' => 'الإثنين', 'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة', 'Saturday' => 'السبت'];
+    $months = [
+        'January' => 'يناير', 'February' => 'فبراير', 'March' => 'مارس', 'April' => 'أبريل',
+        'May' => 'مايو', 'June' => 'يونيو', 'July' => 'يوليو', 'August' => 'أغسطس',
+        'September' => 'سبتمبر', 'October' => 'أكتوبر', 'November' => 'نوفمبر', 'December' => 'ديسمبر'
+    ];
+    if ($timestamp) {
+        $dayName = $days[date('l', $timestamp)] ?? '';
+        $monthName = $months[date('F', $timestamp)] ?? '';
+        $date = $dayName . ' ' . date('j', $timestamp) . ' ' . $monthName . ' ' . date('Y', $timestamp);
+    } else {
+        $date = $rawDate;
+    }
+
+    // Time in Arabic
+    $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '04:30 م';
+    $time = str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime);
+
+    $branch = $apt['branch_name'] ?? $apt['branch'] ?? 'الفرع الرئيسي - المعادي';
+    $cost = $apt['cost'] ?? $apt['service_price'] ?? '450 ج.م';
+    if (is_numeric($cost)) {
+        $cost = number_format((float)$cost) . ' ج.م';
+    }
+    $isCheckedIn = ($statusKey === 'checked_in') || isset($apt['queue_note']);
+@endphp
+
+{{--
+    ==============================================================================
+    🌟 Upcoming Appointment Card Component (1px Border strictly)
+    ==============================================================================
+--}}
+<div
+    class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 relative overflow-hidden transition-all hover:border-clinic-primary/40 select-none text-right">
+    <!-- الرأس: بيانات الطبيب والحالة -->
+    <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="relative shrink-0">
+                <img src="{{ $avatar }}"
+                     alt="{{ $doctorName }}"
+                     class="w-11 h-11 rounded-2xl object-cover border border-clinic-border shadow-2xs"/>
+                @if ($isCheckedIn)
+                    <span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-clinic-card animate-pulse"></span>
+                @endif
+            </div>
+            <div class="min-w-0">
+                <h4 class="text-xs font-black text-clinic-text truncate">{{ $doctorName }}</h4>
+                <p class="text-[10px] text-clinic-muted font-bold block truncate mt-0.5">{{ $doctorSpecialty }}</p>
+            </div>
+        </div>
+
+        <span
+            class="inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded-full {{ $badgeClass }} border shrink-0 whitespace-nowrap shadow-2xs">
+            <span class="material-symbols-outlined text-[13px]">{{ $badgeIcon }}</span>
+            <span>{{ $status }}</span>
+        </span>
+    </div>
+
+    <!-- شريط الطابور اللحظي في حال وصول المريض وتسجيل الحضور -->
+    @if ($isCheckedIn)
+        <div class="bg-clinic-primary-soft/60 border border-clinic-primary/30 p-3 rounded-2xl flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="relative flex h-3 w-3 shrink-0">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <div class="min-w-0">
+                    <span class="text-xs font-black text-clinic-primary block truncate">
+                        دورك القادم في الكشف: <span class="font-mono text-sm">#{{ $apt['queue_number'] ?? 3 }}</span>
+                    </span>
+                    <span class="text-[9px] text-clinic-muted font-bold block truncate">أنت بالاستراحة - يُرجى الاستعداد للدخول</span>
+                </div>
+            </div>
+            <span
+                class="text-[9px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20 shrink-0">
+                طابور حي
+            </span>
+        </div>
+    @endif
+
+    <!-- كارت الموعد والمكان الموحد (قابل للنقر لفتح التذكرة) -->
+    <a href="{{ route('mobile.booking.appointment-details', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode]) }}"
+       class="block bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-2 transition-colors cursor-pointer">
+        <!-- التاريخ والتوقيت والسعر -->
+        <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-1.5 text-clinic-text font-black min-w-0 truncate">
+                <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0">event_available</span>
+                <span class="truncate">{{ $date }}</span>
+            </div>
+            <span
+                class="font-mono font-black text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border/60 shadow-2xs shrink-0 dir-ltr">
+                {{ $time }}
+            </span>
+        </div>
+
+        <!-- تفاصيل الفرع والخدمة -->
+        <div class="pt-1.5 border-t border-clinic-border/40 flex items-center justify-between text-[10px] text-clinic-muted font-bold">
+            <div class="flex items-center gap-1 min-w-0 truncate">
+                <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">near_me</span>
+                <span class="truncate">{{ $branch }}</span>
+            </div>
+            <span class="font-mono font-black text-clinic-text shrink-0">{{ $cost }}</span>
+        </div>
+    </a>
+
+    <!-- أزرار الإجراءات المتناسقة -->
+    <div class="flex items-center gap-2 pt-0.5">
+        @if ($isCheckedIn)
+            <a href="{{ route('mobile.booking.queue-tracker', ['appointment_id' => $appointmentId]) }}"
+               class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]">hourglass_top</span>
+                <span>متابعة شاشة الطابور اللحظي</span>
+            </a>
+        @else
+            <a href="{{ route('mobile.booking.appointment-details', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode]) }}"
+               class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]">confirmation_number</span>
+                <span>عرض التذكرة والباركود</span>
+            </a>
+
+            <a href="{{ route('mobile.booking.reschedule-cancel', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode, 'action' => 'reschedule']) }}"
+               class="bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border text-xs font-bold py-2.5 px-3 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
+                <span class="material-symbols-outlined text-[16px] text-clinic-primary">edit_calendar</span>
+                <span>تعديل</span>
+            </a>
+        @endif
+    </div>
+</div>

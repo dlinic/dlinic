@@ -19,7 +19,8 @@ class AppointmentService
 {
     public function __construct(
         protected ?PushNotificationService $pushNotification = null
-    ) {
+    )
+    {
         $this->pushNotification = $pushNotification ?? app(PushNotificationService::class);
     }
     // -------------------------------------------------------------------------
@@ -39,8 +40,8 @@ class AppointmentService
         }
 
         // 2. Validate branch belongs to clinic
-        $branchId = (int) $data['branch_id'];
-        $branch   = Branch::where('id', $branchId)->where('clinic_id', $clinicId)->first();
+        $branchId = (int)$data['branch_id'];
+        $branch = Branch::where('id', $branchId)->where('clinic_id', $clinicId)->first();
         if (!$branch) {
             return $this->error(403, 'الفرع المحدد غير موجود أو لا ينتمي لعيادتك.');
         }
@@ -55,9 +56,9 @@ class AppointmentService
         }
 
         // 5. Format times
-        $date           = $data['appointment_date'];
+        $date = $data['appointment_date'];
         $formattedStart = date('H:i:s', strtotime($data['start_time']));
-        $formattedEnd   = isset($data['end_time'])
+        $formattedEnd = isset($data['end_time'])
             ? date('H:i:s', strtotime($data['end_time']))
             : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
 
@@ -70,7 +71,7 @@ class AppointmentService
         // 7. Build notes
         $notes = $data['notes'] ?? null;
 
-        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int) $data['service_id'] : null;
+        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int)$data['service_id'] : null;
 
         // 8. Clash check + create (atomic)
         try {
@@ -92,16 +93,16 @@ class AppointmentService
                 }
 
                 return Appointment::create([
-                    'clinic_id'        => $clinicId,
-                    'branch_id'        => $branchId,
-                    'patient_id'       => $patientId,
-                    'clinic_staff_id'  => $clinicStaffId,
-                    'service_id'       => $serviceId,
+                    'clinic_id' => $clinicId,
+                    'branch_id' => $branchId,
+                    'patient_id' => $patientId,
+                    'clinic_staff_id' => $clinicStaffId,
+                    'service_id' => $serviceId,
                     'appointment_date' => $date,
-                    'start_time'       => $formattedStart,
-                    'end_time'         => $formattedEnd,
-                    'status'           => 'confirmed',
-                    'notes'            => $notes,
+                    'start_time' => $formattedStart,
+                    'end_time' => $formattedEnd,
+                    'status' => 'confirmed',
+                    'notes' => $notes,
                 ]);
             });
         } catch (\Throwable) {
@@ -118,11 +119,11 @@ class AppointmentService
         $this->pushNotification->notifyNewAppointment($appointment, $actingUser);
 
         return [
-            'success'      => true,
-            'status_code'  => 201,
-            'message'      => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
+            'success' => true,
+            'status_code' => 201,
+            'message' => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
             'booking_code' => $appointment->booking_code,
-            'data'         => $this->formatAppointmentItem($appointment),
+            'data' => $this->formatAppointmentItem($appointment),
         ];
     }
 
@@ -150,10 +151,10 @@ class AppointmentService
         $this->pushNotification->notifyAppointmentConfirmed($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']));
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم تأكيد الحجز بنجاح.',
-            'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'message' => 'تم تأكيد الحجز بنجاح.',
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
 
@@ -172,7 +173,7 @@ class AppointmentService
         }
 
         $appointment->update([
-            'status'           => 'rejected',
+            'status' => 'rejected',
             'rejection_reason' => $reason ?: 'تم الرفض من قِبل العيادة.',
         ]);
 
@@ -180,10 +181,10 @@ class AppointmentService
         $this->pushNotification->notifyAppointmentRejected($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']), $reason);
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم رفض الحجز.',
-            'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'message' => 'تم رفض الحجز.',
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
 
@@ -204,10 +205,10 @@ class AppointmentService
         $appointment->update(['status' => 'completed']);
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم تسجيل الزيارة كمكتملة.',
-            'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'message' => 'تم تسجيل الزيارة كمكتملة.',
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
 
@@ -228,10 +229,10 @@ class AppointmentService
         $appointment->update(['status' => 'no_show']);
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم تسجيل المريض كغائب (no-show).',
-            'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'message' => 'تم تسجيل المريض كغائب (no-show).',
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
 
@@ -259,13 +260,13 @@ class AppointmentService
         // Step 1: Preview — return count without cancelling
         if (!$confirmed) {
             return [
-                'success'          => true,
-                'status_code'      => 200,
+                'success' => true,
+                'status_code' => 200,
                 'requires_confirm' => true,
-                'message'          => "سيتم إلغاء {$affected} حجز في هذا اليوم. أرسل confirmed=true لتأكيد العملية.",
-                'affected_count'   => $affected,
-                'branch'           => $branch->name,
-                'date'             => $date,
+                'message' => "سيتم إلغاء {$affected} حجز في هذا اليوم. أرسل confirmed=true لتأكيد العملية.",
+                'affected_count' => $affected,
+                'branch' => $branch->name,
+                'date' => $date,
             ];
         }
 
@@ -282,7 +283,7 @@ class AppointmentService
                 ->whereDate('appointment_date', $date)
                 ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
                 ->update([
-                    'status'           => 'cancelled',
+                    'status' => 'cancelled',
                     'rejection_reason' => 'تم إلغاء جميع مواعيد هذا اليوم من قِبل العيادة.',
                 ]);
         });
@@ -291,9 +292,9 @@ class AppointmentService
         $this->pushNotification->notifyDayCancelled($branch->loadMissing('clinic'), $date, $affectedAppointments);
 
         return [
-            'success'        => true,
-            'status_code'    => 200,
-            'message'        => "تم إلغاء {$affected} حجز ليوم {$date} بنجاح.",
+            'success' => true,
+            'status_code' => 200,
+            'message' => "تم إلغاء {$affected} حجز ليوم {$date} بنجاح.",
             'affected_count' => $affected,
         ];
     }
@@ -325,7 +326,7 @@ class AppointmentService
         }
 
         $appointment->update([
-            'status'           => 'cancelled',
+            'status' => 'cancelled',
             'rejection_reason' => $reason ?: 'تم الإلغاء بناءً على طلب المستخدم.',
         ]);
 
@@ -333,10 +334,10 @@ class AppointmentService
         $this->pushNotification->notifyAppointmentCancelled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser, $reason);
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم إلغاء الموعد بنجاح.',
-            'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'message' => 'تم إلغاء الموعد بنجاح.',
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
 
@@ -359,15 +360,15 @@ class AppointmentService
             return $this->error(400, 'لا يمكن إعادة جدولة موعد بهذه الحالة.');
         }
 
-        $newDate        = $data['appointment_date'];
+        $newDate = $data['appointment_date'];
         $formattedStart = date('H:i:s', strtotime($data['start_time']));
-        $formattedEnd   = isset($data['end_time'])
+        $formattedEnd = isset($data['end_time'])
             ? date('H:i:s', strtotime($data['end_time']))
             : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
 
         $slotCheck = $this->validateSlotAvailability(
-            (int) $appointment->branch_id,
-            $appointment->clinic_staff_id ? (int) $appointment->clinic_staff_id : null,
+            (int)$appointment->branch_id,
+            $appointment->clinic_staff_id ? (int)$appointment->clinic_staff_id : null,
             $newDate,
             $formattedStart,
             $formattedEnd
@@ -399,10 +400,10 @@ class AppointmentService
 
             $appointment->update([
                 'appointment_date' => $newDate,
-                'start_time'       => $formattedStart,
-                'end_time'         => $formattedEnd,
-                'status'           => 'rescheduled',
-                'notes'            => $notes,
+                'start_time' => $formattedStart,
+                'end_time' => $formattedEnd,
+                'status' => 'rescheduled',
+                'notes' => $notes,
             ]);
 
             return true;
@@ -416,10 +417,10 @@ class AppointmentService
         $this->pushNotification->notifyAppointmentRescheduled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser);
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم تعديل موعد الكشف بنجاح دون أي تعارض.',
-            'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'message' => 'تم تعديل موعد الكشف بنجاح دون أي تعارض.',
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
 
@@ -468,7 +469,7 @@ class AppointmentService
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
                 $q->whereHas('patient', fn($p) => $p->where('name', 'like', "%{$search}%"))
-                  ->orWhereHas('patient', fn($p) => $p->where('phone', 'like', "%{$search}%"));
+                    ->orWhereHas('patient', fn($p) => $p->where('phone', 'like', "%{$search}%"));
             });
         }
 
@@ -478,14 +479,14 @@ class AppointmentService
             ->paginate($perPage);
 
         return [
-            'success'    => true,
+            'success' => true,
             'status_code' => 200,
-            'data'       => collect($appointments->items())->map(fn($a) => $this->formatAppointmentItem($a))->all(),
+            'data' => collect($appointments->items())->map(fn($a) => $this->formatAppointmentItem($a))->all(),
             'pagination' => [
-                'total'        => $appointments->total(),
-                'per_page'     => $appointments->perPage(),
+                'total' => $appointments->total(),
+                'per_page' => $appointments->perPage(),
                 'current_page' => $appointments->currentPage(),
-                'last_page'    => $appointments->lastPage(),
+                'last_page' => $appointments->lastPage(),
             ],
         ];
     }
@@ -497,7 +498,7 @@ class AppointmentService
     {
         $patientIds = [$patient->id];
         if ($patient->global_profile_id) {
-            $linked     = Patient::where('global_profile_id', $patient->global_profile_id)->pluck('id')->toArray();
+            $linked = Patient::where('global_profile_id', $patient->global_profile_id)->pluck('id')->toArray();
             $patientIds = array_unique(array_merge($patientIds, $linked));
         }
 
@@ -506,7 +507,7 @@ class AppointmentService
             $query->where('clinic_id', $clinicId);
         }
 
-        $all   = $query->get();
+        $all = $query->get();
         $today = Carbon::today()->format('Y-m-d');
 
         $upcoming = $all->filter(function ($apt) use ($today) {
@@ -526,13 +527,13 @@ class AppointmentService
             ->sortByDesc('updated_at')->values();
 
         return [
-            'counts'    => [
-                'upcoming'  => $upcoming->count(),
-                'past'      => $past->count(),
+            'counts' => [
+                'upcoming' => $upcoming->count(),
+                'past' => $past->count(),
                 'cancelled' => $cancelled->count(),
             ],
-            'upcoming'  => $upcoming->map(fn($a) => $this->formatAppointmentItem($a))->all(),
-            'past'      => $past->map(fn($a) => $this->formatAppointmentItem($a))->all(),
+            'upcoming' => $upcoming->map(fn($a) => $this->formatAppointmentItem($a))->all(),
+            'past' => $past->map(fn($a) => $this->formatAppointmentItem($a))->all(),
             'cancelled' => $cancelled->map(fn($a) => $this->formatAppointmentItem($a))->all(),
         ];
     }
@@ -550,24 +551,24 @@ class AppointmentService
         $patientId = null;
 
         if ($actingUser instanceof ClinicStaff) {
-            $clinicId  = (int) $actingUser->clinic_id;
-            $patientId = (int) ($data['patient_id'] ?? 0);
+            $clinicId = (int)$actingUser->clinic_id;
+            $patientId = (int)($data['patient_id'] ?? 0);
             if (!$patientId) {
                 return $this->error(422, 'يرجى تحديد المريض.');
             }
         } elseif ($actingUser instanceof Patient) {
-            $clinicId  = (int) $actingUser->clinic_id;
-            $patientId = (int) $actingUser->id;
+            $clinicId = (int)$actingUser->clinic_id;
+            $patientId = (int)$actingUser->id;
         } else {
             return $this->error(403, 'غير مصرح بهذا الإجراء.');
         }
 
-        $branchId = (int) ($data['branch_id'] ?? 0);
+        $branchId = (int)($data['branch_id'] ?? 0);
         if (!Branch::where('id', $branchId)->where('clinic_id', $clinicId)->exists()) {
             return $this->error(403, 'الفرع المحدد لا ينتمي لعيادتك.');
         }
 
-        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int) $data['service_id'] : null;
+        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int)$data['service_id'] : null;
 
         // Prevent duplicate waitlist entry for same branch+patient+date
         $existing = Waitlist::where('clinic_id', $clinicId)
@@ -583,21 +584,21 @@ class AppointmentService
         }
 
         $waitlist = Waitlist::create([
-            'clinic_id'      => $clinicId,
-            'branch_id'      => $branchId,
-            'patient_id'     => $patientId,
-            'service_id'     => $serviceId,
+            'clinic_id' => $clinicId,
+            'branch_id' => $branchId,
+            'patient_id' => $patientId,
+            'service_id' => $serviceId,
             'preferred_date' => $data['preferred_date'] ?? null,
-            'status'         => 'waiting',
+            'status' => 'waiting',
         ]);
 
         $waitlist->load(['patient', 'branch', 'service']);
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 201,
-            'message'     => 'تم إضافة المريض لقائمة الانتظار بنجاح.',
-            'data'        => $waitlist,
+            'message' => 'تم إضافة المريض لقائمة الانتظار بنجاح.',
+            'data' => $waitlist,
         ];
     }
 
@@ -631,14 +632,14 @@ class AppointmentService
         $items = $query->paginate($perPage);
 
         return [
-            'success'    => true,
+            'success' => true,
             'status_code' => 200,
-            'data'       => $items->items(),
+            'data' => $items->items(),
             'pagination' => [
-                'total'        => $items->total(),
-                'per_page'     => $items->perPage(),
+                'total' => $items->total(),
+                'per_page' => $items->perPage(),
                 'current_page' => $items->currentPage(),
-                'last_page'    => $items->lastPage(),
+                'last_page' => $items->lastPage(),
             ],
         ];
     }
@@ -669,7 +670,7 @@ class AppointmentService
             'service_id' => $entry->service_id,
         ], $data, [
             'patient_id' => $entry->patient_id,
-            'branch_id'  => $entry->branch_id,
+            'branch_id' => $entry->branch_id,
         ]);
 
         $result = $this->bookAppointment($bookingData, $actingUser);
@@ -698,18 +699,18 @@ class AppointmentService
     public function formatAppointmentItem(Appointment $appointment): array
     {
         $statusMap = [
-            'pending'     => ['label' => 'قيد المراجعة والتأكيد', 'icon' => 'hourglass_top',  'badge' => 'bg-amber-500/10 text-amber-600 border-amber-500/20'],
-            'confirmed'   => ['label' => 'مؤكد',                   'icon' => 'check_circle',   'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'],
-            'rescheduled' => ['label' => 'تم تعديل الموعد',        'icon' => 'update',         'badge' => 'bg-sky-500/10 text-sky-600 border-sky-500/20'],
-            'completed'   => ['label' => 'مكتمل',                  'icon' => 'task_alt',       'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'],
-            'cancelled'   => ['label' => 'ملغي',                   'icon' => 'cancel',         'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20'],
-            'rejected'    => ['label' => 'مرفوض',                  'icon' => 'block',          'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20'],
-            'no_show'     => ['label' => 'لم يحضر',                'icon' => 'person_off',     'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20'],
+            'pending' => ['label' => 'قيد المراجعة والتأكيد', 'icon' => 'hourglass_top', 'badge' => 'bg-amber-500/10 text-amber-600 border-amber-500/20'],
+            'confirmed' => ['label' => 'مؤكد', 'icon' => 'check_circle', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'],
+            'rescheduled' => ['label' => 'تم تعديل الموعد', 'icon' => 'update', 'badge' => 'bg-sky-500/10 text-sky-600 border-sky-500/20'],
+            'completed' => ['label' => 'مكتمل', 'icon' => 'task_alt', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'],
+            'cancelled' => ['label' => 'ملغي', 'icon' => 'cancel', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20'],
+            'rejected' => ['label' => 'مرفوض', 'icon' => 'block', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20'],
+            'no_show' => ['label' => 'لم يحضر', 'icon' => 'person_off', 'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20'],
         ];
 
         $statusMeta = $statusMap[$appointment->status] ?? [
             'label' => $appointment->status,
-            'icon'  => 'info',
+            'icon' => 'info',
             'badge' => 'bg-slate-500/10 text-slate-600 border-slate-500/20',
         ];
 
@@ -718,43 +719,43 @@ class AppointmentService
             : $appointment->appointment_date->format('Y-m-d');
 
         return [
-            'id'               => $appointment->id,
-            'clinic_id'        => $appointment->clinic_id,
-            'branch_id'        => $appointment->branch_id,
-            'patient_id'       => $appointment->patient_id,
-            'clinic_staff_id'  => $appointment->clinic_staff_id,
-            'booking_code'     => $appointment->booking_code,
-            'patient_name'     => $appointment->patient?->name,
-            'patient_phone'    => $appointment->patient?->phone,
-            'doctor_name'      => $appointment->doctor?->name,
+            'id' => $appointment->id,
+            'clinic_id' => $appointment->clinic_id,
+            'branch_id' => $appointment->branch_id,
+            'patient_id' => $appointment->patient_id,
+            'clinic_staff_id' => $appointment->clinic_staff_id,
+            'booking_code' => $appointment->booking_code,
+            'patient_name' => $appointment->patient?->name,
+            'patient_phone' => $appointment->patient?->phone,
+            'doctor_name' => $appointment->doctor?->name,
             'doctor_specialty' => $appointment->branch?->clinic?->specialty?->name ?? '',
-            'avatar'           => $appointment->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
-            'branch_name'      => $appointment->branch?->name,
-            'service'          => $appointment->service ? [
-                'id'         => $appointment->service->id,
-                'title'      => $appointment->service->title,
-                'price'      => $appointment->service->price,
-                'is_active'  => $appointment->service->is_active,
+            'avatar' => $appointment->doctor?->avatar_url ?: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
+            'branch_name' => $appointment->branch?->name,
+            'service' => $appointment->service ? [
+                'id' => $appointment->service->id,
+                'title' => $appointment->service->title,
+                'price' => $appointment->service->price,
+                'is_active' => $appointment->service->is_active,
             ] : null,
-            'service_id'       => $appointment->service_id,
-            'service_name'     => $appointment->service?->title,
-            'service_price'    => $appointment->service?->price,
+            'service_id' => $appointment->service_id,
+            'service_name' => $appointment->service?->title,
+            'service_price' => $appointment->service?->price,
             'appointment_date' => $dateStr,
-            'date'             => $dateStr,
-            'start_time'       => $appointment->start_time,
-            'end_time'         => $appointment->end_time,
-            'time_display'     => $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : null,
-            'status'           => $appointment->status,
-            'status_key'       => $appointment->status,
-            'badge_class'      => $statusMeta['badge'],
-            'badge_icon'       => $statusMeta['icon'],
-            'status_label'     => $statusMeta['label'],
-            'status_icon'      => $statusMeta['icon'],
-            'status_badge'     => $statusMeta['badge'],
-            'notes'            => $appointment->notes,
+            'date' => $dateStr,
+            'start_time' => $appointment->start_time,
+            'end_time' => $appointment->end_time,
+            'time_display' => $appointment->start_time ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($appointment->start_time))) : null,
+            'status' => $statusMeta['label'],
+            'status_key' => $appointment->status,
+            'badge_class' => $statusMeta['badge'],
+            'badge_icon' => $statusMeta['icon'],
+            'status_label' => $statusMeta['label'],
+            'status_icon' => $statusMeta['icon'],
+            'status_badge' => $statusMeta['badge'],
+            'notes' => $appointment->notes,
             'rejection_reason' => $appointment->rejection_reason,
-            'created_at'       => $appointment->created_at?->toDateTimeString(),
-            'updated_at'       => $appointment->updated_at?->toDateTimeString(),
+            'created_at' => $appointment->created_at?->toDateTimeString(),
+            'updated_at' => $appointment->updated_at?->toDateTimeString(),
         ];
     }
 
@@ -773,12 +774,12 @@ class AppointmentService
                 return [null, null, $this->error(403, 'ليس لديك صلاحية لحجز وإدارة المواعيد.')];
             }
 
-            $clinicId  = (int) $actingUser->clinic_id;
-            $patientId = isset($data['patient_id']) ? (int) $data['patient_id'] : null;
+            $clinicId = (int)$actingUser->clinic_id;
+            $patientId = isset($data['patient_id']) ? (int)$data['patient_id'] : null;
 
             if (!$patientId && !empty($data['patient_phone'])) {
-                $patient   = Patient::firstOrCreate(
-                    ['clinic_id' => $clinicId, 'phone' => trim((string) $data['patient_phone'])],
+                $patient = Patient::firstOrCreate(
+                    ['clinic_id' => $clinicId, 'phone' => trim((string)$data['patient_phone'])],
                     ['name' => $data['patient_name'] ?? 'مريض بدون اسم', 'phone_verified_at' => now()]
                 );
                 $patientId = $patient->id;
@@ -792,25 +793,25 @@ class AppointmentService
         }
 
         if ($actingUser instanceof Patient) {
-            $clinicId  = (int) ($data['clinic_id'] ?? $actingUser->clinic_id);
-            $patientId = (int) $actingUser->id;
+            $clinicId = (int)($data['clinic_id'] ?? $actingUser->clinic_id);
+            $patientId = (int)$actingUser->id;
             return [$clinicId, $patientId, null];
         }
 
         // Guest (unauthenticated)
-        $branch    = Branch::find($data['branch_id']);
-        $clinicId  = $branch ? (int) $branch->clinic_id : (int) ($data['clinic_id'] ?? 1);
-        $phone     = !empty($data['patient_phone']) ? trim((string) $data['patient_phone']) : null;
+        $branch = Branch::find($data['branch_id']);
+        $clinicId = $branch ? (int)$branch->clinic_id : (int)($data['clinic_id'] ?? 1);
+        $phone = !empty($data['patient_phone']) ? trim((string)$data['patient_phone']) : null;
 
         if (!$phone) {
             return [null, null, $this->error(422, 'رقم هاتف المريض مطلوب لإتمام الحجز.')];
         }
 
-        $patient   = Patient::firstOrCreate(
+        $patient = Patient::firstOrCreate(
             ['clinic_id' => $clinicId, 'phone' => $phone],
             ['name' => $data['patient_name'] ?? 'زائر العيادة', 'phone_verified_at' => now()]
         );
-        $patientId = (int) $patient->id;
+        $patientId = (int)$patient->id;
 
         return [$clinicId, $patientId, null];
     }
@@ -821,11 +822,11 @@ class AppointmentService
     private function resolveDoctor(array $data, $actingUser, int $clinicId): ?int
     {
         if (!empty($data['clinic_staff_id'])) {
-            return (int) $data['clinic_staff_id'];
+            return (int)$data['clinic_staff_id'];
         }
 
         if ($actingUser instanceof ClinicStaff && strtolower($actingUser->staff_type) === 'doctor') {
-            return (int) $actingUser->id;
+            return (int)$actingUser->id;
         }
 
         $doctor = ClinicStaff::where('clinic_id', $clinicId)
@@ -836,7 +837,7 @@ class AppointmentService
                 ->whereRaw('LOWER(staff_type) = ?', ['doctor'])
                 ->first();
 
-        return $doctor ? (int) $doctor->id : null;
+        return $doctor ? (int)$doctor->id : null;
     }
 
     /**
@@ -855,7 +856,7 @@ class AppointmentService
             return $this->error(404, 'الموعد المحدد غير موجود.');
         }
 
-        if ((int) $appointment->clinic_id !== (int) $actingUser->clinic_id) {
+        if ((int)$appointment->clinic_id !== (int)$actingUser->clinic_id) {
             return $this->error(403, 'الموعد لا يتبع لعيادتك.');
         }
 
@@ -868,14 +869,14 @@ class AppointmentService
     private function canActOnAppointment(Appointment $appointment, $actingUser): bool
     {
         if ($actingUser instanceof ClinicStaff) {
-            return (int) $appointment->clinic_id === (int) $actingUser->clinic_id;
+            return (int)$appointment->clinic_id === (int)$actingUser->clinic_id;
         }
 
         if ($actingUser instanceof Patient) {
             $ids = [$actingUser->id];
             if ($actingUser->global_profile_id) {
                 $linked = Patient::where('global_profile_id', $actingUser->global_profile_id)->pluck('id')->toArray();
-                $ids    = array_unique(array_merge($ids, $linked));
+                $ids = array_unique(array_merge($ids, $linked));
             }
             return in_array($appointment->patient_id, $ids, true);
         }
@@ -887,12 +888,13 @@ class AppointmentService
      * Validate that the requested slot is within working hours and not on a holiday.
      */
     protected function validateSlotAvailability(
-        int $branchId,
-        ?int $clinicStaffId,
+        int    $branchId,
+        ?int   $clinicStaffId,
         string $date,
         string $startTime,
         string $endTime
-    ): array {
+    ): array
+    {
         // Check staff-specific exception first, then branch-level exception
         $exception = ScheduleException::where('branch_id', $branchId)
             ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
