@@ -26,20 +26,20 @@ class BookingFlowService
                     'institution' => 'كلية الطب - جامعة القاهرة (قصر العيني)',
                     'year' => '2012',
                     'icon' => 'school',
-                    'color' => 'bg-clinic-primary-soft text-clinic-primary',
+                    'color' => 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
                 ],
                 [
                     'title' => 'زمالة الكلية الأمريكية لأمراض القلب (FACC)',
                     'institution' => 'American College of Cardiology - الولايات المتحدة',
                     'year' => '2016',
-                    'icon' => 'workspace_premium',
+                    'icon' => 'military_tech',
                     'color' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
                 ],
                 [
                     'title' => 'عضو الجمعية الأوروبية لطب وجراحة القلب (ESC)',
                     'institution' => 'European Society of Cardiology - فرنسا',
                     'year' => '2018',
-                    'icon' => 'verified',
+                    'icon' => 'verified_user',
                     'color' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
                 ],
                 [
@@ -72,33 +72,137 @@ class BookingFlowService
     {
         return [
             'doctor_name' => 'د. أحمد خليل',
-            'stories' => [
+            'doctor_title' => 'استشاري أمراض القلب والقسطرة التداخلية',
+            'doctor_avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
+            'stats' => [
+                ['label' => 'فيديوهات توعوية', 'value' => '24+'],
+                ['label' => 'مشاهدة إجمالية', 'value' => '65.4K'],
+                ['label' => 'محتوى معتمد', 'value' => '100%'],
+            ],
+            'reels' => [
                 [
                     'id' => 1,
-                    'title' => 'أهم 5 علامات لسلامة عضلة القلب وضغط الدم',
-                    'duration' => '02:45',
-                    'thumbnail' => 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400&auto=format&fit=crop&q=80',
+                    'title' => 'نصيحة اليوم',
+                    'icon' => 'favorite',
+                    'color' => 'from-rose-500 via-pink-500 to-amber-400',
+                    'seen' => false,
+                    'image' => 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=300&auto=format&fit=crop&q=80',
+                    'duration' => '0:45',
+                    'views' => '1.2K',
                     'category' => 'نصائح طبية',
-                    'views' => '4.8K',
-                    'likes' => '1.2K',
                 ],
                 [
                     'id' => 2,
-                    'title' => 'كيف تتعامل مع آلام الصدر المفاجئة وخفقان القلب؟',
-                    'duration' => '03:15',
-                    'thumbnail' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=400&auto=format&fit=crop&q=80',
+                    'title' => 'أخطاء الضغط',
+                    'icon' => 'vital_signs',
+                    'color' => 'from-blue-500 via-indigo-500 to-cyan-400',
+                    'seen' => false,
+                    'image' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=300&auto=format&fit=crop&q=80',
+                    'duration' => '0:58',
+                    'views' => '2.5K',
                     'category' => 'إرشادات طوارئ',
-                    'views' => '9.3K',
-                    'likes' => '3.1K',
                 ],
                 [
                     'id' => 3,
-                    'title' => 'شرح تفصيلي: متى تحتاج لعمل قسطرة قلبية تشخيصية؟',
-                    'duration' => '04:10',
-                    'thumbnail' => 'https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?w=400&auto=format&fit=crop&q=80',
+                    'title' => 'يوم بالعمليات',
+                    'icon' => 'medical_services',
+                    'color' => 'from-purple-500 via-fuchsia-500 to-pink-500',
+                    'seen' => false,
+                    'image' => 'https://images.unsplash.com/photo-1551076805-e1869033e561?w=300&auto=format&fit=crop&q=80',
+                    'duration' => '1:12',
+                    'views' => '4.1K',
                     'category' => 'إجراءات علاجية',
+                ],
+                [
+                    'id' => 4,
+                    'title' => 'قصة تعافي',
+                    'icon' => 'health_and_safety',
+                    'color' => 'from-emerald-500 via-teal-500 to-cyan-400',
+                    'seen' => false,
+                    'image' => 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=300&auto=format&fit=crop&q=80',
+                    'duration' => '1:30',
+                    'views' => '3.8K',
+                    'category' => 'قصص شفاء',
+                ],
+                [
+                    'id' => 5,
+                    'title' => 'سؤال وجواب',
+                    'icon' => 'quiz',
+                    'color' => 'from-amber-500 via-orange-500 to-rose-400',
+                    'seen' => true,
+                    'image' => 'https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?w=300&auto=format&fit=crop&q=80',
+                    'duration' => '0:50',
+                    'views' => '5.0K',
+                    'category' => 'أسئلة شائعة',
+                ],
+            ],
+            'categories' => [
+                ['id' => 'all', 'label' => 'الكل', 'icon' => 'grid_view'],
+                ['id' => 'tips', 'label' => 'نصائح طبية', 'icon' => 'verified'],
+                ['id' => 'emergency', 'label' => 'إرشادات طوارئ', 'icon' => 'e911_emergency'],
+                ['id' => 'procedures', 'label' => 'إجراءات علاجية', 'icon' => 'medical_services'],
+                ['id' => 'prevention', 'label' => 'وقاية وتغذية', 'icon' => 'nutrition'],
+            ],
+            'stories' => [
+                [
+                    'id' => 1,
+                    'title' => 'أهم 5 علامات لسلامة عضلة القلب ومعدل ضغط الدم الطبيعي',
+                    'synopsis' => 'دليل عملي لفهم إشارات الجسم المبكرة ومؤشرات كفاءة النبض أثناء الراحة والجهد البدني.',
+                    'duration' => '02:45',
+                    'thumbnail' => 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=600&auto=format&fit=crop&q=80',
+                    'category' => 'نصائح طبية',
+                    'category_slug' => 'tips',
+                    'views' => '4.8K',
+                    'likes' => '1.2K',
+                    'likes_count' => 1240,
+                    'time_ago' => 'منذ يومين',
+                    'badge' => 'الأكثر مشاهدة 🔥',
+                    'tags' => ['صحة_القلب', 'ضغط_الدم', 'نبضات_القلب'],
+                ],
+                [
+                    'id' => 2,
+                    'title' => 'كيف تتعامل مع آلام الصدر المفاجئة وخفقان القلب السريع؟',
+                    'synopsis' => 'إسعافات أولية عاجلة وخطوات التصرف الصحيح عند الشعور بضيق التنفس أو ألم منتصف الصدر.',
+                    'duration' => '03:15',
+                    'thumbnail' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=600&auto=format&fit=crop&q=80',
+                    'category' => 'إرشادات طوارئ',
+                    'category_slug' => 'emergency',
+                    'views' => '9.3K',
+                    'likes' => '3.1K',
+                    'likes_count' => 3120,
+                    'time_ago' => 'منذ 4 أيام',
+                    'badge' => 'إرشادات عاجلة ⚠️',
+                    'tags' => ['طوارئ', 'ألم_الصدر', 'خفقان_القلب'],
+                ],
+                [
+                    'id' => 3,
+                    'title' => 'شرح تفصيلي ومبسط: متى تحتاج لعمل قسطرة قلبية تشخيصية؟',
+                    'synopsis' => 'كل ما تود معرفته عن خطوات فحص الشرايين التاجية بالقسطرة وكيفية التحضير ليوم الإجراء.',
+                    'duration' => '04:10',
+                    'thumbnail' => 'https://images.unsplash.com/photo-1551076805-e1869033e561?w=600&auto=format&fit=crop&q=80',
+                    'category' => 'إجراءات علاجية',
+                    'category_slug' => 'procedures',
                     'views' => '6.7K',
                     'likes' => '2.4K',
+                    'likes_count' => 2410,
+                    'time_ago' => 'منذ أسبوع',
+                    'badge' => 'فيديو توضيحي 🩺',
+                    'tags' => ['قسطرة_القلب', 'الشرايين_التاجية'],
+                ],
+                [
+                    'id' => 4,
+                    'title' => 'نظام غذائي متوازن لمرضى الضغط المرتفع وتقليل الكوليسترول',
+                    'synopsis' => 'أفضل الأطعمة التي تساهم في حماية بطانة الشرايين وتقليل استهلاك الصوديوم دون حرمان.',
+                    'duration' => '03:40',
+                    'thumbnail' => 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=600&auto=format&fit=crop&q=80',
+                    'category' => 'وقاية وتغذية',
+                    'category_slug' => 'prevention',
+                    'views' => '5.2K',
+                    'likes' => '1.9K',
+                    'likes_count' => 1930,
+                    'time_ago' => 'منذ أسبوعين',
+                    'badge' => 'نصيحة غذائية 🥗',
+                    'tags' => ['تغذية_صحية', 'الكوليسترول', 'الضغط'],
                 ],
             ],
         ];
@@ -384,22 +488,26 @@ class BookingFlowService
      */
     protected function resolveAppointment(?string $bookingCode = null, ?int $appointmentId = null): ?Appointment
     {
-        if ($appointmentId) {
-            return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find($appointmentId);
-        }
-
-        if ($bookingCode) {
-            $appointment = Appointment::with(['branch', 'doctor', 'clinic', 'patient'])
-                ->where('booking_code', $bookingCode)
-                ->first();
-
-            if ($appointment) {
-                return $appointment;
+        try {
+            if ($appointmentId) {
+                return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find($appointmentId);
             }
 
-            if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
-                return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find((int)$m[1]);
+            if ($bookingCode) {
+                $appointment = Appointment::with(['branch', 'doctor', 'clinic', 'patient'])
+                    ->where('booking_code', $bookingCode)
+                    ->first();
+
+                if ($appointment) {
+                    return $appointment;
+                }
+
+                if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
+                    return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find((int)$m[1]);
+                }
             }
+        } catch (\Throwable) {
+            return null;
         }
 
         return null;

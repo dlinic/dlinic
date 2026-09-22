@@ -19,12 +19,19 @@ class PatientBookingAndAppointmentsTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Service $service;
+
     protected string $patient1Token;
+
     protected string $patient2Token;
 
     protected function setUp(): void
@@ -86,14 +93,14 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'phone_verified_at' => now(),
         ]);
 
-        $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
-        $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:'.$this->clinic->id])->plainTextToken;
+        $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:'.$this->clinic->id])->plainTextToken;
 
         $this->service = Service::create([
             'clinic_id' => $this->clinic->id,
             'branch_id' => $this->branch->id,
-            'title'     => 'كشف عيادة',
-            'price'     => 150.00,
+            'title' => 'كشف عيادة',
+            'price' => 150.00,
             'is_active' => true,
         ]);
 
@@ -101,13 +108,13 @@ class PatientBookingAndAppointmentsTest extends TestCase
         $days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
         foreach ($days as $day) {
             Schedule::create([
-                'branch_id'       => $this->branch->id,
+                'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
-                'day_of_week'     => $day,
-                'start_time'      => '08:00:00',
-                'end_time'        => '22:00:00',
-                'slot_duration'   => 30,
-                'is_active'       => true,
+                'day_of_week' => $day,
+                'start_time' => '08:00:00',
+                'end_time' => '22:00:00',
+                'slot_duration' => 30,
+                'is_active' => true,
             ]);
         }
     }
@@ -117,7 +124,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
     {
         $tomorrow = Carbon::tomorrow()->format('Y-m-d');
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
@@ -147,7 +154,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
                     'end_time',
                     'status',
                     'booking_code',
-                ]
+                ],
             ]);
 
         $this->assertDatabaseHas('appointments', [
@@ -177,7 +184,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
         ]);
 
         // Patient 2 attempts to book 10:15 - 10:45 (overlapping!)
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
@@ -236,7 +243,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'rejection_reason' => 'اعتذار المريض لظروف طارئة',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->getJson('/api/v1/patient/appointments');
 
         $response->assertStatus(200)
@@ -247,7 +254,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
                     'upcoming',
                     'past',
                     'cancelled',
-                ]
+                ],
             ]);
 
         $data = $response->json('data');
@@ -272,7 +279,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
                 'reason' => 'تغيير جدول المواعيد الشخصية',
             ]);
@@ -304,7 +311,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
         ]);
 
         // Patient 2 attempts to cancel Patient 1's appointment
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
             ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
                 'reason' => 'محاولة إلغاء غير مصرح بها',
             ]);
@@ -333,7 +340,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
                 'appointment_date' => $day2,
                 'start_time' => '15:00',
@@ -363,6 +370,18 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function mobile_home_visit_screen_renders_successfully()
+    {
+        $response = $this->get('/mobile/booking/home-visit');
+
+        $response->assertStatus(200);
+        $response->assertSee('طلب الكشف المنزلي');
+        $response->assertSee('استشارة وزيارة منزلية خاصة');
+        $response->assertSee('الموعد المفضل للزيارة');
+        $response->assertSee('بيانات المريض والعنوان');
+    }
+
+    /** @test */
     public function mobile_booking_success_screen_renders_with_real_appointment()
     {
         $tomorrow = Carbon::tomorrow()->format('Y-m-d');
@@ -377,7 +396,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/booking/success?appointment_id=' . $appointment->id);
+        $response = $this->get('/mobile/booking/success?appointment_id='.$appointment->id);
 
         $response->assertStatus(200);
         $response->assertSee('تم حجز موعدك بنجاح');
@@ -402,7 +421,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/booking/appointment-details?appointment_id=' . $appointment->id);
+        $response = $this->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id);
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);
@@ -427,7 +446,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id);
+        $response = $this->get('/mobile/booking/reschedule-cancel?appointment_id='.$appointment->id);
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);
@@ -450,7 +469,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/appointments?patient_id=' . $this->patient1->id);
+        $response = $this->get('/mobile/appointments?patient_id='.$this->patient1->id);
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);
@@ -467,7 +486,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'phone' => '01099887766',
         ]);
 
-        $response = $this->get('/mobile/appointments?patient_id=' . $emptyPatient->id);
+        $response = $this->get('/mobile/appointments?patient_id='.$emptyPatient->id);
 
         $response->assertStatus(200);
         $response->assertSee('لا توجد مواعيد قادمة');

@@ -1,52 +1,40 @@
-<x-mobile.layout :activeTab="'booking'">
+<x-mobile.layout :activeTab="'appointments'">
     <x-slot:title>قائمة الانتظار الذكية - عيادة د. أحمد خليل</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <!-- 🔹 Header -->
-        <x-mobile.header 
-            :showBack="true" 
-            backUrl="/mobile/booking" 
-            title="قائمة الانتظار الذكية" 
-            subtitle="احجز دورك في حال إلغاء أي موعد شاغر" 
-            :showMenu="true" 
-            :showThemeToggle="true" 
-        />
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+        <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع زر الرجوع) -->
+        <div class="shrink-0 z-30">
+            <x-mobile.header
+                :showBack="true"
+                backUrl="/mobile/appointments"
+                title="قائمة الانتظار الذكية"
+                subtitle="احجز دورك في حال إلغاء أي موعد شاغر"
+                :showMenu="true"
+                :showThemeToggle="true"
+            />
+        </div>
 
-        <!-- 🔹 Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
-            
-            <!-- كارت حالة الانتظار -->
-            <div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-xs text-center space-y-3">
-                <div class="w-14 h-14 rounded-3xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center mx-auto shadow-xs">
-                    <span class="material-symbols-outlined text-[30px]">notifications_active</span>
-                </div>
+        <!-- 🔹 2. Main Scrollable Content Body Component Tree -->
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right" id="waitlist-container">
 
-                <div class="space-y-1">
-                    <h4 class="text-xs font-black text-clinic-text">أنت مسجل في قائمة الانتظار الذكية</h4>
-                    <p class="text-[10px] text-clinic-muted font-medium">الموعد المطلوب: <span class="font-bold text-clinic-text">{{ $data['requested_date'] }}</span></p>
-                </div>
+            <!-- 🌟 2.1 كارت حالة الانتظار وترتيب المريض -->
+            <x-mobile.booking.waitlist.status-card
+                :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
+                :requestedDate="$data['requested_date'] ?? 'الأحد 22 أكتوبر 2026'"
+                :waitlistPosition="$data['waitlist_position'] ?? 2"
+                :status="$data['status'] ?? 'على قائمة الانتظار الذكية'"
+            />
 
-                <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/40 flex items-center justify-between text-xs">
-                    <span class="text-clinic-muted font-bold">ترتيبك في قائمة الانتظار:</span>
-                    <span class="font-mono font-black text-clinic-primary text-sm">#{{ $data['waitlist_position'] }}</span>
-                </div>
-            </div>
+            <!-- 🌟 2.2 كارت كيف تعمل قائمة الانتظار وسياسة التنبيه -->
+            <x-mobile.booking.waitlist.info-card
+                :alertPolicy="$data['alert_policy'] ?? 'سيتم إشعارك فوراً عبر الـ SMS وواتساب في حال اعتذار أي مريض أو توفر موعد شاغر.'"
+            />
 
-            <!-- تنبيه سياسة الإشعار الفوري -->
-            <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-2 text-xs">
-                <div class="flex items-center gap-2 text-clinic-primary font-black">
-                    <span class="material-symbols-outlined text-[18px]">info</span>
-                    <span>كيف تعمل قائمة الانتظار؟</span>
-                </div>
-                <p class="text-[11px] text-clinic-muted leading-relaxed font-medium">
-                    {{ $data['alert_policy'] }}
-                </p>
-            </div>
-
-            <!-- زر إلغاء التسجيل في قائمة الانتظار -->
-            <button type="button" class="w-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-black py-3 rounded-2xl transition-all cursor-pointer">
-                إلغاء التسجيل في قائمة الانتظار
-            </button>
+            <!-- 🌟 2.3 زر وإجراء إلغاء التسجيل في قائمة الانتظار مع المودال -->
+            <x-mobile.booking.waitlist.action-footer
+                :waitlistPosition="$data['waitlist_position'] ?? 2"
+                :cancelUrl="'/mobile/appointments'"
+            />
 
         </div>
     </div>

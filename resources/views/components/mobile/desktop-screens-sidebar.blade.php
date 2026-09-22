@@ -43,24 +43,24 @@
             'title' => 'القسم 2: رحلة المريض والحجز',
             'icon' => 'calendar_month',
             'color' => 'blue',
-            'completed' => 5,
+            'completed' => 14,
             'total' => 14,
-            'isOpen' => str_contains($currentUrl, 'home') || str_contains($currentUrl, 'services') || str_contains($currentUrl, 'doctor-profile') || str_contains($currentUrl, 'booking') || str_contains($currentUrl, 'appointments'),
+            'isOpen' => str_contains($currentUrl, 'booking') || str_contains($currentUrl, 'services') || str_contains($currentUrl, 'doctor-profile') || str_contains($currentUrl, 'appointments'),
             'screens' => [
                 ['name' => '01_HomeScreen', 'label' => 'الصفحة الرئيسية للعيادة', 'url' => '/mobile/home', 'status' => 'completed', 'icon' => 'home'],
                 ['name' => '02_ClinicServicesScreen', 'label' => 'دليل الخدمات والأسعار', 'url' => '/mobile/services', 'status' => 'completed', 'icon' => 'medical_services'],
                 ['name' => '03_DoctorProfileBranchesScreen', 'label' => 'بروفايل الطبيب والفروع', 'url' => '/mobile/doctor-profile', 'status' => 'completed', 'icon' => 'account_circle'],
                 ['name' => '06_BookingScreen', 'label' => 'حجز كشف وموعد بالعيادة', 'url' => '/mobile/booking', 'status' => 'completed', 'icon' => 'calendar_today'],
-                ['name' => '04_DoctorCertificatesAwardsScreen', 'label' => 'الشهادات والاعتمادات الطبية', 'url' => '/mobile/booking/doctor-certificates', 'status' => 'pending', 'icon' => 'workspace_premium'],
-                ['name' => '05_DoctorStoryVideoScreen', 'label' => 'استوري وفيديوهات الطبيب', 'url' => '/mobile/booking/doctor-stories', 'status' => 'pending', 'icon' => 'play_circle'],
-                ['name' => '07_HomeVisitBookingScreen', 'label' => 'طلب الكشف المنزلي', 'url' => '/mobile/booking/home-visit', 'status' => 'pending', 'icon' => 'home_health'],
-                ['name' => '08_BookingPaymentScreen', 'label' => 'سداد وحجز الكشف أونلاين', 'url' => '/mobile/booking/payment', 'status' => 'pending', 'icon' => 'payment'],
-                ['name' => '09_BookingSuccessScreen', 'label' => 'تأكيد الحجز وتذكرة الكشف', 'url' => '/mobile/booking/success', 'status' => 'pending', 'icon' => 'check_circle'],
-                ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'pending', 'icon' => 'confirmation_number'],
+                ['name' => '04_DoctorCertificatesAwardsScreen', 'label' => 'الشهادات والاعتمادات الطبية', 'url' => '/mobile/booking/doctor-certificates', 'status' => 'completed', 'icon' => 'workspace_premium'],
+                ['name' => '05_DoctorStoryVideoScreen', 'label' => 'استوري وفيديوهات الطبيب', 'url' => '/mobile/booking/doctor-stories', 'status' => 'completed', 'icon' => 'play_circle'],
+                ['name' => '07_HomeVisitBookingScreen', 'label' => 'طلب الكشف المنزلي', 'url' => '/mobile/booking/home-visit', 'status' => 'completed', 'icon' => 'home_health'],
+                ['name' => '08_BookingPaymentScreen', 'label' => 'سداد وحجز الكشف أونلاين', 'url' => '/mobile/booking/payment', 'status' => 'completed', 'icon' => 'payment'],
+                ['name' => '09_BookingSuccessScreen', 'label' => 'تأكيد الحجز وتذكرة الكشف', 'url' => '/mobile/booking/success', 'status' => 'completed', 'icon' => 'check_circle'],
+                ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'completed', 'icon' => 'confirmation_number'],
                 ['name' => '11_MyAppointmentsScreen', 'label' => 'قائمة مواعيدي وتاريخ الكشوفات', 'url' => '/mobile/appointments', 'status' => 'completed', 'icon' => 'event_note'],
-                ['name' => '12_RealtimeQueueTrackerScreen', 'label' => 'متابعة طابور العيادة اللحظي', 'url' => '/mobile/booking/queue-tracker', 'status' => 'pending', 'icon' => 'hourglass_top'],
-                ['name' => '13_WaitlistScreen', 'label' => 'قائمة الانتظار الذكية', 'url' => '/mobile/booking/waitlist', 'status' => 'pending', 'icon' => 'notifications_active'],
-                ['name' => '14_RescheduleCancelAppointment', 'label' => 'تعديل أو إلغاء الموعد', 'url' => '/mobile/booking/reschedule-cancel', 'status' => 'pending', 'icon' => 'edit_calendar'],
+                ['name' => '12_RealtimeQueueTrackerScreen', 'label' => 'متابعة طابور العيادة اللحظي', 'url' => '/mobile/booking/queue-tracker', 'status' => 'completed', 'icon' => 'hourglass_top'],
+                ['name' => '13_WaitlistScreen', 'label' => 'قائمة الانتظار الذكية', 'url' => '/mobile/booking/waitlist', 'status' => 'completed', 'icon' => 'notifications_active'],
+                ['name' => '14_RescheduleCancelAppointment', 'label' => 'تعديل أو إلغاء الموعد', 'url' => '/mobile/booking/reschedule-cancel', 'status' => 'completed', 'icon' => 'edit_calendar'],
             ]
         ],
         [
@@ -145,7 +145,7 @@
         ],
     ];
 
-    $totalCompleted = 19;
+    $totalCompleted = 23;
     $totalAll = 58;
     $percent = round(($totalCompleted / $totalAll) * 100);
 @endphp
@@ -235,48 +235,47 @@
                 <div class="desktop-section-content {{ $section['isOpen'] ? '' : 'hidden' }} border-t border-slate-800/70 p-2 space-y-1 bg-slate-900/60">
                     @foreach ($section['screens'] as $screen)
                         @php
-                            $isCurrent = ($screen['url'] !== '#' && (request()->is(ltrim($screen['url'], '/')) || request()->is(ltrim($screen['url'], '/') . '/*')));
+                            $screenClean = trim($screen['url'], '/');
+                            $currentPath = trim(request()->path(), '/');
+                            $isCurrent = ($screen['url'] !== '#' && (
+                                $currentPath === $screenClean ||
+                                (str_contains($screenClean, 'product') && str_starts_with($currentPath, 'mobile/store/product'))
+                            ));
                             $isCompleted = $screen['status'] === 'completed';
                         @endphp
 
-                        @if ($isCompleted || $isCurrent)
-                            <a href="{{ $screen['url'] }}"
-                               class="desktop-screen-item flex items-center justify-between p-2 rounded-xl {{ $isCurrent ? 'bg-clinic-primary text-white shadow-md font-black' : 'bg-slate-950/40 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800/60 hover:border-clinic-primary/40' }} transition-all group cursor-pointer"
-                               data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
-                                <div class="flex items-center gap-2 min-w-0">
+                        <a href="{{ $screen['url'] }}"
+                           class="desktop-screen-item flex items-center justify-between p-2 rounded-xl {{ $isCurrent ? 'bg-clinic-primary text-white shadow-md font-black' : 'bg-slate-950/40 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800/60 hover:border-clinic-primary/40' }} transition-all group cursor-pointer"
+                           data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span
+                                    class="material-symbols-outlined text-[14px] {{ $isCurrent ? 'text-white' : 'text-clinic-primary group-hover:scale-110' }} transition-transform shrink-0">{{ $screen['icon'] }}</span>
+                                <div class="min-w-0 text-right">
                                     <span
-                                        class="material-symbols-outlined text-[14px] {{ $isCurrent ? 'text-white' : 'text-clinic-primary group-hover:scale-110' }} transition-transform shrink-0">{{ $screen['icon'] }}</span>
-                                    <div class="min-w-0 text-right">
-                                        <span class="text-xs truncate block font-bold">{{ $screen['label'] }}</span>
-                                        <span
-                                            class="text-[9px] {{ $isCurrent ? 'text-white/80' : 'text-slate-500' }} block truncate font-mono">{{ $screen['name'] }}</span>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-1 shrink-0">
+                                        class="text-xs truncate block {{ $isCurrent ? 'font-black text-white' : 'font-bold text-slate-200' }}">{{ $screen['label'] }}</span>
                                     <span
-                                        class="px-1.5 py-0.2 rounded-full {{ $isCurrent ? 'bg-white/20 text-white' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20' }} text-[8px] font-black">
-                                        {{ $isCurrent ? 'الحالية 🔴' : ($isCompleted ? 'معتمد ✅' : 'قيد المراجعة ⏳') }}
-                                    </span>
-                                    <span
-                                        class="material-symbols-outlined text-[13px] {{ $isCurrent ? 'text-white' : 'text-slate-500 group-hover:text-clinic-primary' }}">arrow_back</span>
+                                        class="text-[9px] {{ $isCurrent ? 'text-white/80' : 'text-slate-500' }} block truncate font-mono">{{ $screen['name'] }}</span>
                                 </div>
-                            </a>
-                        @else
-                            <div
-                                class="desktop-screen-item flex items-center justify-between p-2 rounded-xl bg-slate-950/20 border border-slate-800/30 text-slate-500 opacity-60 cursor-not-allowed select-none"
-                                data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="material-symbols-outlined text-[14px] text-slate-500 shrink-0">{{ $screen['icon'] }}</span>
-                                    <div class="min-w-0 text-right">
-                                        <span class="text-xs truncate block">{{ $screen['label'] }}</span>
-                                        <span class="text-[9px] text-slate-600 block truncate font-mono">{{ $screen['name'] }}</span>
-                                    </div>
-                                </div>
-                                <span class="px-1.5 py-0.2 rounded-full bg-slate-800/50 text-slate-400 text-[8px] font-bold border border-slate-700/40">
-                                    قيد التنفيذ ⏳
-                                </span>
                             </div>
-                        @endif
+                            <div class="flex items-center gap-1 shrink-0">
+                                @if ($isCurrent)
+                                    <span class="px-1.5 py-0.2 rounded-full bg-white/20 text-white text-[8px] font-black">
+                                        الحالية 🔴
+                                    </span>
+                                @elseif ($isCompleted)
+                                    <span
+                                        class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 text-[8px] font-black">
+                                        معتمد ✅
+                                    </span>
+                                @else
+                                    <span class="px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300/90 border border-amber-500/20 text-[8px] font-bold">
+                                        قيد التنفيذ ⏳
+                                    </span>
+                                @endif
+                                <span
+                                    class="material-symbols-outlined text-[13px] {{ $isCurrent ? 'text-white' : 'text-slate-500 group-hover:text-clinic-primary' }}">arrow_back</span>
+                            </div>
+                        </a>
                     @endforeach
                 </div>
             </div>
@@ -298,60 +297,3 @@
     </div>
 
 </aside>
-
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        // Dropdowns Accordion logic on desktop
-        document.querySelectorAll('.desktop-section-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const group = btn.closest('.desktop-section-group');
-                const content = group.querySelector('.desktop-section-content');
-                const chevron = group.querySelector('.desktop-section-chevron');
-
-                if (content.classList.contains('hidden')) {
-                    content.classList.remove('hidden');
-                    chevron.classList.add('rotate-180');
-                } else {
-                    content.classList.add('hidden');
-                    chevron.classList.remove('rotate-180');
-                }
-            });
-        });
-
-        // Real-time Search Filter on desktop
-        const searchInput = document.getElementById('desktop-screens-search');
-        if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                const query = e.target.value.trim().toLowerCase();
-                document.querySelectorAll('.desktop-section-group').forEach(group => {
-                    let matchCount = 0;
-                    const items = group.querySelectorAll('.desktop-screen-item');
-                    const content = group.querySelector('.desktop-section-content');
-                    const chevron = group.querySelector('.desktop-section-chevron');
-
-                    items.forEach(item => {
-                        const text = (item.getAttribute('data-screen-name') || '').toLowerCase();
-                        if (!query || text.includes(query)) {
-                            item.classList.remove('hidden');
-                            matchCount++;
-                        } else {
-                            item.classList.add('hidden');
-                        }
-                    });
-
-                    if (query) {
-                        if (matchCount > 0) {
-                            group.classList.remove('hidden');
-                            content.classList.remove('hidden');
-                            chevron.classList.add('rotate-180');
-                        } else {
-                            group.classList.add('hidden');
-                        }
-                    } else {
-                        group.classList.remove('hidden');
-                    }
-                });
-            });
-        }
-    });
-</script>
