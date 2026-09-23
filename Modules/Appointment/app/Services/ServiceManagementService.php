@@ -5,22 +5,24 @@ declare(strict_types=1);
 namespace Modules\Appointment\Services;
 
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Collection;
 
 class ServiceManagementService
 {
     /**
-     * List services for a clinic with optional branch and status filters.
+     * List services for a clinic with optional branch, category and status filters.
      */
     public function listServices(
         int $clinicId,
         ?string $branchId = null,
         bool $includeGlobal = true,
-        ?bool $isActive = null
+        ?bool $isActive = null,
+        mixed $categoryId = null
     ): Collection {
         $query = Service::where('clinic_id', $clinicId)
-            ->with(['branch:id,name']);
+            ->with(['branch:id,name', 'category:id,name']);
 
         if ($branchId !== null && $branchId !== '') {
             if ($branchId === 'all') {
@@ -32,6 +34,14 @@ class ServiceManagementService
                 } else {
                     $query->where('branch_id', $bId);
                 }
+            }
+        }
+
+        if ($categoryId !== null && $categoryId !== '') {
+            if ($categoryId === 'uncategorized' || $categoryId === 'none' || $categoryId === 0 || $categoryId === '0') {
+                $query->whereNull('category_id');
+            } else {
+                $query->where('category_id', (int) $categoryId);
             }
         }
 
@@ -47,6 +57,7 @@ class ServiceManagementService
      */
     public function createService(int $clinicId, array $data): array
     {
+        // التحقق من تبعية الفرع للعيادة إن وُجد
         if (!empty($data['branch_id'])) {
             $branchExists = Branch::where('id', $data['branch_id'])
                 ->where('clinic_id', $clinicId)
@@ -62,15 +73,35 @@ class ServiceManagementService
             }
         }
 
+        // التحقق من تبعية التصنيف للعيادة إن وُجد
+        if (!empty($data['category_id'])) {
+            $categoryExists = Category::where('id', $data['category_id'])
+                ->where('clinic_id', $clinicId)
+                ->exists();
+
+            if (!$categoryExists) {
+                return [
+                    'success'     => false,
+                    'status_code' => 422,
+                    'message'     => 'التصنيف المحدد لا ينتمي إلى هذه العيادة.',
+                    'errors'      => ['category_id' => ['التصنيف المحدد غير تابع لهذه العيادة.']],
+                ];
+            }
+        }
+
         $service = Service::create([
-            'clinic_id' => $clinicId,
-            'branch_id' => $data['branch_id'] ?? null,
-            'title'     => $data['title'],
-            'price'     => $data['price'],
-            'is_active' => $data['is_active'] ?? true,
+            'clinic_id'          => $clinicId,
+            'branch_id'          => $data['branch_id'] ?? null,
+            'category_id'        => $data['category_id'] ?? null,
+            'title'              => $data['title'],
+            'price'              => $data['price'],
+            'estimated_duration' => $data['estimated_duration'] ?? null,
+            'description'        => $data['description'] ?? null,
+            'instructions'       => $data['instructions'] ?? null,
+            'is_active'          => $data['is_active'] ?? true,
         ]);
 
-        $service->load('branch:id,name');
+        $service->load(['branch:id,name', 'category:id,name']);
 
         return [
             'success'     => true,
@@ -87,7 +118,7 @@ class ServiceManagementService
     {
         return Service::where('id', $id)
             ->where('clinic_id', $clinicId)
-            ->with('branch:id,name')
+            ->with(['branch:id,name', 'category:id,name'])
             ->first();
     }
 
@@ -121,8 +152,23 @@ class ServiceManagementService
             }
         }
 
+        if (array_key_exists('category_id', $data) && !empty($data['category_id'])) {
+            $categoryExists = Category::where('id', $data['category_id'])
+                ->where('clinic_id', $clinicId)
+                ->exists();
+
+            if (!$categoryExists) {
+                return [
+                    'success'     => false,
+                    'status_code' => 422,
+                    'message'     => 'التصنيف المحدد لا ينتمي إلى هذه العيادة.',
+                    'errors'      => ['category_id' => ['التصنيف المحدد غير تابع لهذه العيادة.']],
+                ];
+            }
+        }
+
         $service->update($data);
-        $service->load('branch:id,name');
+        $service->load(['branch:id,name', 'category:id,name']);
 
         return [
             'success'     => true,
@@ -161,7 +207,7 @@ class ServiceManagementService
 
         $service->is_active = !$service->is_active;
         $service->save();
-        $service->load('branch:id,name');
+        $service->load(['branch:id,name', 'category:id,name']);
 
         return $service;
     }

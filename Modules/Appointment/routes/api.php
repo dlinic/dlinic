@@ -5,6 +5,7 @@ use Modules\Appointment\Http\Controllers\ScheduleController;
 use Modules\Appointment\Http\Controllers\AppointmentController;
 use Modules\Appointment\Http\Controllers\WaitlistController;
 use Modules\Appointment\Http\Controllers\ServiceController;
+use Modules\Appointment\Http\Controllers\CategoryController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Schedules & Exceptions — staff only (manage_branch_schedule)
@@ -43,18 +44,32 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
     Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
 
+    // Patient-facing Categories & Services (White Label / Workspace aware)
+    Route::get('/v1/patient/categories',               [CategoryController::class, 'patientIndex']);
+    Route::get('/v1/patient/categories/{id}',          [CategoryController::class, 'show']);
+    Route::get('/v1/patient/services',                 [ServiceController::class, 'patientIndex']);
+    Route::get('/v1/patient/services/{id}',            [ServiceController::class, 'show']);
+
     // Waitlist
     Route::get('/v1/waitlist',                  [WaitlistController::class, 'index']);
     Route::post('/v1/waitlist',                 [WaitlistController::class, 'store']);
     Route::post('/v1/waitlist/{id}/promote',    [WaitlistController::class, 'promote']);
 });
 
-// Services Management
+// Categories & Services Management (Doctor & Authorized Staff with manage_services)
 Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:manage_services'])->group(function () {
-    Route::get('/v1/services', [ServiceController::class, 'index']);
-    Route::post('/v1/services', [ServiceController::class, 'store']);
-    Route::get('/v1/services/{id}', [ServiceController::class, 'show']);
+    // Categories Management
+    Route::get('/v1/categories',                        [CategoryController::class, 'index']);
+    Route::post('/v1/categories',                       [CategoryController::class, 'store']);
+    Route::get('/v1/categories/{id}',                   [CategoryController::class, 'show']);
+    Route::match(['put', 'patch'], '/v1/categories/{id}', [CategoryController::class, 'update']);
+    Route::delete('/v1/categories/{id}',                [CategoryController::class, 'destroy']);
+
+    // Services Management
+    Route::get('/v1/services',                          [ServiceController::class, 'index']);
+    Route::post('/v1/services',                         [ServiceController::class, 'store']);
+    Route::get('/v1/services/{id}',                     [ServiceController::class, 'show']);
     Route::match(['put', 'patch'], '/v1/services/{id}', [ServiceController::class, 'update']);
-    Route::delete('/v1/services/{id}', [ServiceController::class, 'destroy']);
-    Route::patch('/v1/services/{id}/toggle-status', [ServiceController::class, 'toggleStatus']);
+    Route::delete('/v1/services/{id}',                  [ServiceController::class, 'destroy']);
+    Route::patch('/v1/services/{id}/toggle-status',      [ServiceController::class, 'toggleStatus']);
 });
