@@ -52,6 +52,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Patient Doctor Profile (acting clinic aware)
     Route::get('/v1/patient/doctor', [PatientDoctorController::class, 'show'])->name('api.v1.patient.doctor');
     Route::get('/v1/patient/doctor/branches', [PatientDoctorController::class, 'branches'])->name('api.v1.patient.doctor.branches');
+    Route::get('/v1/patient/branches', [BranchController::class, 'patientIndex'])->name('api.v1.patient.branches');
 });
 
 // Doctor Staff & Role Management

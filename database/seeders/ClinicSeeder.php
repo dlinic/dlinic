@@ -2,351 +2,1214 @@
 
 namespace Database\Seeders;
 
+use App\Models\ActivityLog;
 use App\Models\Appointment;
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
 use App\Models\Clinic;
 use App\Models\ClinicApp;
+use App\Models\ClinicAppointmentSetting;
 use App\Models\ClinicBilling;
 use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
 use App\Models\ClinicVideo;
+use App\Models\ClinicVideoSetting;
+use App\Models\DeviceToken;
+use App\Models\DoctorAward;
+use App\Models\DoctorCertificate;
 use App\Models\Feature;
 use App\Models\Package;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
 use App\Models\PatientOtp;
+use App\Models\Payment;
 use App\Models\Permission;
 use App\Models\Review;
 use App\Models\Role;
 use App\Models\Schedule;
+use App\Models\ScheduleException;
+use App\Models\Service;
 use App\Models\Specialty;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Models\VideoCall;
+use App\Models\VideoCallSchedule;
+use App\Models\Waitlist;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ClinicSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::first() ?? User::factory()->create();
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        $tenantManager->switchCentral();
+
+        $admin = User::first() ?? User::create([
+            'name'     => 'islam khaled',
+            'email'    => 'islam.hegazy72@gmail.com',
+            'phone'    => '01015949894',
+            'password' => bcrypt('123456789'),
+        ]);
+
         $specialties = Specialty::all();
+        $pediatricsSpecialty = $specialties->firstWhere('slug', 'pediatrics') ?? $specialties->first();
+        $dentistrySpecialty  = $specialties->firstWhere('slug', 'dentistry')  ?? $specialties->last();
+
         $packages = Package::all();
-        $features = Feature::all();
-        $permissions = Permission::all();
+        $basicPkg = $packages->firstWhere('slug', 'basic-monthly') ?? $packages->first();
+        $proPkg   = $packages->firstWhere('slug', 'pro-monthly')   ?? $packages->first();
+        $entPkg   = $packages->firstWhere('slug', 'enterprise-monthly') ?? $packages->last();
 
-        // Create a pool of realistic PatientGlobalProfiles for workspace clinics
-        $globalProfiles = PatientGlobalProfile::factory()->count(10)->create();
-        $globalProfileIndex = 0;
+        $allFeatures    = Feature::all();
+        $allPermissions = Permission::all();
 
-        $sampleClinics = [
+        // ══════════════════════════════════════════════════════════════════════
+        // 1. SEED PATIENT GLOBAL PROFILES (For Workspace Unified Patients)
+        // ══════════════════════════════════════════════════════════════════════
+        $globalProfilesData = [
             [
-                'name' => 'مركز الشفاء التخصصي للطب النفسي والأسري',
-                'doctor_name' => 'أ.د. أحمد عبد الرحمن الشريف',
-                'doctor_phone' => '01012345678',
-                'doctor_email' => 'dr.ahmed.elserif@gmail.com',
-                'description' => 'مركز متكامل لتقديم أحدث الاستشارات والخدمات النفسية والعلاج السلوكي بخصوصية تامة.',
-                'primary_color' => '#1E6BFF',
-                'secondary_color' => '#E2E8F0',
-                'specialty' => 'الطب النفسي',
-                'branches' => [
-                    ['name' => 'فرع مدينة نصر', 'phone' => '0222748901', 'address' => 'القاهرة - مدينة نصر - شارع الطيران بجوار مستشفى الجولف'],
-                    ['name' => 'فرع التجمع الخامس', 'phone' => '0222748902', 'address' => 'القاهرة الجديدة - التجمع الخامس - شارع التسعين الشمالي - مجمع الأطباء'],
-                ],
+                'phone'             => '01011223344',
+                'name'              => 'عمر طارق الخولي',
+                'email'             => 'omar.kholy@gmail.com',
+                'password'          => bcrypt('123456789'),
+                'birth_date'        => '1992-05-14',
+                'age'               => 34,
+                'gender'            => 'male',
+                'terms_accepted_at' => Carbon::now()->subMonths(8),
+                'phone_verified_at' => Carbon::now()->subMonths(8),
             ],
             [
-                'name' => 'عيادات السلام لطب وتجميل الأسنان',
-                'doctor_name' => 'د. محمود علي فهمي',
-                'doctor_phone' => '01123456789',
-                'doctor_email' => 'dr.mahmoud.fahmy@gmail.com',
-                'description' => 'أحدث التقنيات في تقويم الأسنان، زراعة الأسنان، والتجميل بالليزر بأيدي متخصصين.',
-                'primary_color' => '#43A047',
-                'secondary_color' => '#C8E6C9',
-                'specialty' => 'طب الأسنان',
-                'branches' => [
-                    ['name' => 'فرع المهندسين', 'phone' => '0233456789', 'address' => 'الجيزة - المهندسين - شارع جامعة الدول العربية'],
-                    ['name' => 'فرع المعادي', 'phone' => '0225167890', 'address' => 'القاهرة - المعادي - شارع النصر بجوار اللاسلكي'],
-                ],
+                'phone'             => '01022334455',
+                'name'              => 'ياسمين عادل إبراهيم',
+                'email'             => 'yasmine.adel@gmail.com',
+                'password'          => bcrypt('123456789'),
+                'birth_date'        => '1996-09-21',
+                'age'               => 30,
+                'gender'            => 'female',
+                'terms_accepted_at' => Carbon::now()->subMonths(7),
+                'phone_verified_at' => Carbon::now()->subMonths(7),
             ],
             [
-                'name' => 'عيادة الأمل لطب الأطفال والحديثي الولادة',
-                'doctor_name' => 'د. سارة مصطفى الحسيني',
-                'doctor_phone' => '01234567890',
-                'doctor_email' => 'dr.sara.elhousseini@gmail.com',
-                'description' => 'رعاية متكاملة للأطفال، متابعة النمو والحديثي الولادة والتطعيمات الأساسية.',
-                'primary_color' => '#D81B60',
-                'secondary_color' => '#F8BBD0',
-                'specialty' => 'طب الأطفال',
-                'app_type' => 'workspace',
+                'phone'             => '01133445566',
+                'name'              => 'د. مصطفى كمال الدين',
+                'email'             => 'mostafa.kamal@gmail.com',
+                'password'          => bcrypt('123456789'),
+                'birth_date'        => '1988-11-03',
+                'age'               => 38,
+                'gender'            => 'male',
+                'terms_accepted_at' => Carbon::now()->subMonths(6),
+                'phone_verified_at' => Carbon::now()->subMonths(6),
+            ],
+            [
+                'phone'             => '01244556677',
+                'name'              => 'نورهان سعيد حسني',
+                'email'             => 'nourhan.saeed@gmail.com',
+                'password'          => bcrypt('123456789'),
+                'birth_date'        => '2000-02-18',
+                'age'               => 26,
+                'gender'            => 'female',
+                'terms_accepted_at' => Carbon::now()->subMonths(5),
+                'phone_verified_at' => Carbon::now()->subMonths(5),
+            ],
+            [
+                'phone'             => '01555667788',
+                'name'              => 'كريم عبد الله العطار',
+                'email'             => 'kareem.attar@gmail.com',
+                'password'          => bcrypt('123456789'),
+                'birth_date'        => '1994-07-29',
+                'age'               => 32,
+                'gender'            => 'male',
+                'terms_accepted_at' => Carbon::now()->subMonths(4),
+                'phone_verified_at' => Carbon::now()->subMonths(4),
+            ],
+            [
+                'phone'             => '01066778899',
+                'name'              => 'هبة سامي عبد العزيز',
+                'email'             => 'heba.samy@gmail.com',
+                'password'          => bcrypt('123456789'),
+                'birth_date'        => '1990-12-10',
+                'age'               => 35,
+                'gender'            => 'female',
+                'terms_accepted_at' => Carbon::now()->subMonths(3),
+                'phone_verified_at' => Carbon::now()->subMonths(3),
+            ],
+        ];
+
+        $globalProfiles = [];
+        foreach ($globalProfilesData as $gpData) {
+            $globalProfiles[] = PatientGlobalProfile::create($gpData);
+        }
+
+        // ══════════════════════════════════════════════════════════════════════
+        // 2. DEFINITION OF THE EXACT 2 CLINICS (WORKSPACE & WHITE LABEL)
+        // ══════════════════════════════════════════════════════════════════════
+        $clinicsConfig = [
+            // ──────────────────────────────────────────────────────────────────
+            // CLINIC 1: WORKSPACE CLINIC
+            // ──────────────────────────────────────────────────────────────────
+            [
+                'meta' => [
+                    'name'                => 'مجمع الأمل الطبي التخصصي للأطفال',
+                    'slug'                => 'elamal-pediatrics',
+                    'doctor_name'         => 'د. سارة أحمد حسن',
+                    'doctor_phone'        => '01234567890',
+                    'doctor_email'        => 'sara.ahmed@gmail.com',
+                    'specialty_id'        => $pediatricsSpecialty ? $pediatricsSpecialty->id : 1,
+                    'app_type'            => 'workspace',
+                    'primary_color'       => '#0284C7',
+                    'secondary_color'     => '#E0F2FE',
+                    'description'         => 'مجمع طبي متكامل لطب وجراحة الأطفال والحديثي الولادة، وتقديم استشارات التغذية والتطعيمات ومتابعة النمو السليم تحت إشراف نخبة من أساتذة طب الأطفال.',
+                    'status'              => 'active',
+                    'app_store_status'    => null,
+                    'google_play_status'  => null,
+                    'is_central_tenant'   => true,
+                    'database_name'       => config('tenancy.default_tenant_database', 'dlinic_app'),
+                    'workspace_short_code'=> 'AMAL01',
+                    'workspace_qr_token'  => Str::random(64),
+                    'starts_at'           => Carbon::now()->subMonths(6)->toDateString(),
+                    'ends_at'             => Carbon::now()->addMonths(6)->toDateString(),
+                ],
+                'package' => $proPkg,
+                // Staff: Exactly 1 Doctor, 1 Nurse, 1 Secretary
+                'doctor' => [
+                    'name'                 => 'د. سارة أحمد حسن',
+                    'phone'                => '01234567890',
+                    'email'                => 'sara.ahmed@gmail.com',
+                    'title'                => 'استشاري أول طب الأطفال والحديثي الولادة',
+                    'specialty'            => 'طب الأطفال والمبتسرين',
+                    'experience_years'     => 16,
+                    'featured_certificate' => 'دكتوراه طب الأطفال - جامعة القاهرة، وزميل الكلية الملكية البريطانية (MRCPCH)',
+                    'bio'                  => 'استشاري طب الأطفال وحديثي الولادة بمستشفيات جامعة القاهرة. خبرة تزيد عن 16 عاماً في رعاية الأطفال والخدج، علاج حساسية الصدر والربو، ومتابعة برامج التغذية والنمو السليم.',
+                    'certificates' => [
+                        ['name' => 'دكتوراه في طب الأطفال ورعاية المبتسرين', 'institution' => 'كلية الطب - جامعة القاهرة', 'year' => 2012],
+                        ['name' => 'زمالة الكلية الملكية لطب الأطفال وصحة الطفل (MRCPCH)', 'institution' => 'لندن - المملكة المتحدة', 'year' => 2015],
+                        ['name' => 'دبلوم التغذية العلاجية للأطفال والمراهقين', 'institution' => 'المعهد القومي للتغذية', 'year' => 2018],
+                    ],
+                    'awards' => [
+                        ['title' => 'جائزة التميز الطبي في رعاية حديثي الولادة', 'organization' => 'نقابة أطباء مصر', 'year' => 2020],
+                        ['title' => 'وسام التفوق البحثي في علاج حساسية صدر الأطفال', 'organization' => 'الجمعية المصرية لطب الأطفال', 'year' => 2022],
+                    ],
+                ],
+                'nurse' => [
+                    'name'  => 'أ. محمود خالد إبراهيم',
+                    'phone' => '01098765432',
+                    'email' => 'nurse.elamal@gmail.com',
+                    'title' => 'أخصائي تمريض ورعاية أطفال',
+                ],
+                'secretary' => [
+                    'name'  => 'أ. نور الهدى محمود',
+                    'phone' => '01187654321',
+                    'email' => 'sec.elamal@gmail.com',
+                    'title' => 'مسؤولة الاستقبال وتنسيق المواعيد',
+                ],
+                // Exactly 2 Branches
                 'branches' => [
-                    ['name' => 'فرع الدقي', 'phone' => '0237612345', 'address' => 'الجيزة - الدقي - شارع مصدق أمام البنك الأهلي'],
+                    [
+                        'name'            => 'فرع الدقي',
+                        'phone'           => '0237612345',
+                        'address'         => 'الجيزة - الدقي - شارع مصدق أمام البنك الأهلي المصري',
+                        'google_maps_url' => 'https://maps.google.com/?q=30.0384,31.2112',
+                        'latitude'        => 30.0384,
+                        'longitude'       => 31.2112,
+                        'status'          => 'active',
+                    ],
+                    [
+                        'name'            => 'فرع مدينة نصر',
+                        'phone'           => '0222748901',
+                        'address'         => 'القاهرة - مدينة نصر - 18 شارع الطيران بجوار مستشفى التأمين الصحي',
+                        'google_maps_url' => 'https://maps.google.com/?q=30.0612,31.3324',
+                        'latitude'        => 30.0612,
+                        'longitude'       => 31.3324,
+                        'status'          => 'active',
+                    ],
+                ],
+                'categories_and_services' => [
+                    [
+                        'category' => 'الكشوفات والاستشارات الطبية',
+                        'services' => [
+                            [
+                                'title'              => 'كشف أطفال عام',
+                                'price'              => 350.00,
+                                'estimated_duration' => 25,
+                                'description'        => 'فحص سريري متكامل للطفل وقياس العلامات الحيوية، فحص الصدر والبطن والأذن والأنف.',
+                                'instructions'       => 'يرجى إحضار كراسة التطعيمات والتقارير الطبية السابقة للطفل إن وجدت.',
+                            ],
+                            [
+                                'title'              => 'استشارة طبية ومتابعة',
+                                'price'              => 150.00,
+                                'estimated_duration' => 15,
+                                'description'        => 'متابعة نتائج التحاليل الطبية وصرف تعديل الجرعات العلاجية خلال أسبوعين من الكشف.',
+                                'instructions'       => 'صالحة خلال 14 يوماً من موعد الكشف الأصلي.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'category' => 'التغذية والنمو ورعاية المبتسرين',
+                        'services' => [
+                            [
+                                'title'              => 'فحص وتقييم النمو ومعدلات الطول والوزن',
+                                'price'              => 400.00,
+                                'estimated_duration' => 30,
+                                'description'        => 'تقييم شامل لمنحنيات النمو (Growth Charts) وتحديد الاحتياجات الغذائية وعلاج قصر القامة ونقص الوزن.',
+                                'instructions'       => 'يُفضل تسجيل جدول الوجبات اليومية للطفل لآخر 3 أيام قبل الزيارة.',
+                            ],
+                            [
+                                'title'              => 'فحص حديثي الولادة والمبتسرين',
+                                'price'              => 500.00,
+                                'estimated_duration' => 35,
+                                'description'        => 'فحص دقيق للرضع حديثي الولادة، قياس نسبة الصفراء بالجلد دون وخز، وتقييم الرضاعة الطبيعية.',
+                                'instructions'       => 'يرجى الحضور قبل الموعد بـ 10 دقائق لتهيئة الرضيع للفحص.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'category' => 'التطعيمات والتحصينات الوقائية',
+                        'services' => [
+                            [
+                                'title'              => 'إعطاء التطعيمات الإضافية والأساسية',
+                                'price'              => 300.00,
+                                'estimated_duration' => 20,
+                                'description'        => 'توفير وإعطاء تطعيمات الروتا، المكورات الرئوية، والجديري المائي مع توثيق كارت التطعيمات الدولي.',
+                                'instructions'       => 'التأكد من خلو الطفل من ارتفاع درجة الحرارة يوم التطعيم.',
+                            ],
+                        ],
+                    ],
+                ],
+                'video_settings' => [
+                    'booking_mode'         => 'require_approval',
+                    'consultation_fee'     => 350.00,
+                    'duration_minutes'     => 25,
+                    'payment_window_hours' => 3,
+                    'is_enabled'           => true,
+                ],
+                'app_config' => [
+                    'app_name'             => 'مجمع الأمل - Dlinic',
+                    'primary_color'        => '#0284C7',
+                    'secondary_color'      => '#E0F2FE',
+                    'android_package_name' => 'com.dlinic.elamal',
+                    'ios_bundle_id'        => 'com.dlinic.elamal.ios',
+                    'version'              => '1.0.0',
+                    'build_number'         => 1,
+                    'status'               => 'published',
+                    'store_description'    => 'التطبيق الموحد لمجمع الأمل الطبي التخصصي للأطفال عبر منصة Dlinic الطبية.',
+                    'store_keywords'       => 'أطفال, طبيب أطفال, تطعيمات, استشارة أطفال, مجمع الأمل',
+                ],
+            ],
+
+            // ──────────────────────────────────────────────────────────────────
+            // CLINIC 2: WHITE LABEL CLINIC
+            // ──────────────────────────────────────────────────────────────────
+            [
+                'meta' => [
+                    'name'                => 'مركز الدكتور أحمد الشريف لجراحة وتجميل الأسنان',
+                    'slug'                => 'elsherif-dental-center',
+                    'doctor_name'         => 'أ.د. أحمد محمود مصطفى',
+                    'doctor_phone'        => '01012345678',
+                    'doctor_email'        => 'ahmed.mustafa@gmail.com',
+                    'specialty_id'        => $dentistrySpecialty ? $dentistrySpecialty->id : 4,
+                    'app_type'            => 'white_label',
+                    'primary_color'       => '#0D9488',
+                    'secondary_color'     => '#CCFBF1',
+                    'description'         => 'أحدث مركز متخصص في زراعة وتجميل الأسنان الرقمية، هوليوود سمايل، تقويم الأسنان الشفاف، وجراحات الفم بالليزر بأحدث التقنيات الألمانية المعتمدة.',
+                    'status'              => 'active',
+                    'app_store_status'    => 'published',
+                    'google_play_status'  => 'published',
+                    'is_central_tenant'   => false,
+                    'database_name'       => config('tenancy.default_tenant_database', 'dlinic_app'),
+                    'starts_at'           => Carbon::now()->subYear()->toDateString(),
+                    'ends_at'             => Carbon::now()->addYear()->toDateString(),
+                ],
+                'package' => $entPkg,
+                // Staff: Exactly 1 Doctor, 1 Nurse, 1 Secretary
+                'doctor' => [
+                    'name'                 => 'أ.د. أحمد محمود مصطفى',
+                    'phone'                => '01012345678',
+                    'email'                => 'ahmed.mustafa@gmail.com',
+                    'title'                => 'أستاذ واستشاري جراحة وتجميل الفم والأسنان',
+                    'specialty'            => 'زراعة وتجميل الأسنان وجراحة الفك',
+                    'experience_years'     => 22,
+                    'featured_certificate' => 'دكتوراه جراحة الفم والأسنان، وزميل الكونجرس الدولي لزراعة الأسنان (ICOI)',
+                    'bio'                  => 'أستاذ جراحة الفم والأسنان بكلية طب الأسنان. رائد في تصميم الابتسامة الرقمية (Digital Smile Design) وزراعة الأسنان الفورية الموجهة بالحاسوب بدون جراحة تقليدية.',
+                    'certificates' => [
+                        ['name' => 'دكتوراه جراحة الفم وزراعة الأسنان', 'institution' => 'كلية طب الأسنان - جامعة عين شمس', 'year' => 2008],
+                        ['name' => 'دبلوم تصميم الابتسامة الرقمية والجراحات المجهرية', 'institution' => 'معهد طب الأسنان التجميلي - فرانكفورت', 'year' => 2014],
+                        ['name' => 'زمالة الكونجرس العالمي لزراعة الأسنان (ICOI)', 'institution' => 'الولايات المتحدة الأمريكية', 'year' => 2017],
+                    ],
+                    'awards' => [
+                        ['title' => 'جائزة الابتكار في زراعة الأسنان الرقمية الفورية', 'organization' => 'المؤتمر الدولي لطب الأسنان بدبي (AEEDC)', 'year' => 2021],
+                        ['title' => 'درع التميز المهني لأفضل مركز تجميل أسنان رقمي', 'organization' => 'الجمعية العربية لجراحة الفم والأسنان', 'year' => 2023],
+                    ],
+                ],
+                'nurse' => [
+                    'name'  => 'أ. يوسف عادل طه',
+                    'phone' => '01298765432',
+                    'email' => 'nurse.elsherif@gmail.com',
+                    'title' => 'فني تمريض جراحة الفم ومسؤول التعقيم',
+                ],
+                'secretary' => [
+                    'name'  => 'أ. مريم مصطفى الجوهري',
+                    'phone' => '01587654321',
+                    'email' => 'sec.elsherif@gmail.com',
+                    'title' => 'مسؤولة العلاقات العامة وتنسيق الحجوزات',
+                ],
+                // Exactly 2 Branches
+                'branches' => [
+                    [
+                        'name'            => 'فرع المهندسين',
+                        'phone'           => '0233456789',
+                        'address'         => 'الجيزة - المهندسين - 45 شارع جامعة الدول العربية مجمع الأطباء',
+                        'google_maps_url' => 'https://maps.google.com/?q=30.0525,31.2001',
+                        'latitude'        => 30.0525,
+                        'longitude'       => 31.2001,
+                        'status'          => 'active',
+                    ],
+                    [
+                        'name'            => 'فرع التجمع الخامس',
+                        'phone'           => '0225167890',
+                        'address'         => 'القاهرة الجديدة - التجمع الخامس - شارع التسعين الشمالي مجمع الميديكال بارك',
+                        'google_maps_url' => 'https://maps.google.com/?q=30.0245,31.4789',
+                        'latitude'        => 30.0245,
+                        'longitude'       => 31.4789,
+                        'status'          => 'active',
+                    ],
+                ],
+                'categories_and_services' => [
+                    [
+                        'category' => 'الفحص والتشخيص الرقمي',
+                        'services' => [
+                            [
+                                'title'              => 'كشف واستشارة أسنان مع أشعة بانوراما رقمية',
+                                'price'              => 300.00,
+                                'estimated_duration' => 20,
+                                'description'        => 'فحص شامل بالسوفتوير ثلاثي الأبعاد مع تصوير أشعة رقمية بدقة عالية للأسنان والفكين.',
+                                'instructions'       => 'لا يتطلب أي تحضيرات مسبقة قبل الفحص.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'category' => 'العلاج التحفظي والتجميلي',
+                        'services' => [
+                            [
+                                'title'              => 'حشو ضوئي تجميلي بالليزر (سن واحد)',
+                                'price'              => 750.00,
+                                'estimated_duration' => 40,
+                                'description'        => 'إزالة التسوس بدقة وحشو نانوي ليزري تجميلي مطابق تماماً للون ومظهر السن الطبيعي.',
+                                'instructions'       => 'تجنب تناول المشروبات الساخنة جداً أو المثلجة لمدة ساعتين بعد الجلسة.',
+                            ],
+                            [
+                                'title'              => 'تنظيف جير وتلميع الأسنان بجهاز الألتراسونيك',
+                                'price'              => 600.00,
+                                'estimated_duration' => 30,
+                                'description'        => 'إزالة الترسبات الجيرية الصعبة حول اللثة وتلميع طبقة المينا لإعادة الإشراقة الطبيعية.',
+                                'instructions'       => 'ينصح بتجنب الشاي والقهوة والمشروبات الداكنة لبقية اليوم.',
+                            ],
+                            [
+                                'title'              => 'جلسة تبييض الأسنان بالليزر (Zoom 4)',
+                                'price'              => 2800.00,
+                                'estimated_duration' => 60,
+                                'description'        => 'أحدث أجهزة التبييض البارد لتفتيح لون الأسنان حتى 8 درجات في جلسة واحدة بأمان تام.',
+                                'instructions'       => 'الالتزام بنظام غذائي أبيض (تجنب الأطعمة الملونة) لمدة 48 ساعة بعد التبييض.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'category' => 'جراحة وزراعة الأسنان',
+                        'services' => [
+                            [
+                                'title'              => 'زراعة سن ألماني فوري (شامل التاج الزركوني)',
+                                'price'              => 11500.00,
+                                'estimated_duration' => 60,
+                                'description'        => 'غرسة تيتانيوم ألمانية معتمدة بنسبة نجاح 99% مع تركيب تاج زركوني فائق الجودة وضمان موثق.',
+                                'instructions'       => 'إجراء أشعة مقطعية ثلاثية الأبعاد (CBCT) قبل موعد الجلسة لتحديد القياسات بدقة.',
+                            ],
+                        ],
+                    ],
+                ],
+                'video_settings' => [
+                    'booking_mode'         => 'auto_confirm',
+                    'consultation_fee'     => 400.00,
+                    'duration_minutes'     => 30,
+                    'payment_window_hours' => 2,
+                    'is_enabled'           => true,
+                ],
+                'app_config' => [
+                    'app_name'             => 'عيادات د. أحمد الشريف للأسنان',
+                    'primary_color'        => '#0D9488',
+                    'secondary_color'      => '#CCFBF1',
+                    'android_package_name' => 'com.elsherif.dental',
+                    'ios_bundle_id'        => 'com.elsherif.dental.ios',
+                    'version'              => '1.2.0',
+                    'build_number'         => 12,
+                    'status'               => 'published',
+                    'google_play_url'      => 'https://play.google.com/store/apps/details?id=com.elsherif.dental',
+                    'app_store_url'        => 'https://apps.apple.com/app/id1658492011',
+                    'store_description'    => 'التطبيق الرسمي المعتمد لمركز الأستاذ الدكتور أحمد الشريف لجراحة وتجميل الأسنان. احجز موعدك، تواصل مع الطبيب، واستعرض ملفك وعروض المركز الحصرية.',
+                    'store_keywords'       => 'أسنان, زراعة أسنان, دكتور أسنان, تجميل الأسنان, تبييض الأسنان, الشريف دنتل',
                 ],
             ],
         ];
 
-        foreach ($sampleClinics as $cData) {
-            $specialty = $specialties->where('name', $cData['specialty'])->first() ?? $specialties->first();
+        // ══════════════════════════════════════════════════════════════════════
+        // 3. LOOP AND SEED BOTH CLINICS AND ALL RELATED TABLES
+        // ══════════════════════════════════════════════════════════════════════
+        foreach ($clinicsConfig as $cIndex => $cfg) {
+            $tenantManager->switchCentral();
 
-            $clinic = Clinic::create([
+            // Create Clinic in Central Database
+            $clinic = Clinic::create(array_merge($cfg['meta'], [
                 'user_id' => $admin->id,
-                'specialty_id' => $specialty ? $specialty->id : 1,
-                'doctor_name' => $cData['doctor_name'],
-                'doctor_phone' => $cData['doctor_phone'],
-                'doctor_email' => $cData['doctor_email'],
-                'name' => $cData['name'],
-                'slug' => \Illuminate\Support\Str::slug($cData['name']) . '-' . rand(100, 999),
-                'description' => $cData['description'],
-                'primary_color' => $cData['primary_color'],
-                'secondary_color' => $cData['secondary_color'],
-                'status' => 'active',
-                'app_store_status' => 'published',
-                'google_play_status' => 'published',
-                'app_type' => $cData['app_type'] ?? 'white_label',
+            ]));
+
+            // Seed Central Clinic Policies
+            DB::connection('central')->table('clinic_policies')->insert([
+                [
+                    'clinic_id'           => $clinic->id,
+                    'type'                => 'terms',
+                    'title'               => 'الشروط والأحكام والموافقة الطبية - ' . $clinic->name,
+                    'content'             => "مرحباً بكم في {$clinic->name}.\n1. يرجى الحضور قبل الموعد بـ 15 دقيقة لإتمام الفحص.\n2. المواعيد ملزمة ويتاح الإلغاء أو إعادة الجدولة قبل 12 ساعة من الموعد.\n3. الروشتات الصادرة موثقة ومعتمدة برمز QR الإلكتروني.",
+                    'updated_by_staff_id' => null,
+                    'created_at'          => Carbon::now(),
+                    'updated_at'          => Carbon::now(),
+                ],
+                [
+                    'clinic_id'           => $clinic->id,
+                    'type'                => 'privacy',
+                    'title'               => 'سياسة الخصوصية وأمان السجلات الصحية - ' . $clinic->name,
+                    'content'             => "نلتزم في {$clinic->name} بالحفاظ على السرية التامة لملفات المرضى والتحاليل والأشعة الطبية وفق معايير الأمان الدولية المشددة.",
+                    'updated_by_staff_id' => null,
+                    'created_at'          => Carbon::now(),
+                    'updated_at'          => Carbon::now(),
+                ],
             ]);
 
-            // Switch to tenant database (dlinic_app) for tenant-scoped records
-            app(\App\Services\Tenancy\TenantManager::class)->switchDatabase($clinic->getDatabaseName());
+            // Switch to Tenant Database (dlinic_app)
+            $tenantManager->switchDatabase($clinic->getDatabaseName());
 
-            // Create App Config
-            ClinicApp::create([
-                'clinic_id' => $clinic->id,
-                'app_name' => $clinic->name,
-                'primary_color' => $clinic->primary_color,
-                'secondary_color' => $clinic->secondary_color,
-                'android_package_name' => 'com.myclinic.app' . $clinic->id,
-                'ios_bundle_id' => 'com.myclinic.app' . $clinic->id,
-                'version' => '1.0.0',
-                'build_number' => 1,
-                'status' => 'published',
-            ]);
-
-            // Create Billing & Features
-            $package = $packages->first();
-            if ($package) {
-                ClinicBilling::create([
-                    'clinic_id' => $clinic->id,
-                    'package_id' => $package->id,
-                    'amount' => $package->price,
-                    'billing_cycle' => 'monthly',
-                    'starts_at' => now()->toDateString(),
-                    'ends_at' => now()->addMonth()->toDateString(),
-                    'auto_renew' => true,
-                    'payment_status' => 'paid',
-                ]);
+            // ── Sync Permissions to Tenant Database ──────────────────
+            $centralPerms = DB::connection('central')->table('permissions')->get();
+            if ($centralPerms->isNotEmpty()) {
+                $rows = $centralPerms->map(fn($p) => (array) $p)->toArray();
+                DB::connection('tenant')->table('permissions')->upsert($rows, ['id'], ['key', 'name', 'description', 'is_active', 'feature_id']);
             }
+            $tenantPermissions = Permission::all();
 
-            foreach ($features as $feature) {
-                ClinicFeature::create([
-                    'clinic_id' => $clinic->id,
-                    'feature_id' => $feature->id,
-                    'is_enabled' => true,
-                    'price' => $feature->price,
-                    'enabled_at' => now(),
-                ]);
-            }
-
-            // Create Roles
+            // ── Roles & Permissions ──────────────────────────────────
             $doctorRole = Role::create([
-                'clinic_id' => $clinic->id,
-                'name' => 'طبيب معالج رئيسي',
+                'clinic_id'  => $clinic->id,
+                'name'       => 'طبيب معالج واستشاري رئيسي',
                 'is_default' => true,
             ]);
-            $secretaryRole = Role::create([
-                'clinic_id' => $clinic->id,
-                'name' => 'سكرتارية واستقبال',
+            $doctorRole->permissions()->sync($tenantPermissions->pluck('id'));
+
+            $nurseRole = Role::create([
+                'clinic_id'  => $clinic->id,
+                'name'       => 'هيئة التمريض والرعاية الطبية',
                 'is_default' => false,
             ]);
+            $nurseRole->permissions()->sync(
+                $tenantPermissions->whereIn('key', ['view_patients', 'manage_appointments', 'check_in_patient', 'view_own_schedule'])->pluck('id')
+            );
 
-            if ($permissions->count() > 0) {
-                $doctorRole->permissions()->sync($permissions->pluck('id'));
-                $secretaryRole->permissions()->sync($permissions->whereIn('key', ['manage_appointments', 'view_patients', 'manage_chat'])->pluck('id'));
-            }
+            $secRole = Role::create([
+                'clinic_id'  => $clinic->id,
+                'name'       => 'سكرتارية واستقبال',
+                'is_default' => false,
+            ]);
+            $secRole->permissions()->sync(
+                $tenantPermissions->whereIn('key', [
+                    'view_patients', 'manage_patients', 'manage_appointments', 'confirm_appointments',
+                    'cancel_appointments', 'manage_waitlist', 'check_in_patient', 'manage_chat',
+                    'manage_billing', 'view_payments'
+                ])->pluck('id')
+            );
 
-            // Create Staff Members
+            // ── Staff Members (Exactly 1 Doctor, 1 Nurse, 1 Secretary) ─
             $doctorStaff = ClinicStaff::create([
-                'clinic_id' => $clinic->id,
-                'role_id' => $doctorRole->id,
-                'staff_type' => 'doctor',
-                'name' => $cData['doctor_name'],
-                'phone' => $cData['doctor_phone'],
-                'email' => $cData['doctor_email'],
-                'password' => bcrypt('123456789'),
-                'is_active' => true,
+                'clinic_id'            => $clinic->id,
+                'role_id'              => $doctorRole->id,
+                'staff_type'           => 'doctor',
+                'name'                 => $cfg['doctor']['name'],
+                'phone'                => $cfg['doctor']['phone'],
+                'email'                => $cfg['doctor']['email'],
+                'title'                => $cfg['doctor']['title'],
+                'specialty'            => $cfg['doctor']['specialty'],
+                'experience_years'     => $cfg['doctor']['experience_years'],
+                'featured_certificate' => $cfg['doctor']['featured_certificate'],
+                'bio'                  => $cfg['doctor']['bio'],
+                'password'             => bcrypt('123456789'),
+                'is_active'            => true,
+            ]);
+
+            $nurseStaff = ClinicStaff::create([
+                'clinic_id'  => $clinic->id,
+                'role_id'    => $nurseRole->id,
+                'staff_type' => 'nurse',
+                'name'       => $cfg['nurse']['name'],
+                'phone'      => $cfg['nurse']['phone'],
+                'email'      => $cfg['nurse']['email'],
+                'title'      => $cfg['nurse']['title'],
+                'password'   => bcrypt('123456789'),
+                'is_active'  => true,
             ]);
 
             $secretaryStaff = ClinicStaff::create([
-                'clinic_id' => $clinic->id,
-                'role_id' => $secretaryRole->id,
+                'clinic_id'  => $clinic->id,
+                'role_id'    => $secRole->id,
                 'staff_type' => 'secretary',
-                'name' => 'أستاذة مريم محمود',
-                'phone' => '015' . fake()->numerify('#######'),
-                'email' => 'sec.' . $clinic->id . '@gmail.com',
-                'password' => bcrypt('123456789'),
-                'is_active' => true,
+                'name'       => $cfg['secretary']['name'],
+                'phone'      => $cfg['secretary']['phone'],
+                'email'      => $cfg['secretary']['email'],
+                'title'      => $cfg['secretary']['title'],
+                'password'   => bcrypt('123456789'),
+                'is_active'  => true,
             ]);
 
-            // Seed a password reset OTP for doctor staff
-            if (rand(0, 1)) {
-                PatientOtp::create([
-                    'staff_id' => $doctorStaff->id,
-                    'purpose' => 'password_reset',
-                    'phone' => $doctorStaff->phone,
-                    'code' => (string) rand(1000, 9999),
-                    'expires_at' => now()->addMinutes(10),
-                    'is_used' => false,
+            // Staff OTPs (Password reset simulation)
+            PatientOtp::create([
+                'staff_id'   => $doctorStaff->id,
+                'purpose'    => 'password_reset',
+                'phone'      => $doctorStaff->phone,
+                'code'       => (string) rand(1000, 9999),
+                'expires_at' => Carbon::now()->addMinutes(15),
+                'is_used'    => false,
+            ]);
+
+            // ── Doctor Certificates & Awards ─────────────────────────
+            foreach ($cfg['doctor']['certificates'] as $cert) {
+                DoctorCertificate::create([
+                    'clinic_id'       => $clinic->id,
+                    'clinic_staff_id' => $doctorStaff->id,
+                    'name'            => $cert['name'],
+                    'institution'     => $cert['institution'],
+                    'year'            => $cert['year'],
                 ]);
             }
 
-            // Create Branches
-            foreach ($cData['branches'] as $bData) {
-                $branch = Branch::create([
+            foreach ($cfg['doctor']['awards'] as $awd) {
+                DoctorAward::create([
+                    'clinic_id'       => $clinic->id,
+                    'clinic_staff_id' => $doctorStaff->id,
+                    'title'           => $awd['title'],
+                    'organization'    => $awd['organization'],
+                    'year'            => $awd['year'],
+                ]);
+            }
+
+            // ── Exactly 2 Branches ───────────────────────────────────
+            $branches = [];
+            foreach ($cfg['branches'] as $bIndex => $bData) {
+                $branch = Branch::create(array_merge($bData, [
                     'clinic_id' => $clinic->id,
-                    'name' => $bData['name'],
-                    'phone' => $bData['phone'],
-                    'address' => $bData['address'],
-                    'google_maps_url' => 'https://maps.google.com',
-                    'latitude' => 30.0444,
-                    'longitude' => 31.2357,
-                    'status' => 'active',
+                ]));
+                $branches[] = $branch;
+
+                // Assign all 3 staff members to both branches
+                $branch->staff()->sync([$doctorStaff->id, $nurseStaff->id, $secretaryStaff->id]);
+            }
+
+            // ── Schedules: Single Shift & Double Shifts ──────────────
+            // User requirement: "والشيفتات اعمل ايام شيفت واحد وايام شيفتين"
+            // Branch 1:
+            //   - Saturday: 2 SHIFTS (Morning 10:00-14:00 & Evening 18:00-22:00)
+            //   - Sunday:   1 SHIFT  (Evening 16:00-22:00)
+            //   - Monday:   2 SHIFTS (Morning 10:00-14:00 & Evening 18:00-22:00)
+            //   - Tuesday:  1 SHIFT  (Evening 16:00-22:00)
+            // Branch 2:
+            //   - Wednesday: 2 SHIFTS (Morning 10:00-14:00 & Evening 18:00-22:00)
+            //   - Thursday:  1 SHIFT  (Evening 15:00-21:00)
+
+            // Branch 1 Schedules:
+            // Saturday Shift 1 (Morning)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[0]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'saturday',
+                'start_time'      => '10:00:00',
+                'end_time'        => '14:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 8,
+                'is_active'       => true,
+            ]);
+            // Saturday Shift 2 (Evening)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[0]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'saturday',
+                'start_time'      => '18:00:00',
+                'end_time'        => '22:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 8,
+                'is_active'       => true,
+            ]);
+            // Sunday (Single Shift)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[0]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'sunday',
+                'start_time'      => '16:00:00',
+                'end_time'        => '22:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 12,
+                'is_active'       => true,
+            ]);
+            // Monday Shift 1 (Morning)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[0]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'monday',
+                'start_time'      => '10:00:00',
+                'end_time'        => '14:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 8,
+                'is_active'       => true,
+            ]);
+            // Monday Shift 2 (Evening)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[0]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'monday',
+                'start_time'      => '18:00:00',
+                'end_time'        => '22:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 8,
+                'is_active'       => true,
+            ]);
+            // Tuesday (Single Shift)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[0]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'tuesday',
+                'start_time'      => '16:00:00',
+                'end_time'        => '22:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 12,
+                'is_active'       => true,
+            ]);
+
+            // Branch 2 Schedules:
+            // Wednesday Shift 1 (Morning)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[1]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'wednesday',
+                'start_time'      => '10:00:00',
+                'end_time'        => '14:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 8,
+                'is_active'       => true,
+            ]);
+            // Wednesday Shift 2 (Evening)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[1]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'wednesday',
+                'start_time'      => '18:00:00',
+                'end_time'        => '22:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 8,
+                'is_active'       => true,
+            ]);
+            // Thursday (Single Shift)
+            Schedule::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[1]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'day_of_week'     => 'thursday',
+                'start_time'      => '15:00:00',
+                'end_time'        => '21:00:00',
+                'slot_duration'   => 30,
+                'capacity'        => 12,
+                'is_active'       => true,
+            ]);
+
+            // ── Schedule Exceptions (Holidays / Closed Days) ─────────
+            ScheduleException::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[0]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'date'            => Carbon::now()->addDays(12)->toDateString(),
+                'is_closed'       => true,
+                'start_time'      => null,
+                'end_time'        => null,
+                'capacity'        => null,
+                'reason'          => 'إجازة رسمية بمناسبة العيد القومي - المركز مغلق بالكامل.',
+            ]);
+            ScheduleException::create([
+                'clinic_id'       => $clinic->id,
+                'branch_id'       => $branches[1]->id,
+                'clinic_staff_id' => $doctorStaff->id,
+                'date'            => Carbon::now()->addDays(18)->toDateString(),
+                'is_closed'       => false,
+                'start_time'      => '19:00:00',
+                'end_time'        => '22:00:00',
+                'capacity'        => 6,
+                'reason'          => 'تعديل موعد عمل العيادة لحضور الطبيب مؤتمراً طبياً دولياً.',
+            ]);
+
+            // ── Categories & Services ────────────────────────────────
+            $allServices = [];
+            foreach ($cfg['categories_and_services'] as $catData) {
+                $category = Category::create([
+                    'clinic_id' => $clinic->id,
+                    'name'      => $catData['category'],
                 ]);
 
-                $branch->staff()->sync([$doctorStaff->id, $secretaryStaff->id]);
-
-                // Schedules
-                for ($day = 0; $day <= 5; $day++) {
-                    Schedule::create([
-                        'branch_id' => $branch->id,
-                        'clinic_staff_id' => $doctorStaff->id,
-                        'day_of_week' => $day,
-                        'start_time' => '16:00:00',
-                        'end_time' => '22:00:00',
-                        'slot_duration' => 30,
-                        'is_active' => true,
+                foreach ($catData['services'] as $srvData) {
+                    $service = Service::create([
+                        'clinic_id'          => $clinic->id,
+                        'branch_id'          => null, // Available across all branches
+                        'category_id'        => $category->id,
+                        'title'              => $srvData['title'],
+                        'price'              => $srvData['price'],
+                        'estimated_duration' => $srvData['estimated_duration'],
+                        'description'        => $srvData['description'],
+                        'instructions'       => $srvData['instructions'],
+                        'is_active'          => true,
                     ]);
+                    $allServices[] = $service;
                 }
+            }
 
-                // Patients & Appointments
-                for ($i = 1; $i <= 3; $i++) {
-                    $patientData = [
-                        'clinic_id' => $clinic->id,
-                        'password' => bcrypt('123456789'),
-                        'phone_verified_at' => now()->subDays(rand(1, 30)),
-                    ];
+            // ── Clinic Appointment Settings ──────────────────────────
+            ClinicAppointmentSetting::create([
+                'clinic_id'            => $clinic->id,
+                'is_time_slot_enabled' => true,
+            ]);
 
-                    if ($clinic->app_type === 'workspace') {
-                        // Reuse global profile from pool to simulate multi-clinic patient registrations
-                        $globalProfile = $globalProfiles[$globalProfileIndex % $globalProfiles->count()];
-                        $globalProfileIndex++;
+            // ── Clinic Video Settings & Video Call Schedules ─────────
+            ClinicVideoSetting::create(array_merge($cfg['video_settings'], [
+                'clinic_id' => $clinic->id,
+            ]));
 
-                        $patientData['name'] = $globalProfile->name;
-                        $patientData['phone'] = $globalProfile->phone;
-                        $patientData['email'] = $globalProfile->email;
-                        $patientData['global_profile_id'] = $globalProfile->id;
-                        $patientData['password'] = $globalProfile->password;
-                    } else {
-                        $patientData['name'] = fake()->randomElement(['م. أسامة محمود', 'أحمد علي حسن', 'فاطمة الزهراء عثمان', 'خالد عبد الله', 'منى عبد العزيز', 'ياسر الشافعي']);
-                        $patientData['phone'] = '010' . fake()->numerify('#######');
-                        $patientData['email'] = fake()->safeEmail();
-                        $patientData['global_profile_id'] = null;
-                    }
+            // Video call availability slots
+            $videoDays = $clinic->app_type === 'workspace' ? ['saturday', 'monday', 'wednesday'] : ['sunday', 'tuesday', 'thursday'];
+            foreach ($videoDays as $vDay) {
+                VideoCallSchedule::create([
+                    'clinic_id'       => $clinic->id,
+                    'clinic_staff_id' => $doctorStaff->id,
+                    'day_of_week'     => $vDay,
+                    'start_time'      => '14:00:00',
+                    'end_time'        => '16:00:00',
+                    'slot_duration'   => $cfg['video_settings']['duration_minutes'],
+                    'is_active'       => true,
+                ]);
+            }
 
-                    $patient = Patient::create($patientData);
+            // ── Clinic App Config ────────────────────────────────────
+            ClinicApp::create(array_merge($cfg['app_config'], [
+                'clinic_id' => $clinic->id,
+            ]));
 
-                    // Seed some OTPs for the patient
-                    // 1. Registration OTP (Used)
+            // ── Clinic Billing (Platform Subscriptions) ──────────────
+            $pkg = $cfg['package'];
+            $discountPercent = $cIndex === 0 ? 15.00 : 20.00;
+            $gross = $pkg ? ($pkg->price * 12) : 10000.00;
+            $discountAmount = $gross * ($discountPercent / 100);
+            $net = $gross - $discountAmount;
+
+            ClinicBilling::create([
+                'clinic_id'        => $clinic->id,
+                'package_id'       => $pkg ? $pkg->id : 1,
+                'amount'           => $net,
+                'billing_cycle'    => 'yearly',
+                'starts_at'        => Carbon::now()->subMonths(3)->toDateString(),
+                'ends_at'          => Carbon::now()->addMonths(9)->toDateString(),
+                'auto_renew'       => true,
+                'months_count'     => 12,
+                'discount_percent' => $discountPercent,
+                'discount_amount'  => $discountAmount,
+                'gross_amount'     => $gross,
+                'net_amount'       => $net,
+                'payment_status'   => 'paid',
+            ]);
+
+            // ── Clinic Features (Enabled Feature Flags) ──────────────
+            foreach ($allFeatures as $feature) {
+                ClinicFeature::create([
+                    'clinic_id'   => $clinic->id,
+                    'feature_id'  => $feature->id,
+                    'is_enabled'  => $feature->key === 'white-label-app' ? ($clinic->app_type === 'white_label') : true,
+                    'price'       => $feature->price,
+                    'enabled_at'  => Carbon::now()->subMonths(3),
+                    'disabled_at' => null,
+                    'notes'       => 'ميزة مفعّلة تلقائياً ضمن باقة الاشتراك السنوية.',
+                ]);
+            }
+
+            // ── Clinic Policies (Tenant DB) ──────────────────────────
+            DB::connection('tenant')->table('clinic_policies')->insert([
+                [
+                    'clinic_id'           => $clinic->id,
+                    'type'                => 'terms',
+                    'title'               => 'الشروط والأحكام وميثاق الرعاية الطبية - ' . $clinic->name,
+                    'content'             => "أهلاً بكم في {$clinic->name} بإشراف {$clinic->doctor_name}.\n1. يرجى الحضور قبل الموعد بـ 15 دقيقة لإتمام القياسات الأولية.\n2. إلغاء الموعد متاح مجاناً قبل الموعد المحدد بـ 12 ساعة.\n3. الروشتات الإلكترونية الصادرة موثقة ومعتمدة قانونياً وطبياً.",
+                    'updated_by_staff_id' => $doctorStaff->id,
+                    'created_at'          => Carbon::now(),
+                    'updated_at'          => Carbon::now(),
+                ],
+                [
+                    'clinic_id'           => $clinic->id,
+                    'type'                => 'privacy',
+                    'title'               => 'سياسة الخصوصية وأمان السجلات الصحية - ' . $clinic->name,
+                    'content'             => "نلتزم في {$clinic->name} بالحفاظ على السرية التامة لملف طفلك الطبي/سجلات الأسنان والأشعات الرقمية، ولا يتم مشاركتها إلا بموافقة صريحة من المريض أو ولي الأمر.",
+                    'updated_by_staff_id' => $doctorStaff->id,
+                    'created_at'          => Carbon::now(),
+                    'updated_at'          => Carbon::now(),
+                ],
+            ]);
+
+            // ── Patients ─────────────────────────────────────────────
+            // Workspace clinic: Patients linked to global profiles
+            // White-label clinic: Independent patients (global_profile_id = null)
+            $patients = [];
+            if ($clinic->app_type === 'workspace') {
+                foreach ($globalProfiles as $gp) {
+                    $patient = Patient::create([
+                        'clinic_id'         => $clinic->id,
+                        'name'              => $gp->name,
+                        'phone'             => $gp->phone,
+                        'email'             => $gp->email,
+                        'birth_date'        => $gp->birth_date,
+                        'gender'            => $gp->gender,
+                        'age'               => $gp->age,
+                        'notes'             => 'مريض مسجل عبر تطبيق Dlinic الموحد.',
+                        'password'          => $gp->password,
+                        'phone_verified_at' => $gp->phone_verified_at,
+                        'global_profile_id' => $gp->id,
+                    ]);
+                    $patients[] = $patient;
+
+                    // OTP registration record
                     PatientOtp::create([
                         'patient_id' => $patient->id,
-                        'purpose' => 'registration',
-                        'phone' => $patient->phone,
-                        'code' => (string) rand(1000, 9999),
-                        'expires_at' => now()->subMinutes(rand(10, 60)),
-                        'is_used' => true,
+                        'purpose'    => 'registration',
+                        'phone'      => $patient->phone,
+                        'code'       => (string) rand(1000, 9999),
+                        'expires_at' => Carbon::now()->subMonths(1),
+                        'is_used'    => true,
                     ]);
+                }
+            } else {
+                $whiteLabelPatientsData = [
+                    ['name' => 'طارق عبد الفتاح المنشاوي', 'phone' => '01099887766', 'email' => 'tarek.menshawy@gmail.com', 'birth_date' => '1985-03-12', 'gender' => 'male', 'age' => 41],
+                    ['name' => 'دينا حسام الدين الشافعي', 'phone' => '01188776655', 'email' => 'dina.shafey@gmail.com', 'birth_date' => '1993-08-25', 'gender' => 'female', 'age' => 33],
+                    ['name' => 'شريف مصطفى غنيم', 'phone' => '01277665544', 'email' => 'sherif.ghoneim@gmail.com', 'birth_date' => '1979-11-15', 'gender' => 'male', 'age' => 47],
+                    ['name' => 'رانيا عادل الملاح', 'phone' => '01566554433', 'email' => 'rania.mallah@gmail.com', 'birth_date' => '1998-04-09', 'gender' => 'female', 'age' => 28],
+                    ['name' => 'م. حازم سمير الشناوي', 'phone' => '01055443322', 'email' => 'hazem.chennawy@gmail.com', 'birth_date' => '1991-01-30', 'gender' => 'male', 'age' => 35],
+                    ['name' => 'داليا محمود الكردي', 'phone' => '01144332211', 'email' => 'dalia.kordy@gmail.com', 'birth_date' => '1987-06-18', 'gender' => 'female', 'age' => 39],
+                ];
 
-                    // 2. Optional Password Reset OTP (Active/Expired)
-                    if (rand(0, 1)) {
-                        PatientOtp::create([
-                            'patient_id' => $patient->id,
-                            'purpose' => 'password_reset',
-                            'phone' => $patient->phone,
-                            'code' => (string) rand(1000, 9999),
-                            'expires_at' => now()->addMinutes(10),
-                            'is_used' => false,
-                        ]);
-                    }
+                foreach ($whiteLabelPatientsData as $pData) {
+                    $patient = Patient::create([
+                        'clinic_id'         => $clinic->id,
+                        'name'              => $pData['name'],
+                        'phone'             => $pData['phone'],
+                        'email'             => $pData['email'],
+                        'birth_date'        => $pData['birth_date'],
+                        'gender'            => $pData['gender'],
+                        'age'               => $pData['age'],
+                        'notes'             => 'مريض خاص بالمركز عبر التطبيق المستقل.',
+                        'password'          => bcrypt('123456789'),
+                        'phone_verified_at' => Carbon::now()->subMonths(2),
+                        'global_profile_id' => null, // Independent for white-label
+                    ]);
+                    $patients[] = $patient;
 
-                    $appointment = Appointment::create([
-                        'clinic_id' => $clinic->id,
-                        'branch_id' => $branch->id,
+                    // OTP registration record
+                    PatientOtp::create([
                         'patient_id' => $patient->id,
-                        'clinic_staff_id' => $doctorStaff->id,
-                        'appointment_date' => now()->addDays($i)->format('Y-m-d'),
-                        'start_time' => '18:00:00',
-                        'end_time' => '18:30:00',
-                        'status' => 'confirmed',
-                        'notes' => 'حجز عبر التطبيق - كشف ومتابعة فحص دقيق.',
+                        'purpose'    => 'registration',
+                        'phone'      => $patient->phone,
+                        'code'       => (string) rand(1000, 9999),
+                        'expires_at' => Carbon::now()->subMonths(2),
+                        'is_used'    => true,
                     ]);
+                }
+            }
 
-                    // Review
-                    Review::create([
-                        'appointment_id' => $appointment->id,
-                        'patient_id' => $patient->id,
-                        'clinic_id' => $clinic->id,
-                        'rating' => 5,
-                        'comment' => 'دكتور متميز جداً ورعاية الطاقم ممتازة جداً.',
-                    ]);
+            // ── Appointments, Payments & Reviews ─────────────────────
+            $appointmentSpecs = [
+                // Completed past appointments
+                ['days' => -10, 'start' => '11:00:00', 'end' => '11:30:00', 'status' => 'completed', 'branch' => 0, 'service' => 0, 'patient' => 0, 'rating' => 5, 'review' => 'ما شاء الله دكتور قمة في الذوق والاحترافية، الشرح وافي والفحص في غاية الدقة.'],
+                ['days' => -8,  'start' => '12:00:00', 'end' => '12:30:00', 'status' => 'completed', 'branch' => 0, 'service' => 1, 'patient' => 1, 'rating' => 5, 'review' => 'استقبال ممتاز وتنظيم للمواعيد رائع بدون أي تأخير، شكراً جزيلاً لطاقم العمل.'],
+                ['days' => -6,  'start' => '18:30:00', 'end' => '19:00:00', 'status' => 'completed', 'branch' => 1, 'service' => 0, 'patient' => 2, 'rating' => 4, 'review' => 'تجربة ممتازة وتعقيم عالي الجودة، الدكتور طمأنني جداً والخطة العلاجية ممتازة.'],
+                ['days' => -4,  'start' => '19:30:00', 'end' => '20:00:00', 'status' => 'completed', 'branch' => 1, 'service' => 2, 'patient' => 3, 'rating' => 5, 'review' => 'أفضل عيادة تعاملت معها، اهتمام فائق بكل التفاصيل ومتابعة بعد الكشف هاتفياً.'],
+                ['days' => -2,  'start' => '16:30:00', 'end' => '17:00:00', 'status' => 'completed', 'branch' => 0, 'service' => 1, 'patient' => 4, 'rating' => 5, 'review' => 'رعاية متكاملة ونظافة استثنائية، بارك الله فيكم.'],
 
-                    // Conversation
-                    $conv = ChatConversation::create([
-                        'clinic_id' => $clinic->id,
-                        'patient_id' => $patient->id,
-                        'clinic_staff_id' => $secretaryStaff->id,
-                        'last_message_at' => now(),
-                    ]);
+                // Upcoming Confirmed Appointments
+                ['days' => 1,   'start' => '11:00:00', 'end' => '11:30:00', 'status' => 'confirmed', 'branch' => 0, 'service' => 0, 'patient' => 0],
+                ['days' => 2,   'start' => '18:30:00', 'end' => '19:00:00', 'status' => 'confirmed', 'branch' => 0, 'service' => 1, 'patient' => 1],
+                ['days' => 3,   'start' => '16:30:00', 'end' => '17:00:00', 'status' => 'confirmed', 'branch' => 1, 'service' => 2, 'patient' => 2],
+                ['days' => 4,   'start' => '19:00:00', 'end' => '19:30:00', 'status' => 'confirmed', 'branch' => 1, 'service' => 0, 'patient' => 3],
 
-                    ChatMessage::create([
-                        'chat_conversation_id' => $conv->id,
-                        'sender_type' => 'patient',
-                        'sender_id' => $patient->id,
-                        'message' => 'السلام عليكم يا فندم، هل الموعد تأكد اليوم في فرع ' . $branch->name . '؟',
-                        'is_read' => true,
-                        'read_at' => now(),
-                    ]);
+                // Pending Appointments
+                ['days' => 5,   'start' => '12:00:00', 'end' => '12:30:00', 'status' => 'pending',   'branch' => 0, 'service' => 1, 'patient' => 4],
+                ['days' => 6,   'start' => '20:00:00', 'end' => '20:30:00', 'status' => 'pending',   'branch' => 1, 'service' => 2, 'patient' => 5],
 
-                    ChatMessage::create([
-                        'chat_conversation_id' => $conv->id,
-                        'sender_type' => 'staff',
-                        'sender_id' => $secretaryStaff->id,
-                        'message' => 'وعليكم السلام، نعم الموعد مؤكد وبانتظار حضرتك في التوقيت المحدد.',
-                        'is_read' => true,
-                        'read_at' => now(),
+                // Cancelled Appointment
+                ['days' => 7,   'start' => '17:00:00', 'end' => '17:30:00', 'status' => 'cancelled', 'branch' => 0, 'service' => 0, 'patient' => 5, 'rejection_reason' => 'اعتذار المريض لظروف سفر طارئة وتم التنسيق لإعادة الحجز لاحقاً.'],
+            ];
+
+            foreach ($appointmentSpecs as $spec) {
+                $targetBranch  = $branches[$spec['branch']] ?? $branches[0];
+                $targetService = $allServices[$spec['service']] ?? $allServices[0];
+                $targetPatient = $patients[$spec['patient']] ?? $patients[0];
+
+                $aptDate = Carbon::now()->addDays($spec['days'])->toDateString();
+
+                $appointment = Appointment::create([
+                    'clinic_id'        => $clinic->id,
+                    'branch_id'        => $targetBranch->id,
+                    'patient_id'       => $targetPatient->id,
+                    'clinic_staff_id'  => $doctorStaff->id,
+                    'service_id'       => $targetService->id,
+                    'appointment_date' => $aptDate,
+                    'start_time'       => $spec['start'],
+                    'end_time'         => $spec['end'],
+                    'status'           => $spec['status'],
+                    'notes'            => 'حجز إلكتروني عبر التطبيق - ' . $targetService->title,
+                    'rejection_reason' => $spec['rejection_reason'] ?? null,
+                ]);
+
+                // Payments for completed and confirmed appointments
+                if (in_array($spec['status'], ['completed', 'confirmed'])) {
+                    Payment::create([
+                        'clinic_id'        => $clinic->id,
+                        'appointment_id'   => $appointment->id,
+                        'patient_id'       => $targetPatient->id,
+                        'amount'           => $targetService->price,
+                        'currency'         => 'EGP',
+                        'paymob_order_id'  => 'PMB-' . $clinic->id . '-' . $appointment->id . '-' . rand(10000, 99999),
+                        'transaction_id'   => 'TXN-' . rand(10000000, 99999999),
+                        'status'           => $spec['status'] === 'completed' ? 'paid' : (rand(0, 1) ? 'paid' : 'pending'),
+                        'paid_at'          => $spec['status'] === 'completed' ? Carbon::parse($aptDate . ' ' . $spec['start']) : Carbon::now(),
                     ]);
                 }
 
-                // Video Story
-                ClinicVideo::create([
-                    'clinic_id' => $clinic->id,
-                    'branch_id' => $branch->id,
-                    'video_path' => 'videos/intro_' . $clinic->id . '.mp4',
-                    'description' => 'فيديو تعريفي بخدمات ' . $clinic->name . ' وأحدث الأجهزة الطبية المستخدمة.',
-                    'duration_seconds' => 45,
-                    'uploaded_at' => now(),
-                    'expires_at' => now()->addDays(7),
+                // Reviews for completed appointments
+                if ($spec['status'] === 'completed' && isset($spec['rating'])) {
+                    Review::create([
+                        'appointment_id' => $appointment->id,
+                        'patient_id'     => $targetPatient->id,
+                        'clinic_id'      => $clinic->id,
+                        'rating'         => $spec['rating'],
+                        'comment'        => $spec['review'],
+                    ]);
+                }
+            }
+
+            // ── Waitlist ─────────────────────────────────────────────
+            Waitlist::create([
+                'clinic_id'      => $clinic->id,
+                'branch_id'      => $branches[0]->id,
+                'patient_id'     => $patients[4]->id,
+                'service_id'     => $allServices[0]->id,
+                'preferred_date' => Carbon::now()->addDays(2)->toDateString(),
+                'status'         => 'waiting',
+            ]);
+            Waitlist::create([
+                'clinic_id'      => $clinic->id,
+                'branch_id'      => $branches[1]->id,
+                'patient_id'     => $patients[5]->id,
+                'service_id'     => $allServices[1]->id,
+                'preferred_date' => Carbon::now()->addDays(3)->toDateString(),
+                'status'         => 'notified',
+            ]);
+
+            // ── Video Calls (Teleconsultations) ──────────────────────
+            VideoCall::create([
+                'clinic_id'        => $clinic->id,
+                'clinic_staff_id'  => $doctorStaff->id,
+                'patient_id'       => $patients[0]->id,
+                'patient_name'     => $patients[0]->name,
+                'patient_phone'    => $patients[0]->phone,
+                'booked_by_type'   => 'patient',
+                'booked_by_id'     => $patients[0]->id,
+                'call_date'        => Carbon::now()->subDays(3)->toDateString(),
+                'start_time'       => '14:00:00',
+                'end_time'         => '14:30:00',
+                'room_id'          => 'ROOM-' . $clinic->id . '-001',
+                'call_token'       => Str::random(32),
+                'status'           => 'ended',
+                'call_status'      => 'completed',
+                'payment_status'   => 'paid',
+                'refund_status'    => 'none',
+                'paid_amount'      => $cfg['video_settings']['consultation_fee'],
+                'payment_reference'=> 'VID-TXN-101',
+                'started_at'       => Carbon::now()->subDays(3)->setTime(14, 2),
+                'ended_at'         => Carbon::now()->subDays(3)->setTime(14, 28),
+            ]);
+
+            VideoCall::create([
+                'clinic_id'           => $clinic->id,
+                'clinic_staff_id'     => $doctorStaff->id,
+                'patient_id'          => $patients[1]->id,
+                'patient_name'        => $patients[1]->name,
+                'patient_phone'       => $patients[1]->phone,
+                'booked_by_type'      => 'patient',
+                'booked_by_id'        => $patients[1]->id,
+                'call_date'           => Carbon::now()->addDays(2)->toDateString(),
+                'start_time'          => '15:00:00',
+                'end_time'            => '15:30:00',
+                'room_id'             => 'ROOM-' . $clinic->id . '-002',
+                'call_token'          => Str::random(32),
+                'status'              => 'scheduled',
+                'call_status'         => 'confirmed',
+                'payment_status'      => 'paid',
+                'refund_status'       => 'none',
+                'paid_amount'         => $cfg['video_settings']['consultation_fee'],
+                'payment_reference'   => 'VID-TXN-102',
+                'payment_deadline_at' => Carbon::now()->addDay(),
+            ]);
+
+            // ── Chat Conversations & Messages ────────────────────────
+            $chatData = [
+                [
+                    'patient'  => $patients[0],
+                    'p_msg'    => 'السلام عليكم يا فندم، هل يشترط الصيام قبل موعد الكشف والتحاليل في فرع ' . $branches[0]->name . '؟',
+                    's_msg'    => 'وعليكم السلام ورحمة الله، أهلاً بك يا فندم. نعم، يُفضل الصيام من 6 إلى 8 ساعات إذا كان الكشف يتضمن فحوصات دم دورية. بانتظاركم في الموعد المحدد.',
+                ],
+                [
+                    'patient'  => $patients[1],
+                    'p_msg'    => 'مساء الخير، لو سمحتم كنت عاوزة أتأكد هل الأشعة الرقمية متوفرة بنفس الفرع ولا بحتاج أعملها بمركز خارجي؟',
+                    's_msg'    => 'مساء النور، جميع أجهزة الفحص والأشعة الرقمية متوفرة ومجهزة داخل المركز بأحدث التقنيات وتظهر نتيجتها للطبيب فوراً.',
+                ],
+            ];
+
+            foreach ($chatData as $cd) {
+                $conv = ChatConversation::create([
+                    'clinic_id'        => $clinic->id,
+                    'patient_id'       => $cd['patient']->id,
+                    'clinic_staff_id'  => $secretaryStaff->id,
+                    'last_message_at'  => Carbon::now()->subHours(2),
+                ]);
+
+                ChatMessage::create([
+                    'chat_conversation_id' => $conv->id,
+                    'sender_type'          => 'patient',
+                    'sender_id'            => $cd['patient']->id,
+                    'message'              => $cd['p_msg'],
+                    'is_read'              => true,
+                    'read_at'              => Carbon::now()->subHours(3),
+                ]);
+
+                ChatMessage::create([
+                    'chat_conversation_id' => $conv->id,
+                    'sender_type'          => 'staff',
+                    'sender_id'            => $secretaryStaff->id,
+                    'message'              => $cd['s_msg'],
+                    'is_read'              => true,
+                    'read_at'              => Carbon::now()->subHours(2),
                 ]);
             }
 
-            // Support Ticket
+            // ── Clinic Videos (Stories / Reels) ──────────────────────
+            ClinicVideo::create([
+                'clinic_id'        => $clinic->id,
+                'branch_id'        => $branches[0]->id,
+                'video_path'       => 'videos/' . $clinic->slug . '_tour.mp4',
+                'description'      => 'جولة تعريفية داخل أحدث غرف الكشف ووحدات التعقيم المجهزة في ' . $clinic->name . '.',
+                'duration_seconds' => 45,
+                'uploaded_at'      => Carbon::now()->subDays(2),
+                'expires_at'       => Carbon::now()->addDays(5),
+            ]);
+            ClinicVideo::create([
+                'clinic_id'        => $clinic->id,
+                'branch_id'        => $branches[1]->id,
+                'video_path'       => 'videos/' . $clinic->slug . '_tips.mp4',
+                'description'      => 'نصائح وإرشادات طبية هامة يقدمها ' . $doctorStaff->name . ' للوقاية والمتابعة الدورية.',
+                'duration_seconds' => 55,
+                'uploaded_at'      => Carbon::now()->subDay(),
+                'expires_at'       => Carbon::now()->addDays(6),
+            ]);
+
+            // ── Support Tickets ──────────────────────────────────────
             SupportTicket::create([
-                'clinic_id' => $clinic->id,
-                'subject' => 'استفسار عن تفعيل الربط مع الواتساب',
-                'description' => 'يرجى التأكد من وصول رسائل التذكير التلقائية لمرضى العيادة بشكل طبيعي.',
-                'priority' => 'medium',
-                'status' => 'open',
+                'clinic_id'   => $clinic->id,
+                'subject'     => 'طلب تفعيل ميزة الرسائل التلقائية عبر الواتساب',
+                'description' => 'نود تفعيل رسائل التذكير المسبقة للحجوزات قبل الموعد بـ 24 ساعة عبر تطبيق الواتساب الخاص بالعيادة.',
+                'priority'    => 'medium',
+                'status'      => 'resolved',
                 'assigned_to' => $admin->id,
+            ]);
+            SupportTicket::create([
+                'clinic_id'   => $clinic->id,
+                'subject'     => 'ترقية سعة تخزين الأشعة الرقمية السحابية',
+                'description' => 'يرجى مراجعة إمكانية زيادة المساحة السحابية المخصصة لأرشفة ملفات وأشعة المرضى بالعيادة.',
+                'priority'    => 'low',
+                'status'      => 'in_progress',
+                'assigned_to' => $admin->id,
+            ]);
+
+            // ── Device Tokens (Push Notifications FCM) ───────────────
+            DeviceToken::create([
+                'tokenable_type' => 'App\Models\ClinicStaff',
+                'tokenable_id'   => $doctorStaff->id,
+                'token'          => 'fcm_token_doctor_' . $clinic->id . '_' . Str::random(24),
+                'platform'       => 'android',
+            ]);
+            DeviceToken::create([
+                'tokenable_type' => 'App\Models\Patient',
+                'tokenable_id'   => $patients[0]->id,
+                'token'          => 'fcm_token_patient_' . $clinic->id . '_' . Str::random(24),
+                'platform'       => 'ios',
+            ]);
+
+            // ── Activity Logs (Audit Trail) ──────────────────────────
+            ActivityLog::create([
+                'causer_type'  => 'App\Models\ClinicStaff',
+                'causer_id'    => $secretaryStaff->id,
+                'clinic_id'    => $clinic->id,
+                'action'       => 'تأكيد حجز موعد',
+                'description'  => 'قام موظف الاستقبال بتأكيد حجز كشف للمريض ' . $patients[0]->name,
+                'subject_type' => 'App\Models\Appointment',
+                'subject_id'   => 1,
+                'old_values'   => json_encode(['status' => 'pending']),
+                'new_values'   => json_encode(['status' => 'confirmed']),
+            ]);
+            ActivityLog::create([
+                'causer_type'  => 'App\Models\ClinicStaff',
+                'causer_id'    => $doctorStaff->id,
+                'clinic_id'    => $clinic->id,
+                'action'       => 'إتمام كشف طبي',
+                'description'  => 'قام الطبيب بإتمام الفحص السريري وإصدار الخطة العلاجية والروشتة الإلكترونية',
+                'subject_type' => 'App\Models\Appointment',
+                'subject_id'   => 1,
+                'old_values'   => json_encode(['status' => 'confirmed']),
+                'new_values'   => json_encode(['status' => 'completed']),
+            ]);
+
+            // ── Central Notifications for User / Admin ───────────────
+            DB::connection('central')->table('notifications')->insert([
+                'id'              => Str::uuid()->toString(),
+                'type'            => 'App\Notifications\NewAppointmentNotification',
+                'notifiable_type' => 'App\Models\User',
+                'notifiable_id'   => $admin->id,
+                'data'            => json_encode([
+                    'title'       => 'حجز موعد جديد بالعيادة',
+                    'message'     => 'تم تسجيل حجز كشف جديد في ' . $clinic->name,
+                    'clinic_id'   => $clinic->id,
+                    'doctor_name' => $clinic->doctor_name,
+                ]),
+                'read_at'         => Carbon::now()->subHours(1),
+                'created_at'      => Carbon::now()->subHours(2),
+                'updated_at'      => Carbon::now()->subHours(1),
             ]);
         }
 
-        app(\App\Services\Tenancy\TenantManager::class)->switchCentral();
+        $tenantManager->switchCentral();
     }
 }

@@ -1,0 +1,705 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\ClinicAppointmentSetting;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Schedule;
+use App\Models\ScheduleException;
+use App\Models\Specialty;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AppointmentCapacityAndSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Clinic $clinic;
+    protected ClinicStaff $doctor;
+    protected Branch $branch;
+    protected Patient $patient1;
+    protected Patient $patient2;
+    protected Patient $patient3;
+    protected string $doctorToken;
+    protected string $patient1Token;
+    protected string $patient2Token;
+    protected string $patient3Token;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $specialty = Specialty::create([
+            'name' => 'طب الأطفال',
+            'is_active' => true,
+        ]);
+
+        $this->clinic = Clinic::create([
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة النور التخصصية',
+            'doctor_name' => 'د. محمد علي',
+            'doctor_phone' => '01099887766',
+            'primary_color' => '#0d9488',
+            'slug' => 'al-nour',
+            'status' => 'active',
+        ]);
+
+        $this->branch = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'الفرع الرئيسي',
+            'phone' => '022334455',
+            'address' => 'شارع التحرير، الدقي',
+            'status' => 'active',
+        ]);
+
+        $manageSchedulePerm = Permission::create([
+            'key' => 'manage_branch_schedule',
+            'name' => 'إدارة مواعيد عمل الفروع',
+            'is_active' => true,
+        ]);
+
+        $manageApptPerm = Permission::create([
+            'key' => 'manage_appointments',
+            'name' => 'إدارة المواعيد',
+            'is_active' => true,
+        ]);
+
+        $doctorRole = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'طبيب مالك',
+            'is_default' => true,
+        ]);
+        $doctorRole->permissions()->sync([$manageSchedulePerm->id, $manageApptPerm->id]);
+
+        $this->doctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'staff_type' => 'doctor',
+            'name' => 'د. محمد علي',
+            'phone' => '01099887766',
+            'password' => bcrypt('Password123'),
+            'is_active' => true,
+        ]);
+
+        $this->patient1 = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'كريم محمود',
+            'phone' => '01111111111',
+            'password' => bcrypt('Secret123'),
+            'phone_verified_at' => now(),
+        ]);
+
+        $this->patient2 = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'مريم خالد',
+            'phone' => '01222222222',
+            'password' => bcrypt('Secret123'),
+            'phone_verified_at' => now(),
+        ]);
+
+        $this->patient3 = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'يوسف إبراهيم',
+            'phone' => '01333333333',
+            'password' => bcrypt('Secret123'),
+            'phone_verified_at' => now(),
+        ]);
+
+        $this->doctorToken = $this->doctor->createToken('doctor-token', ['guard:clinic_staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $this->patient3Token = $this->patient3->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
+    }
+
+    public function test_get_appointment_settings_returns_default_time_slots()
+    {
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->getJson('/api/v1/appointment-settings');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'clinic_id' => $this->clinic->id,
+                    'is_time_slot_enabled' => true,
+                    'booking_mode' => 'time_slots',
+                ],
+            ]);
+    }
+
+    public function test_doctor_can_switch_appointment_setting_to_capacity_mode()
+    {
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->putJson('/api/v1/appointment-settings', [
+                'is_time_slot_enabled' => false,
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'clinic_id' => $this->clinic->id,
+                    'is_time_slot_enabled' => false,
+                    'booking_mode' => 'capacity',
+                ],
+            ]);
+
+        $this->assertDatabaseHas('clinic_appointment_settings', [
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => false,
+        ]);
+    }
+
+    public function test_doctor_can_store_schedule_with_capacity_per_shift()
+    {
+        $payload = [
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'schedules' => [
+                [
+                    'day_of_week' => 'saturday',
+                    'shifts' => [
+                        [
+                            'start_time' => '10:00',
+                            'end_time' => '14:00',
+                            'capacity' => 15,
+                            'slot_duration' => 30,
+                            'is_active' => true,
+                        ],
+                        [
+                            'start_time' => '17:00',
+                            'end_time' => '21:00',
+                            'capacity' => 25,
+                            'slot_duration' => 30,
+                            'is_active' => true,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->postJson('/api/v1/schedules', $payload);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ]);
+
+        $this->assertDatabaseHas('schedules', [
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday',
+            'start_time' => '10:00:00',
+            'end_time' => '14:00:00',
+            'capacity' => 15,
+        ]);
+
+        $this->assertDatabaseHas('schedules', [
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday',
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'capacity' => 25,
+        ]);
+
+        // Verify GET /api/v1/schedules returns capacity
+        $getScheduleResponse = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->getJson('/api/v1/schedules?branch_id=' . $this->branch->id . '&clinic_staff_id=' . $this->doctor->id);
+
+        $getScheduleResponse->assertStatus(200)
+            ->assertJsonFragment([
+                'capacity' => 15,
+            ])
+            ->assertJsonFragment([
+                'capacity' => 25,
+            ]);
+    }
+
+    public function test_slots_api_returns_shift_capacity_info_when_time_slots_disabled()
+    {
+        // 1. Enable capacity mode
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => false,
+        ]);
+
+        // 2. Target upcoming Saturday
+        $saturday = Carbon::now()->next(Carbon::SATURDAY)->format('Y-m-d');
+
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday',
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'capacity' => 2,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        // 3. One appointment booked
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_date' => $saturday,
+            'start_time' => '17:00:00',
+            'end_time' => '17:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        // 4. Call slots API
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+            ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$saturday}");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'booking_mode' => 'capacity',
+                'data' => [
+                    'shifts' => [
+                        [
+                            'start_time' => '17:00',
+                            'end_time' => '21:00',
+                            'capacity' => 2,
+                            'booked_count' => 1,
+                            'remaining_capacity' => 1,
+                            'is_full' => false,
+                        ],
+                    ],
+                ],
+            ]);
+    }
+
+    public function test_booking_under_capacity_mode_allows_multiple_patients_and_enforces_limit()
+    {
+        // 1. Enable capacity mode
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => false,
+        ]);
+
+        $saturday = Carbon::now()->next(Carbon::SATURDAY)->format('Y-m-d');
+
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday',
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'capacity' => 2,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        // Booking 1 (Patient 1)
+        $booking1 = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $saturday,
+                'start_time' => '17:00',
+                'end_time' => '21:00',
+            ]);
+
+        $booking1->assertStatus(201)
+            ->assertJson(['success' => true]);
+
+        // Booking 2 (Patient 2) - same shift! In capacity mode this must SUCCEED because capacity = 2
+        $booking2 = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $saturday,
+                'start_time' => '17:00',
+                'end_time' => '21:00',
+            ]);
+
+        $booking2->assertStatus(201)
+            ->assertJson(['success' => true]);
+
+        // Booking 3 (Patient 3) - capacity is now FULL (2 out of 2) -> must FAIL with 422
+        $booking3 = $this->withHeader('Authorization', 'Bearer ' . $this->patient3Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $saturday,
+                'start_time' => '17:00',
+                'end_time' => '21:00',
+            ]);
+
+        $booking3->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إضافة حجز جديد.',
+            ]);
+    }
+
+    public function test_reschedule_under_capacity_mode_enforces_limit()
+    {
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => false,
+        ]);
+
+        $saturday = Carbon::now()->next(Carbon::SATURDAY)->format('Y-m-d');
+        $sunday = Carbon::now()->next(Carbon::SUNDAY)->format('Y-m-d');
+
+        // Saturday: capacity 2
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday',
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'capacity' => 2,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        // Sunday: capacity 1
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'sunday',
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'capacity' => 1,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        // Patient 1 has an appointment on Saturday
+        $apt1 = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_date' => $saturday,
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'status' => 'confirmed',
+        ]);
+
+        // Patient 2 has an appointment on Sunday (filling Sunday's capacity of 1)
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient2->id,
+            'appointment_date' => $sunday,
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'status' => 'confirmed',
+        ]);
+
+        // Patient 1 tries to reschedule to Sunday (which is full) -> fails
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson("/api/v1/appointments/{$apt1->id}/reschedule", [
+                'appointment_date' => $sunday,
+                'start_time' => '17:00',
+                'end_time' => '21:00',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إعادة الجدولة إليه.',
+            ]);
+    }
+
+    public function test_exception_with_custom_capacity_is_respected()
+    {
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => false,
+        ]);
+
+        $nextMonday = Carbon::now()->next(Carbon::MONDAY)->format('Y-m-d');
+
+        // Regular Monday schedule has capacity 20
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'monday',
+            'start_time' => '10:00:00',
+            'end_time' => '14:00:00',
+            'capacity' => 20,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        // Doctor creates an exception on this specific Monday with capacity = 1
+        ScheduleException::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'date' => $nextMonday,
+            'is_closed' => false,
+            'start_time' => '10:00:00',
+            'end_time' => '14:00:00',
+            'capacity' => 1,
+            'reason' => 'دوام استثنائي قصير',
+        ]);
+
+        // Slots API should reflect capacity = 1
+        $slotsResponse = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$nextMonday}");
+
+        $slotsResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'shifts' => [
+                        [
+                            'capacity' => 1,
+                            'remaining_capacity' => 1,
+                            'is_full' => false,
+                        ],
+                    ],
+                ],
+            ]);
+
+        // Patient 1 books successfully
+        $b1 = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $nextMonday,
+                'start_time' => '10:00',
+                'end_time' => '14:00',
+            ]);
+
+        $b1->assertStatus(201);
+
+        // Patient 2 booking is rejected because exception capacity of 1 is reached
+        $b2 = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $nextMonday,
+                'start_time' => '10:00',
+                'end_time' => '14:00',
+            ]);
+
+        $b2->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إضافة حجز جديد.',
+            ]);
+    }
+
+    public function test_appointment_settings_includes_booking_window_days_and_can_be_updated()
+    {
+        // 1. Check default value is 7
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->getJson('/api/v1/appointment-settings');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'booking_window_days' => 7,
+                ],
+            ]);
+
+        // 2. Doctor updates booking_window_days to 15
+        $updateResponse = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->putJson('/api/v1/appointment-settings', [
+                'is_time_slot_enabled' => true,
+                'booking_window_days' => 15,
+            ]);
+
+        $updateResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'booking_window_days' => 15,
+                ],
+            ]);
+
+        $this->assertDatabaseHas('clinic_appointment_settings', [
+            'clinic_id' => $this->clinic->id,
+            'booking_window_days' => 15,
+        ]);
+
+        // 3. Doctor can set booking_window_days to null (unlimited)
+        $unlimitedResponse = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+            ->putJson('/api/v1/appointment-settings', [
+                'booking_window_days' => null,
+            ]);
+
+        $unlimitedResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'booking_window_days' => null,
+                ],
+            ]);
+
+        $this->assertDatabaseHas('clinic_appointment_settings', [
+            'clinic_id' => $this->clinic->id,
+            'booking_window_days' => null,
+        ]);
+    }
+
+    public function test_slots_generation_and_booking_rejects_dates_beyond_booking_window()
+    {
+        // Set window to 7 days
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => true,
+            'booking_window_days' => 7,
+        ]);
+
+        $dateWithinWindow = Carbon::today()->addDays(3)->format('Y-m-d');
+        $dateBeyondWindow = Carbon::today()->addDays(10)->format('Y-m-d');
+        $dayNameWithin = strtolower(Carbon::parse($dateWithinWindow)->englishDayOfWeek);
+        $dayNameBeyond = strtolower(Carbon::parse($dateBeyondWindow)->englishDayOfWeek);
+
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => $dayNameWithin,
+            'start_time' => '10:00:00',
+            'end_time' => '12:00:00',
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => $dayNameBeyond,
+            'start_time' => '10:00:00',
+            'end_time' => '12:00:00',
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        // Slots for date within window succeeds
+        $resWithin = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$dateWithinWindow}");
+        $resWithin->assertStatus(200);
+
+        // Slots for date beyond window fails with 422
+        $resBeyond = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$dateBeyondWindow}");
+        $resBeyond->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+            ]);
+
+        // Booking on date beyond window is rejected
+        $bookBeyond = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'appointment_date' => $dateBeyondWindow,
+                'start_time' => '10:00',
+                'end_time' => '10:30',
+            ]);
+        $bookBeyond->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+            ]);
+    }
+
+    public function test_calendar_days_endpoint_respects_booking_window_and_doctor_schedule()
+    {
+        // Doctor works only on Saturday and Tuesday
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => false,
+            'booking_window_days' => 7,
+        ]);
+
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday',
+            'start_time' => '18:00:00',
+            'end_time' => '22:00:00',
+            'capacity' => 30,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'tuesday',
+            'start_time' => '18:00:00',
+            'end_time' => '22:00:00',
+            'capacity' => 20,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->getJson("/api/v1/schedules/calendar-days?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&days_count=14");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'booking_window_days' => 7,
+                    'is_time_slot_enabled' => false,
+                ],
+            ]);
+
+        $days = $response->json('data.days');
+        $this->assertCount(14, $days);
+
+        foreach ($days as $day) {
+            $date = Carbon::parse($day['date']);
+            $dayOfWeek = strtolower($date->englishDayOfWeek);
+            $diffFromToday = Carbon::today()->diffInDays($date);
+
+            if ($diffFromToday > 7) {
+                // Beyond 7-day window -> must not be available
+                $this->assertFalse($day['is_within_window']);
+                $this->assertFalse($day['is_available']);
+            } else {
+                $this->assertTrue($day['is_within_window']);
+                if (in_array($dayOfWeek, ['saturday', 'tuesday'])) {
+                    $this->assertTrue($day['is_working_day']);
+                    $this->assertTrue($day['is_available']);
+                } else {
+                    $this->assertFalse($day['is_working_day']);
+                    $this->assertFalse($day['is_available']);
+                }
+            }
+        }
+    }
+
+    public function test_mobile_calendar_days_endpoint_works()
+    {
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => true,
+            'booking_window_days' => 7,
+        ]);
+
+        $response = $this->getJson("/mobile/booking/calendar-days?branch={$this->branch->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'status',
+                'data' => [
+                    'booking_window_days',
+                    'is_time_slot_enabled',
+                    'days',
+                ],
+            ]);
+    }
+}

@@ -7,9 +7,13 @@ namespace Modules\Appointment\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Resources\Api\ScheduleResource;
+use App\Models\ClinicAppointmentSetting;
 use App\Models\ClinicStaff;
+use App\Models\Schedule;
+use App\Models\ScheduleException;
 use App\Services\Schedule\ScheduleManagementService;
 use App\Services\Schedule\SlotGenerationService;
+use Carbon\Carbon;
 use Modules\Appointment\Http\Requests\GenerateSlotsRequest;
 use Modules\Appointment\Http\Requests\GetScheduleRequest;
 use Modules\Appointment\Http\Requests\StoreScheduleExceptionRequest;
@@ -209,8 +213,137 @@ class ScheduleController extends Controller
             ], 403);
         }
 
-        $result = $this->slotService->generateSlots($branchId, $clinicStaffId, $request->validated('date'));
+        $result = $this->slotService->generateSlots($branchId, $clinicStaffId, $request->validated('date'), (int) $clinicId);
 
-        return response()->json($result);
+        $status = (isset($result['success']) && !$result['success']) ? 422 : 200;
+
+        return response()->json($result, $status);
+    }
+
+    /**
+     * جلب أيام التقويم المتاحة للحجز للمريض بناءً على مواعيد الطبيب ونافذة الحجز المسبق.
+     *
+     * GET /api/v1/schedules/calendar-days
+     */
+    public function getCalendarDays(Request $request): JsonResponse
+    {
+        $request->validate([
+            'branch_id'       => ['nullable', 'integer', 'exists:branches,id'],
+            'clinic_staff_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
+            'days_count'      => ['nullable', 'integer', 'min:1', 'max:90'],
+        ]);
+
+        $clinicId      = $this->resolveClinicId($request);
+        $rawBranchId   = $request->input('branch_id') ?: $request->input('branch');
+        $branchId      = (int) ($rawBranchId ?: \App\Models\Branch::where('clinic_id', $clinicId)->where('status', 'active')->value('id') ?: \App\Models\Branch::where('clinic_id', $clinicId)->value('id'));
+        $clinicStaffId = $this->scheduleService->resolveDoctorStaffId(
+            $request->user(), 
+            (int) $clinicId, 
+            $request->input('clinic_staff_id') ? (int) $request->input('clinic_staff_id') : null
+        );
+
+        if (!$clinicId || !$branchId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'الفرع المحدد غير متاح أو لا ينتمي لهذه العيادة.',
+            ], 403);
+        }
+
+        $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+        $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
+        $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
+
+        $totalDays = $request->input('days_count') ? (int) $request->input('days_count') : ($bookingWindowDays ?? 30);
+
+        // Fetch active schedules for doctor
+        $schedules = Schedule::where('branch_id', $branchId)
+            ->where('is_active', true)
+            ->when($clinicStaffId, function ($q) use ($clinicStaffId) {
+                $q->where(function ($sub) use ($clinicStaffId) {
+                    $sub->where('clinic_staff_id', $clinicStaffId)->orWhereNull('clinic_staff_id');
+                });
+            })
+            ->get();
+
+        $activeDays = $schedules->pluck('day_of_week')->map(fn($d) => strtolower(trim((string)$d)))->unique()->toArray();
+
+        $today = Carbon::today();
+        $arabicDays = [
+            'Saturday' => 'السبت', 'Sunday' => 'الأحد', 'Monday' => 'الإثنين',
+            'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة'
+        ];
+        $arabicMonths = [
+            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
+            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
+            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر'
+        ];
+
+        // Exceptions in range
+        $startDate = $today->toDateString();
+        $endDate = (clone $today)->addDays($totalDays)->toDateString();
+        $exceptions = ScheduleException::where('branch_id', $branchId)
+            ->when($clinicStaffId, fn($q) => $q->where(fn($sub) => $sub->where('clinic_staff_id', $clinicStaffId)->orWhereNull('clinic_staff_id')))
+            ->whereBetween('date', [$startDate, $endDate])
+            ->get()
+            ->keyBy(fn($e) => is_string($e->date) ? $e->date : $e->date->format('Y-m-d'));
+
+        $days = [];
+        for ($i = 0; $i < $totalDays; $i++) {
+            $curr = (clone $today)->addDays($i);
+            $dateStr = $curr->format('Y-m-d');
+            $dayEnglish = $curr->format('l');
+            $dayArabic = $arabicDays[$dayEnglish] ?? $dayEnglish;
+            $monthArabic = $arabicMonths[(int) $curr->format('n')] ?? $curr->format('M');
+
+            $isWithinWindow = ($bookingWindowDays === null) || ($i <= $bookingWindowDays);
+
+            $exception = $exceptions->get($dateStr);
+            $isClosed = $exception ? (bool)$exception->is_closed : false;
+            $isRegularWorkDay = in_array(strtolower($dayEnglish), $activeDays, true);
+
+            $isWorkingDay = $exception ? (!$isClosed) : $isRegularWorkDay;
+            $isAvailable = $isWithinWindow && $isWorkingDay;
+
+            $statusText = '';
+            if (!$isWithinWindow) {
+                $statusText = 'خارج نافذة الحجز المسبق';
+            } elseif ($isClosed) {
+                $statusText = $exception->reason ?? 'إجازة استثنائية';
+            } elseif (!$isRegularWorkDay) {
+                $statusText = 'عطلة أسبوعية';
+            } else {
+                $statusText = 'متاح للحجز';
+            }
+
+            $dayShifts = $schedules->filter(fn($s) => strtolower($s->day_of_week) === strtolower($dayEnglish));
+
+            $days[] = [
+                'date'             => $dateStr,
+                'day_name'         => $dayArabic,
+                'day_number'       => $curr->format('d'),
+                'month_name'       => $monthArabic,
+                'label'            => ($i === 0) ? 'اليوم' : (($i === 1) ? 'غداً' : $dayArabic),
+                'is_today'         => ($i === 0),
+                'is_tomorrow'      => ($i === 1),
+                'is_working_day'   => $isWorkingDay,
+                'is_within_window' => $isWithinWindow,
+                'is_available'     => $isAvailable,
+                'status_text'      => $statusText,
+                'shifts_count'     => $isWorkingDay ? max(1, $dayShifts->count()) : 0,
+            ];
+        }
+
+        return response()->json([
+            'success'             => true,
+            'booking_mode'        => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+            'is_time_slot_enabled'=> $isTimeSlotEnabled,
+            'booking_window_days' => $bookingWindowDays,
+            'data'                => [
+                'booking_mode'        => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+                'is_time_slot_enabled'=> $isTimeSlotEnabled,
+                'booking_window_days' => $bookingWindowDays,
+                'days'                => $days,
+            ],
+        ]);
     }
 }

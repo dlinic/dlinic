@@ -26,6 +26,7 @@ class ScheduleExceptionResource extends JsonResource
             'is_closed'       => (bool) $this->is_closed,
             'start_time'      => $this->start_time,
             'end_time'        => $this->end_time,
+            'capacity'        => $this->capacity !== null ? (int) $this->capacity : null,
             'reason'          => $this->reason,
             'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'      => $this->updated_at?->format('Y-m-d H:i:s'),

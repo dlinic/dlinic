@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Schedule;
 
 use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\ClinicAppointmentSetting;
 use App\Models\Schedule;
 use App\Models\ScheduleException;
 use Carbon\Carbon;
@@ -20,31 +22,109 @@ class SlotGenerationService
     /**
      * توليد الـ Slots المتاحة ليوم معيّن لفرع وطبيب.
      */
-    public function generateSlots(int $branchId, int $clinicStaffId, string $date): array
+    public function generateSlots(int $branchId, int $clinicStaffId, string $date, ?int $clinicId = null): array
     {
+        if (!$clinicId && $branchId) {
+            $clinicId = (int) Branch::where('id', $branchId)->value('clinic_id');
+        }
+
+        $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+        $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
+        $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
+
+        // فحص نافذة الحجز المسبق (Booking Window Check)
+        if ($bookingWindowDays !== null && $bookingWindowDays > 0) {
+            $maxAllowedDate = Carbon::today()->addDays((int) $bookingWindowDays)->format('Y-m-d');
+            if ($date > $maxAllowedDate) {
+                return [
+                    'success'      => false,
+                    'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+                    'message'      => "الحجز غير متاح لهذا التاريخ. أقصى موعد متاح للحجز مسبقاً هو حتى {$maxAllowedDate} (خلال {$bookingWindowDays} يوماً).",
+                    'data'         => [
+                        'shifts'  => [],
+                        'morning' => [],
+                        'evening' => [],
+                    ],
+                ];
+            }
+        }
+
         $workingShifts = $this->resolveWorkingShifts($branchId, $clinicStaffId, $date);
 
         if ($workingShifts === null) {
             return [
-                'success' => true,
-                'message' => 'الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.',
-                'data'    => ['morning' => [], 'evening' => []],
+                'success'      => true,
+                'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+                'message'      => 'الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.',
+                'data'         => [
+                    'shifts'  => [],
+                    'morning' => [],
+                    'evening' => [],
+                ],
             ];
         }
 
         if (empty($workingShifts)) {
             return [
-                'success' => true,
-                'message' => 'لا توجد ساعات عمل مجدولة في هذا اليوم.',
-                'data'    => ['morning' => [], 'evening' => []],
+                'success'      => true,
+                'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+                'message'      => 'لا توجد ساعات عمل مجدولة في هذا اليوم.',
+                'data'         => [
+                    'shifts'  => [],
+                    'morning' => [],
+                    'evening' => [],
+                ],
+            ];
+        }
+
+        if (!$isTimeSlotEnabled) {
+            $shiftsData = [];
+            foreach ($workingShifts as $shift) {
+                $startTime = is_array($shift) ? $shift['start_time'] : $shift->start_time;
+                $endTime   = is_array($shift) ? $shift['end_time'] : $shift->end_time;
+                $capacity  = is_array($shift) ? ($shift['capacity'] ?? null) : ($shift->capacity ?? null);
+                $capacity  = $capacity !== null ? (int) $capacity : null;
+
+                $bookedCount = Appointment::where('branch_id', $branchId)
+                    ->whereDate('appointment_date', $date)
+                    ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                    ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->where('start_time', '<', $endTime)
+                    ->where('end_time', '>', $startTime)
+                    ->count();
+
+                $remainingCapacity = $capacity !== null ? max(0, $capacity - $bookedCount) : null;
+                $isFull = $capacity !== null ? ($bookedCount >= $capacity) : false;
+                $period = (strtotime($startTime) < strtotime(self::EVENING_CUTOFF)) ? 'morning' : 'evening';
+
+                $shiftsData[] = [
+                    'period'             => $period,
+                    'start_time'         => date('H:i', strtotime($startTime)),
+                    'end_time'           => date('H:i', strtotime($endTime)),
+                    'capacity'           => $capacity,
+                    'booked_count'       => $bookedCount,
+                    'remaining_capacity' => $remainingCapacity,
+                    'is_full'            => $isFull,
+                ];
+            }
+
+            return [
+                'success'      => true,
+                'booking_mode' => 'capacity',
+                'data'         => [
+                    'shifts'  => $shiftsData,
+                    'morning' => array_values(array_filter($shiftsData, fn($s) => $s['period'] === 'morning')),
+                    'evening' => array_values(array_filter($shiftsData, fn($s) => $s['period'] === 'evening')),
+                ],
             ];
         }
 
         [$morningSlots, $eveningSlots] = $this->buildSlots($workingShifts, $branchId, $clinicStaffId, $date);
 
         return [
-            'success' => true,
-            'data'    => [
+            'success'      => true,
+            'booking_mode' => 'time_slots',
+            'data'         => [
                 'morning' => $morningSlots,
                 'evening' => $eveningSlots,
             ],
@@ -81,6 +161,7 @@ class SlotGenerationService
                 'start_time'    => $exception->start_time,
                 'end_time'      => $exception->end_time,
                 'slot_duration' => $duration,
+                'capacity'      => $exception->capacity,
             ]];
         }
 

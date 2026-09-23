@@ -41,7 +41,8 @@ class StoreScheduleRequest extends FormRequest
             'schedules.*.shifts'                 => ['required', 'array', 'min:1'],
             'schedules.*.shifts.*.start_time'    => ['required', 'date_format:H:i'],
             'schedules.*.shifts.*.end_time'      => ['required', 'date_format:H:i', 'after:schedules.*.shifts.*.start_time'],
-            'schedules.*.shifts.*.slot_duration' => ['required', 'integer', 'min:1'],
+            'schedules.*.shifts.*.slot_duration' => ['nullable', 'integer', 'min:1'],
+            'schedules.*.shifts.*.capacity'      => ['nullable', 'integer', 'min:1'],
             'schedules.*.shifts.*.is_active'     => ['nullable', 'boolean'],
         ];
     }

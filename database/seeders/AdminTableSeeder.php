@@ -25,7 +25,7 @@ class AdminTableSeeder extends Seeder
                 'name'     => 'محمد صابر',
                 'email'    => 'dm305233@gmail.com',
                 'phone'    => '01099248764',
-                'password' => bcrypt('mosaber305'),
+                'password' => bcrypt('123456789'),
             ],
         ];
 

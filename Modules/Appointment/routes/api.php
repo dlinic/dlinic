@@ -3,20 +3,29 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Appointment\Http\Controllers\ScheduleController;
 use Modules\Appointment\Http\Controllers\AppointmentController;
+use Modules\Appointment\Http\Controllers\AppointmentSettingController;
 use Modules\Appointment\Http\Controllers\WaitlistController;
 use Modules\Appointment\Http\Controllers\ServiceController;
 use Modules\Appointment\Http\Controllers\CategoryController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+    // Appointment Settings
+    Route::get('/v1/appointment-settings', [AppointmentSettingController::class, 'show']);
+    Route::middleware('staff.permission:manage_branch_schedule')->group(function () {
+        Route::post('/v1/appointment-settings', [AppointmentSettingController::class, 'update']);
+        Route::put('/v1/appointment-settings',  [AppointmentSettingController::class, 'update']);
+    });
+
     // Schedules & Exceptions — staff only (manage_branch_schedule)
     Route::middleware('staff.permission:manage_branch_schedule')->group(function () {
         Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
         Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
     });
 
-    Route::get('/v1/schedules',            [ScheduleController::class, 'getSchedule']);
-    Route::get('/v1/schedules/exceptions', [ScheduleController::class, 'listExceptions']);
-    Route::get('/v1/schedules/slots',      [ScheduleController::class, 'generateSlots']);
+    Route::get('/v1/schedules',               [ScheduleController::class, 'getSchedule']);
+    Route::get('/v1/schedules/exceptions',    [ScheduleController::class, 'listExceptions']);
+    Route::get('/v1/schedules/slots',         [ScheduleController::class, 'generateSlots']);
+    Route::get('/v1/schedules/calendar-days', [ScheduleController::class, 'getCalendarDays']);
 
     // Staff: book on behalf of a patient (manage_appointments)
     Route::middleware('staff.permission:manage_appointments')->group(function () {

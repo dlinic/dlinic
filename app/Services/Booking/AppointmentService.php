@@ -6,6 +6,7 @@ namespace App\Services\Booking;
 
 use App\Models\Appointment;
 use App\Models\Branch;
+use App\Models\ClinicAppointmentSetting;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Schedule;
@@ -62,6 +63,16 @@ class AppointmentService
             ? date('H:i:s', strtotime($data['end_time']))
             : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
 
+        // 5.5 Validate booking window
+        $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+        $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
+        if ($bookingWindowDays !== null && $bookingWindowDays > 0) {
+            $maxAllowedDate = Carbon::today()->addDays((int) $bookingWindowDays)->format('Y-m-d');
+            if ($date > $maxAllowedDate) {
+                return $this->error(422, "لا يمكن الحجز في هذا التاريخ. أقصى موعد متاح للحجز مسبقاً هو حتى {$maxAllowedDate} (خلال {$bookingWindowDays} يوماً).");
+            }
+        }
+
         // 6. Validate slot is within working schedule / exceptions
         $slotCheck = $this->validateSlotAvailability($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
         if (!$slotCheck['available']) {
@@ -73,23 +84,44 @@ class AppointmentService
 
         $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int)$data['service_id'] : null;
 
-        // 8. Clash check + create (atomic)
+        // 8. Clash/Capacity check + create (atomic)
         try {
             $appointment = DB::transaction(function () use (
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
                 $clinicId, $patientId, $notes, $serviceId
             ) {
-                $clash = Appointment::where('branch_id', $branchId)
-                    ->whereDate('appointment_date', $date)
-                    ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                    ->where('start_time', '<', $formattedEnd)
-                    ->where('end_time', '>', $formattedStart)
-                    ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                    ->lockForUpdate()
-                    ->exists();
+                $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+                $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
-                if ($clash) {
-                    return null;
+                if ($isTimeSlotEnabled) {
+                    $clash = Appointment::where('branch_id', $branchId)
+                        ->whereDate('appointment_date', $date)
+                        ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                        ->where('start_time', '<', $formattedEnd)
+                        ->where('end_time', '>', $formattedStart)
+                        ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                        ->lockForUpdate()
+                        ->exists();
+
+                    if ($clash) {
+                        return 'clash';
+                    }
+                } else {
+                    $shift = $this->findShiftForAppointment($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
+                    if ($shift && $shift['capacity'] !== null && $shift['capacity'] > 0) {
+                        $bookedCount = Appointment::where('branch_id', $branchId)
+                            ->whereDate('appointment_date', $date)
+                            ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                            ->where('start_time', '<', $shift['end_time'])
+                            ->where('end_time', '>', $shift['start_time'])
+                            ->lockForUpdate()
+                            ->count();
+
+                        if ($bookedCount >= (int) $shift['capacity']) {
+                            return 'full';
+                        }
+                    }
                 }
 
                 return Appointment::create([
@@ -109,8 +141,16 @@ class AppointmentService
             return $this->error(500, 'حدث خطأ أثناء حفظ الموعد. يرجى المحاولة مرة أخرى.');
         }
 
-        if (!$appointment) {
+        if ($appointment === 'clash') {
             return $this->error(422, 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.');
+        }
+
+        if ($appointment === 'full') {
+            return $this->error(422, 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إضافة حجز جديد.');
+        }
+
+        if (!$appointment || !($appointment instanceof Appointment)) {
+            return $this->error(422, 'تعذر إتمام الحجز.');
         }
 
         $appointment->load(['branch', 'doctor', 'patient', 'service', 'clinic']);
@@ -366,6 +406,17 @@ class AppointmentService
             ? date('H:i:s', strtotime($data['end_time']))
             : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
 
+        // Validate booking window
+        $clinicId = $appointment->clinic_id;
+        $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+        $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
+        if ($bookingWindowDays !== null && $bookingWindowDays > 0) {
+            $maxAllowedDate = Carbon::today()->addDays((int) $bookingWindowDays)->format('Y-m-d');
+            if ($newDate > $maxAllowedDate) {
+                return $this->error(422, "لا يمكن إعادة الجدولة إلى هذا التاريخ. أقصى موعد متاح للحجز مسبقاً هو حتى {$maxAllowedDate} (خلال {$bookingWindowDays} يوماً).");
+            }
+        }
+
         $slotCheck = $this->validateSlotAvailability(
             (int)$appointment->branch_id,
             $appointment->clinic_staff_id ? (int)$appointment->clinic_staff_id : null,
@@ -379,18 +430,48 @@ class AppointmentService
         }
 
         $updated = DB::transaction(function () use ($appointment, $newDate, $formattedStart, $formattedEnd, $data) {
-            $clash = Appointment::where('branch_id', $appointment->branch_id)
-                ->where('id', '!=', $appointment->id)
-                ->whereDate('appointment_date', $newDate)
-                ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                ->where('start_time', '<', $formattedEnd)
-                ->where('end_time', '>', $formattedStart)
-                ->when($appointment->clinic_staff_id, fn($q, $id) => $q->where('clinic_staff_id', $id))
-                ->lockForUpdate()
-                ->exists();
+            $clinicId = $appointment->clinic_id;
+            $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+            $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
-            if ($clash) {
-                return false;
+            if ($isTimeSlotEnabled) {
+                $clash = Appointment::where('branch_id', $appointment->branch_id)
+                    ->where('id', '!=', $appointment->id)
+                    ->whereDate('appointment_date', $newDate)
+                    ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                    ->where('start_time', '<', $formattedEnd)
+                    ->where('end_time', '>', $formattedStart)
+                    ->when($appointment->clinic_staff_id, fn($q, $id) => $q->where('clinic_staff_id', $id))
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($clash) {
+                    return 'clash';
+                }
+            } else {
+                $shift = $this->findShiftForAppointment(
+                    (int)$appointment->branch_id,
+                    $appointment->clinic_staff_id ? (int)$appointment->clinic_staff_id : null,
+                    $newDate,
+                    $formattedStart,
+                    $formattedEnd
+                );
+
+                if ($shift && $shift['capacity'] !== null && $shift['capacity'] > 0) {
+                    $bookedCount = Appointment::where('branch_id', $appointment->branch_id)
+                        ->where('id', '!=', $appointment->id)
+                        ->whereDate('appointment_date', $newDate)
+                        ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                        ->when($appointment->clinic_staff_id, fn($q, $id) => $q->where('clinic_staff_id', $id))
+                        ->where('start_time', '<', $shift['end_time'])
+                        ->where('end_time', '>', $shift['start_time'])
+                        ->lockForUpdate()
+                        ->count();
+
+                    if ($bookedCount >= (int) $shift['capacity']) {
+                        return 'full';
+                    }
+                }
             }
 
             $notes = $appointment->notes;
@@ -409,8 +490,16 @@ class AppointmentService
             return true;
         });
 
-        if (!$updated) {
+        if ($updated === 'clash') {
             return $this->error(422, 'يوجد تعارض في الموعد المختار. الموعد غير متاح للحجز.');
+        }
+
+        if ($updated === 'full') {
+            return $this->error(422, 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إعادة الجدولة إليه.');
+        }
+
+        if (!$updated) {
+            return $this->error(422, 'تعذر إعادة جدولة الموعد.');
         }
 
         // Send Push Notification
@@ -944,6 +1033,61 @@ class AppointmentService
         }
 
         return ['available' => true, 'message' => ''];
+    }
+
+    /**
+     * Find shift and its capacity for an appointment date/time.
+     */
+    protected function findShiftForAppointment(int $branchId, ?int $clinicStaffId, string $date, string $startTime, string $endTime): ?array
+    {
+        // 1. Exception
+        $exception = ScheduleException::where('branch_id', $branchId)
+            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->whereDate('date', $date)
+            ->first();
+
+        $exception ??= ScheduleException::where('branch_id', $branchId)
+            ->whereNull('clinic_staff_id')
+            ->whereDate('date', $date)
+            ->first();
+
+        if ($exception && !$exception->is_closed) {
+            return [
+                'start_time' => $exception->start_time ?? $startTime,
+                'end_time'   => $exception->end_time ?? $endTime,
+                'capacity'   => $exception->capacity !== null ? (int) $exception->capacity : null,
+            ];
+        }
+
+        // 2. Schedule
+        $dayName = strtolower(date('l', strtotime($date)));
+
+        $shifts = Schedule::where('branch_id', $branchId)
+            ->where('day_of_week', $dayName)
+            ->where('is_active', true)
+            ->when($clinicStaffId, function ($q) use ($clinicStaffId) {
+                $q->where(function ($sub) use ($clinicStaffId) {
+                    $sub->where('clinic_staff_id', $clinicStaffId)->orWhereNull('clinic_staff_id');
+                });
+            })
+            ->orderByRaw('clinic_staff_id IS NULL ASC')
+            ->get();
+
+        // Exact match within shift
+        $matched = $shifts->first(fn($s) => $startTime >= $s->start_time && $endTime <= $s->end_time);
+
+        // Or any overlap with shift
+        $matched ??= $shifts->first(fn($s) => $startTime < $s->end_time && $endTime > $s->start_time);
+
+        if ($matched) {
+            return [
+                'start_time' => $matched->start_time,
+                'end_time'   => $matched->end_time,
+                'capacity'   => $matched->capacity !== null ? (int) $matched->capacity : null,
+            ];
+        }
+
+        return null;
     }
 
     /**
