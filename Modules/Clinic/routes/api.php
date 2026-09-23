@@ -7,6 +7,7 @@ use Modules\Clinic\Http\Controllers\ClinicProfileController;
 use Modules\Clinic\Http\Controllers\DoctorStaffManagementController;
 use Modules\Clinic\Http\Controllers\BranchController;
 use Modules\Clinic\Http\Controllers\ClinicPolicyController;
+use Modules\Clinic\Http\Controllers\PatientDoctorController;
 
 Route::prefix('v1/workspace')->middleware('throttle:20,1')->group(function () {
     Route::post('/resolve', [WorkspaceController::class, 'resolveQr']);
@@ -47,6 +48,10 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::match(['put', 'post'], '/v1/clinic/privacy-policy', [ClinicPolicyController::class, 'updatePrivacyPolicy'])
         ->middleware('staff.permission:manage_terms_and_policies,manage_clinic_settings')
         ->name('api.v1.clinic.privacy-policy.update');
+
+    // Patient Doctor Profile (acting clinic aware)
+    Route::get('/v1/patient/doctor', [PatientDoctorController::class, 'show'])->name('api.v1.patient.doctor');
+    Route::get('/v1/patient/doctor/branches', [PatientDoctorController::class, 'branches'])->name('api.v1.patient.doctor.branches');
 });
 
 // Doctor Staff & Role Management

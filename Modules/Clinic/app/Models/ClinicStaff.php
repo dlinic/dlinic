@@ -26,6 +26,12 @@ class ClinicStaff extends Authenticatable
         'role_id',
         'staff_type',
         'name',
+        'title',
+        'specialty',
+        'experience_years',
+        'featured_certificate',
+        'bio',
+        'avatar',
         'phone',
         'email',
         'password',
@@ -40,6 +46,7 @@ class ClinicStaff extends Authenticatable
 
     protected $casts = [
         'is_active' => 'boolean',
+        'experience_years' => 'integer',
         'last_login_at' => 'datetime',
         'password' => 'hashed',
     ];
@@ -151,5 +158,36 @@ class ClinicStaff extends Authenticatable
         }
 
         return true;
+    }
+
+    /**
+     * Relationship: Doctor has many academic certificates.
+     */
+    public function certificates()
+    {
+        return $this->hasMany(\App\Models\DoctorCertificate::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Relationship: Doctor has many awards and honors.
+     */
+    public function awards()
+    {
+        return $this->hasMany(\App\Models\DoctorAward::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Accessor: Get avatar full URL or default placeholder.
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if ($this->avatar) {
+            if (filter_var($this->avatar, FILTER_VALIDATE_URL)) {
+                return $this->avatar;
+            }
+            return asset('storage/' . $this->avatar);
+        }
+
+        return asset('images/default-doctor.svg');
     }
 }
