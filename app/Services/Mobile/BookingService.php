@@ -7,7 +7,10 @@ namespace App\Services\Mobile;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\ClinicAppointmentSetting;
 use App\Models\Patient;
+use App\Models\Schedule;
+use App\Models\ScheduleException;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -177,14 +180,33 @@ class BookingService
     }
 
     /**
-     * Generate calendar days for the next 14 days with Arabic weekday names.
+     * Generate calendar days based on clinic booking window and working schedules.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getUpcomingDates(int $daysCount = 14): array
+    public function getUpcomingDates(?int $daysCount = null, ?int $branchId = null): array
     {
         $dates = [];
         $today = Carbon::today();
+
+        $clinicId = null;
+        if ($branchId) {
+            $clinicId = Branch::where('id', $branchId)->value('clinic_id');
+        }
+        $clinicId ??= Clinic::value('id');
+
+        $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+        $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
+
+        $totalDays = $daysCount ?? ($bookingWindowDays ?? 14);
+
+        // Fetch active days from schedules
+        $activeDays = Schedule::where('is_active', true)
+            ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->pluck('day_of_week')
+            ->map(fn($d) => strtolower(trim((string)$d)))
+            ->unique()
+            ->toArray();
 
         $arabicDays = [
             'Saturday' => 'السبت',
@@ -202,8 +224,18 @@ class BookingService
             9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر'
         ];
 
-        for ($i = 0; $i < $daysCount; $i++) {
+        // Exceptions in range
+        $startDate = $today->toDateString();
+        $endDate = (clone $today)->addDays($totalDays)->toDateString();
+        $exceptions = ScheduleException::where('is_closed', true)
+            ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->whereBetween('date', [$startDate, $endDate])
+            ->get()
+            ->keyBy(fn($e) => is_string($e->date) ? $e->date : $e->date->format('Y-m-d'));
+
+        for ($i = 0; $i < $totalDays; $i++) {
             $current = (clone $today)->addDays($i);
+            $dateStr = $current->format('Y-m-d');
             $dayNameEnglish = $current->format('l');
             $dayOfWeekArabic = $arabicDays[$dayNameEnglish] ?? $dayNameEnglish;
             $monthArabic = $arabicMonths[(int) $current->format('n')] ?? $current->format('M');
@@ -213,15 +245,36 @@ class BookingService
 
             $label = $isToday ? 'اليوم' : ($isTomorrow ? 'غداً' : $dayOfWeekArabic);
 
+            $isWithinWindow = ($bookingWindowDays === null) || ($i <= $bookingWindowDays);
+            $isRegularWorkDay = in_array(strtolower($dayNameEnglish), $activeDays, true);
+
+            $isExceptionClosed = $exceptions->has($dateStr);
+            $isWorkingDay = $isRegularWorkDay && !$isExceptionClosed;
+            $isAvailable = $isWithinWindow && $isWorkingDay;
+
+            $statusText = '';
+            if (!$isWithinWindow) {
+                $statusText = 'خارج نافذة الحجز المسبق';
+            } elseif ($isExceptionClosed) {
+                $statusText = $exceptions->get($dateStr)->reason ?? 'إجازة استثنائية';
+            } elseif (!$isRegularWorkDay) {
+                $statusText = 'عطلة أسبوعية';
+            } else {
+                $statusText = 'متاح للحجز';
+            }
+
             $dates[] = [
-                'date_string' => $current->format('Y-m-d'),
+                'date_string' => $dateStr,
                 'day_number' => $current->format('d'),
                 'day_name' => $dayOfWeekArabic,
                 'month_name' => $monthArabic,
                 'label' => $label,
                 'is_today' => $isToday,
                 'is_tomorrow' => $isTomorrow,
-                'is_available' => !($dayNameEnglish === 'Friday'), // Friday off or special schedule
+                'is_working_day' => $isWorkingDay,
+                'is_within_window' => $isWithinWindow,
+                'is_available' => $isAvailable,
+                'status_text' => $statusText,
             ];
         }
 

@@ -60,6 +60,27 @@ class ClinicBranchService
     }
 
     /**
+     * Get active branches for patient booking with their active schedules.
+     */
+    public function getActiveBranchesForPatient(int $clinicId, ?int $doctorId = null): Collection
+    {
+        return Branch::where('clinic_id', $clinicId)
+            ->where('status', 'active')
+            ->with(['schedules' => function ($q) use ($doctorId) {
+                $q->where('is_active', true);
+                if ($doctorId) {
+                    $q->where(function ($sub) use ($doctorId) {
+                        $sub->where('clinic_staff_id', $doctorId)
+                            ->orWhereNull('clinic_staff_id');
+                    });
+                }
+                $q->orderBy('start_time', 'asc');
+            }])
+            ->orderBy('id', 'asc')
+            ->get();
+    }
+
+    /**
      * Get a specific branch for a clinic.
      */
     public function getBranch(int $clinicId, int $branchId): ?Branch
@@ -70,3 +91,4 @@ class ClinicBranchService
             ->first();
     }
 }
+

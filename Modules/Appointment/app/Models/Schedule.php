@@ -23,12 +23,14 @@ class Schedule extends Model
         'start_time',
         'end_time',
         'slot_duration',
+        'capacity',
         'is_active',
     ];
 
     protected $casts = [
         'day_of_week' => 'string',
         'slot_duration' => 'integer',
+        'capacity' => 'integer',
         'is_active' => 'boolean',
     ];
 

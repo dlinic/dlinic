@@ -71,6 +71,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     Route::get('/booking', [BookingController::class, 'index'])->name('booking');
     Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('/booking/slots', [BookingController::class, 'getSlots'])->name('booking.slots');
+    Route::get('/booking/calendar-days', [BookingController::class, 'getCalendarDays'])->name('booking.calendar-days');
     Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');
     Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
     Route::get('/booking/home-visit', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'homeVisit'])->name('booking.home-visit');

@@ -23,12 +23,14 @@ class ScheduleException extends Model
         'is_closed',
         'start_time',
         'end_time',
+        'capacity',
         'reason',
     ];
 
     protected $casts = [
         'date' => 'date',
         'is_closed' => 'boolean',
+        'capacity' => 'integer',
     ];
 
     protected static function booted(): void

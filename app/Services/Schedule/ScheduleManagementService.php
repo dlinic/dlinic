@@ -111,7 +111,8 @@ class ScheduleManagementService
                         'day_of_week'     => $dayOfWeek,
                         'start_time'      => date('H:i:s', strtotime($shift['start_time'])),
                         'end_time'        => date('H:i:s', strtotime($shift['end_time'])),
-                        'slot_duration'   => $shift['slot_duration'],
+                        'slot_duration'   => $shift['slot_duration'] ?? 30,
+                        'capacity'        => isset($shift['capacity']) && $shift['capacity'] !== null ? (int) $shift['capacity'] : null,
                         'is_active'       => isset($shift['is_active']) ? (bool) $shift['is_active'] : true,
                     ]);
                 }
@@ -152,6 +153,7 @@ class ScheduleManagementService
                 'is_closed'  => (bool) $data['is_closed'],
                 'start_time' => ($data['is_closed'] || empty($data['start_time'])) ? null : date('H:i:s', strtotime($data['start_time'])),
                 'end_time'   => ($data['is_closed'] || empty($data['end_time'])) ? null : date('H:i:s', strtotime($data['end_time'])),
+                'capacity'   => ($data['is_closed'] || !isset($data['capacity'])) ? null : (int) $data['capacity'],
                 'reason'     => $data['reason'] ?? null,
             ]
         );

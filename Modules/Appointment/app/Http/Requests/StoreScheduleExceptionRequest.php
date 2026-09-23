@@ -22,6 +22,7 @@ class StoreScheduleExceptionRequest extends FormRequest
             'is_closed'       => ['required', 'boolean'],
             'start_time'      => ['required_if:is_closed,false', 'nullable', 'date_format:H:i'],
             'end_time'        => ['required_if:is_closed,false', 'nullable', 'date_format:H:i', 'after:start_time'],
+            'capacity'        => ['nullable', 'integer', 'min:1'],
             'reason'          => ['nullable', 'string', 'max:255'],
         ];
     }

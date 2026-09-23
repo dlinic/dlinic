@@ -26,6 +26,7 @@ class ScheduleResource extends JsonResource
             'start_time'      => $this->start_time,
             'end_time'        => $this->end_time,
             'slot_duration'   => (int) $this->slot_duration,
+            'capacity'        => $this->capacity !== null ? (int) $this->capacity : null,
             'is_active'       => (bool) $this->is_active,
             'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'      => $this->updated_at?->format('Y-m-d H:i:s'),

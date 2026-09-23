@@ -61,13 +61,37 @@ class BookingController extends Controller
     public function getSlots(Request $request): JsonResponse
     {
         $date = $request->query('date');
-        $branchId = $request->query('branch');
+        $branchId = $request->query('branch_id') ?? $request->query('branch');
 
         $timeSlots = $this->bookingService->getTimeSlots($date, $branchId);
 
         return response()->json([
             'status' => 'success',
             'data' => $timeSlots,
+        ]);
+    }
+
+    /**
+     * Fetch dynamic calendar days based on booking window and doctor schedules via AJAX.
+     */
+    public function getCalendarDays(Request $request): JsonResponse
+    {
+        $branchId = $request->query('branch_id') ?? $request->query('branch');
+        $numericBranchId = is_numeric($branchId) ? (int) $branchId : null;
+        $upcomingDates = $this->bookingService->getUpcomingDates(null, $numericBranchId);
+
+        $clinicId = $numericBranchId ? \App\Models\Branch::where('id', $numericBranchId)->value('clinic_id') : null;
+        $clinicId ??= \App\Models\Clinic::value('id');
+
+        $setting = $clinicId ? \App\Models\ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => [
+                'booking_window_days'  => $setting ? $setting->booking_window_days : 7,
+                'is_time_slot_enabled' => $setting ? (bool) $setting->is_time_slot_enabled : true,
+                'days'                 => $upcomingDates,
+            ],
         ]);
     }
 }

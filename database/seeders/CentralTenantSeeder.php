@@ -9,28 +9,23 @@ use Illuminate\Database\Seeder;
 /**
  * CentralTenantSeeder
  * ────────────────────
- * Creates or updates the central platform tenant ('dlinic').
- *
- * This clinic represents the Dlinic Hub itself — the shared platform
- * where all workspace clinics live by default. In dedicated (white-label)
- * mode, this seeder is still safe to run; the central tenant simply
- * won't be used as the active tenant.
- *
- * Must run AFTER: SpecialtyTableSeeder (needs at least one specialty).
- * Must run BEFORE: ClinicSeeder (other clinics may reference system data).
+ * Ensures central tenant configuration is present if needed.
  */
 class CentralTenantSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
+        $existing = Clinic::where('is_central_tenant', true)->first();
+        if ($existing) {
+            $this->command?->info("Central tenant already exists (ID: {$existing->id}, Slug: {$existing->slug}). Skipping creation.");
+            return;
+        }
+
         $slug = config('tenancy.central_tenant_slug', 'dlinic');
         $specialty = Specialty::first();
 
         if (! $specialty) {
-            $this->command->warn('No specialties found. Please run SpecialtyTableSeeder first.');
+            $this->command?->warn('No specialties found. Please run SpecialtyTableSeeder first.');
             return;
         }
 
@@ -49,10 +44,6 @@ class CentralTenantSeeder extends Seeder
             ]
         );
 
-        $this->command->info("Central tenant '{$clinic->slug}' ready (ID: {$clinic->id}) on database '{$clinic->database_name}'.");
-
-        // Provision and migrate the central tenant database (dlinic_app)
-        app(\App\Services\Tenancy\TenantManager::class)->provisionTenantDatabase($clinic, fresh: true);
-        app(\App\Services\Tenancy\TenantManager::class)->switchCentral();
+        $this->command?->info("Central tenant '{$clinic->slug}' ready (ID: {$clinic->id}) on database '{$clinic->database_name}'.");
     }
 }
