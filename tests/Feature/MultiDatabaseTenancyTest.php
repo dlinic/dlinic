@@ -65,7 +65,7 @@ class MultiDatabaseTenancyTest extends TestCase
 
         $this->assertTrue($tenantManager->hasTenant());
         $this->assertEquals($clinic->id, $tenantManager->getTenantId());
-        $this->assertEquals('dlinic_app', $clinic->getDatabaseName());
+        $this->assertEquals(config('tenancy.default_tenant_database', 'dlinic_app'), $clinic->getDatabaseName());
 
         // When custom database_name is set
         $clinic->database_name = 'dlinic_clinic_el-shifaa';

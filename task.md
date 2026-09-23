@@ -38,7 +38,16 @@
   - [ ] `14_RescheduleCancelAppointmentScreen` (تعديل أو إلغاء الموعد)
   - [ ] `15_DigitalInvoiceReceiptScreen` (الفاتورة الإلكترونية وإيصال السداد)
 
-- [ ] **القسم 3: 🩺 السجلات والروشتات والمتابعة الطبية (Medical Records)** [0/7]
+- [x] **القسم 3: 🩺 السجلات والروشتات والمتابعة الطبية (Medical Records)** [9/9 - 100% مكتمل ومختبر ومعتمد]
+  - [x] `01_PatientProfileMedicalHistory` (الملف الطبي والتاريخ المرضي) -> `/mobile/profile`
+  - [x] `02_PrescriptionsArchiveScreen` (الروشتات وصرف الأدوية) -> `/mobile/profile/prescriptions`
+  - [x] `03_LabRadiologyReportsScreen` (التحاليل والأشعة الطبية) -> `/mobile/profile/lab-reports`
+  - [x] `04_BloodPressureTrackerScreen` (متابعة قياس الضغط والنبض) -> `/mobile/profile/blood-pressure`
+  - [x] `05_DietNutritionGuideScreen` (إرشادات التغذية والحمية) -> `/mobile/profile/diet-instructions`
+  - [x] `06_AllergiesChronicDiseases` (سجل الحساسية والأمراض المزمنة) -> `/mobile/profile/medical-history`
+  - [x] `07_FamilyMembersHealthScreen` (ملفات أفراد العائلة) -> `/mobile/profile/family-members`
+  - [x] `08_MedicationRefillRequest` (طلب إعادة تكرار الروشتة) -> `/mobile/profile/refill-request`
+  - [x] `09_EmergencySOSTriageScreen` (طوارئ القلب والدعم العاجل) -> `/mobile/profile/emergency-sos`
 - [ ] **القسم 4: 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)** [0/7]
 - [ ] **القسم 5: 🛍️ متجر مستلزمات ومنتجات العيادة (Clinic Medical Store)** [0/4]
 - [ ] **القسم 6: 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)** [0/11]

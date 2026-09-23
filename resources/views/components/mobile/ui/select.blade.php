@@ -10,6 +10,7 @@
     'disabled' => false,
     'error' => null,
     'hint' => null,
+    'triggerClass' => '',
 ])
 
 @php
@@ -63,7 +64,7 @@
             aria-haspopup="listbox"
             aria-expanded="false"
             @disabled($disabled)
-            class="w-full flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus:border-clinic-primary shadow-xs transition-all cursor-pointer text-right disabled:opacity-50 disabled:cursor-not-allowed">
+            class="w-full flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus:border-clinic-primary shadow-xs transition-all cursor-pointer text-right disabled:opacity-50 disabled:cursor-not-allowed {{ $triggerClass }}">
         <div class="flex items-center gap-2 min-w-0">
             @if($icon)
                 <span class="material-symbols-outlined text-[18px] text-clinic-primary shrink-0" aria-hidden="true">{{ $icon }}</span>

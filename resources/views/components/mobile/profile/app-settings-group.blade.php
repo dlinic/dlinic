@@ -15,9 +15,11 @@
 
     <div class="bg-clinic-card rounded-2xl border border-clinic-border shadow-2xs overflow-hidden divide-y divide-clinic-border/60">
         <!-- 1. قائمة الأطباء والعيادات المضافة -->
-        <a href="/mobile/workspaces" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/workspaces"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">hub</span>
                 </div>
                 <div class="text-right min-w-0">
@@ -34,9 +36,11 @@
         </a>
 
         <!-- 2. أفراد العائلة والتابعين -->
-        <a href="/mobile/profile/family-members" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/family-members"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">groups</span>
                 </div>
                 <div class="text-right min-w-0">
@@ -45,7 +49,8 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-mono">
+                <span
+                    class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-mono">
                     {{ $stats['family_members'] ?? 2 }} أفراد
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
@@ -53,9 +58,11 @@
         </a>
 
         <!-- 3. طرق الدفع والمحافظ الإلكترونية -->
-        <a href="/mobile/profile/payment-methods" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/payment-methods"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">credit_card</span>
                 </div>
                 <div class="text-right min-w-0">
@@ -67,9 +74,11 @@
         </a>
 
         <!-- 4. بطاقة التأمين الطبي -->
-        <a href="/mobile/profile/insurance" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/insurance"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">health_and_safety</span>
                 </div>
                 <div class="text-right min-w-0">
@@ -86,9 +95,11 @@
         </a>
 
         <!-- 5. برنامج الإحالة ونقاط المكافأة -->
-        <a href="/mobile/profile/referral" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/referral"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">card_giftcard</span>
                 </div>
                 <div class="text-right min-w-0">
