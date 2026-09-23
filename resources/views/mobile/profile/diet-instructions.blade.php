@@ -1,82 +1,186 @@
 <x-mobile.layout :activeTab="'profile'">
     <x-slot:title>التعليمات والإرشادات الطبية - عيادة د. أحمد</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <!-- 🔹 1. Standard Header -->
-        <x-mobile.header 
-            :showBack="true" 
-            :backUrl="route('mobile.profile')" 
-            title="التعليمات والإرشادات الطبية" 
-            subtitle="خطة الرعاية والتوصيات الغذائية المخصصة" 
-            :showMenu="true" 
-            :showThemeToggle="true" 
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+        <!-- 🔹 1. Standard Mobile Header -->
+        <x-mobile.header
+            :showBack="true"
+            :backUrl="route('mobile.profile')"
+            title="التعليمات والإرشادات الطبية"
+            subtitle="خطة الرعاية والتوصيات الغذائية المخصصة"
+            :showMenu="true"
+            :showThemeToggle="true"
         />
 
         <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
-            <!-- 1. بطاقة الطبيب المتابع -->
-            <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl overflow-hidden border border-clinic-primary/30 shrink-0">
-                        <img src="{{ $data['doctor']['avatar'] }}" alt="{{ $data['doctor']['name'] }}" class="w-full h-full object-cover" />
-                    </div>
-                    <div class="space-y-0.5">
-                        <h3 class="text-xs font-black text-clinic-text">{{ $data['doctor']['name'] }}</h3>
-                        <p class="text-[10px] text-clinic-muted font-medium">{{ $data['doctor']['specialty'] }}</p>
-                        <span class="inline-flex items-center gap-1 text-[9px] font-black text-clinic-primary bg-clinic-primary-soft px-1.5 py-0.2 rounded-md">
-                            خطة رعاية محدثة
-                        </span>
-                    </div>
-                </div>
-                <a href="{{ route('mobile.booking') }}" class="text-[11px] font-black text-clinic-primary bg-clinic-bg-subtle border border-clinic-border px-3 py-1.5 rounded-xl hover:bg-clinic-primary-soft transition-colors cursor-pointer">
-                    استشارة
-                </a>
-            </div>
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
+            <!-- 1. بطاقة الطبيب المعالج -->
+            <x-mobile.profile.diet-instructions.doctor-card :doctor="$data['doctor']"/>
 
-            <!-- 2. كروت التوجيهات والإرشادات -->
-            <div class="space-y-3.5">
+            <!-- 2. أشرطة التبويب والتصنيفات -->
+            <x-mobile.profile.diet-instructions.category-tabs :categories="$data['categories'] ?? []"/>
+
+            <!-- 3. كروت التوجيهات والإرشادات التفاعلية -->
+            <div id="diet-instructions-list" class="space-y-3.5">
                 @foreach ($data['instructions'] as $plan)
-                    @php
-                        $colorBg = match($plan['color'] ?? 'blue') {
-                            'emerald' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-                            'purple' => 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
-                            default => 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-                        };
-                    @endphp
-                    <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-start gap-3">
-                                <div class="w-10 h-10 rounded-xl {{ $colorBg }} flex items-center justify-center shrink-0 border">
-                                    <span class="material-symbols-outlined text-[20px]">{{ $plan['icon'] }}</span>
-                                </div>
-                                <div class="space-y-0.5">
-                                    <span class="text-[9px] font-black px-2 py-0.2 rounded-md {{ $colorBg }} border">
-                                        {{ $plan['category'] }}
-                                    </span>
-                                    <h4 class="text-xs font-black text-clinic-text pt-0.5">{{ $plan['title'] }}</h4>
-                                </div>
-                            </div>
-                        </div>
-
-                        <p class="text-[11px] text-clinic-text font-medium bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/60">
-                            {{ $plan['summary'] }}
-                        </p>
-
-                        <!-- نقاط وتوصيات -->
-                        <div class="space-y-1.5 pt-1">
-                            <span class="text-[10px] font-black text-clinic-muted block">توصيات وإرشادات هامة:</span>
-                            <ul class="space-y-1 text-xs text-clinic-muted pr-2">
-                                @foreach ($plan['tips'] as $tip)
-                                    <li class="flex items-start gap-2">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary mt-1.5 shrink-0"></span>
-                                        <span class="text-[11px] font-medium leading-relaxed">{{ $tip }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    </div>
+                    <x-mobile.profile.diet-instructions.instruction-card :plan="$plan"/>
                 @endforeach
             </div>
+
+            <!-- 4. أدوات المشاركة والطباعة -->
+            <x-mobile.profile.diet-instructions.quick-actions-bar/>
         </div>
+
+        <!-- 🔹 3. مودال استشارة الطبيب السفلي (Bottom Sheet Modal) -->
+        <x-mobile.profile.diet-instructions.ask-doctor-modal :doctor="$data['doctor']"/>
     </div>
+
+    <!-- 🌟 JavaScript Interactions -->
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                // 🌟 1. تصفية التبويبات (Category Filtering)
+                const filterButtons = document.querySelectorAll('.diet-filter-btn');
+                const instructionItems = document.querySelectorAll('.diet-instruction-item');
+
+                filterButtons.forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        const filter = this.getAttribute('data-filter');
+
+                        filterButtons.forEach(b => {
+                            b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
+                            b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                        });
+                        this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                        this.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
+
+                        instructionItems.forEach(item => {
+                            const itemCategory = item.getAttribute('data-category');
+                            if (filter === 'all' || itemCategory === filter) {
+                                item.style.display = 'block';
+                                item.classList.add('animate-fadeIn');
+                            } else {
+                                item.style.display = 'none';
+                            }
+                        });
+                    });
+                });
+
+                // 🌟 2. قائمة الالتزام اليومية التفاعلية (Checklist Adherence)
+                window.toggleTipItem = function (element) {
+                    const box = element.querySelector('.tip-checkbox-box');
+                    const svg = element.querySelector('.tip-checkbox-svg');
+                    const text = element.querySelector('.tip-text');
+                    const card = element.closest('.diet-instruction-item');
+
+                    const isChecked = box.classList.contains('bg-clinic-primary');
+
+                    if (isChecked) {
+                        box.classList.remove('bg-clinic-primary', 'border-clinic-primary', 'shadow-xs');
+                        box.classList.add('bg-clinic-card', 'border-clinic-border');
+                        if (svg) {
+                            svg.classList.remove('scale-100');
+                            svg.classList.add('scale-0');
+                        }
+                        text.classList.remove('opacity-60', 'line-through', 'decoration-clinic-muted/40', 'text-clinic-muted');
+                        text.classList.add('text-clinic-text');
+                    } else {
+                        box.classList.remove('bg-clinic-card', 'border-clinic-border');
+                        box.classList.add('bg-clinic-primary', 'border-clinic-primary', 'shadow-xs');
+                        if (svg) {
+                            svg.classList.remove('scale-0');
+                            svg.classList.add('scale-100');
+                        }
+                        text.classList.add('opacity-60', 'line-through', 'decoration-clinic-muted/40', 'text-clinic-muted');
+                        text.classList.remove('text-clinic-text');
+                    }
+
+                    // تحديث عداد الالتزام في البطاقة
+                    if (card) {
+                        const total = card.querySelectorAll('.tip-checkbox-item').length;
+                        const completed = card.querySelectorAll('.tip-checkbox-box.bg-clinic-primary').length;
+                        const counter = card.querySelector('.adherence-counter');
+                        if (counter) {
+                            if (completed === 0) {
+                                counter.textContent = 'انقر لتحديد ما التزمت به اليوم';
+                            } else if (completed === total) {
+                                counter.textContent = 'أحسنت! أتممت كافة التوصيات (' + completed + '/' + total + ') 🎉';
+                            } else {
+                                counter.textContent = 'أتممت ' + completed + ' من ' + total + ' اليوم';
+                            }
+                        }
+                    }
+                };
+
+                // 🌟 3. تفعيل التنبيه والتذكير اليومي
+                window.toggleDietReminder = function (btn) {
+                    const icon = btn.querySelector('.material-symbols-outlined');
+                    const isActive = btn.classList.contains('bg-clinic-primary');
+
+                    if (isActive) {
+                        btn.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary');
+                        btn.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border-clinic-border');
+                        alert('تم إلغاء التنبيه اليومي لهذه الخطة.');
+                    } else {
+                        btn.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border-clinic-border');
+                        btn.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary');
+                        alert('تم تفعيل التنبيه اليومي بنجاح! سيتم تذكيرك بمواعيد الخطة يومياً.');
+                    }
+                };
+
+                // 🌟 4. فتح وإغلاق مودال استشارة الطبيب
+                const askModal = document.getElementById('ask-doctor-modal');
+                window.openAskDoctorModal = function () {
+                    if (askModal) askModal.classList.remove('hidden');
+                };
+
+                window.closeAskDoctorModal = function () {
+                    if (askModal) askModal.classList.add('hidden');
+                };
+
+                // اختيار موضوع السؤال
+                const topicBtns = document.querySelectorAll('.inquiry-topic-btn');
+                topicBtns.forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        topicBtns.forEach(b => {
+                            b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                            b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                        });
+                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                    });
+                });
+
+                window.submitDoctorInquiry = function () {
+                    const textEl = document.getElementById('doctor-inquiry-text');
+                    const text = textEl ? textEl.value.trim() : '';
+                    if (!text) {
+                        alert('يرجى كتابة نص استفسارك أولاً');
+                        return;
+                    }
+                    window.closeAskDoctorModal();
+                    alert('تم إرسال استفسارك بنجاح إلى د. أحمد خليل وسيتم الرد خلال ساعات!');
+                    if (textEl) textEl.value = '';
+                };
+
+                // 🌟 5. تحميل ومشاركة الخطة
+                window.downloadPlanPdf = function () {
+                    alert('جاري تجهيز وتحميل ملف إرشادات الخطة العلاجية والتغذية (PDF)...');
+                };
+
+                window.sharePlanInstructions = function () {
+                    if (navigator.share) {
+                        navigator.share({
+                            title: 'خطة الرعاية والتغذية - د. أحمد خليل',
+                            text: 'إرشادات الخطة العلاجية والغذائية المعتمدة للمريض من عيادة د. أحمد خليل',
+                            url: window.location.href,
+                        }).catch(() => {
+                        });
+                    } else {
+                        alert('تم نسخ رابط إرشادات الخطة لمشاركتها مع المرافق أو أفراد العائلة!');
+                    }
+                };
+            });
+        </script>
+    @endpush
 </x-mobile.layout>

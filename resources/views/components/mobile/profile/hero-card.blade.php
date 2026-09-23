@@ -7,11 +7,11 @@
         <!-- صورة المريض مع شارة التعديل -->
         <div class="relative shrink-0">
             <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-clinic-primary/25 shadow-xs bg-clinic-bg">
-                <img src="{{ $patient['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80' }}" 
-                     alt="{{ $patient['name'] ?? 'المريض' }}" 
-                     class="w-full h-full object-cover" />
+                <img src="{{ $patient['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80' }}"
+                     alt="{{ $patient['name'] ?? 'المريض' }}"
+                     class="w-full h-full object-cover"/>
             </div>
-            <a href="/mobile/profile/edit" 
+            <a href="/mobile/profile/edit"
                id="edit-profile-avatar-btn"
                title="تعديل البيانات الشخصية"
                class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-clinic-primary text-white flex items-center justify-center shadow-xs cursor-pointer active:scale-90 transition-transform">
@@ -24,14 +24,16 @@
             <div class="flex items-center justify-between gap-1.5 mb-0.5">
                 <h2 class="text-sm font-black text-clinic-text truncate">{{ $patient['name'] ?? 'محمد عبد الله' }}</h2>
                 <!-- بادج رقم الملف الطبي -->
-                <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 font-mono shrink-0">
+                <span
+                    class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 font-mono shrink-0">
                     {{ $patient['file_number'] ?? '#8472' }}
                 </span>
             </div>
             <p class="text-[11px] text-clinic-muted font-mono font-medium line-clamp-1" dir="ltr">{{ $patient['phone'] ?? '01012345678' }}</p>
 
             <!-- الشارات الطبية (فصيلة الدم، السن، الوزن) -->
-            <div class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
+            <div
+                class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
                 <span class="text-rose-500 font-black">🩸 {{ $patient['blood_type'] ?? 'O+' }}</span>
                 <span class="text-clinic-border">•</span>
                 <span>{{ $patient['age'] ?? '45 سنة' }}</span>
@@ -43,9 +45,11 @@
 
     <!-- العيادة النشطة والتبديل السريع -->
     <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
-        <a href="/mobile/workspaces" class="w-full flex items-center justify-between p-2 rounded-xl bg-clinic-bg-subtle/70 hover:bg-clinic-primary-soft/40 border border-clinic-border/40 transition-colors group cursor-pointer">
+        <a href="/mobile/workspaces"
+           class="w-full flex items-center justify-between p-2 rounded-xl bg-clinic-bg-subtle/70 hover:bg-clinic-primary-soft/40 active:scale-[0.99] border border-clinic-border/40 transition-all group cursor-pointer">
             <div class="flex items-center gap-2 min-w-0">
-                <div class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
+                <div
+                    class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[14px]">hub</span>
                 </div>
                 <span class="text-[11px] font-bold text-clinic-text truncate">العيادة النشطة: {{ $patient['active_doctor']['name'] ?? 'د. أحمد خليل' }}</span>

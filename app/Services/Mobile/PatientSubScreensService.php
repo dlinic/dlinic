@@ -35,54 +35,85 @@ class PatientSubScreensService
             'patient' => [
                 'name' => 'محمد عبد الله',
                 'file_number' => '#8472',
+                'blood_type' => 'A+',
+                'age' => '42 سنة',
                 'last_updated' => '15 أكتوبر 2026',
-                'status' => 'معتمد'
+                'status' => 'معتمد وموثق'
             ],
+            'categories' => ['الكل (6)', 'الحساسية (2)', 'الأمراض المزمنة (2)', 'العمليات (2)', 'التاريخ العائلي'],
             'allergies' => [
                 [
+                    'id' => 'alg-1',
                     'name' => 'حساسية البنسلين (Penicillin Allergy)',
-                    'type' => 'دوائية',
-                    'severity' => 'شديدة (High Risk)',
-                    'notes' => 'تسبب طفح جلدي وضيق تنفس'
+                    'type' => 'حساسية دوائية',
+                    'severity' => 'شديدة الخطورة (حرجة)',
+                    'severity_level' => 'critical',
+                    'icon' => 'medication',
+                    'notes' => 'تسبب طفحاً جلدياً حاداً وضيقاً في التنفس - يمنع منعاً باتاً إعطاء البنسلين أو الأموكسيسيلين'
                 ],
                 [
+                    'id' => 'alg-2',
                     'name' => 'أدوية السلفا (Sulfonamides)',
-                    'type' => 'دوائية',
-                    'severity' => 'متوسطة',
-                    'notes' => 'تجنب أي مشتقات للسلفا'
+                    'type' => 'حساسية دوائية',
+                    'severity' => 'متوسطة الخطورة',
+                    'severity_level' => 'medium',
+                    'icon' => 'vaccines',
+                    'notes' => 'تجنب أي مشتقات للسلفا ومدرات البول الثيازيدية'
                 ]
             ],
             'chronic_diseases' => [
                 [
+                    'id' => 'dis-1',
                     'name' => 'ارتفاع ضغط الدم المزمن (Hypertension)',
                     'since' => '2021',
-                    'status' => 'مستقر',
-                    'treatment' => 'منتظم على العلاج الدوائي ومتابعة أسبوعية'
+                    'status' => 'مستقر ومتابع',
+                    'icon' => 'cardiology',
+                    'color' => 'blue',
+                    'treatment' => 'منتظم على كونكور 5 مجم ومتابعة قراءات الضغط أسبوعياً',
+                    'tracker_url' => '/mobile/profile/blood-pressure',
+                    'tracker_label' => 'عرض سجل القياسات'
                 ],
                 [
+                    'id' => 'dis-2',
                     'name' => 'ارتفاع نسبة الدهون الثلاثية (Hyperlipidemia)',
                     'since' => '2023',
                     'status' => 'تحت السيطرة',
-                    'treatment' => 'نظام غذائي قليل الدهون ومكملات أوميجا 3'
+                    'icon' => 'water_drop',
+                    'color' => 'purple',
+                    'treatment' => 'نظام DASH قليل الدهون + أتورفاستاتين 20 مجم يومياً',
+                    'tracker_url' => '/mobile/profile/lab-reports',
+                    'tracker_label' => 'عرض تحليل الدهون'
                 ]
             ],
             'surgeries' => [
                 [
-                    'title' => 'استئصال الزائدة الدودية (Appendectomy)',
+                    'id' => 'surg-1',
+                    'title' => 'استئصال الزائدة الدودية بالمنظار (Appendectomy)',
                     'year' => '2018',
                     'hospital' => 'مستشفى دار الفؤاد',
-                    'doctor' => 'د. خالد توفيق'
+                    'doctor' => 'د. خالد توفيق',
+                    'icon' => 'medical_services'
                 ],
                 [
-                    'title' => 'قسطرة تشخيصية لشرايين القلب',
+                    'id' => 'surg-2',
+                    'title' => 'قسطرة تشخيصية لشرايين القلب (Coronary Angio)',
                     'year' => '2022',
                     'hospital' => 'مركز القلب التخصصي',
-                    'doctor' => 'د. أحمد خليل'
+                    'doctor' => 'د. أحمد خليل',
+                    'icon' => 'ecg_heart'
                 ]
             ],
             'family_history' => [
-                'أمراض القلب والشرايين (الوالد)',
-                'داء السكري النوع الثاني (الوالدة)'
+                [
+                    'condition' => 'أمراض القلب وارتفاع الضغط',
+                    'relation' => 'الوالد',
+                    'icon' => 'cardiology'
+                ],
+                [
+                    'condition' => 'داء السكري (النوع الثاني)',
+                    'relation' => 'الوالدة',
+                    'icon' => 'water_drop'
+                ]
             ]
         ];
     }
@@ -206,6 +237,7 @@ class PatientSubScreensService
                     'status' => 'طبيعي',
                     'file_size' => '1.8 MB',
                     'file_type' => 'PDF',
+                    'preview_image_url' => 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=1000&auto=format&fit=crop&q=80',
                     'download_url' => '#'
                 ],
                 [
@@ -219,6 +251,7 @@ class PatientSubScreensService
                     'status' => 'تم الفحص',
                     'file_size' => '4.2 MB',
                     'file_type' => 'PDF',
+                    'preview_image_url' => 'https://images.unsplash.com/photo-1516549655169-df83a0774514?w=1000&auto=format&fit=crop&q=80',
                     'download_url' => '#'
                 ],
                 [
@@ -232,6 +265,7 @@ class PatientSubScreensService
                     'status' => 'سليم',
                     'file_size' => '950 KB',
                     'file_type' => 'PDF',
+                    'preview_image_url' => 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?w=1000&auto=format&fit=crop&q=80',
                     'download_url' => '#'
                 ],
                 [
@@ -245,6 +279,7 @@ class PatientSubScreensService
                     'status' => 'طبيعي',
                     'file_size' => '1.2 MB',
                     'file_type' => 'PDF',
+                    'preview_image_url' => 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1000&auto=format&fit=crop&q=80',
                     'download_url' => '#'
                 ],
                 [
@@ -258,6 +293,7 @@ class PatientSubScreensService
                     'status' => '5.6% (طبيعي)',
                     'file_size' => '1.1 MB',
                     'file_type' => 'PDF',
+                    'preview_image_url' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=1000&auto=format&fit=crop&q=80',
                     'download_url' => '#'
                 ]
             ]
@@ -273,43 +309,60 @@ class PatientSubScreensService
             'doctor' => [
                 'name' => 'د. أحمد خليل',
                 'specialty' => 'استشاري أمراض القلب والأوعية الدموية',
-                'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80'
+                'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
+                'clinic_name' => 'عيادة القلب التخصصية',
+                'last_updated' => '20 سبتمبر 2026',
             ],
+            'categories' => ['الكل', 'الحمية والتغذية', 'النشاط البدني', 'الأدوية'],
             'instructions' => [
                 [
+                    'id' => 'diet-dash',
                     'title' => 'نظام DASH الغذائي لصحة القلب والشرايين',
                     'category' => 'الحمية والتغذية',
                     'icon' => 'restaurant',
                     'color' => 'emerald',
+                    'goal_label' => 'الهدف اليومي الموصى به',
                     'summary' => 'تقليل ملح الصوديوم لأقل من 2 جرام يومياً، والإكثار من الخضروات الورقية وزيت الزيتون.',
                     'tips' => [
                         'الامتناع التام عن الأطعمة المصنعة والوجبات السريعة عالية الصوديوم.',
                         'استبدال ملح الطعام بالأعشاب والليمون والبهارات الطبيعية.',
-                        'تناول حفنة من المكسرات النيئة (جوز أو لوز) يومياً.'
-                    ]
+                        'تناول حفنة من المكسرات النيئة (جوز أو لوز) يومياً.',
+                        'شرب 2 إلى 3 لتر من الماء المفلتر على مدار اليوم.'
+                    ],
+                    'completed_today' => 3,
+                    'total_today' => 4,
                 ],
                 [
+                    'id' => 'activity-walk',
                     'title' => 'برنامج النشاط البدني والمشي اليومي',
                     'category' => 'النشاط البدني',
                     'icon' => 'directions_walk',
                     'color' => 'blue',
-                    'summary' => 'المشي السريع لمدة 30 دقيقة يومياً بمعدل 5 أيام في الأسبوع.',
+                    'goal_label' => 'المعدل الأسبوعي المستهدف',
+                    'summary' => 'المشي السريع لمدة 30 دقيقة يومياً بمعدل 5 أيام في الأسبوع لتحفيز عضلة القلب.',
                     'tips' => [
                         'المشي في أوقات الطقس المعتدل (الصباح الباكر أو بعد الغروب).',
                         'شرب كميات كافية من الماء قبل وبعد النشاط.',
                         'التوقف فوراً عند الشعور بأي نهجان زائد أو ألم في الصدر.'
-                    ]
+                    ],
+                    'completed_today' => 2,
+                    'total_today' => 3,
                 ],
                 [
+                    'id' => 'meds-routine',
                     'title' => 'مواعيد تناول الأدوية والانتظام اليومي',
                     'category' => 'الأدوية',
                     'icon' => 'medication',
                     'color' => 'purple',
-                    'summary' => 'تثبيت مواعيد حبوب الضغط والسيولة وتجنب تفويت أي جرعة.',
+                    'goal_label' => 'الالتزام التام بالمواعيد',
+                    'summary' => 'تثبيت مواعيد حبوب الضغط والسيولة وتجنب تفويت أي جرعة للحفاظ على استقرار الضغط.',
                     'tips' => [
-                        'أخذ دواء كونكور يومياً في نفس الساعة صباحاً.',
-                        'عدم التوقف عن أي دواء بدون استشارة الطبيب مسبقاً.'
-                    ]
+                        'أخذ دواء كونكور 5 مجم يومياً في نفس الساعة صباحاً.',
+                        'أخذ الأسبرين الوقائي بعد وجبة الغداء مباشرة.',
+                        'عدم إيقاف أي علاج دون استشارة الطبيب مسبقاً.'
+                    ],
+                    'completed_today' => 2,
+                    'total_today' => 3,
                 ]
             ]
         ];
@@ -321,28 +374,66 @@ class PatientSubScreensService
     public function getFamilyMembersData(): array
     {
         return [
+            'summary' => [
+                'total_members' => 3,
+                'upcoming_appointments' => 1,
+                'active_prescriptions' => 1,
+            ],
             'members' => [
                 [
                     'id' => 1,
                     'name' => 'فاطمة أحمد',
                     'relationship' => 'الزوجة',
+                    'category' => 'adult',
                     'age' => '39 سنة',
                     'blood_type' => 'A+',
                     'file_number' => '#8473',
+                    'national_id' => '28509120102984',
                     'avatar' => 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
+                    'allergies' => 'لا توجد حساسية معروفة',
+                    'chronic_condition' => 'سليمة - متابعة سنوية دورية',
                     'active_prescriptions' => 1,
-                    'upcoming_appointments' => 0
+                    'active_prescription_label' => 'كونكور 5 مجم (علاج منتظم)',
+                    'upcoming_appointments' => 0,
+                    'has_insurance' => true,
+                    'insurance_provider' => 'بوبا للتأمين الطبي (Bupa)',
                 ],
                 [
                     'id' => 2,
                     'name' => 'يوسف محمد عبد الله',
                     'relationship' => 'الابن',
+                    'category' => 'child',
                     'age' => '12 سنة',
                     'blood_type' => 'O+',
                     'file_number' => '#8474',
+                    'national_id' => '31204150103817',
                     'avatar' => 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
+                    'allergies' => 'حساسية بنسلين (حرج)',
+                    'chronic_condition' => 'حساسية صدرية موسمية',
+                    'vaccinations_status' => 'تطعيمات المدارس محدثة',
                     'active_prescriptions' => 0,
-                    'upcoming_appointments' => 1
+                    'upcoming_appointments' => 1,
+                    'upcoming_appointment_details' => 'كشف أطفال وأنف وأذن • د. ريهام الشافعي • الخميس 06:00 م',
+                    'has_insurance' => true,
+                    'insurance_provider' => 'بوبا للتأمين الطبي (Bupa)',
+                ],
+                [
+                    'id' => 3,
+                    'name' => 'سلمى محمد عبد الله',
+                    'relationship' => 'الابنة',
+                    'category' => 'child',
+                    'age' => '6 سنوات',
+                    'blood_type' => 'A+',
+                    'file_number' => '#8475',
+                    'national_id' => '31808220104921',
+                    'avatar' => 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
+                    'allergies' => 'لا توجد حساسية مسجلة',
+                    'chronic_condition' => 'سليمة - متابعة نمو دورية',
+                    'vaccinations_status' => 'الجرعة التنشيطية لمرحلة الروضة',
+                    'active_prescriptions' => 0,
+                    'upcoming_appointments' => 0,
+                    'has_insurance' => true,
+                    'insurance_provider' => 'بوبا للتأمين الطبي (Bupa)',
                 ]
             ]
         ];
@@ -516,27 +607,109 @@ class PatientSubScreensService
     public function getBloodPressureData(): array
     {
         return [
+            'summary_stats' => [
+                'average_bp' => '121/80',
+                'average_pulse' => 74,
+                'status_overall' => 'مستقر وضمن المعدل الطبيعي',
+                'compliance_rate' => '96%',
+                'compliance_text' => 'التزام عالي بالقياس الدوري',
+                'total_readings' => 28,
+            ],
             'latest' => [
                 'systolic' => 120,
                 'diastolic' => 80,
                 'heart_rate' => 74,
                 'status' => 'طبيعي ومثالي',
+                'status_key' => 'optimal',
                 'badge_class' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
                 'time' => 'اليوم 08:30 ص',
+                'context' => 'بعد الاستيقاظ مباشرة وقبل الإفطار',
+                'device' => 'جهاز Omron M3 معتمد',
             ],
             'chart_points' => [
-                ['day' => 'السبت', 'sys' => 125, 'dia' => 82],
-                ['day' => 'الأحد', 'sys' => 122, 'dia' => 80],
-                ['day' => 'الإثنين', 'sys' => 118, 'dia' => 78],
-                ['day' => 'الثلاثاء', 'sys' => 130, 'dia' => 85],
-                ['day' => 'الأربعاء', 'sys' => 124, 'dia' => 81],
-                ['day' => 'الخميس', 'sys' => 120, 'dia' => 80],
+                ['day' => 'السبت', 'sys' => 125, 'dia' => 82, 'hr' => 76, 'status' => 'طبيعي', 'time' => '08:30 ص'],
+                ['day' => 'الأحد', 'sys' => 122, 'dia' => 80, 'hr' => 72, 'status' => 'طبيعي', 'time' => '08:15 ص'],
+                ['day' => 'الإثنين', 'sys' => 118, 'dia' => 78, 'hr' => 70, 'status' => 'مثالي', 'time' => '09:00 ص'],
+                ['day' => 'الثلاثاء', 'sys' => 130, 'dia' => 85, 'hr' => 82, 'status' => 'مرتفع طفيفاً', 'time' => '08:00 ص'],
+                ['day' => 'الأربعاء', 'sys' => 124, 'dia' => 81, 'hr' => 75, 'status' => 'طبيعي', 'time' => '08:30 ص'],
+                ['day' => 'الخميس', 'sys' => 120, 'dia' => 80, 'hr' => 74, 'status' => 'طبيعي', 'time' => '08:30 ص'],
+                ['day' => 'الجمعة', 'sys' => 119, 'dia' => 79, 'hr' => 71, 'status' => 'مثالي', 'time' => '09:30 ص'],
             ],
+            'timeframe_tabs' => ['أسبوعي', 'شهري', '3 أشهر'],
             'history' => [
-                ['date' => 'اليوم 08:30 ص', 'bp' => '120/80', 'hr' => '74 bpm', 'status' => 'طبيعي', 'note' => 'بعد الاستيقاظ مباشرة'],
-                ['date' => 'أمس 09:15 م', 'bp' => '124/82', 'hr' => '78 bpm', 'status' => 'طبيعي', 'note' => 'قبل النوم'],
-                ['date' => '27 أكتوبر 08:00 ص', 'bp' => '130/85', 'hr' => '82 bpm', 'status' => 'مرتفع قليلاً', 'note' => 'بعد مجهود صعود الدرج'],
+                [
+                    'date' => 'اليوم 08:30 ص',
+                    'bp' => '120/80',
+                    'sys' => 120,
+                    'dia' => 80,
+                    'hr' => '74 bpm',
+                    'status' => 'طبيعي ومثالي',
+                    'category' => 'optimal',
+                    'color' => 'emerald',
+                    'note' => 'بعد الاستيقاظ مباشرة وقبل الإفطار'
+                ],
+                [
+                    'date' => 'أمس 09:15 م',
+                    'bp' => '124/82',
+                    'sys' => 124,
+                    'dia' => 82,
+                    'hr' => '78 bpm',
+                    'status' => 'طبيعي',
+                    'category' => 'normal',
+                    'color' => 'emerald',
+                    'note' => 'قبل النوم وبعد الاسترخاء'
+                ],
+                [
+                    'date' => '27 أكتوبر 08:00 ص',
+                    'bp' => '130/85',
+                    'sys' => 130,
+                    'dia' => 85,
+                    'hr' => '82 bpm',
+                    'status' => 'مرتفع طفيفاً',
+                    'category' => 'elevated',
+                    'color' => 'amber',
+                    'note' => 'بعد مجهود صعود الدرج'
+                ],
+                [
+                    'date' => '26 أكتوبر 07:45 ص',
+                    'bp' => '118/78',
+                    'sys' => 118,
+                    'dia' => 78,
+                    'hr' => '70 bpm',
+                    'status' => 'مثالي',
+                    'category' => 'optimal',
+                    'color' => 'emerald',
+                    'note' => 'قياس الصباح الاعتيادي'
+                ],
+                [
+                    'date' => '25 أكتوبر 09:00 م',
+                    'bp' => '122/80',
+                    'sys' => 122,
+                    'dia' => 80,
+                    'hr' => '73 bpm',
+                    'status' => 'طبيعي',
+                    'category' => 'normal',
+                    'color' => 'emerald',
+                    'note' => 'بعد العشاء بساعتين'
+                ],
             ],
+            'categories_guide' => [
+                ['label' => 'طبيعي ومثالي', 'range' => 'أقل من 120 / أقل من 80', 'color' => 'emerald', 'desc' => 'المعدل الصحي الأمثل لشرايين القلب'],
+                ['label' => 'ما قبل الارتفاع', 'range' => '120 - 129 / أقل من 80', 'color' => 'blue', 'desc' => 'مقبول مع مراقبة الملح وممارسة الرياضة'],
+                ['label' => 'ارتفاع مرحلة أولى', 'range' => '130 - 139 / 80 - 89', 'color' => 'amber', 'desc' => 'ينصح بالمتابعة الدورية ومراجعة الجرعة'],
+                ['label' => 'ارتفاع مرحلة ثانية', 'range' => '140 فأكثر / 90 فأكثر', 'color' => 'rose', 'desc' => 'يتطلب التواصل العاجل مع عيادة القلب'],
+            ],
+            'doctor_advice' => [
+                'doctor_name' => 'د. أحمد خليل',
+                'doctor_specialty' => 'استشاري أمراض القلب والأوعية الدموية',
+                'advice_summary' => 'معدلات ضغطك مستقرة وممتازة هذا الأسبوع، استمر على نفس الجرعة الدوائية الصباحية والمشي 30 دقيقة يومياً.',
+                'rules' => [
+                    'الجلوس باسترخاء والهدوء لمدة 5 دقائق قبل بدء أخذ القياس.',
+                    'وضع كفة الجهاز على الذراع مباشرة وفي نفس مستوى القلب تماماً.',
+                    'الامتناع عن الكافيين (القهوة والشاي) والتدخين قبل القياس بـ 30 دقيقة.',
+                    'أخذ القياس مرتين متتاليتين يفصل بينهما دقيقة واعتماد المتوسط.'
+                ]
+            ]
         ];
     }
 

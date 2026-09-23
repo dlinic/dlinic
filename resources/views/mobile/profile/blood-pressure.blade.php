@@ -1,89 +1,189 @@
 <x-mobile.layout :activeTab="'profile'">
     <x-slot:title>متابعة قياس ضغط الدم والنبض - عيادة د. أحمد خليل</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <!-- 🔹 Header -->
-        <x-mobile.header 
-            :showBack="true" 
-            backUrl="/mobile/profile" 
-            title="متابعة ضغط الدم" 
-            subtitle="سجل القياسات الحيوية والنبض" 
-            :showMenu="true" 
-            :showThemeToggle="true" 
-        />
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+        <!-- 🔹 1. Standard Header -->
+        <div class="shrink-0 z-30">
+            <x-mobile.header
+                :showBack="true"
+                :backUrl="route('mobile.profile')"
+                title="متابعة ضغط الدم"
+                subtitle="سجل القياسات الحيوية والنبض"
+                :showMenu="true"
+                :showThemeToggle="true"
+            />
+        </div>
 
-        <!-- 🔹 Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
-            
-            <!-- بطاقة القياس الأخير -->
-            <div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-xs space-y-4">
-                <div class="flex items-center justify-between border-b border-clinic-border/50 pb-3">
-                    <span class="inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded-full {{ $data['latest']['badge_class'] }} border">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>{{ $data['latest']['status'] }}</span>
-                    </span>
-                    <span class="text-[10px] font-bold text-clinic-muted">آخر قياس: {{ $data['latest']['time'] }}</span>
-                </div>
+        <!-- 🔹 2. Scrollable Body Content -->
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
 
-                <div class="grid grid-cols-2 gap-3 text-center">
-                    <div class="bg-clinic-bg-subtle p-3.5 rounded-2xl border border-clinic-border/40 space-y-1">
-                        <span class="text-[10px] text-clinic-muted font-bold block">ضغط الدم (انقباضي / انبساطي)</span>
-                        <span class="text-2xl font-black text-clinic-primary font-mono block">{{ $data['latest']['systolic'] }}/{{ $data['latest']['diastolic'] }}</span>
-                        <span class="text-[9px] text-clinic-muted font-mono block">mmHg</span>
-                    </div>
+            <!-- 1. بطاقة آخر قياس مسجل مع أزرار الإجراء السريعة -->
+            <x-mobile.profile.blood-pressure.latest-reading-card
+                :latest="$data['latest'] ?? []"
+            />
 
-                    <div class="bg-clinic-bg-subtle p-3.5 rounded-2xl border border-clinic-border/40 space-y-1">
-                        <span class="text-[10px] text-clinic-muted font-bold block">معدل نبضات القلب</span>
-                        <span class="text-2xl font-black text-rose-500 font-mono block">{{ $data['latest']['heart_rate'] }}</span>
-                        <span class="text-[9px] text-clinic-muted font-mono block">نبضة / دقيقة</span>
-                    </div>
-                </div>
-            </div>
+            <!-- 2. الرسم البياني الأسبوعي المعتمد للأيام السبعة -->
+            <x-mobile.profile.blood-pressure.weekly-chart-card
+                :points="$data['chart_points'] ?? []"
+                :average="$data['summary_stats']['average_bp'] ?? '121/80'"
+            />
 
-            <!-- رسم توضيحي لأسبوع القياسات -->
-            <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-3">
-                <div class="flex items-center justify-between text-xs">
-                    <h5 class="font-black text-clinic-text">معدل الضغط خلال الأسبوع</h5>
-                    <span class="text-[10px] text-clinic-primary font-bold">متوسط: 121/80</span>
-                </div>
-
-                <!-- تمثيل بياني عمودي مبسط بنظيف وبدون Inline CSS -->
-                <div class="grid grid-cols-6 gap-2 pt-4 pb-2 items-end h-28 border-b border-clinic-border/50 text-center">
-                    @foreach ($data['chart_points'] as $index => $point)
-                        @php
-                            $heights = ['h-16', 'h-14', 'h-12', 'h-20', 'h-16', 'h-14'];
-                            $hClass = $heights[$index % count($heights)];
-                        @endphp
-                        <div class="flex flex-col items-center gap-1.5 h-full justify-end">
-                            <div class="w-full bg-clinic-primary/20 rounded-t-lg hover:bg-clinic-primary/40 transition-all flex flex-col justify-end p-0.5 {{ $hClass }}">
-                                <div class="w-full bg-clinic-primary rounded-t-md h-2"></div>
-                            </div>
-                            <span class="text-[8px] text-clinic-muted font-bold">{{ $point['day'] }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-
-            <!-- سجل القياسات السابقة -->
-            <div class="space-y-2.5">
-                <h5 class="text-xs font-black text-clinic-text px-1">سجل القياسات المسجلة</h5>
-
-                <div class="bg-clinic-card rounded-2xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs">
-                    @foreach ($data['history'] as $item)
-                        <div class="p-3 flex items-center justify-between text-xs">
-                            <div class="space-y-0.5">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-mono font-black text-clinic-primary">{{ $item['bp'] }}</span>
-                                    <span class="text-[9px] text-clinic-muted font-mono">({{ $item['hr'] }})</span>
-                                </div>
-                                <span class="text-[9px] text-clinic-muted font-medium block">{{ $item['note'] }}</span>
-                            </div>
-                            <span class="text-[9px] text-clinic-muted font-bold">{{ $item['date'] }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
+            <!-- 3. سجل القياسات المسجلة مع فلاتر التصفية -->
+            <x-mobile.profile.blood-pressure.history-card
+                :history="$data['history'] ?? []"
+            />
 
         </div>
     </div>
+
+    <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف (Bottom Sheet Modals) -->
+    <x-slot:modals>
+        <x-mobile.profile.blood-pressure.log-reading-modal/>
+        <x-mobile.profile.blood-pressure.doctor-advice-modal :advice="$data['doctor_advice'] ?? []"/>
+    </x-slot:modals>
+
+    @push('scripts')
+        <script data-page-script>
+            (function () {
+                // 🌟 1. التحكم بمودال تسجيل القياس الجديد
+                const logModal = document.getElementById('bp-log-modal');
+                const inputSys = document.getElementById('bp-input-sys');
+                const inputDia = document.getElementById('bp-input-dia');
+                const inputPulse = document.getElementById('bp-input-pulse');
+                const inputNote = document.getElementById('bp-input-note');
+                const diagBox = document.getElementById('bp-live-diagnostics');
+                const diagTitle = document.getElementById('bp-diag-title');
+                const diagSub = document.getElementById('bp-diag-sub');
+                const contextChips = document.querySelectorAll('.bp-context-chip');
+                let selectedContext = 'بعد الاستيقاظ صباحاً';
+
+                window.openLogReadingModal = function () {
+                    if (logModal) logModal.classList.remove('hidden');
+                };
+
+                window.closeLogReadingModal = function () {
+                    if (logModal) logModal.classList.add('hidden');
+                };
+
+                // زيادة أو إنقاص القيمة عبر أزرار التحكم (+ / -)
+                window.stepBpValue = function (inputId, step) {
+                    const el = document.getElementById(inputId);
+                    if (!el) return;
+                    let val = (parseInt(el.value) || 0) + step;
+                    const min = parseInt(el.min) || 30;
+                    const max = parseInt(el.max) || 250;
+                    if (val < min) val = min;
+                    if (val > max) val = max;
+                    el.value = val;
+                    updateLiveDiagnostics();
+                };
+
+                // حساب التشخيص اللحظي أثناء الكتابة
+                function updateLiveDiagnostics() {
+                    const sys = parseInt(inputSys?.value) || 120;
+                    const dia = parseInt(inputDia?.value) || 80;
+
+                    if (sys >= 140 || dia >= 90) {
+                        if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between text-[11px]';
+                        if (diagTitle) {
+                            diagTitle.className = 'font-black text-rose-600 dark:text-rose-400';
+                            diagTitle.textContent = 'ارتفاع مرحلة 2 (مرتفع)';
+                        }
+                        if (diagSub) {
+                            diagSub.className = 'text-[10px] text-rose-600 dark:text-rose-400 font-bold';
+                            diagSub.textContent = 'يتطلب الراحة ومراجعة الطبيب';
+                        }
+                    } else if (sys >= 130 || dia >= 80) {
+                        if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between text-[11px]';
+                        if (diagTitle) {
+                            diagTitle.className = 'font-black text-amber-600 dark:text-amber-400';
+                            diagTitle.textContent = 'ما قبل الارتفاع / مرحلة 1';
+                        }
+                        if (diagSub) {
+                            diagSub.className = 'text-[10px] text-amber-600 dark:text-amber-400 font-bold';
+                            diagSub.textContent = 'مقبول مع مراقبة الملح';
+                        }
+                    } else {
+                        if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-[11px]';
+                        if (diagTitle) {
+                            diagTitle.className = 'font-black text-emerald-600 dark:text-emerald-400';
+                            diagTitle.textContent = 'قراءة طبيعية ومثالية';
+                        }
+                        if (diagSub) {
+                            diagSub.className = 'text-[10px] text-emerald-600 dark:text-emerald-400 font-bold';
+                            diagSub.textContent = 'ضمن المعدل الموصى به';
+                        }
+                    }
+                }
+
+                if (inputSys) inputSys.addEventListener('input', updateLiveDiagnostics);
+                if (inputDia) inputDia.addEventListener('input', updateLiveDiagnostics);
+
+                // اختيار سياق القياس
+                contextChips.forEach(chip => {
+                    chip.addEventListener('click', function () {
+                        contextChips.forEach(c => {
+                            c.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                            c.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                        });
+                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                        selectedContext = this.getAttribute('data-context');
+                    });
+                });
+
+                window.submitNewBloodPressureReading = function () {
+                    const sys = inputSys ? inputSys.value : 120;
+                    const dia = inputDia ? inputDia.value : 80;
+                    const pulse = inputPulse ? inputPulse.value : 74;
+
+                    window.closeLogReadingModal();
+                    alert('تم تسجيل القياس بنجاح: ' + sys + '/' + dia + ' mmHg بنبض ' + pulse + ' bpm بملفك الطبي!');
+                };
+
+                // 🌟 2. التحكم بمودال إرشادات الطبيب
+                const adviceModal = document.getElementById('doctor-advice-modal');
+                window.openDoctorAdviceModal = function () {
+                    if (adviceModal) adviceModal.classList.remove('hidden');
+                };
+                window.closeDoctorAdviceModal = function () {
+                    if (adviceModal) adviceModal.classList.add('hidden');
+                };
+
+                // 🌟 3. فلترة سجل القياسات
+                const filterBtns = document.querySelectorAll('.bp-filter-btn');
+                const historyItems = document.querySelectorAll('.bp-history-item');
+
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        const filter = this.getAttribute('data-filter');
+
+                        filterBtns.forEach(b => {
+                            b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                            b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border', 'border-clinic-border');
+                        });
+                        this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border', 'border-clinic-border');
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+
+                        historyItems.forEach(item => {
+                            const cat = item.getAttribute('data-category');
+                            if (filter === 'all' || cat === filter) {
+                                item.classList.remove('hidden');
+                            } else {
+                                item.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+
+                // إغلاق بزر Escape
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') {
+                        window.closeLogReadingModal();
+                        window.closeDoctorAdviceModal();
+                    }
+                });
+            })();
+        </script>
+    @endpush
 </x-mobile.layout>

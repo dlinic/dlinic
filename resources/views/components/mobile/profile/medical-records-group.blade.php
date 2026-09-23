@@ -15,9 +15,11 @@
 
     <div class="bg-clinic-card rounded-2xl border border-clinic-border shadow-2xs overflow-hidden divide-y divide-clinic-border/60">
         <!-- 1. سجلي الطبي والتاريخ المرضي -->
-        <a href="/mobile/profile/medical-history" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/medical-history"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-clinic-primary flex items-center justify-center shrink-0 border border-blue-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-blue-500/10 text-clinic-primary flex items-center justify-center shrink-0 border border-blue-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">medical_information</span>
                 </div>
                 <div class="text-right min-w-0">
@@ -29,9 +31,11 @@
         </a>
 
         <!-- 2. الروشتات وصرف الأدوية -->
-        <a href="/mobile/profile/prescriptions" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/prescriptions"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">prescriptions</span>
                 </div>
                 <div class="text-right min-w-0">
@@ -40,7 +44,8 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">
+                <span
+                    class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">
                     {{ $stats['active_prescriptions'] ?? 3 }} نشطة
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
@@ -48,9 +53,11 @@
         </a>
 
         <!-- 3. التحاليل والأشعة الطبية -->
-        <a href="/mobile/profile/lab-reports" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/lab-reports"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">science</span>
                 </div>
                 <div class="text-right min-w-0">
@@ -59,7 +66,8 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 font-mono">
+                <span
+                    class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 font-mono">
                     {{ $stats['lab_reports'] ?? 5 }} ملفات
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
@@ -67,9 +75,11 @@
         </a>
 
         <!-- 4. التعليمات والإرشادات الطبية -->
-        <a href="/mobile/profile/diet-instructions" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <a href="/mobile/profile/diet-instructions"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/20">
+                <div
+                    class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">tips_and_updates</span>
                 </div>
                 <div class="text-right min-w-0">
