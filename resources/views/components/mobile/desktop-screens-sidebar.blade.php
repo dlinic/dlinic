@@ -68,19 +68,19 @@
             'title' => 'القسم 3: الملف الطبي والتحاليل',
             'icon' => 'clinical_notes',
             'color' => 'indigo',
-            'completed' => 2,
+            'completed' => 9,
             'total' => 9,
             'isOpen' => str_contains($currentUrl, 'profile'),
             'screens' => [
                 ['name' => '01_PatientProfileMedicalHistory', 'label' => 'الملف الطبي والتاريخ المرضي', 'url' => '/mobile/profile', 'status' => 'completed', 'icon' => 'badge'],
                 ['name' => '02_PrescriptionsArchiveScreen', 'label' => 'الروشتات وصرف الأدوية', 'url' => '/mobile/profile/prescriptions', 'status' => 'completed', 'icon' => 'prescriptions'],
-                ['name' => '03_LabRadiologyReportsScreen', 'label' => 'التحاليل والأشعة الطبية', 'url' => '/mobile/profile/lab-reports', 'status' => 'pending', 'icon' => 'science'],
-                ['name' => '04_BloodPressureTrackerScreen', 'label' => 'متابعة قياس الضغط والنبض', 'url' => '/mobile/profile/blood-pressure', 'status' => 'pending', 'icon' => 'vital_signs'],
-                ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '/mobile/profile/diet-instructions', 'status' => 'pending', 'icon' => 'nutrition'],
-                ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'pending', 'icon' => 'coronavirus'],
-                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'pending', 'icon' => 'groups'],
-                ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'pending', 'icon' => 'medication'],
-                ['name' => '09_EmergencySOSTriageScreen', 'label' => 'طوارئ القلب والدعم العاجل', 'url' => '/mobile/profile/emergency-sos', 'status' => 'pending', 'icon' => 'e911_emergency'],
+                ['name' => '03_LabRadiologyReportsScreen', 'label' => 'التحاليل والأشعة الطبية', 'url' => '/mobile/profile/lab-reports', 'status' => 'completed', 'icon' => 'science'],
+                ['name' => '04_BloodPressureTrackerScreen', 'label' => 'متابعة قياس الضغط والنبض', 'url' => '/mobile/profile/blood-pressure', 'status' => 'completed', 'icon' => 'vital_signs'],
+                ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '/mobile/profile/diet-instructions', 'status' => 'completed', 'icon' => 'nutrition'],
+                ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'completed', 'icon' => 'coronavirus'],
+                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'completed', 'icon' => 'groups'],
+                ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'completed', 'icon' => 'medication'],
+                ['name' => '09_EmergencySOSTriageScreen', 'label' => 'طوارئ القلب والدعم العاجل', 'url' => '/mobile/profile/emergency-sos', 'status' => 'completed', 'icon' => 'e911_emergency'],
             ]
         ],
         [
@@ -145,7 +145,7 @@
         ],
     ];
 
-    $totalCompleted = 23;
+    $totalCompleted = 24;
     $totalAll = 58;
     $percent = round(($totalCompleted / $totalAll) * 100);
 @endphp

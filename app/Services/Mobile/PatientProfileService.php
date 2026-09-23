@@ -39,21 +39,21 @@ class PatientProfileService
                     'label' => 'الكشوفات',
                     'value' => '4',
                     'unit' => 'زيارات',
-                    'status' => 'مكتملة',
+                    'status' => 'زيارات مكتملة',
                     'color' => 'blue'
                 ],
                 [
                     'label' => 'الروشتات',
                     'value' => '3',
                     'unit' => 'روشتات',
-                    'status' => 'نشطة',
+                    'status' => 'أدوية نشطة',
                     'color' => 'emerald'
                 ],
                 [
-                    'label' => 'المستندات',
+                    'label' => 'التقارير',
                     'value' => '5',
                     'unit' => 'ملفات',
-                    'status' => 'مرفوعة',
+                    'status' => 'ملفات وأشعة',
                     'color' => 'purple'
                 ]
             ],

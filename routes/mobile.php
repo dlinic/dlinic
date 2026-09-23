@@ -97,6 +97,7 @@ Route::prefix('mobile')->name('mobile.')->group(function () {
     Route::get('/profile/insurance', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'insurance'])->name('profile.insurance');
     Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
     Route::get('/profile/emergency-sos', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'emergencySos'])->name('profile.emergency-sos');
+    Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
 
     // Section 4: Telehealth & Consultations Flow
     Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
