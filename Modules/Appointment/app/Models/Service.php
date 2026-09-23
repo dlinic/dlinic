@@ -22,8 +22,12 @@ class Service extends Model
     protected $fillable = [
         'clinic_id',
         'branch_id',
+        'category_id',
         'title',
         'price',
+        'estimated_duration',
+        'description',
+        'instructions',
         'is_active',
     ];
 
@@ -52,11 +56,31 @@ class Service extends Model
     }
 
     /**
+     * التصنيف الطبي التابع له الخدمة (إذا كان null فالخدمة غير مصنفة).
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /**
      * نطاق فلترة الخدمات حسب العيادة.
      */
     public function scopeForClinic(Builder $query, int $clinicId): Builder
     {
         return $query->where('clinic_id', $clinicId);
+    }
+
+    /**
+     * نطاق فلترة الخدمات حسب التصنيف.
+     */
+    public function scopeForCategory(Builder $query, ?int $categoryId): Builder
+    {
+        if ($categoryId === null) {
+            return $query->whereNull('category_id');
+        }
+
+        return $query->where('category_id', $categoryId);
     }
 
     /**

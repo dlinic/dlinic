@@ -6,9 +6,10 @@ namespace Modules\Appointment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Http\Requests\Api\Service\StoreServiceRequest;
-use App\Http\Requests\Api\Service\UpdateServiceRequest;
-use App\Http\Resources\Api\ServiceResource;
+use Modules\Appointment\Http\Requests\StoreServiceRequest;
+use Modules\Appointment\Http\Requests\UpdateServiceRequest;
+use Modules\Appointment\Http\Resources\ServiceResource;
+use App\Models\Patient;
 use Modules\Appointment\Services\ServiceManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,20 +23,55 @@ class ServiceController extends Controller
     ) {}
 
     /**
-     * عرض قائمة خدمات العيادة (مع إمكانية الفلترة بالفرع أو حالة النشاط).
+     * عرض قائمة خدمات العيادة (مع إمكانية الفلترة بالفرع أو التصنيف أو حالة النشاط).
      *
      * GET /api/v1/services
      */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $clinicId = $this->resolveActingClinicId($request, $user);
+        if ($user instanceof Patient) {
+            $user = $this->resolveActingPatient($request, $user);
+        }
+
+        $clinicId = (int) $this->resolveActingClinicId($request, $user);
 
         $services = $this->serviceService->listServices(
-            (int) $clinicId,
+            $clinicId,
             $request->input('branch_id'),
             $request->boolean('include_global', true),
-            $request->has('is_active') ? $request->boolean('is_active') : null
+            $request->has('is_active') ? $request->boolean('is_active') : null,
+            $request->input('category_id')
+        );
+
+        return response()->json([
+            'success'   => true,
+            'clinic_id' => $clinicId,
+            'count'     => $services->count(),
+            'data'      => ServiceResource::collection($services),
+        ]);
+    }
+
+    /**
+     * عرض مخصص للمريض: يرجع الخدمات المفعلة فقط للعيادة النشطة.
+     *
+     * GET /api/v1/patient/services
+     */
+    public function patientIndex(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user instanceof Patient) {
+            $user = $this->resolveActingPatient($request, $user);
+        }
+
+        $clinicId = (int) $this->resolveActingClinicId($request, $user);
+
+        $services = $this->serviceService->listServices(
+            $clinicId,
+            $request->input('branch_id'),
+            $request->boolean('include_global', true),
+            true, // Only active services for patients
+            $request->input('category_id')
         );
 
         return response()->json([
@@ -81,6 +117,10 @@ class ServiceController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
+        if ($user instanceof Patient) {
+            $user = $this->resolveActingPatient($request, $user);
+        }
+
         $clinicId = (int) $this->resolveActingClinicId($request, $user);
 
         $service = $this->serviceService->findService($clinicId, $id);

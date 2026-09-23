@@ -9,6 +9,8 @@ use App\Models\Clinic;
 use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
 use App\Models\Feature;
+use App\Models\Category;
+use App\Models\Patient;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Service;
@@ -542,5 +544,219 @@ class ServiceApiTest extends TestCase
             'id'    => $otherService->id,
             'title' => 'خدمة خاصة بالعيادة الأخرى',
         ]);
+    }
+
+    /**
+     * Test Doctor can create a service with category and clinical details.
+     */
+    public function test_doctor_can_create_service_with_category_and_clinical_details(): void
+    {
+        $this->authenticateAs($this->doctor);
+
+        $category = Category::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'فحوصات القلب المتقدمة',
+        ]);
+
+        $payload = [
+            'title'              => 'إيكو دوبلر ملون على القلب',
+            'price'              => 650.00,
+            'branch_id'          => $this->branch1->id,
+            'category_id'        => $category->id,
+            'estimated_duration' => '30 دقيقة',
+            'description'        => 'فحص متقدم لصمامات القلب والضخ الشرياني',
+            'instructions'       => 'ارتداء ملابس مريحة والتواجد قبل الموعد بـ 10 دقائق',
+            'is_active'          => true,
+        ];
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson('/api/v1/services', $payload);
+
+        $response->assertStatus(201)
+            ->assertJson([
+                'success' => true,
+                'data'    => [
+                    'clinic_id'          => $this->clinic->id,
+                    'category_id'        => $category->id,
+                    'title'              => 'إيكو دوبلر ملون على القلب',
+                    'estimated_duration' => '30 دقيقة',
+                    'description'        => 'فحص متقدم لصمامات القلب والضخ الشرياني',
+                    'instructions'       => 'ارتداء ملابس مريحة والتواجد قبل الموعد بـ 10 دقائق',
+                    'category'           => [
+                        'id'   => $category->id,
+                        'name' => 'فحوصات القلب المتقدمة',
+                    ],
+                ],
+            ]);
+
+        $this->assertDatabaseHas('services', [
+            'clinic_id'          => $this->clinic->id,
+            'category_id'        => $category->id,
+            'estimated_duration' => '30 دقيقة',
+        ]);
+    }
+
+    /**
+     * Test cannot create service with category belonging to another clinic.
+     */
+    public function test_cannot_create_service_with_category_from_other_clinic(): void
+    {
+        $this->authenticateAs($this->doctor);
+
+        $otherCategory = Category::create([
+            'clinic_id' => $this->otherClinic->id,
+            'name'      => 'تصنيف يخص عيادة ثانية',
+        ]);
+
+        $payload = [
+            'title'       => 'خدمة بتصنيف خاطئ',
+            'price'       => 250.00,
+            'category_id' => $otherCategory->id,
+        ];
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson('/api/v1/services', $payload);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'التصنيف المحدد لا ينتمي إلى هذه العيادة.',
+            ]);
+    }
+
+    /**
+     * Test Doctor can update service category and instructions.
+     */
+    public function test_doctor_can_update_service_category_and_details(): void
+    {
+        $this->authenticateAs($this->doctor);
+
+        $category = Category::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'كشوفات عامة',
+        ]);
+
+        $service = Service::create([
+            'clinic_id' => $this->clinic->id,
+            'title'     => 'كشف أولي',
+            'price'     => 200.00,
+            'is_active' => true,
+        ]);
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->putJson("/api/v1/services/{$service->id}", [
+                'category_id'        => $category->id,
+                'estimated_duration' => '20 دقيقة',
+                'description'        => 'كشف وتشخيص أولي',
+                'instructions'       => 'إحضار الفحوصات السابقة',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data'    => [
+                    'id'                 => $service->id,
+                    'category_id'        => $category->id,
+                    'estimated_duration' => '20 دقيقة',
+                    'instructions'       => 'إحضار الفحوصات السابقة',
+                    'category'           => [
+                        'id'   => $category->id,
+                        'name' => 'كشوفات عامة',
+                    ],
+                ],
+            ]);
+    }
+
+    /**
+     * Test deleting a category fails when services are linked to it, and succeeds once services are unlinked.
+     */
+    public function test_deleting_category_fails_if_services_linked_until_unlinked(): void
+    {
+        $this->authenticateAs($this->doctor);
+
+        $category = Category::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'تصنيف سيتم حذفه',
+        ]);
+
+        $service = Service::create([
+            'clinic_id'   => $this->clinic->id,
+            'category_id' => $category->id,
+            'title'       => 'خدمة تابعة للتصنيف',
+            'price'       => 300.00,
+            'is_active'   => true,
+        ]);
+
+        // Attempt delete with linked service -> Fails with 422
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->deleteJson("/api/v1/categories/{$category->id}");
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success'        => false,
+                'services_count' => 1,
+                'services'       => [
+                    [
+                        'id'   => $service->id,
+                        'name' => 'خدمة تابعة للتصنيف',
+                    ]
+                ],
+            ]);
+
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+
+        // Unlink service from category
+        $service->update(['category_id' => null]);
+
+        // Now deletion succeeds
+        $response2 = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->deleteJson("/api/v1/categories/{$category->id}");
+
+        $response2->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+    }
+
+    /**
+     * Test patient can list only active services of their clinic.
+     */
+    public function test_patient_can_view_active_services(): void
+    {
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'أحمد محمود (مريض)',
+            'phone'     => '01012345678',
+        ]);
+
+        Sanctum::actingAs($patient, ['clinic:' . $this->clinic->id]);
+
+        // Active service
+        Service::create([
+            'clinic_id' => $this->clinic->id,
+            'title'     => 'خدمة مفعلة للمريض',
+            'price'     => 150.00,
+            'is_active' => true,
+        ]);
+
+        // Inactive service
+        Service::create([
+            'clinic_id' => $this->clinic->id,
+            'title'     => 'خدمة معطلة لن يراها المريض',
+            'price'     => 300.00,
+            'is_active' => false,
+        ]);
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/services');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'count'   => 1,
+            ]);
+
+        $this->assertCount(1, $response->json('data'));
+        $this->assertSame('خدمة مفعلة للمريض', $response->json('data.0.title'));
     }
 }
