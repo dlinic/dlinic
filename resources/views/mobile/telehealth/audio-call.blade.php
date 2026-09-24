@@ -1,46 +1,140 @@
-<x-mobile.layout :activeTab="'chat'">
-    <x-slot:title>المكالمة الصوتية الطبية - عيادة د. أحمد خليل</x-slot:title>
+<x-mobile.layout :activeTab="'chat'" :hideBottomNav="true">
+    <x-slot:title>المكالمة الصوتية الطبية - {{ $data['doctor_name'] ?? 'عيادة د. أحمد خليل' }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg text-clinic-text">
-        <!-- 🔹 Header -->
-        <header class="p-4 flex items-center justify-between">
-            <a href="{{ route('mobile.telehealth.chat') }}" class="w-9 h-9 rounded-2xl bg-clinic-card border border-clinic-border flex items-center justify-center text-clinic-text">
-                <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-            </a>
-            <span class="text-[10px] font-bold text-clinic-muted bg-clinic-card px-3 py-1 rounded-full border border-clinic-border">
-                {{ $data['quality'] }}
-            </span>
-        </header>
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-slate-950 text-white" id="audioCallContainer">
+        
+        <!-- خلفية متدرجة سينمائية لحماية إضاءة الشاشة وتناسقها التام مع مكالمة الفيديو -->
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/70 to-slate-950/95 pointer-events-none"></div>
 
-        <!-- جسم المكالمة الصوتية وتأثير النبض -->
-        <div class="flex flex-col items-center justify-center space-y-5 text-center px-4">
-            <div class="relative">
-                <div class="w-32 h-32 rounded-full bg-clinic-primary/10 border-2 border-clinic-primary/30 flex items-center justify-center animate-ping absolute inset-0"></div>
-                <img src="{{ $data['avatar'] }}" alt="{{ $data['doctor_name'] }}" class="w-32 h-32 rounded-full object-cover border-4 border-clinic-card shadow-2xl relative z-10" />
-            </div>
+        <!-- 🔹 1. الهيدر العلوي وكبسولة الجودة والتشفير بتصميم زجاجي -->
+        <x-mobile.telehealth.audio.audio-header 
+            :backUrl="route('mobile.telehealth.chat')"
+            :quality="$data['quality'] ?? 'HD Voice • اتصال مشفر'"
+        />
 
-            <div class="space-y-1">
-                <h3 class="text-base font-black text-clinic-text">{{ $data['doctor_name'] }}</h3>
-                <span class="text-xs font-mono font-bold text-clinic-primary block">{{ $data['call_duration'] }}</span>
-                <span class="text-[10px] text-clinic-muted block">جاري المحادثة الصوتية مع الطبيب</span>
-            </div>
-        </div>
+        <!-- 🔹 2. الصورة الدائرية مع حلقات موجات الصوت التفاعلية والعداد -->
+        <x-mobile.telehealth.audio.doctor-avatar-waves 
+            :avatar="$data['avatar'] ?? ''"
+            :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
+            :specialty="$data['specialty'] ?? 'استشاري أمراض القلب والقسطرة'"
+            :initialDuration="$data['call_duration'] ?? '12:45'"
+            :statusText="$data['status_text'] ?? 'جاري المحادثة الصوتية مع الطبيب'"
+        />
 
-        <!-- أزرار التحكم -->
-        <div class="p-6 pb-12 flex flex-col items-center space-y-4">
-            <div class="flex items-center justify-center gap-5">
-                <button type="button" class="w-12 h-12 rounded-full bg-clinic-card border border-clinic-border flex items-center justify-center text-clinic-text shadow-2xs hover:bg-clinic-primary/10 transition-all">
-                    <span class="material-symbols-outlined text-[22px]">mic</span>
-                </button>
+        <!-- 🔹 3. لوحة أزرار التحكم السفلية الزجاجية المتناسقة مع شاشة الفيديو -->
+        <x-mobile.telehealth.audio.audio-controls 
+            :videoUrl="route('mobile.telehealth.video-call')"
+            :chatUrl="route('mobile.telehealth.chat')"
+        />
 
-                <button type="button" class="w-12 h-12 rounded-full bg-clinic-card border border-clinic-border flex items-center justify-center text-clinic-text shadow-2xs hover:bg-clinic-primary/10 transition-all">
-                    <span class="material-symbols-outlined text-[22px]">volume_up</span>
-                </button>
+        <!-- 🔹 4. مودال تأكيد إنهاء المكالمة المنزلق داخل إطار الهاتف -->
+        <x-mobile.telehealth.audio.end-audio-call-modal />
 
-                <a href="{{ route('mobile.telehealth.chat') }}" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-lg shadow-rose-600/30 active:scale-95 transition-all">
-                    <span class="material-symbols-outlined text-[30px]">call_end</span>
-                </a>
-            </div>
-        </div>
     </div>
+
+    <!-- 🔹 5. سكريبت التحكم التفاعلي بالمكالمة الصوتية والعداد المباشر -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const timerDisplay = document.getElementById('audioCallTimer');
+        const statusText = document.getElementById('audioCallStatusText');
+        const equalizerBars = document.getElementById('audioEqualizerBars');
+        const btnMic = document.getElementById('toggleAudioMicBtn');
+        const micIcon = document.getElementById('audioMicIcon');
+        const micLabel = document.getElementById('audioMicLabel');
+        const btnSpeaker = document.getElementById('toggleAudioSpeakerBtn');
+        const speakerIcon = document.getElementById('audioSpeakerIcon');
+        const speakerLabel = document.getElementById('audioSpeakerLabel');
+        const btnEndCall = document.getElementById('endAudioCallBtn');
+
+        // عناصر مودال إنهاء المكالمة
+        const modalWrapper = document.getElementById('end-audio-modal-wrapper');
+        const modalBackdrop = document.getElementById('end-audio-backdrop');
+        const modalSheet = document.getElementById('end-audio-sheet');
+
+        let isMuted = false;
+        let isSpeakerOn = false;
+        let callSeconds = {{ (int) ($data['initial_seconds'] ?? 765) }};
+
+        // 🌟 1. عداد مدة المكالمة المباشر
+        setInterval(function () {
+            callSeconds++;
+            const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+            const secs = String(callSeconds % 60).padStart(2, '0');
+            if (timerDisplay) {
+                timerDisplay.textContent = `${mins}:${secs}`;
+            }
+        }, 1000);
+
+        // 🌟 2. تبديل كتم الصوت (Mute)
+        if (btnMic) {
+            btnMic.addEventListener('click', function () {
+                isMuted = !isMuted;
+                if (micIcon) {
+                    micIcon.textContent = isMuted ? 'mic_off' : 'mic';
+                }
+                if (micLabel) {
+                    micLabel.textContent = isMuted ? 'صوت مكتوم' : 'كتم الصوت';
+                }
+                btnMic.classList.toggle('bg-rose-600/80', isMuted);
+                btnMic.classList.toggle('border-rose-500/50', isMuted);
+                btnMic.classList.toggle('text-rose-200', isMuted);
+                btnMic.classList.toggle('bg-white/10', !isMuted);
+
+                if (equalizerBars) {
+                    equalizerBars.style.opacity = isMuted ? '0.15' : '1';
+                }
+                if (statusText) {
+                    statusText.textContent = isMuted ? 'تم كتم المايكروفون الخاص بك' : 'جاري المحادثة الصوتية مع الطبيب';
+                }
+                if (window.showToast) {
+                    window.showToast(isMuted ? 'تم كتم صوت المايكروفون' : 'تم تشغيل المايكروفون', 'info');
+                }
+            });
+        }
+
+        // 🌟 3. تبديل مكبر الصوت (Speaker)
+        if (btnSpeaker) {
+            btnSpeaker.addEventListener('click', function () {
+                isSpeakerOn = !isSpeakerOn;
+                if (speakerIcon) {
+                    speakerIcon.textContent = isSpeakerOn ? 'volume_up' : 'hearing';
+                }
+                if (speakerLabel) {
+                    speakerLabel.textContent = isSpeakerOn ? 'مكبر الصوت (نشط)' : 'سماعة الهاتف';
+                }
+                btnSpeaker.classList.toggle('bg-emerald-500/30', isSpeakerOn);
+                btnSpeaker.classList.toggle('border-emerald-500/50', isSpeakerOn);
+                btnSpeaker.classList.toggle('text-emerald-400', isSpeakerOn);
+                btnSpeaker.classList.toggle('bg-white/10', !isSpeakerOn);
+
+                if (window.showToast) {
+                    window.showToast(isSpeakerOn ? 'تم تشغيل مكبر الصوت الخارجي' : 'تم التحويل إلى سماعة الأذن', 'info');
+                }
+            });
+        }
+
+        // 🌟 4. مودال إنهاء المكالمة
+        window.openEndAudioModal = function () {
+            if (!modalWrapper || !modalSheet || !modalBackdrop) return;
+            modalWrapper.classList.remove('hidden');
+            setTimeout(() => {
+                modalBackdrop.classList.remove('opacity-0');
+                modalSheet.classList.remove('translate-y-full');
+            }, 10);
+        };
+
+        window.closeEndAudioModal = function () {
+            if (!modalWrapper || !modalSheet || !modalBackdrop) return;
+            modalBackdrop.classList.add('opacity-0');
+            modalSheet.classList.add('translate-y-full');
+            setTimeout(() => {
+                modalWrapper.classList.add('hidden');
+            }, 300);
+        };
+
+        if (btnEndCall) {
+            btnEndCall.addEventListener('click', window.openEndAudioModal);
+        }
+    });
+    </script>
 </x-mobile.layout>

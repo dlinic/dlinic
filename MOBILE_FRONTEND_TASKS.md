@@ -203,18 +203,18 @@
 ### القسم 4: 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)
 *الهدف: الشات المباشر، مكالمات الفيديو، الطوارئ والمقالات*
 
-- [ ] **01_LiveChatScreen (المحادثة الفورية مع العيادة)**
-  - [ ] View: `resources/views/mobile/telehealth/chat.blade.php`
-  - [ ] Components: `chat-bubble-patient`, `chat-bubble-doctor`, `attachment-bar`, `quick-replies`
-  - [ ] Route: `/chat`
+- [x] **01_LiveChatScreen (المحادثة الفورية مع العيادة)**
+  - [x] View: `resources/views/mobile/telehealth/chat.blade.php`
+  - [x] Components: `chat-bubble-patient`, `chat-bubble-doctor`, `attachment-bar`, `quick-replies`
+  - [x] Route: `/chat`
 - [ ] **02_VideoCallWaitingRoomScreen (غرفة انتظار استشارة الفيديو)**
   - [ ] View: `resources/views/mobile/telehealth/waiting-room.blade.php`
   - [ ] Components: `cam-mic-preview-box`, `queue-status-indicator`, `enter-call-btn`
   - [ ] Route: `/video-waiting-room`
-- [ ] **03_VideoConsultationScreen (مكالمة الاستشارة المرئية)**
-  - [ ] View: `resources/views/mobile/telehealth/video-call.blade.php`
-  - [ ] Components: `fullscreen-doctor-video`, `pip-patient-video`, `call-controls-dock`
-  - [ ] Route: `/video-call`
+- [x] **03_VideoConsultationScreen (مكالمة الاستشارة المرئية)**
+  - [x] View: `resources/views/mobile/telehealth/video-call.blade.php`
+  - [x] Components: `fullscreen-doctor-video`, `pip-patient-video`, `call-controls-dock`
+  - [x] Route: `/video-call`
 - [ ] **04_EmergencySOSScreen (طوارئ القلب والدعم العاجل)**
   - [ ] View: `resources/views/mobile/telehealth/emergency-sos.blade.php`
   - [ ] Components: `sos-pulsing-btn`, `ambulance-direct-call`, `first-aid-steps`
