@@ -1,63 +1,268 @@
 <x-mobile.layout :activeTab="'chat'">
     <x-slot:title>بنك الأسئلة واستشر الطبيب - عيادة د. أحمد خليل</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <!-- 🔹 Header -->
-        <x-mobile.header 
-            :showBack="true" 
-            backUrl="/mobile/home" 
-            title="بنك الأسئلة الطبية" 
-            subtitle="إجابات موثوقة من الطبيب الاستشاري" 
-            :showMenu="true" 
-            :showThemeToggle="true" 
-        />
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="qa-screen-root" dir="rtl">
+        <!-- 🔹 1. Standard Header -->
+        <div class="shrink-0 z-30">
+            <x-mobile.header 
+                :showBack="true" 
+                :backUrl="route('mobile.telehealth.chat')" 
+                title="بنك الأسئلة الطبية" 
+                subtitle="إجابات موثوقة من الطبيب الاستشاري" 
+                :showMenu="true" 
+                :showThemeToggle="true" 
+            />
+        </div>
 
-        <!-- 🔹 Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+        <!-- 🔹 2. Scrollable Body -->
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-right" id="qa-scroll-container">
             
-            <!-- شريط فئات الأسئلة -->
-            <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1">
-                @foreach ($data['categories'] as $index => $cat)
-                    <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all {{ $index === 0 ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text' }}">
-                        {{ $cat }}
-                    </button>
-                @endforeach
-            </div>
+            <!-- 1. شريط إحصائي علوي مع أزرار الإجراء السريع -->
+            <x-mobile.telehealth.qa.header-stats 
+                :totalFaqs="count($data['faqs'] ?? [])" 
+                :answeredCount="count($data['faqs'] ?? [])" 
+            />
 
-            <!-- قائمة الأسئلة والأجوبة (FAQ Accordion Style) -->
-            <div class="space-y-3">
+            <!-- 2. شريط البحث السريع التفاعلي -->
+            <x-mobile.telehealth.qa.qa-search-bar 
+                placeholder="ابحث عن عرض، مرض، أو إجابة سابقة..." 
+            />
+
+            <!-- 3. فلاتر التبويب السريع التفاعلية -->
+            <x-mobile.telehealth.qa.category-pills 
+                :categories="$data['categories'] ?? []" 
+                :activeCategory="'all'" 
+            />
+
+            <!-- 4. قائمة بطاقات الأسئلة والأجوبة -->
+            <div class="space-y-3" id="qa-faqs-cards-list">
                 @foreach ($data['faqs'] as $faq)
-                    <div class="bg-clinic-card rounded-3xl border border-clinic-border p-4 shadow-xs space-y-2.5 transition-all hover:border-clinic-primary/40">
-                        <div class="flex items-start gap-2.5">
-                            <div class="w-7 h-7 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 mt-0.5">
-                                <span class="material-symbols-outlined text-[16px]">quiz</span>
-                            </div>
-                            <h4 class="text-xs font-black text-clinic-text leading-snug">{{ $faq['q'] }}</h4>
-                        </div>
-
-                        <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/40 text-[11px] text-clinic-muted font-medium leading-relaxed">
-                            <p>{{ $faq['a'] }}</p>
-                        </div>
-
-                        <div class="flex items-center justify-between text-[10px] text-clinic-muted pt-1">
-                            <span class="flex items-center gap-1 font-mono">
-                                <span class="material-symbols-outlined text-[13px]">visibility</span>
-                                <span>{{ $faq['views'] }} مشاهدة</span>
-                            </span>
-                            <span class="text-clinic-primary font-bold">إجابة معتمدة ✓</span>
-                        </div>
-                    </div>
+                    <x-mobile.telehealth.qa.faq-accordion-item 
+                        :faq="$faq" 
+                        :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'" 
+                        :avatar="$data['avatar'] ?? ''" 
+                    />
                 @endforeach
             </div>
 
-            <!-- زر اسأل الطبيب سؤالك الخاص -->
-            <div class="pt-2">
-                <a href="{{ route('mobile.telehealth.chat') }}" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">contact_support</span>
-                    <span>لم تجد إجابة؟ استشر الطبيب مباشرة</span>
-                </a>
+            <!-- حالة عدم وجود نتائج عند الفلترة أو البحث -->
+            <div id="qa-empty-state" class="hidden bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2 py-10 shadow-xs">
+                <div class="w-12 h-12 rounded-2xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-[24px]">search_off</span>
+                </div>
+                <h4 class="text-xs font-black text-clinic-text">لم نعثر على إجابة مطابقة لبحثك</h4>
+                <p class="text-[10px] text-clinic-muted font-medium max-w-[240px] mx-auto leading-relaxed">
+                    جرب البحث بكلمات أخرى أو أرسل سؤالك المباشر ليتولى د. أحمد الرد عليه شخصياً.
+                </p>
+                <button type="button" 
+                        id="btn-ask-from-empty"
+                        class="mt-2 px-4 py-2 rounded-xl bg-clinic-primary text-white text-xs font-black shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">contact_support</span>
+                    <span>طرح السؤال على الطبيب الآن</span>
+                </button>
             </div>
 
         </div>
     </div>
+
+    <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
+    <x-slot:modals>
+        <x-mobile.telehealth.qa.ask-doctor-modal 
+            :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'" 
+            :categories="$data['categories'] ?? []" 
+        />
+    </x-slot:modals>
+
+    @push('scripts')
+    <script data-page-script>
+        (function() {
+            // 🌟 1. عناصر الـ DOM
+            const searchInput = document.getElementById('qa-search-input');
+            const btnClearSearch = document.getElementById('btn-clear-qa-search');
+            const categoryPills = document.querySelectorAll('.qa-category-pill');
+            const faqCards = document.querySelectorAll('.qa-faq-card');
+            const emptyState = document.getElementById('qa-empty-state');
+
+            let currentCategory = 'all';
+            let currentSearchTerm = '';
+
+            // 🌟 2. فلترة التصنيفات والبحث المدمج
+            function filterFaqs() {
+                let matchCount = 0;
+                const term = currentSearchTerm.trim().toLowerCase();
+
+                faqCards.forEach(card => {
+                    const cardCat = card.getAttribute('data-category-id');
+                    const cardText = card.getAttribute('data-search-text') || '';
+
+                    const matchesCategory = (currentCategory === 'all' || cardCat === currentCategory);
+                    const matchesSearch = (!term || cardText.includes(term));
+
+                    if (matchesCategory && matchesSearch) {
+                        card.classList.remove('hidden');
+                        matchCount++;
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                });
+
+                if (matchCount === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                }
+            }
+
+            // فلاتر التصنيفات
+            categoryPills.forEach(pill => {
+                pill.addEventListener('click', function() {
+                    categoryPills.forEach(p => {
+                        p.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-xs');
+                        p.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                    });
+                    this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                    this.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-xs');
+
+                    currentCategory = this.getAttribute('data-category-id') || 'all';
+                    filterFaqs();
+                });
+            });
+
+            // البحث اللحظي
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    currentSearchTerm = this.value;
+                    if (currentSearchTerm.length > 0) {
+                        btnClearSearch?.classList.remove('hidden');
+                        btnClearSearch?.classList.add('flex');
+                    } else {
+                        btnClearSearch?.classList.add('hidden');
+                        btnClearSearch?.classList.remove('flex');
+                    }
+                    filterFaqs();
+                });
+            }
+
+            if (btnClearSearch) {
+                btnClearSearch.addEventListener('click', function() {
+                    searchInput.value = '';
+                    currentSearchTerm = '';
+                    this.classList.add('hidden');
+                    this.classList.remove('flex');
+                    searchInput.focus();
+                    filterFaqs();
+                });
+            }
+
+            // 🌟 3. تفاعل زر الإعجاب والمشاركة
+            document.querySelectorAll('.btn-faq-like').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const counter = this.querySelector('.like-counter');
+                    const icon = this.querySelector('.material-symbols-outlined');
+                    let current = parseInt(this.getAttribute('data-likes') || '0');
+                    const isLiked = this.classList.contains('is-liked');
+
+                    if (isLiked) {
+                        current--;
+                        this.classList.remove('is-liked', 'text-clinic-primary', 'bg-clinic-primary-soft', 'border-clinic-primary/40');
+                        this.classList.add('text-clinic-muted', 'bg-clinic-bg-subtle', 'border-clinic-border');
+                        icon?.classList.remove('fill');
+                    } else {
+                        current++;
+                        this.classList.add('is-liked', 'text-clinic-primary', 'bg-clinic-primary-soft', 'border-clinic-primary/40');
+                        this.classList.remove('text-clinic-muted', 'bg-clinic-bg-subtle', 'border-clinic-border');
+                        icon?.classList.add('fill');
+                    }
+                    this.setAttribute('data-likes', current);
+                    counter.textContent = current;
+                });
+            });
+
+            // نسخ الإجابة
+            document.querySelectorAll('.btn-copy-answer').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const card = this.closest('.qa-faq-card');
+                    const text = card.querySelector('p')?.innerText || '';
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(text).then(() => {
+                            showToast('تم نسخ ومشاركة الإجابة بنجاح!');
+                        });
+                    } else {
+                        showToast('تمت مشاركة الإجابة');
+                    }
+                });
+            });
+
+            // 🌟 4. مودال طرح السؤال على الطبيب
+            const modalWrapper = document.getElementById('ask-doctor-modal-wrapper');
+            const modalBackdrop = document.getElementById('ask-modal-backdrop');
+            const modalSheet = document.getElementById('ask-modal-sheet');
+            const btnOpenModalCTA = document.getElementById('btn-open-ask-modal-cta');
+            const btnAskFromEmpty = document.getElementById('btn-ask-from-empty');
+            const btnCloseModal = document.getElementById('btn-close-ask-modal');
+            const btnCancelAsk = document.getElementById('btn-cancel-ask');
+            const askForm = document.getElementById('ask-doctor-form');
+
+            function openAskModal() {
+                if (!modalWrapper || !modalBackdrop || !modalSheet) return;
+                modalWrapper.classList.remove('hidden');
+                setTimeout(() => {
+                    modalBackdrop.classList.remove('opacity-0');
+                    modalBackdrop.classList.add('opacity-100');
+                    modalSheet.classList.remove('translate-y-full');
+                    modalSheet.classList.add('translate-y-0');
+                }, 10);
+            }
+
+            function closeAskModal() {
+                if (!modalWrapper || !modalBackdrop || !modalSheet) return;
+                modalBackdrop.classList.remove('opacity-100');
+                modalBackdrop.classList.add('opacity-0');
+                modalSheet.classList.remove('translate-y-0');
+                modalSheet.classList.add('translate-y-full');
+                setTimeout(() => {
+                    modalWrapper.classList.add('hidden');
+                }, 300);
+            }
+
+            btnOpenModalCTA?.addEventListener('click', openAskModal);
+            btnAskFromEmpty?.addEventListener('click', openAskModal);
+            btnCloseModal?.addEventListener('click', closeAskModal);
+            btnCancelAsk?.addEventListener('click', closeAskModal);
+            modalBackdrop?.addEventListener('click', closeAskModal);
+
+            if (askForm) {
+                askForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    closeAskModal();
+                    showToast('تم إرسال استشارتك بنجاح وسيتولى د. أحمد الرد عليها');
+                    askForm.reset();
+                });
+            }
+
+            // Toast Helper
+            function showToast(msg) {
+                const toast = document.createElement('div');
+                toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white border border-clinic-primary/50 px-4 py-2 rounded-2xl shadow-2xl text-xs font-bold z-50 transition-all duration-300 transform opacity-0 -translate-y-2 flex items-center gap-2';
+                toast.innerHTML = `<span class="material-symbols-outlined text-[16px] text-emerald-400">check_circle</span><span>${msg}</span>`;
+                document.body.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.remove('opacity-0', '-translate-y-2');
+                    toast.classList.add('opacity-100', 'translate-y-0');
+                }, 10);
+
+                setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', '-translate-y-2');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            }
+
+        })();
+    </script>
+    @endpush
+
 </x-mobile.layout>
