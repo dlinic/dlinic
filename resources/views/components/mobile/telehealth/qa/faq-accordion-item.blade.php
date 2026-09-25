@@ -1,0 +1,98 @@
+@props([
+    'faq' => [],
+    'doctorName' => 'د. أحمد خليل',
+    'avatar' => '',
+])
+
+@php
+    $id = $faq['id'] ?? uniqid();
+    $catId = $faq['category_id'] ?? 'all';
+    $question = $faq['q'] ?? '';
+    $answer = $faq['a'] ?? '';
+    $doctorNote = $faq['doctor_note'] ?? null;
+    $views = $faq['views'] ?? '1.2K';
+    $likes = $faq['likes'] ?? 0;
+    $date = $faq['date'] ?? 'مؤخراً';
+    $tags = $faq['tags'] ?? [];
+@endphp
+
+<!-- 🌟 بطاقة السؤال والإجابة بنمط بطاقات العيادة الموحدة -->
+<div class="qa-faq-card bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 relative overflow-hidden transition-all text-right hover:border-clinic-primary/40"
+     data-faq-id="{{ $id }}"
+     data-category-id="{{ $catId }}"
+     data-search-text="{{ mb_strtolower($question . ' ' . $answer . ' ' . implode(' ', $tags)) }}">
+    
+    <!-- الرأس: السؤال والشارة وتفاصيل المشاهدات والتاريخ -->
+    <div class="border-b border-clinic-border/60 pb-3 space-y-2">
+        <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <span class="material-symbols-outlined text-[13px]">verified</span>
+                إجابة معتمدة من الاستشاري
+            </span>
+
+            <div class="flex items-center gap-2 text-[9px] text-clinic-muted font-medium">
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[12px]">schedule</span>
+                    <span>{{ $date }}</span>
+                </span>
+                <span class="text-clinic-border">•</span>
+                <span class="font-mono flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[12px]">visibility</span>
+                    <span>{{ $views }}</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 mt-0.5 border border-clinic-primary/20">
+                <span class="material-symbols-outlined text-[16px]">quiz</span>
+            </div>
+            <h4 class="text-xs font-black text-clinic-text leading-snug flex-1">{{ $question }}</h4>
+        </div>
+    </div>
+
+    <!-- نص الإجابة الواضحة والمباشرة -->
+    <div class="bg-clinic-bg-subtle/80 p-3.5 rounded-2xl border border-clinic-border/50 text-[11px] text-clinic-text/90 font-medium leading-relaxed space-y-2.5">
+        <p>{{ $answer }}</p>
+
+        @if($doctorNote)
+            <div class="bg-amber-500/10 border-r-2 border-amber-500 rounded-xl p-2.5 flex items-start gap-1.5 text-[10px] text-amber-700 dark:text-amber-300">
+                <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5 text-amber-500">lightbulb</span>
+                <p class="leading-normal font-bold">
+                    <span class="font-black">توصية الطبيب:</span> {{ $doctorNote }}
+                </p>
+            </div>
+        @endif
+    </div>
+
+    <!-- 🔹 الوسوم فوق الخط بلون كحلي/أزرق ناعم مميز غير الرصاصي -->
+    @if(count($tags) > 0)
+        <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+            @foreach ($tags as $tag)
+                <span class="px-2.5 py-0.5 rounded-lg bg-clinic-primary-soft text-[9.5px] font-bold text-clinic-primary border border-clinic-primary/20 shadow-2xs">
+                    #{{ $tag }}
+                </span>
+            @endforeach
+        </div>
+    @endif
+
+    <!-- 🔹 خط فاصل وتحته أزرار التفاعل: اللايك والعدد فقط + زر مشاركة فقط -->
+    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
+        <!-- زر الإعجاب والعدد فقط (يتحول للأزرق عند النقر) -->
+        <button type="button" 
+                class="btn-faq-like px-3 py-1.5 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/30 flex items-center gap-1.5 font-bold transition-all cursor-pointer group active:scale-95"
+                data-likes="{{ $likes }}">
+            <span class="material-symbols-outlined text-[15px] group-hover:scale-110 transition-transform">thumb_up</span>
+            <span class="like-counter font-mono text-[11px]">{{ $likes }}</span>
+        </button>
+
+        <!-- زر مشاركة فقط -->
+        <button type="button" 
+                class="btn-copy-answer px-3 py-1.5 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/30 flex items-center gap-1.5 font-bold cursor-pointer transition-all active:scale-95"
+                title="مشاركة">
+            <span class="material-symbols-outlined text-[15px]">share</span>
+            <span class="text-[11px] font-bold">مشاركة</span>
+        </button>
+    </div>
+
+</div>

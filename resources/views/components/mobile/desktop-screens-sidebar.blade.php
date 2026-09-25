@@ -88,15 +88,15 @@
             'title' => 'القسم 4: الاستشارات والمحادثة',
             'icon' => 'forum',
             'color' => 'purple',
-            'completed' => 0,
+            'completed' => 5,
             'total' => 5,
             'isOpen' => str_contains($currentUrl, 'telehealth'),
             'screens' => [
-                ['name' => '01_LiveChatWithDoctorScreen', 'label' => 'المحادثة الطبية الفورية', 'url' => '/mobile/telehealth/chat', 'status' => 'pending', 'icon' => 'chat'],
-                ['name' => '02_VideoConsultationScreen', 'label' => 'مكالمة الفيديو مع الطبيب', 'url' => '/mobile/telehealth/video-call', 'status' => 'pending', 'icon' => 'videocam'],
-                ['name' => '03_AudioConsultationCallScreen', 'label' => 'المكالمة الصوتية الطبية', 'url' => '/mobile/telehealth/audio-call', 'status' => 'pending', 'icon' => 'call'],
-                ['name' => '04_DoctorQAScreen', 'label' => 'بنك الأسئلة الشائعة واستشر الطبيب', 'url' => '/mobile/telehealth/qa', 'status' => 'pending', 'icon' => 'quiz'],
-                ['name' => '05_TelehealthPreCallCheck', 'label' => 'فحص الكاميرا والمايك قبل المكالمة', 'url' => '/mobile/telehealth/pre-call-check', 'status' => 'pending', 'icon' => 'settings_voice'],
+                ['name' => '01_LiveChatWithDoctorScreen', 'label' => 'المحادثة الطبية الفورية', 'url' => '/mobile/telehealth/chat', 'status' => 'completed', 'icon' => 'chat'],
+                ['name' => '02_VideoConsultationScreen', 'label' => 'مكالمة الفيديو مع الطبيب', 'url' => '/mobile/telehealth/video-call', 'status' => 'completed', 'icon' => 'videocam'],
+                ['name' => '03_AudioConsultationCallScreen', 'label' => 'المكالمة الصوتية الطبية', 'url' => '/mobile/telehealth/audio-call', 'status' => 'completed', 'icon' => 'call'],
+                ['name' => '04_DoctorQAScreen', 'label' => 'بنك الأسئلة الشائعة واستشر الطبيب', 'url' => '/mobile/telehealth/qa', 'status' => 'completed', 'icon' => 'quiz'],
+                ['name' => '05_TelehealthPreCallCheck', 'label' => 'فحص الكاميرا والمايك قبل المكالمة', 'url' => '/mobile/telehealth/pre-call-check', 'status' => 'completed', 'icon' => 'settings_voice'],
             ]
         ],
         [
@@ -145,7 +145,7 @@
         ],
     ];
 
-    $totalCompleted = 24;
+    $totalCompleted = 29;
     $totalAll = 58;
     $percent = round(($totalCompleted / $totalAll) * 100);
 @endphp

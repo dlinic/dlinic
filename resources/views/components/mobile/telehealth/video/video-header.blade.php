@@ -1,0 +1,49 @@
+@props([
+    'doctorName' => 'د. أحمد خليل',
+    'backUrl' => route('mobile.telehealth.chat'),
+    'patientAvatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+])
+
+{{-- 
+    ==============================================================================
+    🎥 Video Consultation Top Header & PiP Component
+    ==============================================================================
+--}}
+<div class="relative z-20 p-4 flex items-center justify-between select-none">
+    <!-- المجموعة اليمنى: زر الرجوع ومعلومات الطبيب وعداد التشفير -->
+    <div class="flex items-center gap-3">
+        <a href="{{ $backUrl }}" 
+           title="الرجوع إلى المحادثة"
+           class="w-9 h-9 rounded-2xl bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-black/60 transition-all cursor-pointer active:scale-95">
+            <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+        </a>
+        <div class="text-right">
+            <h3 class="text-xs font-black text-white leading-tight">{{ $doctorName }}</h3>
+            <span class="text-[10px] text-emerald-400 font-mono font-bold flex items-center gap-1.5 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" id="statusPulseDot"></span>
+                <span id="callDurationDisplay">00:00 • اتصال مشفر (P2P)</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- نافذة المعاينة المصغرة للكاميرا المحلية (Picture-in-Picture) -->
+    <div id="pip-container" 
+         class="w-24 h-32 rounded-2xl overflow-hidden border border-white/20 shadow-2xl relative bg-slate-900 flex flex-col justify-end p-1.5 group select-none">
+        <!-- فيديو الكاميرا المحلية -->
+        <video id="localVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover scale-x-[-1] transition-opacity duration-300"></video>
+        
+        <!-- صورة المريض البديلة عند تعطيل الكاميرا -->
+        <div id="localAvatarFallback" class="absolute inset-0 w-full h-full bg-slate-800 flex items-center justify-center opacity-0 transition-opacity duration-300">
+            <img src="{{ $patientAvatar }}" alt="صورة المريض" class="w-12 h-12 rounded-full object-cover border border-white/20 opacity-80" />
+        </div>
+
+        <!-- شارة اسم المستخدم -->
+        <span class="relative z-10 self-center text-[10px] font-bold bg-black/60 text-white/90 px-2 py-0.5 rounded-md backdrop-blur-xs shadow-xs border border-white/10">أنت</span>
+        
+        <!-- مؤشر كتم المايكروفون المصغر -->
+        <span id="localMicIndicator" 
+              class="absolute top-1.5 left-1.5 hidden w-5 h-5 rounded-full bg-rose-600/90 text-white items-center justify-center z-10 shadow-xs">
+            <span class="material-symbols-outlined text-[12px]">mic_off</span>
+        </span>
+    </div>
+</div>
