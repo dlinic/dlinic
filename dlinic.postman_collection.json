@@ -1,10 +1,10 @@
 {
   "info": {
-    "_postman_id": "773f1feb-4161-4e0c-8609-de42972439c3",
-    "name": "my_clinic",
+    "_postman_id": "bfe34570-cfca-4300-8971-e7b19e9b3d7f",
+    "name": "dlinic",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "16900868",
-    "_collection_link": "https://go.postman.co/collection/16900868-773f1feb-4161-4e0c-8609-de42972439c3?source=collection_link"
+    "_collection_link": "https://go.postman.co/collection/16900868-bfe34570-cfca-4300-8971-e7b19e9b3d7f?source=collection_link"
   },
   "item": [
     {
@@ -220,23 +220,20 @@
                 "header": [
                   {
                     "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
+                    "value": "1"
                   }
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"phone\": \"01055556666\",\r\n    \"password\": \"123456789\",\r\n    \"device_token\": \"fcm_token_example_123_abc\",\r\n    \"platform\": \"android\",\r\n    \"remember_me\": true\r\n}",
+                  "raw": "{\r\n    \"phone\": \"01011223344\",\r\n    \"password\": \"123456789\",\r\n    \"device_token\": \"fcm_token_example_123_abc\",\r\n    \"platform\": \"android\",\r\n    \"remember_me\": true\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -608,23 +605,20 @@
                 "header": [
                   {
                     "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "X-Clinic-ID",
-                    "value": "3",
-                    "type": "text"
+                    "value": "1"
                   }
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"phone\": \"01132000240\",\r\n    \"password\": \"123456789\",\r\n    \"device_token\": \"fcm_token_sara_ios\",\r\n    \"platform\": \"ios\"\r\n}",
+                  "raw": "{\r\n    \"phone\": \"01011223344\",\r\n    \"password\": \"123456789\",\r\n    \"device_token\": \"fcm_token_sara_ios\",\r\n    \"platform\": \"ios\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1099,7 +1093,7 @@
                   "bearer": [
                     {
                       "key": "token",
-                      "value": "kU8KaTPhk1Q1Jgyv4It7Ke1SiuFIgASP4QonRZOR3355fe92",
+                      "value": "HRKp1bkMlArL7Lw5eLcd69AoM0f5FN5WUASzQKuT9148b314",
                       "type": "string"
                     }
                   ]
@@ -1144,7 +1138,7 @@
                   "bearer": [
                     {
                       "key": "token",
-                      "value": "kU8KaTPhk1Q1Jgyv4It7Ke1SiuFIgASP4QonRZOR3355fe92",
+                      "value": "HRKp1bkMlArL7Lw5eLcd69AoM0f5FN5WUASzQKuT9148b314",
                       "type": "string"
                     }
                   ]
@@ -1189,7 +1183,7 @@
                   "bearer": [
                     {
                       "key": "token",
-                      "value": "kU8KaTPhk1Q1Jgyv4It7Ke1SiuFIgASP4QonRZOR3355fe92",
+                      "value": "HRKp1bkMlArL7Lw5eLcd69AoM0f5FN5WUASzQKuT9148b314",
                       "type": "string"
                     }
                   ]
@@ -1207,7 +1201,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"clinic_id\": 5\r\n}",
+                  "raw": "{\r\n    \"clinic_id\": 4\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1661,6 +1655,1938 @@
                     }
                   ]
                 }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "القسم التاني",
+      "item": [
+        {
+          "name": "دليل الخدمات والاسعار - شاشة المريض",
+          "item": [
+            {
+              "name": "استعراض التصنيفات بالخدمات التابعة لها",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/categories",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "categories"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "بروفايل الطبيب والفروع",
+          "item": [
+            {
+              "name": "معلومات الدكتور",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/doctor",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "doctor"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "مجالات التميز والتخصص الدقيق",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/categories",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "categories"
+                  ]
+                },
+                "description": "هتعرض منها تصنيفات الخدمات بدون الخدمات"
+              },
+              "response": []
+            },
+            {
+              "name": "استعراض قائمة الخدمات المباشرة للمريض  - تابة الخدمات",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/services",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "services"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "فروع وعنوانينها ومواعيدها للمريض",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/doctor/branches",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "doctor",
+                    "branches"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "حجز كشف وموعد بالعياده",
+          "item": [
+            {
+              "name": "طرق الدفع",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/payment-methods",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "payment-methods"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "عرض الفروع في step 1",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/branches",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "branches"
+                  ]
+                },
+                "description": "دي عشان نعرض الفروع وتفاصيلها في شاشة حجز كشف وموعد العياده step 1"
+              },
+              "response": []
+            },
+            {
+              "name": "استعراض قائمة الخدمات المباشرة للمريض  - step 1",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/services",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "services"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "تقويم الأيام المتاحة (Calendar Days) - step 2",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/mobile/booking/calendar-days?branch_id=1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "mobile",
+                    "booking",
+                    "calendar-days"
+                  ],
+                  "query": [
+                    {
+                      "key": "branch_id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": ". جلب الـ Slots المتاحة ليوم معيّن",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/schedules/slots?branch_id=1&date=2026-09-26",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "schedules",
+                    "slots"
+                  ],
+                  "query": [
+                    {
+                      "key": "branch_id",
+                      "value": "1"
+                    },
+                    {
+                      "key": "date",
+                      "value": "2026-09-26"
+                    }
+                  ]
+                },
+                "description": "> &lt;p &gt;هذا الـ endpoint هو اللي بيشوفه المريض لما يختار يوم — بيجيب كل الـ slots مع حالة كل slot.&lt;/p&gt;"
+              },
+              "response": []
+            },
+            {
+              "name": "إنشاء طلب حجز جديد عن طريق المريض بنفسه - step 3",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"service_id\": 1,\r\n    \"appointment_date\": \"2026-09-26\",\r\n    \"start_time\": \"18:00\",\r\n    \"end_time\": \"18:30\",\r\n    \"notes\": \"كشف أول - أعاني من ألم بالأسنان العلوية\",\r\n    \"payment_method\": \"cash\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "حساب التكلفة المسبقة",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/payment-methods?service_id=1&appointment_date=2026-09-26",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "payment-methods"
+                  ],
+                  "query": [
+                    {
+                      "key": "service_id",
+                      "value": "1"
+                    },
+                    {
+                      "key": "clinic_staff_id",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "appointment_date",
+                      "value": "2026-09-26"
+                    }
+                  ]
+                },
+                "description": "لو حاجز كشف وعاوز تشوف تكلفته"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "الشهادات والاعتمادات الطبيه",
+          "item": [
+            {
+              "name": "عرض الشهادات",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/doctor/certificates",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "doctor",
+                    "certificates"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "عرض الجوايز",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/doctor/awards",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "doctor",
+                    "awards"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "schedule",
+      "item": [
+        {
+          "name": "clinic",
+          "item": [
+            {
+              "name": "APIs الجداول (Schedules) - store",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"schedules\": [\r\n        {\r\n            \"day_of_week\": \"monday\",\r\n            \"shifts\": [\r\n                {\r\n                    \"start_time\": \"10:00\",\r\n                    \"end_time\": \"14:00\",\r\n                    \"slot_duration\": 20,\r\n                    \"is_active\": true\r\n                },\r\n                {\r\n                    \"start_time\": \"17:00\",\r\n                    \"end_time\": \"21:00\",\r\n                    \"slot_duration\": 20,\r\n                    \"is_active\": true\r\n                }\r\n            ]\r\n        },\r\n        {\r\n            \"day_of_week\": \"saturday\",\r\n            \"shifts\": [\r\n                {\r\n                    \"start_time\": \"16:00\",\r\n                    \"end_time\": \"20:00\",\r\n                    \"slot_duration\": 30,\r\n                    \"is_active\": true\r\n                }\r\n            ]\r\n        }\r\n    ]\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/schedules",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "schedules"
+                  ]
+                },
+                "description": "مين يستخدمها؟ الدكتور دايماً، أو السكرتيرة لو عندها `manage_branch_schedule`. بتحذف الجدول القديم وتعمله من أول — لو في أيام اتشالت وعليها حجوزات هتتبلك.\n\n**ملحوظة هامة لـ** **`day_of_week`****:** الـ API تقبل الآن أسماء الأيام مباشرة كـ string أو أرقام:\n\n- كـ String (المفضلة): `\"sunday\"`, `\"monday\"`, `\"tuesday\"`, `\"wednesday\"`, `\"thursday\"`, `\"friday\"`, `\"saturday\"`\n    \n\n- **وظيفتها:** بتحدد أوقات دوام الطبيب أو الفرع أسبوعياً، مع إمكانية تحديد أكثر من شيفت في نفس اليوم (صباحي / مسائي) ومدة الكشف بالدقائق (`slot_duration`)."
+              },
+              "response": []
+            },
+            {
+              "name": "إضافة استثناء — إجازة كاملة",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-12\",\r\n  \"is_closed\": true,\r\n  \"reason\": \"إجازة رسمية\"\r\n}"
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "schedules",
+                    "exceptions"
+                  ]
+                },
+                "description": "- **وظيفتها:** لو الدكتور واخد إجازة يوم محدد (هيوقف توليد Slots خالص)، أو عنده عمل استثنائي بساعات مختلفة عن الجدول الأسبوعي.\n    \n- **مثال 1: إجازة كاملة (Full Day Off):**"
+              },
+              "response": []
+            },
+            {
+              "name": "إضافة استثناء — تعديل أوقات يوم معيّن (مش إجازة كاملة)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-10\",\r\n  \"is_closed\": false,\r\n  \"start_time\": \"18:00\",\r\n  \"end_time\": \"20:00\",\r\n  \"reason\": \"اجتماع في الصباح\"\r\n}"
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "schedules",
+                    "exceptions"
+                  ]
+                },
+                "description": "#### الدكتور هيجي بس من 6 لـ 8 مساءً بدل الجدول العادي\n\n> \n\n`is_closed: false` مع `start_time` و `end_time` = بيبدّل أوقات ذلك اليوم فقط."
+              },
+              "response": []
+            },
+            {
+              "name": "جلب الاستثناءات",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions?branch_id=1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "schedules",
+                    "exceptions"
+                  ],
+                  "query": [
+                    {
+                      "key": "branch_id",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "general",
+          "item": [
+            {
+              "name": "جلب الجدول الأسبوعي - get",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/schedules?branch_id=1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "schedules"
+                  ],
+                  "query": [
+                    {
+                      "key": "branch_id",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": "- **المستخدم:** مريض أو طاقم العيادة.\n    \n- **وظيفتها:** بترجع أيام وساعات العمل الرسمية المبرمجة للفرع ده.\n    \n- **Params:**\n    \n    - `branch_id`: `1` (إجباري)\n        \n    - `clinic_staff_id`: (اختياري لو عاوز طبيب محدد)"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "patient",
+          "item": []
+        }
+      ]
+    },
+    {
+      "name": "appointments",
+      "item": [
+        {
+          "name": "clinic",
+          "item": [
+            {
+              "name": "عرض وبحث وفلترة المواعيد",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/staff/appointments",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "staff",
+                    "appointments"
+                  ]
+                },
+                "description": "- **وظيفتها:** عرض الحجوزات مع إمكانية الفلترة بالفرع، التاريخ، الحالة (`pending`، `confirmed`، إلخ) والبحث باسم أو هاتف المريض.\n    \n- **Params (أمثلة عملية للفلترة):**\n    \n    - `branch_id`: `1`\n        \n    - `status`: `pending` (لعرض طلبات الحجز المعلقة التي تحتاج مراجعة)\n        \n    - `date`: `2026-09-15`\n        \n    - `search`: `أحمد`\n        \n    - `per_page`: `10`\n        \n\nده عشان السكرتيره تشوف الحجوزات"
+              },
+              "response": []
+            },
+            {
+              "name": "تأكيد حجز موعد (Confirm Appointment)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/confirm",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "28",
+                    "confirm"
+                  ]
+                },
+                "description": "- **وظيفتها:** قبول حجز المريض وتحويل حالته من `pending` إلى `confirmed` (ويتبعه إرسال إشعار SMS أو Push للمريض).\n    \n- **URL Param:** `id` الموعد (مثلاً: `5`).\n    \n- **Body:** فارغ."
+              },
+              "response": []
+            },
+            {
+              "name": "رفض حجز موعد (Reject Appointment)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"reason\": \"نعتذر، الطبيب لديه حالة طارئة في هذا التوقيت، يرجى اختيار موعد آخر.\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/reject",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "28",
+                    "reject"
+                  ]
+                },
+                "description": "- - **وظيفتها:** رفض الطلب مع تسجيل سبب الرفض ليظهر للمريض."
+              },
+              "response": []
+            },
+            {
+              "name": "إكمال الكشف/الزيارة (Complete Appointment)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/complete",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "28",
+                    "complete"
+                  ]
+                },
+                "description": "-   \n    \n    - **المستخدم والصلاحية:** طاقم العيادة أو الطبيب.\n        \n    - **وظيفتها:** بعد ما المريض يخلص كشفه بالعيادة، يتم تحويل الموعد إلى `completed` لحفظ السجل والتحضير للروشتة/الدفع.\n        \n    - **Body:** فارغ."
+              },
+              "response": []
+            },
+            {
+              "name": "تسجيل عدم حضور المريض (Mark No-Show)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/no-show",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "28",
+                    "no-show"
+                  ]
+                },
+                "description": "-   \n      \n    \n    - **المستخدم والصلاحية:** طاقم العيادة.\n        \n    - **وظيفتها:** إذا جاء وقت الموعد ولم يحضر المريض، يتم تحويل الحالة إلى `no_show` لمتابعة التزام المرضى.\n        \n    - **Body:** فارغ."
+              },
+              "response": []
+            },
+            {
+              "name": "2.8 إعادة جدولة الموعد (Reschedule Appointment)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"appointment_date\": \"2026-09-19\",\r\n  \"start_time\": \"18:00\",\r\n  \"end_time\": \"18:20\",\r\n  \"notes\": \"تم تأجيل الموعد بناءً على طلب المريض لظروف السفر\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/reschedule",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "28",
+                    "reschedule"
+                  ]
+                },
+                "description": "-   \n    \n    - **المستخدم:**  الطاقم الطبي.\n        \n    - **وظيفتها:** نقل الحجز ليوم ووقت جديد متاح مع التحقق من عدم التعارض، وتحويل الحالة لـ `rescheduled`."
+              },
+              "response": []
+            },
+            {
+              "name": "2.9 إلغاء موعد فردي (Cancel Appointment)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"reason\": \"ظروف عمل طارئة تمنعني من الحضور\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/cancel",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "28",
+                    "cancel"
+                  ]
+                },
+                "description": "- **المستخدم:** المريض لموعده، أو الطاقم لأي موعد بالعيادة.\n    \n- **وظيفتها:** إلغاء الحجز وتحويل حالته إلى `cancelled` مع سبب الإلغاء."
+              },
+              "response": []
+            },
+            {
+              "name": "إلغاء يوم كامل في الفرع (Cancel Full Day)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-15\",\r\n  \"confirmed\": true\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/cancel-day",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "cancel-day"
+                  ]
+                },
+                "description": "- **المستخدم والصلاحية:** طاقم العيادة / دكتور (`confirm_appointments`).\n    \n- **وظيفتها:** لو حصل ظرف طارئ بالفرع وعايزين يلغوا كل مواعيد اليوم مع حماية ضد الخطأ عبر Confirmation:\n    \n- **المرحلة 1: استعلام ومعاينة عدد المرضى المتأثرين (Preview):**\n    \n\n{  \n\"branch_id\": 1,  \n\"date\": \"2026-09-15\",  \n\"confirmed\": false  \n}\n\n_الرد:_ بيرجعلك `affected_count: 8` و `requires_confirm: true` عشان السيستم يطلب من السكرتيرة التأكيد.\n\n- **المرحلة 2: التنفيذ الفعلي بعد التأكيد:**\n    \n\n  \n\n{  \n\"branch_id\": 1,  \n\"date\": \"2026-09-15\",  \n\"confirmed\": true  \n}\n\n  \n\n_الرد:_ يتم إلغاء الـ 8 مواعيد دفعة واحدة وإرسال Push Notification لهم."
+              },
+              "response": []
+            },
+            {
+              "name": "قائمة الانتظار",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/waitlist",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "waitlist"
+                  ]
+                },
+                "description": "- StartFragmentEndFragment  \n      \n    \n    - **وظيفتها:** تصفح المرضى المنتظرين بترتيب أسبقية التسجيل لاختيار مريض عند إلغاء أي حجز.\n        \n    - **Params:**\n        \n        - `branch_id`: `1` (اختياري)\n            \n        - `status`: `waiting` (أو `promoted`)"
+              },
+              "response": []
+            },
+            {
+              "name": "ترقية المريض من قائمة الانتظار إلى موعد حقيقي (Promote to Booking)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"appointment_date\": \"2026-09-19\",\r\n  \"start_time\": \"18:20\",\r\n  \"end_time\": \"18:40\"\r\n}"
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/waitlist/2/promote",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "waitlist",
+                    "2",
+                    "promote"
+                  ]
+                },
+                "description": "- **وظيفتها:** لما موعد يفضى (نتيجة إلغاء مريض آخر)، السكرتيرة بتضغط ترقية على رقم سجل الانتظار (`waitlist_id: 2`) وتحدد له الميعاد الشاغر ليتحول لحجز رسمي `pending` ثم `confirmed`.\n    \n- **URL Param:** `id` الخاص بالـ Waitlist.\n    \n\n- **المستخدم والصلاحية:** طاقم العيادة."
+              },
+              "response": []
+            },
+            {
+              "name": "انشاء حجز جديد لمريض ولكن عن طريق السكرتيره",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"appointment_date\": \"2026-09-14\",\r\n    \"start_time\": \"17:00\",\r\n    \"end_time\": \"17:20\",\r\n    \"service_id\": 1,\r\n    \"notes\": \"كشف أول - أعاني من ألم بالأسنان العلوية\",\r\n    \"patient_id\": 1\r\n}"
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/staff/appointments",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "staff",
+                    "appointments"
+                  ]
+                },
+                "description": "_(لو السكرتيرة هي اللي بتحجز من واجهة العيادة، تقدر تضيف_ `patient_id: 5 لو مريض من عندنا متسجل ف الداتا بيز` _أو لو مريض جديد_ `_patient_phone: \"01012345678\"_` _و_ `_patient_name: \"أحمد محمود\"_`_)._"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "general",
+          "item": [
+            {
+              "name": "قائمة الانتظار",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"patient_id\": 1,\r\n    \"preferred_date\": \"2026-09-16\",\r\n    \"service_id\": 1\r\n}"
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/waitlist",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "waitlist"
+                  ]
+                },
+                "description": "- **المستخدم:** المريض بنفسه أو طاقم العيادة.\n    \n- **وظيفتها:** وضع المريض في قائمة الانتظار لفرع وتاريخ مفضل.\n    \n\n_(لو المريض هو المسجل بالـ Token، لا داعي لإرسال_ `_patient_id_`_)_"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "patient",
+          "item": [
+            {
+              "name": "عرض وبحث وفلترة المواعيد للمريض / عام",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments"
+                  ]
+                },
+                "description": "- **وظيفتها:** عرض الحجوزات مع إمكانية الفلترة بالفرع، التاريخ، الحالة (`pending`، `confirmed`، إلخ) والبحث باسم أو هاتف المريض.\n    \n- **Params (أمثلة عملية للفلترة):**\n    \n    - `branch_id`: `1`\n        \n    - `status`: `pending` (لعرض طلبات الحجز المعلقة التي تحتاج مراجعة)\n        \n    - `date`: `2026-09-15`\n        \n    - `search`: `أحمد`\n        \n    - `per_page`: `10`\n        \n\nعشان المريض يشوف مواعيده"
+              },
+              "response": []
+            },
+            {
+              "name": "مواعيد المريض الشخصية (Upcoming / Past / Cancelled)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/appointments",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "appointments"
+                  ]
+                },
+                "description": "**الاسم بالبلدي:** \"شاشة مواعيدي في تطبيق المريض (التابز الجاهزة Tabs)\".\n\nأغلب تطبيقات حجز الدكاترة (زي فيزيتا مثلاً) لما المريض يدوس على تاب **\"مواعيدي\" (My Bookings)**، الشاشة بتكون متقسمة فوق لـ 3 تابات (Tabs):\n\n1. **مواعيد قادمة (Upcoming):** اللي معادها لسه مجاش وحالتها مؤكدة أو قيد التأكيد.\n    \n2. **مواعيد سابقة (Past):** كشوفات قديمة خلصت وراحت عليها خلاص (Completed / No-show).\n    \n3. **مواعيد ملغية (Cancelled):** مواعيد المريض لغاها أو العيادة رفضتها.\n    \n\n- **طريقة العرض هنا:** الباك إند بيوفر على الفرونت إند أي حيرة، فبيرجع الرد متفصص وجاهز للعرض بالشكل ده:\n    \n- **المستخدم:** المريض فقط (Patient Token).\n    \n- **وظيفتها:** بترجع مواعيد المريض مقسمة لـ: القادمة (Upcoming)، السابقة (Past)، والملغية (Cancelled) مع عداد لكل قسم."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "branches",
+      "item": [
+        {
+          "name": "patients",
+          "item": [
+            {
+              "name": "عرض الفروع وتفاصيلها للمريض",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/branches",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "branches"
+                  ]
+                },
+                "description": "دي عشان نعرض الفروع وتفاصيلها في شاشة حجز كشف وموعد العياده step 1"
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clinic patient management",
+      "item": [
+        {
+          "name": "clinic",
+          "item": [
+            {
+              "name": "عرض وبحث قائمة مرضى العيادة (List & Search Patients)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "staff",
+                    "patients"
+                  ]
+                },
+                "description": "**Query Parameters**:\n\n- `search` _(اختياري)_: نص البحث (مثال: `أحمد` أو `01055556666`)\n    \n- `per_page` _(اختياري، الافتراضي: 15)_\n    \n- `page` _(اختياري، الافتراضي: 1)_\n    \n- `sort_by` _(اختياري:_ `_created_at_` _/_ `_name_` _/_ `_appointments_count_`_)_\n    \n- `sort_dir` _(اختياري:_ `_asc_` _/_ `_desc_`_)_"
+              },
+              "response": []
+            },
+            {
+              "name": "فتح ملف المريض وسجل الزيارات السابقة (Open Patient File & History)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "staff",
+                    "patients",
+                    "1"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "تحديث بيانات التواصل والملاحظات التشغيلية (Update Contact & Notes)  - للمريض",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"name\": \"محمود مصطفى السيد\",\r\n  \"phone\": \"01055556666\",\r\n  \"email\": \"mahmoud.new@example.com\",\r\n  \"notes\": \"تم تعديل الملاحظات: المريض يفضل المواعيد الصباحية ولديه حساسية من قطرات معينة.\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "staff",
+                    "patients",
+                    "1"
+                  ]
+                },
+                "description": "### 1\\. السيناريو الواقعي (ليه بنحتاجها؟)\n\nمريض اسمه \"محمود\" جه العيادة أو اتصل بالريسبشن وقال:\n\n_\"يا آنسة، أنا غيرت رقم تليفوني القديم، سجلوا عندكم الرقم الجديد ده عشان رسايل الحجز تجيلي عليه.\"_ أو السكرتيرة حابة تسجل ملاحظة تشغيلية سريعة عنه تفيدهم في المتابعة: _\"المريض ده كبير في السن وبيفضل مواعيد بعد العصر، وعنده حساسية من قطرات معينة\"_."
               },
               "response": []
             }
@@ -2225,1508 +4151,6 @@
             "description": "استرجاع بيانات ملف الموظف وصلاحياته وفروعه."
           },
           "response": []
-        }
-      ]
-    },
-    {
-      "name": "clinic - services",
-      "item": [
-        {
-          "name": "store",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "1",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\r\n  \"title\": \"رسم قلب مجهد بالليزر (Stress ECG)\",\r\n  \"price\": 350,\r\n  \"branch_id\": 1,\r\n  \"is_active\": true\r\n}"
-            },
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/services",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "services"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "get",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "1",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/services",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "services"
-              ]
-            },
-            "description": "1. **جلب كل الخدمات**: `GET {{baseUrl}}/v1/services`\n    \n2. **جلب الخدمات النشطة فقط**: `GET {{baseUrl}}/v1/services?is_active=1`\n    \n3. **جلب خدمات فرع معين + الخدمات العامة**: `GET {{baseUrl}}/v1/services?branch_id=1`\n    \n4. **جلب الخدمات العامة المتاحة بكل الفروع فقط**: `GET {{baseUrl}}/v1/services?branch_id=all`"
-          },
-          "response": []
-        },
-        {
-          "name": "show",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "1",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/services/1",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "services",
-                "1"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "update",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "1",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/services/1",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "services",
-                "1"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "(Toggle Status)",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "1",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/services/1/toggle-status",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "services",
-                "1",
-                "toggle-status"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "delete",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "1",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/services/1",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "services",
-                "1"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "schedule",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
-            {
-              "name": "APIs الجداول (Schedules) - store",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"schedules\": [\r\n        {\r\n            \"day_of_week\": \"monday\",\r\n            \"shifts\": [\r\n                {\r\n                    \"start_time\": \"10:00\",\r\n                    \"end_time\": \"14:00\",\r\n                    \"slot_duration\": 20,\r\n                    \"is_active\": true\r\n                },\r\n                {\r\n                    \"start_time\": \"17:00\",\r\n                    \"end_time\": \"21:00\",\r\n                    \"slot_duration\": 20,\r\n                    \"is_active\": true\r\n                }\r\n            ]\r\n        },\r\n        {\r\n            \"day_of_week\": \"saturday\",\r\n            \"shifts\": [\r\n                {\r\n                    \"start_time\": \"16:00\",\r\n                    \"end_time\": \"20:00\",\r\n                    \"slot_duration\": 30,\r\n                    \"is_active\": true\r\n                }\r\n            ]\r\n        }\r\n    ]\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules"
-                  ]
-                },
-                "description": "مين يستخدمها؟ الدكتور دايماً، أو السكرتيرة لو عندها `manage_branch_schedule`. بتحذف الجدول القديم وتعمله من أول — لو في أيام اتشالت وعليها حجوزات هتتبلك.\n\n**ملحوظة هامة لـ** **`day_of_week`****:** الـ API تقبل الآن أسماء الأيام مباشرة كـ string أو أرقام:\n\n- كـ String (المفضلة): `\"sunday\"`, `\"monday\"`, `\"tuesday\"`, `\"wednesday\"`, `\"thursday\"`, `\"friday\"`, `\"saturday\"`\n    \n\n- **وظيفتها:** بتحدد أوقات دوام الطبيب أو الفرع أسبوعياً، مع إمكانية تحديد أكثر من شيفت في نفس اليوم (صباحي / مسائي) ومدة الكشف بالدقائق (`slot_duration`)."
-              },
-              "response": []
-            },
-            {
-              "name": "إضافة استثناء — إجازة كاملة",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-12\",\r\n  \"is_closed\": true,\r\n  \"reason\": \"إجازة رسمية\"\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules",
-                    "exceptions"
-                  ]
-                },
-                "description": "- **وظيفتها:** لو الدكتور واخد إجازة يوم محدد (هيوقف توليد Slots خالص)، أو عنده عمل استثنائي بساعات مختلفة عن الجدول الأسبوعي.\n    \n- **مثال 1: إجازة كاملة (Full Day Off):**"
-              },
-              "response": []
-            },
-            {
-              "name": "إضافة استثناء — تعديل أوقات يوم معيّن (مش إجازة كاملة)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-10\",\r\n  \"is_closed\": false,\r\n  \"start_time\": \"18:00\",\r\n  \"end_time\": \"20:00\",\r\n  \"reason\": \"اجتماع في الصباح\"\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules",
-                    "exceptions"
-                  ]
-                },
-                "description": "#### الدكتور هيجي بس من 6 لـ 8 مساءً بدل الجدول العادي\n\n> \n\n`is_closed: false` مع `start_time` و `end_time` = بيبدّل أوقات ذلك اليوم فقط."
-              },
-              "response": []
-            },
-            {
-              "name": "جلب الاستثناءات",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions?branch_id=1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules",
-                    "exceptions"
-                  ],
-                  "query": [
-                    {
-                      "key": "branch_id",
-                      "value": "1"
-                    }
-                  ]
-                }
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "general",
-          "item": [
-            {
-              "name": "جلب الجدول الأسبوعي - get",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules?branch_id=1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules"
-                  ],
-                  "query": [
-                    {
-                      "key": "branch_id",
-                      "value": "1"
-                    }
-                  ]
-                },
-                "description": "- **المستخدم:** مريض أو طاقم العيادة.\n    \n- **وظيفتها:** بترجع أيام وساعات العمل الرسمية المبرمجة للفرع ده.\n    \n- **Params:**\n    \n    - `branch_id`: `1` (إجباري)\n        \n    - `clinic_staff_id`: (اختياري لو عاوز طبيب محدد)"
-              },
-              "response": []
-            },
-            {
-              "name": ". جلب الـ Slots المتاحة ليوم معيّن",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules/slots?branch_id=1&clinic_staff_id=1&date=2026-09-14",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules",
-                    "slots"
-                  ],
-                  "query": [
-                    {
-                      "key": "branch_id",
-                      "value": "1"
-                    },
-                    {
-                      "key": "clinic_staff_id",
-                      "value": "1"
-                    },
-                    {
-                      "key": "date",
-                      "value": "2026-09-14"
-                    }
-                  ]
-                },
-                "description": "StartFragment\n\n> &lt;p &gt;هذا الـ endpoint هو اللي بيشوفه المريض لما يختار يوم — بيجيب كل الـ slots مع حالة كل slot.&lt;/p&gt; \n  \n\n  \nEndFragment"
-              },
-              "response": []
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "appointments",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
-            {
-              "name": "عرض وبحث وفلترة المواعيد",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/appointments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "appointments"
-                  ]
-                },
-                "description": "- **وظيفتها:** عرض الحجوزات مع إمكانية الفلترة بالفرع، التاريخ، الحالة (`pending`، `confirmed`، إلخ) والبحث باسم أو هاتف المريض.\n    \n- **Params (أمثلة عملية للفلترة):**\n    \n    - `branch_id`: `1`\n        \n    - `status`: `pending` (لعرض طلبات الحجز المعلقة التي تحتاج مراجعة)\n        \n    - `date`: `2026-09-15`\n        \n    - `search`: `أحمد`\n        \n    - `per_page`: `10`\n        \n\nده عشان السكرتيره تشوف الحجوزات"
-              },
-              "response": []
-            },
-            {
-              "name": "تأكيد حجز موعد (Confirm Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/confirm",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "confirm"
-                  ]
-                },
-                "description": "- **وظيفتها:** قبول حجز المريض وتحويل حالته من `pending` إلى `confirmed` (ويتبعه إرسال إشعار SMS أو Push للمريض).\n    \n- **URL Param:** `id` الموعد (مثلاً: `5`).\n    \n- **Body:** فارغ."
-              },
-              "response": []
-            },
-            {
-              "name": "رفض حجز موعد (Reject Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"reason\": \"نعتذر، الطبيب لديه حالة طارئة في هذا التوقيت، يرجى اختيار موعد آخر.\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/reject",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "reject"
-                  ]
-                },
-                "description": "- - **وظيفتها:** رفض الطلب مع تسجيل سبب الرفض ليظهر للمريض."
-              },
-              "response": []
-            },
-            {
-              "name": "إكمال الكشف/الزيارة (Complete Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/complete",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "complete"
-                  ]
-                },
-                "description": "-   \n    \n    - **المستخدم والصلاحية:** طاقم العيادة أو الطبيب.\n        \n    - **وظيفتها:** بعد ما المريض يخلص كشفه بالعيادة، يتم تحويل الموعد إلى `completed` لحفظ السجل والتحضير للروشتة/الدفع.\n        \n    - **Body:** فارغ."
-              },
-              "response": []
-            },
-            {
-              "name": "تسجيل عدم حضور المريض (Mark No-Show)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/no-show",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "no-show"
-                  ]
-                },
-                "description": "-   \n      \n    \n    - **المستخدم والصلاحية:** طاقم العيادة.\n        \n    - **وظيفتها:** إذا جاء وقت الموعد ولم يحضر المريض، يتم تحويل الحالة إلى `no_show` لمتابعة التزام المرضى.\n        \n    - **Body:** فارغ."
-              },
-              "response": []
-            },
-            {
-              "name": "2.8 إعادة جدولة الموعد (Reschedule Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"appointment_date\": \"2026-09-19\",\r\n  \"start_time\": \"18:00\",\r\n  \"end_time\": \"18:20\",\r\n  \"notes\": \"تم تأجيل الموعد بناءً على طلب المريض لظروف السفر\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/reschedule",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "reschedule"
-                  ]
-                },
-                "description": "-   \n    \n    - **المستخدم:**  الطاقم الطبي.\n        \n    - **وظيفتها:** نقل الحجز ليوم ووقت جديد متاح مع التحقق من عدم التعارض، وتحويل الحالة لـ `rescheduled`."
-              },
-              "response": []
-            },
-            {
-              "name": "2.9 إلغاء موعد فردي (Cancel Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"reason\": \"ظروف عمل طارئة تمنعني من الحضور\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/cancel",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "cancel"
-                  ]
-                },
-                "description": "- **المستخدم:** المريض لموعده، أو الطاقم لأي موعد بالعيادة.\n    \n- **وظيفتها:** إلغاء الحجز وتحويل حالته إلى `cancelled` مع سبب الإلغاء."
-              },
-              "response": []
-            },
-            {
-              "name": "إلغاء يوم كامل في الفرع (Cancel Full Day)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-15\",\r\n  \"confirmed\": true\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/cancel-day",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "cancel-day"
-                  ]
-                },
-                "description": "- **المستخدم والصلاحية:** طاقم العيادة / دكتور (`confirm_appointments`).\n    \n- **وظيفتها:** لو حصل ظرف طارئ بالفرع وعايزين يلغوا كل مواعيد اليوم مع حماية ضد الخطأ عبر Confirmation:\n    \n- **المرحلة 1: استعلام ومعاينة عدد المرضى المتأثرين (Preview):**\n    \n\n{  \n\"branch_id\": 1,  \n\"date\": \"2026-09-15\",  \n\"confirmed\": false  \n}\n\n_الرد:_ بيرجعلك `affected_count: 8` و `requires_confirm: true` عشان السيستم يطلب من السكرتيرة التأكيد.\n\n- **المرحلة 2: التنفيذ الفعلي بعد التأكيد:**\n    \n\n  \n\n{  \n\"branch_id\": 1,  \n\"date\": \"2026-09-15\",  \n\"confirmed\": true  \n}\n\n  \n\n_الرد:_ يتم إلغاء الـ 8 مواعيد دفعة واحدة وإرسال Push Notification لهم."
-              },
-              "response": []
-            },
-            {
-              "name": "قائمة الانتظار",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/waitlist",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "waitlist"
-                  ]
-                },
-                "description": "- StartFragmentEndFragment  \n      \n    \n    - **وظيفتها:** تصفح المرضى المنتظرين بترتيب أسبقية التسجيل لاختيار مريض عند إلغاء أي حجز.\n        \n    - **Params:**\n        \n        - `branch_id`: `1` (اختياري)\n            \n        - `status`: `waiting` (أو `promoted`)"
-              },
-              "response": []
-            },
-            {
-              "name": "ترقية المريض من قائمة الانتظار إلى موعد حقيقي (Promote to Booking)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"appointment_date\": \"2026-09-19\",\r\n  \"start_time\": \"18:20\",\r\n  \"end_time\": \"18:40\"\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/waitlist/2/promote",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "waitlist",
-                    "2",
-                    "promote"
-                  ]
-                },
-                "description": "- **وظيفتها:** لما موعد يفضى (نتيجة إلغاء مريض آخر)، السكرتيرة بتضغط ترقية على رقم سجل الانتظار (`waitlist_id: 2`) وتحدد له الميعاد الشاغر ليتحول لحجز رسمي `pending` ثم `confirmed`.\n    \n- **URL Param:** `id` الخاص بالـ Waitlist.\n    \n\n- **المستخدم والصلاحية:** طاقم العيادة."
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "general",
-          "item": [
-            {
-              "name": "انشاء حجز جديد لمريض ولكن عن طريق السكرتيره",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"appointment_date\": \"2026-09-14\",\r\n    \"start_time\": \"17:00\",\r\n    \"end_time\": \"17:20\",\r\n    \"service_id\": 1,\r\n    \"notes\": \"كشف أول - أعاني من ألم بالأسنان العلوية\",\r\n    \"patient_id\": 1\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/appointments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "appointments"
-                  ]
-                },
-                "description": "_(لو السكرتيرة هي اللي بتحجز من واجهة العيادة، تقدر تضيف_ `patient_id: 5 لو مريض من عندنا متسجل ف الداتا بيز` _أو لو مريض جديد_ `_patient_phone: \"01012345678\"_` _و_ `_patient_name: \"أحمد محمود\"_`_)._"
-              },
-              "response": []
-            },
-            {
-              "name": "قائمة الانتظار",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"patient_id\": 1,\r\n    \"preferred_date\": \"2026-09-16\",\r\n    \"service_id\": 1\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/waitlist",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "waitlist"
-                  ]
-                },
-                "description": "- **المستخدم:** المريض بنفسه أو طاقم العيادة.\n    \n- **وظيفتها:** وضع المريض في قائمة الانتظار لفرع وتاريخ مفضل.\n    \n\n_(لو المريض هو المسجل بالـ Token، لا داعي لإرسال_ `_patient_id_`_)_"
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "patient",
-          "item": [
-            {
-              "name": "إنشاء طلب حجز جديد عن طريق المريض بنفسه(يبدأ Pending دائماً)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"appointment_date\": \"2026-09-14\",\r\n    \"start_time\": \"17:00\",\r\n    \"end_time\": \"17:20\",\r\n    \"service_id\": 1,\r\n    \"notes\": \"كشف أول - أعاني من ألم بالأسنان العلوية\"\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "عرض وبحث وفلترة المواعيد للمريض / عام",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments"
-                  ]
-                },
-                "description": "- **وظيفتها:** عرض الحجوزات مع إمكانية الفلترة بالفرع، التاريخ، الحالة (`pending`، `confirmed`، إلخ) والبحث باسم أو هاتف المريض.\n    \n- **Params (أمثلة عملية للفلترة):**\n    \n    - `branch_id`: `1`\n        \n    - `status`: `pending` (لعرض طلبات الحجز المعلقة التي تحتاج مراجعة)\n        \n    - `date`: `2026-09-15`\n        \n    - `search`: `أحمد`\n        \n    - `per_page`: `10`\n        \n\nعشان المريض يشوف مواعيده"
-              },
-              "response": []
-            },
-            {
-              "name": "مواعيد المريض الشخصية (Upcoming / Past / Cancelled)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/patient/appointments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "patient",
-                    "appointments"
-                  ]
-                },
-                "description": "**الاسم بالبلدي:** \"شاشة مواعيدي في تطبيق المريض (التابز الجاهزة Tabs)\".\n\nأغلب تطبيقات حجز الدكاترة (زي فيزيتا مثلاً) لما المريض يدوس على تاب **\"مواعيدي\" (My Bookings)**، الشاشة بتكون متقسمة فوق لـ 3 تابات (Tabs):\n\n1. **مواعيد قادمة (Upcoming):** اللي معادها لسه مجاش وحالتها مؤكدة أو قيد التأكيد.\n    \n2. **مواعيد سابقة (Past):** كشوفات قديمة خلصت وراحت عليها خلاص (Completed / No-show).\n    \n3. **مواعيد ملغية (Cancelled):** مواعيد المريض لغاها أو العيادة رفضتها.\n    \n\n- **طريقة العرض هنا:** الباك إند بيوفر على الفرونت إند أي حيرة، فبيرجع الرد متفصص وجاهز للعرض بالشكل ده:\n    \n- **المستخدم:** المريض فقط (Patient Token).\n    \n- **وظيفتها:** بترجع مواعيد المريض مقسمة لـ: القادمة (Upcoming)، السابقة (Past)، والملغية (Cancelled) مع عداد لكل قسم."
-              },
-              "response": []
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "clinic patient management",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
-            {
-              "name": "عرض وبحث قائمة مرضى العيادة (List & Search Patients)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "patients"
-                  ]
-                },
-                "description": "**Query Parameters**:\n\n- `search` _(اختياري)_: نص البحث (مثال: `أحمد` أو `01055556666`)\n    \n- `per_page` _(اختياري، الافتراضي: 15)_\n    \n- `page` _(اختياري، الافتراضي: 1)_\n    \n- `sort_by` _(اختياري:_ `_created_at_` _/_ `_name_` _/_ `_appointments_count_`_)_\n    \n- `sort_dir` _(اختياري:_ `_asc_` _/_ `_desc_`_)_"
-              },
-              "response": []
-            },
-            {
-              "name": "فتح ملف المريض وسجل الزيارات السابقة (Open Patient File & History)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "patients",
-                    "1"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "تحديث بيانات التواصل والملاحظات التشغيلية (Update Contact & Notes)  - للمريض",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"name\": \"محمود مصطفى السيد\",\r\n  \"phone\": \"01055556666\",\r\n  \"email\": \"mahmoud.new@example.com\",\r\n  \"notes\": \"تم تعديل الملاحظات: المريض يفضل المواعيد الصباحية ولديه حساسية من قطرات معينة.\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "patients",
-                    "1"
-                  ]
-                },
-                "description": "### 1\\. السيناريو الواقعي (ليه بنحتاجها؟)\n\nمريض اسمه \"محمود\" جه العيادة أو اتصل بالريسبشن وقال:\n\n_\"يا آنسة، أنا غيرت رقم تليفوني القديم، سجلوا عندكم الرقم الجديد ده عشان رسايل الحجز تجيلي عليه.\"_ أو السكرتيرة حابة تسجل ملاحظة تشغيلية سريعة عنه تفيدهم في المتابعة: _\"المريض ده كبير في السن وبيفضل مواعيد بعد العصر، وعنده حساسية من قطرات معينة\"_."
-              },
-              "response": []
-            }
-          ]
         }
       ]
     },
@@ -4684,47 +5108,6 @@
               ]
             },
             "description": "تعليم جميع رسائل المحادثة الواردة كمقروءة عند فتح الشاشة في تطبيق الموبايل."
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "video calls",
-      "item": [
-        {
-          "name": "عرض جلسات مكالمات الفيديو (List Video Calls)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/video-calls",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "video-calls"
-              ]
-            },
-            "description": "استعراض سجل واستشارات مكالمات الفيديو عن بعد الخاصة بالعيادة."
           },
           "response": []
         }
