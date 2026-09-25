@@ -53,6 +53,12 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::get('/v1/patient/doctor', [PatientDoctorController::class, 'show'])->name('api.v1.patient.doctor');
     Route::get('/v1/patient/doctor/branches', [PatientDoctorController::class, 'branches'])->name('api.v1.patient.doctor.branches');
     Route::get('/v1/patient/branches', [BranchController::class, 'patientIndex'])->name('api.v1.patient.branches');
+
+    // Patient Doctor Certificates & Awards (acting clinic / X-Clinic-ID aware)
+    Route::get('/v1/patient/doctor/certificates', [PatientDoctorController::class, 'certificates'])->name('api.v1.patient.doctor.certificates');
+    Route::get('/v1/patient/doctor-certificates', [PatientDoctorController::class, 'certificates'])->name('api.v1.patient.doctor-certificates');
+    Route::get('/v1/patient/doctor/awards', [PatientDoctorController::class, 'awards'])->name('api.v1.patient.doctor.awards');
+    Route::get('/v1/patient/doctor-awards', [PatientDoctorController::class, 'awards'])->name('api.v1.patient.doctor-awards');
 });
 
 // Doctor Staff & Role Management

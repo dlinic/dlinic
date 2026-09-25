@@ -119,6 +119,108 @@ class PatientDoctorController extends Controller
     }
 
     /**
+     * عرض جميع الشهادات والمؤهلات الأكاديمية للطبيب بناءً على العيادة المحددة للمريض.
+     *
+     * GET /api/v1/patient/doctor/certificates
+     * GET /api/v1/patient/doctor-certificates
+     */
+    public function certificates(Request $request): JsonResponse
+    {
+        [$clinic, $doctor, $error] = $this->resolveClinicAndDoctor($request);
+
+        if ($error || !$clinic || !$doctor) {
+            return response()->json([
+                'success' => false,
+                'message' => $error ?: 'تعذر استرجاع بيانات العيادة أو الطبيب.',
+            ], 404);
+        }
+
+        $certificates = $doctor->certificates()
+            ->where(function ($query) use ($clinic) {
+                $query->where('clinic_id', $clinic->id)
+                    ->orWhereNull('clinic_id');
+            })
+            ->orderByDesc('year')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم استرجاع شهادات الطبيب بنجاح.',
+            'clinic'  => [
+                'id'   => $clinic->id,
+                'name' => $clinic->name,
+                'slug' => $clinic->slug,
+            ],
+            'doctor'  => [
+                'id'                   => $doctor->id,
+                'name'                 => $doctor->name,
+                'title'                => $doctor->title,
+                'specialty'            => $doctor->specialty,
+                'avatar'               => $doctor->avatar_url,
+                'featured_certificate' => $doctor->featured_certificate,
+            ],
+            'count'   => $certificates->count(),
+            'data'    => $certificates->map(fn($cert) => [
+                'id'          => $cert->id,
+                'name'        => $cert->name,
+                'institution' => $cert->institution,
+                'year'        => (int) $cert->year,
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * عرض جميع الجوائز والتكريمات الشرفية للطبيب بناءً على العيادة المحددة للمريض.
+     *
+     * GET /api/v1/patient/doctor/awards
+     * GET /api/v1/patient/doctor-awards
+     */
+    public function awards(Request $request): JsonResponse
+    {
+        [$clinic, $doctor, $error] = $this->resolveClinicAndDoctor($request);
+
+        if ($error || !$clinic || !$doctor) {
+            return response()->json([
+                'success' => false,
+                'message' => $error ?: 'تعذر استرجاع بيانات العيادة أو الطبيب.',
+            ], 404);
+        }
+
+        $awards = $doctor->awards()
+            ->where(function ($query) use ($clinic) {
+                $query->where('clinic_id', $clinic->id)
+                    ->orWhereNull('clinic_id');
+            })
+            ->orderByDesc('year')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم استرجاع جوائز وتكريمات الطبيب بنجاح.',
+            'clinic'  => [
+                'id'   => $clinic->id,
+                'name' => $clinic->name,
+                'slug' => $clinic->slug,
+            ],
+            'doctor'  => [
+                'id'                   => $doctor->id,
+                'name'                 => $doctor->name,
+                'title'                => $doctor->title,
+                'specialty'            => $doctor->specialty,
+                'avatar'               => $doctor->avatar_url,
+                'featured_certificate' => $doctor->featured_certificate,
+            ],
+            'count'   => $awards->count(),
+            'data'    => $awards->map(fn($award) => [
+                'id'           => $award->id,
+                'title'        => $award->title,
+                'organization' => $award->organization,
+                'year'         => (int) $award->year,
+            ])->values(),
+        ]);
+    }
+
+    /**
      * بناء الرد النهائي لبيانات الطبيب مع التوفر والشهادات.
      */
     protected function respondWithDoctorData(ClinicStaff $doctor, ?Clinic $clinic, Request $request): JsonResponse

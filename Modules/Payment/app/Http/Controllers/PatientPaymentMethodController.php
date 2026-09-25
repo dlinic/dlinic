@@ -1,0 +1,239 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Payment\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\ClinicAppointmentSetting;
+use App\Models\Patient;
+use App\Models\Service;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\Payment\Services\PaymentManager;
+
+class PatientPaymentMethodController extends Controller
+{
+    use ResolvesActingClinicContext;
+
+    public function __construct(
+        protected PaymentManager $paymentManager
+    ) {}
+
+    /**
+     * Get available payment methods for the acting clinic.
+     *
+     * Works for:
+     * - Authenticated patient (GET /api/v1/patient/payment-methods)
+     * - Clinic by identifier (GET /api/v1/clinics/{clinic}/payment-methods)
+     * - Query param resolution (GET /api/v1/payment-methods?clinic_id=X or ?branch_id=Y)
+     */
+    public function index(Request $request, $clinicIdentifier = null): JsonResponse
+    {
+        $clinic = $this->resolveTargetClinic($request, $clinicIdentifier);
+
+        if (!$clinic) {
+            return response()->json([
+                'success' => false,
+                'message' => 'العيادة غير موجودة أو لم يتم تحديدها.',
+            ], 404);
+        }
+
+        // 1. Available Payment Methods
+        $methods = $this->paymentManager->getAvailablePaymentMethods($clinic);
+
+        // Add user-friendly descriptions and guidance to methods
+        $enrichedMethods = array_map(function (array $method) {
+            return array_merge($method, [
+                'description' => match ($method['id']) {
+                    'cash'   => 'الدفع نقداً عند الحضور لشباك الاستقبال في مقر العيادة.',
+                    'card'   => 'سداد فوري وآمن بالفيزا، الماستركارد، أو بطاقة ميزة.',
+                    'wallet' => 'سداد فوري عبر أي محفظة إلكترونية في مصر (فودافون كاش، أورنج، اتصالات، وي، إنستاباي).',
+                    default  => '',
+                },
+            ]);
+        }, $methods);
+
+        // 2. Clinic Appointment & Payment Policies
+        /** @var ClinicAppointmentSetting|null $setting */
+        $setting = ClinicAppointmentSetting::where('clinic_id', $clinic->id)->first();
+
+        $depositType     = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+        $depositVal      = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
+        $requiresDeposit = ($depositType !== 'none' && $depositVal > 0);
+
+        $depositPolicy = [
+            'required'    => $requiresDeposit,
+            'type'        => $depositType,
+            'amount'      => $depositVal,
+            'description' => match ($depositType) {
+                'fixed'      => "يتطلب الحجز سداد عربون مسبق بقيمة {$depositVal} ج.م لتأكيد الموعد.",
+                'percentage' => "يتطلب الحجز سداد عربون مسبق بنسبة {$depositVal}% من قيمة الكشف لتأكيد الموعد.",
+                default      => 'لا يتطلب الحجز سداد أي عربون مسبق.',
+            },
+        ];
+
+        $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
+        $followupFee    = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
+        $isFollowupFree = ($followupFee <= 0.00);
+
+        $followupPolicy = [
+            'window_days' => $followupWindow,
+            'fee'         => $followupFee,
+            'is_free'     => $isFollowupFree,
+            'description' => $isFollowupFree
+                ? "الاستشارة / إعادة الكشف مجانية خلال {$followupWindow} يوماً من تاريخ آخر كشف مكتمل."
+                : "رسوم الاستشارة خلال {$followupWindow} يوماً هي {$followupFee} ج.م.",
+        ];
+
+        // 3. Dynamic Cost Estimation for the Patient (if service_id provided)
+        $estimation = $this->calculateEstimation($request, $clinic, $setting);
+
+        return response()->json([
+            'success'          => true,
+            'clinic'           => [
+                'id'                      => $clinic->id,
+                'name'                    => $clinic->name,
+                'slug'                    => $clinic->slug,
+                'online_payments_enabled' => $clinic->hasOnlinePaymentsEnabled(),
+            ],
+            'requires_approval' => (bool) ($setting?->requires_approval ?? false),
+            'deposit_policy'    => $depositPolicy,
+            'followup_policy'   => $followupPolicy,
+            'data'              => $enrichedMethods,
+            'estimation'        => $estimation,
+        ]);
+    }
+
+    /**
+     * Resolve target Clinic instance from various request contexts.
+     */
+    protected function resolveTargetClinic(Request $request, $clinicIdentifier = null): ?Clinic
+    {
+        // 1. Direct route param
+        if ($clinicIdentifier !== null) {
+            return is_numeric($clinicIdentifier)
+                ? Clinic::find((int) $clinicIdentifier)
+                : Clinic::where('slug', $clinicIdentifier)->first();
+        }
+
+        // 2. Authenticated user (Patient or Staff)
+        $user = $request->user();
+        if ($user) {
+            if ($user instanceof Patient) {
+                $user = $this->resolveActingPatient($request, $user);
+            }
+            $clinicId = $this->resolveActingClinicId($request, $user);
+            if ($clinicId > 0) {
+                return Clinic::find($clinicId);
+            }
+        }
+
+        // 3. Explicit clinic_id query/body param or header
+        $targetClinicId = $request->input('clinic_id') ?? $request->header('X-Clinic-ID');
+        if ($targetClinicId) {
+            return Clinic::find((int) $targetClinicId);
+        }
+
+        // 4. Branch context (?branch_id=X)
+        $branchId = $request->input('branch_id');
+        if ($branchId) {
+            $branch = Branch::find($branchId);
+            if ($branch && $branch->clinic_id) {
+                return Clinic::find($branch->clinic_id);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Calculate cost, followup eligibility, and required payment estimation if service_id is provided.
+     */
+    protected function calculateEstimation(Request $request, Clinic $clinic, ?ClinicAppointmentSetting $setting): ?array
+    {
+        $serviceId = $request->input('service_id');
+        if (!$serviceId) {
+            return null;
+        }
+
+        $service = Service::where('id', $serviceId)
+            ->where(function ($q) use ($clinic) {
+                $q->where('clinic_id', $clinic->id)->orWhereNull('clinic_id');
+            })
+            ->first();
+
+        if (!$service) {
+            return null;
+        }
+
+        $user = $request->user();
+        $patient = ($user instanceof Patient) ? $this->resolveActingPatient($request, $user) : null;
+        $clinicStaffId = $request->input('clinic_staff_id') ?: $request->input('doctor_id');
+        $appointmentDate = $request->input('appointment_date') ?: Carbon::today()->format('Y-m-d');
+
+        $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
+        $followupFee    = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
+
+        $isFollowup = false;
+        if ($patient && $followupWindow > 0) {
+            $isFollowup = Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('patient_id', $patient->id)
+                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->where('status', 'completed')
+                ->where('appointment_date', '>=', Carbon::parse($appointmentDate)->subDays($followupWindow)->format('Y-m-d'))
+                ->exists();
+        }
+
+        $originalPrice = (float) ($service->price ?? 0.0);
+        $totalPrice = $isFollowup ? $followupFee : $originalPrice;
+        if (!$isFollowup && $totalPrice <= 0.0) {
+            $totalPrice = 100.0;
+        }
+
+        $isFreeFollowup = ($isFollowup && $totalPrice <= 0.0);
+
+        // Deposit calculations
+        $depositType = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+        $depositVal  = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
+
+        $depositAmount   = 0.0;
+        $remainingAmount = $totalPrice;
+
+        if (!$isFreeFollowup && $totalPrice > 0) {
+            if ($depositType === 'fixed' && $depositVal > 0) {
+                $depositAmount   = min($depositVal, $totalPrice);
+                $remainingAmount = $totalPrice - $depositAmount;
+            } elseif ($depositType === 'percentage' && $depositVal > 0) {
+                $depositAmount   = round(($depositVal / 100) * $totalPrice, 2);
+                $remainingAmount = $totalPrice - $depositAmount;
+            } else {
+                $depositAmount   = 0.0;
+                $remainingAmount = $totalPrice;
+            }
+        }
+
+        return [
+            'service_id'           => $service->id,
+            'service_name'         => $service->title,
+            'original_price'       => $originalPrice,
+            'is_followup'          => $isFollowup,
+            'is_free_followup'     => $isFreeFollowup,
+            'final_price'          => $totalPrice,
+            'deposit_required'     => $depositAmount,
+            'remaining_amount'     => $remainingAmount,
+            'requires_payment_now' => !$isFreeFollowup && $depositAmount > 0,
+            'summary'              => $isFreeFollowup
+                ? 'أنت مؤهل لاستشارة مجانية بناءً على كشفك السابق، ولن يطلب منك أي دفع إلكتروني.'
+                : ($isFollowup
+                    ? "ينطبق عليك سعر الاستشارة بقيمة {$totalPrice} ج.م."
+                    : "سعر الخدمة هو {$totalPrice} ج.م."),
+        ];
+    }
+}

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Payment\Http\Controllers\PaymentReportController;
 use Modules\Payment\Http\Controllers\PaymentWebhookController;
+use Modules\Payment\Http\Controllers\PatientPaymentMethodController;
 use Modules\Payment\Services\PaymentManager;
 use App\Models\Clinic;
 use App\Models\Appointment;
@@ -16,24 +17,19 @@ Route::post('/v1/payments/paymob/webhook/{clinic_id}', [PaymentWebhookController
 Route::post('/v1/billing/paymob/webhook', [PaymentWebhookController::class, 'handlePaymobPlatformWebhook'])
     ->name('payments.paymob.platform-webhook');
 
-// Discovery: Get available payment methods for a clinic (Cash default + Card/Wallet if active)
-Route::get('/v1/clinics/{clinic}/payment-methods', function ($clinicIdentifier, PaymentManager $paymentManager) {
-    $clinic = is_numeric($clinicIdentifier)
-        ? Clinic::find($clinicIdentifier)
-        : Clinic::where('slug', $clinicIdentifier)->first();
+// Discovery: Get available payment methods for a clinic (by ID, slug, or query params)
+Route::get('/v1/clinics/{clinic}/payment-methods', [PatientPaymentMethodController::class, 'index'])
+    ->name('clinics.payment-methods');
 
-    if (!$clinic) {
-        return response()->json(['message' => 'العيادة غير موجودة'], 404);
-    }
-
-    return response()->json([
-        'success' => true,
-        'data'    => $paymentManager->getAvailablePaymentMethods($clinic),
-    ]);
-})->name('clinics.payment-methods');
+Route::get('/v1/payment-methods', [PatientPaymentMethodController::class, 'index'])
+    ->name('payments.methods');
 
 // Authenticated staff & doctor payment reports & cash collection
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+
+    // Patient: Get available payment methods & deposit/followup policies for active clinic
+    Route::get('/v1/patient/payment-methods', [PatientPaymentMethodController::class, 'index'])
+        ->name('patient.payment-methods');
 
     Route::middleware('staff.permission:view_payments')->group(function () {
         Route::get('/v1/payments', [PaymentReportController::class, 'index']);

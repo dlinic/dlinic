@@ -233,4 +233,88 @@ class PatientDoctorApiTest extends TestCase
         $this->assertSame('closed', $response->json('data.availability_status'));
         $this->assertSame('مؤتمر طبي دولي', $response->json('data.today_schedule.reason'));
     }
+
+    /**
+     * Test authenticated patient retrieves all doctor certificates scoped by X-Clinic-ID.
+     */
+    public function test_authenticated_patient_can_get_doctor_certificates_scoped_to_clinic(): void
+    {
+        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/doctor/certificates');
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('clinic.id', $this->clinic->id)
+            ->assertJsonPath('doctor.id', $this->doctor->id)
+            ->assertJsonPath('count', 4)
+            ->assertJsonCount(4, 'data')
+            ->assertJsonPath('data.0.year', 2019)
+            ->assertJsonPath('data.0.name', 'الزمالة الملكية البريطانية لأطباء القلب (FRCP)')
+            ->assertJsonPath('data.1.year', 2015)
+            ->assertJsonPath('data.2.year', 2009)
+            ->assertJsonPath('data.3.year', 2004);
+
+        // Also test the alias route
+        $aliasResponse = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/doctor-certificates');
+
+        $aliasResponse->assertOk()
+            ->assertJsonPath('count', 4);
+    }
+
+    /**
+     * Test authenticated patient retrieves all doctor awards scoped by X-Clinic-ID.
+     */
+    public function test_authenticated_patient_can_get_doctor_awards_scoped_to_clinic(): void
+    {
+        $this->doctor->awards()->createMany([
+            [
+                'clinic_id'    => $this->clinic->id,
+                'title'        => 'جائزة التميز الطبي العربي في قسطرة الشرايين',
+                'organization' => 'اتحاد الأطباء العرب',
+                'year'         => 2023,
+            ],
+            [
+                'clinic_id'    => $this->clinic->id,
+                'title'        => 'وسام الاستحقاق في الأبحاث الإكلينيكية للقلب',
+                'organization' => 'الجمعية المصرية لأمراض القلب',
+                'year'         => 2021,
+            ],
+        ]);
+
+        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/doctor/awards');
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('clinic.id', $this->clinic->id)
+            ->assertJsonPath('doctor.id', $this->doctor->id)
+            ->assertJsonPath('count', 2)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.year', 2023)
+            ->assertJsonPath('data.0.title', 'جائزة التميز الطبي العربي في قسطرة الشرايين')
+            ->assertJsonPath('data.1.year', 2021);
+
+        // Also test the alias route
+        $aliasResponse = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/doctor-awards');
+
+        $aliasResponse->assertOk()
+            ->assertJsonPath('count', 2);
+    }
+
+    /**
+     * Test unauthenticated request is rejected with 401.
+     */
+    public function test_unauthenticated_request_to_certificates_is_rejected(): void
+    {
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson('/api/v1/patient/doctor/certificates');
+
+        $response->assertStatus(401);
+    }
 }
