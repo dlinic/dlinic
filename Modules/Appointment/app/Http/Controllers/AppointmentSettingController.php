@@ -49,22 +49,33 @@ class AppointmentSettingController extends Controller
         }
 
         $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
-        $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
-        $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
+        $isTimeSlotEnabled   = $setting ? (bool) $setting->is_time_slot_enabled : true;
+        $bookingWindowDays   = $setting ? $setting->booking_window_days : 7;
+        $requiresApproval    = $setting ? (bool) $setting->requires_approval : false;
+        $followupWindowDays  = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
+        $followupFee         = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
+        $depositType         = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+        $depositAmount       = $setting ? (float) ($setting->deposit_amount ?? 0.00) : 0.00;
 
         return response()->json([
             'success' => true,
             'data'    => [
-                'clinic_id'            => $clinicId,
-                'is_time_slot_enabled' => $isTimeSlotEnabled,
-                'booking_mode'         => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                'booking_window_days'  => $bookingWindowDays,
+                'clinic_id'             => $clinicId,
+                'is_time_slot_enabled'  => $isTimeSlotEnabled,
+                'booking_mode'          => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+                'booking_window_days'   => $bookingWindowDays,
+                'requires_approval'     => $requiresApproval,
+                'payment_timeout_hours' => $paymentTimeoutHours,
+                'followup_window_days'  => $followupWindowDays,
+                'followup_fee'          => $followupFee,
+                'deposit_type'          => $depositType,
+                'deposit_amount'        => $depositAmount,
             ],
         ]);
     }
 
     /**
-     * تحديث إعدادات الحجز للعيادة (سويتش نظام المواعيد / السعة / نافذة الحجز المسبق).
+     * تحديث إعدادات الحجز للعيادة (سويتش نظام المواعيد / السعة / نافذة الحجز المسبق / شرط الموافقة المسبقة / مهلة السداد / الاستشارات والعربون).
      *
      * POST /api/v1/appointment-settings
      * PUT  /api/v1/appointment-settings
@@ -87,6 +98,24 @@ class AppointmentSettingController extends Controller
             $val = $request->validated('booking_window_days');
             $payload['booking_window_days'] = $val !== null ? (int) $val : null;
         }
+        if ($request->has('requires_approval')) {
+            $payload['requires_approval'] = (bool) $request->validated('requires_approval');
+        }
+        if ($request->has('payment_timeout_hours')) {
+            $payload['payment_timeout_hours'] = (int) $request->validated('payment_timeout_hours');
+        }
+        if ($request->has('followup_window_days')) {
+            $payload['followup_window_days'] = (int) $request->validated('followup_window_days');
+        }
+        if ($request->has('followup_fee')) {
+            $payload['followup_fee'] = (float) $request->validated('followup_fee');
+        }
+        if ($request->has('deposit_type')) {
+            $payload['deposit_type'] = (string) $request->validated('deposit_type');
+        }
+        if ($request->has('deposit_amount')) {
+            $payload['deposit_amount'] = (float) $request->validated('deposit_amount');
+        }
 
         $setting = ClinicAppointmentSetting::updateOrCreate(
             ['clinic_id' => $clinicId],
@@ -97,10 +126,16 @@ class AppointmentSettingController extends Controller
             'success' => true,
             'message' => 'تم حفظ إعدادات الحجز بنجاح.',
             'data'    => [
-                'clinic_id'            => $clinicId,
-                'is_time_slot_enabled' => (bool) $setting->is_time_slot_enabled,
-                'booking_mode'         => $setting->is_time_slot_enabled ? 'time_slots' : 'capacity',
-                'booking_window_days'  => $setting->booking_window_days,
+                'clinic_id'             => $clinicId,
+                'is_time_slot_enabled'  => (bool) $setting->is_time_slot_enabled,
+                'booking_mode'          => $setting->is_time_slot_enabled ? 'time_slots' : 'capacity',
+                'booking_window_days'   => $setting->booking_window_days,
+                'requires_approval'     => (bool) $setting->requires_approval,
+                'payment_timeout_hours' => (int) ($setting->payment_timeout_hours ?? 10),
+                'followup_window_days'  => (int) ($setting->followup_window_days ?? 14),
+                'followup_fee'          => (float) ($setting->followup_fee ?? 0.00),
+                'deposit_type'          => (string) ($setting->deposit_type ?? 'none'),
+                'deposit_amount'        => (float) ($setting->deposit_amount ?? 0.00),
             ],
         ]);
     }

@@ -126,7 +126,7 @@ class AdminNotificationTest extends TestCase
             ->get(route('admin.notifications.index'));
 
         $response->assertStatus(200);
-        $response->assertSee('مركز الإشعارات والتنبيهات');
+        $response->assertSee(__('notifications.notifications'));
         $response->assertSee('تنبيه تجريبي');
     }
 

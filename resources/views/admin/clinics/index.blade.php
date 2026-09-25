@@ -21,13 +21,13 @@
     @endphp
     @if(count($expiringContracts) > 0)
         <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
-            <h5 class="alert-heading text-dark font-weight-bold"><i class="fa fa-exclamation-triangle"></i> تنبيهات اقتراب انتهاء عقود العيادات:</h5>
+            <h5 class="alert-heading text-dark font-weight-bold"><i class="fa fa-exclamation-triangle"></i> {{ __('clinics.contract_expiring_alerts') }}</h5>
             <ul class="mb-0 pr-3 text-dark">
                 @foreach($expiringContracts as $item)
                     <li class="mb-1">
-                        عقد عيادة <strong>"{{ $item['clinic']->name }}"</strong> (الطبيب: {{ $item['clinic']->doctor_name }}) يوشك على الانتهاء خلال <strong>{{ $item['days_remaining'] }}</strong> يوم (تاريخ الانتهاء: {{ $item['clinic']->ends_at->format('Y-m-d') }}).
+                        {!! __('clinics.contract_expiring_msg', ['clinic' => e($item['clinic']->name), 'doctor' => e($item['clinic']->doctor_name), 'days' => $item['days_remaining'], 'date' => $item['clinic']->ends_at->format('Y-m-d')]) !!}
                         <a href="{{ route('admin.clinics.edit', $item['clinic']) }}" class="badge badge-danger p-1 text-white font-weight-bold ml-2">
-                            <i class="fa fa-edit"></i> تجديد العقد الآن
+                            <i class="fa fa-edit"></i> {{ __('clinics.renew_contract_now') }}
                         </a>
                     </li>
                 @endforeach
@@ -328,6 +328,7 @@
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('clinics.cancel') }}</button>
                 <button type="button" id="confirmPackageChangeBtn" class="btn btn-warning font-weight-bold" disabled>
                     <i class="fa fa-check"></i> {{ __('clinics.confirm_apply_package') }}
+                </button>
             </div>
         </div>
     </div>
@@ -402,7 +403,7 @@
                 },
                 error: function() {
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء تغيير الحالة.");
+                        toastr.error("{{ __('clinics.status_change_error') }}");
                     }
                     targetSwitch.prop('checked', targetStatus !== 'active');
                 }
@@ -454,7 +455,7 @@
                                 activeHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
                             });
                         } else {
-                            activeHtml = '<li class="text-muted font-weight-normal">لا توجد ميزات جديدة تضاف بهذه الباقة.</li>';
+                            activeHtml = '<li class="text-muted font-weight-normal">{{ __('clinics.no_new_features_added') }}</li>';
                         }
                         $('#toBeActivatedList').html(activeHtml);
 
@@ -465,7 +466,7 @@
                                 remainHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
                             });
                         } else {
-                            remainHtml = '<li class="text-muted">لا توجد ميزات مشتركة.</li>';
+                            remainHtml = '<li class="text-muted">{{ __('clinics.no_common_features') }}</li>';
                         }
                         $('#toRemainActiveList').html(remainHtml);
 
@@ -476,12 +477,12 @@
                                 disableHtml += '<div class="custom-control custom-checkbox mb-1">' +
                                     '<input type="checkbox" class="custom-control-input disable-feat-checkbox" id="disableFeat-' + feat.id + '" name="disable_feature_ids[]" value="' + feat.id + '" checked>' +
                                     '<label class="custom-control-label font-weight-bold text-danger" for="disableFeat-' + feat.id + '" style="cursor:pointer;">' +
-                                        feat.name + ' (<code>' + feat.key + '</code>) - <span class="text-secondary small">حدد لتعطيل هذه الميزة، أو ألغ التحديد للإبقاء عليها مفعّلة كـ Addon</span>' +
+                                        feat.name + ' (<code>' + feat.key + '</code>) - <span class="text-secondary small">{{ __('clinics.check_to_disable_addon') }}</span>' +
                                     '</label>' +
                                 '</div>';
                             });
                         } else {
-                            disableHtml = '<p class="text-success mb-0 font-weight-bold"><i class="fa fa-check"></i> لا توجد أي ميزات مرشّحة للتعطيل.</p>';
+                            disableHtml = '<p class="text-success mb-0 font-weight-bold"><i class="fa fa-check"></i> {{ __('clinics.no_candidate_features_deactivation') }}</p>';
                         }
                         $('#candidatesForDisablingContainer').html(disableHtml);
 
@@ -492,7 +493,7 @@
                 error: function() {
                     $('#previewLoader').addClass('d-none');
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء معاينة الباقة.");
+                        toastr.error("{{ __('clinics.package_preview_error') }}");
                     }
                 }
             });

@@ -12,3 +12,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('subscriptions:check-expiring')->daily();
 Schedule::command('contracts:check-expiring')->daily();
 Schedule::command('clinic-videos:delete-expired')->daily();
+Schedule::command('appointments:cancel-expired-payments')->everyFiveMinutes();
+Schedule::command('appointments:send-payment-reminders')->everyFifteenMinutes();
+Schedule::command('payments:reconcile')->everyFifteenMinutes();
+

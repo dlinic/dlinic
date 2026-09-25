@@ -20,17 +20,44 @@ class Payment extends Model
         'appointment_id',
         'patient_id',
         'amount',
+        'refunded_amount',
+        'refund_reason',
+        'refund_type',
         'currency',
+        'payment_method',
+        'gateway_name',
         'paymob_order_id',
         'transaction_id',
+        'idempotency_token',
+        'checkout_url',
+        'payment_token',
         'status',
         'paid_at',
+        'gateway_response',
+        'collected_by',
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
-        'paid_at' => 'datetime',
+        'amount'           => 'decimal:2',
+        'refunded_amount'  => 'decimal:2',
+        'paid_at'          => 'datetime',
+        'gateway_response' => 'array',
     ];
+
+    public function isPaid(): bool
+    {
+        return $this->status === 'paid';
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === 'pending';
+    }
+
+    public function isRefunded(): bool
+    {
+        return in_array($this->status, ['refunded', 'partially_refunded'], true);
+    }
 
     protected static function booted(): void
     {

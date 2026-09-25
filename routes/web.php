@@ -85,6 +85,8 @@ Route::group([
             Route::post('clinics/{clinic}/change-app-type', [ClinicController::class, 'changeAppType'])->name('clinics.change-app-type');
             Route::post('clinics/{clinic}/regenerate-qr-token', [ClinicController::class, 'regenerateQrToken'])->name('clinics.regenerate-qr-token');
             Route::post('clinics/{clinic}/update-short-code', [ClinicController::class, 'updateShortCode'])->name('clinics.update-short-code');
+            Route::post('clinics/{clinic}/payment-gateway', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'update'])->name('clinics.payment-gateway.update');
+            Route::post('clinics/{clinic}/payment-gateway/test', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'testConnection'])->name('clinics.payment-gateway.test');
 
             // clinic branches management
             Route::resource('branches', BranchController::class);
@@ -99,6 +101,11 @@ Route::group([
 
             // patient payments (read-only)
             Route::get('patient-payments', [BillingController::class, 'patientPayments'])->name('patient-payments.index');
+
+            // platform subscription payment gateway settings (SaaS Owner Paymob)
+            Route::get('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'index'])->name('platform-payment.index');
+            Route::post('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'update'])->name('platform-payment.update');
+            Route::post('platform-payment/test', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'testConnection'])->name('platform-payment.test');
 
             // clinic feature flags management (1.5)
             Route::get('clinic-features', [ClinicFeatureController::class, 'index'])->name('clinic-features.index');

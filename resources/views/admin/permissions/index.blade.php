@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('permissions.permissions') }}
@@ -80,13 +80,20 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.permissions.show', $permission) }}"><i class="fa fa-eye"></i> {{ __('permissions.show') }}</a>
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.permissions.edit', $permission) }}"><i class="fa fa-edit"></i> {{ __('permissions.edit') }}</a>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.permissions.show', $permission) }}" title="{{ __('permissions.show') }}">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
 
-                                        <form action="{{ route('admin.permissions.destroy', $permission) }}" method="POST" class="delete-form" style="display: inline-block">
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.permissions.edit', $permission) }}" title="{{ __('permissions.edit') }}">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
+
+                                        <form action="{{ route('admin.permissions.destroy', $permission) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('permissions.delete') }}</button>
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('permissions.delete') }}">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
                                         </form>
                                     </td>
                                 </tr>

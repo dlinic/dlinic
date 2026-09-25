@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('specialties.specialties') }}
@@ -81,14 +81,20 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.specialties.show', $specialty) }}"><i class="fa fa-eye"></i> {{ __('specialties.show_details') }}</a>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.specialties.show', $specialty) }}" title="{{ __('specialties.show_details') }}">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
 
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.specialties.edit', $specialty) }}"><i class="fa fa-edit"></i> {{ __('specialties.edit') }}</a>
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.specialties.edit', $specialty) }}" title="{{ __('specialties.edit') }}">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
 
-                                        <form action="{{ route('admin.specialties.destroy', $specialty) }}" method="POST" class="delete-form" style="display: inline-block">
+                                        <form action="{{ route('admin.specialties.destroy', $specialty) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('admins.delete') }}</button>
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('specialties.delete') }}">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
                                         </form>
                                     </td>
                                 </tr>

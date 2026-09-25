@@ -21,6 +21,12 @@ return new class extends Migration
             $table->foreignId('role_id')->constrained(); // معرف الدور المرتبط (يحدد الصلاحيات الفعلية)
             $table->enum('staff_type', ['doctor', 'secretary', 'nurse']); // نوع الموظف (لأغراض العرض فقط، الصلاحيات الفعلية من role_id)
             $table->string('name'); // اسم الموظف
+            $table->string('title')->nullable(); // اللقب الطبي/الوظيفي
+            $table->string('specialty')->nullable(); // التخصص الدقيق للطبيب
+            $table->unsignedSmallInteger('experience_years')->nullable(); // سنوات الخبرة
+            $table->string('featured_certificate')->nullable(); // الشهادة أو الزمالة البارزة
+            $table->text('bio')->nullable(); // النبذة التعريفية
+            $table->string('avatar')->nullable(); // مسار الصورة الشخصية
             $table->string('phone'); // رقم جوال الموظف (يُستخدم للدخول)
             $table->string('email')->nullable(); // البريد الإلكتروني
             $table->string('password'); // كلمة المرور
@@ -29,6 +35,8 @@ return new class extends Migration
             $table->rememberToken(); // توكن تذكرني
             $table->timestamps(); // تاريخ الإنشاء والتحديث
             $table->unique(['clinic_id', 'phone']); // فريد داخل العيادة
+            $table->index(['clinic_id', 'staff_type'], 'clinic_staff_clinic_type_idx');
+            $table->index(['clinic_id', 'is_active'], 'clinic_staff_clinic_active_idx');
         });
     }
 

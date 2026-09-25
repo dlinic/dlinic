@@ -5,7 +5,7 @@
     <a href="{{ route('admin.profile.edit') }}" class="app-sidebar__user text-decoration-none" title="{{ __('auth.profile') }}">
         <div class="app-sidebar__user-avatar">
             <span>{{ mb_substr(auth('web')->user()->name, 0, 1) }}</span>
-            <span class="user-status-dot" title="نشط الآن"></span>
+            <span class="user-status-dot" title="{{ __('admins.online_now') }}"></span>
         </div>
         <div class="app-sidebar__user-info">
             <p class="app-sidebar__user-name" title="{{ auth('web')->user()->name }}">{{ auth('web')->user()->name }}</p>
@@ -94,6 +94,12 @@
                 <span class="app-menu__label">{{ __('subscriptions.patient_payments') }}</span>
             </a>
         </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.platform-payment.*') ? 'active' : '' }}" href="{{ route('admin.platform-payment.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">account_balance</span>
+                <span class="app-menu__label">{{ __('subscriptions.platform_payment_gateway') }}</span>
+            </a>
+        </li>
 
         <!-- 4. Mobile Apps Factory -->
         <li class="app-menu__section">
@@ -108,12 +114,12 @@
 
         <!-- 5. System Notifications -->
         <li class="app-menu__section">
-            <span>النظام والتنبيهات</span>
+            <span>{{ __('notifications.system_and_alerts') }}</span>
         </li>
         <li>
             <a class="app-menu__item {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">
                 <span class="material-symbols-outlined app-menu__icon">notifications</span>
-                <span class="app-menu__label">الإشعارات والتنبيهات</span>
+                <span class="app-menu__label">{{ __('notifications.notifications_and_alerts') }}</span>
                 @php
                     $asideUnread = auth('web')->check() ? auth('web')->user()->unreadNotifications()->count() : 0;
                 @endphp

@@ -37,6 +37,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::middleware('staff.permission:confirm_appointments')->group(function () {
         Route::post('/v1/appointments/{id}/confirm', [AppointmentController::class, 'confirm']);
         Route::post('/v1/appointments/{id}/reject',  [AppointmentController::class, 'reject']);
+        Route::post('/v1/appointments/{id}/refund',  [AppointmentController::class, 'refund']);
         Route::post('/v1/appointments/cancel-day',   [AppointmentController::class, 'cancelDay']);
     });
 
@@ -46,12 +47,14 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::post('/v1/appointments/{id}/no-show',  [AppointmentController::class, 'noShow']);
     });
 
-    // Patient & Staff shared: book, list, cancel, reschedule
+    // Patient & Staff shared: book, list, cancel, reschedule, pay
     Route::post('/v1/appointments',                    [AppointmentController::class, 'store']);
     Route::get('/v1/appointments',                     [AppointmentController::class, 'index']);
     Route::get('/v1/patient/appointments',             [AppointmentController::class, 'patientAppointments']);
     Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
     Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
+    Route::post('/v1/appointments/{id}/pay',           [AppointmentController::class, 'pay']);
+    Route::get('/v1/appointments/{id}/payment-status',  [AppointmentController::class, 'paymentStatus']);
 
     // Patient-facing Categories & Services (White Label / Workspace aware)
     Route::get('/v1/patient/categories',               [CategoryController::class, 'patientIndex']);

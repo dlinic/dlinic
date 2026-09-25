@@ -519,6 +519,60 @@ class PushNotificationService
     }
 
     /**
+     * Appointment approved pending online payment notification.
+     */
+    public function notifyAppointmentApprovedPendingPayment(Appointment $appointment, ?string $paymentUrl = null): void
+    {
+        if (!$appointment->patient_id) {
+            return;
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        if (empty($tokens)) {
+            return;
+        }
+
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $title      = "تمت الموافقة على طلب الحجز - {$clinicName}";
+        $body       = "تمت مراجعة والموافقة على موعدك بنجاح! يرجى إتمام عملية الدفع الإلكتروني لتثبيت وتأكيد الحجز.";
+
+        $this->send($tokens, $title, $body, [
+            'type'           => 'appointment_approved_pending_payment',
+            'appointment_id' => (string) $appointment->id,
+            'booking_code'   => (string) $appointment->booking_code,
+            'clinic_id'      => (string) $appointment->clinic_id,
+            'payment_url'    => (string) ($paymentUrl ?? ''),
+        ]);
+    }
+
+    /**
+     * Payment deadline reminder notification (e.g. 2 hours left before expiration).
+     */
+    public function notifyPaymentDeadlineReminder(Appointment $appointment, int $remainingHours = 2): void
+    {
+        if (!$appointment->patient_id) {
+            return;
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        if (empty($tokens)) {
+            return;
+        }
+
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $title      = "تنبيه قرب انتهاء مهلة السداد - {$clinicName}";
+        $body       = "تنبيه: متبقي أقل من {$remainingHours} ساعات لإتمام سداد حجزك قبل إلغائه تلقائياً وإتاحته لمرضى آخرين.";
+
+        $this->send($tokens, $title, $body, [
+            'type'           => 'payment_deadline_reminder',
+            'appointment_id' => (string) $appointment->id,
+            'booking_code'   => (string) $appointment->booking_code,
+            'clinic_id'      => (string) $appointment->clinic_id,
+            'remaining_hours'=> (string) $remainingHours,
+        ]);
+    }
+
+    /**
      * New appointment request notification.
      */
     public function notifyNewAppointment(Appointment $appointment, $actingUser = null): void

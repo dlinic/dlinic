@@ -20,9 +20,12 @@ return new class extends Migration
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->foreignId('branch_id')->constrained()->cascadeOnDelete(); // معرف الفرع
             $table->foreignId('patient_id')->constrained()->cascadeOnDelete(); // معرف المريض
+            $table->foreignId('service_id')->nullable()->constrained('services')->nullOnDelete(); // معرف الخدمة الطبية
             $table->date('preferred_date')->nullable(); // التاريخ المفضل للمريض
             $table->enum('status', ['waiting', 'notified', 'converted', 'expired'])->default('waiting'); // حالة الانتظار
             $table->timestamps(); // تاريخ الإنشاء والتحديث
+
+            $table->index(['clinic_id', 'status'], 'waitlist_clinic_status_idx');
         });
     }
 

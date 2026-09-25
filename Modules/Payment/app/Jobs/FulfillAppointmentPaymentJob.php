@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Payment\Jobs;
+
+use App\Models\Appointment;
+use App\Models\Payment;
+use App\Services\PushNotificationService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * FulfillAppointmentPaymentJob
+ * ────────────────────────────
+ * Decoupled fulfillment job for successful payments (Scenario 25 & 30).
+ * Handles appointment status updates, notifications, and domain events
+ * with automated retries and strict idempotency protection against duplicate queue executions.
+ */
+class FulfillAppointmentPaymentJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 3;
+    public array $backoff = [10, 30, 60];
+
+    public function __construct(
+        public int $paymentId
+    ) {}
+
+    public function handle(PushNotificationService $pushNotification): void
+    {
+        $payment = Payment::withoutGlobalScopes()->find($this->paymentId);
+        if (!$payment) {
+            Log::warning("FulfillAppointmentPaymentJob: Payment [{$this->paymentId}] not found.");
+            return;
+        }
+
+        if ($payment->status !== 'paid') {
+            Log::info("FulfillAppointmentPaymentJob: Payment [{$payment->id}] is not paid (current: {$payment->status}). Skipping.");
+            return;
+        }
+
+        if (!$payment->appointment_id) {
+            return;
+        }
+
+        $appointment = Appointment::withoutGlobalScopes()->find($payment->appointment_id);
+        if (!$appointment) {
+            Log::warning("FulfillAppointmentPaymentJob: Appointment [{$payment->appointment_id}] not found.");
+            return;
+        }
+
+        // Idempotency Guard (Scenario 30: Queue job executes twice)
+        // If appointment already confirmed and paid, don't re-trigger duplicate side-effects
+        $alreadyFulfilled = ($appointment->status === 'confirmed' && in_array($appointment->payment_status, ['paid', 'partial_paid'], true));
+
+        if (!$alreadyFulfilled) {
+            $remaining = (float) ($appointment->remaining_amount ?? 0.0);
+            $paymentStatus = ($remaining > 0) ? 'partial_paid' : 'paid';
+
+            $appointment->update([
+                'status'         => 'confirmed',
+                'payment_status' => $paymentStatus,
+                'paid_amount'    => (float) $payment->amount,
+                'payment_method' => $payment->payment_method ?? 'online_paymob',
+            ]);
+        }
+
+        // Decoupled notification with isolated error handling
+        try {
+            $pushNotification->notifyNewAppointment($appointment->fresh());
+        } catch (\Throwable $e) {
+            Log::warning("FulfillAppointmentPaymentJob: Notification delivery failed for Appointment [{$appointment->id}]: " . $e->getMessage());
+            // Notification failure does NOT crash the fulfillment of payment
+        }
+    }
+}

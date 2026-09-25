@@ -16,8 +16,14 @@ class UpdateAppointmentSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'is_time_slot_enabled' => ['sometimes', 'required', 'boolean'],
-            'booking_window_days'  => ['nullable', 'integer', 'min:1', 'max:365'],
+            'is_time_slot_enabled'  => ['sometimes', 'required', 'boolean'],
+            'booking_window_days'   => ['nullable', 'integer', 'min:1', 'max:365'],
+            'requires_approval'     => ['sometimes', 'required', 'boolean'],
+            'payment_timeout_hours' => ['sometimes', 'required', 'integer', 'min:1', 'max:168'],
+            'followup_window_days'  => ['nullable', 'integer', 'min:1', 'max:365'],
+            'followup_fee'          => ['nullable', 'numeric', 'min:0'],
+            'deposit_type'          => ['nullable', 'string', 'in:none,fixed,percentage'],
+            'deposit_amount'        => ['nullable', 'numeric', 'min:0'],
         ];
     }
 
@@ -29,6 +35,14 @@ class UpdateAppointmentSettingRequest extends FormRequest
             'booking_window_days.integer'   => 'عدد أيام نافذة الحجز يجب أن يكون رقماً صحيحاً.',
             'booking_window_days.min'       => 'عدد أيام نافذة الحجز يجب أن يكون يوماً واحداً على الأقل.',
             'booking_window_days.max'       => 'أقصى عدد لأيام نافذة الحجز هو 365 يوماً.',
+            'requires_approval.boolean'     => 'قيمة شرط الموافقة المسبقة يجب أن تكون صحيحة أو خاطئة (true/false).',
+            'payment_timeout_hours.integer' => 'مهلة سداد الحجز بالساعات يجب أن تكون رقماً صحيحاً.',
+            'payment_timeout_hours.min'     => 'أقل مهلة لسداد الحجز هي ساعة واحدة.',
+            'payment_timeout_hours.max'     => 'أقصى مهلة لسداد الحجز هي 168 ساعة (7 أيام).',
+            'followup_window_days.integer'  => 'مدة نافذة الاستشارة يجب أن تكون رقماً صحيحاً بالأيام.',
+            'followup_fee.numeric'          => 'سعر الاستشارة يجب أن يكون رقماً.',
+            'deposit_type.in'               => 'نوع العربون يجب أن يكون none أو fixed أو percentage.',
+            'deposit_amount.numeric'        => 'قيمة العربون يجب أن تكون رقماً.',
         ];
     }
 }

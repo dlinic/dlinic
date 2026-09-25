@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('specialties.show_details') }}
@@ -47,11 +47,11 @@
                                 </td>
                             </tr>
                             <tr>
-                                <th><strong>{{ __('admins.created_at') ?? 'تاريخ الإنشاء' }}</strong></th>
+                                <th><strong>{{ __('admins.created_at') }}</strong></th>
                                 <td>{{ $specialty->created_at ? $specialty->created_at->format('Y-m-d H:i:s') : '-' }}</td>
                             </tr>
                             <tr>
-                                <th><strong>{{ __('admins.updated_at') ?? 'تاريخ التحديث' }}</strong></th>
+                                <th><strong>{{ __('admins.updated_at') }}</strong></th>
                                 <td>{{ $specialty->updated_at ? $specialty->updated_at->format('Y-m-d H:i:s') : '-' }}</td>
                             </tr>
                         </tbody>

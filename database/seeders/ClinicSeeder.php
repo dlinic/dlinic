@@ -39,6 +39,7 @@ use App\Models\VideoCallSchedule;
 use App\Models\Waitlist;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -487,8 +488,27 @@ class ClinicSeeder extends Seeder
                 ],
             ]);
 
-            // Switch to Tenant Database (dlinic_app)
-            $tenantManager->switchDatabase($clinic->getDatabaseName());
+            // Switch to Tenant Database (dlinic_app) and ensure schema is migrated
+            $dbName = $clinic->getDatabaseName();
+            if (config('database.default') !== 'sqlite') {
+                DB::connection('central')->statement("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+            }
+
+            if ($cIndex === 0) {
+                $tenantManager->switchDatabase($dbName);
+                Artisan::call('migrate:fresh', [
+                    '--database' => 'tenant',
+                    '--path'     => 'database/migrations/tenant',
+                    '--force'    => true,
+                ]);
+            } else {
+                $tenantManager->switchDatabase($dbName);
+                Artisan::call('migrate', [
+                    '--database' => 'tenant',
+                    '--path'     => 'database/migrations/tenant',
+                    '--force'    => true,
+                ]);
+            }
 
             // ── Sync Permissions to Tenant Database ──────────────────
             $centralPerms = DB::connection('central')->table('permissions')->get();
