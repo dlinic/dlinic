@@ -34,7 +34,7 @@
                     </div>
                     <span class="position-absolute rounded-circle"
                           style="width: 14px; height: 14px; background: #10B981; border: 2px solid #FFFFFF; bottom: 4px; right: 4px;"
-                          title="متصل الآن"></span>
+                          title="{{ __('admins.online_now') }}"></span>
                 </div>
 
                 <h4 class="font-weight-bold text-dark mb-1" style="font-size: 1.15rem;">{{ $admin->name }}</h4>
@@ -60,7 +60,7 @@
                     <div class="d-flex justify-content-between">
                         <span class="text-secondary">
                             <span class="material-symbols-outlined" style="font-size: 15px; vertical-align: text-bottom;">calendar_today</span>
-                            تاريخ الانضمام:
+                            {{ __('admins.joined_at') }}
                         </span>
                         <strong class="text-dark" dir="ltr">{{ $admin->created_at ? $admin->created_at->format('Y-m-d') : '—' }}</strong>
                     </div>

@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('clinics.show_clinic') }} - {{ $clinic->name }}
@@ -55,6 +55,9 @@
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" id="subscription-tab" data-toggle="tab" href="#subscription" role="tab"><i class="fa fa-credit-card"></i> {{ __('clinics.tab_subscription') }}</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" id="payment-gateway-tab" data-toggle="tab" href="#payment-gateway" role="tab"><i class="fa fa-money"></i> {{ __('clinics.payment_gateway_tab') }}</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" id="app-tab" data-toggle="tab" href="#app" role="tab"><i class="fa fa-mobile fa-lg"></i> {{ __('clinics.tab_app') }}</a>
@@ -525,6 +528,128 @@
                     </table>
                 </div>
 
+                <!-- Tab: Payment Gateway (Paymob) -->
+                <div class="tab-pane fade" id="payment-gateway" role="tabpanel">
+                    @php
+                        $hasOnlinePaymentFeature = $clinic->hasFeature('online-payments');
+                        $gateway = $clinic->paymentGateway;
+                    @endphp
+
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2">
+                                <h5 class="text-primary mb-0"><i class="fa fa-credit-card"></i> {{ __('clinics.payment_gateway_settings') }}</h5>
+                                <div>
+                                    @if($hasOnlinePaymentFeature)
+                                        <span class="badge badge-success p-2"><i class="fa fa-check-circle"></i> {{ __('clinics.online_payment_enabled_in_package') }}</span>
+                                    @else
+                                        <span class="badge badge-warning p-2"><i class="fa fa-exclamation-triangle"></i> {{ __('clinics.online_payment_not_enabled_in_package') }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        @if(!$hasOnlinePaymentFeature)
+                            <div class="col-md-12">
+                                <div class="alert alert-warning border border-warning shadow-sm">
+                                    <h5 class="alert-heading"><i class="fa fa-lock"></i> {{ __('clinics.feature_locked_title') }}</h5>
+                                    <p class="mb-2">{!! __('clinics.feature_locked_desc') !!}</p>
+                                    <hr>
+                                    <p class="mb-0">{!! __('clinics.feature_locked_action', ['feature' => '<code>online-payments</code>', 'tab' => '<a href="#features" data-toggle="tab" class="btn btn-sm btn-outline-primary ml-2 mr-2">' . __('clinics.additional_features_tab') . '</a>']) !!}</p>
+                                </div>
+                            </div>
+                        @else
+                            <div class="col-md-8">
+                                <div class="tile shadow-sm border p-4">
+                                    <form method="POST" action="{{ route('admin.clinics.payment-gateway.update', $clinic) }}">
+                                        @csrf
+                                        
+                                        <div class="form-group row align-items-center border-bottom pb-3">
+                                            <label class="col-sm-4 col-form-label font-weight-bold">{{ __('clinics.gateway_status_for_patients') }}</label>
+                                            <div class="col-sm-8">
+                                                <div class="toggle-flip">
+                                                    <label class="mb-0">
+                                                        <input type="checkbox" name="is_active" value="1" {{ ($gateway && $gateway->is_active) ? 'checked' : '' }}>
+                                                        <span class="flip-indecator" data-toggle-on="{{ __('clinics.enabled_label') }}" data-toggle-off="{{ __('clinics.disabled_label') }}"></span>
+                                                    </label>
+                                                </div>
+                                                <small class="form-text text-muted">{{ __('clinics.gateway_status_note') }}</small>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="font-weight-bold">Paymob API Key: <span class="text-danger">*</span></label>
+                                            <input type="password" name="api_key" id="paymob_api_key" class="form-control" placeholder="{{ __('clinics.api_key_placeholder') }}" value="{{ $gateway ? $gateway->api_key : '' }}">
+                                            <small class="form-text text-muted">{{ __('clinics.api_key_encrypted_note') }}</small>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 form-group">
+                                                <label class="font-weight-bold">{{ __('clinics.integration_id_card_label') }}</label>
+                                                <input type="text" name="integration_id_card" class="form-control" placeholder="{{ __('clinics.integration_id_card_placeholder') }}" value="{{ $gateway ? $gateway->integration_id_card : '' }}">
+                                                <small class="form-text text-muted">{{ __('clinics.integration_id_card_desc') }}</small>
+                                            </div>
+
+                                            <div class="col-md-6 form-group">
+                                                <label class="font-weight-bold">{{ __('clinics.integration_id_wallet_label') }}</label>
+                                                <input type="text" name="integration_id_wallet" class="form-control" placeholder="{{ __('clinics.integration_id_wallet_placeholder') }}" value="{{ $gateway ? $gateway->integration_id_wallet : '' }}">
+                                                <small class="form-text text-muted">{{ __('clinics.integration_id_wallet_desc') }}</small>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 form-group">
+                                                <label class="font-weight-bold">Paymob iFrame ID:</label>
+                                                <input type="text" name="iframe_id" class="form-control" placeholder="{{ __('clinics.iframe_id_placeholder') }}" value="{{ $gateway ? $gateway->iframe_id : '' }}">
+                                                <small class="form-text text-muted">{{ __('clinics.iframe_id_desc') }}</small>
+                                            </div>
+
+                                            <div class="col-md-6 form-group">
+                                                <label class="font-weight-bold">Paymob HMAC Secret: <span class="text-danger">*</span></label>
+                                                <input type="password" name="hmac_secret" class="form-control" placeholder="{{ __('clinics.hmac_secret_placeholder') }}" value="{{ $gateway ? $gateway->hmac_secret : '' }}">
+                                                <small class="form-text text-muted">{{ __('clinics.hmac_secret_desc') }}</small>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                                            <button type="button" id="btn-test-paymob-connection" class="btn btn-outline-info">
+                                                <i class="fa fa-bolt"></i> {{ __('clinics.test_connection') }}
+                                            </button>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fa fa-save"></i> {{ __('clinics.save_gateway_settings') }}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="tile bg-light border shadow-sm p-4">
+                                    <h6 class="font-weight-bold text-dark mb-3"><i class="fa fa-info-circle text-primary"></i> {{ __('clinics.webhook_url_title') }}</h6>
+                                    <p class="small text-muted mb-2">{{ __('clinics.webhook_url_desc') }}</p>
+                                    
+                                    <div class="input-group mb-3">
+                                        <input type="text" id="clinic-webhook-url" class="form-control form-control-sm text-left font-mono" readonly value="{{ url('/api/v1/payments/paymob/webhook/' . $clinic->id) }}" dir="ltr">
+                                        <div class="input-group-append">
+                                            <button class="btn btn-sm btn-secondary" type="button" onclick="navigator.clipboard.writeText($('#clinic-webhook-url').val()); if (typeof toastr !== 'undefined') toastr.success('{{ __('clinics.webhook_copied') }}');">
+                                                <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="alert alert-info py-2 small mb-0">
+                                        <i class="fa fa-lightbulb-o"></i> <strong>{{ __('clinics.important_notes') }}</strong>
+                                        <ul class="mb-0 pr-3 mt-1">
+                                            <li>{{ __('clinics.note_cash_always_available') }}</li>
+                                            <li>{{ __('clinics.note_funds_direct_to_doctor') }}</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
@@ -603,7 +728,8 @@
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('clinics.cancel') }}</button>
                     <button type="button" id="confirmPackageChangeBtn" class="btn btn-warning font-weight-bold" disabled>
                         <i class="fa fa-check"></i> {{ __('clinics.confirm_apply_package') }}
-                    </div>
+                    </button>
+                </div>
                 </div>
             </div>
         </div>
@@ -699,7 +825,7 @@
                                 activeHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
                             });
                         } else {
-                            activeHtml = '<li class="text-muted font-weight-normal">لا توجد ميزات جديدة تضاف بهذه الباقة.</li>';
+                            activeHtml = '<li class="text-muted font-weight-normal">{{ __('clinics.no_new_features_added') }}</li>';
                         }
                         $('#toBeActivatedList').html(activeHtml);
 
@@ -710,7 +836,7 @@
                                 remainHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
                             });
                         } else {
-                            remainHtml = '<li class="text-muted">لا توجد ميزات مشتركة.</li>';
+                            remainHtml = '<li class="text-muted">{{ __('clinics.no_common_features') }}</li>';
                         }
                         $('#toRemainActiveList').html(remainHtml);
 
@@ -721,12 +847,12 @@
                                 disableHtml += '<div class="custom-control custom-checkbox mb-1">' +
                                     '<input type="checkbox" class="custom-control-input disable-feat-checkbox" id="disableFeat-' + feat.id + '" name="disable_feature_ids[]" value="' + feat.id + '" checked>' +
                                     '<label class="custom-control-label font-weight-bold text-danger" for="disableFeat-' + feat.id + '" style="cursor:pointer;">' +
-                                        feat.name + ' (<code>' + feat.key + '</code>) - <span class="text-secondary small">حدد لتعطيل هذه الميزة، أو ألغ التحديد للإبقاء عليها مفعّلة كـ Addon</span>' +
+                                        feat.name + ' (<code>' + feat.key + '</code>) - <span class="text-secondary small">{{ __('clinics.check_to_disable_addon') }}</span>' +
                                     '</label>' +
                                 '</div>';
                             });
                         } else {
-                            disableHtml = '<p class="text-success mb-0 font-weight-bold"><i class="fa fa-check"></i> لا توجد أي ميزات مرشّحة للتعطيل.</p>';
+                            disableHtml = '<p class="text-success mb-0 font-weight-bold"><i class="fa fa-check"></i> {{ __('clinics.no_candidate_features_deactivation') }}</p>';
                         }
                         $('#candidatesForDisablingContainer').html(disableHtml);
 
@@ -737,7 +863,7 @@
                 error: function() {
                     $('#previewLoader').addClass('d-none');
                     if (typeof toastr !== "undefined") {
-                        toastr.error("حدث خطأ أثناء معاينة الباقة.");
+                        toastr.error("{{ __('clinics.package_preview_error') }}");
                     }
                 }
             });
@@ -778,6 +904,35 @@
                     if (typeof toastr !== "undefined") {
                         toastr.error("{{ __('clinics.package_change_error') }}");
                     }
+                }
+            });
+        });
+
+        // Test Paymob Connection
+        $('#btn-test-paymob-connection').on('click', function() {
+            var btn = $(this);
+            var apiKey = $('#paymob_api_key').val();
+            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> {{ __('clinics.testing_connection') }}');
+
+            $.ajax({
+                url: "{{ route('admin.clinics.payment-gateway.test', $clinic) }}",
+                type: "POST",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    api_key: apiKey
+                },
+                success: function(res) {
+                    btn.prop('disabled', false).html('<i class="fa fa-bolt"></i> {{ __('clinics.test_connection') }}');
+                    if (res.success) {
+                        if (typeof toastr !== "undefined") toastr.success(res.message);
+                    } else {
+                        if (typeof toastr !== "undefined") toastr.warning(res.message);
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html('<i class="fa fa-bolt"></i> {{ __('clinics.test_connection') }}');
+                    var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : "{{ __('clinics.connection_error_paymob') }}";
+                    if (typeof toastr !== "undefined") toastr.error(msg);
                 }
             });
         });

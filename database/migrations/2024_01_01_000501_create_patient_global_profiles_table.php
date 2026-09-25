@@ -28,6 +28,7 @@ return new class extends Migration
             $table->string('name'); // الاسم
             $table->string('email')->nullable(); // البريد الإلكتروني
             $table->string('password'); // كلمة مرور واحدة فقط لكل حياة المريض داخل Dlinic
+            $table->date('birth_date')->nullable(); // تاريخ الميلاد
             $table->unsignedTinyInteger('age')->nullable(); // السن
             $table->enum('gender', ['male', 'female'])->nullable(); // النوع
             $table->timestamp('terms_accepted_at')->nullable(); // تاريخ الموافقة على الشروط والأحكام

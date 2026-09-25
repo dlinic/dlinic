@@ -10,7 +10,7 @@
     </a>
 
     <!-- Sidebar toggle button-->
-    <a class="app-sidebar__toggle" href="#" data-toggle="sidebar" aria-label="تبديل القائمة">
+    <a class="app-sidebar__toggle" href="#" data-toggle="sidebar" aria-label="{{ __('notifications.toggle_menu') }}">
         <span class="material-symbols-outlined">menu</span>
     </a>
 
@@ -23,7 +23,7 @@
             $recentNotifications = $adminUser ? $adminUser->notifications()->take(6)->get() : collect();
         @endphp
         <li class="dropdown" id="admin-notifications-dropdown">
-            <a class="app-nav__item admin-bell-trigger" href="#" data-toggle="dropdown" aria-label="الإشعارات" id="admin-notifications-bell">
+            <a class="app-nav__item admin-bell-trigger" href="#" data-toggle="dropdown" aria-label="{{ __('notifications.notifications') }}" id="admin-notifications-bell">
                 <div class="admin-bell-icon-wrap">
                     <span class="material-symbols-outlined admin-bell-icon">notifications</span>
                     <span class="admin-bell-badge {{ $unreadNotificationsCount > 0 ? '' : 'is-hidden' }}" 
@@ -42,17 +42,17 @@
                         </div>
                         <div>
                             <div class="d-flex align-items-center">
-                                <strong class="text-dark" style="font-size: 14px; font-weight: 700;">الإشعارات والتنبيهات</strong>
+                                <strong class="text-dark" style="font-size: 14px; font-weight: 700;">{{ __('notifications.notifications_and_alerts') }}</strong>
                                 <span class="badge {{ $unreadNotificationsCount > 0 ? '' : 'd-none' }}" id="header-unread-chip" style="background: #FEF2F2 !important; color: #DC2626 !important; font-size: 10px !important; padding: 2px 8px !important; border-radius: 999px !important; border: 1px solid #FECACA !important; margin-inline-start: 8px;">
-                                    <span id="header-unread-count-text">{{ $unreadNotificationsCount }}</span> جديد
+                                    <span id="header-unread-count-text">{{ $unreadNotificationsCount }}</span> {{ __('notifications.new') }}
                                 </span>
                             </div>
-                            <small class="text-muted d-block mt-0.5" style="font-size: 11px;">تحديثات لوحة التحكم اللحظية</small>
+                            <small class="text-muted d-block mt-0.5" style="font-size: 11px;">{{ __('notifications.realtime_updates') }}</small>
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm text-primary font-weight-bold {{ $unreadNotificationsCount > 0 ? '' : 'd-none' }}" id="mark-all-read-btn" style="font-size: 11.5px; padding: 4px 10px; border-radius: 7px; background: #F8FAFC; border: 1px solid #E2E8F0; transition: all 0.2s ease;">
                         <span class="material-symbols-outlined" style="font-size: 14px; vertical-align: text-top; margin-inline-end: 3px;">done_all</span>
-                        <span>قراءة الكل</span>
+                        <span>{{ __('notifications.mark_all_read') }}</span>
                     </button>
                 </div>
 
@@ -80,9 +80,9 @@
                             </div>
                             <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                                 <div class="d-flex align-items-center mb-1">
-                                    <span class="text-dark font-weight-bold text-truncate" style="font-size: 13px; max-width: 240px;">{{ $data['title'] ?? 'إشعار إداري' }}</span>
+                                    <span class="text-dark font-weight-bold text-truncate" style="font-size: 13px; max-width: 240px;">{{ $data['title'] ?? __('notifications.admin_notification') }}</span>
                                     @if($isUnread)
-                                        <span class="unread-pulse-dot" style="margin-inline-start: 8px;" title="إشعار غير مقروء"></span>
+                                        <span class="unread-pulse-dot" style="margin-inline-start: 8px;" title="{{ __('notifications.unread_notification') }}"></span>
                                     @endif
                                 </div>
                                 <div class="text-muted notif-body mb-1" style="font-size: 12px; line-height: 1.5; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #475569 !important;">
@@ -99,8 +99,8 @@
                             <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width: 48px; height: 48px; background: #F8FAFC; border: 1px dashed #CBD5E1; color: #94A3B8;">
                                 <span class="material-symbols-outlined" style="font-size: 24px;">notifications_paused</span>
                             </div>
-                            <div class="text-dark font-weight-bold" style="font-size: 13px;">لا توجد إشعارات حالياً</div>
-                            <small class="text-muted d-block mt-0.5" style="font-size: 11px;">كل العمليات والعيادات تعمل بانتظام</small>
+                            <div class="text-dark font-weight-bold" style="font-size: 13px;">{{ __('notifications.no_notifications') }}</div>
+                            <small class="text-muted d-block mt-0.5" style="font-size: 11px;">{{ __('notifications.all_operations_smooth') }}</small>
                         </div>
                     @endforelse
                 </div>
@@ -108,7 +108,7 @@
                 <!-- Footer -->
                 <div class="p-2.5 bg-white border-top text-center" style="padding: 10px 14px;">
                     <a href="{{ route('admin.notifications.index') }}" class="btn btn-sm btn-block font-weight-bold d-flex align-items-center justify-content-center" style="font-size: 12.5px; border-radius: 9px; background: #F8FAFC; border: 1px solid #E2E8F0; color: #1E293B; padding: 7px 12px; transition: all 0.2s ease;">
-                        <span>عرض جميع الإشعارات والسجلات</span>
+                        <span>{{ __('notifications.view_all_notifications') }}</span>
                         <span class="material-symbols-outlined" style="font-size: 17px; margin-inline-start: 6px;">{{ app()->getLocale() == 'ar' ? 'arrow_back' : 'arrow_forward' }}</span>
                     </a>
                 </div>
@@ -117,7 +117,7 @@
 
         <!-- Language Switcher -->
         <li class="dropdown">
-            <a class="app-nav__item" href="#" data-toggle="dropdown" aria-label="اختيار اللغة">
+            <a class="app-nav__item" href="#" data-toggle="dropdown" aria-label="{{ __('notifications.choose_language') }}">
                 <span class="material-symbols-outlined">translate</span>
                 <span>{{ LaravelLocalization::getCurrentLocaleNative() }}</span>
             </a>
@@ -399,7 +399,7 @@
                     </div>
                     <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <strong class="text-dark text-truncate" style="font-size: 13px;">${escapeHtml(notification.title || 'إشعار إداري جديد')}</strong>
+                            <strong class="text-dark text-truncate" style="font-size: 13px;">${escapeHtml(notification.title || "{{ __('notifications.new_admin_notification') }}")}</strong>
                             <button type="button" class="close toast-close-btn ml-1 mr-1 text-muted" aria-label="Close" style="font-size: 18px; outline: none; border: none; background: transparent;">
                                 <span aria-hidden="true">&times;</span>
                             </button>
@@ -407,7 +407,7 @@
                         <div class="text-secondary mb-1" style="font-size: 11.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                             ${escapeHtml(notification.message || '')}
                         </div>
-                        <small class="text-muted" style="font-size: 10px;">الآن</small>
+                        <small class="text-muted" style="font-size: 10px;">{{ __('notifications.just_now') }}</small>
                     </div>
                 </div>
             `);
@@ -473,15 +473,15 @@
                     </div>
                     <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                         <div class="d-flex align-items-center mb-1">
-                            <span class="text-dark font-weight-bold text-truncate" style="font-size: 13px; max-width: 240px;">${escapeHtml(notification.title || 'إشعار إداري')}</span>
-                            <span class="unread-pulse-dot" style="margin-inline-start: 8px;" title="إشعار غير مقروء"></span>
+                            <span class="text-dark font-weight-bold text-truncate" style="font-size: 13px; max-width: 240px;">${escapeHtml(notification.title || "{{ __('notifications.admin_notification') }}")}</span>
+                            <span class="unread-pulse-dot" style="margin-inline-start: 8px;" title="{{ __('notifications.unread_notification') }}"></span>
                         </div>
                         <div class="text-muted notif-body mb-1" style="font-size: 12px; line-height: 1.5; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #475569 !important;">
                             ${escapeHtml(notification.message || '')}
                         </div>
                         <div class="d-flex align-items-center text-muted" style="font-size: 11px;">
                             <span class="material-symbols-outlined" style="font-size: 13px; margin-inline-end: 4px; opacity: 0.7;">schedule</span>
-                            <span>${escapeHtml(notification.time_ago || 'الآن')}</span>
+                            <span>${escapeHtml(notification.time_ago || "{{ __('notifications.just_now') }}")}</span>
                         </div>
                     </div>
                 </a>

@@ -25,7 +25,8 @@ class StoreAppointmentRequest extends FormRequest
             'end_time'         => ['nullable', 'date_format:H:i', 'after:start_time'],
             'notes'            => ['nullable', 'string', 'max:1000'],
             'patient_name'     => ['nullable', 'string', 'max:255'],
-            'patient_phone'    => ['nullable', 'string', 'max:30'],
+            'payment_method'   => ['nullable', 'string', 'in:cash,online_paymob,card,wallet'],
+            'is_followup'      => ['nullable', 'boolean'],
         ];
     }
 

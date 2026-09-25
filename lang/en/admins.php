@@ -29,6 +29,9 @@ return [
     'cancel' => 'Cancel',
     'search' => 'Search',
     'all' => 'All',
-    'search_placeholder' => 'Name / Email / Phone...',
     'no_records' => 'No admins registered currently.',
+    'online_now' => 'Active Now',
+    'joined_at' => 'Joined Date:',
+    'created_at' => 'Creation Date',
+    'updated_at' => 'Update Date',
 ];

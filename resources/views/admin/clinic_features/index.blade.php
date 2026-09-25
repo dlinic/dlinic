@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('features.clinic_feature_flags') }}
@@ -138,8 +138,8 @@
                                 </td>
                                 <td><small class="text-muted">{{ $item['notes'] ?: '-' }}</small></td>
                                 <td>
-                                    <button type="button" class="btn btn-sm btn-outline-primary edit-matrix-btn" data-clinic-id="{{ $selectedClinic->id }}" data-feature-id="{{ $item['feature_id'] }}" data-is-enabled="{{ $item['is_enabled'] ? 1 : 0 }}" data-price="{{ $item['clinic_price'] }}" data-notes="{{ $item['notes'] }}" title="تعديل السعر والملاحظات">
-                                        <i class="fa fa-edit"></i> تعديل
+                                    <button type="button" class="btn btn-sm btn-outline-primary edit-matrix-btn" data-clinic-id="{{ $selectedClinic->id }}" data-feature-id="{{ $item['feature_id'] }}" data-is-enabled="{{ $item['is_enabled'] ? 1 : 0 }}" data-price="{{ $item['clinic_price'] }}" data-notes="{{ $item['notes'] }}" title="{{ __('clinics.edit_matrix_tooltip') }}">
+                                        <i class="fa fa-edit"></i>
                                     </button>
                                 </td>
                             </tr>
@@ -222,7 +222,7 @@
                                     <td><small class="text-muted">{{ $cf->notes ?: '-' }}</small></td>
                                     <td>
                                         <button type="button" class="btn btn-sm btn-primary edit-matrix-btn" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-is-enabled="{{ $cf->is_enabled ? 1 : 0 }}" data-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" title="{{ __('clinics.edit_flag_tooltip') }}">
-                                            <i class="fa fa-edit"></i> {{ __('clinics.btn_edit') }}
+                                            <i class="fa fa-edit"></i>
                                         </button>
                                     </td>
                                 </tr>

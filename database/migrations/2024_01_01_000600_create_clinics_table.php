@@ -29,6 +29,8 @@ return new class extends Migration
             $table->string('primary_color'); // اللون الأساسي للهوية البصرية (HEX)
             $table->string('secondary_color')->nullable(); // اللون الثانوي للهوية البصرية (HEX)
             $table->enum('status', ['active', 'suspended'])->default('active'); // حالة العيادة
+            $table->boolean('is_central_tenant')->default(false)->index(); // هل العيادة هي المستأجر المركزي للمنصة
+            $table->string('database_name')->nullable()->index(); // اسم قاعدة بيانات المستأجر الخاصة بالعيادة
             $table->date('starts_at')->nullable(); // تاريخ بداية الاشتراك
             $table->date('ends_at')->nullable(); // تاريخ نهاية الاشتراك
             $table->enum('app_store_status', ['under_review', 'published', 'needs_update'])->nullable(); // حالة نشر التطبيق على App Store
@@ -41,6 +43,7 @@ return new class extends Migration
             // مخزَّن كقيمة عشوائية (وليس مشتقًا من clinic_id) لمنع تخمين/تعداد العيادات،
             // ويمكن للأدمن إعادة توليده في أي وقت (Revoke) لو تسرّب الـ QR القديم.
             $table->string('workspace_qr_token', 64)->unique()->nullable(); // توكن QR الخاص بعيادات Workspace
+            $table->string('workspace_short_code', 50)->unique()->nullable(); // الكود المختصر للعيادة في الـ Workspace
         });
     }
 

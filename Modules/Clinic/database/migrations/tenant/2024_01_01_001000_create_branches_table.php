@@ -25,6 +25,7 @@ return new class extends Migration
             $table->decimal('latitude', 10, 7)->nullable(); // خط العرض
             $table->decimal('longitude', 10, 7)->nullable(); // خط الطول
             $table->enum('status', ['active', 'inactive'])->default('active'); // حالة الفرع
+            $table->index(['clinic_id', 'status'], 'branches_clinic_status_idx');
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
     }

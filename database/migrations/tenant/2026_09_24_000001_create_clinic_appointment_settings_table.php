@@ -13,6 +13,13 @@ return new class extends Migration
                 $table->id();
                 $table->unsignedBigInteger('clinic_id')->nullable()->index();
                 $table->boolean('is_time_slot_enabled')->default(true);
+                $table->unsignedSmallInteger('booking_window_days')->nullable()->default(7);
+                $table->boolean('requires_approval')->default(false);
+                $table->unsignedInteger('payment_timeout_hours')->default(10);
+                $table->unsignedInteger('followup_window_days')->default(14);
+                $table->decimal('followup_fee', 10, 2)->default(0.00);
+                $table->string('deposit_type', 20)->default('none');
+                $table->decimal('deposit_amount', 10, 2)->default(0.00);
                 $table->timestamps();
 
                 $table->unique('clinic_id');

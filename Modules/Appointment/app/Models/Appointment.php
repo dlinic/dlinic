@@ -31,12 +31,26 @@ class Appointment extends Model
         'start_time',
         'end_time',
         'status',
+        'payment_method',
+        'payment_status',
+        'paid_amount',
+        'deposit_amount',
+        'remaining_amount',
+        'is_followup',
+        'payment_deadline_at',
+        'payment_reminder_sent_at',
         'notes',
         'rejection_reason',
     ];
 
     protected $casts = [
-        'appointment_date' => 'date',
+        'appointment_date'         => 'date',
+        'paid_amount'              => 'decimal:2',
+        'deposit_amount'           => 'decimal:2',
+        'remaining_amount'         => 'decimal:2',
+        'is_followup'              => 'boolean',
+        'payment_deadline_at'      => 'datetime',
+        'payment_reminder_sent_at' => 'datetime',
     ];
 
     protected $appends = [

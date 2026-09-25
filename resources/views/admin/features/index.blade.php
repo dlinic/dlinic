@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('features.features') }}
@@ -97,14 +97,20 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.features.show', $feature) }}"><i class="fa fa-eye"></i> {{ __('features.show') }}</a>
+                                        <a class="btn btn-sm btn-info" href="{{ route('admin.features.show', $feature) }}" title="{{ __('features.show') }}">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
 
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.features.edit', $feature) }}"><i class="fa fa-edit"></i> {{ __('features.edit') }}</a>
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.features.edit', $feature) }}" title="{{ __('features.edit') }}">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
 
-                                        <form action="{{ route('admin.features.destroy', $feature) }}" method="POST" class="delete-form" style="display: inline-block">
+                                        <form action="{{ route('admin.features.destroy', $feature) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> {{ __('features.delete') }}</button>
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('features.delete') }}">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
                                         </form>
                                     </td>
                                 </tr>

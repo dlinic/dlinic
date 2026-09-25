@@ -1,7 +1,7 @@
 @extends('layouts.admin.app')
 
 @section('title')
-مركز الإشعارات والتنبيهات
+{{ __('notifications.notifications') }}
 @endsection
 
 @section('content')
@@ -220,12 +220,12 @@
 
     <div class="app-title">
         <div>
-            <h1><span class="material-symbols-outlined align-middle ml-1">notifications_active</span> مركز الإشعارات والتنبيهات</h1>
-            <p class="text-muted mb-0" style="font-size: 13px;">متابعة فورية لكافة الأحداث الحيوية للعيادات، التطبيقات، والاشتراكات.</p>
+            <h1><span class="material-symbols-outlined align-middle ml-1">notifications_active</span> {{ __('notifications.notifications') }}</h1>
+            <p class="text-muted mb-0" style="font-size: 13px;">{{ __('notifications.subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}"><i class="fa fa-home fa-lg"></i></a></li>
-            <li class="breadcrumb-item active">الإشعارات</li>
+            <li class="breadcrumb-item active">{{ __('notifications.breadcrumb') }}</li>
         </ul>
     </div>
 
@@ -235,7 +235,7 @@
             <div class="widget-small primary coloured-icon shadow-sm" style="border-radius: 10px;">
                 <i class="icon material-symbols-outlined" style="font-size: 32px;">notifications</i>
                 <div class="info">
-                    <h4>الإجمالي</h4>
+                    <h4>{{ __('notifications.total') }}</h4>
                     <p><b>{{ $stats['total'] }}</b></p>
                 </div>
             </div>
@@ -244,7 +244,7 @@
             <div class="widget-small danger coloured-icon shadow-sm" style="border-radius: 10px;">
                 <i class="icon material-symbols-outlined" style="font-size: 32px;">mark_email_unread</i>
                 <div class="info">
-                    <h4>غير المقروءة</h4>
+                    <h4>{{ __('notifications.unread') }}</h4>
                     <p><b>{{ $stats['unread'] }}</b></p>
                 </div>
             </div>
@@ -253,7 +253,7 @@
             <div class="widget-small success coloured-icon shadow-sm" style="border-radius: 10px;">
                 <i class="icon material-symbols-outlined" style="font-size: 28px;">add_business</i>
                 <div class="info">
-                    <h4>العيادات</h4>
+                    <h4>{{ __('notifications.clinics') }}</h4>
                     <p><b>{{ $stats['clinics'] }}</b></p>
                 </div>
             </div>
@@ -262,7 +262,7 @@
             <div class="widget-small info coloured-icon shadow-sm" style="border-radius: 10px;">
                 <i class="icon material-symbols-outlined" style="font-size: 28px;">phone_android</i>
                 <div class="info">
-                    <h4>التطبيقات</h4>
+                    <h4>{{ __('notifications.apps') }}</h4>
                     <p><b>{{ $stats['apps'] }}</b></p>
                 </div>
             </div>
@@ -271,7 +271,7 @@
             <div class="widget-small warning coloured-icon shadow-sm" style="border-radius: 10px;">
                 <i class="icon material-symbols-outlined" style="font-size: 28px;">schedule</i>
                 <div class="info">
-                    <h4>الاشتراكات</h4>
+                    <h4>{{ __('notifications.subscriptions') }}</h4>
                     <p><b>{{ $stats['subscriptions'] }}</b></p>
                 </div>
             </div>
@@ -286,23 +286,23 @@
                 <div class="btn-group btn-group-toggle flex-wrap" data-toggle="buttons">
                     <a href="{{ route('admin.notifications.index') }}" 
                        class="btn btn-sm {{ !request('type') && !request('status') ? 'btn-primary active font-weight-bold' : 'btn-outline-secondary' }}" style="border-radius: 6px; margin: 2px;">
-                        الكل ({{ $stats['total'] }})
+                        {{ __('notifications.all') }} ({{ $stats['total'] }})
                     </a>
                     <a href="{{ route('admin.notifications.index', ['status' => 'unread']) }}" 
                        class="btn btn-sm {{ request('status') === 'unread' ? 'btn-danger active font-weight-bold' : 'btn-outline-danger' }}" style="border-radius: 6px; margin: 2px;">
-                        غير المقروءة ({{ $stats['unread'] }})
+                        {{ __('notifications.unread') }} ({{ $stats['unread'] }})
                     </a>
                     <a href="{{ route('admin.notifications.index', ['type' => 'clinic_created']) }}" 
                        class="btn btn-sm {{ request('type') === 'clinic_created' ? 'btn-success active font-weight-bold' : 'btn-outline-success' }}" style="border-radius: 6px; margin: 2px;">
-                        العيادات ({{ $stats['clinics'] }})
+                        {{ __('notifications.clinics') }} ({{ $stats['clinics'] }})
                     </a>
                     <a href="{{ route('admin.notifications.index', ['type' => 'clinic_app_build']) }}" 
                        class="btn btn-sm {{ request('type') === 'clinic_app_build' ? 'btn-info active font-weight-bold' : 'btn-outline-info' }}" style="border-radius: 6px; margin: 2px;">
-                        التطبيقات ({{ $stats['apps'] }})
+                        {{ __('notifications.apps') }} ({{ $stats['apps'] }})
                     </a>
                     <a href="{{ route('admin.notifications.index', ['type' => 'subscription_alert']) }}" 
                        class="btn btn-sm {{ request('type') === 'subscription_alert' ? 'btn-warning active font-weight-bold' : 'btn-outline-warning' }}" style="border-radius: 6px; margin: 2px;">
-                        الاشتراكات ({{ $stats['subscriptions'] }})
+                        {{ __('notifications.subscriptions') }} ({{ $stats['subscriptions'] }})
                     </a>
                 </div>
 
@@ -312,7 +312,7 @@
                         <form action="{{ route('admin.notifications.mark-all-read') }}" method="POST" class="d-inline-block m-0 mr-2">
                             @csrf
                             <button type="submit" class="btn btn-sm btn-outline-primary font-weight-bold" style="border-radius: 8px;">
-                                <span class="material-symbols-outlined align-middle" style="font-size: 16px;">done_all</span> تحديد الكل كمقروء
+                                <span class="material-symbols-outlined align-middle" style="font-size: 16px;">done_all</span> {{ __('notifications.mark_all_read') }}
                             </button>
                         </form>
                     @endif
@@ -321,7 +321,7 @@
                         <form action="{{ route('admin.notifications.clear-read') }}" method="POST" class="delete-form d-inline-block m-0">
                             @csrf
                             <button type="submit" class="btn btn-sm btn-outline-danger font-weight-bold" style="border-radius: 8px;">
-                                <i class="fa fa-trash-o ml-1"></i> مسح المقروء
+                                <i class="fa fa-trash-o ml-1"></i> {{ __('notifications.clear_read') }}
                             </button>
                         </form>
                     @endif
@@ -354,9 +354,9 @@
 
                     // Category label
                     $categoryLabel = match($type) {
-                        'clinic_created'    => 'عيادة جديدة',
-                        'clinic_app_build'  => 'تطبيق العيادة',
-                        'subscription_alert'=> 'الاشتراكات',
+                        'clinic_created'    => __('notifications.type_clinic_created'),
+                        'clinic_app_build'  => __('notifications.type_clinic_app_build'),
+                        'subscription_alert'=> __('notifications.type_subscription_alert'),
                         default             => null
                     };
                 @endphp
@@ -373,12 +373,12 @@
                             <!-- Header Row -->
                             <div class="d-flex align-items-center flex-wrap" style="margin-bottom: 4px;">
                                 <h5 class="notif-title text-truncate" style="margin-inline-end: 10px;">
-                                    {{ $data['title'] ?? 'إشعار إداري' }}
+                                    {{ $data['title'] ?? __('notifications.admin_notification') }}
                                 </h5>
 
                                 @if($isUnread)
                                     <span class="unread-pill" style="margin-inline-end: 8px;">
-                                        <span class="pulse-dot"></span> جديد
+                                        <span class="pulse-dot"></span> {{ __('notifications.new') }}
                                     </span>
                                 @endif
 
@@ -416,10 +416,10 @@
                     <div class="notification-actions">
                         @if($targetUrl)
                             <a href="{{ route('admin.notifications.read', $notification->id) }}" 
-                               class="btn btn-primary btn-preview-link" 
-                               title="معاينة والانتقال للهدف">
+                                class="btn btn-primary btn-preview-link" 
+                                title="{{ __('notifications.preview_and_navigate') }}">
                                 <i class="fa fa-external-link" style="margin-inline-end: 5px;"></i>
-                                <span>معاينة</span>
+                                <span>{{ __('notifications.preview') }}</span>
                             </a>
                         @endif
 
@@ -428,7 +428,7 @@
                                 @csrf
                                 <button type="submit" 
                                         class="btn btn-success btn-action-square" 
-                                        title="تحديد كمقروء">
+                                        title="{{ __('notifications.mark_as_read') }}">
                                     <i class="fa fa-check"></i>
                                 </button>
                             </form>
@@ -439,7 +439,7 @@
                             @method('DELETE')
                             <button type="submit" 
                                     class="btn btn-danger btn-action-square" 
-                                    title="حذف الإشعار">
+                                    title="{{ __('notifications.delete_notification') }}">
                                 <i class="fa fa-trash"></i>
                             </button>
                         </form>
@@ -457,8 +457,8 @@
     @else
         <div class="tile shadow-sm text-center py-5" style="border-radius: 12px;">
             <span class="material-symbols-outlined text-muted mb-2" style="font-size: 64px; opacity: 0.3;">notifications_off</span>
-            <h4 class="text-dark font-weight-bold">لا توجد إشعارات مطابقة</h4>
-            <p class="text-muted" style="font-size: 13px;">لم يتم العثور على أي تنبيهات في هذا التصنيف حالياً.</p>
+            <h4 class="text-dark font-weight-bold">{{ __('notifications.no_matching_notifications') }}</h4>
+            <p class="text-muted" style="font-size: 13px;">{{ __('notifications.no_matching_notifications_desc') }}</p>
         </div>
     @endif
 

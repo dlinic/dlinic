@@ -28,6 +28,10 @@ class SlotGenerationService
             $clinicId = (int) Branch::where('id', $branchId)->value('clinic_id');
         }
 
+        if ($clinicId) {
+            app(\App\Services\Booking\AppointmentService::class)->cancelExpiredPaymentAppointments($clinicId);
+        }
+
         $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
         $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;

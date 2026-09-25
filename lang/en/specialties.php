@@ -22,6 +22,8 @@ return [
     'cannot_delete_in_use' => 'Cannot delete this specialty because it is currently used by clinics. You can deactivate it instead.',
     'success_deactivated_instead_of_delete' => 'Cannot delete this specialty because it is currently used by clinics; it has been deactivated instead of deleted.',
     'show_details' => 'Show Details',
+    'show' => 'Show Details',
+    'delete' => 'Delete',
     'delete_confirm' => 'Are you sure you want to delete this specialty?',
     'status_update_error' => 'An error occurred while changing status.',
 ];

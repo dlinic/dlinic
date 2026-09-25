@@ -217,4 +217,70 @@ class AppointmentController extends Controller
 
         return response()->json($result, $result['status_code'] ?? 200);
     }
+
+    /**
+     * Initiate or re-fetch online payment for an approved appointment.
+     *
+     * POST /api/v1/appointments/{id}/pay
+     */
+    public function pay(Request $request, int $id): JsonResponse
+    {
+        $channel = $request->input('channel', 'card');
+        $result = $this->appointmentService->initiatePatientPayment($id, $request->user(), $channel);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Refund an appointment payment (gateway for card/online or cash).
+     *
+     * POST /api/v1/appointments/{id}/refund
+     */
+    public function refund(Request $request, int $id): JsonResponse
+    {
+        $refundType = $request->input('refund_type', 'gateway');
+        $reason = $request->input('reason');
+        $result = $this->appointmentService->refundAppointment($id, $request->user(), $refundType, $reason);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Read-only idempotent check for appointment payment result (Scenario 3 & 17).
+     *
+     * GET /api/v1/appointments/{id}/payment-status
+     */
+    public function paymentStatus(Request $request, int $id): JsonResponse
+    {
+        $appointment = \App\Models\Appointment::with(['service', 'patient', 'clinic'])->find($id);
+        if (!$appointment) {
+            return response()->json(['message' => 'الموعد غير موجود'], 404);
+        }
+
+        $payment = \App\Models\Payment::withoutGlobalScopes()
+            ->where('appointment_id', $id)
+            ->latest()
+            ->first();
+
+        return response()->json([
+            'success'             => true,
+            'appointment_id'      => $appointment->id,
+            'booking_code'        => $appointment->booking_code,
+            'appointment_status'  => $appointment->status,
+            'payment_status'      => $appointment->payment_status,
+            'is_paid'             => in_array($appointment->payment_status, ['paid', 'partial_paid'], true),
+            'paid_amount'         => (float) ($appointment->paid_amount ?? 0.0),
+            'remaining_amount'    => (float) ($appointment->remaining_amount ?? 0.0),
+            'payment_deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
+            'payment'             => $payment ? [
+                'id'             => $payment->id,
+                'status'         => $payment->status,
+                'amount'         => (float) $payment->amount,
+                'currency'       => $payment->currency,
+                'gateway_name'   => $payment->gateway_name,
+                'transaction_id' => $payment->transaction_id,
+                'paid_at'        => $payment->paid_at?->toIso8601String(),
+            ] : null,
+        ], 200);
+    }
 }

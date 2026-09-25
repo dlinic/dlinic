@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 @section('title')
 {{ __('admins.admins') }}
 @endsection
@@ -24,20 +24,20 @@
             <form method="GET" action="{{ route('admin.admins.index') }}">
                 <div class="row">
                     <div class="col-md-5 form-group">
-                        <label>{{ __('admins.search') ?? 'البحث' }}</label>
+                        <label>{{ __('admins.search') }}</label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('admins.search_placeholder') }}" value="{{ request('search') }}">
                     </div>
                     <div class="col-md-3 form-group">
                         <label>{{ __('admins.status') }}</label>
                         <select name="status" class="form-control form-control-sm">
-                            <option value="">{{ __('admins.all') ?? 'الكل' }}</option>
+                            <option value="">{{ __('admins.all') }}</option>
                             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('admins.active') }}</option>
                             <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>{{ __('admins.suspended') }}</option>
                         </select>
                     </div>
                     <div class="col-md-4 form-group d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary btn-sm mr-2"><i class="fa fa-search"></i> {{ __('admins.search') ?? 'بحث' }}</button>
-                        <a href="{{ route('admin.admins.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-refresh"></i> {{ __('admins.all') ?? 'الكل' }}</a>
+                        <button type="submit" class="btn btn-primary btn-sm mr-2"><i class="fa fa-search"></i> {{ __('admins.search') }}</button>
+                        <a href="{{ route('admin.admins.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-refresh"></i> {{ __('admins.all') }}</a>
                     </div>
                 </div>
             </form>
@@ -74,14 +74,16 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.admins.edit', $admin) }}"
-                                            title="{{ __('admins.edit') }}"><i class="fa fa-edit"></i> {{ __('admins.edit') }}</a>
-                                        <form action="{{ route('admin.admins.destroy', $admin) }}" title="{{ __('admins.delete') }}" method="post"
-                                            style="display: inline-block">
+                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.admins.edit', $admin) }}" title="{{ __('admins.edit') }}">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
+
+                                        <form action="{{ route('admin.admins.destroy', $admin) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
-                                            @method('GET')
-                                            <button type="submit" class="btn btn-danger delete btn-sm"><i
-                                                    class="fa fa-trash"></i> {{ __('admins.delete') }}</button>
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admins.delete') }}">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
                                         </form>
                                     </td>
                                 </tr>

@@ -233,8 +233,15 @@ class BookingFlowService
     /**
      * Get Booking Payment Screen Data
      */
-    public function getBookingPaymentData(): array
+    public function getBookingPaymentData(?int $clinicId = null): array
     {
+        $clinic = \App\Models\Clinic::find($clinicId ?? tenant_id() ?? \App\Models\Clinic::first()?->id);
+        $paymentMethods = $clinic
+            ? app(\Modules\Payment\Services\PaymentManager::class)->getAvailablePaymentMethods($clinic)
+            : [
+                ['id' => 'cash', 'title' => 'الدفع عند الوصول في مقر العيادة (كاش)', 'icon' => 'payments', 'badge' => 'الافتراضي'],
+            ];
+
         return [
             'appointment' => [
                 'doctor_name' => 'د. أحمد خليل',
@@ -249,11 +256,7 @@ class BookingFlowService
                 'vat' => 0,
                 'total' => 400,
             ],
-            'payment_methods' => [
-                ['id' => 'card', 'title' => 'بطاقة بنكية (فيزا / ماستركارد / ميزة)', 'icon' => 'credit_card', 'badge' => 'سريع وآمن'],
-                ['id' => 'wallet', 'title' => 'محافظ إلكترونية (فودافون كاش / إنستاباي)', 'icon' => 'account_balance_wallet', 'badge' => 'لحظي'],
-                ['id' => 'clinic', 'title' => 'الدفع عند الوصول في مقر العيادة (كاش أو POS)', 'icon' => 'payments', 'badge' => 'بدون دفع مسبق'],
-            ],
+            'payment_methods' => $paymentMethods,
         ];
     }
 

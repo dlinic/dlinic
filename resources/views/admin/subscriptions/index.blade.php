@@ -25,26 +25,26 @@
         <div class="row">
             <div class="col-md-12">
                 <div class="alert alert-warning border-warning shadow-sm">
-                    <h5 class="alert-heading font-weight-bold"><i class="fa fa-exclamation-triangle"></i> عيادات انتهى اشتراكها أو يوشك على الانتهاء (تحتاج لإصدار فواتير جديدة):</h5>
+                    <h5 class="alert-heading font-weight-bold"><i class="fa fa-exclamation-triangle"></i> {{ __('subscriptions.expiring_clinics_alert') }}</h5>
                     <ul class="mb-0 pr-3 mt-2" style="list-style-type: arabic-indic;">
                         @foreach($expiringClinics as $item)
                             <li class="mb-1">
-                                العيادة: <strong>{{ $item['clinic']->name }}</strong> 
+                                {{ __('subscriptions.clinic_name_label') }} <strong>{{ $item['clinic']->name }}</strong> 
                                 @if($item['last_billing'])
-                                    (آخر فاتورة انتهت بتاريخ: <code class="font-weight-bold">{{ $item['last_billing']->ends_at->format('Y-m-d') }}</code> - 
+                                    ({{ __('subscriptions.last_invoice_ended_at') }} <code class="font-weight-bold">{{ $item['last_billing']->ends_at->format('Y-m-d') }}</code> - 
                                     @if($item['days_remaining'] < 0)
-                                        <span class="text-danger font-weight-bold">منتهي منذ {{ abs($item['days_remaining']) }} يوم</span>
+                                        <span class="text-danger font-weight-bold">{{ __('subscriptions.expired_since_days', ['days' => abs($item['days_remaining'])]) }}</span>
                                     @elseif($item['days_remaining'] == 0)
-                                        <span class="text-danger font-weight-bold">ينتهي اليوم</span>
+                                        <span class="text-danger font-weight-bold">{{ __('subscriptions.expires_today') }}</span>
                                     @else
-                                        <span class="text-warning font-weight-bold">ينتهي خلال {{ $item['days_remaining'] }} يوم</span>
+                                        <span class="text-warning font-weight-bold">{{ __('subscriptions.expires_in_days', ['days' => $item['days_remaining']]) }}</span>
                                     @endif)
                                 @else
-                                    (<span class="text-danger font-weight-bold">لا يوجد أي فاتورة مسجلة مسبقاً!</span>)
+                                    (<span class="text-danger font-weight-bold">{{ __('subscriptions.no_previous_invoices') }}</span>)
                                 @endif
                                 &nbsp;&nbsp;
                                 <a href="{{ route('admin.subscriptions.create', ['clinic_id' => $item['clinic']->id]) }}" class="badge badge-primary p-2">
-                                    <i class="fa fa-plus-circle"></i> إصدار فاتورة جديدة
+                                    <i class="fa fa-plus-circle"></i> {{ __('subscriptions.issue_new_invoice') }}
                                 </a>
                             </li>
                         @endforeach
@@ -137,7 +137,7 @@
                                     <th>{{ __('subscriptions.discount_percent_amount') }}</th>
                                     <th>{{ __('subscriptions.net_amount') }}</th>
                                     <th class="text-center" style="min-width: 125px;">{{ __('subscriptions.payment_status') }}</th>
-                                    <th>تاريخ الإنشاء</th>
+                                    <th>{{ __('subscriptions.created_at') }}</th>
                                     <th class="text-center" style="min-width: 160px;">{{ __('subscriptions.actions') }}</th>
                                 </tr>
                             </thead>

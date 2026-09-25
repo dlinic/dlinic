@@ -139,6 +139,43 @@ class Clinic extends Model
     }
 
     /**
+     * Relationship: Clinic has one payment gateway config (e.g. Paymob).
+     */
+    public function paymentGateway()
+    {
+        return $this->hasOne(ClinicPaymentGateway::class);
+    }
+
+    /**
+     * Check if a specific feature is enabled for the clinic.
+     */
+    public function hasFeature(string $featureKey): bool
+    {
+        $feature = Feature::where('key', $featureKey)->first();
+        if (!$feature) {
+            return false;
+        }
+
+        return $this->clinicFeatures()
+            ->where('feature_id', $feature->id)
+            ->where('is_enabled', true)
+            ->exists();
+    }
+
+    /**
+     * Check if online payments feature is enabled AND gateway credentials are configured and active.
+     */
+    public function hasOnlinePaymentsEnabled(): bool
+    {
+        if (!$this->hasFeature('online-payments')) {
+            return false;
+        }
+
+        $gateway = $this->paymentGateway;
+        return $gateway !== null && $gateway->is_active && $gateway->isConfigured();
+    }
+
+    /**
      * Relationship: Clinic has many ClinicBillings.
      */
     public function billings()

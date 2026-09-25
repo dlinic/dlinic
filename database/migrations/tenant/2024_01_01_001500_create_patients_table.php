@@ -21,6 +21,10 @@ return new class extends Migration
             $table->string('name'); // اسم المريض
             $table->string('phone'); // رقم جوال المريض (يُستخدم للدخول عبر OTP)
             $table->string('email')->nullable(); // البريد الإلكتروني
+            $table->date('birth_date')->nullable(); // تاريخ الميلاد
+            $table->enum('gender', ['male', 'female'])->nullable(); // النوع
+            $table->unsignedTinyInteger('age')->nullable(); // السن
+            $table->text('notes')->nullable(); // ملاحظات تشغيلية بسيطة
             $table->string('password')->nullable(); // كلمة المرور (Hash) — تُستخدم في الدخول بدل OTP في كل مرة
             $table->timestamp('phone_verified_at')->nullable(); // تاريخ التحقق من رقم الجوال عبر OTP وقت التسجيل
             // رابط اختياري بالهوية العامة — يُملأ فقط للمرضى القادمين من تطبيق
@@ -30,6 +34,7 @@ return new class extends Migration
             $table->rememberToken(); // توكن تذكرني
             $table->timestamps(); // تاريخ الإنشاء والتحديث
             $table->unique(['clinic_id', 'phone']); // فريد على مستوى (العيادة + رقم الجوال) وليس رقم الجوال وحده
+            $table->index(['clinic_id', 'phone'], 'patients_clinic_phone_idx');
         });
     }
 
