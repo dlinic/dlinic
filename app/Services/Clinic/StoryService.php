@@ -1,0 +1,416 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Clinic;
+
+use App\Models\Branch;
+use App\Models\Story;
+use App\Models\StoryLike;
+use App\Models\StoryView;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Modules\ClinicVideo\Http\Resources\StoryResource;
+
+class StoryService
+{
+    public const MAX_DURATION_SECONDS = 60;
+    public const EXPIRATION_HOURS = 24;
+
+    /**
+     * List all active stories for a clinic (published within last 24 hours).
+     * Ordered chronologically (uploaded_at asc) for sequential WhatsApp-style playback.
+     */
+    public function listActiveStories(int $clinicId, ?int $patientId = null, ?int $branchId = null): Collection
+    {
+        $query = Story::with('branch:id,name')
+            ->withPatientInteractions($patientId)
+            ->where('clinic_id', $clinicId)
+            ->active();
+
+        if ($branchId) {
+            $query->where(function ($q) use ($branchId) {
+                $q->where('branch_id', $branchId)
+                  ->orWhereNull('branch_id');
+            });
+        }
+
+        return $query->orderBy('uploaded_at', 'asc')->get();
+    }
+
+    /**
+     * Find active story by ID for clinic.
+     */
+    public function findActiveStory(int $clinicId, int $storyId, ?int $patientId = null): ?Story
+    {
+        return Story::with('branch:id,name')
+            ->withPatientInteractions($patientId)
+            ->where('clinic_id', $clinicId)
+            ->where('id', $storyId)
+            ->active()
+            ->first();
+    }
+
+    /**
+     * Record a view on a story immediately upon opening (even 1 second counts).
+     */
+    public function recordView(
+        int $clinicId,
+        int $storyId,
+        ?int $patientId = null,
+        ?string $ip = null,
+        ?string $userAgent = null
+    ): array {
+        $story = $this->findActiveStory($clinicId, $storyId, $patientId);
+
+        if (! $story) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الستوري المطلوبة غير موجودة أو انتهت صلاحيتها (مر أكثر من 24 ساعة).',
+            ];
+        }
+
+        // Record the view entry
+        StoryView::create([
+            'clinic_id'  => $clinicId,
+            'story_id'   => $storyId,
+            'patient_id' => $patientId,
+            'ip_address' => $ip,
+            'user_agent' => $userAgent,
+        ]);
+
+        // Increment total views count
+        $story->increment('views_count');
+        $freshViews = (int) $story->fresh()->views_count;
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم تسجيل مشاهدة الستوري بنجاح.',
+            'data'        => [
+                'story_id'    => $story->id,
+                'views_count' => $freshViews,
+                'is_viewed'   => true,
+            ],
+        ];
+    }
+
+    /**
+     * Toggle Like on a story.
+     */
+    public function toggleLike(int $clinicId, int $storyId, int $patientId): array
+    {
+        $story = $this->findActiveStory($clinicId, $storyId, $patientId);
+
+        if (! $story) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الستوري المطلوبة غير موجودة أو انتهت صلاحيتها.',
+            ];
+        }
+
+        $existingLike = StoryLike::where('story_id', $storyId)
+            ->where('patient_id', $patientId)
+            ->first();
+
+        if ($existingLike) {
+            $existingLike->delete();
+            $story->decrement('likes_count');
+            $isLiked = false;
+            $message = 'تم إلغاء الإعجاب بالستوري.';
+        } else {
+            StoryLike::create([
+                'clinic_id'  => $clinicId,
+                'story_id'   => $storyId,
+                'patient_id' => $patientId,
+            ]);
+            $story->increment('likes_count');
+            $isLiked = true;
+            $message = 'تم تسجيل الإعجاب بالستوري بنجاح.';
+        }
+
+        $freshStory = $story->fresh();
+        $likesCount = max(0, (int) $freshStory->likes_count);
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => $message,
+            'data'        => [
+                'story_id'    => $story->id,
+                'is_liked'    => $isLiked,
+                'likes_count' => $likesCount,
+            ],
+        ];
+    }
+
+    /**
+     * Get single story and WhatsApp-style playlist playback payload.
+     * Auto-records view for patient.
+     */
+    public function getStoryPlayback(
+        int $clinicId,
+        int $storyId,
+        ?int $patientId = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+        ?int $branchId = null
+    ): ?array {
+        $story = $this->findActiveStory($clinicId, $storyId, $patientId);
+
+        if (! $story) {
+            return null;
+        }
+
+        // Auto-record view since opening the story counts as viewed:
+        // "طالما فتح الستوري اتحسبت مشاهده حتى لو ثانيه واحده"
+        $this->recordView($clinicId, $storyId, $patientId, $ip, $userAgent);
+
+        // Fetch all active stories for the clinic within the 24-hour window (filtered by branch if specified)
+        $allStories = $this->listActiveStories($clinicId, $patientId, $branchId);
+
+        $currentIndex = $allStories->search(fn($s) => $s->id === $storyId);
+        if ($currentIndex === false) {
+            $currentIndex = 0;
+        }
+
+        // Build WhatsApp progress bar segments metadata
+        $segments = [];
+        foreach ($allStories as $idx => $s) {
+            $isCurrent = ($s->id === $storyId);
+            $segments[] = [
+                'story_id'         => $s->id,
+                'title'            => $s->title,
+                'duration_seconds' => (int) $s->duration_seconds,
+                'is_current'       => $isCurrent,
+                'is_completed'     => $idx < $currentIndex,
+                'is_viewed'        => $isCurrent || (bool) $s->is_viewed,
+                'index'            => $idx,
+            ];
+        }
+
+        $prevStory = $currentIndex > 0 ? $allStories->get($currentIndex - 1) : null;
+        $nextStory = $currentIndex < ($allStories->count() - 1) ? $allStories->get($currentIndex + 1) : null;
+
+        return [
+            'current_story'          => new StoryResource($story->fresh()),
+            'current_index'          => (int) $currentIndex,
+            'total_stories'          => $allStories->count(),
+            'total_duration_seconds' => (int) $allStories->sum('duration_seconds'),
+            'previous_story_id'      => $prevStory?->id,
+            'next_story_id'          => $nextStory?->id,
+            'progress_bar_segments'  => $segments,
+            'playlist'               => StoryResource::collection($allStories),
+        ];
+    }
+
+    /**
+     * Upload and store a new clinic story (max 60 seconds, expires in 24 hours).
+     */
+    public function storeStory(int $clinicId, array $data, UploadedFile $file): array
+    {
+        // 1. Verify branch belongs to clinic if provided
+        $branchId = ! empty($data['branch_id']) ? (int) $data['branch_id'] : null;
+        if ($branchId) {
+            $branchExists = Branch::where('clinic_id', $clinicId)->where('id', $branchId)->exists();
+            if (! $branchExists) {
+                return [
+                    'success'     => false,
+                    'status_code' => 422,
+                    'message'     => 'الفرع المحدد غير موجود أو لا ينتمي إلى هذه العيادة.',
+                ];
+            }
+        }
+
+        // 2. Validate duration (max 60 seconds)
+        $durationSeconds = isset($data['duration_seconds']) ? (int) $data['duration_seconds'] : null;
+        $detectedDuration = $this->detectDurationInSeconds($file);
+
+        if ($detectedDuration !== null && $detectedDuration > self::MAX_DURATION_SECONDS) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => "مدة الستوري ({$detectedDuration} ثانية) تتجاوز الحد الأقصى المسموح به (60 ثانية).",
+            ];
+        }
+
+        if ($durationSeconds !== null && $durationSeconds > self::MAX_DURATION_SECONDS) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'مدة الستوري يجب ألا تتجاوز 60 ثانية.',
+            ];
+        }
+
+        $finalDuration = $durationSeconds ?? $detectedDuration ?? 15;
+
+        // 3. Store file on public disk
+        $storageFolder = "stories/{$clinicId}";
+        $storedPath = $file->store($storageFolder, 'public');
+
+        if (! $storedPath) {
+            return [
+                'success'     => false,
+                'status_code' => 500,
+                'message'     => 'فشل رفع ملف الستوري إلى وحدة التخزين.',
+            ];
+        }
+
+        // 4. Calculate uploaded_at and expires_at (24 hours)
+        $uploadedAt = now();
+        $expiresAt  = $uploadedAt->copy()->addHours(self::EXPIRATION_HOURS);
+
+        // 5. Create database record
+        $story = Story::create([
+            'clinic_id'        => $clinicId,
+            'branch_id'        => $branchId,
+            'title'            => $data['title'] ?? null,
+            'video_path'       => $storedPath,
+            'duration_seconds' => $finalDuration,
+            'views_count'      => 0,
+            'likes_count'      => 0,
+            'uploaded_at'      => $uploadedAt,
+            'expires_at'       => $expiresAt,
+        ]);
+
+        $story->load('branch:id,name');
+
+        return [
+            'success'     => true,
+            'status_code' => 201,
+            'message'     => 'تم نشر ستوري العيادة بنجاح وصلاحيتها 24 ساعة.',
+            'data'        => new StoryResource($story),
+        ];
+    }
+
+    /**
+     * Delete a story manually.
+     */
+    public function deleteStory(int $clinicId, int $storyId): array
+    {
+        $story = Story::where('clinic_id', $clinicId)->where('id', $storyId)->first();
+
+        if (! $story) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الستوري المطلوبة غير موجودة أو غير تابعة لهذه العيادة.',
+            ];
+        }
+
+        if ($story->video_path && Storage::disk('public')->exists($story->video_path)) {
+            Storage::disk('public')->delete($story->video_path);
+        }
+
+        $story->delete();
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم حذف الستوري بنجاح.',
+        ];
+    }
+
+    /**
+     * Cron Job / Command Handler: Delete expired stories (> 24 hours) with storage cleanup.
+     *
+     * @return array{deleted: int, failed: int, total: int}
+     */
+    public function deleteExpiredStories(): array
+    {
+        $expiredStories = Story::where('expires_at', '<=', now())->get();
+        $deletedCount = 0;
+        $failedCount = 0;
+
+        foreach ($expiredStories as $story) {
+            $deletedFromStorage = false;
+
+            for ($attempt = 1; $attempt <= 3; $attempt++) {
+                if (empty($story->video_path) || ! Storage::disk('public')->exists($story->video_path)) {
+                    $deletedFromStorage = true;
+                    break;
+                }
+
+                if (Storage::disk('public')->delete($story->video_path)) {
+                    $deletedFromStorage = true;
+                    break;
+                }
+
+                usleep(100000);
+            }
+
+            if ($deletedFromStorage) {
+                $story->delete();
+                $deletedCount++;
+            } else {
+                Log::warning("StoryService: Failed to delete expired story file from storage: [ID: {$story->id}, Path: {$story->video_path}]");
+                $failedCount++;
+            }
+        }
+
+        return [
+            'deleted' => $deletedCount,
+            'failed'  => $failedCount,
+            'total'   => $expiredStories->count(),
+        ];
+    }
+
+    /**
+     * Lightweight binary parser for MP4/MOV ISO files to extract movie header (mvhd) duration.
+     */
+    public function detectDurationInSeconds(UploadedFile $file): ?int
+    {
+        $path = $file->getRealPath();
+        if (! $path || ! file_exists($path)) {
+            return null;
+        }
+
+        $handle = @fopen($path, 'rb');
+        if (! $handle) {
+            return null;
+        }
+
+        $buffer = @fread($handle, 2 * 1024 * 1024);
+        @fclose($handle);
+
+        if (! $buffer) {
+            return null;
+        }
+
+        $pos = strpos($buffer, 'mvhd');
+        if ($pos === false || strlen($buffer) < $pos + 28) {
+            return null;
+        }
+
+        $offset = $pos + 4;
+        $version = ord($buffer[$offset]);
+
+        if ($version === 0 && strlen($buffer) >= $offset + 20) {
+            $timescaleData = substr($buffer, $offset + 12, 4);
+            $durationData  = substr($buffer, $offset + 16, 4);
+
+            $timescale = unpack('N', $timescaleData)[1] ?? 0;
+            $duration  = unpack('N', $durationData)[1] ?? 0;
+
+            if ($timescale > 0) {
+                return (int) round($duration / $timescale);
+            }
+        } elseif ($version === 1 && strlen($buffer) >= $offset + 32) {
+            $timescaleData = substr($buffer, $offset + 20, 4);
+            $durationData  = substr($buffer, $offset + 24, 8);
+
+            $timescale = unpack('N', $timescaleData)[1] ?? 0;
+            $duration  = unpack('J', $durationData)[1] ?? 0;
+
+            if ($timescale > 0) {
+                return (int) round($duration / $timescale);
+            }
+        }
+
+        return null;
+    }
+}

@@ -248,6 +248,14 @@ class Clinic extends Model
     }
 
     /**
+     * Relationship: Clinic has one Appointment Setting.
+     */
+    public function appointmentSetting()
+    {
+        return $this->hasOne(\Modules\Appointment\Models\ClinicAppointmentSetting::class);
+    }
+
+    /**
      * Relationship: Clinic has many ClinicVideos.
      */
     public function videos()

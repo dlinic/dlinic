@@ -89,6 +89,24 @@ class AppointmentController extends Controller
     }
 
     /**
+     * Get comprehensive appointment & consultation details.
+     *
+     * GET /api/v1/appointments/{id}
+     * GET /api/v1/staff/appointments/{id}
+     */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+        if ($user instanceof Patient) {
+            $user = $this->resolveActingPatient($request, $user);
+        }
+
+        $result = $this->appointmentService->getAppointmentDetails($id, $user);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
      * Get patient's own appointments grouped by Upcoming / Past / Cancelled.
      *
      * GET /api/v1/patient/appointments

@@ -805,8 +805,9 @@ class ClinicSeeder extends Seeder
 
             // ── Clinic Appointment Settings ──────────────────────────
             ClinicAppointmentSetting::create([
-                'clinic_id'            => $clinic->id,
-                'is_time_slot_enabled' => true,
+                'clinic_id'                => $clinic->id,
+                'is_time_slot_enabled'     => true,
+                'preparation_instructions' => ClinicAppointmentSetting::defaultPreparationInstructions(),
             ]);
 
             // ── Clinic Video Settings & Video Call Schedules ─────────

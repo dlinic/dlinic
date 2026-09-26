@@ -2,11 +2,15 @@
 
 namespace Modules\ClinicVideo\Models;
 
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\Patient;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Clinic;
-use App\Models\Branch;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class ClinicVideo extends Model
 {
@@ -17,22 +21,34 @@ class ClinicVideo extends Model
     protected $fillable = [
         'clinic_id',
         'branch_id',
-        'video_path',
+        'video_category_id',
+        'title',
         'description',
+        'hashtags',
+        'video_path',
         'duration_seconds',
+        'views_count',
+        'likes_count',
+        'saves_count',
         'uploaded_at',
         'expires_at',
     ];
 
     protected $casts = [
         'duration_seconds' => 'integer',
-        'uploaded_at' => 'datetime',
-        'expires_at' => 'datetime',
+        'views_count'      => 'integer',
+        'likes_count'      => 'integer',
+        'saves_count'      => 'integer',
+        'hashtags'         => 'array',
+        'uploaded_at'      => 'datetime',
+        'expires_at'       => 'datetime',
     ];
 
     protected $appends = [
         'video_url',
         'is_expired',
+        'is_liked',
+        'is_saved',
     ];
 
     /**
@@ -44,7 +60,7 @@ class ClinicVideo extends Model
             return null;
         }
 
-        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->video_path);
+        return Storage::disk('public')->url($this->video_path);
     }
 
     /**
@@ -53,6 +69,71 @@ class ClinicVideo extends Model
     public function getIsExpiredAttribute(): bool
     {
         return $this->expires_at ? $this->expires_at->isPast() : false;
+    }
+
+    /**
+     * Check if current patient liked this video.
+     */
+    public function getIsLikedAttribute(): bool
+    {
+        if (array_key_exists('is_liked', $this->attributes)) {
+            return (bool) $this->attributes['is_liked'];
+        }
+
+        $user = auth()->user();
+        if ($user instanceof Patient) {
+            return $this->likes()->where('patient_id', $user->id)->exists();
+        }
+
+        return false;
+    }
+
+    /**
+     * Check if current patient saved this video to their playlist.
+     */
+    public function getIsSavedAttribute(): bool
+    {
+        if (array_key_exists('is_saved', $this->attributes)) {
+            return (bool) $this->attributes['is_saved'];
+        }
+
+        $user = auth()->user();
+        if ($user instanceof Patient) {
+            return $this->saves()->where('patient_id', $user->id)->exists();
+        }
+
+        return false;
+    }
+
+    /**
+     * Normalize hashtags on saving.
+     */
+    public function setHashtagsAttribute($value): void
+    {
+        if (is_null($value)) {
+            $this->attributes['hashtags'] = json_encode([]);
+            return;
+        }
+
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $this->attributes['hashtags'] = json_encode(array_values($decoded), JSON_UNESCAPED_UNICODE);
+                return;
+            }
+
+            // Split by comma or whitespace
+            $items = preg_split('/[\s,]+/', trim($value), -1, PREG_SPLIT_NO_EMPTY);
+            $this->attributes['hashtags'] = json_encode(array_values($items), JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        if (is_array($value)) {
+            $this->attributes['hashtags'] = json_encode(array_values($value), JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $this->attributes['hashtags'] = json_encode([]);
     }
 
     /**
@@ -67,9 +148,28 @@ class ClinicVideo extends Model
     }
 
     /**
+     * Scope to attach is_liked and is_saved booleans for a patient without N+1.
+     */
+    public function scopeWithPatientInteractions($query, ?int $patientId)
+    {
+        if (! $patientId) {
+            return $query;
+        }
+
+        return $query->withExists([
+            'likes as is_liked' => function ($q) use ($patientId) {
+                $q->where('patient_id', $patientId);
+            },
+            'saves as is_saved' => function ($q) use ($patientId) {
+                $q->where('patient_id', $patientId);
+            },
+        ]);
+    }
+
+    /**
      * Relationship: ClinicVideo belongs to Clinic.
      */
-    public function clinic()
+    public function clinic(): BelongsTo
     {
         return $this->belongsTo(Clinic::class);
     }
@@ -77,8 +177,40 @@ class ClinicVideo extends Model
     /**
      * Relationship: ClinicVideo belongs to Branch.
      */
-    public function branch()
+    public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Relationship: ClinicVideo belongs to VideoCategory.
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(VideoCategory::class, 'video_category_id');
+    }
+
+    /**
+     * Relationship: ClinicVideo has many Likes.
+     */
+    public function likes(): HasMany
+    {
+        return $this->hasMany(ClinicVideoLike::class, 'clinic_video_id');
+    }
+
+    /**
+     * Relationship: ClinicVideo has many Saves.
+     */
+    public function saves(): HasMany
+    {
+        return $this->hasMany(ClinicVideoSave::class, 'clinic_video_id');
+    }
+
+    /**
+     * Relationship: ClinicVideo has many Views.
+     */
+    public function views(): HasMany
+    {
+        return $this->hasMany(ClinicVideoView::class, 'clinic_video_id');
     }
 }

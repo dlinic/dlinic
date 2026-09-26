@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ClinicVideo\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class StoryResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id'                => $this->id,
+            'clinic_id'         => $this->clinic_id,
+            'branch_id'         => $this->branch_id,
+            'branch_name'       => $this->branch?->name,
+            'title'             => $this->title,
+            'duration_seconds'  => (int) $this->duration_seconds,
+            'views_count'       => (int) ($this->views_count ?? 0),
+            'likes_count'       => (int) ($this->likes_count ?? 0),
+            'is_liked'          => (bool) ($this->is_liked ?? false),
+            'is_viewed'         => (bool) ($this->is_viewed ?? false),
+            'video_url'         => $this->video_url,
+            'is_expired'        => (bool) $this->is_expired,
+            'remaining_seconds' => (int) $this->remaining_seconds,
+            'remaining_hours'   => (float) $this->remaining_hours,
+            'uploaded_at'       => $this->uploaded_at?->toIso8601String(),
+            'expires_at'        => $this->expires_at?->toIso8601String(),
+            'created_at'        => $this->created_at?->toIso8601String(),
+        ];
+    }
+}

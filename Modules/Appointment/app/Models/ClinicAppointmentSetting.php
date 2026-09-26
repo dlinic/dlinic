@@ -25,18 +25,39 @@ class ClinicAppointmentSetting extends Model
         'followup_fee',
         'deposit_type',
         'deposit_amount',
+        'preparation_instructions',
     ];
 
     protected $casts = [
-        'is_time_slot_enabled'  => 'boolean',
-        'booking_window_days'   => 'integer',
-        'requires_approval'     => 'boolean',
-        'payment_timeout_hours' => 'integer',
-        'followup_window_days'  => 'integer',
-        'followup_fee'          => 'decimal:2',
-        'deposit_type'          => 'string',
-        'deposit_amount'        => 'decimal:2',
+        'is_time_slot_enabled'     => 'boolean',
+        'booking_window_days'      => 'integer',
+        'requires_approval'        => 'boolean',
+        'payment_timeout_hours'    => 'integer',
+        'followup_window_days'     => 'integer',
+        'followup_fee'             => 'decimal:2',
+        'deposit_type'             => 'string',
+        'deposit_amount'           => 'decimal:2',
+        'preparation_instructions' => 'array',
     ];
+
+    /**
+     * الإرشادات الافتراضية للتحضير للكشف
+     */
+    public static function defaultPreparationInstructions(): array
+    {
+        return [
+            'title' => 'إرشادات التحضير للكشف الطبي',
+            'items' => [
+                'يرجى الحضور قبل الموعد بـ 15 دقيقة لإنهاء إجراءات التسجيل وقياس المؤشرات الحيوية.',
+                'إحضار بطاقة الهوية أو التأمين الطبي مع الفحوصات والتحاليل والأشعة السابقة والحديثة.',
+                'تسجيل قائمة بجميع الأدوية والمكملات الغذائية الحالية مع الجرعات وأوقات تناولها.',
+                'الصيام لمدة 6 إلى 8 ساعات في حال كان الكشف يتطلب تحاليل دم أو فحوصات خاصة بالجهاز الهضمي.',
+                'ارتداء ملابس مريحة وفضفاضة لتسهيل إجراء الفحص السريري.',
+                'إبلاغ الطبيب والتمريض فوراً بأي حساسية معروفة لأي دواء أو مادة طبية.'
+            ],
+            'notes' => 'في حال تعذر الحضور أو الرغبة في تأجيل الموعد، يرجى إعادة الجدولة أو إبلاغ العيادة قبل الموعد بوقت كافٍ.'
+        ];
+    }
 
     public function clinic()
     {

@@ -6,7 +6,10 @@ namespace Modules\Appointment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Models\Branch;
+use App\Models\Clinic;
 use App\Models\ClinicStaff;
+use App\Models\Patient;
 use Modules\Appointment\Http\Requests\UpdateAppointmentSettingRequest;
 use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Illuminate\Http\JsonResponse;
@@ -49,33 +52,36 @@ class AppointmentSettingController extends Controller
         }
 
         $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
-        $isTimeSlotEnabled   = $setting ? (bool) $setting->is_time_slot_enabled : true;
-        $bookingWindowDays   = $setting ? $setting->booking_window_days : 7;
-        $requiresApproval    = $setting ? (bool) $setting->requires_approval : false;
-        $followupWindowDays  = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
-        $followupFee         = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
-        $depositType         = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
-        $depositAmount       = $setting ? (float) ($setting->deposit_amount ?? 0.00) : 0.00;
+        $isTimeSlotEnabled       = $setting ? (bool) $setting->is_time_slot_enabled : true;
+        $bookingWindowDays       = $setting ? $setting->booking_window_days : 7;
+        $requiresApproval        = $setting ? (bool) $setting->requires_approval : false;
+        $paymentTimeoutHours     = $setting ? (int) ($setting->payment_timeout_hours ?? 10) : 10;
+        $followupWindowDays      = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
+        $followupFee             = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
+        $depositType             = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+        $depositAmount           = $setting ? (float) ($setting->deposit_amount ?? 0.00) : 0.00;
+        $preparationInstructions = $setting?->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions();
 
         return response()->json([
             'success' => true,
             'data'    => [
-                'clinic_id'             => $clinicId,
-                'is_time_slot_enabled'  => $isTimeSlotEnabled,
-                'booking_mode'          => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                'booking_window_days'   => $bookingWindowDays,
-                'requires_approval'     => $requiresApproval,
-                'payment_timeout_hours' => $paymentTimeoutHours,
-                'followup_window_days'  => $followupWindowDays,
-                'followup_fee'          => $followupFee,
-                'deposit_type'          => $depositType,
-                'deposit_amount'        => $depositAmount,
+                'clinic_id'                => $clinicId,
+                'is_time_slot_enabled'     => $isTimeSlotEnabled,
+                'booking_mode'             => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+                'booking_window_days'      => $bookingWindowDays,
+                'requires_approval'        => $requiresApproval,
+                'payment_timeout_hours'    => $paymentTimeoutHours,
+                'followup_window_days'     => $followupWindowDays,
+                'followup_fee'             => $followupFee,
+                'deposit_type'             => $depositType,
+                'deposit_amount'           => $depositAmount,
+                'preparation_instructions' => $preparationInstructions,
             ],
         ]);
     }
 
     /**
-     * تحديث إعدادات الحجز للعيادة (سويتش نظام المواعيد / السعة / نافذة الحجز المسبق / شرط الموافقة المسبقة / مهلة السداد / الاستشارات والعربون).
+     * تحديث إعدادات الحجز للعيادة (سويتش نظام المواعيد / السعة / نافذة الحجز المسبق / شرط الموافقة المسبقة / مهلة السداد / الاستشارات والعربون / إرشادات التحضير).
      *
      * POST /api/v1/appointment-settings
      * PUT  /api/v1/appointment-settings
@@ -116,6 +122,15 @@ class AppointmentSettingController extends Controller
         if ($request->has('deposit_amount')) {
             $payload['deposit_amount'] = (float) $request->validated('deposit_amount');
         }
+        if ($request->has('preparation_instructions')) {
+            $instructions = $request->input('preparation_instructions');
+            if (is_string($instructions)) {
+                $decoded = json_decode($instructions, true);
+                $payload['preparation_instructions'] = (json_last_error() === JSON_ERROR_NONE) ? $decoded : $instructions;
+            } else {
+                $payload['preparation_instructions'] = $instructions;
+            }
+        }
 
         $setting = ClinicAppointmentSetting::updateOrCreate(
             ['clinic_id' => $clinicId],
@@ -126,17 +141,82 @@ class AppointmentSettingController extends Controller
             'success' => true,
             'message' => 'تم حفظ إعدادات الحجز بنجاح.',
             'data'    => [
-                'clinic_id'             => $clinicId,
-                'is_time_slot_enabled'  => (bool) $setting->is_time_slot_enabled,
-                'booking_mode'          => $setting->is_time_slot_enabled ? 'time_slots' : 'capacity',
-                'booking_window_days'   => $setting->booking_window_days,
-                'requires_approval'     => (bool) $setting->requires_approval,
-                'payment_timeout_hours' => (int) ($setting->payment_timeout_hours ?? 10),
-                'followup_window_days'  => (int) ($setting->followup_window_days ?? 14),
-                'followup_fee'          => (float) ($setting->followup_fee ?? 0.00),
-                'deposit_type'          => (string) ($setting->deposit_type ?? 'none'),
-                'deposit_amount'        => (float) ($setting->deposit_amount ?? 0.00),
+                'clinic_id'                => $clinicId,
+                'is_time_slot_enabled'     => (bool) $setting->is_time_slot_enabled,
+                'booking_mode'             => $setting->is_time_slot_enabled ? 'time_slots' : 'capacity',
+                'booking_window_days'      => $setting->booking_window_days,
+                'requires_approval'        => (bool) $setting->requires_approval,
+                'payment_timeout_hours'    => (int) ($setting->payment_timeout_hours ?? 10),
+                'followup_window_days'     => (int) ($setting->followup_window_days ?? 14),
+                'followup_fee'             => (float) ($setting->followup_fee ?? 0.00),
+                'deposit_type'             => (string) ($setting->deposit_type ?? 'none'),
+                'deposit_amount'           => (float) ($setting->deposit_amount ?? 0.00),
+                'preparation_instructions' => $setting->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions(),
             ],
+        ]);
+    }
+
+    /**
+     * جلب إرشادات التحضير للكشف الخاصة بالعيادة للمريض المصادق.
+     * يعتمد على توكن المريض و هيدر X-Clinic-ID لتحديد العيادة.
+     *
+     * GET /api/v1/patient/preparation-instructions
+     * GET /api/v1/patient/appointment-settings/preparation-instructions
+     * GET /api/v1/preparation-instructions
+     */
+    public function preparationInstructions(Request $request): JsonResponse
+    {
+        $clinic = null;
+
+        // 2. من المستخدم المصادق (مريض أو موظف)
+        if (!$clinic) {
+            $user = $request->user();
+            if ($user) {
+                if ($user instanceof Patient) {
+                    $user = $this->resolveActingPatient($request, $user);
+                }
+                $clinicId = $this->resolveActingClinicId($request, $user);
+                if ($clinicId > 0) {
+                    $clinic = Clinic::find($clinicId);
+                }
+            }
+        }
+
+        // 3. من البارامترات في الـ Request (?clinic_id=X أو هيدر X-Clinic-ID)
+        if (!$clinic) {
+            $paramClinicId = $request->input('clinic_id') ?? $request->header('X-Clinic-ID');
+            if ($paramClinicId) {
+                $clinic = Clinic::find((int) $paramClinicId);
+            }
+        }
+
+        // 4. من معرف الفرع (?branch_id=X)
+        if (!$clinic && $request->has('branch_id')) {
+            $branch = Branch::find($request->input('branch_id'));
+            if ($branch && $branch->clinic_id) {
+                $clinic = Clinic::find($branch->clinic_id);
+            }
+        }
+
+        if (!$clinic) {
+            return response()->json([
+                'success' => false,
+                'message' => 'العيادة غير موجودة أو لم يتم تحديدها.',
+            ], 404);
+        }
+
+        $setting = ClinicAppointmentSetting::where('clinic_id', $clinic->id)->first();
+        $instructions = $setting?->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions();
+
+        return response()->json([
+            'success' => true,
+            'clinic'  => [
+                'id'          => $clinic->id,
+                'name'        => $clinic->name,
+                'slug'        => $clinic->slug,
+                'doctor_name' => $clinic->doctor_name,
+            ],
+            'data'    => $instructions,
         ]);
     }
 }

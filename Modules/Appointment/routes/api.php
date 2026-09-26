@@ -16,6 +16,11 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::put('/v1/appointment-settings',  [AppointmentSettingController::class, 'update']);
     });
 
+    // Patient Preparation Instructions (إرشادات التحضير للكشف للمريض)
+    Route::get('/v1/patient/preparation-instructions', [AppointmentSettingController::class, 'preparationInstructions']);
+    Route::get('/v1/patient/appointment-settings/preparation-instructions', [AppointmentSettingController::class, 'preparationInstructions']);
+    Route::get('/v1/preparation-instructions', [AppointmentSettingController::class, 'preparationInstructions']);
+
     // Schedules & Exceptions — staff only (manage_branch_schedule)
     Route::middleware('staff.permission:manage_branch_schedule')->group(function () {
         Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
@@ -29,8 +34,9 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
 
     // Staff: book on behalf of a patient (manage_appointments)
     Route::middleware('staff.permission:manage_appointments')->group(function () {
-        Route::post('/v1/staff/appointments', [AppointmentController::class, 'store']);
-        Route::get('/v1/staff/appointments',  [AppointmentController::class, 'index']);
+        Route::post('/v1/staff/appointments',     [AppointmentController::class, 'store']);
+        Route::get('/v1/staff/appointments',      [AppointmentController::class, 'index']);
+        Route::get('/v1/staff/appointments/{id}', [AppointmentController::class, 'show']);
     });
 
     // Staff: confirm / reject (confirm_appointments)
@@ -50,6 +56,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Patient & Staff shared: book, list, cancel, reschedule, pay
     Route::post('/v1/appointments',                    [AppointmentController::class, 'store']);
     Route::get('/v1/appointments',                     [AppointmentController::class, 'index']);
+    Route::get('/v1/appointments/{id}',                [AppointmentController::class, 'show']);
     Route::get('/v1/patient/appointments',             [AppointmentController::class, 'patientAppointments']);
     Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
     Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
@@ -85,3 +92,5 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:mana
     Route::delete('/v1/services/{id}',                  [ServiceController::class, 'destroy']);
     Route::patch('/v1/services/{id}/toggle-status',      [ServiceController::class, 'toggleStatus']);
 });
+
+
