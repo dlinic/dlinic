@@ -22,8 +22,9 @@ class UpdateAppointmentSettingRequest extends FormRequest
             'payment_timeout_hours' => ['sometimes', 'required', 'integer', 'min:1', 'max:168'],
             'followup_window_days'  => ['nullable', 'integer', 'min:1', 'max:365'],
             'followup_fee'          => ['nullable', 'numeric', 'min:0'],
-            'deposit_type'          => ['nullable', 'string', 'in:none,fixed,percentage'],
-            'deposit_amount'        => ['nullable', 'numeric', 'min:0'],
+            'deposit_type'             => ['nullable', 'string', 'in:none,fixed,percentage'],
+            'deposit_amount'           => ['nullable', 'numeric', 'min:0'],
+            'preparation_instructions' => ['nullable'],
         ];
     }
 

@@ -2,15 +2,53 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\ClinicVideo\Http\Controllers\ClinicVideoController;
+use Modules\ClinicVideo\Http\Controllers\PatientClinicVideoController;
+use Modules\ClinicVideo\Http\Controllers\PatientStoryController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
-    // Read & Preview: Accessible by both Staff and Patients within the clinic
-    Route::get('/v1/clinic-videos', [ClinicVideoController::class, 'index']);
-    Route::get('/v1/clinic-videos/{id}', [ClinicVideoController::class, 'show']);
+    // -------------------------------------------------------------
+    // Patient Clinic Videos APIs (الفيديوهات التعريفية المقسمة بتصنيفات)
+    // -------------------------------------------------------------
+    Route::prefix('v1/patient/clinic-videos')->group(function () {
+        Route::get('/',           [PatientClinicVideoController::class, 'index']);
+        Route::get('/categories', [PatientClinicVideoController::class, 'categories']);
+        Route::get('/saved',      [PatientClinicVideoController::class, 'saved']);
+        Route::get('/{id}',       [PatientClinicVideoController::class, 'show']);
+        Route::post('/{id}/like', [PatientClinicVideoController::class, 'toggleLike']);
+        Route::post('/{id}/save', [PatientClinicVideoController::class, 'toggleSave']);
+        Route::post('/{id}/view', [PatientClinicVideoController::class, 'recordView']);
+    });
 
-    // Upload & Delete: Doctor or Staff with 'manage_media' permission
+    // -------------------------------------------------------------
+    // Patient Stories APIs (ستوريز العيادة اليومية - 24 ساعة - كلاسيكي كشريط الواتساب)
+    // -------------------------------------------------------------
+    Route::prefix('v1/patient/stories')->group(function () {
+        Route::get('/',           [PatientStoryController::class, 'index']);
+        Route::get('/{id}',       [PatientStoryController::class, 'show']);
+        Route::post('/{id}/like', [PatientStoryController::class, 'toggleLike']);
+        Route::post('/{id}/view', [PatientStoryController::class, 'recordView']);
+    });
+
+    // -------------------------------------------------------------
+    // General / Shared Video & Story APIs (Direct Aliases)
+    // -------------------------------------------------------------
+    Route::get('/v1/clinic-videos',            [ClinicVideoController::class, 'index']);
+    Route::get('/v1/clinic-videos/categories', [PatientClinicVideoController::class, 'categories']);
+    Route::get('/v1/clinic-videos/{id}',       [ClinicVideoController::class, 'show']);
+    Route::post('/v1/clinic-videos/{id}/like', [PatientClinicVideoController::class, 'toggleLike']);
+    Route::post('/v1/clinic-videos/{id}/save', [PatientClinicVideoController::class, 'toggleSave']);
+    Route::post('/v1/clinic-videos/{id}/view', [PatientClinicVideoController::class, 'recordView']);
+
+    Route::get('/v1/stories',                  [PatientStoryController::class, 'index']);
+    Route::get('/v1/stories/{id}',             [PatientStoryController::class, 'show']);
+    Route::post('/v1/stories/{id}/like',       [PatientStoryController::class, 'toggleLike']);
+    Route::post('/v1/stories/{id}/view',       [PatientStoryController::class, 'recordView']);
+
+    // -------------------------------------------------------------
+    // Staff Video Management: Doctor or Staff with 'manage_media'
+    // -------------------------------------------------------------
     Route::middleware('staff.permission:manage_media')->group(function () {
-        Route::post('/v1/clinic-videos', [ClinicVideoController::class, 'store']);
-        Route::delete('/v1/clinic-videos/{id}', [ClinicVideoController::class, 'destroy']);
+        Route::post('/v1/clinic-videos',        [ClinicVideoController::class, 'store']);
+        Route::delete('/v1/clinic-videos/{id}',  [ClinicVideoController::class, 'destroy']);
     });
 });

@@ -371,7 +371,7 @@ class AppointmentService
         return [
             'success'      => true,
             'status_code'  => 201,
-            'message'      => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض (الدفع كاش في مقر العيادة).',
+            'message'      => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
             'booking_code' => $appointment->booking_code,
             'payment'      => [
                 'required' => false,
@@ -991,7 +991,7 @@ class AppointmentService
             $patientIds = array_unique(array_merge($patientIds, $linked));
         }
 
-        $query = Appointment::with(['branch', 'doctor', 'clinic'])->whereIn('patient_id', $patientIds);
+        $query = Appointment::with(['branch', 'doctor', 'clinic.appointmentSetting'])->whereIn('patient_id', $patientIds);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
         }
@@ -1178,9 +1178,425 @@ class AppointmentService
         return $result;
     }
 
-    // -------------------------------------------------------------------------
-    // Formatting
-    // -------------------------------------------------------------------------
+    /**
+     * Get complete details of an appointment and its examination/consultation.
+     */
+    public function getAppointmentDetails(int $id, $actingUser = null): array
+    {
+        $appointment = Appointment::withoutGlobalScopes()
+            ->with([
+                'clinic',
+                'clinic.appointmentSetting',
+                'clinic.specialty',
+                'branch',
+                'patient',
+                'doctor' => fn($q) => $q->with(['certificates', 'awards']),
+                'service' => fn($q) => $q->with('category'),
+                'payments' => fn($q) => $q->latest(),
+                'videoCall',
+                'review',
+            ])
+            ->find($id);
+
+        if (!$appointment) {
+            return $this->error(404, 'الموعد المحدد غير موجود.');
+        }
+
+        if ($actingUser && !$this->canViewAppointment($appointment, $actingUser)) {
+            return $this->error(403, 'غير مصرح لك بالاطلاع على تفاصيل هذا الموعد.');
+        }
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم جلب تفاصيل الموعد والكشف بنجاح.',
+            'data'        => $this->formatComprehensiveAppointmentDetails($appointment, $actingUser),
+        ];
+    }
+
+    /**
+     * Check if actingUser is allowed to view appointment details.
+     */
+    public function canViewAppointment(Appointment $appointment, $actingUser): bool
+    {
+        if (!$actingUser) {
+            return true;
+        }
+
+        if ($actingUser instanceof ClinicStaff) {
+            return (int) $appointment->clinic_id === (int) $actingUser->clinic_id;
+        }
+
+        if ($actingUser instanceof Patient) {
+            $patientIds = [(int) $actingUser->id];
+            if ($actingUser->global_profile_id) {
+                $linked = Patient::withoutGlobalScopes()
+                    ->where('global_profile_id', $actingUser->global_profile_id)
+                    ->pluck('id')
+                    ->map(fn($pid) => (int) $pid)
+                    ->toArray();
+                $patientIds = array_unique(array_merge($patientIds, $linked));
+            }
+            return in_array((int) $appointment->patient_id, $patientIds, true);
+        }
+
+        if ($actingUser instanceof \App\Models\User) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Format comprehensive appointment and examination details with all possible attributes.
+     */
+    public function formatComprehensiveAppointmentDetails(Appointment $appointment, $actingUser = null): array
+    {
+        $statusMap = [
+            'pending'     => ['label' => 'قيد الانتظار والتأكيد', 'icon' => 'hourglass_top', 'badge' => 'bg-amber-500/10 text-amber-600 border-amber-500/20', 'color' => '#d97706'],
+            'confirmed'   => ['label' => 'مؤكد ومعتمد', 'icon' => 'check_circle', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', 'color' => '#059669'],
+            'rescheduled' => ['label' => 'تم تعديل الموعد', 'icon' => 'update', 'badge' => 'bg-sky-500/10 text-sky-600 border-sky-500/20', 'color' => '#0284c7'],
+            'completed'   => ['label' => 'مكتمل ومنتهي', 'icon' => 'task_alt', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', 'color' => '#10b981'],
+            'cancelled'   => ['label' => 'ملغي', 'icon' => 'cancel', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20', 'color' => '#e11d48'],
+            'rejected'    => ['label' => 'مرفوض', 'icon' => 'block', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20', 'color' => '#e11d48'],
+            'no_show'     => ['label' => 'لم يحضر (غياب)', 'icon' => 'person_off', 'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20', 'color' => '#6b7280'],
+        ];
+
+        $statusMeta = $statusMap[$appointment->status] ?? [
+            'label' => $appointment->status,
+            'icon'  => 'info',
+            'badge' => 'bg-slate-500/10 text-slate-600 border-slate-500/20',
+            'color' => '#64748b',
+        ];
+
+        $paymentStatusMap = [
+            'unpaid'             => 'غير مدفوع',
+            'pending'            => 'قيد انتظار السداد',
+            'paid'               => 'تم الدفع بالكامل',
+            'partial_paid'       => 'مدفوع جزئياً',
+            'refunded'           => 'مسترد بالكامل',
+            'partially_refunded' => 'مسترد جزئياً',
+        ];
+
+        $paymentMethodMap = [
+            'cash'           => 'الدفع نقداً في مقر العيادة',
+            'online_paymob'  => 'دفع إلكتروني (بطاقة بنكية / محفظة)',
+            'card'           => 'بطاقة ائتمانية / بنكية',
+            'vodafone_cash'  => 'محفظة إلكترونية',
+            'free_followup'  => 'استشارة متابعة مجانية',
+        ];
+
+        // Dates & Times
+        $dateObj = $appointment->appointment_date ? Carbon::parse($appointment->appointment_date) : null;
+        $dateYmd = $dateObj ? $dateObj->format('Y-m-d') : null;
+        $formattedArabicDate = $dateObj ? $dateObj->locale('ar')->translatedFormat('l d F Y') : null;
+        $dayNameAr = $dateObj ? $dateObj->locale('ar')->translatedFormat('l') : null;
+        $dayNameEn = $dateObj ? $dateObj->format('l') : null;
+
+        $startTimeRaw = $appointment->start_time;
+        $endTimeRaw = $appointment->end_time;
+        $startTimeFormatted = $startTimeRaw ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($startTimeRaw))) : null;
+        $endTimeFormatted = $endTimeRaw ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($endTimeRaw))) : null;
+        $timeRange = ($startTimeFormatted && $endTimeFormatted) ? "{$startTimeFormatted} - {$endTimeFormatted}" : $startTimeFormatted;
+
+        $durationMinutes = 30;
+        if ($startTimeRaw && $endTimeRaw) {
+            $durationMinutes = max(1, (int) round((strtotime($endTimeRaw) - strtotime($startTimeRaw)) / 60));
+        }
+
+        $appointmentDateTime = ($dateYmd && $startTimeRaw) ? Carbon::parse("{$dateYmd} {$startTimeRaw}") : $dateObj;
+        $remainingTimeHuman = $appointmentDateTime ? $appointmentDateTime->locale('ar')->diffForHumans() : null;
+        $isPast = $appointmentDateTime ? $appointmentDateTime->isPast() : false;
+        $isToday = $dateObj ? $dateObj->isToday() : false;
+
+        $bookingCode = $appointment->booking_code;
+        $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($bookingCode);
+
+        // Service & Consultation details (تفاصيل الكشف والخدمة)
+        $service = $appointment->service;
+        $category = $service?->category;
+        $servicePrice = $service ? (float) $service->price : (float) ($appointment->paid_amount ?? 0.0);
+
+        $instructionsList = [
+            'الحضور قبل الموعد المحدد بـ 15 دقيقة لإنهاء إجراءات الدخول وقياس العلامات الحيوية.',
+            'إحضار كافة الفحوصات والتحاليل والتقارير الطبية السابقة ذات الصلة أو قائمة الأدوية الحالية.',
+            'إبراز رمز QR المرفق أو كود الحجز لموظف الاستقبال عند الحضور لمقر العيادة.',
+            'في حال الرغبة في إعادة جدولة الموعد أو إلغائه، يرجى القيام بذلك قبل الموعد بساعتين على الأقل.',
+        ];
+        if ($service && !empty($service->instructions)) {
+            array_unshift($instructionsList, $service->instructions);
+        }
+
+        // Doctor details (الطبيب المعالج)
+        $doctor = $appointment->doctor;
+        $doctorSpecialty = $doctor?->specialty 
+            ?? $appointment->branch?->clinic?->specialty?->name 
+            ?? 'استشاري التخصص';
+
+        $certificates = $doctor?->certificates ? $doctor->certificates->map(fn($c) => [
+            'id'          => $c->id,
+            'name'        => $c->name,
+            'institution' => $c->institution,
+            'year'        => $c->year,
+        ])->values()->all() : [];
+
+        $awards = $doctor?->awards ? $doctor->awards->map(fn($a) => [
+            'id'           => $a->id,
+            'title'        => $a->title,
+            'organization' => $a->organization,
+            'year'         => $a->year,
+        ])->values()->all() : [];
+
+        // Patient details (المريض)
+        $patient = $appointment->patient;
+        $genderLabel = match ($patient?->gender) {
+            'male'   => 'ذكر',
+            'female' => 'أنثى',
+            default  => null,
+        };
+
+        // Branch & Clinic details (الفرع والعيادة)
+        $branch = $appointment->branch;
+        $clinic = $appointment->clinic ?? $branch?->clinic;
+
+        // Financial & Payment details (الحسابات والمدفوعات)
+        $paidAmount = (float) ($appointment->paid_amount ?? 0.0);
+        $depositAmount = $appointment->deposit_amount !== null ? (float) $appointment->deposit_amount : null;
+        $remainingAmount = $appointment->remaining_amount !== null 
+            ? (float) $appointment->remaining_amount 
+            : max(0.0, $servicePrice - $paidAmount);
+
+        $isPaid = in_array($appointment->payment_status, ['paid', 'partial_paid'], true);
+        $isDeadlineExpired = $appointment->payment_deadline_at ? Carbon::parse($appointment->payment_deadline_at)->isPast() : false;
+
+        $paymentsList = $appointment->payments ? $appointment->payments->map(fn($p) => [
+            'id'               => $p->id,
+            'amount'           => (float) $p->amount,
+            'formatted_amount' => number_format((float) $p->amount, 2) . ' ج.م',
+            'currency'         => $p->currency ?? 'EGP',
+            'status'           => $p->status,
+            'payment_method'   => $p->payment_method,
+            'gateway_name'     => $p->gateway_name,
+            'transaction_id'   => $p->transaction_id,
+            'paid_at'          => $p->paid_at?->toIso8601String(),
+            'refunded_amount'  => (float) ($p->refunded_amount ?? 0.0),
+            'checkout_url'     => $p->checkout_url,
+        ])->values()->all() : [];
+
+        // Video Call details
+        $videoCall = $appointment->videoCall;
+        $hasVideoCall = (bool) $videoCall;
+
+        // Review details
+        $review = $appointment->review;
+
+        // Available UI Actions
+        $isStaff = $actingUser instanceof ClinicStaff;
+        $canCancel = in_array($appointment->status, ['pending', 'confirmed', 'rescheduled'], true) && !$isPast;
+        $canReschedule = in_array($appointment->status, ['pending', 'confirmed'], true) && !$isPast;
+        $canPay = ($appointment->status === 'confirmed') && ($appointment->payment_status !== 'paid') && ($appointment->payment_method === 'online_paymob') && !$isDeadlineExpired;
+        $canReview = ($appointment->status === 'completed') && (!$review);
+        $canConfirm = $isStaff && ($appointment->status === 'pending');
+        $canReject = $isStaff && in_array($appointment->status, ['pending', 'confirmed'], true);
+        $canComplete = $isStaff && in_array($appointment->status, ['confirmed', 'rescheduled'], true);
+        $canNoShow = $isStaff && in_array($appointment->status, ['confirmed', 'rescheduled'], true);
+
+        return [
+            // 1. Basic & Identification Info
+            'id'                      => $appointment->id,
+            'booking_code'            => $bookingCode,
+            'barcode'                 => $bookingCode,
+            'qr_code_url'             => $qrCodeUrl,
+            'clinic_id'               => $appointment->clinic_id,
+            'branch_id'               => $appointment->branch_id,
+            'patient_id'              => $appointment->patient_id,
+            'clinic_staff_id'         => $appointment->clinic_staff_id,
+            'doctor_id'               => $appointment->clinic_staff_id,
+            'service_id'              => $appointment->service_id,
+
+            // 2. Status & Lifecycle
+            'status'                  => $appointment->status,
+            'status_key'              => $appointment->status,
+            'status_label'            => $statusMeta['label'],
+            'status_badge'            => $statusMeta['badge'],
+            'badge_class'             => $statusMeta['badge'],
+            'badge_icon'              => $statusMeta['icon'],
+            'status_color'            => $statusMeta['color'],
+            'is_followup'             => (bool) $appointment->is_followup,
+            'is_past'                 => $isPast,
+            'is_today'                => $isToday,
+            'notes'                   => $appointment->notes,
+            'patient_notes'           => $appointment->notes,
+            'rejection_reason'        => $appointment->rejection_reason,
+
+            // 3. Timing & Schedule Details (المعاد والوقت)
+            'appointment_date'        => $dateYmd,
+            'date'                    => $dateYmd,
+            'date_formatted'          => $formattedArabicDate,
+            'day_name_ar'             => $dayNameAr,
+            'day_name_en'             => $dayNameEn,
+            'start_time'              => $startTimeRaw,
+            'end_time'                => $endTimeRaw,
+            'time_display'            => $startTimeFormatted,
+            'start_time_formatted'    => $startTimeFormatted,
+            'end_time_formatted'      => $endTimeFormatted,
+            'time_range'              => $timeRange,
+            'duration_minutes'        => $durationMinutes,
+            'remaining_time_human'    => $remainingTimeHuman,
+
+            // 4. Consultation & Service Details (تفاصيل الكشف والخدمة)
+            'service'                 => [
+                'id'                 => $service?->id ?? $appointment->service_id,
+                'title'              => $service?->title ?? 'كشف واستشارة طبية',
+                'name'               => $service?->title ?? 'كشف واستشارة طبية',
+                'category_id'        => $service?->category_id,
+                'category_name'      => $category?->name ?? $doctorSpecialty,
+                'description'        => $service?->description,
+                'price'              => $servicePrice,
+                'formatted_price'    => number_format($servicePrice, 2) . ' ج.م',
+                'estimated_duration' => $service?->estimated_duration ?? "{$durationMinutes} دقيقة",
+                'instructions'       => $service?->instructions,
+                'is_active'          => $service?->is_active ?? true,
+            ],
+            'service_name'            => $service?->title ?? 'كشف واستشارة طبية',
+            'service_price'           => $servicePrice,
+            'formatted_service_price' => number_format($servicePrice, 2) . ' ج.م',
+
+            // 5. Doctor Details (الطبيب المعالج)
+            'doctor'                  => [
+                'id'                   => $doctor?->id ?? $appointment->clinic_staff_id,
+                'name'                 => $doctor?->name ?? 'د. الطبيب المعالج',
+                'title'                => $doctor?->title ?? 'طبيب استشاري',
+                'specialty'            => $doctorSpecialty,
+                'experience_years'     => $doctor?->experience_years,
+                'bio'                  => $doctor?->bio,
+                'avatar_url'           => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
+                'phone'                => $doctor?->phone,
+                'featured_certificate' => $doctor?->featured_certificate,
+                'certificates'         => $certificates,
+                'awards'               => $awards,
+            ],
+            'doctor_name'             => $doctor?->name ?? 'د. الطبيب المعالج',
+            'doctor_title'            => $doctor?->title ?? 'طبيب استشاري',
+            'doctor_specialty'        => $doctorSpecialty,
+            'doctor_avatar'           => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
+
+            // 6. Patient Details (المريض)
+            'patient'                 => [
+                'id'           => $patient?->id ?? $appointment->patient_id,
+                'name'         => $patient?->name ?? 'مريض العيادة',
+                'phone'        => $patient?->phone,
+                'email'        => $patient?->email,
+                'gender'       => $patient?->gender,
+                'gender_label' => $genderLabel,
+                'age'          => $patient?->age,
+                'birth_date'   => $patient?->birth_date?->format('Y-m-d'),
+                'notes'        => $patient?->notes,
+            ],
+            'patient_name'            => $patient?->name ?? 'مريض العيادة',
+            'patient_phone'           => $patient?->phone,
+
+            // 7. Branch & Clinic / Location (الفرع والعيادة ومقر الكشف)
+            'branch'                  => [
+                'id'              => $branch?->id ?? $appointment->branch_id,
+                'name'            => $branch?->name ?? 'فرع العيادة الرئيسي',
+                'address'         => $branch?->address ?? 'مقر العيادة',
+                'phone'           => $branch?->phone,
+                'google_maps_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q=' . urlencode(($branch?->name ?? '') . ' ' . ($branch?->address ?? '')),
+                'latitude'        => $branch?->latitude !== null ? (float) $branch->latitude : null,
+                'longitude'       => $branch?->longitude !== null ? (float) $branch->longitude : null,
+            ],
+            'branch_name'             => $branch?->name ?? 'فرع العيادة الرئيسي',
+            'branch_address'          => $branch?->address ?? 'مقر العيادة',
+            'branch_phone'            => $branch?->phone,
+            'map_url'                 => $branch?->google_maps_url ?? 'https://maps.google.com/?q=' . urlencode(($branch?->name ?? '') . ' ' . ($branch?->address ?? '')),
+
+            'clinic'                  => [
+                'id'             => $clinic?->id ?? $appointment->clinic_id,
+                'name'           => $clinic?->name ?? 'العيادة التخصصية',
+                'doctor_name'    => $clinic?->doctor_name,
+                'phone'          => $clinic?->doctor_phone,
+                'email'          => $clinic?->doctor_email,
+                'logo_url'       => $clinic?->logo ? asset('storage/' . $clinic->logo) : null,
+                'specialty'      => $clinic?->specialty?->name,
+                'primary_color'  => $clinic?->primary_color ?? '#1e3a8a',
+            ],
+            'clinic_name'             => $clinic?->name ?? 'العيادة التخصصية',
+
+            // 8. Payment & Financial Details (المدفوعات والمحاسبة والرسوم)
+            'payment'                 => [
+                'method'                    => $appointment->payment_method,
+                'method_label'              => $paymentMethodMap[$appointment->payment_method] ?? $appointment->payment_method,
+                'status'                    => $appointment->payment_status,
+                'status_label'              => $paymentStatusMap[$appointment->payment_status] ?? $appointment->payment_status,
+                'is_paid'                   => $isPaid,
+                'total_price'               => $servicePrice,
+                'formatted_total_price'     => number_format($servicePrice, 2) . ' ج.م',
+                'paid_amount'               => $paidAmount,
+                'formatted_paid_amount'     => number_format($paidAmount, 2) . ' ج.م',
+                'deposit_amount'            => $depositAmount,
+                'remaining_amount'          => $remainingAmount,
+                'formatted_remaining_amount'=> number_format($remainingAmount, 2) . ' ج.م',
+                'currency'                  => 'EGP',
+                'currency_symbol'           => 'ج.م',
+                'payment_deadline_at'       => $appointment->payment_deadline_at?->toIso8601String(),
+                'is_deadline_expired'       => $isDeadlineExpired,
+                'transactions'              => $paymentsList,
+            ],
+            'payment_method'          => $appointment->payment_method,
+            'payment_method_label'    => $paymentMethodMap[$appointment->payment_method] ?? $appointment->payment_method,
+            'payment_status'          => $appointment->payment_status,
+            'payment_status_label'    => $paymentStatusMap[$appointment->payment_status] ?? $appointment->payment_status,
+            'paid_amount'             => $paidAmount,
+            'remaining_amount'        => $remainingAmount,
+            'deposit_amount'          => $depositAmount,
+
+            // 9. Video Call Consultation (كشف أونلاين عبر مكالمة فيديو)
+            'video_call'              => $hasVideoCall ? [
+                'is_video_call'     => true,
+                'id'                => $videoCall->id,
+                'room_id'           => $videoCall->room_id,
+                'status'            => $videoCall->status,
+                'call_status'       => $videoCall->call_status,
+                'starts_at'         => $videoCall->starts_at?->toIso8601String(),
+                'ended_at'          => $videoCall->ended_at?->toIso8601String(),
+                'duration_minutes'  => ($videoCall->started_at && $videoCall->ended_at)
+                    ? (int) round($videoCall->ended_at->diffInMinutes($videoCall->started_at))
+                    : null,
+                'call_url'          => $videoCall->room_id ? url('/video-calls/' . $videoCall->room_id) : null,
+            ] : [
+                'is_video_call'     => false,
+            ],
+
+            // 10. Patient Review (تقييم الزيارة بعد اكتمالها)
+            'review'                  => $review ? [
+                'id'         => $review->id,
+                'rating'     => (int) $review->rating,
+                'comment'    => $review->comment,
+                'created_at' => $review->created_at?->toIso8601String(),
+            ] : null,
+
+            // 11. Instructions & Guidelines (تعليمات وإرشادات التحضير للكشف)
+            'instructions'            => $instructionsList,
+            'preparation_instructions'=> $clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
+
+            // 12. Actions & UI Flags (الإجراءات المتاحة للمستخدم)
+            'actions'                 => [
+                'can_cancel'     => $canCancel,
+                'can_reschedule' => $canReschedule,
+                'can_pay'        => $canPay,
+                'can_review'     => $canReview,
+                'can_confirm'    => $canConfirm,
+                'can_reject'     => $canReject,
+                'can_complete'   => $canComplete,
+                'can_no_show'    => $canNoShow,
+            ],
+
+            // Timestamps
+            'created_at'              => $appointment->created_at?->toIso8601String(),
+            'updated_at'              => $appointment->updated_at?->toIso8601String(),
+        ];
+    }
 
     /**
      * Format a single appointment for API output.
@@ -1249,6 +1665,7 @@ class AppointmentService
             'is_followup' => (bool) $appointment->is_followup,
             'payment_deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
             'notes' => $appointment->notes,
+            'preparation_instructions' => $appointment->clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
             'rejection_reason' => $appointment->rejection_reason,
             'created_at' => $appointment->created_at?->toDateTimeString(),
             'updated_at' => $appointment->updated_at?->toDateTimeString(),

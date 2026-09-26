@@ -61,9 +61,9 @@ class AppointmentResource extends JsonResource
             'badge_icon'       => $statusMeta['icon'],
             'status_label'     => $statusMeta['label'],
             'status_icon'      => $statusMeta['icon'],
-            'status_badge'     => $statusMeta['badge'],
-            'notes'            => $this->notes,
-            'rejection_reason' => $this->rejection_reason,
+            'notes'                    => $this->notes,
+            'preparation_instructions' => $this->clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'rejection_reason'         => $this->rejection_reason,
             'created_at'       => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at'       => $this->updated_at?->format('Y-m-d H:i:s'),
         ];
