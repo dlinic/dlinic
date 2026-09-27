@@ -120,7 +120,8 @@ class AppointmentController extends Controller
         }
 
         $patient = $this->resolveActingPatient($request, $user);
-        $result  = $this->appointmentService->getPatientAppointments($patient);
+        $clinicId = $this->resolveActingClinicId($request, $patient);
+        $result  = $this->appointmentService->getPatientAppointments($patient, $clinicId);
 
         return response()->json(['success' => true, 'data' => $result]);
     }

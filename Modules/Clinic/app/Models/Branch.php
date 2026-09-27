@@ -10,7 +10,6 @@ use App\Models\Appointment;
 use App\Models\Schedule;
 use Modules\Appointment\Models\ScheduleException;
 use Modules\Appointment\Models\Service;
-use Modules\Appointment\Models\Waitlist;
 use Modules\ClinicVideo\Models\ClinicVideo;
 
 class Branch extends Model
@@ -81,14 +80,6 @@ class Branch extends Model
     public function appointments()
     {
         return $this->hasMany(Appointment::class);
-    }
-
-    /**
-     * Relationship: Branch has many Waitlists.
-     */
-    public function waitlists()
-    {
-        return $this->hasMany(Waitlist::class);
     }
 
     /**
