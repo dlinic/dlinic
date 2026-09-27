@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\Auth;
 
+use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ResendOtpRequest extends FormRequest
@@ -14,8 +15,9 @@ class ResendOtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => 'required|string',
-            'purpose' => 'nullable|string|in:registration,password_reset',
+            'phone' => ['required', 'string', new ValidPhoneNumber],
+            'purpose' => 'nullable|string|in:registration',
+            'clinic_id' => 'nullable|integer|exists:clinics,id',
         ];
     }
 
@@ -23,7 +25,7 @@ class ResendOtpRequest extends FormRequest
     {
         return [
             'phone.required' => 'رقم الهاتف مطلوب.',
-            'purpose.in' => 'الغرض المحدد غير صالح.',
+            'purpose.in' => 'إعادة إرسال كود التحقق متاح فقط للتسجيل. لاستعادة كلمة المرور يرجى استخدام نسيت كلمة المرور.',
             'purpose.string' => 'الغرض يجب أن يكون نصاً.',
         ];
     }

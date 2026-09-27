@@ -4,8 +4,8 @@ namespace Modules\Auth\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Patient\Models\Patient;
 use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 
 class PatientOtp extends Model
 {
@@ -14,6 +14,7 @@ class PatientOtp extends Model
     protected $table = 'patient_otps';
 
     protected $fillable = [
+        'clinic_id',
         'patient_id',
         'purpose',
         'staff_id',
