@@ -41,10 +41,19 @@ class Appointment extends Model
         'payment_reminder_sent_at',
         'notes',
         'rejection_reason',
+        'queue_number',
+        'queue_status',
+        'checked_in_at',
+        'called_in_at',
+        'served_at',
     ];
 
     protected $casts = [
         'appointment_date'         => 'date',
+        'queue_number'             => 'integer',
+        'checked_in_at'            => 'datetime',
+        'called_in_at'             => 'datetime',
+        'served_at'                => 'datetime',
         'paid_amount'              => 'decimal:2',
         'deposit_amount'           => 'decimal:2',
         'remaining_amount'         => 'decimal:2',

@@ -6,6 +6,7 @@ use Modules\Appointment\Http\Controllers\AppointmentController;
 use Modules\Appointment\Http\Controllers\AppointmentSettingController;
 use Modules\Appointment\Http\Controllers\ServiceController;
 use Modules\Appointment\Http\Controllers\CategoryController;
+use Modules\Appointment\Http\Controllers\QueueController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Appointment Settings
@@ -50,6 +51,14 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::middleware('staff.permission:manage_appointments')->group(function () {
         Route::post('/v1/appointments/{id}/complete', [AppointmentController::class, 'complete']);
         Route::post('/v1/appointments/{id}/no-show',  [AppointmentController::class, 'noShow']);
+
+        // Smart Live Queue - Staff Operations (Doctor / Receptionist / Nurse)
+        Route::get('/v1/staff/queue',                [QueueController::class, 'staffQueue']);
+        Route::post('/v1/staff/queue/{id}/check-in', [QueueController::class, 'checkIn']);
+        Route::post('/v1/staff/queue/next',          [QueueController::class, 'callNext']);
+        Route::post('/v1/staff/queue/{id}/hold',     [QueueController::class, 'hold']);
+        Route::post('/v1/staff/queue/{id}/recall',   [QueueController::class, 'recall']);
+        Route::post('/v1/staff/queue/{id}/call',     [QueueController::class, 'callSpecific']);
     });
 
     // Patient & Staff shared: book, list, cancel, reschedule, pay
@@ -61,6 +70,11 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
     Route::post('/v1/appointments/{id}/pay',           [AppointmentController::class, 'pay']);
     Route::get('/v1/appointments/{id}/payment-status',  [AppointmentController::class, 'paymentStatus']);
+
+    // Patient Real-time Queue Tracking (Live from home)
+    Route::get('/v1/patient/queue-tracker',            [QueueController::class, 'patientQueue']);
+    Route::get('/v1/patient/queue',                    [QueueController::class, 'patientQueue']);
+    Route::get('/v1/appointments/{id}/queue',          [QueueController::class, 'patientQueue']);
 
     // Patient-facing Categories & Services (White Label / Workspace aware)
     Route::get('/v1/patient/categories',               [CategoryController::class, 'patientIndex']);
