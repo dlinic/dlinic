@@ -36,7 +36,6 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\VideoCall;
 use App\Models\VideoCallSchedule;
-use App\Models\Waitlist;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -543,7 +542,7 @@ class ClinicSeeder extends Seeder
             $secRole->permissions()->sync(
                 $tenantPermissions->whereIn('key', [
                     'view_patients', 'manage_patients', 'manage_appointments', 'confirm_appointments',
-                    'cancel_appointments', 'manage_waitlist', 'check_in_patient', 'manage_chat',
+                    'cancel_appointments', 'check_in_patient', 'manage_chat',
                     'manage_billing', 'view_payments'
                 ])->pluck('id')
             );
@@ -1031,24 +1030,6 @@ class ClinicSeeder extends Seeder
                     ]);
                 }
             }
-
-            // ── Waitlist ─────────────────────────────────────────────
-            Waitlist::create([
-                'clinic_id'      => $clinic->id,
-                'branch_id'      => $branches[0]->id,
-                'patient_id'     => $patients[4]->id,
-                'service_id'     => $allServices[0]->id,
-                'preferred_date' => Carbon::now()->addDays(2)->toDateString(),
-                'status'         => 'waiting',
-            ]);
-            Waitlist::create([
-                'clinic_id'      => $clinic->id,
-                'branch_id'      => $branches[1]->id,
-                'patient_id'     => $patients[5]->id,
-                'service_id'     => $allServices[1]->id,
-                'preferred_date' => Carbon::now()->addDays(3)->toDateString(),
-                'status'         => 'notified',
-            ]);
 
             // ── Video Calls (Teleconsultations) ──────────────────────
             VideoCall::create([

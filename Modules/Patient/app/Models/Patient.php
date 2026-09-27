@@ -13,7 +13,6 @@ use App\Models\PatientGlobalProfile;
 use App\Models\PatientOtp;
 use App\Models\Payment;
 use App\Models\ChatConversation;
-use Modules\Appointment\Models\Waitlist;
 use Modules\Notification\Models\DeviceToken;
 use Modules\Clinic\Models\Review;
 
@@ -80,14 +79,6 @@ class Patient extends Authenticatable
     public function appointments()
     {
         return $this->hasMany(Appointment::class);
-    }
-
-    /**
-     * Relationship: Patient has many Waitlists.
-     */
-    public function waitlists()
-    {
-        return $this->hasMany(Waitlist::class);
     }
 
     /**

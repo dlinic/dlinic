@@ -25,19 +25,23 @@ class ClinicAppointmentSetting extends Model
         'followup_fee',
         'deposit_type',
         'deposit_amount',
+        'cancellation_refund_days',
+        'cancellation_refund_hours',
         'preparation_instructions',
     ];
 
     protected $casts = [
-        'is_time_slot_enabled'     => 'boolean',
-        'booking_window_days'      => 'integer',
-        'requires_approval'        => 'boolean',
-        'payment_timeout_hours'    => 'integer',
-        'followup_window_days'     => 'integer',
-        'followup_fee'             => 'decimal:2',
-        'deposit_type'             => 'string',
-        'deposit_amount'           => 'decimal:2',
-        'preparation_instructions' => 'array',
+        'is_time_slot_enabled'      => 'boolean',
+        'booking_window_days'       => 'integer',
+        'requires_approval'         => 'boolean',
+        'payment_timeout_hours'     => 'integer',
+        'followup_window_days'      => 'integer',
+        'followup_fee'              => 'decimal:2',
+        'deposit_type'              => 'string',
+        'deposit_amount'            => 'decimal:2',
+        'cancellation_refund_days'  => 'integer',
+        'cancellation_refund_hours' => 'integer',
+        'preparation_instructions'  => 'array',
     ];
 
     /**

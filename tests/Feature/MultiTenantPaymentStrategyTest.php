@@ -16,7 +16,6 @@ use App\Models\Role;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use App\Models\Waitlist;
 use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -1273,6 +1272,85 @@ class MultiTenantPaymentStrategyTest extends TestCase
     }
 
     /**
+     * 18.b Test: Rescheduling to a different branch with branch-specific service price and cash difference.
+     */
+    public function test_rescheduling_to_different_branch_with_branch_service_pricing(): void
+    {
+        // Second branch for same clinic
+        $branch2 = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'فرع المعادي',
+            'phone'     => '01000000099',
+            'address'   => 'شارع 9 المعادي',
+            'is_active' => true,
+        ]);
+
+        // Branch 2 schedule for doctor
+        Schedule::create([
+            'clinic_id'       => $this->clinic->id,
+            'branch_id'       => $branch2->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week'     => strtolower(now()->addDay()->format('l')),
+            'start_time'      => '08:00:00',
+            'end_time'        => '22:00:00',
+            'slot_duration'   => 30,
+            'is_active'       => true,
+        ]);
+
+        // Branch 2 specific service with different price (e.g. 200 instead of 350)
+        $branch2Service = Service::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $branch2->id,
+            'title'     => 'كشف استشاري فرع المعادي',
+            'price'     => 200.00,
+            'is_active' => true,
+        ]);
+
+        // Existing paid cash appointment in branch 1 (350 EGP)
+        $appointment = Appointment::create([
+            'clinic_id'           => $this->clinic->id,
+            'branch_id'           => $this->branch->id,
+            'patient_id'          => $this->patient->id,
+            'clinic_staff_id'     => $this->doctor->id,
+            'service_id'          => $this->service->id,
+            'appointment_date'    => now()->format('Y-m-d'),
+            'start_time'          => '10:00:00',
+            'end_time'            => '10:30:00',
+            'status'              => 'confirmed',
+            'payment_method'      => 'cash',
+            'payment_status'      => 'paid',
+            'paid_amount'         => 350.00,
+            'remaining_amount'    => 0.00,
+        ]);
+
+        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+
+        // Reschedule to branch 2 with branch 2 service (price 200) -> 150 EGP refund due in cash
+        $response = $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
+                'branch_id'        => $branch2->id,
+                'service_id'       => $branch2Service->id,
+                'appointment_date' => now()->addDay()->format('Y-m-d'),
+                'start_time'       => '14:00',
+                'end_time'         => '14:30',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('financial_summary.refund_due', 150)
+            ->assertJsonPath('financial_summary.refund_type', 'cash');
+
+        $appointment->refresh();
+        $this->assertEquals($branch2->id, $appointment->branch_id);
+        $this->assertEquals($branch2Service->id, $appointment->service_id);
+        $this->assertEquals('rescheduled', $appointment->status);
+        $this->assertEquals('paid', $appointment->payment_status);
+        $this->assertEquals(200.00, (float)$appointment->paid_amount);
+        $this->assertEquals(0.00, (float)$appointment->remaining_amount);
+        $this->assertStringContainsString('مستحق استرداد نقدي للمريض: 150 ج.م', $appointment->notes);
+    }
+
+    /**
      * 19. Test: Payment deadline reminder notification command.
      */
     public function test_payment_deadline_reminder_command(): void
@@ -1301,57 +1379,6 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         $appointment->refresh();
         $this->assertNotNull($appointment->payment_reminder_sent_at);
-    }
-
-    /**
-     * 20. Test: Cancellation auto-promotes first waitlist patient.
-     */
-    public function test_cancellation_auto_promotes_first_waitlist_patient(): void
-    {
-        // 1. Create a patient on the waitlist for today
-        $waitlistPatient = Patient::create([
-            'clinic_id' => $this->clinic->id,
-            'name'      => 'مريض قائمة الانتظار',
-            'phone'     => '01055566677',
-            'is_active' => true,
-        ]);
-
-        $waitlistEntry = Waitlist::create([
-            'clinic_id'      => $this->clinic->id,
-            'branch_id'      => $this->branch->id,
-            'patient_id'     => $waitlistPatient->id,
-            'service_id'     => $this->service->id,
-            'preferred_date' => now()->format('Y-m-d'),
-            'status'         => 'waiting',
-        ]);
-
-        // 2. Existing appointment for today gets cancelled
-        $appointment = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient->id,
-            'clinic_staff_id'  => $this->doctor->id,
-            'service_id'       => $this->service->id,
-            'appointment_date' => now()->format('Y-m-d'),
-            'start_time'       => '15:00:00',
-            'end_time'         => '15:30:00',
-            'status'           => 'confirmed',
-            'payment_method'   => 'cash',
-            'payment_status'   => 'unpaid',
-        ]);
-
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
-
-        $response = $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
-                'reason' => 'إلغاء الموعد لظروف خاصة',
-            ]);
-
-        $response->assertOk();
-
-        // 3. Verify waitlist entry status changed to 'notified'
-        $waitlistEntry->refresh();
-        $this->assertEquals('notified', $waitlistEntry->status);
     }
 
     /**
