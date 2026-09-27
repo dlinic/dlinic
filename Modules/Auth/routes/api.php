@@ -1,22 +1,31 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Modules\Auth\Http\Controllers\UnifiedAuthController;
-use Modules\Auth\Http\Controllers\StaffAuthController;
-use Modules\Auth\Http\Controllers\PatientAuthController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Modules\Auth\Http\Controllers\PatientAuthController;
+use Modules\Auth\Http\Controllers\StaffAuthController;
+use Modules\Auth\Http\Controllers\UnifiedAuthController;
 
 // --- UNIFIED AUTHENTICATION (SECTION 2.0) ---
 Route::prefix('v1/auth')->group(function () {
-    Route::post('/check-phone', [UnifiedAuthController::class, 'checkPhone']);
-    Route::post('/resend-otp', [UnifiedAuthController::class, 'resendOtp']);
-    Route::post('/staff-login', [UnifiedAuthController::class, 'staffLogin']);
-    Route::post('/patient-login', [UnifiedAuthController::class, 'patientLogin']);
-    Route::post('/patient-register-step1', [UnifiedAuthController::class, 'patientRegisterStep1']);
-    Route::post('/patient-register-step2', [UnifiedAuthController::class, 'patientRegisterStep2']);
-    Route::post('/patient-verify-otp', [UnifiedAuthController::class, 'patientVerifyOtp']);
-    Route::post('/forgot-password', [UnifiedAuthController::class, 'forgotPassword']);
-    Route::post('/reset-password', [UnifiedAuthController::class, 'resetPassword']);
+    Route::post('/check-phone', [UnifiedAuthController::class, 'checkPhone'])
+        ->middleware('throttle:auth-check-phone');
+    Route::post('/resend-otp', [UnifiedAuthController::class, 'resendOtp'])
+        ->middleware('throttle:auth-otp');
+    Route::post('/staff-login', [UnifiedAuthController::class, 'staffLogin'])
+        ->middleware('throttle:auth-login');
+    Route::post('/patient-login', [UnifiedAuthController::class, 'patientLogin'])
+        ->middleware('throttle:auth-login');
+    Route::post('/patient-register-step1', [UnifiedAuthController::class, 'patientRegisterStep1'])
+        ->middleware('throttle:auth-register');
+    Route::post('/patient-register-step2', [UnifiedAuthController::class, 'patientRegisterStep2'])
+        ->middleware('throttle:auth-otp');
+    Route::post('/patient-verify-otp', [UnifiedAuthController::class, 'patientVerifyOtp'])
+        ->middleware('throttle:auth-otp');
+    Route::post('/forgot-password', [UnifiedAuthController::class, 'forgotPassword'])
+        ->middleware('throttle:auth-otp');
+    Route::post('/reset-password', [UnifiedAuthController::class, 'resetPassword'])
+        ->middleware('throttle:auth-otp');
 
     // Authenticated Endpoints (Sanctum only)
     Route::middleware(['auth:sanctum'])->group(function () {
@@ -33,27 +42,30 @@ Route::prefix('v1/auth')->group(function () {
 });
 
 // --- LEGACY / BACKWARD COMPATIBLE ROUTES ---
-Route::post('/staff/login', [StaffAuthController::class, 'login']);
+Route::post('/staff/login', [StaffAuthController::class, 'login'])
+    ->middleware('throttle:auth-login');
 
 Route::middleware('auth:staff')->group(function () {
     Route::post('/staff/logout', [StaffAuthController::class, 'logout']);
 
     Route::get('/staff/me', function (Request $request) {
         return response()->json([
-            'staff' => $request->user()
+            'staff' => $request->user(),
         ]);
     });
 });
 
-Route::post('/patient/otp/request', [PatientAuthController::class, 'requestOtp']);
-Route::post('/patient/otp/verify', [PatientAuthController::class, 'verifyOtp']);
+Route::post('/patient/otp/request', [PatientAuthController::class, 'requestOtp'])
+    ->middleware('throttle:auth-otp');
+Route::post('/patient/otp/verify', [PatientAuthController::class, 'verifyOtp'])
+    ->middleware('throttle:auth-otp');
 
 Route::middleware('auth:patient')->group(function () {
     Route::post('/patient/logout', [PatientAuthController::class, 'logout']);
 
     Route::get('/patient/me', function (Request $request) {
         return response()->json([
-            'patient' => $request->user()
+            'patient' => $request->user(),
         ]);
     });
 });

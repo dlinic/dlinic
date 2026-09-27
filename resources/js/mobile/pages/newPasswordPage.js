@@ -6,7 +6,7 @@
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
-import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
+import { authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
 
 class NewPasswordPage {
     constructor() {
@@ -38,8 +38,14 @@ class NewPasswordPage {
 
     initParams() {
         const urlParams = new URLSearchParams(window.location.search);
-        this.phone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
+        const rawPhone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
+        this.phone = normalizePhone(rawPhone);
         this.otpCode = urlParams.get('otp_code') || sessionStorage.getItem('myclinic_reset_otp') || '';
+
+        const urlClinic = urlParams.get('clinic_id');
+        if (urlClinic) {
+            setClinicId(urlClinic);
+        }
     }
 
     setupThemeToggle() {
@@ -216,6 +222,19 @@ class NewPasswordPage {
                     return;
                 }
 
+                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
+                const clinicId = getClinicId();
+                if (!clinicId) {
+                    showToast({
+                        message: 'يرجى اختيار العيادة أولاً لإعادة تعيين كلمة المرور 🏥',
+                        type: 'warning'
+                    });
+                    setTimeout(() => {
+                        window.location.href = '/mobile/choose-doctor';
+                    }, 1000);
+                    return;
+                }
+
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
@@ -226,8 +245,6 @@ class NewPasswordPage {
                 }
 
                 try {
-                    const clinicId = getClinicId();
-
                     const res = await authService.resetPassword({
                         phone: this.phone,
                         otp_code: this.otpCode,
@@ -244,13 +261,19 @@ class NewPasswordPage {
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/login?phone=${encodeURIComponent(this.phone)}`;
+                        window.location.href = `/mobile/login?phone=${encodeURIComponent(this.phone)}&clinic_id=${clinicId}`;
                     }, 600);
 
                 } catch (error) {
                     console.error('[NewPasswordPage] Error:', error);
+                    let errMessage = error.message;
+                    if (error.status === 422 || error.status === 400) {
+                        errMessage = error.message || 'فشل تحديث كلمة المرور، يرجى التأكد من صحة كود التحقق.';
+                    } else if (error.status === 429) {
+                        errMessage = 'تجاوزت الحد المسموح لمحاولات التحديث. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                    }
                     showToast({
-                        message: error.message || 'فشل تحديث كلمة المرور، يرجى التأكد من كود التحقق والمحاولة مجدداً.',
+                        message: errMessage || 'فشل تحديث كلمة المرور، يرجى التأكد من كود التحقق والمحاولة مجدداً.',
                         type: 'error'
                     });
                 } finally {

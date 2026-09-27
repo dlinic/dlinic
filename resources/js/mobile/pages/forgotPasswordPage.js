@@ -6,7 +6,7 @@
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
-import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
+import { authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
 
 class ForgotPasswordPage {
     constructor() {
@@ -71,12 +71,36 @@ class ForgotPasswordPage {
 
                 if (this.isSubmitting) return;
 
-                const phone = phoneInput ? phoneInput.value.trim().replace(/\s+/g, '') : '';
+                const rawPhone = phoneInput ? phoneInput.value.trim() : '';
+                const normPhone = normalizePhone(rawPhone);
 
-                if (!phone || phone.length < 10) {
+                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
+                const clinicId = getClinicId();
+                if (!clinicId) {
                     showToast({
-                        message: 'يرجى إدخال رقم هاتف محمول صالح (11 رقم)',
+                        message: 'يرجى اختيار العيادة أولاً لاستعادة كلمة المرور 🏥',
                         type: 'warning'
+                    });
+                    setTimeout(() => {
+                        window.location.href = '/mobile/choose-doctor';
+                    }, 1000);
+                    return;
+                }
+
+                // 2. Validate Egyptian Phone
+                if (!normPhone) {
+                    showToast({
+                        message: 'يرجى إدخال رقم الهاتف المحمول',
+                        type: 'warning'
+                    });
+                    if (phoneInput) phoneInput.focus();
+                    return;
+                }
+
+                if (!isValidEgyptianPhone(normPhone)) {
+                    showToast({
+                        message: 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)',
+                        type: 'error'
                     });
                     if (phoneInput) phoneInput.focus();
                     return;
@@ -92,11 +116,10 @@ class ForgotPasswordPage {
                 }
 
                 try {
-                    const clinicId = getClinicId();
-                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, phone);
+                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, normPhone);
 
                     const res = await authService.forgotPassword({
-                        phone,
+                        phone: normPhone,
                         clinic_id: clinicId,
                     });
 
@@ -106,13 +129,19 @@ class ForgotPasswordPage {
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(phone)}&flow=reset_password`;
+                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=reset_password&clinic_id=${clinicId}`;
                     }, 500);
 
                 } catch (error) {
                     console.error('[ForgotPasswordPage] Error:', error);
+                    let errMessage = error.message;
+                    if (error.status === 404) {
+                        errMessage = 'رقم الهاتف غير مسجل في هذه العيادة.';
+                    } else if (error.status === 429) {
+                        errMessage = 'تجاوزت الحد المسموح لمحاولات إرسال الكود. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                    }
                     showToast({
-                        message: error.message || 'رقم الجوال غير مسجل لدينا أو حدث خطأ أثناء الإرسال.',
+                        message: errMessage || 'رقم الجوال غير مسجل لدينا أو حدث خطأ أثناء الإرسال.',
                         type: 'error'
                     });
                 } finally {

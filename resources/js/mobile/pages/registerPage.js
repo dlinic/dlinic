@@ -1,7 +1,7 @@
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
-import { authService, getClinicId, STORAGE_KEYS } from '../services/apiService.js';
+import { authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
 
 class RegisterPage {
     constructor() {
@@ -541,7 +541,8 @@ class RegisterPage {
                 if (this.isSubmitting) return;
 
                 const name = nameInput ? nameInput.value.trim() : '';
-                const phone = phoneInput ? phoneInput.value.trim().replace(/\s+/g, '') : '';
+                const rawPhone = phoneInput ? phoneInput.value.trim() : '';
+                const normPhone = normalizePhone(rawPhone);
                 const birthDate = birthDateInput ? birthDateInput.value.trim() : '';
                 const gender = genderInput ? genderInput.value : 'male';
                 const email = emailInput ? emailInput.value.trim() : null;
@@ -549,7 +550,20 @@ class RegisterPage {
                 const passwordConf = passwordConfInput ? passwordConfInput.value : '';
                 const isTermsChecked = termsCheckbox ? termsCheckbox.checked : false;
 
-                // Validation
+                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
+                const clinicId = getClinicId();
+                if (!clinicId) {
+                    showToast({
+                        message: 'يرجى اختيار العيادة أولاً لإتمام التسجيل 🏥',
+                        type: 'warning'
+                    });
+                    setTimeout(() => {
+                        window.location.href = '/mobile/choose-doctor';
+                    }, 1000);
+                    return;
+                }
+
+                // 2. Input Validation
                 if (!name || name.length < 3) {
                     showToast({
                         message: 'يرجى إدخال اسم المريض ثلاثياً بشكل صحيح',
@@ -559,10 +573,19 @@ class RegisterPage {
                     return;
                 }
 
-                if (!phone || phone.length < 10) {
+                if (!normPhone) {
                     showToast({
-                        message: 'يرجى إدخال رقم هاتف محمول صالح (11 رقم)',
+                        message: 'يرجى إدخال رقم الهاتف المحمول',
                         type: 'warning'
+                    });
+                    if (phoneInput) phoneInput.focus();
+                    return;
+                }
+
+                if (!isValidEgyptianPhone(normPhone)) {
+                    showToast({
+                        message: 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)',
+                        type: 'error'
                     });
                     if (phoneInput) phoneInput.focus();
                     return;
@@ -613,11 +636,10 @@ class RegisterPage {
                 }
 
                 try {
-                    const clinicId = getClinicId();
-                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, phone);
+                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, normPhone);
 
                     const res = await authService.registerStep1({
-                        phone,
+                        phone: normPhone,
                         name,
                         email,
                         password,
@@ -635,13 +657,19 @@ class RegisterPage {
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(phone)}&flow=register`;
+                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${clinicId}`;
                     }, 500);
 
                 } catch (error) {
                     console.error('[RegisterPage] Registration error:', error);
+                    let errMessage = error.message;
+                    if (error.status === 422) {
+                        errMessage = error.message || 'بيانات التسجيل غير مكتملة أو مسجلة مسبقاً.';
+                    } else if (error.status === 429) {
+                        errMessage = 'تجاوزت الحد المسموح لمحاولات التسجيل. يرجى الانتظار قليلاً والمحاولة لاحقاً.';
+                    }
                     showToast({
-                        message: error.message || 'فشل إتمام خطوة التسجيل، يرجى المحاولة مرة أخرى.',
+                        message: errMessage || 'فشل إتمام خطوة التسجيل، يرجى المحاولة مرة أخرى.',
                         type: 'error'
                     });
                 } finally {

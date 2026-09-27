@@ -4,14 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
-use App\Models\DeviceToken;
 use App\Models\Patient;
 use App\Models\PatientOtp;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class UnifiedAuthTest extends TestCase
@@ -19,8 +18,11 @@ class UnifiedAuthTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Role $role;
+
     protected ClinicStaff $activeStaff;
+
     protected ClinicStaff $inactiveStaff;
 
     protected function setUp(): void
@@ -38,7 +40,7 @@ class UnifiedAuthTest extends TestCase
             'specialty_id' => $specialty->id,
             'name' => 'عيادة الشفاء',
             'doctor_name' => 'د. محمد علي',
-            'doctor_phone' => '0500000000',
+            'doctor_phone' => '01000000000',
             'primary_color' => '#2563eb',
             'slug' => 'al-shifa',
             'status' => 'active',
@@ -63,7 +65,7 @@ class UnifiedAuthTest extends TestCase
             'role_id' => $this->role->id,
             'staff_type' => 'secretary',
             'name' => 'سارة أحمد',
-            'phone' => '0501112223',
+            'phone' => '01011122233',
             'email' => 'sara@clinic.com',
             'password' => Hash::make('password123'),
             'is_active' => true,
@@ -75,7 +77,7 @@ class UnifiedAuthTest extends TestCase
             'role_id' => $this->role->id,
             'staff_type' => 'nurse',
             'name' => 'منى محمود',
-            'phone' => '0509998887',
+            'phone' => '01099988877',
             'email' => 'mona@clinic.com',
             'password' => Hash::make('password123'),
             'is_active' => false,
@@ -86,7 +88,7 @@ class UnifiedAuthTest extends TestCase
     public function it_identifies_existing_active_staff_user_on_check_phone()
     {
         $response = $this->postJson('/api/v1/auth/check-phone', [
-            'phone' => '0501112223',
+            'phone' => '01011122233',
         ]);
 
         $response->assertStatus(200)
@@ -101,7 +103,7 @@ class UnifiedAuthTest extends TestCase
     public function it_denies_check_phone_for_inactive_staff_user()
     {
         $response = $this->postJson('/api/v1/auth/check-phone', [
-            'phone' => '0509998887',
+            'phone' => '01099988877',
             'clinic_id' => $this->clinic->id,
         ]);
 
@@ -115,7 +117,7 @@ class UnifiedAuthTest extends TestCase
     /** @test */
     public function it_identifies_patient_user_and_sends_otp_on_check_phone()
     {
-        $phone = '0555555555';
+        $phone = '01055555555';
 
         $response = $this->postJson('/api/v1/auth/check-phone', [
             'phone' => $phone,
@@ -133,7 +135,7 @@ class UnifiedAuthTest extends TestCase
     /** @test */
     public function it_enforces_60_second_resend_lock_for_otp()
     {
-        $phone = '0554443332';
+        $phone = '01054443332';
 
         // First OTP request via register step 1
         $this->postJson('/api/v1/auth/patient-register-step1', [
@@ -164,13 +166,14 @@ class UnifiedAuthTest extends TestCase
     /** @test */
     public function it_enforces_hourly_limit_of_5_otp_attempts()
     {
-        $phone = '0557778899';
+        $phone = '01057778899';
 
         // Create 5 OTP records manually within the past hour for purpose: registration
         for ($i = 0; $i < 5; $i++) {
             PatientOtp::create([
+                'clinic_id' => $this->clinic->id,
                 'phone' => $phone,
-                'code' => '12345' . $i,
+                'code' => '12345'.$i,
                 'purpose' => 'registration',
                 'expires_at' => now()->addMinutes(5),
                 'created_at' => now()->subMinutes(10 * $i + 2),
@@ -197,7 +200,7 @@ class UnifiedAuthTest extends TestCase
     public function staff_can_login_with_valid_password_and_receive_permissions()
     {
         $response = $this->postJson('/api/v1/auth/staff-login', [
-            'phone' => '0501112223',
+            'phone' => '01011122233',
             'password' => 'password123',
             'clinic_id' => $this->clinic->id,
             'device_token' => 'test_staff_fcm_token_123',
@@ -222,7 +225,7 @@ class UnifiedAuthTest extends TestCase
     public function staff_login_fails_with_invalid_password()
     {
         $response = $this->postJson('/api/v1/auth/staff-login', [
-            'phone' => '0501112223',
+            'phone' => '01011122233',
             'password' => 'wrongpassword',
         ]);
 
@@ -236,11 +239,12 @@ class UnifiedAuthTest extends TestCase
     /** @test */
     public function patient_can_verify_otp_and_login()
     {
-        $phone = '0566667777';
+        $phone = '01066667777';
+        $normalizedPhone = preg_replace('/[^0-9]/', '', $phone);
         $otpCode = '654321';
 
         // Populate Cache with temp registration data
-        Cache::put('register_temp_' . $phone, [
+        Cache::put("register_temp_{$this->clinic->id}_{$normalizedPhone}", [
             'name' => 'خالد عبد الله',
             'email' => 'khaled@example.com',
             'password' => 'password123',
@@ -250,6 +254,7 @@ class UnifiedAuthTest extends TestCase
         ], 600);
 
         PatientOtp::create([
+            'clinic_id' => $this->clinic->id,
             'phone' => $phone,
             'code' => $otpCode,
             'purpose' => 'registration',
@@ -293,11 +298,12 @@ class UnifiedAuthTest extends TestCase
     /** @test */
     public function patient_otp_verification_fails_if_code_already_used()
     {
-        $phone = '0566667777';
+        $phone = '01066667777';
+        $normalizedPhone = preg_replace('/[^0-9]/', '', $phone);
         $otpCode = '654321';
 
         // Populate Cache
-        Cache::put('register_temp_' . $phone, [
+        Cache::put("register_temp_{$this->clinic->id}_{$normalizedPhone}", [
             'name' => 'خالد عبد الله',
             'email' => 'khaled@example.com',
             'password' => 'password123',
@@ -307,6 +313,7 @@ class UnifiedAuthTest extends TestCase
         ], 600);
 
         PatientOtp::create([
+            'clinic_id' => $this->clinic->id,
             'phone' => $phone,
             'code' => $otpCode,
             'purpose' => 'registration',
@@ -317,6 +324,7 @@ class UnifiedAuthTest extends TestCase
         $response = $this->postJson('/api/v1/auth/patient-verify-otp', [
             'phone' => $phone,
             'otp_code' => $otpCode,
+            'clinic_id' => $this->clinic->id,
         ]);
 
         $response->assertStatus(400)
@@ -331,13 +339,13 @@ class UnifiedAuthTest extends TestCase
     {
         $patient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'phone' => '0599991111',
+            'phone' => '01099991111',
             'name' => 'مريض جديد',
         ]);
 
         $token = $patient->createToken('test_token', ['guard:patient'])->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/auth/patient-complete-profile', [
                 'name' => 'خالد عبد الله',
                 'email' => 'khaled@example.com',
@@ -349,7 +357,7 @@ class UnifiedAuthTest extends TestCase
                 'user' => [
                     'name' => 'خالد عبد الله',
                     'email' => 'khaled@example.com',
-                ]
+                ],
             ]);
 
         $this->assertDatabaseHas('patients', [
@@ -364,7 +372,7 @@ class UnifiedAuthTest extends TestCase
     {
         $patient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'phone' => '0599992222',
+            'phone' => '01099992222',
             'name' => 'سارة أحمد',
         ]);
 
@@ -380,7 +388,7 @@ class UnifiedAuthTest extends TestCase
             ],
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/auth/patient-complete-profile', $medicalData);
 
         $response->assertStatus(200)
@@ -395,8 +403,8 @@ class UnifiedAuthTest extends TestCase
                             'relation' => 'الزوج / محمد',
                             'phone' => '01223456789',
                         ],
-                    ]
-                ]
+                    ],
+                ],
             ]);
 
         $freshPatient = $patient->fresh();
@@ -415,7 +423,7 @@ class UnifiedAuthTest extends TestCase
             'specialty_id' => $this->clinic->specialty_id,
             'name' => 'عيادة الأمل المشتركة',
             'doctor_name' => 'د. أحمد خالد',
-            'doctor_phone' => '0599999999',
+            'doctor_phone' => '01099999999',
             'primary_color' => '#10b981',
             'slug' => 'al-amal',
             'status' => 'active',
@@ -432,7 +440,7 @@ class UnifiedAuthTest extends TestCase
             'role_id' => $workspaceRole->id,
             'staff_type' => 'secretary',
             'name' => 'أمل أحمد',
-            'phone' => '0502223334',
+            'phone' => '01022233344',
             'email' => 'amal@clinic.com',
             'password' => Hash::make('password123'),
             'is_active' => true,
@@ -440,7 +448,7 @@ class UnifiedAuthTest extends TestCase
 
         // 1. If we call check-phone WITH workspace clinic_id, it identifies them as staff
         $response = $this->postJson('/api/v1/auth/check-phone', [
-            'phone' => '0502223334',
+            'phone' => '01022233344',
             'clinic_id' => $workspaceClinic->id,
         ]);
 
@@ -454,7 +462,7 @@ class UnifiedAuthTest extends TestCase
 
         // 2. If we call check-phone WITHOUT clinic_id (defaults to white-label clinic), it treats them as patient (new patient since they are not registered in white-label)
         $response2 = $this->postJson('/api/v1/auth/check-phone', [
-            'phone' => '0502223334',
+            'phone' => '01022233344',
         ]);
 
         $response2->assertStatus(200)
@@ -472,7 +480,7 @@ class UnifiedAuthTest extends TestCase
             'specialty_id' => $this->clinic->specialty_id,
             'name' => 'عيادة الأمل المشتركة',
             'doctor_name' => 'د. أحمد خالد',
-            'doctor_phone' => '0599999999',
+            'doctor_phone' => '01099999999',
             'primary_color' => '#10b981',
             'slug' => 'al-amal',
             'status' => 'active',
@@ -489,14 +497,14 @@ class UnifiedAuthTest extends TestCase
             'role_id' => $workspaceRole->id,
             'staff_type' => 'secretary',
             'name' => 'أمل أحمد',
-            'phone' => '0502223334',
+            'phone' => '01022233344',
             'email' => 'amal@clinic.com',
             'password' => Hash::make('password123'),
             'is_active' => true,
         ]);
 
         $response = $this->postJson('/api/v1/auth/staff-login', [
-            'phone' => '0502223334',
+            'phone' => '01022233344',
             'password' => 'password123',
             'clinic_id' => $workspaceClinic->id,
         ]);
@@ -522,18 +530,19 @@ class UnifiedAuthTest extends TestCase
             'specialty_id' => $this->clinic->specialty_id,
             'name' => 'عيادة الأمل المشتركة',
             'doctor_name' => 'د. أحمد خالد',
-            'doctor_phone' => '0599999999',
+            'doctor_phone' => '01099999999',
             'primary_color' => '#10b981',
             'slug' => 'al-amal',
             'status' => 'active',
             'app_type' => 'workspace',
         ]);
 
-        $phone = '0555554444';
+        $phone = '01055554444';
+        $normalizedPhone = preg_replace('/[^0-9]/', '', $phone);
         $otpCode = '777888';
 
         // Populate Cache
-        Cache::put('register_temp_' . $phone, [
+        Cache::put("register_temp_{$workspaceClinic->id}_{$normalizedPhone}", [
             'name' => 'خالد المريض المشترك',
             'email' => 'khaled_ws@example.com',
             'password' => 'password123',
@@ -543,6 +552,7 @@ class UnifiedAuthTest extends TestCase
         ], 600);
 
         PatientOtp::create([
+            'clinic_id' => $workspaceClinic->id,
             'phone' => $phone,
             'code' => $otpCode,
             'purpose' => 'registration',
@@ -580,7 +590,7 @@ class UnifiedAuthTest extends TestCase
             'specialty_id' => $this->clinic->specialty_id,
             'name' => 'عيادة أ',
             'doctor_name' => 'د. أ',
-            'doctor_phone' => '0590000001',
+            'doctor_phone' => '01090000001',
             'primary_color' => '#10b981',
             'slug' => 'clinic-a',
             'status' => 'active',
@@ -591,7 +601,7 @@ class UnifiedAuthTest extends TestCase
             'specialty_id' => $this->clinic->specialty_id,
             'name' => 'عيادة ب',
             'doctor_name' => 'د. ب',
-            'doctor_phone' => '0590000002',
+            'doctor_phone' => '01090000002',
             'primary_color' => '#10b981',
             'slug' => 'clinic-b',
             'status' => 'active',
@@ -600,7 +610,7 @@ class UnifiedAuthTest extends TestCase
 
         $patient = Patient::create([
             'clinic_id' => $workspaceClinicA->id,
-            'phone' => '0550000000',
+            'phone' => '01050000000',
             'name' => 'خالد',
         ]);
 
@@ -608,7 +618,7 @@ class UnifiedAuthTest extends TestCase
         $token = $patient->createToken('test_token', ['guard:patient', "clinic:{$workspaceClinicA->id}"])->plainTextToken;
 
         // 1. Accessing a profile completion endpoint passing clinic_id = Clinic A (Success)
-        $response1 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response1 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/auth/patient-complete-profile', [
                 'name' => 'خالد عبد الله',
                 'clinic_id' => $workspaceClinicA->id,
@@ -617,7 +627,7 @@ class UnifiedAuthTest extends TestCase
         $response1->assertStatus(200);
 
         // 2. Accessing it passing clinic_id = Clinic B (Forbidden 403)
-        $response2 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response2 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/auth/patient-complete-profile', [
                 'name' => 'خالد عبد الله',
                 'clinic_id' => $workspaceClinicB->id,

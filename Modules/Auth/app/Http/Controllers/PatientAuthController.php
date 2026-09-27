@@ -4,11 +4,11 @@ namespace Modules\Auth\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Services\Auth\UnifiedAuthService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Modules\Auth\Http\Requests\LegacyRequestOtpRequest;
 use Modules\Auth\Http\Requests\LegacyVerifyOtpRequest;
 use Modules\Auth\Http\Resources\LegacyPatientAuthResource;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class PatientAuthController extends Controller
 {
@@ -23,14 +23,22 @@ class PatientAuthController extends Controller
      */
     public function requestOtp(LegacyRequestOtpRequest $request): JsonResponse
     {
+        $clinicId = (int) $request->validated('clinic_id');
         $result = $this->authService->legacyRequestOtp(
             $request->validated('phone'),
-            $request->validated('channel') ?? 'whatsapp'
+            $request->validated('channel') ?? 'whatsapp',
+            $clinicId
         );
 
-        return response()->json([
+        $payload = [
             'message' => $result['message'],
-        ], $result['status_code']);
+        ];
+
+        if (isset($result['otp_debug_code'])) {
+            $payload['otp_debug_code'] = $result['otp_debug_code'];
+        }
+
+        return response()->json($payload, $result['status_code']);
     }
 
     /**
@@ -46,17 +54,17 @@ class PatientAuthController extends Controller
             (int) $request->validated('clinic_id')
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json([
                 'message' => $result['message'],
             ], $result['status_code']);
         }
 
         return response()->json([
-            'message'         => $result['message'],
+            'message' => $result['message'],
             'is_new_register' => $result['is_new_register'],
-            'token'           => $result['token'],
-            'patient'         => new LegacyPatientAuthResource($result['patient']),
+            'token' => $result['token'],
+            'patient' => new LegacyPatientAuthResource($result['patient']),
         ], 200);
     }
 

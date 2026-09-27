@@ -13,8 +13,8 @@ return [
     |
     */
 
-    'defaults'         => [
-        'guard'     => env('AUTH_GUARD', 'web'),
+    'defaults' => [
+        'guard' => env('AUTH_GUARD', 'web'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
@@ -35,21 +35,21 @@ return [
     |
     */
 
-    'guards'           => [
-        'web'   => [
-            'driver'   => 'session',
+    'guards' => [
+        'web' => [
+            'driver' => 'session',
             'provider' => 'users',
         ],
-        'api'   => [
-            'driver'   => 'jwt',
+        'api' => [
+            'driver' => 'jwt',
             'provider' => 'users',
         ],
         'staff' => [
-            'driver'   => 'sanctum',
+            'driver' => 'sanctum',
             'provider' => 'staff',
         ],
         'patient' => [
-            'driver'   => 'sanctum',
+            'driver' => 'sanctum',
             'provider' => 'patients',
         ],
     ],
@@ -71,18 +71,18 @@ return [
     |
     */
 
-    'providers'        => [
-        'users'  => [
+    'providers' => [
+        'users' => [
             'driver' => 'eloquent',
-            'model'  => env('AUTH_MODEL', App\Models\User::class),
+            'model' => env('AUTH_MODEL', App\Models\User::class),
         ],
         'staff' => [
             'driver' => 'eloquent',
-            'model'  => App\Models\ClinicStaff::class,
+            'model' => App\Models\ClinicStaff::class,
         ],
         'patients' => [
             'driver' => 'eloquent',
-            'model'  => App\Models\Patient::class,
+            'model' => App\Models\Patient::class,
         ],
     ],
 
@@ -105,14 +105,25 @@ return [
     |
     */
 
-    'passwords'        => [
+    'passwords' => [
         'users' => [
             'provider' => 'users',
-            'table'    => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire'   => 60,
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => 60,
             'throttle' => (int) env('AUTH_PASSWORD_THROTTLE', 0),
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | OTP Generation Lock Lease (Seconds)
+    |--------------------------------------------------------------------------
+    |
+    | Atomic lock lease duration in seconds for OTP generation to ensure the lock
+    | remains held across external SMS/WhatsApp gateway network round-trips.
+    |
+    */
+    'otp_generation_lock_seconds' => (int) env('AUTH_OTP_GENERATION_LOCK_SECONDS', 30),
 
     /*
     |--------------------------------------------------------------------------

@@ -1,45 +1,5 @@
 @php
-    $doctors = [
-        [
-            'id' => 1,
-            'name' => 'د. أحمد خليل',
-            'specialty' => 'استشاري أمراض القلب والأوعية الدموية',
-            'fileNumber' => '8472',
-            'branches' => 'عيادة المعادي والتجمع',
-            'image' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
-            'icon' => null,
-            'isSelected' => true,
-            'isLatest' => true,
-            'isVerified' => true,
-            'isOnline' => true,
-        ],
-        [
-            'id' => 2,
-            'name' => 'د. طارق السعيد',
-            'specialty' => 'استشاري جراحة الكلى والمسالك البولية',
-            'fileNumber' => '5120',
-            'branches' => 'فرع المهندسين',
-            'image' => 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
-            'icon' => null,
-            'isSelected' => false,
-            'isLatest' => false,
-            'isVerified' => true,
-            'isOnline' => true,
-        ],
-        [
-            'id' => 3,
-            'name' => 'د. سارة عثمان',
-            'specialty' => 'استشاري طب وجراحة الأطفال والرضع',
-            'fileNumber' => '3190',
-            'branches' => 'فرع التجمع الخامس',
-            'image' => 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&auto=format&fit=crop&q=80',
-            'icon' => null,
-            'isSelected' => false,
-            'isLatest' => false,
-            'isVerified' => true,
-            'isOnline' => true,
-        ],
-    ];
+    $doctors = [];
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">
@@ -59,29 +19,76 @@
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-right">
 
             <!-- Welcome Guidance Banner -->
-            <x-mobile.gateway.welcome-banner
-                userName="محمد"
-                :doctorsCount="count($doctors)"
-                description="اختر الطبيب الذي ترغب في متابعة رعايتك الطبية معه الآن، أو قم بمسح كود الـ QR لإضافة طبيب جديد لحسابك."
-            />
+            <div id="gateway-welcome-banner-wrapper">
+                <x-mobile.gateway.welcome-banner
+                    userName="المريض"
+                    :doctorsCount="0"
+                    description="اختر الطبيب الذي ترغب في متابعة رعايتك الطبية معه الآن، أو قم بمسح كود الـ QR لإضافة طبيب جديد لحسابك."
+                />
+            </div>
+
+            <!-- Loading Skeleton State -->
+            <div id="gateway-loading-skeleton" class="space-y-2.5 pt-1">
+                <div class="animate-pulse bg-clinic-card rounded-2xl p-4 border border-clinic-border space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-700"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-2/3"></div>
+                            <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-1/2"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="animate-pulse bg-clinic-card rounded-2xl p-4 border border-clinic-border space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-700"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-3/5"></div>
+                            <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-2/5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unauthenticated Safe State (Zero Public Doctor Leakage) -->
+            <div id="gateway-unauth-state" class="hidden bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center space-y-3 shadow-2xs">
+                <div class="w-12 h-12 rounded-full bg-clinic-primary-light text-clinic-primary flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-[24px]">lock</span>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-xs font-black text-clinic-text">سجل الدخول لعرض أطبائك</h3>
+                    <p class="text-[11px] text-clinic-muted">لم يتم العثور على جلسة نشطة. سجل دخولك للوصول إلى عياداتك أو امسح كود عيادة جديدة.</p>
+                </div>
+                <div class="flex flex-col gap-2 pt-1">
+                    <a href="/mobile/login" class="w-full py-2.5 px-4 rounded-xl bg-clinic-primary text-white text-xs font-black hover:bg-clinic-primary-hover transition-all">
+                        تسجيل الدخول
+                    </a>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="gateway-empty-state" class="hidden bg-clinic-card rounded-2xl p-5 border border-dashed border-clinic-border text-center space-y-3">
+                <div class="w-12 h-12 rounded-full bg-clinic-primary-light text-clinic-primary flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-[24px]">domain_disabled</span>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-xs font-black text-clinic-text">لا توجد عيادات مسجلة بحسابك حالياً</h3>
+                    <p class="text-[11px] text-clinic-muted">قم بمسح رمز QR أو إدخال كود العيادة للربط والمتابعة الطبية.</p>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="gateway-error-state" class="hidden bg-clinic-card rounded-2xl p-4 border border-red-200 dark:border-red-900/50 text-center space-y-3">
+                <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-[20px]">error_outline</span>
+                </div>
+                <p id="gateway-error-message" class="text-[11px] text-clinic-muted">تعذر تحميل قائمة العيادات حالياً.</p>
+                <button type="button" id="gateway-retry-btn" class="px-4 py-2 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-xs font-bold text-clinic-text hover:bg-clinic-primary-light hover:text-clinic-primary transition-all">
+                    إعادة المحاولة
+                </button>
+            </div>
 
             <!-- Registered Doctors List -->
-            <div class="space-y-2.5 pt-1" id="gateway-doctors-list">
-                @foreach($doctors as $doc)
-                    <x-mobile.gateway.doctor-card
-                        :id="$doc['id']"
-                        :name="$doc['name']"
-                        :specialty="$doc['specialty']"
-                        :fileNumber="$doc['fileNumber']"
-                        :branches="$doc['branches']"
-                        :image="$doc['image']"
-                        :icon="$doc['icon']"
-                        :isSelected="$doc['isSelected']"
-                        :isLatest="$doc['isLatest']"
-                        :isVerified="$doc['isVerified']"
-                        :isOnline="$doc['isOnline']"
-                    />
-                @endforeach
+            <div class="space-y-2.5 pt-1 hidden" id="gateway-doctors-list">
             </div>
 
             <!-- Quick Add / Scan QR Card -->

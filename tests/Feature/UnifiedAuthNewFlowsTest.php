@@ -3,12 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\DeviceToken;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
 use App\Models\PatientOtp;
-use App\Models\Role;
 use App\Models\Specialty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -20,6 +17,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Specialty $specialty;
 
     protected function setUp(): void
@@ -35,7 +33,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
             'specialty_id' => $this->specialty->id,
             'name' => 'عيادة النور',
             'doctor_name' => 'د. أحمد النور',
-            'doctor_phone' => '0590001112',
+            'doctor_phone' => '01090001112',
             'primary_color' => '#10b981',
             'slug' => 'al-noor',
             'status' => 'active',
@@ -46,7 +44,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
     /** @test */
     public function patient_register_step1_caches_data_and_sends_otp()
     {
-        $phone = '0599999999';
+        $phone = '01099999999';
 
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
             'phone' => $phone,
@@ -68,10 +66,12 @@ class UnifiedAuthNewFlowsTest extends TestCase
             ->assertJsonStructure(['otp_debug_code']);
 
         // Assert cached temporary data
-        $cachedData = Cache::get('register_temp_' . $phone);
+        $normalizedPhone = preg_replace('/[^0-9]/', '', $phone);
+        $cachedData = Cache::get("register_temp_{$this->clinic->id}_{$normalizedPhone}");
         $this->assertNotNull($cachedData);
-        $this->assertEquals('سليم محمد', $cachedData['name']);
-        $this->assertEquals('secret123', $cachedData['password']);
+        $this->assertArrayNotHasKey('password', $cachedData);
+        $this->assertArrayHasKey('password_hash', $cachedData);
+        $this->assertTrue(Hash::check('secret123', $cachedData['password_hash']));
 
         // Assert OTP created in database
         $this->assertDatabaseHas('patient_otps', [
@@ -84,19 +84,21 @@ class UnifiedAuthNewFlowsTest extends TestCase
     /** @test */
     public function patient_register_step2_creates_user_and_logs_in()
     {
-        $phone = '0599999998';
+        $phone = '01099999998';
+        $normalizedPhone = preg_replace('/[^0-9]/', '', $phone);
         $otpCode = '112233';
 
-        Cache::put('register_temp_' . $phone, [
+        Cache::put("register_temp_{$this->clinic->id}_{$normalizedPhone}", [
             'name' => 'جمال سعيد',
             'email' => 'jamal@example.com',
-            'password' => 'secret123',
+            'password_hash' => Hash::make('secret123'),
             'age' => 35,
             'gender' => 'male',
             'clinic_id' => $this->clinic->id,
         ], 600);
 
         PatientOtp::create([
+            'clinic_id' => $this->clinic->id,
             'phone' => $phone,
             'code' => $otpCode,
             'purpose' => 'registration',
@@ -107,6 +109,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
         $response = $this->postJson('/api/v1/auth/patient-register-step2', [
             'phone' => $phone,
             'otp_code' => $otpCode,
+            'clinic_id' => $this->clinic->id,
             'device_token' => 'fcm_token_xyz',
             'platform' => 'android',
         ]);
@@ -127,13 +130,13 @@ class UnifiedAuthNewFlowsTest extends TestCase
         ]);
 
         // Assert cache cleared
-        $this->assertNull(Cache::get('register_temp_' . $phone));
+        $this->assertNull(Cache::get("register_temp_{$this->clinic->id}_{$normalizedPhone}"));
     }
 
     /** @test */
     public function patient_password_login_works_correctly()
     {
-        $phone = '0599999997';
+        $phone = '01099999997';
 
         $patient = Patient::create([
             'clinic_id' => $this->clinic->id,
@@ -160,7 +163,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
     /** @test */
     public function forgot_password_sends_otp_and_reset_password_revokes_tokens()
     {
-        $phone = '0599999996';
+        $phone = '01099999996';
 
         $patient = Patient::create([
             'clinic_id' => $this->clinic->id,
@@ -185,11 +188,12 @@ class UnifiedAuthNewFlowsTest extends TestCase
             ->where('purpose', 'password_reset')
             ->first();
         $this->assertNotNull($otpRecord);
+        $this->assertTrue(Hash::check($response1->json('otp_debug_code'), $otpRecord->code));
 
         // Step 2: Reset Password Request
         $response2 = $this->postJson('/api/v1/auth/reset-password', [
             'phone' => $phone,
-            'otp_code' => $otpRecord->code,
+            'otp_code' => $response1->json('otp_debug_code'),
             'password' => 'new_password123',
             'password_confirmation' => 'new_password123',
             'clinic_id' => $this->clinic->id,
@@ -212,7 +216,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
             'specialty_id' => $this->specialty->id,
             'name' => 'عيادة أ',
             'doctor_name' => 'د. أ',
-            'doctor_phone' => '0590000001',
+            'doctor_phone' => '01090000001',
             'primary_color' => '#10b981',
             'slug' => 'clinic-a',
             'status' => 'active',
@@ -223,7 +227,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
             'specialty_id' => $this->specialty->id,
             'name' => 'عيادة ب',
             'doctor_name' => 'د. ب',
-            'doctor_phone' => '0590000002',
+            'doctor_phone' => '01090000002',
             'primary_color' => '#10b981',
             'slug' => 'clinic-b',
             'status' => 'active',
@@ -231,14 +235,14 @@ class UnifiedAuthNewFlowsTest extends TestCase
         ]);
 
         $globalProfile = PatientGlobalProfile::create([
-            'phone' => '0577777777',
+            'phone' => '01077777777',
             'name' => 'رامي منصور',
             'password' => Hash::make('password123'),
         ]);
 
         $patient = Patient::create([
             'clinic_id' => $workspaceClinicA->id,
-            'phone' => '0577777777',
+            'phone' => '01077777777',
             'name' => 'رامي منصور',
             'password' => $globalProfile->password,
             'global_profile_id' => $globalProfile->id,
@@ -247,7 +251,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
         $token = $patient->createToken('test_token', ['guard:patient', "clinic:{$workspaceClinicA->id}"])->plainTextToken;
 
         // Join clinic B
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/auth/workspace/join', [
                 'token' => $workspaceClinicB->workspace_qr_token,
             ]);
@@ -260,7 +264,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
         // Assert record created in clinic B patients
         $this->assertDatabaseHas('patients', [
             'clinic_id' => $workspaceClinicB->id,
-            'phone' => '0577777777',
+            'phone' => '01077777777',
             'global_profile_id' => $globalProfile->id,
         ]);
 
@@ -276,7 +280,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
             'specialty_id' => $this->specialty->id,
             'name' => 'عيادة أ',
             'doctor_name' => 'د. أ',
-            'doctor_phone' => '0590000001',
+            'doctor_phone' => '01090000001',
             'primary_color' => '#10b981',
             'slug' => 'clinic-a',
             'status' => 'active',
@@ -287,7 +291,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
             'specialty_id' => $this->specialty->id,
             'name' => 'عيادة ب',
             'doctor_name' => 'د. ب',
-            'doctor_phone' => '0590000002',
+            'doctor_phone' => '01090000002',
             'primary_color' => '#10b981',
             'slug' => 'clinic-b',
             'status' => 'active',
@@ -295,14 +299,14 @@ class UnifiedAuthNewFlowsTest extends TestCase
         ]);
 
         $globalProfile = PatientGlobalProfile::create([
-            'phone' => '0577777777',
+            'phone' => '01077777777',
             'name' => 'رامي منصور',
             'password' => Hash::make('password123'),
         ]);
 
         $patient = Patient::create([
             'clinic_id' => $workspaceClinicA->id,
-            'phone' => '0577777777',
+            'phone' => '01077777777',
             'name' => 'رامي منصور',
             'password' => $globalProfile->password,
             'global_profile_id' => $globalProfile->id,
@@ -311,7 +315,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
         $token = $patient->createToken('test_token', ['guard:patient', "clinic:{$workspaceClinicA->id}"])->plainTextToken;
 
         // Join clinic B via short code
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/auth/workspace/join', [
                 'short_code' => $workspaceClinicB->workspace_short_code,
             ]);
@@ -324,7 +328,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
         // Assert record created in clinic B patients
         $this->assertDatabaseHas('patients', [
             'clinic_id' => $workspaceClinicB->id,
-            'phone' => '0577777777',
+            'phone' => '01077777777',
             'global_profile_id' => $globalProfile->id,
         ]);
 
