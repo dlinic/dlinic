@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getAuthUser, getClinicId, isAuthenticated} from '../services/apiService.js';
+import {authService, getAuthUser, getClinicId, setClinicId, isAuthenticated} from '../services/apiService.js';
 
 class CompleteProfilePage {
     constructor() {
@@ -19,16 +19,23 @@ class CompleteProfilePage {
         initTheme();
         this.setupThemeToggle();
 
-        // 2. Setup Checkbox Interactive Card Styling
+        // 2. Sync Clinic ID from URL if provided
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlClinic = urlParams.get('clinic_id');
+        if (urlClinic) {
+            setClinicId(urlClinic);
+        }
+
+        // 3. Setup Checkbox Interactive Card Styling
         this.setupCardCheckboxes();
 
-        // 3. Setup Blood Type Dropdown Picker
+        // 4. Setup Blood Type Dropdown Picker
         this.setupBloodTypeDropdown();
 
-        // 4. Setup Quick Allergy Fill Shortcuts
+        // 5. Setup Quick Allergy Fill Shortcuts
         this.setupQuickAllergyFills();
 
-        // 5. Setup Form Submission & Validation
+        // 6. Setup Form Submission & Validation
         this.setupForm();
     }
 
@@ -204,6 +211,17 @@ class CompleteProfilePage {
 
                 try {
                     const clinicId = getClinicId();
+                    if (!clinicId) {
+                        showToast({
+                            message: 'يرجى اختيار العيادة أولاً لحفظ الملف الطبي 🏥',
+                            type: 'warning'
+                        });
+                        setTimeout(() => {
+                            window.location.href = '/mobile/choose-doctor';
+                        }, 1000);
+                        return;
+                    }
+
                     const user = getAuthUser();
 
                     // Collect selected medical conditions & allergies

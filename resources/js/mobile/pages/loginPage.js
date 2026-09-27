@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getClinicId, setClinicId, STORAGE_KEYS} from '../services/apiService.js';
+import {authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS} from '../services/apiService.js';
 
 class LoginPage {
     constructor() {
@@ -93,12 +93,26 @@ class LoginPage {
 
                 if (this.isSubmitting) return;
 
-                const phone = phoneInput.value.trim().replace(/\s+/g, '');
+                const rawPhone = phoneInput.value.trim();
+                const normPhone = normalizePhone(rawPhone);
                 const password = passwordInput.value;
                 const rememberMe = rememberCheckbox ? rememberCheckbox.checked : true;
 
-                // Validation
-                if (!phone) {
+                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
+                const clinicId = getClinicId();
+                if (!clinicId) {
+                    showToast({
+                        message: 'يرجى اختيار العيادة أو مسح رمز QR أولاً للمتابعة 🏥',
+                        type: 'warning'
+                    });
+                    setTimeout(() => {
+                        window.location.href = '/mobile/choose-doctor';
+                    }, 1000);
+                    return;
+                }
+
+                // 2. Egyptian Phone Validation
+                if (!normPhone) {
                     showToast({
                         message: 'يرجى إدخال رقم الهاتف المحمول',
                         type: 'warning'
@@ -107,9 +121,9 @@ class LoginPage {
                     return;
                 }
 
-                if (phone.length < 10) {
+                if (!isValidEgyptianPhone(normPhone)) {
                     showToast({
-                        message: 'يرجى إدخال رقم هاتف محمول صالح (11 رقم)',
+                        message: 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)',
                         type: 'error'
                     });
                     phoneInput.focus();
@@ -135,21 +149,20 @@ class LoginPage {
                 }
 
                 try {
-                    const clinicId = getClinicId();
-                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, phone);
+                    sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, normPhone);
 
                     // Step 1: Check phone to identify account type (staff or patient)
-                    const checkRes = await authService.checkPhone(phone, clinicId);
+                    const checkRes = await authService.checkPhone(normPhone, clinicId);
                     const userType = checkRes?.data?.user_type || checkRes?.user_type || 'patient';
                     const requiresRegister = checkRes?.data?.requires_register || checkRes?.requires_register;
 
                     if (requiresRegister) {
                         showToast({
-                            message: 'رقم الهاتف غير مسجل لدينا، جاري توجيهك لإنشاء حساب جديد...',
+                            message: 'رقم الهاتف غير مسجل في هذه العيادة، جاري توجيهك لإنشاء حساب جديد...',
                             type: 'info'
                         });
                         setTimeout(() => {
-                            window.location.href = `/mobile/register?phone=${encodeURIComponent(phone)}`;
+                            window.location.href = `/mobile/register?phone=${encodeURIComponent(normPhone)}&clinic_id=${clinicId}`;
                         }, 800);
                         return;
                     }
@@ -158,14 +171,14 @@ class LoginPage {
                     let loginRes;
                     if (userType === 'staff') {
                         loginRes = await authService.staffLogin({
-                            phone,
+                            phone: normPhone,
                             password,
                             clinic_id: clinicId,
                             remember_me: rememberMe,
                         });
                     } else {
                         loginRes = await authService.patientLogin({
-                            phone,
+                            phone: normPhone,
                             password,
                             clinic_id: clinicId,
                             remember_me: rememberMe,
@@ -187,8 +200,16 @@ class LoginPage {
 
                 } catch (error) {
                     console.error('[LoginPage] Login error:', error);
+                    let errMessage = error.message;
+                    if (error.status === 401) {
+                        errMessage = 'بيانات الدخول غير صحيحة، يرجى التأكد من كلمة المرور.';
+                    } else if (error.status === 403) {
+                        errMessage = 'عذراً، هذا الحساب غير مصرح له أو معطل حالياً من قِبل الإدارة.';
+                    } else if (error.status === 429) {
+                        errMessage = 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                    }
                     showToast({
-                        message: error.message || 'فشل تسجيل الدخول، يرجى التأكد من صحة البيانات.',
+                        message: errMessage || 'فشل تسجيل الدخول، يرجى التأكد من صحة البيانات.',
                         type: 'error'
                     });
                 } finally {

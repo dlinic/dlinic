@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\Auth;
 
+use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PatientRegisterStep1Request extends FormRequest
@@ -14,7 +15,7 @@ class PatientRegisterStep1Request extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string'],
+            'phone' => ['required', 'string', new ValidPhoneNumber],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],

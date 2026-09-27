@@ -14,7 +14,11 @@ use App\Observers\ClinicFeatureObserver;
 use App\Observers\ClinicObserver;
 use App\Observers\PackageObserver;
 use App\Observers\SpecialtyObserver;
+use App\Support\PhoneNormalizer;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -41,5 +45,98 @@ class AppServiceProvider extends ServiceProvider
         ClinicBilling::observe(ClinicBillingObserver::class);
         Package::observe(PackageObserver::class);
         Specialty::observe(SpecialtyObserver::class);
+
+        // ── Auth & Security Rate Limiters (Dual Independent Limits: IP & Phone) ──
+        RateLimiter::for('auth-check-phone', function (Request $request) {
+            $ip = $request->ip() ?: '127.0.0.1';
+            $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
+
+            $responseCallback = function () {
+                return response()->json([
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تجاوزت الحد الأقصى لمحاولات فحص رقم الهاتف. يرجى الانتظار دقيقة ثم المحاولة مجدداً.',
+                ], 429);
+            };
+
+            $limits = [
+                Limit::perMinute(20)->by('check_phone_ip:'.$ip)->response($responseCallback),
+            ];
+
+            if ($phone !== '') {
+                $limits[] = Limit::perMinute(10)->by('check_phone_phone:'.$phone)->response($responseCallback);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('auth-login', function (Request $request) {
+            $ip = $request->ip() ?: '127.0.0.1';
+            $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
+
+            $responseCallback = function () {
+                return response()->json([
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.',
+                ], 429);
+            };
+
+            $limits = [
+                Limit::perMinute(10)->by('login_ip:'.$ip)->response($responseCallback),
+            ];
+
+            if ($phone !== '') {
+                $limits[] = Limit::perMinute(5)->by('login_phone:'.$phone)->response($responseCallback);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('auth-register', function (Request $request) {
+            $ip = $request->ip() ?: '127.0.0.1';
+            $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
+
+            $responseCallback = function () {
+                return response()->json([
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تجاوزت الحد المسموح لطلبات إنشاء الحساب. يرجى الانتظار دقيقة.',
+                ], 429);
+            };
+
+            $limits = [
+                Limit::perMinute(5)->by('register_ip:'.$ip)->response($responseCallback),
+            ];
+
+            if ($phone !== '') {
+                $limits[] = Limit::perMinute(3)->by('register_phone:'.$phone)->response($responseCallback);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('auth-otp', function (Request $request) {
+            $ip = $request->ip() ?: '127.0.0.1';
+            $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
+
+            $responseCallback = function () {
+                return response()->json([
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تجاوزت الحد الأقصى لعمليات التحقق من الكود (OTP). يرجى الانتظار دقيقة والمحاولة لاحقاً.',
+                ], 429);
+            };
+
+            $limits = [
+                Limit::perMinute(10)->by('otp_ip:'.$ip)->response($responseCallback),
+            ];
+
+            if ($phone !== '') {
+                $limits[] = Limit::perMinute(5)->by('otp_phone:'.$phone)->response($responseCallback);
+            }
+
+            return $limits;
+        });
     }
 }

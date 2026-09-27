@@ -1,35 +1,45 @@
 /**
- * 📷 Scan Workspace QR Page Controller
- * Handles camera controls simulation, manual code verification, theme toggle, and live workspace resolution.
+ * ==============================================================================
+ * 📷 scanWorkspaceQrPage.js — Scan Workspace QR & Code Resolution Controller
+ * ==============================================================================
+ *
+ * Handles camera controls simulation, manual code verification, theme toggle,
+ * secure workspace resolution (resolveWorkspace), interactive preview card display,
+ * and authenticated joining via joinWorkspace().
  */
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
-import { authService, setClinicId, getClinicId } from '../services/apiService.js';
+import {
+    workspaceService,
+    isAuthenticated,
+    setClinicId,
+    getClinicId
+} from '../services/apiService.js';
 
 class ScanWorkspaceQrPage {
     constructor() {
         this.isTorchOn = false;
         this.isFrontCamera = false;
         this.resolvedClinic = null;
+        this.lastResolvedCode = null;
+        this.lastResolvedToken = null;
     }
 
     init() {
-        // 1. Initialize Simulator Clock
+        // 1. Initialize Simulator Clock & Theme
         initSimulatorClock();
-
-        // 2. Initialize Theme Management
         initTheme();
         this.setupThemeToggle();
 
-        // 3. Setup Camera Interactive Controls
+        // 2. Setup Camera Interactive Controls
         this.setupCameraControls();
 
-        // 4. Setup Manual Code Form with Live API
+        // 3. Setup Manual Code Form with Live API
         this.setupManualCodeForm();
 
-        // 5. Setup Confirm Add Doctor CTA
+        // 4. Setup Confirm Action CTA
         this.setupConfirmAction();
     }
 
@@ -86,13 +96,18 @@ class ScanWorkspaceQrPage {
     setupManualCodeForm() {
         const form = document.getElementById('manual-code-form');
         const input = document.getElementById('manual-doctor-code-input');
+        const submitBtn = document.getElementById('manual-code-submit-btn');
 
         if (form && input) {
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const code = input.value.trim().toUpperCase();
 
+                // Validate code format safely without logging secrets
+                const codeRegex = /^[A-Z0-9_-]{3,20}$/i;
+
                 if (!code) {
+                    input.setAttribute('aria-invalid', 'true');
                     showToast({
                         message: 'يرجى إدخال كود الطبيب أو العيادة',
                         type: 'warning'
@@ -101,64 +116,185 @@ class ScanWorkspaceQrPage {
                     return;
                 }
 
-                if (code.length < 3) {
+                if (!codeRegex.test(code)) {
+                    input.setAttribute('aria-invalid', 'true');
                     showToast({
-                        message: 'كود الطبيب غير صالح، تأكد من الكود وحاول مجدداً',
+                        message: 'صيغة كود العيادة غير صالحة. يجب أن يتكون من 3 إلى 20 حرفاً أو رقماً.',
                         type: 'error'
                     });
+                    input.focus();
                     return;
                 }
 
+                input.setAttribute('aria-invalid', 'false');
+                if (submitBtn) {
+                    submitBtn.setAttribute('aria-busy', 'true');
+                    submitBtn.disabled = true;
+                }
+
                 showToast({
-                    message: `جاري التحقق من كود الطبيب [${code}]...`,
+                    message: 'جاري التحقق من كود العيادة...',
                     type: 'info'
                 });
 
                 try {
-                    const res = await authService.resolveWorkspace({ short_code: code });
+                    const res = await workspaceService.resolveWorkspace({ short_code: code });
                     const clinic = res?.clinic || res?.data?.clinic;
 
                     if (clinic && clinic.id) {
                         this.resolvedClinic = clinic;
-                        setClinicId(clinic.id);
+                        this.lastResolvedCode = code;
+                        this.lastResolvedToken = null;
 
                         showToast({
-                            message: `تم العثور على عيادة (${clinic.name || clinic.doctor_name}) بنجاح! 👨‍⚕️`,
+                            message: `تم التعرف على عيادة (${clinic.name || clinic.doctor_name}) بنجاح! 👨‍⚕️`,
                             type: 'success'
                         });
 
-                        // Update confirm button target & dataset if present
-                        const confirmBtn = document.getElementById('confirm-add-doctor-btn');
-                        if (confirmBtn) {
-                            confirmBtn.setAttribute('data-doctor-id', clinic.id);
-                        }
+                        // Render preview card dynamically
+                        this.renderPreviewCard(clinic, code);
 
-                        setTimeout(() => {
-                            window.location.href = `/mobile/login?clinic_id=${clinic.id}`;
-                        }, 800);
                     } else {
                         throw new Error('لم يتم العثور على العيادة المطلوبة.');
                     }
                 } catch (error) {
-                    console.error('[ScanWorkspaceQrPage] Error:', error);
+                    // Safe error mapping without token/secret logging
+                    const status = error.status || error.response?.status;
+                    let message = 'لم يتم العثور على العيادة، تأكد من الكود وحاول مجدداً.';
+
+                    if (status === 404) {
+                        message = 'لم يتم العثور على عيادة مطابقة لهذا الكود.';
+                    } else if (status === 422) {
+                        message = error.message || 'كود العيادة غير صالح، يرجى التحقق من المدخلات.';
+                    } else if (status === 429) {
+                        message = 'تجاوزت الحد المسموح من المحاولات، يرجى الانتظار قليلاً.';
+                    } else if (status >= 500) {
+                        message = 'حدث خطأ في الخادم أثناء التحقق، يرجى المحاولة لاحقاً.';
+                    } else if (error.message) {
+                        message = error.message;
+                    }
+
+                    input.setAttribute('aria-invalid', 'true');
                     showToast({
-                        message: error.message || 'لم يتم العثور على العيادة، تأكد من الكود وحاول مجدداً.',
+                        message,
                         type: 'error'
                     });
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.removeAttribute('aria-busy');
+                        submitBtn.disabled = false;
+                    }
                 }
             });
         }
     }
 
+    renderPreviewCard(clinic, code) {
+        const previewWrapper = document.getElementById('scanned-doctor-preview-wrapper');
+        if (!previewWrapper) return;
+
+        const nameEl = document.getElementById('scanned-doctor-name');
+        const specialtyEl = document.getElementById('scanned-doctor-specialty');
+        const branchesEl = document.getElementById('scanned-doctor-branches');
+        const codeEl = document.getElementById('scanned-doctor-code');
+        const avatarEl = document.getElementById('scanned-doctor-avatar');
+        const confirmBtn = document.getElementById('confirm-add-doctor-btn');
+
+        if (nameEl) nameEl.textContent = clinic.doctor_name || clinic.name || 'طبيب متخصص';
+        if (specialtyEl) specialtyEl.textContent = clinic.specialty || 'عيادة تخصصية';
+        if (branchesEl) branchesEl.textContent = this.formatBranches(clinic.branches);
+        if (codeEl) codeEl.textContent = code || clinic.short_code || `CLINIC-#${clinic.id}`;
+
+        if (avatarEl && clinic.logo_url) {
+            avatarEl.src = clinic.logo_url;
+            avatarEl.alt = clinic.doctor_name || clinic.name;
+        }
+
+        if (confirmBtn) {
+            confirmBtn.setAttribute('data-doctor-id', clinic.id);
+            confirmBtn.setAttribute('data-clinic-id', clinic.id);
+        }
+
+        previewWrapper.classList.remove('hidden');
+        previewWrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
     setupConfirmAction() {
         const confirmBtn = document.getElementById('confirm-add-doctor-btn');
-        if (confirmBtn) {
-            confirmBtn.addEventListener('click', (e) => {
-                const doctorId = confirmBtn.getAttribute('data-doctor-id') || getClinicId();
-                setClinicId(doctorId);
-                window.location.href = `/mobile/login?clinic_id=${doctorId}`;
-            });
+        if (!confirmBtn) return;
+
+        confirmBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+
+            if (!this.resolvedClinic || !this.resolvedClinic.id) {
+                showToast({
+                    message: 'يرجى مسح رمز QR أو إدخال كود العيادة أولاً',
+                    type: 'warning'
+                });
+                return;
+            }
+
+            const clinicId = this.resolvedClinic.id;
+
+            // If user is unauthenticated, save context and redirect to login
+            if (!isAuthenticated()) {
+                setClinicId(clinicId);
+                showToast({
+                    message: 'يرجى تسجيل الدخول أو إنشاء حساب للانضمام للعيادة',
+                    type: 'info'
+                });
+                setTimeout(() => {
+                    window.location.href = `/mobile/login?clinic_id=${clinicId}`;
+                }, 500);
+                return;
+            }
+
+            // Authenticated: Join workspace via API
+            const originalContent = confirmBtn.innerHTML;
+            confirmBtn.setAttribute('aria-busy', 'true');
+            confirmBtn.innerHTML = `
+                <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                <span>جاري الانضمام للعيادة...</span>
+            `;
+
+            try {
+                const res = await workspaceService.joinWorkspace({
+                    short_code: this.lastResolvedCode,
+                    token: this.lastResolvedToken,
+                });
+
+                if (res && res.success) {
+                    setClinicId(clinicId);
+                    showToast({
+                        message: `تم الانضمام لعيادة (${this.resolvedClinic.name || this.resolvedClinic.doctor_name}) بنجاح! 👨‍⚕️`,
+                        type: 'success'
+                    });
+
+                    setTimeout(() => {
+                        window.location.href = `/mobile/home?clinic_id=${clinicId}`;
+                    }, 500);
+                } else {
+                    throw new Error(res?.message || 'تعذر الانضمام للعيادة حالياً.');
+                }
+            } catch (err) {
+                confirmBtn.removeAttribute('aria-busy');
+                confirmBtn.innerHTML = originalContent;
+
+                showToast({
+                    message: err.message || 'حدث خطأ أثناء الانضمام للعيادة، حاول مرة أخرى.',
+                    type: 'error'
+                });
+            }
+        });
+    }
+
+    formatBranches(branches) {
+        if (!branches) return 'الفرع الرئيسي';
+        if (Array.isArray(branches)) {
+            if (branches.length === 0) return 'الفرع الرئيسي';
+            return branches.map(b => b.name || b).join(' • ');
         }
+        return String(branches);
     }
 }
 

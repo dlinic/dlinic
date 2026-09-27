@@ -13,8 +13,10 @@ use App\Models\PatientGlobalProfile;
 use App\Models\PatientOtp;
 use App\Services\Admin\WorkspaceService;
 use App\Services\OtpSenderService;
+use App\Support\PhoneNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -40,7 +42,7 @@ class UnifiedAuthService
             ?? $request->route('clinic_id')
             ?? $request->header('X-Clinic-ID');
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             // في تطبيقات White-label المستقلة، العيادة الافتراضية هي أول عيادة نشطة من نوع white_label
             $whiteLabelClinic = Clinic::where('app_type', 'white_label')->where('status', 'active')->first();
             if ($whiteLabelClinic) {
@@ -54,7 +56,7 @@ class UnifiedAuthService
 
         $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
 
-        if (!$clinic) {
+        if (! $clinic) {
             throw ValidationException::withMessages([
                 'clinic_id' => ['العيادة المحددة غير موجودة أو غير نشطة.'],
             ]);
@@ -64,13 +66,69 @@ class UnifiedAuthService
     }
 
     /**
+     * Canonicalize phone number once to digits format, standardizing Egyptian local prefixes.
+     */
+    public static function normalizePhone(?string $raw): string
+    {
+        return PhoneNormalizer::normalize($raw);
+    }
+
+    /**
+     * Guard phone validity at service level, returning structured 422 if invalid.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function guardValidPhone(string $phone): ?array
+    {
+        if (! PhoneNormalizer::isValid($phone)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (أو بصيغة +20).',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Get OTP generation lock lease in seconds to ensure the lock remains held across external SMS calls.
+     */
+    protected function getOtpLockSeconds(): int
+    {
+        return max(30, (int) config('auth.otp_generation_lock_seconds', 30));
+    }
+
+    /**
+     * Verify OTP code supporting standard Laravel hashes (bcrypt, argon2) with scoped plaintext fallback for legacy rows.
+     */
+    protected function verifyOtpCode(string $rawCode, string $storedCode): bool
+    {
+        $info = password_get_info($storedCode);
+        if (! empty($info['algo']) || str_starts_with($storedCode, '$2') || str_starts_with($storedCode, '$argon')) {
+            try {
+                return Hash::check($rawCode, $storedCode);
+            } catch (\RuntimeException $e) {
+                // If default hasher driver differs from hash algorithm (e.g. Argon2 on default Bcrypt driver), verify via native password_verify
+                return password_verify($rawCode, $storedCode);
+            }
+        }
+
+        // Narrowly scoped plaintext fallback only for existing legacy rows
+        return hash_equals($storedCode, $rawCode);
+    }
+
+    /**
      * Check Phone Number to determine User Type (Staff or Patient).
      *
      * @return array<string, mixed>
      */
     public function checkPhone(string $phone, int $clinicId): array
     {
-        $phone = trim($phone);
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
 
         // 1. Staff flow
         $staff = ClinicStaff::where('phone', $phone)
@@ -78,7 +136,7 @@ class UnifiedAuthService
             ->first();
 
         if ($staff) {
-            if (!$staff->is_active) {
+            if (! $staff->is_active) {
                 return [
                     'success' => false,
                     'status_code' => 403,
@@ -139,68 +197,140 @@ class UnifiedAuthService
      *
      * @return array<string, mixed>
      */
-    public function generateAndSendOtp(string $phone, string $purpose = 'registration', ?int $staffId = null): array
-    {
-        $phone = trim($phone);
+    public function generateAndSendOtp(
+        string $phone,
+        string $purpose = 'registration',
+        ?int $staffId = null,
+        ?int $clinicId = null,
+        ?int $patientId = null
+    ): array {
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
         $dbPurpose = ($purpose === 'registration') ? 'registration' : 'password_reset';
 
-        // Security Rule 1: Hourly max limit check (max 5 OTP attempts per hour)
-        $pastHourCount = PatientOtp::where('phone', $phone)
-            ->where('purpose', $dbPurpose)
-            ->where('created_at', '>=', now()->subHour())
-            ->count();
+        // Scope lock by normalized phone + clinic_id + purpose + account context
+        $clinicContext = $clinicId ? (string) $clinicId : 'none';
+        $accountContext = $staffId ? "staff_{$staffId}" : ($patientId ? "patient_{$patientId}" : 'none');
+        $lockKey = "otp_gen_lock_{$phone}_{$clinicContext}_{$dbPurpose}_{$accountContext}";
 
-        if ($pastHourCount >= 5) {
+        $lock = Cache::lock($lockKey, $this->getOtpLockSeconds());
+        if (! $lock->get()) {
             return [
                 'success' => false,
                 'status_code' => 429,
-                'message' => 'تجاوزت الحد الأقصى لمحاولات إرسال كود التحقق (5 محاولات في الساعة). يرجى المحاولة لاحقاً.',
+                'message' => 'يرجى الانتظار، جاري معالجة طلب كود سابق.',
             ];
         }
 
-        // Security Rule 2: 60 seconds resend lock check
-        $recentOtp = PatientOtp::where('phone', $phone)
-            ->where('purpose', $dbPurpose)
-            ->where('created_at', '>=', now()->subSeconds(60))
-            ->first();
+        try {
+            // Security Rule 1: Hourly max limit check (max 5 OTP attempts per hour) scoped to clinic & account
+            $pastHourQuery = PatientOtp::where('phone', $phone)
+                ->where('purpose', $dbPurpose)
+                ->where('created_at', '>=', now()->subHour());
 
-        if ($recentOtp) {
-            $secondsRemaining = 60 - now()->diffInSeconds($recentOtp->created_at);
+            if ($clinicId !== null) {
+                $pastHourQuery->where('clinic_id', $clinicId);
+            }
+            if ($staffId !== null) {
+                $pastHourQuery->where('staff_id', $staffId);
+            } elseif ($patientId !== null) {
+                $pastHourQuery->where('patient_id', $patientId);
+            }
+
+            if ($pastHourQuery->count() >= 5) {
+                return [
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تجاوزت الحد الأقصى لمحاولات إرسال كود التحقق (5 محاولات في الساعة). يرجى المحاولة لاحقاً.',
+                ];
+            }
+
+            // Security Rule 2: 60 seconds resend lock check scoped to clinic & account
+            $recentQuery = PatientOtp::where('phone', $phone)
+                ->where('purpose', $dbPurpose)
+                ->where('created_at', '>=', now()->subSeconds(60));
+
+            if ($clinicId !== null) {
+                $recentQuery->where('clinic_id', $clinicId);
+            }
+            if ($staffId !== null) {
+                $recentQuery->where('staff_id', $staffId);
+            } elseif ($patientId !== null) {
+                $recentQuery->where('patient_id', $patientId);
+            }
+
+            $recentOtp = $recentQuery->first();
+
+            if ($recentOtp) {
+                $secondsRemaining = 60 - now()->diffInSeconds($recentOtp->created_at);
+
+                return [
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'يرجى الانتظار 60 ثانية قبل طلب كود جديد.',
+                    'resend_available_in_seconds' => max(1, $secondsRemaining),
+                ];
+            }
+
+            // Generate 6-digit cryptographically secure code with 5 minutes validity
+            $otpCode = (string) random_int(100000, 999999);
+            $expiresAt = now()->addMinutes(5);
+
+            // Store OTP code as cryptographic hash (never plaintext)
+            $activeOtp = PatientOtp::create([
+                'clinic_id' => $clinicId,
+                'patient_id' => $patientId,
+                'staff_id' => $staffId,
+                'phone' => $phone,
+                'code' => Hash::make($otpCode),
+                'purpose' => $dbPurpose,
+                'expires_at' => $expiresAt,
+                'is_used' => false,
+            ]);
+
+            // Send OTP via OtpSenderService if available (outside DB transaction)
+            if ($this->otpSenderService) {
+                try {
+                    $sent = $this->otpSenderService->send($phone, $otpCode, 'sms');
+                    if (! $sent) {
+                        $activeOtp->update(['is_used' => true]);
+
+                        return [
+                            'success' => false,
+                            'status_code' => 500,
+                            'message' => 'عذراً، فشل إرسال كود التحقق عبر الرسائل النصية. يرجى المحاولة مرة أخرى.',
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    $activeOtp->update(['is_used' => true]);
+
+                    return [
+                        'success' => false,
+                        'status_code' => 500,
+                        'message' => 'حدث خطأ أثناء إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
+                    ];
+                }
+            }
+
+            // Debug OTP: only for testing or explicit feature flag, NEVER in production or staging
+            $isTestEnv = app()->environment('testing');
+            $isExplicitFeatureFlag = config('app.allow_otp_debug') === true && ! app()->isProduction() && ! app()->environment('staging');
+            $showDebugCode = $isTestEnv || $isExplicitFeatureFlag;
+
             return [
-                'success' => false,
-                'status_code' => 429,
-                'message' => 'يرجى الانتظار 60 ثانية قبل طلب كود جديد.',
-                'resend_available_in_seconds' => max(1, $secondsRemaining),
+                'success' => true,
+                'status_code' => 200,
+                'expires_in_seconds' => 300,
+                'resend_available_in_seconds' => 60,
+                'phone' => $phone,
+                'otp_debug_code' => $showDebugCode ? $otpCode : null,
+                'message' => 'تم إرسال كود التحقق بنجاح (صالح لمدة 5 دقائق).',
             ];
+        } finally {
+            optional($lock)->release();
         }
-
-        // Generate 6-digit code with 5 minutes validity
-        $otpCode = (string) rand(100000, 999999);
-        $expiresAt = now()->addMinutes(5);
-
-        PatientOtp::create([
-            'phone' => $phone,
-            'code' => $otpCode,
-            'purpose' => $dbPurpose,
-            'staff_id' => $staffId,
-            'expires_at' => $expiresAt,
-            'is_used' => false,
-        ]);
-
-        // Send OTP via OtpSenderService if available
-        if ($this->otpSenderService) {
-            $this->otpSenderService->send($phone, $otpCode, 'sms');
-        }
-
-        return [
-            'success' => true,
-            'status_code' => 200,
-            'expires_in_seconds' => 300,
-            'resend_available_in_seconds' => 60,
-            'phone' => $phone,
-            'otp_debug_code' => config('app.debug') || config('app.env') === 'testing' ? $otpCode : null,
-            'message' => 'تم إرسال كود التحقق بنجاح (صالح لمدة 5 دقائق).',
-        ];
     }
 
     /**
@@ -208,22 +338,41 @@ class UnifiedAuthService
      *
      * @return array<string, mixed>
      */
-    public function resendOtp(string $phone, string $purpose = 'registration'): array
+    public function resendOtp(string $phone, string $purpose = 'registration', ?int $clinicId = null): array
     {
-        $phone = trim($phone);
-
-        if ($purpose === 'registration') {
-            $cacheKey = "register_temp_" . $phone;
-            if (!Cache::has($cacheKey)) {
-                return [
-                    'success' => false,
-                    'status_code' => 400,
-                    'message' => 'انتهت صلاحية جلسة التسجيل. يرجى ملء النموذج مرة أخرى.',
-                ];
-            }
+        if ($purpose === 'password_reset') {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'إعادة إرسال كود التحقق متاح فقط للتسجيل. لاستعادة كلمة المرور يرجى استخدام نسيت كلمة المرور.',
+            ];
         }
 
-        return $this->generateAndSendOtp($phone, $purpose);
+        if ($purpose !== 'registration') {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'الغرض المحدد لإعادة الإرسال غير صالح.',
+            ];
+        }
+
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
+
+        $clinicContext = $clinicId ? "{$clinicId}_" : '';
+        $cacheKey = "register_temp_{$clinicContext}{$phone}";
+
+        if (! Cache::has($cacheKey)) {
+            return [
+                'success' => false,
+                'status_code' => 400,
+                'message' => 'انتهت صلاحية جلسة التسجيل. يرجى ملء النموذج مرة أخرى.',
+            ];
+        }
+
+        return $this->generateAndSendOtp($phone, $purpose, null, $clinicId);
     }
 
     /**
@@ -239,13 +388,16 @@ class UnifiedAuthService
         ?string $platform = null,
         bool $rememberMe = false
     ): array {
-        $phone = trim($phone);
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
 
         $staff = ClinicStaff::where('phone', $phone)
             ->where('clinic_id', $clinicId)
             ->first();
 
-        if (!$staff || !Hash::check($password, $staff->password)) {
+        if (! $staff || ! Hash::check($password, $staff->password)) {
             return [
                 'success' => false,
                 'status_code' => 401,
@@ -253,7 +405,7 @@ class UnifiedAuthService
             ];
         }
 
-        if (!$staff->is_active) {
+        if (! $staff->is_active) {
             return [
                 'success' => false,
                 'status_code' => 403,
@@ -291,7 +443,7 @@ class UnifiedAuthService
         }
 
         // Issue Sanctum token with ability guard:staff
-        $tokenName = "staff_token_" . $staff->id;
+        $tokenName = 'staff_token_'.$staff->id;
         $abilities = array_merge(['guard:staff'], $permissions);
 
         $clinic = Clinic::find($staff->clinic_id);
@@ -320,12 +472,16 @@ class UnifiedAuthService
     /**
      * Patient Register - Step 1: Submit details and send OTP
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     public function patientRegisterStep1(array $data, int $clinicId): array
     {
-        $phone = trim((string) $data['phone']);
+        $phone = self::normalizePhone((string) ($data['phone'] ?? ''));
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
+        $data['phone'] = $phone;
         $clinic = Clinic::find($clinicId);
         $isWorkspace = $clinic && $clinic->app_type === 'workspace';
 
@@ -351,23 +507,25 @@ class UnifiedAuthService
         }
 
         // Calculate age from birth_date if provided
-        $birthDate = !empty($data['birth_date']) ? (string) $data['birth_date'] : null;
+        $birthDate = ! empty($data['birth_date']) ? (string) $data['birth_date'] : null;
         $calculatedAge = $birthDate ? \Carbon\Carbon::parse($birthDate)->age : ($data['age'] ?? null);
 
-        // Cache the registration data temporarily for 10 minutes
-        $cacheKey = "register_temp_" . $phone;
-        Cache::put($cacheKey, [
+        // Cache registration data with clinic context and normalized phone
+        $cacheKey = "register_temp_{$clinicId}_{$phone}";
+        $cachePayload = [
             'name' => trim((string) $data['name']),
-            'email' => !empty($data['email']) ? trim((string) $data['email']) : null,
-            'password' => $data['password'],
+            'email' => ! empty($data['email']) ? trim((string) $data['email']) : null,
+            'password_hash' => Hash::make($data['password']),
             'birth_date' => $birthDate,
             'age' => $calculatedAge,
             'gender' => $data['gender'] ?? null,
             'clinic_id' => $clinicId,
-        ], 600); // 10 minutes
+            'phone' => $phone,
+        ];
+        Cache::put($cacheKey, $cachePayload, 600); // 10 minutes
 
-        // Send OTP
-        return $this->generateAndSendOtp($phone, 'registration');
+        // Send OTP bound to this clinic
+        return $this->generateAndSendOtp($phone, 'registration', null, $clinicId);
     }
 
     /**
@@ -383,13 +541,34 @@ class UnifiedAuthService
         ?string $platform = null,
         bool $rememberMe = false
     ): array {
-        $phone = trim($phone);
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
         $otpCode = trim($otpCode);
 
-        $cacheKey = "register_temp_" . $phone;
+        $cacheKey = "register_temp_{$clinicId}_{$phone}";
         $tempData = Cache::get($cacheKey);
 
-        if (!$tempData) {
+        if (! $tempData) {
+            // Check if an active registration OTP exists for another clinic for this phone
+            $otherClinicOtp = PatientOtp::where('phone', $phone)
+                ->where('purpose', 'registration')
+                ->where('expires_at', '>', now())
+                ->where('is_used', false)
+                ->whereNotNull('clinic_id')
+                ->where('clinic_id', '!=', $clinicId)
+                ->latest()
+                ->first();
+
+            if ($otherClinicOtp) {
+                return [
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
+                ];
+            }
+
             return [
                 'success' => false,
                 'status_code' => 400,
@@ -397,16 +576,40 @@ class UnifiedAuthService
             ];
         }
 
-        // Verify OTP
-        $otpRecord = PatientOtp::where('phone', $phone)
-            ->where('code', $otpCode)
+        // Strict clinic verification: clinic_id in request must match clinic_id in cache
+        if (! empty($tempData['clinic_id']) && (int) $tempData['clinic_id'] !== (int) $clinicId) {
+            return [
+                'success' => false,
+                'status_code' => 403,
+                'message' => 'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
+            ];
+        }
+
+        // Verify OTP with strict clinic isolation & max attempts limit
+        $activeOtp = PatientOtp::where('clinic_id', $clinicId)
+            ->where('phone', $phone)
             ->where('purpose', 'registration')
             ->where('expires_at', '>', now())
             ->where('is_used', false)
             ->latest()
             ->first();
 
-        if (!$otpRecord) {
+        if (! $activeOtp) {
+            $otherOtp = PatientOtp::where('phone', $phone)
+                ->where('purpose', 'registration')
+                ->where('expires_at', '>', now())
+                ->where('is_used', false)
+                ->latest()
+                ->first();
+
+            if ($otherOtp) {
+                return [
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'كود التحقق غير مخصص لهذه العيادة.',
+                ];
+            }
+
             return [
                 'success' => false,
                 'status_code' => 400,
@@ -414,83 +617,153 @@ class UnifiedAuthService
             ];
         }
 
-        // Mark OTP as used
-        $otpRecord->update(['is_used' => true]);
+        $attemptsKey = "otp_attempts_{$activeOtp->id}";
+        $attempts = (int) Cache::get($attemptsKey, 0);
+
+        if ($attempts >= 3) {
+            PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
+
+            return [
+                'success' => false,
+                'status_code' => 429,
+                'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
+            ];
+        }
+
+        // Check code using centralized verification helper (supports bcrypt, argon2, and plaintext fallback)
+        $codeMatches = $this->verifyOtpCode($otpCode, $activeOtp->code);
+
+        if (! $codeMatches) {
+            Cache::add($attemptsKey, 0, $activeOtp->expires_at);
+            $newAttempts = (int) Cache::increment($attemptsKey);
+
+            if ($newAttempts >= 3) {
+                PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
+
+                return [
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
+                ];
+            }
+
+            $remaining = max(0, 3 - $newAttempts);
+
+            return [
+                'success' => false,
+                'status_code' => 400,
+                'message' => "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
+            ];
+        }
+
+        // OTP matches: Clear attempts tracker
+        Cache::forget($attemptsKey);
 
         $resolvedClinicId = $tempData['clinic_id'] ?? $clinicId;
         $clinic = Clinic::find($resolvedClinicId);
         $isWorkspace = $clinic && $clinic->app_type === 'workspace';
 
-        $patient = null;
-        $abilities = ['guard:patient'];
+        // Safe resolution of password hash preventing double-hashing
+        $hashedPassword = $tempData['password_hash']
+            ?? (isset($tempData['password'])
+                ? (str_starts_with($tempData['password'], '$2y$') || str_starts_with($tempData['password'], '$argon2')
+                    ? $tempData['password']
+                    : Hash::make($tempData['password']))
+                : null);
 
-        if ($isWorkspace) {
-            // Create global profile
-            $globalProfile = PatientGlobalProfile::create([
-                'phone' => $phone,
-                'name' => $tempData['name'],
-                'email' => $tempData['email'],
-                'password' => Hash::make($tempData['password']),
-                'birth_date' => $tempData['birth_date'] ?? null,
-                'age' => $tempData['age'] ?? null,
-                'gender' => $tempData['gender'] ?? null,
-                'terms_accepted_at' => now(),
-                'phone_verified_at' => now(),
-            ]);
+        // Atomic transaction: prevents orphan records and ensures consistency
+        $result = DB::transaction(function () use (
+            $tempData, $phone, $activeOtp, $resolvedClinicId, $isWorkspace, $hashedPassword, $rememberMe, $deviceToken, $platform
+        ) {
+            // Atomically mark OTP as used inside transaction (returning 409 on conflict rather than throwing RuntimeException)
+            $updated = PatientOtp::where('id', $activeOtp->id)
+                ->where('is_used', false)
+                ->update(['is_used' => true]);
 
-            // Create patient record for the clinic
-            $patient = Patient::create([
-                'clinic_id' => $resolvedClinicId,
-                'phone' => $phone,
-                'name' => $tempData['name'],
-                'email' => $tempData['email'],
-                'password' => $globalProfile->password,
-                'birth_date' => $tempData['birth_date'] ?? null,
-                'age' => $tempData['age'] ?? null,
-                'gender' => $tempData['gender'] ?? null,
-                'global_profile_id' => $globalProfile->id,
-                'phone_verified_at' => now(),
-            ]);
+            if (! $updated) {
+                return [
+                    'success' => false,
+                    'status_code' => 409,
+                    'message' => 'كود التحقق تم استخدامه بالفعل.',
+                ];
+            }
 
-            $abilities[] = "clinic:{$resolvedClinicId}";
-        } else {
-            // White-label mode
-            $patient = Patient::create([
-                'clinic_id' => $resolvedClinicId,
-                'phone' => $phone,
-                'name' => $tempData['name'],
-                'email' => $tempData['email'],
-                'password' => Hash::make($tempData['password']),
-                'birth_date' => $tempData['birth_date'] ?? null,
-                'age' => $tempData['age'] ?? null,
-                'gender' => $tempData['gender'] ?? null,
-                'global_profile_id' => null,
-                'phone_verified_at' => now(),
-            ]);
+            $abilities = ['guard:patient'];
+
+            if ($isWorkspace) {
+                // Create global profile
+                $globalProfile = PatientGlobalProfile::create([
+                    'phone' => $phone,
+                    'name' => $tempData['name'],
+                    'email' => $tempData['email'] ?? null,
+                    'password' => $hashedPassword,
+                    'birth_date' => $tempData['birth_date'] ?? null,
+                    'age' => $tempData['age'] ?? null,
+                    'gender' => $tempData['gender'] ?? null,
+                    'terms_accepted_at' => now(),
+                    'phone_verified_at' => now(),
+                ]);
+
+                // Create patient record for the clinic
+                $patient = Patient::create([
+                    'clinic_id' => $resolvedClinicId,
+                    'phone' => $phone,
+                    'name' => $tempData['name'],
+                    'email' => $tempData['email'] ?? null,
+                    'password' => $globalProfile->password,
+                    'birth_date' => $tempData['birth_date'] ?? null,
+                    'age' => $tempData['age'] ?? null,
+                    'gender' => $tempData['gender'] ?? null,
+                    'global_profile_id' => $globalProfile->id,
+                    'phone_verified_at' => now(),
+                ]);
+
+                $abilities[] = "clinic:{$resolvedClinicId}";
+            } else {
+                // White-label mode
+                $patient = Patient::create([
+                    'clinic_id' => $resolvedClinicId,
+                    'phone' => $phone,
+                    'name' => $tempData['name'],
+                    'email' => $tempData['email'] ?? null,
+                    'password' => $hashedPassword,
+                    'birth_date' => $tempData['birth_date'] ?? null,
+                    'age' => $tempData['age'] ?? null,
+                    'gender' => $tempData['gender'] ?? null,
+                    'global_profile_id' => null,
+                    'phone_verified_at' => now(),
+                ]);
+            }
+
+            // Issue Sanctum token
+            $tokenName = 'patient_token_'.$patient->id;
+            $expiresAt = $rememberMe ? now()->addYear() : now()->addDays(30);
+            $token = $patient->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
+
+            // Register FCM device token
+            if ($deviceToken) {
+                $this->storeDeviceToken($patient, $deviceToken, $platform);
+            }
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تم التسجيل وتفعيل الحساب بنجاح.',
+                'guard' => 'patient',
+                'is_new_patient' => true,
+                'token' => $token,
+                'user' => $patient,
+            ];
+        });
+
+        if (! $result['success']) {
+            return $result;
         }
 
-        // Clear cache
+        // Clear cache strictly AFTER transaction commits successfully
         Cache::forget($cacheKey);
 
-        // Issue Sanctum token
-        $tokenName = "patient_token_" . $patient->id;
-        $expiresAt = $rememberMe ? now()->addYear() : now()->addDays(30);
-        $token = $patient->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
-
-        // Register FCM device token
-        if ($deviceToken) {
-            $this->storeDeviceToken($patient, $deviceToken, $platform);
-        }
-
-        return [
-            'success' => true,
-            'status_code' => 200,
-            'message' => 'تم التسجيل وتفعيل الحساب بنجاح.',
-            'guard' => 'patient',
-            'is_new_patient' => true,
-            'token' => $token,
-            'user' => $patient,
-        ];
+        return $result;
     }
 
     /**
@@ -506,7 +779,10 @@ class UnifiedAuthService
         ?string $platform = null,
         bool $rememberMe = false
     ): array {
-        $phone = trim($phone);
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
         $clinic = Clinic::find($clinicId);
         $isWorkspace = $clinic && $clinic->app_type === 'workspace';
 
@@ -517,7 +793,7 @@ class UnifiedAuthService
             // Login via patient_global_profiles
             $globalProfile = PatientGlobalProfile::where('phone', $phone)->first();
 
-            if (!$globalProfile || !Hash::check($password, $globalProfile->password)) {
+            if (! $globalProfile || ! Hash::check($password, $globalProfile->password)) {
                 return [
                     'success' => false,
                     'status_code' => 401,
@@ -540,7 +816,7 @@ class UnifiedAuthService
                 ->where('clinic_id', $targetClinicId)
                 ->first();
 
-            if (!$patient) {
+            if (! $patient) {
                 $patient = Patient::where('global_profile_id', $globalProfile->id)->first();
             }
         } else {
@@ -549,7 +825,7 @@ class UnifiedAuthService
                 ->where('phone', $phone)
                 ->first();
 
-            if (!$patient || !Hash::check($password, $patient->password)) {
+            if (! $patient || ! Hash::check($password, $patient->password)) {
                 return [
                     'success' => false,
                     'status_code' => 401,
@@ -558,7 +834,7 @@ class UnifiedAuthService
             }
         }
 
-        if (!$patient) {
+        if (! $patient) {
             return [
                 'success' => false,
                 'status_code' => 404,
@@ -567,7 +843,7 @@ class UnifiedAuthService
         }
 
         // Issue Sanctum token
-        $tokenName = "patient_token_" . $patient->id;
+        $tokenName = 'patient_token_'.$patient->id;
         $expiresAt = $rememberMe ? now()->addYear() : now()->addDays(30);
         $token = $patient->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
 
@@ -593,7 +869,10 @@ class UnifiedAuthService
      */
     public function forgotPassword(string $phone, int $clinicId): array
     {
-        $phone = trim($phone);
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
         $clinic = Clinic::find($clinicId);
         $isWorkspace = $clinic && $clinic->app_type === 'workspace';
 
@@ -604,9 +883,10 @@ class UnifiedAuthService
 
         $userType = null;
         $staffId = null;
+        $patientId = null;
 
         if ($staff) {
-            if (!$staff->is_active) {
+            if (! $staff->is_active) {
                 return [
                     'success' => false,
                     'status_code' => 403,
@@ -621,6 +901,10 @@ class UnifiedAuthService
                 $patientGlobal = PatientGlobalProfile::where('phone', $phone)->first();
                 if ($patientGlobal) {
                     $userType = 'patient';
+                    $patient = Patient::where('global_profile_id', $patientGlobal->id)
+                        ->where('clinic_id', $clinicId)
+                        ->first() ?? Patient::where('global_profile_id', $patientGlobal->id)->first();
+                    $patientId = $patient?->id;
                 }
             } else {
                 $patient = Patient::where('clinic_id', $clinicId)
@@ -628,11 +912,12 @@ class UnifiedAuthService
                     ->first();
                 if ($patient) {
                     $userType = 'patient';
+                    $patientId = $patient->id;
                 }
             }
         }
 
-        if (!$userType) {
+        if (! $userType) {
             return [
                 'success' => false,
                 'status_code' => 404,
@@ -640,8 +925,8 @@ class UnifiedAuthService
             ];
         }
 
-        // 3. Send OTP
-        return $this->generateAndSendOtp($phone, 'password_reset', $staffId);
+        // 3. Send OTP bound to account context
+        return $this->generateAndSendOtp($phone, 'password_reset', $staffId, $clinicId, $patientId);
     }
 
     /**
@@ -651,21 +936,39 @@ class UnifiedAuthService
      */
     public function resetPassword(string $phone, string $otpCode, string $password, int $clinicId): array
     {
-        $phone = trim($phone);
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
         $otpCode = trim($otpCode);
         $clinic = Clinic::find($clinicId);
         $isWorkspace = $clinic && $clinic->app_type === 'workspace';
 
-        // Verify OTP
-        $otpRecord = PatientOtp::where('phone', $phone)
-            ->where('code', $otpCode)
+        // 1. Constrain query by clinic_id BEFORE latest() to prevent cross-clinic masking
+        $activeOtp = PatientOtp::where('phone', $phone)
             ->where('purpose', 'password_reset')
+            ->where('clinic_id', $clinicId)
             ->where('expires_at', '>', now())
             ->where('is_used', false)
             ->latest()
             ->first();
 
-        if (!$otpRecord) {
+        if (! $activeOtp) {
+            $otherOtp = PatientOtp::where('phone', $phone)
+                ->where('purpose', 'password_reset')
+                ->where('expires_at', '>', now())
+                ->where('is_used', false)
+                ->latest()
+                ->first();
+
+            if ($otherOtp) {
+                return [
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'كود التحقق غير مخصص لهذه العيادة.',
+                ];
+            }
+
             return [
                 'success' => false,
                 'status_code' => 400,
@@ -673,79 +976,177 @@ class UnifiedAuthService
             ];
         }
 
-        // Invalidate OTP
-        $otpRecord->update(['is_used' => true]);
-
-        // Find user type & update
-        $staff = ClinicStaff::where('phone', $phone)
+        // 2. Resolve target account
+        $targetStaff = ClinicStaff::where('phone', $phone)
             ->where('clinic_id', $clinicId)
             ->first();
 
-        if ($staff) {
-            $staff->update([
-                'password' => Hash::make($password),
-            ]);
-            // Revoke all tokens
-            $staff->tokens()->delete();
+        $targetPatient = null;
+        $targetGlobalProfile = null;
+        $targetType = null;
 
+        if ($targetStaff) {
+            $targetType = 'staff';
+        } else {
+            if ($isWorkspace) {
+                $targetGlobalProfile = PatientGlobalProfile::where('phone', $phone)->first();
+                if ($targetGlobalProfile) {
+                    $targetType = 'patient';
+                    $targetPatient = Patient::where('global_profile_id', $targetGlobalProfile->id)
+                        ->where('clinic_id', $clinicId)
+                        ->first() ?? Patient::where('global_profile_id', $targetGlobalProfile->id)->first();
+                }
+            } else {
+                $targetPatient = Patient::where('clinic_id', $clinicId)
+                    ->where('phone', $phone)
+                    ->first();
+                if ($targetPatient) {
+                    $targetType = 'patient';
+                }
+            }
+        }
+
+        if (! $targetType) {
             return [
-                'success' => true,
-                'status_code' => 200,
-                'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للموظف، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'الحساب غير موجود.',
             ];
         }
 
-        if ($isWorkspace) {
-            $globalProfile = PatientGlobalProfile::where('phone', $phone)->first();
-            if ($globalProfile) {
-                $hashedPassword = Hash::make($password);
-                $globalProfile->update([
-                    'password' => $hashedPassword,
-                ]);
-
-                // Update all patient records
-                Patient::where('global_profile_id', $globalProfile->id)->update([
-                    'password' => $hashedPassword,
-                ]);
-
-                // Revoke all tokens for these patients
-                $patients = Patient::where('global_profile_id', $globalProfile->id)->get();
-                foreach ($patients as $p) {
-                    $p->tokens()->delete();
-                }
-                $globalProfile->tokens()->delete();
-
+        // Account Binding: Verify OTP belongs strictly to the target account
+        if ($targetType === 'staff') {
+            if ($activeOtp->staff_id === null || (int) $activeOtp->staff_id !== (int) $targetStaff->id) {
                 return [
-                    'success' => true,
-                    'status_code' => 200,
-                    'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'كود التحقق غير مخصص لهذا الحساب.',
                 ];
             }
-        } else {
-            $patient = Patient::where('clinic_id', $clinicId)
-                ->where('phone', $phone)
-                ->first();
-
-            if ($patient) {
-                $patient->update([
-                    'password' => Hash::make($password),
-                ]);
-                // Revoke tokens
-                $patient->tokens()->delete();
-
+        } elseif ($targetType === 'patient') {
+            // Cannot use staff OTP to reset patient password
+            if ($activeOtp->staff_id !== null) {
                 return [
-                    'success' => true,
-                    'status_code' => 200,
-                    'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'كود التحقق غير مخصص لهذا الحساب.',
+                ];
+            }
+            if ($activeOtp->patient_id !== null && $targetPatient && (int) $activeOtp->patient_id !== (int) $targetPatient->id) {
+                return [
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'كود التحقق غير مخصص لهذا الحساب.',
                 ];
             }
         }
 
-        return [
-            'success' => false,
-            'status_code' => 404,
-            'message' => 'لم يتم العثور على الحساب لتعديل كلمة المرور.',
-        ];
+        $attemptsKey = "otp_attempts_{$activeOtp->id}";
+        $attempts = (int) Cache::get($attemptsKey, 0);
+
+        if ($attempts >= 3) {
+            PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
+
+            return [
+                'success' => false,
+                'status_code' => 429,
+                'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
+            ];
+        }
+
+        $codeMatches = $this->verifyOtpCode($otpCode, $activeOtp->code);
+
+        if (! $codeMatches) {
+            Cache::add($attemptsKey, 0, $activeOtp->expires_at);
+            $newAttempts = (int) Cache::increment($attemptsKey);
+
+            if ($newAttempts >= 3) {
+                PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
+
+                return [
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
+                ];
+            }
+
+            $remaining = max(0, 3 - $newAttempts);
+
+            return [
+                'success' => false,
+                'status_code' => 400,
+                'message' => "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
+            ];
+        }
+
+        Cache::forget($attemptsKey);
+
+        return DB::transaction(function () use ($activeOtp, $password, $targetType, $targetStaff, $targetGlobalProfile, $targetPatient, $isWorkspace) {
+            // Atomically invalidate OTP
+            $updated = PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
+            if (! $updated) {
+                return [
+                    'success' => false,
+                    'status_code' => 409,
+                    'message' => 'كود التحقق تم استخدامه بالفعل أو قيد المعالجة.',
+                ];
+            }
+
+            if ($targetType === 'staff' && $targetStaff) {
+                $targetStaff->update([
+                    'password' => Hash::make($password),
+                ]);
+                $targetStaff->tokens()->delete();
+
+                return [
+                    'success' => true,
+                    'status_code' => 200,
+                    'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للموظف، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                ];
+            }
+
+            if ($targetType === 'patient') {
+                $hashedPassword = Hash::make($password);
+                if ($isWorkspace && $targetGlobalProfile) {
+                    $targetGlobalProfile->update([
+                        'password' => $hashedPassword,
+                    ]);
+
+                    Patient::where('global_profile_id', $targetGlobalProfile->id)->update([
+                        'password' => $hashedPassword,
+                    ]);
+
+                    $patients = Patient::where('global_profile_id', $targetGlobalProfile->id)->get();
+                    foreach ($patients as $p) {
+                        $p->tokens()->delete();
+                    }
+                    $targetGlobalProfile->tokens()->delete();
+
+                    return [
+                        'success' => true,
+                        'status_code' => 200,
+                        'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                    ];
+                } elseif ($targetPatient) {
+                    $targetPatient->update([
+                        'password' => $hashedPassword,
+                    ]);
+                    $targetPatient->tokens()->delete();
+
+                    return [
+                        'success' => true,
+                        'status_code' => 200,
+                        'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                    ];
+                }
+            }
+
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'لم يتم العثور على الحساب لتعديل كلمة المرور.',
+            ];
+        });
     }
 
     /**
@@ -756,7 +1157,7 @@ class UnifiedAuthService
     public function joinWorkspaceClinic($user, ?string $token, ?string $shortCode): array
     {
         // Ensure user is a patient with a global profile
-        if (!$user instanceof Patient || !$user->global_profile_id) {
+        if (! $user instanceof Patient || ! $user->global_profile_id) {
             return [
                 'success' => false,
                 'status_code' => 403,
@@ -765,7 +1166,7 @@ class UnifiedAuthService
         }
 
         try {
-            $clinic = !empty($token)
+            $clinic = ! empty($token)
                 ? $this->workspaceService->resolveQrToken($token)
                 : $this->workspaceService->resolveQrToken($shortCode);
         } catch (ValidationException $e) {
@@ -777,7 +1178,7 @@ class UnifiedAuthService
         }
 
         $globalProfile = PatientGlobalProfile::find($user->global_profile_id);
-        if (!$globalProfile) {
+        if (! $globalProfile) {
             return [
                 'success' => false,
                 'status_code' => 404,
@@ -790,7 +1191,7 @@ class UnifiedAuthService
             ->where('clinic_id', $clinic->id)
             ->first();
 
-        if (!$patientClinic) {
+        if (! $patientClinic) {
             // Create a new patient record by copying global profile info
             $patientClinic = Patient::create([
                 'clinic_id' => $clinic->id,
@@ -812,7 +1213,7 @@ class UnifiedAuthService
             $abilities = $currentToken->abilities ?? [];
             $clinicAbility = "clinic:{$clinic->id}";
 
-            if (!in_array($clinicAbility, $abilities, true)) {
+            if (! in_array($clinicAbility, $abilities, true)) {
                 $abilities[] = $clinicAbility;
                 $currentToken->abilities = $abilities;
                 $currentToken->save();
@@ -827,7 +1228,7 @@ class UnifiedAuthService
                 'id' => $clinic->id,
                 'name' => $clinic->name,
                 'doctor_name' => $clinic->doctor_name,
-                'logo_url' => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
+                'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                 'primary_color' => $clinic->primary_color,
             ],
         ];
@@ -836,14 +1237,13 @@ class UnifiedAuthService
     /**
      * Complete Patient Profile and Medical Record (stored as JSON in notes).
      *
-     * @param mixed $user
-     * @param array<string, mixed>|string $dataOrName
-     * @param string|null $email
+     * @param  mixed  $user
+     * @param  array<string, mixed>|string  $dataOrName
      * @return array<string, mixed>
      */
     public function completePatientProfile($user, array|string $dataOrName, ?string $email = null): array
     {
-        if (!$user instanceof Patient) {
+        if (! $user instanceof Patient) {
             return [
                 'success' => false,
                 'status_code' => 403,
@@ -856,10 +1256,10 @@ class UnifiedAuthService
         $updates = [];
 
         // Basic Profile updates (if provided)
-        if (!empty($data['name'])) {
+        if (! empty($data['name'])) {
             $updates['name'] = trim((string) $data['name']);
         }
-        if (array_key_exists('email', $data) && !empty($data['email'])) {
+        if (array_key_exists('email', $data) && ! empty($data['email'])) {
             $updates['email'] = trim((string) $data['email']);
         }
 
@@ -889,7 +1289,7 @@ class UnifiedAuthService
             $updates['notes'] = $currentNotes;
         }
 
-        if (!empty($updates)) {
+        if (! empty($updates)) {
             $user->update($updates);
         }
 
@@ -908,7 +1308,7 @@ class UnifiedAuthService
      */
     public function registerDeviceToken($user, string $deviceToken, ?string $platform = null): array
     {
-        if (!$user) {
+        if (! $user) {
             return [
                 'success' => false,
                 'status_code' => 401,
@@ -932,7 +1332,7 @@ class UnifiedAuthService
      */
     public function removeDeviceToken($user, string $deviceToken): array
     {
-        if (!$user) {
+        if (! $user) {
             return [
                 'success' => false,
                 'status_code' => 401,
@@ -1004,32 +1404,32 @@ class UnifiedAuthService
     {
         $staff = ClinicStaff::where('email', $email)->first();
 
-        if (!$staff || !Hash::check($password, $staff->password)) {
+        if (! $staff || ! Hash::check($password, $staff->password)) {
             return [
-                'success'     => false,
+                'success' => false,
                 'status_code' => 401,
-                'message'     => 'بيانات الدخول غير صحيحة.',
+                'message' => 'بيانات الدخول غير صحيحة.',
             ];
         }
 
-        if (!$staff->is_active) {
+        if (! $staff->is_active) {
             return [
-                'success'     => false,
+                'success' => false,
                 'status_code' => 403,
-                'message'     => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+                'message' => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
             ];
         }
 
-        $tokenName = "staff_token_" . $staff->id;
+        $tokenName = 'staff_token_'.$staff->id;
         $abilities = is_array($staff->permissions) ? $staff->permissions : [];
         $token = $staff->createToken($tokenName, $abilities)->plainTextToken;
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم تسجيل الدخول بنجاح.',
-            'token'       => $token,
-            'staff'       => $staff,
+            'message' => 'تم تسجيل الدخول بنجاح.',
+            'token' => $token,
+            'staff' => $staff,
         ];
     }
 
@@ -1038,33 +1438,129 @@ class UnifiedAuthService
      *
      * @return array<string, mixed>
      */
-    public function legacyRequestOtp(string $phone, string $channel = 'whatsapp'): array
+    public function legacyRequestOtp(string $phone, string $channel = 'whatsapp', ?int $clinicId = null): array
     {
-        $otpCode = (string) rand(100000, 999999);
-
-        PatientOtp::create([
-            'phone'      => $phone,
-            'otp_code'   => $otpCode,
-            'channel'    => $channel,
-            'expires_at' => now()->addMinutes(10),
-        ]);
-
-        $sender = app(\App\Services\OtpSenderService::class);
-        $sent = $sender->send($phone, $otpCode, $channel);
-
-        if (!$sent) {
+        if (! $clinicId) {
             return [
-                'success'     => false,
-                'status_code' => 500,
-                'message'     => 'عذراً، فشل إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'معرف العيادة مطلوب لإرسال كود التحقق.',
             ];
         }
 
-        return [
-            'success'     => true,
-            'status_code' => 200,
-            'message'     => 'تم إرسال كود التحقق بنجاح.',
-        ];
+        $clinic = Clinic::find($clinicId);
+        if (! $clinic || $clinic->status !== 'active') {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'العيادة المحددة غير موجودة أو معطلة حالياً.',
+            ];
+        }
+
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
+        $lockKey = "otp_gen_lock_{$phone}_{$clinicId}_registration_none";
+        $lock = Cache::lock($lockKey, $this->getOtpLockSeconds());
+
+        // Universal atomic owner-safe lock
+        if (! $lock->get()) {
+            return [
+                'success' => false,
+                'status_code' => 429,
+                'message' => 'جاري معالجة طلب كود سابق، يرجى الانتظار بضع ثوانٍ.',
+            ];
+        }
+
+        try {
+            // Security Rule 1: Max 5 OTP requests per phone per hour scoped to clinic
+            $pastHourCount = PatientOtp::where('phone', $phone)
+                ->where('purpose', 'registration')
+                ->where('clinic_id', $clinicId)
+                ->where('created_at', '>=', now()->subHour())
+                ->count();
+
+            if ($pastHourCount >= 5) {
+                return [
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تجاوزت الحد الأقصى لمحاولات إرسال كود التحقق (5 محاولات في الساعة). يرجى المحاولة لاحقاً.',
+                ];
+            }
+
+            // Security Rule 2: 60 seconds resend lock check scoped to clinic
+            $recentOtp = PatientOtp::where('phone', $phone)
+                ->where('purpose', 'registration')
+                ->where('clinic_id', $clinicId)
+                ->where('created_at', '>=', now()->subSeconds(60))
+                ->first();
+
+            if ($recentOtp) {
+                $secondsRemaining = 60 - now()->diffInSeconds($recentOtp->created_at);
+
+                return [
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'يرجى الانتظار 60 ثانية قبل طلب كود جديد.',
+                    'resend_available_in_seconds' => max(1, $secondsRemaining),
+                ];
+            }
+
+            // Generate 6-digit cryptographically secure random code
+            $otpCode = (string) random_int(100000, 999999);
+
+            // Store OTP in database with 10 minutes expiry using real columns and hashed code
+            $activeOtp = PatientOtp::create([
+                'clinic_id' => $clinicId,
+                'phone' => $phone,
+                'code' => Hash::make($otpCode),
+                'purpose' => 'registration',
+                'expires_at' => now()->addMinutes(10),
+                'is_used' => false,
+            ]);
+
+            // Send OTP code via the sender service outside transaction
+            $sent = false;
+            if ($this->otpSenderService) {
+                try {
+                    $sent = $this->otpSenderService->send($phone, $otpCode, $channel);
+                } catch (\Throwable $e) {
+                    $sent = false;
+                }
+            } else {
+                $sender = app(\App\Services\OtpSenderService::class);
+                try {
+                    $sent = $sender->send($phone, $otpCode, $channel);
+                } catch (\Throwable $e) {
+                    $sent = false;
+                }
+            }
+
+            if (! $sent) {
+                $activeOtp->update(['is_used' => true]);
+
+                return [
+                    'success' => false,
+                    'status_code' => 500,
+                    'message' => 'عذراً، فشل إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
+                ];
+            }
+
+            // Debug OTP: only for testing or explicit feature flag, NEVER in production or staging
+            $isTestEnv = app()->environment('testing');
+            $isExplicitFeatureFlag = config('app.allow_otp_debug') === true && ! app()->isProduction() && ! app()->environment('staging');
+            $showDebugCode = $isTestEnv || $isExplicitFeatureFlag;
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تم إرسال كود التحقق بنجاح.',
+                'otp_debug_code' => $showDebugCode ? $otpCode : null,
+            ];
+        } finally {
+            optional($lock)->release();
+        }
     }
 
     /**
@@ -1074,58 +1570,139 @@ class UnifiedAuthService
      */
     public function legacyVerifyOtp(string $phone, string $otpCode, int $clinicId): array
     {
-        $otpRecord = PatientOtp::where('phone', $phone)
-            ->where('otp_code', $otpCode)
-            ->where('expires_at', '>', now())
-            ->whereNull('verified_at')
-            ->latest()
-            ->first();
-
-        if (!$otpRecord) {
+        $clinic = Clinic::find($clinicId);
+        if (! $clinic || $clinic->status !== 'active') {
             return [
-                'success'     => false,
-                'status_code' => 400,
-                'message'     => 'كود التحقق غير صحيح أو منتهي الصلاحية.',
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'العيادة المحددة غير موجودة أو معطلة حالياً.',
             ];
         }
 
-        $otpRecord->update([
-            'verified_at' => now(),
-            'is_used'     => true,
-        ]);
+        $phone = self::normalizePhone($phone);
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
+        $otpCode = trim($otpCode);
 
-        $patient = Patient::where('clinic_id', $clinicId)
-            ->where('phone', $phone)
+        // Find active OTP with tenancy isolation: constrained by clinic_id before latest()
+        $activeOtp = PatientOtp::where('phone', $phone)
+            ->where('purpose', 'registration')
+            ->where('clinic_id', $clinicId)
+            ->where('expires_at', '>', now())
+            ->where('is_used', false)
+            ->latest()
             ->first();
 
-        $isNewRegister = false;
+        if (! $activeOtp) {
+            $otherOtp = PatientOtp::where('phone', $phone)
+                ->where('purpose', 'registration')
+                ->where('expires_at', '>', now())
+                ->where('is_used', false)
+                ->latest()
+                ->first();
 
-        if (!$patient) {
-            $patient = Patient::create([
-                'clinic_id'         => $clinicId,
-                'phone'             => $phone,
-                'name'              => 'مريض جديد',
-                'phone_verified_at' => now(),
-            ]);
-            $isNewRegister = true;
-        } else {
-            if (!$patient->phone_verified_at) {
-                $patient->update([
-                    'phone_verified_at' => now(),
-                ]);
+            if ($otherOtp) {
+                return [
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'كود التحقق غير مخصص لهذه العيادة.',
+                ];
             }
+
+            return [
+                'success' => false,
+                'status_code' => 400,
+                'message' => 'كود التحقق غير صحيح أو منتهي الصلاحية.',
+            ];
         }
 
-        $tokenName = "patient_token_" . $patient->id;
-        $token = $patient->createToken($tokenName)->plainTextToken;
+        $attemptsKey = "otp_attempts_legacy_{$activeOtp->id}";
+        $attempts = (int) Cache::get($attemptsKey, 0);
 
-        return [
-            'success'         => true,
-            'status_code'     => 200,
-            'message'         => 'تم تسجيل الدخول بنجاح.',
-            'is_new_register' => $isNewRegister,
-            'token'           => $token,
-            'patient'         => $patient,
-        ];
+        if ($attempts >= 3) {
+            PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
+
+            return [
+                'success' => false,
+                'status_code' => 429,
+                'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
+            ];
+        }
+
+        $codeMatches = $this->verifyOtpCode($otpCode, $activeOtp->code);
+
+        if (! $codeMatches) {
+            Cache::add($attemptsKey, 0, $activeOtp->expires_at);
+            $newAttempts = (int) Cache::increment($attemptsKey);
+
+            if ($newAttempts >= 3) {
+                PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
+
+                return [
+                    'success' => false,
+                    'status_code' => 429,
+                    'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
+                ];
+            }
+
+            $remaining = max(0, 3 - $newAttempts);
+
+            return [
+                'success' => false,
+                'status_code' => 400,
+                'message' => "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
+            ];
+        }
+
+        Cache::forget($attemptsKey);
+
+        return DB::transaction(function () use ($activeOtp, $clinicId, $phone) {
+            $updated = PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update([
+                'is_used' => true,
+            ]);
+
+            if (! $updated) {
+                return [
+                    'success' => false,
+                    'status_code' => 409,
+                    'message' => 'كود التحقق تم استخدامه بالفعل أو قيد المعالجة.',
+                ];
+            }
+
+            $patient = Patient::where('clinic_id', $clinicId)
+                ->where('phone', $phone)
+                ->first();
+
+            $isNewRegister = false;
+
+            if (! $patient) {
+                $patient = Patient::create([
+                    'clinic_id' => $clinicId,
+                    'phone' => $phone,
+                    'name' => 'مريض جديد',
+                    'phone_verified_at' => now(),
+                ]);
+                $isNewRegister = true;
+            } else {
+                if (! $patient->phone_verified_at) {
+                    $patient->update([
+                        'phone_verified_at' => now(),
+                    ]);
+                }
+            }
+
+            $tokenName = 'patient_token_'.$patient->id;
+            $token = $patient->createToken($tokenName)->plainTextToken;
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تم تسجيل الدخول بنجاح.',
+                'is_new_register' => $isNewRegister,
+                'token' => $token,
+                'patient' => $patient,
+            ];
+        });
     }
 }

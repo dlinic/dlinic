@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\Auth;
 
+use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PatientVerifyOtpRequest extends FormRequest
@@ -14,7 +15,7 @@ class PatientVerifyOtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => 'required|string',
+            'phone' => ['required', 'string', new ValidPhoneNumber],
             'otp_code' => 'required|string|size:6',
             'clinic_id' => 'nullable|integer|exists:clinics,id',
             'device_token' => 'nullable|string',

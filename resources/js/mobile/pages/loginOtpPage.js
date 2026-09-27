@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getClinicId, STORAGE_KEYS} from '../services/apiService.js';
+import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS} from '../services/apiService.js';
 
 class LoginOtpPage {
     constructor() {
@@ -42,7 +42,13 @@ class LoginOtpPage {
     initParams() {
         const urlParams = new URLSearchParams(window.location.search);
         this.flow = urlParams.get('flow') || 'login';
-        this.phone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
+        const rawPhone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
+        this.phone = normalizePhone(rawPhone);
+
+        const urlClinic = urlParams.get('clinic_id');
+        if (urlClinic) {
+            setClinicId(urlClinic);
+        }
 
         // Display phone in subtitle / intro if element exists
         const phoneLabel = document.getElementById('otp-phone-display') || document.querySelector('.otp-phone-text');
@@ -181,14 +187,33 @@ class LoginOtpPage {
                     return;
                 }
 
-                try {
-                    const clinicId = getClinicId();
-                    const purpose = this.flow === 'reset_password' ? 'password_reset' : 'registration';
-                    const res = await authService.resendOtp({
-                        phone: this.phone,
-                        purpose,
-                        clinic_id: clinicId,
+                const clinicId = getClinicId();
+                if (!clinicId) {
+                    showToast({
+                        message: 'يرجى اختيار العيادة أولاً 🏥',
+                        type: 'warning'
                     });
+                    setTimeout(() => {
+                        window.location.href = '/mobile/choose-doctor';
+                    }, 1000);
+                    return;
+                }
+
+                try {
+                    // CRITICAL CONTRACT: For password_reset, resend via forgotPassword (account-bound)!
+                    let res;
+                    if (this.flow === 'reset_password') {
+                        res = await authService.forgotPassword({
+                            phone: this.phone,
+                            clinic_id: clinicId,
+                        });
+                    } else {
+                        res = await authService.resendOtp({
+                            phone: this.phone,
+                            purpose: 'registration',
+                            clinic_id: clinicId,
+                        });
+                    }
 
                     showToast({
                         message: res?.message || 'تم إرسال كود تحقق جديد إلى هاتفك 📩',
@@ -237,6 +262,18 @@ class LoginOtpPage {
                     return;
                 }
 
+                const clinicId = getClinicId();
+                if (!clinicId) {
+                    showToast({
+                        message: 'يرجى اختيار العيادة أولاً 🏥',
+                        type: 'warning'
+                    });
+                    setTimeout(() => {
+                        window.location.href = '/mobile/choose-doctor';
+                    }, 1000);
+                    return;
+                }
+
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
@@ -247,8 +284,6 @@ class LoginOtpPage {
                 }
 
                 try {
-                    const clinicId = getClinicId();
-
                     if (this.flow === 'reset_password') {
                         // Password reset flow: Pass code to new password screen
                         sessionStorage.setItem('myclinic_reset_otp', code);
@@ -257,7 +292,7 @@ class LoginOtpPage {
                             type: 'success'
                         });
                         setTimeout(() => {
-                            window.location.href = `/mobile/new-password?phone=${encodeURIComponent(this.phone)}&otp_code=${encodeURIComponent(code)}`;
+                            window.location.href = `/mobile/new-password?phone=${encodeURIComponent(this.phone)}&otp_code=${encodeURIComponent(code)}&clinic_id=${clinicId}`;
                         }, 500);
                     } else {
                         // Register / Login OTP verification
@@ -283,8 +318,14 @@ class LoginOtpPage {
 
                 } catch (error) {
                     console.error('[LoginOtpPage] Verification error:', error);
+                    let errMessage = error.message;
+                    if (error.status === 422 || error.status === 400) {
+                        errMessage = error.message || 'كود التحقق غير صحيح أو منتهي الصلاحية.';
+                    } else if (error.status === 429) {
+                        errMessage = 'تجاوزت الحد المسموح لمحاولات التحقق. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                    }
                     showToast({
-                        message: error.message || 'كود التحقق غير صحيح أو منتهي الصلاحية.',
+                        message: errMessage || 'كود التحقق غير صحيح أو منتهي الصلاحية.',
                         type: 'error'
                     });
                 } finally {

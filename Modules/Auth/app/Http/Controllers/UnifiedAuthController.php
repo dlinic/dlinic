@@ -49,7 +49,7 @@ class UnifiedAuthController extends Controller
         $clinicId = $this->authService->resolveCurrentClinicId($request);
         $result = $this->authService->checkPhone($request->validated('phone'), $clinicId);
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 400);
         }
 
@@ -63,9 +63,11 @@ class UnifiedAuthController extends Controller
      */
     public function resendOtp(ResendOtpRequest $request): JsonResponse
     {
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
         $result = $this->authService->resendOtp(
             (string) $request->validated('phone'),
-            (string) $request->input('purpose', 'registration')
+            (string) $request->input('purpose', 'registration'),
+            $clinicId
         );
 
         return response()->json($result, $result['status_code'] ?? 200);
@@ -88,7 +90,7 @@ class UnifiedAuthController extends Controller
             $request->boolean('remember_me')
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 400);
         }
 
@@ -125,7 +127,7 @@ class UnifiedAuthController extends Controller
             $request->boolean('remember_me')
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 400);
         }
 
@@ -159,7 +161,7 @@ class UnifiedAuthController extends Controller
             $request->boolean('remember_me')
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 400);
         }
 
@@ -228,7 +230,7 @@ class UnifiedAuthController extends Controller
             $request->validated()
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 400);
         }
 
