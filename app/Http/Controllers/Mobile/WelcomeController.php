@@ -52,13 +52,14 @@ class WelcomeController extends Controller
 
     /**
      * Displays the active doctor workspace screen for returning authenticated patients.
-     * Features: Direct "دخول للعيادة" (Enter) and "تغيير الطبيب" (Change Doctor) buttons.
+     * Security hardening: Does not leak default clinic or doctor data to visitors.
+     * Authenticated patients fetch live workspace context via JS from /v1/workspace/current.
      */
     public function activeDoctor(Request $request): View
     {
-        $clinic = $this->resolveActiveClinic($request);
-
-        return view('mobile.gateway.active-doctor', compact('clinic'));
+        return view('mobile.gateway.active-doctor', [
+            'clinic' => null,
+        ]);
     }
 
     /**

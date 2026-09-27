@@ -1,11 +1,11 @@
 @php
     $scannedDoctor = [
-        'id' => 2,
-        'code' => 'DR-QR-88219',
-        'name' => 'د. طارق السعيد',
-        'specialty' => 'استشاري جراحة الكلى والمسالك البولية',
-        'branches' => 'فرع المهندسين • برج الأطباء التخصصي',
-        'image' => 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
+        'id' => null,
+        'code' => '',
+        'name' => '',
+        'specialty' => '',
+        'branches' => '',
+        'image' => null,
     ];
 @endphp
 
@@ -15,7 +15,7 @@
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
-        <x-mobile.preauth-header 
+        <x-mobile.preauth-header
             backUrl="/mobile/workspaces"
             title="مسح QR كود الطبيب"
             subtitle="إضافة مساحة عمل وعيادة جديدة"
@@ -30,17 +30,19 @@
                 hint="الموجود بلافتة العيادة، الروشتة، أو الكارت الشخصي"
             />
 
-            <!-- Scanned Doctor Preview Card -->
-            <x-mobile.scan-qr.scanned-preview
-                :doctorId="$scannedDoctor['id']"
-                :doctorCode="$scannedDoctor['code']"
-                :doctorName="$scannedDoctor['name']"
-                :doctorSpecialty="$scannedDoctor['specialty']"
-                :doctorBranches="$scannedDoctor['branches']"
-                :doctorImage="$scannedDoctor['image']"
-                confirmUrl="/mobile/home?doctor_id=2"
-                workspacesUrl="/mobile/workspaces"
-            />
+            <!-- Scanned Doctor Preview Card (Hidden until resolved) -->
+            <div id="scanned-doctor-preview-wrapper" class="hidden">
+                <x-mobile.scan-qr.scanned-preview
+                    :doctorId="$scannedDoctor['id']"
+                    :doctorCode="$scannedDoctor['code']"
+                    :doctorName="$scannedDoctor['name']"
+                    :doctorSpecialty="$scannedDoctor['specialty']"
+                    :doctorBranches="$scannedDoctor['branches']"
+                    :doctorImage="$scannedDoctor['image']"
+                    confirmUrl="/mobile/home"
+                    workspacesUrl="/mobile/workspaces"
+                />
+            </div>
 
             <!-- Manual Code Entry Fallback -->
             <x-mobile.scan-qr.manual-input

@@ -20,6 +20,7 @@
     ==============================================================================
 --}}
 <label data-doctor-id="{{ $id }}"
+       data-clinic-id="{{ $id }}"
        class="gateway-doctor-card block bg-clinic-card rounded-2xl p-3.5 {{ $isSelected ? 'border-2 border-clinic-primary bg-clinic-primary-light/15 shadow-sm shadow-clinic-primary/10' : 'border border-clinic-border shadow-2xs hover:bg-clinic-bg-subtle/80 hover:border-clinic-primary/30' }} cursor-pointer transition-all duration-200">
     <div class="flex items-center justify-between gap-3">
         
