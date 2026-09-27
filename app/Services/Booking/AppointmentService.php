@@ -232,6 +232,19 @@ class AppointmentService
                     ? Carbon::now()->addMinutes(15) 
                     : null;
 
+                $assignedQueueNumber = null;
+                if (!$isTimeSlotEnabled) {
+                    $maxQueue = Appointment::withoutGlobalScopes()
+                        ->where('clinic_id', $clinicId)
+                        ->where('branch_id', $branchId)
+                        ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                        ->whereDate('appointment_date', $date)
+                        ->lockForUpdate()
+                        ->max('queue_number');
+
+                    $assignedQueueNumber = ($maxQueue ? (int)$maxQueue : 0) + 1;
+                }
+
                 return Appointment::create([
                     'clinic_id'           => $clinicId,
                     'branch_id'           => $branchId,
@@ -242,6 +255,8 @@ class AppointmentService
                     'start_time'          => $formattedStart,
                     'end_time'            => $formattedEnd,
                     'status'              => $initialStatus,
+                    'queue_number'        => $assignedQueueNumber,
+                    'queue_status'        => 'waiting',
                     'payment_method'      => $initialMethod,
                     'payment_status'      => $initialPaymentStatus,
                     'paid_amount'         => $isFreeFollowup ? 0.0 : $amountToChargeOnline,
@@ -1712,17 +1727,20 @@ class AppointmentService
         $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
         if (!$isTimeSlotEnabled) {
-            $queueNumber = Appointment::withoutGlobalScopes()
-                ->where('clinic_id', $appointment->clinic_id)
-                ->where('branch_id', $appointment->branch_id)
-                ->when($appointment->clinic_staff_id, fn($q) => $q->where('clinic_staff_id', $appointment->clinic_staff_id))
-                ->whereDate('appointment_date', $dateStr)
-                ->where('id', '<=', $appointment->id)
-                ->whereNotIn('status', ['cancelled', 'rejected'])
-                ->count();
+            $queueNumber = $appointment->queue_number ? (int)$appointment->queue_number : null;
+            if (!$queueNumber) {
+                $queueNumber = Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $appointment->clinic_id)
+                    ->where('branch_id', $appointment->branch_id)
+                    ->when($appointment->clinic_staff_id, fn($q) => $q->where('clinic_staff_id', $appointment->clinic_staff_id))
+                    ->whereDate('appointment_date', $dateStr)
+                    ->where('id', '<=', $appointment->id)
+                    ->whereNotIn('status', ['cancelled', 'rejected'])
+                    ->count();
 
-            if ($queueNumber === 0) {
-                $queueNumber = 1;
+                if ($queueNumber === 0) {
+                    $queueNumber = 1;
+                }
             }
 
             $shift = $this->findShiftForAppointment(
@@ -1782,6 +1800,10 @@ class AppointmentService
             'preparation_instructions' => $appointment->clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
             'rejection_reason' => $appointment->rejection_reason,
             'queue_number' => $queueNumber,
+            'queue_status' => $appointment->queue_status ?? 'waiting',
+            'checked_in_at' => $appointment->checked_in_at?->toIso8601String(),
+            'called_in_at' => $appointment->called_in_at?->toIso8601String(),
+            'served_at' => $appointment->served_at?->toIso8601String(),
             'shift_start_time' => $shiftStartTime,
             'shift_start_display' => $shiftStartTime ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($shiftStartTime))) : null,
             'arrival_policy_notice' => $arrivalPolicyNotice,
