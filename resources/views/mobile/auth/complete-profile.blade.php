@@ -47,7 +47,7 @@
                 <!-- Drug Allergies Field -->
                 <x-mobile.auth.medical-profile.allergies-field
                     name="allergies"
-                    value="حساسية خفيفة من البنسلين"
+                    value=""
                     label="هل لديك حساسية من أي دواء؟"
                     placeholder="مثال: حساسية البنسلين، حساسية الأسبرين (أو اكتب لا يوجد)"
                 />
@@ -56,8 +56,8 @@
                 <x-mobile.auth.medical-profile.emergency-contact-row
                     relName="emergency_relation"
                     phoneName="emergency_phone"
-                    defaultRel="الزوجة / سارة"
-                    defaultPhone="01223456789"
+                    defaultRel=""
+                    defaultPhone=""
                 />
             </form>
 

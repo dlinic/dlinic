@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Api\Auth;
 
+use App\Rules\UniqueAcrossStaffAndPatients;
+use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CompletePatientProfileRequest extends FormRequest
@@ -22,7 +24,7 @@ class CompletePatientProfileRequest extends FormRequest
                 'nullable',
                 'email',
                 'max:255',
-                new \App\Rules\UniqueAcrossStaffAndPatients($clinicId, $patientId, \App\Models\Patient::class),
+                new UniqueAcrossStaffAndPatients($clinicId, $patientId, \App\Models\Patient::class),
             ],
             'blood_type' => 'nullable|string|max:20',
             'chronic_conditions' => 'nullable|array',
@@ -30,7 +32,7 @@ class CompletePatientProfileRequest extends FormRequest
             'allergies' => 'nullable',
             'emergency_contact' => 'nullable|array',
             'emergency_contact.relation' => 'nullable|string|max:100',
-            'emergency_contact.phone' => 'nullable|string|max:30',
+            'emergency_contact.phone' => ['nullable', 'string', new ValidPhoneNumber],
             'notes' => 'nullable|array',
         ];
     }
@@ -43,6 +45,7 @@ class CompletePatientProfileRequest extends FormRequest
             'blood_type.string' => 'فصيلة الدم يجب أن تكون نصاً صالحاً.',
             'chronic_conditions.array' => 'الأمراض المزمنة يجب أن تكون في صيغة قائمة.',
             'emergency_contact.array' => 'بيانات الطوارئ يجب أن تكون بصيغة صحيحة.',
+            'emergency_contact.phone.phone_number' => 'رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح مكون من 11 رقماً ويبدأ بـ 01.',
         ];
     }
 }

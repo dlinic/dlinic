@@ -200,6 +200,38 @@ describe('Mobile Workspace Contracts & Service Verification', () => {
                 api.post = originalPost;
             }
         });
+
+        test('strictly rejects token longer than 64 characters before network call', async () => {
+            await assert.rejects(async () => {
+                await workspaceService.resolveWorkspace({ token: 'a'.repeat(65) });
+            }, (err) => {
+                return err.status === 422 && err.message.includes('رمز الـ QR غير صالح');
+            });
+        });
+
+        test('strictly rejects token with invalid characters before network call', async () => {
+            await assert.rejects(async () => {
+                await workspaceService.resolveWorkspace({ token: 'invalid_token_with_symbols!@#$' });
+            }, (err) => {
+                return err.status === 422 && err.message.includes('رمز الـ QR غير صالح');
+            });
+        });
+
+        test('strictly rejects short_code longer than 50 characters before network call', async () => {
+            await assert.rejects(async () => {
+                await workspaceService.resolveWorkspace({ short_code: 'A'.repeat(51) });
+            }, (err) => {
+                return err.status === 422 && err.message.includes('كود العيادة القصير');
+            });
+        });
+
+        test('strictly rejects short_code with invalid characters before network call', async () => {
+            await assert.rejects(async () => {
+                await workspaceService.resolveWorkspace({ short_code: 'amal@742!' });
+            }, (err) => {
+                return err.status === 422 && err.message.includes('كود العيادة القصير');
+            });
+        });
     });
 
     describe('getMyClinics Contract', () => {
@@ -505,6 +537,34 @@ describe('Mobile Workspace Contracts & Service Verification', () => {
             } finally {
                 api.post = originalPost;
             }
+        });
+
+        test('strictly rejects token longer than 64 characters before network call', async () => {
+            storeAuthData({
+                token: 'mock-token',
+                user: { id: 1 },
+                guard: 'patient',
+            });
+
+            await assert.rejects(async () => {
+                await workspaceService.joinWorkspace({ token: 't'.repeat(65) });
+            }, (err) => {
+                return err.status === 422 && err.message.includes('رمز الـ QR غير صالح');
+            });
+        });
+
+        test('strictly rejects short_code with invalid characters before network call', async () => {
+            storeAuthData({
+                token: 'mock-token',
+                user: { id: 1 },
+                guard: 'patient',
+            });
+
+            await assert.rejects(async () => {
+                await workspaceService.joinWorkspace({ short_code: 'code@invalid!' });
+            }, (err) => {
+                return err.status === 422 && err.message.includes('كود العيادة القصير');
+            });
         });
     });
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Clinic\Http\Requests;
 
+use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StaffCheckPhoneRequest extends FormRequest
@@ -16,7 +17,7 @@ class StaffCheckPhoneRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string'],
+            'phone' => ['required', 'string', new ValidPhoneNumber],
         ];
     }
 

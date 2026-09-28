@@ -6,7 +6,7 @@
 
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {initSimulatorClock} from '../services/simulatorClock.js';
-import {getAuthToken, fetchClinicConfig, STORAGE_KEYS} from '../services/apiService.js';
+import {getAuthToken, fetchClinicConfig, STORAGE_KEYS, isPositiveInteger} from '../services/apiService.js';
 
 export function initAuthWelcomePage() {
     // 1. Guard Check: If already authenticated, forward to home
@@ -38,28 +38,85 @@ export function initAuthWelcomePage() {
  * Synchronizes clinic branding if user switched workspaces in /mobile/workspaces.
  */
 async function syncActiveWorkspaceBranding() {
-    const savedClinicId = localStorage.getItem(STORAGE_KEYS.CLINIC_ID)
-        || localStorage.getItem(STORAGE_KEYS.SELECTED_DOCTOR);
+    const rootEl = document.getElementById('auth-welcome-page-root');
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawId = urlParams.get('clinic_id')
+        || (rootEl ? rootEl.dataset.clinicId : null)
+        || localStorage.getItem(STORAGE_KEYS.CLINIC_ID);
 
-    const activeWorkspaceLabel = document.getElementById('active-workspace-name');
+    const activeWorkspaceBadge = document.getElementById('active-workspace-badge');
     const doctorBrandTitle = document.getElementById('auth-welcome-doctor-name');
+    const doctorBrandDesc = document.getElementById('auth-welcome-doctor-desc');
+    const statusContainer = document.getElementById('auth-welcome-status-container');
 
-    if (!savedClinicId) return;
+    if (!rawId) {
+        return;
+    }
+
+    if (!isPositiveInteger(rawId)) {
+        if (statusContainer) {
+            statusContainer.innerHTML = `
+                <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-rose-600">error</span>
+                        <span>معرف العيادة غير صحيح.</span>
+                    </span>
+                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">اختيار عيادة</a>
+                </div>
+            `;
+            statusContainer.classList.remove('hidden');
+        }
+        return;
+    }
 
     try {
-        const res = await fetchClinicConfig({clinic_id: savedClinicId});
+        if (statusContainer) {
+            statusContainer.innerHTML = `
+                <div class="p-2 rounded-xl bg-clinic-primary-light text-clinic-primary text-xs font-semibold flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[15px] animate-spin">progress_activity</span>
+                    <span>جاري تحميل بيانات العيادة...</span>
+                </div>
+            `;
+            statusContainer.classList.remove('hidden');
+        }
+
+        const res = await fetchClinicConfig({clinic_id: rawId});
         const clinic = res?.clinic || res?.data?.clinic;
+
+        if (statusContainer) {
+            statusContainer.classList.add('hidden');
+            statusContainer.innerHTML = '';
+        }
+
         if (clinic) {
-            const displayName = clinic.name || `د. ${clinic.doctor_name}`;
-            if (activeWorkspaceLabel) {
-                activeWorkspaceLabel.textContent = `العيادة النشطة: ${displayName}`;
+            const displayName = clinic.name || (clinic.doctor_name ? `د. ${clinic.doctor_name}` : null);
+            if (doctorBrandTitle && displayName) {
+                doctorBrandTitle.textContent = displayName;
             }
-            if (doctorBrandTitle && clinic.name) {
-                doctorBrandTitle.textContent = clinic.name;
+            if (doctorBrandDesc && clinic.description) {
+                doctorBrandDesc.textContent = clinic.description;
+            }
+            if (activeWorkspaceBadge) {
+                activeWorkspaceBadge.textContent = 'العيادة النشطة المعتمدة';
             }
         }
     } catch (e) {
-        console.info('[authWelcomePage] Workspace sync fallback to default:', e.message);
+        if (statusContainer) {
+            const isNotFound = e.response?.status === 404;
+            const isInvalid = e.response?.status === 422;
+            const msg = isNotFound ? 'العيادة المحددة غير موجودة أو غير نشطة.' : (isInvalid ? 'معرف العيادة غير صالح.' : 'تعذر تحميل بيانات العيادة.');
+
+            statusContainer.innerHTML = `
+                <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-amber-600">warning</span>
+                        <span>${msg}</span>
+                    </span>
+                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">اختيار عيادة</a>
+                </div>
+            `;
+            statusContainer.classList.remove('hidden');
+        }
     }
 }
 

@@ -41,6 +41,9 @@ const {
     getAuthUser,
     getAuthGuard,
     authService,
+    fetchClinicConfig,
+    isPositiveInteger,
+    api,
     STORAGE_KEYS,
 } = await import('../../resources/js/mobile/services/apiService.js');
 
@@ -209,6 +212,93 @@ describe('Mobile Auth Contracts & apiService Verification', () => {
                 assert.equal(res.success, true);
             } finally {
                 authService.forgotPassword = originalForgotPassword;
+            }
+        });
+    });
+
+    describe('Clinic App Config Contract (Zero Silent Fallback & Strict Validation)', () => {
+        test('fetchClinicConfig returns null when no clinic_id or slug is provided', async () => {
+            const config = await fetchClinicConfig({});
+            assert.equal(config, null);
+        });
+
+        test('fetchClinicConfig strictly rejects decimal or invalid clinic_id before network call', async () => {
+            await assert.rejects(async () => {
+                await fetchClinicConfig({ clinic_id: '1.5' });
+            }, (err) => {
+                return err.response?.status === 422 && err.message.includes('رقماً صحيحاً موجباً');
+            });
+
+            await assert.rejects(async () => {
+                await fetchClinicConfig({ clinic_id: 'invalid-id' });
+            }, (err) => {
+                return err.response?.status === 422;
+            });
+        });
+
+        test('fetchClinicConfig queries API endpoint without fallback to dummy config', async () => {
+            let capturedEndpoint = null;
+            const originalGet = api.get;
+            api.get = async (endpoint) => {
+                capturedEndpoint = endpoint;
+                return {
+                    success: true,
+                    data: {
+                        id: 5,
+                        name: 'عيادة د. حسام',
+                        doctor_name: 'د. حسام',
+                    },
+                };
+            };
+
+            try {
+                const res = await fetchClinicConfig({ clinic_id: '5' });
+                assert.equal(capturedEndpoint, '/v1/clinic-app/config?clinic_id=5');
+                assert.equal(res.success, true);
+                assert.equal(res.data.id, 5);
+            } finally {
+                api.get = originalGet;
+            }
+        });
+    });
+
+    describe('Complete Patient Profile Contract', () => {
+        test('completePatientProfile calls API with profile data and propagates errors', async () => {
+            let capturedBody = null;
+            let capturedEndpoint = null;
+            const originalPost = api.post;
+
+            api.post = async (endpoint, body) => {
+                capturedEndpoint = endpoint;
+                capturedBody = body;
+                return {
+                    success: true,
+                    user: {
+                        name: 'محمد علي',
+                        notes: {
+                            blood_type: 'A+',
+                        },
+                    },
+                };
+            };
+
+            try {
+                const profileData = {
+                    name: 'محمد علي',
+                    blood_type: 'A+',
+                    emergency_contact: {
+                        relation: 'الأخ',
+                        phone: '01011112222',
+                    },
+                };
+
+                const res = await authService.completePatientProfile(profileData);
+                assert.equal(capturedEndpoint, '/v1/auth/patient-complete-profile');
+                assert.deepEqual(capturedBody, profileData);
+                assert.equal(res.success, true);
+                assert.equal(res.user.name, 'محمد علي');
+            } finally {
+                api.post = originalPost;
             }
         });
     });

@@ -13,7 +13,8 @@
   - [x] `01_OnboardingWelcomeScreen` (الترحيب ومميزات التطبيق) -> `/mobile/onboarding`
   - [x] `02_ChooseDoctorGatewayScreen` (بوابة اختيار الطبيب ومسح QR) -> `/mobile/choose-doctor`
   - [x] `03_WorkspaceSelectorScreen` (اختيار والتبديل بين عياداتك) -> `/mobile/workspaces`
-  - [x] `04_ScanWorkspaceQrScreen` (مسح QR لإضافة عيادة جديدة) -> `/mobile/scan-qr`
+  - [x] `04_ScanWorkspaceQrScreen` (مسح QR وإدخال كود العيادة اليدوي الموثق) -> `/mobile/scan-qr`
+    - [x] **تدقيق Phase 2D.2 للكاميرا والماسح الأصلي**: تم الفحص والربط الصادق؛ الكاميرا الأصلية تتطلب حزمة `nativephp/mobile-scanner` (حزمة مدفوعة $49) غير مثبتة حالياً في `composer.json`. تم إعداد `nativePlatformAdapter.js` كواجهة Zero-Network بدون طلبات وهمية، مع توجيه المريض للإدخال اليدوي الموثق.
   - [x] `06_LoginScreen` (تسجيل الدخول المباشر برقم الهاتف) -> `/mobile/login`
   - [x] `07_LoginOtpScreen` (التحقق من رمز OTP) -> `/mobile/login-otp`
   - [x] `08_RegisterScreen` (إنشاء حساب مريض جديد) -> `/mobile/register`

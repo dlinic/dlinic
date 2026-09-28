@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getAuthUser, getClinicId, setClinicId, isAuthenticated} from '../services/apiService.js';
+import {authService, getAuthUser, getClinicId, setClinicId, isAuthenticated, isValidEgyptianPhone} from '../services/apiService.js';
 
 class CompleteProfilePage {
     constructor() {
@@ -35,8 +35,60 @@ class CompleteProfilePage {
         // 5. Setup Quick Allergy Fill Shortcuts
         this.setupQuickAllergyFills();
 
-        // 6. Setup Form Submission & Validation
+        // 6. Setup Form Submission & Inline Validation Listeners
         this.setupForm();
+        this.setupLiveErrorClearing();
+    }
+
+    showFieldError(input, errorEl, wrapper, message) {
+        if (input) {
+            input.setAttribute('aria-invalid', 'true');
+        }
+        if (wrapper) {
+            wrapper.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/20');
+            wrapper.classList.remove('border-clinic-border');
+        }
+        if (errorEl) {
+            errorEl.textContent = message;
+            errorEl.classList.remove('hidden');
+        }
+    }
+
+    clearFieldError(input, errorEl, wrapper) {
+        if (input) {
+            input.removeAttribute('aria-invalid');
+        }
+        if (wrapper) {
+            wrapper.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/20');
+            wrapper.classList.add('border-clinic-border');
+        }
+        if (errorEl) {
+            errorEl.textContent = '';
+            errorEl.classList.add('hidden');
+        }
+    }
+
+    setupLiveErrorClearing() {
+        const emPhoneInput = document.getElementById('emergency-phone-input');
+        const emPhoneError = document.getElementById('emergency-phone-error');
+        const emPhoneWrapper = document.getElementById('emergency-phone-wrapper');
+
+        const emRelInput = document.getElementById('emergency-relation-input');
+        const emRelError = document.getElementById('emergency-relation-error');
+        const emRelWrapper = document.getElementById('emergency-relation-wrapper');
+
+        const allergiesInput = document.getElementById('medical-allergies-input');
+        const allergiesError = document.getElementById('medical-allergies-error');
+
+        if (emPhoneInput) {
+            emPhoneInput.addEventListener('input', () => this.clearFieldError(emPhoneInput, emPhoneError, emPhoneWrapper));
+        }
+        if (emRelInput) {
+            emRelInput.addEventListener('input', () => this.clearFieldError(emRelInput, emRelError, emRelWrapper));
+        }
+        if (allergiesInput) {
+            allergiesInput.addEventListener('input', () => this.clearFieldError(allergiesInput, allergiesError, null));
+        }
     }
 
     setupBloodTypeDropdown() {
@@ -254,9 +306,36 @@ class CompleteProfilePage {
                         || document.querySelector('input[name="emergency_relation"]');
                     const emPhoneInput = document.getElementById('emergency-phone-input')
                         || document.querySelector('input[name="emergency_phone"]');
+                    const emPhoneError = document.getElementById('emergency-phone-error');
+                    const emPhoneWrapper = document.getElementById('emergency-phone-wrapper');
+                    const emRelError = document.getElementById('emergency-relation-error');
+                    const emRelWrapper = document.getElementById('emergency-relation-wrapper');
+                    const allergiesError = document.getElementById('medical-allergies-error');
+
+                    const rawEmergencyPhone = emPhoneInput ? emPhoneInput.value.trim() : '';
+                    const rawEmergencyRel = emRelInput ? emRelInput.value.trim() : '';
+
+                    // Client-side Validation: Emergency Phone (must be valid Egyptian phone if entered)
+                    if (rawEmergencyPhone) {
+                        if (!isValidEgyptianPhone(rawEmergencyPhone)) {
+                            this.showFieldError(
+                                emPhoneInput,
+                                emPhoneError,
+                                emPhoneWrapper,
+                                'رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح يبدأ بـ 01 ومكون من 11 رقماً.'
+                            );
+                            emPhoneInput?.focus();
+                            showToast({
+                                message: 'يرجى تصحيح رقم هاتف الطوارئ.',
+                                type: 'error'
+                            });
+                            return;
+                        }
+                    }
+
                     const emergencyContact = {
-                        relation: emRelInput ? emRelInput.value.trim() : '',
-                        phone: emPhoneInput ? emPhoneInput.value.trim() : ''
+                        relation: rawEmergencyRel,
+                        phone: rawEmergencyPhone
                     };
 
                     const medicalProfile = {
@@ -269,7 +348,7 @@ class CompleteProfilePage {
 
                     localStorage.setItem('myclinic_medical_profile', JSON.stringify(medicalProfile));
 
-                    // If authenticated, update user profile and medical notes on backend
+                    // If authenticated, update user profile and medical notes on backend (NEVER swallow errors)
                     if (isAuthenticated()) {
                         try {
                             await authService.completePatientProfile({
@@ -281,7 +360,33 @@ class CompleteProfilePage {
                                 emergency_contact: emergencyContact,
                             });
                         } catch (apiErr) {
-                            console.warn('[CompleteProfilePage] API profile update notice:', apiErr.message);
+                            if (apiErr.response?.status === 422 && apiErr.response.data?.errors) {
+                                const errs = apiErr.response.data.errors;
+                                if (errs['emergency_contact.phone']) {
+                                    this.showFieldError(emPhoneInput, emPhoneError, emPhoneWrapper, errs['emergency_contact.phone'][0]);
+                                    emPhoneInput?.focus();
+                                }
+                                if (errs['emergency_contact.relation']) {
+                                    this.showFieldError(emRelInput, emRelError, emRelWrapper, errs['emergency_contact.relation'][0]);
+                                }
+                                if (errs['allergies']) {
+                                    this.showFieldError(allergiesInput, allergiesError, null, errs['allergies'][0]);
+                                }
+                                throw new Error(apiErr.response.data.message || 'يرجى مراجعة البيانات المدخلة.');
+                            }
+
+                            if (apiErr.response?.status === 401) {
+                                showToast({
+                                    message: 'انتهت جلستك، يرجى تسجيل الدخول مجدداً.',
+                                    type: 'error'
+                                });
+                                setTimeout(() => {
+                                    window.location.href = '/mobile/login';
+                                }, 800);
+                                return;
+                            }
+
+                            throw new Error(apiErr.message || 'فشل الاتصال بالخادم لحفظ الملف الطبي.');
                         }
                     }
 

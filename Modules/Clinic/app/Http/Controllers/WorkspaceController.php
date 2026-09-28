@@ -3,17 +3,16 @@
 namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Patient;
 use App\Services\Admin\WorkspaceService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-
 use Modules\Clinic\Http\Requests\ResolveWorkspaceQrRequest;
 use Modules\Clinic\Http\Requests\StaffCheckPhoneRequest;
 use Modules\Clinic\Http\Requests\SwitchWorkspaceClinicRequest;
-use Modules\Clinic\Http\Resources\WorkspaceClinicResource;
-use Modules\Clinic\Http\Resources\WorkspaceStaffMatchResource;
+use Modules\Clinic\Http\Requests\WorkspaceContextRequest;
 use Modules\Clinic\Http\Resources\PatientWorkspaceResource;
-use App\Models\Patient;
+use Modules\Clinic\Http\Resources\WorkspaceClinicResource;
 
 /**
  * WorkspaceController
@@ -52,35 +51,24 @@ class WorkspaceController extends Controller
 
         return response()->json([
             'success' => true,
-            'clinic'  => new WorkspaceClinicResource($clinic),
+            'clinic' => new WorkspaceClinicResource($clinic),
         ]);
     }
 
     /**
-     * البحث عن رقم جوال موظف طاقم عبر كل عيادات الـ Workspace (خطوة أولى من شاشة
-     * دخول الطاقم داخل تطبيق Dlinic - راجع 2.0، نفس منطق "شاشة الدخول الموحّدة"
-     * لكن ممتد عبر أكثر من عيادة بدل عيادة واحدة ثابتة من App Config).
+     * فحص رقم هاتف موظف العيادة بطريقة آمنة ومحايدة لمنع استغلال تعداد الأرقام (Phone Enumeration Prevention).
+     * لا يتم إرجاع أي مصفوفات matches أو metadata للعيادات/الموظفين قبل إثبات الملكية وتقديم بيانات الاعتماد.
      *
      * POST /api/v1/workspace/staff/check-phone
      * Body: { "phone": "01xxxxxxxxx" }
      */
     public function staffCheckPhone(StaffCheckPhoneRequest $request)
     {
-        $matches = $this->workspaceService->findStaffAcrossWorkspaces($request->validated('phone'));
-
-        if ($matches->isEmpty()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'لا يوجد حساب طاقم مرتبط بهذا الرقم في أي عيادة Workspace.',
-            ], 404);
-        }
-
-        // حساب واحد فقط: التطبيق ينتقل مباشرة لشاشة كلمة المرور بهذه العيادة.
-        // أكثر من حساب: التطبيق يعرض قائمة اختيار العيادة أولاً.
         return response()->json([
             'success' => true,
-            'matches' => WorkspaceStaffMatchResource::collection($matches),
-        ]);
+            'message' => 'إذا كان رقم الهاتف مرتبطاً بحساب طاقم نشط، يرجى المتابعة لإدخال بيانات الاعتماد وتأكيد الدخول.',
+            'requires_auth' => true,
+        ], 200);
     }
 
     /**
@@ -88,23 +76,21 @@ class WorkspaceController extends Controller
      *
      * GET /api/v1/workspace/my-clinics
      */
-    public function myClinics(Request $request)
+    public function myClinics(WorkspaceContextRequest $request)
     {
         $user = $request->user();
 
-        if (!$user instanceof Patient || !$user->global_profile_id) {
+        if (! $user instanceof Patient || ! $user->global_profile_id) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
             ], 403);
         }
 
-        $currentClinicId = $request->header('X-Clinic-ID');
-
         try {
             $records = $this->workspaceService->getPatientWorkspaces(
                 $user,
-                $currentClinicId ? (int) $currentClinicId : null
+                $request->getValidatedClinicId()
             );
         } catch (ValidationException $e) {
             return response()->json([
@@ -115,7 +101,7 @@ class WorkspaceController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => PatientWorkspaceResource::collection($records),
+            'data' => PatientWorkspaceResource::collection($records),
         ]);
     }
 
@@ -129,7 +115,7 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        if (!$user instanceof Patient || !$user->global_profile_id) {
+        if (! $user instanceof Patient || ! $user->global_profile_id) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
@@ -156,34 +142,33 @@ class WorkspaceController extends Controller
      *
      * GET /api/v1/workspace/current
      */
-    public function currentClinic(Request $request)
+    public function currentClinic(WorkspaceContextRequest $request)
     {
         $user = $request->user();
 
-        if (!$user instanceof Patient || !$user->global_profile_id) {
+        if (! $user instanceof Patient || ! $user->global_profile_id) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
             ], 403);
         }
 
-        $targetClinicId = $request->header('X-Clinic-ID') ?? $request->query('clinic_id');
-
         try {
             $data = $this->workspaceService->getCurrentPatientWorkspace(
                 $user,
-                $targetClinicId ? (int) $targetClinicId : null
+                $request->getValidatedClinicId()
             );
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
+                'errors' => $e->errors(),
             ], 422);
         }
 
         return response()->json([
             'success' => true,
-            'data'    => $data,
+            'data' => $data,
         ]);
     }
 }

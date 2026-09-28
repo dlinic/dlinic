@@ -9,7 +9,7 @@
     Real-time scanner simulation viewport with laser line and controls.
     ==============================================================================
 --}}
-<div class="relative h-56 w-full bg-slate-950 rounded-3xl overflow-hidden border-2 border-dashed border-clinic-primary/60 flex flex-col items-center justify-center text-center p-4 shadow-inner select-none">
+<div id="camera-viewport-container" class="relative h-56 w-full bg-slate-950 rounded-3xl overflow-hidden border-2 border-dashed border-clinic-primary/60 flex flex-col items-center justify-center text-center p-4 shadow-inner select-none cursor-pointer">
     <!-- Camera Overlay Controls -->
     <div class="absolute top-3 inset-x-3 flex items-center justify-between z-10">
         <button type="button"
@@ -37,7 +37,7 @@
     <div class="absolute inset-x-6 h-0.5 bg-clinic-primary shadow-[0_0_18px_#1E6BFF] animate-pulse"></div>
 
     <!-- Center Viewfinder Target Frame -->
-    <div class="w-24 h-24 border-2 border-white/40 rounded-2xl flex items-center justify-center mb-2 bg-white/5 backdrop-blur-2xs shadow-inner">
+    <div id="camera-viewfinder-target" class="w-24 h-24 border-2 border-white/40 rounded-2xl flex items-center justify-center mb-2 bg-white/5 backdrop-blur-2xs shadow-inner hover:border-clinic-primary transition-all">
         <span class="material-symbols-outlined text-[42px] text-white/40 animate-pulse" aria-hidden="true">qr_code</span>
     </div>
 

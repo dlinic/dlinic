@@ -417,6 +417,65 @@ class UnifiedAuthTest extends TestCase
     }
 
     /** @test */
+    public function patient_complete_profile_rejects_invalid_emergency_contact_phone()
+    {
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'phone' => '01099993333',
+            'name' => 'طارق علي',
+        ]);
+
+        $token = $patient->createToken('test_token', ['guard:patient'])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/auth/patient-complete-profile', [
+                'emergency_contact' => [
+                    'relation' => 'الأخ / علي',
+                    'phone' => '12345', // Invalid phone format
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['emergency_contact.phone']);
+    }
+
+    /** @test */
+    public function patient_complete_profile_accepts_valid_emergency_contact_phone()
+    {
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'phone' => '01099994444',
+            'name' => 'ياسمين حسن',
+        ]);
+
+        $token = $patient->createToken('test_token', ['guard:patient'])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/auth/patient-complete-profile', [
+                'emergency_contact' => [
+                    'relation' => 'الأم',
+                    'phone' => '01112345678',
+                ],
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'user' => [
+                    'notes' => [
+                        'emergency_contact' => [
+                            'relation' => 'الأم',
+                            'phone' => '01112345678',
+                        ],
+                    ],
+                ],
+            ]);
+
+        $freshPatient = $patient->fresh();
+        $this->assertEquals('01112345678', $freshPatient->notes['emergency_contact']['phone']);
+    }
+
+    /** @test */
     public function it_scopes_staff_check_phone_to_workspace_clinic_when_clinic_id_is_provided()
     {
         $workspaceClinic = Clinic::create([

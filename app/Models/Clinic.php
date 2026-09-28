@@ -192,6 +192,14 @@ class Clinic extends Model
     }
 
     /**
+     * Alias for app relationship to maintain backward compatibility.
+     */
+    public function appConfig()
+    {
+        return $this->app();
+    }
+
+    /**
      * Relationship: Clinic has many Branches.
      */
     public function branches()
