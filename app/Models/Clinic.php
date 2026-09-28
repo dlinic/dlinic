@@ -97,11 +97,11 @@ class Clinic extends Model
     }
 
     /**
-     * Helper: Check if clinic has active operational data (appointments, patients, waitlists).
+     * Helper: Check if clinic has active operational data (appointments, patients).
      */
     public function hasOperationalData(): bool
     {
-        return $this->appointments()->exists() || $this->patients()->exists() || $this->waitlists()->exists();
+        return $this->appointments()->exists() || $this->patients()->exists();
     }
 
     /**
@@ -245,14 +245,6 @@ class Clinic extends Model
     public function appointments()
     {
         return $this->hasMany(Appointment::class);
-    }
-
-    /**
-     * Relationship: Clinic has many Waitlist entries.
-     */
-    public function waitlists()
-    {
-        return $this->hasMany(Waitlist::class);
     }
 
     /**

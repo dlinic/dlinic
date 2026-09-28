@@ -14,7 +14,6 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\ScheduleException;
 use App\Models\Service;
-use App\Models\Waitlist;
 use App\Services\PushNotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -233,6 +232,19 @@ class AppointmentService
                     ? Carbon::now()->addMinutes(15) 
                     : null;
 
+                $assignedQueueNumber = null;
+                if (!$isTimeSlotEnabled) {
+                    $maxQueue = Appointment::withoutGlobalScopes()
+                        ->where('clinic_id', $clinicId)
+                        ->where('branch_id', $branchId)
+                        ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                        ->whereDate('appointment_date', $date)
+                        ->lockForUpdate()
+                        ->max('queue_number');
+
+                    $assignedQueueNumber = ($maxQueue ? (int)$maxQueue : 0) + 1;
+                }
+
                 return Appointment::create([
                     'clinic_id'           => $clinicId,
                     'branch_id'           => $branchId,
@@ -243,6 +255,8 @@ class AppointmentService
                     'start_time'          => $formattedStart,
                     'end_time'            => $formattedEnd,
                     'status'              => $initialStatus,
+                    'queue_number'        => $assignedQueueNumber,
+                    'queue_status'        => 'waiting',
                     'payment_method'      => $initialMethod,
                     'payment_status'      => $initialPaymentStatus,
                     'paid_amount'         => $isFreeFollowup ? 0.0 : $amountToChargeOnline,
@@ -645,8 +659,6 @@ class AppointmentService
                     'payment_status'   => $apt->payment_status,
                     'rejection_reason' => 'تم إلغاء جميع مواعيد هذا اليوم من قِبل العيادة وإعادة المبالغ المسددة.',
                 ]);
-
-                $this->autoPromoteWaitlist($apt);
             }
         });
 
@@ -687,7 +699,31 @@ class AppointmentService
             return $this->error(400, 'لا يمكن إلغاء موعد مكتمل أو تم إلغاؤه مسبقاً.');
         }
 
-        if (in_array($appointment->payment_status, ['paid', 'partial_paid'], true) && (float) $appointment->paid_amount > 0) {
+        $isEligibleForRefund = true;
+        $refundNotice = null;
+
+        // إذا كان الإلغاء من المريض، نتحقق من مهلة الاسترداد المحددة في إعدادات العيادة
+        if ($actingUser instanceof Patient) {
+            $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
+            $refundDays  = (int) ($setting?->cancellation_refund_days ?? 0);
+            $refundHours = (int) ($setting?->cancellation_refund_hours ?? 0);
+            $totalRequiredMinutes = ($refundDays * 24 * 60) + ($refundHours * 60);
+
+            if ($totalRequiredMinutes > 0 && $appointment->appointment_date && $appointment->start_time) {
+                $aptDate = is_string($appointment->appointment_date)
+                    ? $appointment->appointment_date
+                    : $appointment->appointment_date->format('Y-m-d');
+                $aptDateTime = Carbon::parse($aptDate . ' ' . $appointment->start_time);
+                $diffInMinutes = Carbon::now()->diffInMinutes($aptDateTime, false);
+
+                if ($diffInMinutes < $totalRequiredMinutes) {
+                    $isEligibleForRefund = false;
+                    $refundNotice = 'تم الإلغاء بدون استرداد مالي لتجاوز المهلة المحددة المسموح بها للاسترداد قبل موعد الكشف.';
+                }
+            }
+        }
+
+        if ($isEligibleForRefund && in_array($appointment->payment_status, ['paid', 'partial_paid'], true) && (float) $appointment->paid_amount > 0) {
             if ($appointment->payment_method === 'online_paymob') {
                 $payment = Payment::where('appointment_id', $appointment->id)
                     ->where('status', 'paid')
@@ -716,10 +752,8 @@ class AppointmentService
         $appointment->update([
             'status'           => 'cancelled',
             'payment_status'   => $appointment->payment_status,
-            'rejection_reason' => $reason ?: 'تم الإلغاء بناءً على طلب المستخدم.',
+            'rejection_reason' => $reason ?: ($refundNotice ?: 'تم الإلغاء بناءً على طلب المستخدم.'),
         ]);
-
-        $this->autoPromoteWaitlist($appointment);
 
         // Send Push Notification
         $this->pushNotification->notifyAppointmentCancelled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser, $reason);
@@ -727,7 +761,7 @@ class AppointmentService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم إلغاء الموعد بنجاح.',
+            'message' => $refundNotice ? ('تم إلغاء الموعد بنجاح. ' . $refundNotice) : 'تم إلغاء الموعد بنجاح.',
             'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
@@ -737,7 +771,7 @@ class AppointmentService
      */
     public function rescheduleAppointment(int $appointmentId, array $data, $actingUser): array
     {
-        $appointment = Appointment::with(['branch', 'doctor', 'patient'])->find($appointmentId);
+        $appointment = Appointment::with(['branch', 'doctor', 'patient', 'service'])->find($appointmentId);
 
         if (!$appointment) {
             return $this->error(404, 'الموعد المحدد غير موجود.');
@@ -751,14 +785,126 @@ class AppointmentService
             return $this->error(400, 'لا يمكن إعادة جدولة موعد بهذه الحالة.');
         }
 
+        $clinicId = (int) $appointment->clinic_id;
+
+        // 1. Resolve Target Branch
+        $targetBranchId = isset($data['branch_id']) && !empty($data['branch_id'])
+            ? (int) $data['branch_id']
+            : (int) $appointment->branch_id;
+
+        $targetBranch = Branch::where('id', $targetBranchId)->where('clinic_id', $clinicId)->first();
+        if (!$targetBranch) {
+            return $this->error(422, 'فرع العيادة المحدد غير موجود أو لا ينتمي لهذه العيادة.');
+        }
+
+        // 2. Resolve Doctor (Clinic Staff)
+        $clinicStaffId = isset($data['clinic_staff_id']) && !empty($data['clinic_staff_id'])
+            ? (int) $data['clinic_staff_id']
+            : ($appointment->clinic_staff_id ? (int) $appointment->clinic_staff_id : null);
+
+        if ($clinicStaffId) {
+            $staff = ClinicStaff::where('id', $clinicStaffId)->where('clinic_id', $clinicId)->first();
+            if (!$staff) {
+                return $this->error(422, 'الطبيب المعالج المحدد غير موجود أو لا ينتمي لهذه العيادة.');
+            }
+        }
+
+        // 3. Resolve Service & Branch-specific pricing
+        $currentService = $appointment->service ?? ($appointment->service_id ? Service::find($appointment->service_id) : null);
+        $targetService = null;
+        $targetServiceId = null;
+
+        if (isset($data['service_id']) && !empty($data['service_id'])) {
+            $requestedServiceId = (int) $data['service_id'];
+            $chosenService = Service::where('id', $requestedServiceId)->where('clinic_id', $clinicId)->first();
+            if (!$chosenService) {
+                return $this->error(422, 'الخدمة الطبية المحددة غير موجودة أو لا تتبع هذه العيادة.');
+            }
+
+            // Check if service belongs to a different branch
+            if ($chosenService->branch_id !== null && (int) $chosenService->branch_id !== $targetBranchId) {
+                $branchCounterpart = Service::where('clinic_id', $clinicId)
+                    ->where('branch_id', $targetBranchId)
+                    ->where('is_active', true)
+                    ->where('title', $chosenService->title)
+                    ->first();
+                if ($branchCounterpart) {
+                    $targetService = $branchCounterpart;
+                    $targetServiceId = $branchCounterpart->id;
+                } else {
+                    return $this->error(422, 'الخدمة الطبية المحددة غير متاحة في الفرع المختار.');
+                }
+            } else {
+                // If global service, check if target branch has a branch-specific override
+                if ($chosenService->branch_id === null) {
+                    $branchOverride = Service::where('clinic_id', $clinicId)
+                        ->where('branch_id', $targetBranchId)
+                        ->where('is_active', true)
+                        ->where('title', $chosenService->title)
+                        ->first();
+                    if ($branchOverride) {
+                        $targetService = $branchOverride;
+                        $targetServiceId = $branchOverride->id;
+                    } else {
+                        $targetService = $chosenService;
+                        $targetServiceId = $chosenService->id;
+                    }
+                } else {
+                    $targetService = $chosenService;
+                    $targetServiceId = $chosenService->id;
+                }
+            }
+        } else {
+            // Keep current service, but account for branch change
+            if ($currentService) {
+                if ($currentService->branch_id !== null && (int) $currentService->branch_id !== $targetBranchId) {
+                    $matchedService = Service::where('clinic_id', $clinicId)
+                        ->where('is_active', true)
+                        ->where('title', $currentService->title)
+                        ->where(function ($q) use ($targetBranchId) {
+                            $q->where('branch_id', $targetBranchId)->orWhereNull('branch_id');
+                        })
+                        ->orderByRaw('branch_id IS NULL ASC')
+                        ->first();
+
+                    if ($matchedService) {
+                        $targetService = $matchedService;
+                        $targetServiceId = $matchedService->id;
+                    } else {
+                        return $this->error(422, 'الخدمة الحالية غير متوفرة في الفرع المختار، يرجى اختيار الخدمة المناسبة لهذا الفرع.');
+                    }
+                } else {
+                    // Current service is global, check if target branch has branch-specific price
+                    if ($targetBranchId !== (int) $appointment->branch_id && $currentService->branch_id === null) {
+                        $branchOverride = Service::where('clinic_id', $clinicId)
+                            ->where('branch_id', $targetBranchId)
+                            ->where('is_active', true)
+                            ->where('title', $currentService->title)
+                            ->first();
+                        if ($branchOverride) {
+                            $targetService = $branchOverride;
+                            $targetServiceId = $branchOverride->id;
+                        } else {
+                            $targetService = $currentService;
+                            $targetServiceId = $currentService->id;
+                        }
+                    } else {
+                        $targetService = $currentService;
+                        $targetServiceId = $currentService->id;
+                    }
+                }
+            } else {
+                $targetServiceId = $appointment->service_id;
+            }
+        }
+
+        // 4. Validate Date, Time & Booking window
         $newDate = $data['appointment_date'];
         $formattedStart = date('H:i:s', strtotime($data['start_time']));
         $formattedEnd = isset($data['end_time'])
             ? date('H:i:s', strtotime($data['end_time']))
             : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
 
-        // Validate booking window
-        $clinicId = $appointment->clinic_id;
         $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
         if ($bookingWindowDays !== null && $bookingWindowDays > 0) {
@@ -768,9 +914,10 @@ class AppointmentService
             }
         }
 
+        // 5. Validate Slot Availability for Target Branch & Staff
         $slotCheck = $this->validateSlotAvailability(
-            (int)$appointment->branch_id,
-            $appointment->clinic_staff_id ? (int)$appointment->clinic_staff_id : null,
+            $targetBranchId,
+            $clinicStaffId,
             $newDate,
             $formattedStart,
             $formattedEnd
@@ -780,19 +927,135 @@ class AppointmentService
             return $this->error(422, $slotCheck['message']);
         }
 
-        $updated = DB::transaction(function () use ($appointment, $newDate, $formattedStart, $formattedEnd, $data) {
+        // 6. Pricing & Financial Calculations
+        $originalPrice = (float) ($currentService?->price ?? (($appointment->paid_amount ?? 0.0) + ($appointment->remaining_amount ?? 0.0)));
+
+        $newPrice = 0.0;
+        if ($appointment->is_followup) {
+            $newPrice = $setting ? (float) ($setting->followup_fee ?? 0.0) : 0.0;
+        } elseif ($targetService) {
+            $newPrice = (float) ($targetService->price ?? 0.0);
+        } else {
+            $newPrice = $originalPrice > 0 ? $originalPrice : 100.0;
+        }
+
+        // 7. Payment Method (Cash vs Online)
+        $requestedPaymentMethod = $data['payment_method'] ?? null;
+        if ($requestedPaymentMethod) {
+            $newPaymentMethod = in_array($requestedPaymentMethod, ['online_paymob', 'card', 'wallet'], true)
+                ? 'online_paymob'
+                : 'cash';
+        } else {
+            $newPaymentMethod = $appointment->payment_method ?? 'cash';
+        }
+
+        $paidAmount = (float) ($appointment->paid_amount ?? 0.0);
+        $depositAmount = $appointment->deposit_amount;
+        $remainingAmount = (float) ($appointment->remaining_amount ?? 0.0);
+        $paymentStatus = $appointment->payment_status;
+
+        $refundDue = 0.0;
+        $refundType = null;
+        $refundMessage = '';
+
+        $isPaidOrPartial = in_array($appointment->payment_status, ['paid', 'partial_paid'], true) && $paidAmount > 0;
+
+        if ($isPaidOrPartial) {
+            if ($newPrice > $paidAmount) {
+                // New service/branch is more expensive: remaining amount to pay
+                $remainingAmount = round($newPrice - $paidAmount, 2);
+                $paymentStatus = 'partial_paid';
+            } elseif ($newPrice < $paidAmount) {
+                // New service/branch is cheaper: refund excess amount
+                $refundDue = round($paidAmount - $newPrice, 2);
+                $paidAmount = $newPrice;
+                $remainingAmount = 0.0;
+                $paymentStatus = 'paid';
+
+                if ($appointment->payment_method === 'online_paymob') {
+                    $refundType = 'gateway';
+                    $payment = Payment::where('appointment_id', $appointment->id)
+                        ->where('status', 'paid')
+                        ->whereNotNull('transaction_id')
+                        ->latest()
+                        ->first();
+
+                    if ($payment && !empty($payment->transaction_id)) {
+                        $clinic = Clinic::find($clinicId);
+                        if ($clinic) {
+                            try {
+                                $gateway = app(PaymentManager::class)->forClinic($clinic, 'paymob');
+                                $refundRes = $gateway->refundPayment($payment->transaction_id, $refundDue, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
+                                if ($refundRes['success'] ?? false) {
+                                    $refundMessage = "تم استرداد فرق السعر ({$refundDue} ج.م) إلى بطاقة المريض البنكية بنجاح.";
+                                } else {
+                                    $refundType = 'cash';
+                                    $refundMessage = "تعذر استرداد فرق السعر عبر بوابة الدفع الإلكترونية، سيتم رد المبلغ ({$refundDue} ج.م) للمريض نقداً من استقبال العيادة.";
+                                }
+                            } catch (\Throwable $e) {
+                                \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule: ' . $e->getMessage());
+                                $refundType = 'cash';
+                                $refundMessage = "حدث خطأ أثناء معالجة البوابة الإلكترونية، سيتم رد فرق السعر ({$refundDue} ج.م) نقداً من استقبال العيادة.";
+                            }
+                        }
+                    } else {
+                        $refundType = 'cash';
+                        $refundMessage = "لا يوجد سجل معاملة إلكترونية صالحة؛ سيتم رد فرق السعر ({$refundDue} ج.م) نقداً للمريض من استقبال العيادة.";
+                    }
+                } else {
+                    // Paid in cash
+                    $refundType = 'cash';
+                    $refundMessage = "يوجد فرق سعر مسترد للمريض نقداً بقيمة ({$refundDue} ج.م) يتم تسليمه له من استقبال العيادة.";
+                }
+            } else {
+                // Price exactly matches paid amount
+                $remainingAmount = 0.0;
+                $paymentStatus = 'paid';
+            }
+        } else {
+            // Unpaid or pending appointment
+            $paidAmount = 0.0;
+            if ($newPaymentMethod === 'online_paymob') {
+                $depType = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+                $depVal  = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
+
+                if ($depType === 'fixed' && $depVal > 0) {
+                    $depositAmount = min($depVal, $newPrice);
+                    $remainingAmount = round($newPrice - $depositAmount, 2);
+                } elseif ($depType === 'percentage' && $depVal > 0) {
+                    $depositAmount = round(($depVal / 100) * $newPrice, 2);
+                    $remainingAmount = round($newPrice - $depositAmount, 2);
+                } else {
+                    $depositAmount = $newPrice;
+                    $remainingAmount = 0.0;
+                }
+                $paymentStatus = 'pending';
+            } else {
+                $depositAmount = null;
+                $remainingAmount = $newPrice;
+                $paymentStatus = 'unpaid';
+            }
+        }
+
+        // 8. Atomic Clash Check & Database Update
+        $updated = DB::transaction(function () use (
+            $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
+            $newDate, $formattedStart, $formattedEnd, $data,
+            $newPaymentMethod, $paidAmount, $depositAmount, $remainingAmount,
+            $paymentStatus, $refundDue, $refundType
+        ) {
             $clinicId = $appointment->clinic_id;
             $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
             $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
             if ($isTimeSlotEnabled) {
-                $clash = Appointment::where('branch_id', $appointment->branch_id)
+                $clash = Appointment::where('branch_id', $targetBranchId)
                     ->where('id', '!=', $appointment->id)
                     ->whereDate('appointment_date', $newDate)
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->where('start_time', '<', $formattedEnd)
                     ->where('end_time', '>', $formattedStart)
-                    ->when($appointment->clinic_staff_id, fn($q, $id) => $q->where('clinic_staff_id', $id))
+                    ->when($clinicStaffId, fn($q, $id) => $q->where('clinic_staff_id', $id))
                     ->lockForUpdate()
                     ->exists();
 
@@ -801,19 +1064,19 @@ class AppointmentService
                 }
             } else {
                 $shift = $this->findShiftForAppointment(
-                    (int)$appointment->branch_id,
-                    $appointment->clinic_staff_id ? (int)$appointment->clinic_staff_id : null,
+                    $targetBranchId,
+                    $clinicStaffId,
                     $newDate,
                     $formattedStart,
                     $formattedEnd
                 );
 
                 if ($shift && $shift['capacity'] !== null && $shift['capacity'] > 0) {
-                    $bookedCount = Appointment::where('branch_id', $appointment->branch_id)
+                    $bookedCount = Appointment::where('branch_id', $targetBranchId)
                         ->where('id', '!=', $appointment->id)
                         ->whereDate('appointment_date', $newDate)
                         ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                        ->when($appointment->clinic_staff_id, fn($q, $id) => $q->where('clinic_staff_id', $id))
+                        ->when($clinicStaffId, fn($q, $id) => $q->where('clinic_staff_id', $id))
                         ->where('start_time', '<', $shift['end_time'])
                         ->where('end_time', '>', $shift['start_time'])
                         ->lockForUpdate()
@@ -825,61 +1088,24 @@ class AppointmentService
                 }
             }
 
-            $isPaidOrPartial = in_array($appointment->payment_status, ['paid', 'partial_paid'], true);
-            $newServiceId = isset($data['service_id']) && !empty($data['service_id']) ? (int) $data['service_id'] : $appointment->service_id;
-
-            $paidAmount = (float) ($appointment->paid_amount ?? 0.0);
-            $depositAmount = $appointment->deposit_amount;
-            $remainingAmount = $appointment->remaining_amount;
-            $paymentStatus = $appointment->payment_status;
-
-            if ($newServiceId && $newServiceId !== (int) $appointment->service_id) {
-                $newService = Service::find($newServiceId);
-                $newPrice = (float) ($newService?->price ?? 0.0);
-
-                if ($isPaidOrPartial) {
-                    if ($newPrice > $paidAmount) {
-                        $remainingAmount = $newPrice - $paidAmount;
-                        $paymentStatus = 'partial_paid';
-                    } elseif ($newPrice < $paidAmount) {
-                        $refundDiff = $paidAmount - $newPrice;
-                        if ($appointment->payment_method === 'online_paymob') {
-                            $payment = Payment::where('appointment_id', $appointment->id)
-                                ->where('status', 'paid')
-                                ->whereNotNull('transaction_id')
-                                ->latest()
-                                ->first();
-
-                            if ($payment && !empty($payment->transaction_id)) {
-                                $clinic = Clinic::find($appointment->clinic_id);
-                                if ($clinic) {
-                                    try {
-                                        $gateway = app(PaymentManager::class)->forClinic($clinic, 'paymob');
-                                        $gateway->refundPayment($payment->transaction_id, $refundDiff, 'استرداد فرق السعر لتعديل الخدمة');
-                                    } catch (\Throwable $e) {
-                                        \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule: ' . $e->getMessage());
-                                    }
-                                }
-                            }
-                        }
-                        $paidAmount = $newPrice;
-                        $remainingAmount = 0.0;
-                        $paymentStatus = 'paid';
-                    }
-                }
-            }
-
             $notes = $appointment->notes;
             if (!empty($data['notes'])) {
                 $notes = $notes ? ($notes . ' | ' . $data['notes']) : $data['notes'];
             }
+            if ($refundDue > 0 && $refundType === 'cash') {
+                $cashNote = "مستحق استرداد نقدي للمريض: {$refundDue} ج.م بسبب تعديل الخدمة/الفرع.";
+                $notes = $notes ? ($notes . ' | ' . $cashNote) : $cashNote;
+            }
 
             $appointment->update([
-                'service_id'       => $newServiceId,
+                'branch_id'        => $targetBranchId,
+                'clinic_staff_id'  => $clinicStaffId,
+                'service_id'       => $targetServiceId,
                 'appointment_date' => $newDate,
                 'start_time'       => $formattedStart,
                 'end_time'         => $formattedEnd,
                 'status'           => 'rescheduled',
+                'payment_method'   => $newPaymentMethod,
                 'paid_amount'      => $paidAmount,
                 'deposit_amount'   => $depositAmount,
                 'remaining_amount' => $remainingAmount,
@@ -903,13 +1129,33 @@ class AppointmentService
         }
 
         // Send Push Notification
-        $this->pushNotification->notifyAppointmentRescheduled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser);
+        $this->pushNotification->notifyAppointmentRescheduled($appointment->fresh(['branch.clinic', 'doctor', 'patient', 'service']), $actingUser);
+
+        $successMessage = 'تم تعديل موعد الكشف بنجاح دون أي تعارض.';
+        if ($refundDue > 0 && !empty($refundMessage)) {
+            $successMessage = 'تم تعديل موعد الكشف بنجاح. ' . $refundMessage;
+        } elseif ($remainingAmount > 0 && $isPaidOrPartial) {
+            $methodDesc = $newPaymentMethod === 'cash' ? 'نقداً بالعيادة' : 'إلكترونياً أو بالعيادة';
+            $successMessage = "تم تعديل موعد الكشف بنجاح. يوجد فرق سعر متبقي للدفع بقيمة ({$remainingAmount} ج.م) {$methodDesc}.";
+        }
 
         return [
-            'success' => true,
-            'status_code' => 200,
-            'message' => 'تم تعديل موعد الكشف بنجاح دون أي تعارض.',
-            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'success'           => true,
+            'status_code'       => 200,
+            'message'           => $successMessage,
+            'data'              => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient', 'service'])),
+            'financial_summary' => [
+                'original_price'    => round($originalPrice, 2),
+                'new_price'         => round($newPrice, 2),
+                'price_difference'  => round($newPrice - $originalPrice, 2),
+                'paid_amount'       => round($paidAmount, 2),
+                'remaining_amount'  => round($remainingAmount, 2),
+                'payment_status'    => $paymentStatus,
+                'payment_method'    => $newPaymentMethod,
+                'refund_due'        => round($refundDue, 2),
+                'refund_type'       => $refundType,
+                'refund_message'    => $refundMessage,
+            ],
         ];
     }
 
@@ -991,7 +1237,7 @@ class AppointmentService
             $patientIds = array_unique(array_merge($patientIds, $linked));
         }
 
-        $query = Appointment::with(['branch', 'doctor', 'clinic.appointmentSetting'])->whereIn('patient_id', $patientIds);
+        $query = Appointment::with(['branch', 'doctor', 'service', 'clinic.appointmentSetting'])->whereIn('patient_id', $patientIds);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
         }
@@ -1025,157 +1271,6 @@ class AppointmentService
             'past' => $past->map(fn($a) => $this->formatAppointmentItem($a))->all(),
             'cancelled' => $cancelled->map(fn($a) => $this->formatAppointmentItem($a))->all(),
         ];
-    }
-
-    // -------------------------------------------------------------------------
-    // Waitlist
-    // -------------------------------------------------------------------------
-
-    /**
-     * Add a patient to the waitlist for a branch/date.
-     */
-    public function addToWaitlist(array $data, $actingUser): array
-    {
-        $clinicId = null;
-        $patientId = null;
-
-        if ($actingUser instanceof ClinicStaff) {
-            $clinicId = (int)$actingUser->clinic_id;
-            $patientId = (int)($data['patient_id'] ?? 0);
-            if (!$patientId) {
-                return $this->error(422, 'يرجى تحديد المريض.');
-            }
-        } elseif ($actingUser instanceof Patient) {
-            $clinicId = (int)$actingUser->clinic_id;
-            $patientId = (int)$actingUser->id;
-        } else {
-            return $this->error(403, 'غير مصرح بهذا الإجراء.');
-        }
-
-        $branchId = (int)($data['branch_id'] ?? 0);
-        if (!Branch::where('id', $branchId)->where('clinic_id', $clinicId)->exists()) {
-            return $this->error(403, 'الفرع المحدد لا ينتمي لعيادتك.');
-        }
-
-        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int)$data['service_id'] : null;
-
-        // Prevent duplicate waitlist entry for same branch+patient+date
-        $existing = Waitlist::where('clinic_id', $clinicId)
-            ->where('branch_id', $branchId)
-            ->where('patient_id', $patientId)
-            ->where('status', 'waiting')
-            ->when(!empty($data['preferred_date']), fn($q) => $q->whereDate('preferred_date', $data['preferred_date']))
-            ->when($serviceId, fn($q) => $q->where('service_id', $serviceId))
-            ->exists();
-
-        if ($existing) {
-            return $this->error(422, 'المريض مسجل بالفعل في قائمة الانتظار لهذا الفرع والخدمة.');
-        }
-
-        $waitlist = Waitlist::create([
-            'clinic_id' => $clinicId,
-            'branch_id' => $branchId,
-            'patient_id' => $patientId,
-            'service_id' => $serviceId,
-            'preferred_date' => $data['preferred_date'] ?? null,
-            'status' => 'waiting',
-        ]);
-
-        $waitlist->load(['patient', 'branch', 'service']);
-
-        return [
-            'success' => true,
-            'status_code' => 201,
-            'message' => 'تم إضافة المريض لقائمة الانتظار بنجاح.',
-            'data' => $waitlist,
-        ];
-    }
-
-    /**
-     * List waitlist entries for the clinic. Staff only.
-     */
-    public function listWaitlist($actingUser, array $filters = [], int $perPage = 15): array
-    {
-        if (!$actingUser instanceof ClinicStaff) {
-            return $this->error(403, 'هذا الإجراء متاح للطاقم الطبي فقط.');
-        }
-
-        $query = Waitlist::where('clinic_id', $actingUser->clinic_id)
-            ->with(['patient', 'branch', 'service'])
-            ->orderBy('created_at', 'asc');
-
-        if (!empty($filters['branch_id'])) {
-            $query->where('branch_id', $filters['branch_id']);
-        }
-
-        if (!empty($filters['service_id'])) {
-            $query->where('service_id', $filters['service_id']);
-        }
-
-        if (!empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        } else {
-            $query->where('status', 'waiting');
-        }
-
-        $items = $query->paginate($perPage);
-
-        return [
-            'success' => true,
-            'status_code' => 200,
-            'data' => $items->items(),
-            'pagination' => [
-                'total' => $items->total(),
-                'per_page' => $items->perPage(),
-                'current_page' => $items->currentPage(),
-                'last_page' => $items->lastPage(),
-            ],
-        ];
-    }
-
-    /**
-     * Promote a waitlist entry to a pending appointment. Staff only.
-     */
-    public function promoteWaitlist(int $waitlistId, array $data, $actingUser): array
-    {
-        if (!$actingUser instanceof ClinicStaff) {
-            return $this->error(403, 'هذا الإجراء متاح للطاقم الطبي فقط.');
-        }
-
-        $entry = Waitlist::where('id', $waitlistId)
-            ->where('clinic_id', $actingUser->clinic_id)
-            ->first();
-
-        if (!$entry) {
-            return $this->error(404, 'سجل قائمة الانتظار غير موجود.');
-        }
-
-        if ($entry->status !== 'waiting') {
-            return $this->error(400, 'هذا السجل لم يعد في قائمة الانتظار.');
-        }
-
-        // Book using the existing bookAppointment flow
-        $bookingData = array_merge([
-            'service_id' => $entry->service_id,
-        ], $data, [
-            'patient_id' => $entry->patient_id,
-            'branch_id' => $entry->branch_id,
-        ]);
-
-        $result = $this->bookAppointment($bookingData, $actingUser);
-
-        if ($result['success']) {
-            $entry->update(['status' => 'converted']);
-
-            if (isset($result['data']['id'])) {
-                $appointment = Appointment::with(['branch.clinic', 'doctor', 'patient', 'service'])->find($result['data']['id']);
-                if ($appointment) {
-                    $this->pushNotification->notifyWaitlistPromoted($entry, $appointment);
-                }
-            }
-        }
-
-        return $result;
     }
 
     /**
@@ -1623,6 +1718,43 @@ class AppointmentService
             ? $appointment->appointment_date
             : $appointment->appointment_date->format('Y-m-d');
 
+        $queueNumber = null;
+        $shiftStartTime = null;
+        $arrivalPolicyNotice = null;
+
+        $setting = $appointment->clinic?->appointmentSetting 
+            ?? \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
+        $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
+
+        if (!$isTimeSlotEnabled) {
+            $queueNumber = $appointment->queue_number ? (int)$appointment->queue_number : null;
+            if (!$queueNumber) {
+                $queueNumber = Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $appointment->clinic_id)
+                    ->where('branch_id', $appointment->branch_id)
+                    ->when($appointment->clinic_staff_id, fn($q) => $q->where('clinic_staff_id', $appointment->clinic_staff_id))
+                    ->whereDate('appointment_date', $dateStr)
+                    ->where('id', '<=', $appointment->id)
+                    ->whereNotIn('status', ['cancelled', 'rejected'])
+                    ->count();
+
+                if ($queueNumber === 0) {
+                    $queueNumber = 1;
+                }
+            }
+
+            $shift = $this->findShiftForAppointment(
+                (int) $appointment->branch_id,
+                $appointment->clinic_staff_id ? (int) $appointment->clinic_staff_id : null,
+                $dateStr,
+                $appointment->start_time ?? '00:00:00',
+                $appointment->end_time ?? '23:59:59'
+            );
+
+            $shiftStartTime = $shift['start_time'] ?? $appointment->start_time;
+            $arrivalPolicyNotice = 'يرجى التواجد بالعيادة قبل موعد دورك بـ 3 حالات على الأقل لضمان عدم تأجيل كشفك.';
+        }
+
         return [
             'id' => $appointment->id,
             'clinic_id' => $appointment->clinic_id,
@@ -1667,6 +1799,14 @@ class AppointmentService
             'notes' => $appointment->notes,
             'preparation_instructions' => $appointment->clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
             'rejection_reason' => $appointment->rejection_reason,
+            'queue_number' => $queueNumber,
+            'queue_status' => $appointment->queue_status ?? 'waiting',
+            'checked_in_at' => $appointment->checked_in_at?->toIso8601String(),
+            'called_in_at' => $appointment->called_in_at?->toIso8601String(),
+            'served_at' => $appointment->served_at?->toIso8601String(),
+            'shift_start_time' => $shiftStartTime,
+            'shift_start_display' => $shiftStartTime ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($shiftStartTime))) : null,
+            'arrival_policy_notice' => $arrivalPolicyNotice,
             'created_at' => $appointment->created_at?->toDateTimeString(),
             'updated_at' => $appointment->updated_at?->toDateTimeString(),
         ];
@@ -2090,42 +2230,10 @@ class AppointmentService
                 );
             } catch (\Throwable) {}
 
-            $this->autoPromoteWaitlist($apt);
-
             $count++;
         }
 
         return $count;
-    }
-
-    /**
-     * Auto-notify the first patient on the waitlist when a slot opens up.
-     */
-    public function autoPromoteWaitlist(Appointment $appointment): ?Waitlist
-    {
-        $date = is_string($appointment->appointment_date)
-            ? $appointment->appointment_date
-            : $appointment->appointment_date?->format('Y-m-d');
-
-        $waitlist = Waitlist::where('clinic_id', $appointment->clinic_id)
-            ->where('branch_id', $appointment->branch_id)
-            ->where('status', 'waiting')
-            ->where(function ($q) use ($date) {
-                $q->whereNull('preferred_date')->orWhereDate('preferred_date', $date);
-            })
-            ->orderBy('id', 'asc')
-            ->first();
-
-        if ($waitlist) {
-            $waitlist->update(['status' => 'notified']);
-            try {
-                $this->pushNotification->notifyWaitlistPromoted($waitlist, $appointment);
-            } catch (\Throwable) {}
-
-            return $waitlist;
-        }
-
-        return null;
     }
 
     /**
@@ -2215,8 +2323,6 @@ class AppointmentService
             'status'           => 'cancelled',
             'rejection_reason' => $reason ?: 'تم استرداد المبلغ وإلغاء الموعد.',
         ]);
-
-        $this->autoPromoteWaitlist($appointment);
 
         $methodLabel = $isOnline 
             ? 'عبر بوابة الدفع مباشرة إلى بطاقة المريض البنكية' 

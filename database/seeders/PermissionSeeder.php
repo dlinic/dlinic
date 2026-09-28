@@ -41,12 +41,6 @@ class PermissionSeeder extends Seeder
                 'is_active'   => true,
             ],
             [
-                'key'         => 'manage_waitlist',
-                'name'        => 'إدارة قائمة الانتظار (Waitlist)',
-                'description' => 'تنظيم ترتيب دخول المرضى بالعيادة وإدارة الطابور بالانتظار.',
-                'is_active'   => true,
-            ],
-            [
                 'key'         => 'check_in_patient',
                 'name'        => 'تسجيل وصول ودخول المريض (Check-in)',
                 'description' => 'توثيق وصول المريض لمقر العيادة وتحويله لغرفة الكشف.',

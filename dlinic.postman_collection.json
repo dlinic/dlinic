@@ -39,7 +39,7 @@
                   "formdata": [
                     {
                       "key": "phone",
-                      "value": "01039596670",
+                      "value": "0103959667",
                       "type": "text",
                       "uuid": "e1c99ab3-7c80-4b70-a33b-7bfe8ea38fc6"
                     }
@@ -618,7 +618,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"phone\": \"01011223344\",\r\n    \"password\": \"123456789\",\r\n    \"device_token\": \"fcm_token_sara_ios\",\r\n    \"platform\": \"ios\"\r\n}",
+                  "raw": "{\r\n    \"phone\": \"01022334455\",\r\n    \"password\": \"123456789\",\r\n    \"device_token\": \"fcm_token_sara_ios\",\r\n    \"platform\": \"ios\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2185,7 +2185,7 @@
                   "bearer": [
                     {
                       "key": "token",
-                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "value": "8HKLlCUevDwPkDn9yDjlTxVSF6Oshvm12BCH81l4f85d0e18",
                       "type": "string"
                     }
                   ]
@@ -2207,7 +2207,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"service_id\": 1,\r\n    \"appointment_date\": \"2026-09-26\",\r\n    \"start_time\": \"18:00\",\r\n    \"end_time\": \"18:30\",\r\n    \"notes\": \"كشف أول - أعاني من ألم بالأسنان العلوية\",\r\n    \"payment_method\": \"cash\"\r\n}",
+                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"service_id\": 1,\r\n    \"appointment_date\": \"2026-09-28\",\r\n    \"start_time\": \"18:00\",\r\n    \"end_time\": \"18:30\",\r\n    \"notes\": \"كشف أول - أعاني من ألم بالأسنان العلوية\",\r\n    \"payment_method\": \"cash\",\r\n      \"booking_type\": \"in_clinic\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2401,230 +2401,446 @@
               "response": []
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "schedule",
-      "item": [
+        },
         {
-          "name": "clinic",
+          "name": "ستوري وفيديوهات الطبيب",
           "item": [
             {
-              "name": "APIs الجداول (Schedules) - store",
-              "request": {
-                "auth": {
-                  "type": "noauth"
+              "name": "الفيديوهات",
+              "item": [
+                {
+                  "name": "شاشة الفيديوهات والتبويبات والتصنيفات",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/clinic-videos",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "clinic-videos"
+                      ],
+                      "query": [
+                        {
+                          "key": "category_id",
+                          "value": "1",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "description": "StartFragment\n\n#### أ) فلترة حسب تصنيف محدد:\n\nقم بإرسال معرف التصنيف (ID) المطلوب:\n\n```\nhttpGET /api/v1/patient/clinic-videos?category_id=1\n\n ```\n\nأو:\n\n```\nhttpGET /api/v1/patient/clinic-videos?tab=1\n\n ```\n\n#### ب) جلب كل الفيديوهات (تبويب \"الكل\"):\n\n```\nhttpGET /api/v1/patient/clinic-videos?tab=all\n\n ```\n\n_(أو بدون إرسال أي parameter، فالافتراضي هو_ `_all_`_)_.\n\nEndFragment"
+                  },
+                  "response": []
                 },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"schedules\": [\r\n        {\r\n            \"day_of_week\": \"monday\",\r\n            \"shifts\": [\r\n                {\r\n                    \"start_time\": \"10:00\",\r\n                    \"end_time\": \"14:00\",\r\n                    \"slot_duration\": 20,\r\n                    \"is_active\": true\r\n                },\r\n                {\r\n                    \"start_time\": \"17:00\",\r\n                    \"end_time\": \"21:00\",\r\n                    \"slot_duration\": 20,\r\n                    \"is_active\": true\r\n                }\r\n            ]\r\n        },\r\n        {\r\n            \"day_of_week\": \"saturday\",\r\n            \"shifts\": [\r\n                {\r\n                    \"start_time\": \"16:00\",\r\n                    \"end_time\": \"20:00\",\r\n                    \"slot_duration\": 30,\r\n                    \"is_active\": true\r\n                }\r\n            ]\r\n        }\r\n    ]\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
+                {
+                  "name": "اعجاب فيديو",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/clinic-videos/1/like",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "clinic-videos",
+                        "1",
+                        "like"
+                      ]
                     }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules"
-                  ]
-                },
-                "description": "مين يستخدمها؟ الدكتور دايماً، أو السكرتيرة لو عندها `manage_branch_schedule`. بتحذف الجدول القديم وتعمله من أول — لو في أيام اتشالت وعليها حجوزات هتتبلك.\n\n**ملحوظة هامة لـ** **`day_of_week`****:** الـ API تقبل الآن أسماء الأيام مباشرة كـ string أو أرقام:\n\n- كـ String (المفضلة): `\"sunday\"`, `\"monday\"`, `\"tuesday\"`, `\"wednesday\"`, `\"thursday\"`, `\"friday\"`, `\"saturday\"`\n    \n\n- **وظيفتها:** بتحدد أوقات دوام الطبيب أو الفرع أسبوعياً، مع إمكانية تحديد أكثر من شيفت في نفس اليوم (صباحي / مسائي) ومدة الكشف بالدقائق (`slot_duration`)."
-              },
-              "response": []
-            },
-            {
-              "name": "إضافة استثناء — إجازة كاملة",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
                   },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-12\",\r\n  \"is_closed\": true,\r\n  \"reason\": \"إجازة رسمية\"\r\n}"
+                  "response": []
                 },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules",
-                    "exceptions"
-                  ]
-                },
-                "description": "- **وظيفتها:** لو الدكتور واخد إجازة يوم محدد (هيوقف توليد Slots خالص)، أو عنده عمل استثنائي بساعات مختلفة عن الجدول الأسبوعي.\n    \n- **مثال 1: إجازة كاملة (Full Day Off):**"
-              },
-              "response": []
-            },
-            {
-              "name": "إضافة استثناء — تعديل أوقات يوم معيّن (مش إجازة كاملة)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-10\",\r\n  \"is_closed\": false,\r\n  \"start_time\": \"18:00\",\r\n  \"end_time\": \"20:00\",\r\n  \"reason\": \"اجتماع في الصباح\"\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules",
-                    "exceptions"
-                  ]
-                },
-                "description": "#### الدكتور هيجي بس من 6 لـ 8 مساءً بدل الجدول العادي\n\n> \n\n`is_closed: false` مع `start_time` و `end_time` = بيبدّل أوقات ذلك اليوم فقط."
-              },
-              "response": []
-            },
-            {
-              "name": "جلب الاستثناءات",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules/exceptions?branch_id=1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "schedules",
-                    "exceptions"
-                  ],
-                  "query": [
-                    {
-                      "key": "branch_id",
-                      "value": "1"
+                {
+                  "name": "زر حفظ الفيديو في القائمة",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/clinic-videos/1/save",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "clinic-videos",
+                        "1",
+                        "save"
+                      ]
                     }
-                  ]
+                  },
+                  "response": []
+                },
+                {
+                  "name": "تفاصيل الفيديو (Show Single Video)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/clinic-videos/1",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "clinic-videos",
+                        "1"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "احتساب المشاهدات (View Tracking)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n  \"seconds_watched\": 12\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/clinic-videos/1/view",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "clinic-videos",
+                        "1",
+                        "view"
+                      ]
+                    }
+                  },
+                  "response": []
                 }
-              },
-              "response": []
+              ]
+            },
+            {
+              "name": "ستوريز",
+              "item": [
+                {
+                  "name": "استعراض ستوريز العيادة المنشورة خلال الـ 24 ساعة",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/stories",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "stories"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "عرض الستوري مع شريط تقدم الواتساب (WhatsApp-style Story Player)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/stories/1",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "stories",
+                        "1"
+                      ]
+                    },
+                    "description": "بمجرد فتح هذا المسار يتم تسجيل المشاهدة وزيادة عداد views_count فوراً حتى لو ثانية واحدة.  \nيعيد الـ API كائن progress_bar_segments مخصصاً لرسم شريط الواتساب المقسم أعلى الشاشة:  \nكل شريحة تمثل ستوري نازلة خلال الـ 24 ساعة.  \nمدة الشريحة بالثواني duration_seconds لضبط وقت أنيميشن الملء بالأزرق في التطبيق.  \nحالة الشريحة: هل هي الحالية is_current؟ هل انتهت is_completed؟ وهل تمت مشاهدتها is_viewed؟  \nيعيد مؤشرات الستوري السابقة والتالية (previous_story_id, next_story_id) والـ playlist بالكامل."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "زر الإعجاب بالستوري (Like/Unlike Toggle)",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "X-Clinic-ID",
+                        "value": "1"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/v1/patient/stories/1/like",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "v1",
+                        "patient",
+                        "stories",
+                        "1",
+                        "like"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ]
             }
           ]
         },
         {
-          "name": "general",
+          "name": "تذكرة الكشف والباركود",
           "item": [
             {
-              "name": "جلب الجدول الأسبوعي - get",
+              "name": "تفاصيل حجزك",
               "request": {
                 "auth": {
                   "type": "bearer",
                   "bearer": [
                     {
                       "key": "token",
-                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
                       "type": "string"
                     }
                   ]
@@ -2645,7 +2861,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/schedules?branch_id=1",
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/30",
                   "protocol": "http",
                   "host": [
                     "127",
@@ -2657,59 +2873,43 @@
                   "path": [
                     "api",
                     "v1",
-                    "schedules"
-                  ],
-                  "query": [
-                    {
-                      "key": "branch_id",
-                      "value": "1"
-                    }
+                    "appointments",
+                    "30"
                   ]
-                },
-                "description": "- **المستخدم:** مريض أو طاقم العيادة.\n    \n- **وظيفتها:** بترجع أيام وساعات العمل الرسمية المبرمجة للفرع ده.\n    \n- **Params:**\n    \n    - `branch_id`: `1` (إجباري)\n        \n    - `clinic_staff_id`: (اختياري لو عاوز طبيب محدد)"
+                }
               },
               "response": []
-            }
-          ]
-        },
-        {
-          "name": "patient",
-          "item": []
-        }
-      ]
-    },
-    {
-      "name": "appointments",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
+            },
             {
-              "name": "عرض وبحث وفلترة المواعيد",
+              "name": "ارشادات الحضور",
               "request": {
                 "auth": {
-                  "type": "noauth"
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                      "type": "string"
+                    }
+                  ]
                 },
                 "method": "GET",
                 "header": [
                   {
                     "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
+                    "value": "1"
                   }
                 ],
                 "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/appointments",
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/preparation-instructions",
                   "protocol": "http",
                   "host": [
                     "127",
@@ -2721,284 +2921,39 @@
                   "path": [
                     "api",
                     "v1",
-                    "staff",
-                    "appointments"
+                    "patient",
+                    "preparation-instructions"
                   ]
-                },
-                "description": "- **وظيفتها:** عرض الحجوزات مع إمكانية الفلترة بالفرع، التاريخ، الحالة (`pending`، `confirmed`، إلخ) والبحث باسم أو هاتف المريض.\n    \n- **Params (أمثلة عملية للفلترة):**\n    \n    - `branch_id`: `1`\n        \n    - `status`: `pending` (لعرض طلبات الحجز المعلقة التي تحتاج مراجعة)\n        \n    - `date`: `2026-09-15`\n        \n    - `search`: `أحمد`\n        \n    - `per_page`: `10`\n        \n\nده عشان السكرتيره تشوف الحجوزات"
+                }
               },
               "response": []
             },
             {
-              "name": "تأكيد حجز موعد (Confirm Appointment)",
+              "name": "الغاء حجزك",
               "request": {
                 "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/confirm",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "confirm"
-                  ]
-                },
-                "description": "- **وظيفتها:** قبول حجز المريض وتحويل حالته من `pending` إلى `confirmed` (ويتبعه إرسال إشعار SMS أو Push للمريض).\n    \n- **URL Param:** `id` الموعد (مثلاً: `5`).\n    \n- **Body:** فارغ."
-              },
-              "response": []
-            },
-            {
-              "name": "رفض حجز موعد (Reject Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"reason\": \"نعتذر، الطبيب لديه حالة طارئة في هذا التوقيت، يرجى اختيار موعد آخر.\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                      "type": "string"
                     }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/reject",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "reject"
                   ]
-                },
-                "description": "- - **وظيفتها:** رفض الطلب مع تسجيل سبب الرفض ليظهر للمريض."
-              },
-              "response": []
-            },
-            {
-              "name": "إكمال الكشف/الزيارة (Complete Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
                 },
                 "method": "POST",
                 "header": [
                   {
                     "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/complete",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "complete"
-                  ]
-                },
-                "description": "-   \n    \n    - **المستخدم والصلاحية:** طاقم العيادة أو الطبيب.\n        \n    - **وظيفتها:** بعد ما المريض يخلص كشفه بالعيادة، يتم تحويل الموعد إلى `completed` لحفظ السجل والتحضير للروشتة/الدفع.\n        \n    - **Body:** فارغ."
-              },
-              "response": []
-            },
-            {
-              "name": "تسجيل عدم حضور المريض (Mark No-Show)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/no-show",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "no-show"
-                  ]
-                },
-                "description": "-   \n      \n    \n    - **المستخدم والصلاحية:** طاقم العيادة.\n        \n    - **وظيفتها:** إذا جاء وقت الموعد ولم يحضر المريض، يتم تحويل الحالة إلى `no_show` لمتابعة التزام المرضى.\n        \n    - **Body:** فارغ."
-              },
-              "response": []
-            },
-            {
-              "name": "2.8 إعادة جدولة الموعد (Reschedule Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"appointment_date\": \"2026-09-19\",\r\n  \"start_time\": \"18:00\",\r\n  \"end_time\": \"18:20\",\r\n  \"notes\": \"تم تأجيل الموعد بناءً على طلب المريض لظروف السفر\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/reschedule",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "28",
-                    "reschedule"
-                  ]
-                },
-                "description": "-   \n    \n    - **المستخدم:**  الطاقم الطبي.\n        \n    - **وظيفتها:** نقل الحجز ليوم ووقت جديد متاح مع التحقق من عدم التعارض، وتحويل الحالة لـ `rescheduled`."
-              },
-              "response": []
-            },
-            {
-              "name": "2.9 إلغاء موعد فردي (Cancel Appointment)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
+                    "value": "1"
                   }
                 ],
                 "body": {
@@ -3011,7 +2966,7 @@
                   }
                 },
                 "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/28/cancel",
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/5/cancel",
                   "protocol": "http",
                   "host": [
                     "127",
@@ -3024,335 +2979,44 @@
                     "api",
                     "v1",
                     "appointments",
-                    "28",
+                    "5",
                     "cancel"
                   ]
-                },
-                "description": "- **المستخدم:** المريض لموعده، أو الطاقم لأي موعد بالعيادة.\n    \n- **وظيفتها:** إلغاء الحجز وتحويل حالته إلى `cancelled` مع سبب الإلغاء."
+                }
               },
               "response": []
-            },
+            }
+          ]
+        },
+        {
+          "name": "مواعيدي وكشوفاتي",
+          "item": [
             {
-              "name": "إلغاء يوم كامل في الفرع (Cancel Full Day)",
+              "name": "مواعيدي وكشوفاتي",
               "request": {
                 "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"branch_id\": 1,\r\n  \"date\": \"2026-09-15\",\r\n  \"confirmed\": true\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                      "type": "string"
                     }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments/cancel-day",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments",
-                    "cancel-day"
                   ]
-                },
-                "description": "- **المستخدم والصلاحية:** طاقم العيادة / دكتور (`confirm_appointments`).\n    \n- **وظيفتها:** لو حصل ظرف طارئ بالفرع وعايزين يلغوا كل مواعيد اليوم مع حماية ضد الخطأ عبر Confirmation:\n    \n- **المرحلة 1: استعلام ومعاينة عدد المرضى المتأثرين (Preview):**\n    \n\n{  \n\"branch_id\": 1,  \n\"date\": \"2026-09-15\",  \n\"confirmed\": false  \n}\n\n_الرد:_ بيرجعلك `affected_count: 8` و `requires_confirm: true` عشان السيستم يطلب من السكرتيرة التأكيد.\n\n- **المرحلة 2: التنفيذ الفعلي بعد التأكيد:**\n    \n\n  \n\n{  \n\"branch_id\": 1,  \n\"date\": \"2026-09-15\",  \n\"confirmed\": true  \n}\n\n  \n\n_الرد:_ يتم إلغاء الـ 8 مواعيد دفعة واحدة وإرسال Push Notification لهم."
-              },
-              "response": []
-            },
-            {
-              "name": "قائمة الانتظار",
-              "request": {
-                "auth": {
-                  "type": "noauth"
                 },
                 "method": "GET",
                 "header": [
                   {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  },
+                  {
                     "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
+                    "value": "application/json"
                   },
                   {
                     "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/waitlist",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "waitlist"
-                  ]
-                },
-                "description": "- StartFragmentEndFragment  \n      \n    \n    - **وظيفتها:** تصفح المرضى المنتظرين بترتيب أسبقية التسجيل لاختيار مريض عند إلغاء أي حجز.\n        \n    - **Params:**\n        \n        - `branch_id`: `1` (اختياري)\n            \n        - `status`: `waiting` (أو `promoted`)"
-              },
-              "response": []
-            },
-            {
-              "name": "ترقية المريض من قائمة الانتظار إلى موعد حقيقي (Promote to Booking)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"appointment_date\": \"2026-09-19\",\r\n  \"start_time\": \"18:20\",\r\n  \"end_time\": \"18:40\"\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/waitlist/2/promote",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "waitlist",
-                    "2",
-                    "promote"
-                  ]
-                },
-                "description": "- **وظيفتها:** لما موعد يفضى (نتيجة إلغاء مريض آخر)، السكرتيرة بتضغط ترقية على رقم سجل الانتظار (`waitlist_id: 2`) وتحدد له الميعاد الشاغر ليتحول لحجز رسمي `pending` ثم `confirmed`.\n    \n- **URL Param:** `id` الخاص بالـ Waitlist.\n    \n\n- **المستخدم والصلاحية:** طاقم العيادة."
-              },
-              "response": []
-            },
-            {
-              "name": "انشاء حجز جديد لمريض ولكن عن طريق السكرتيره",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"appointment_date\": \"2026-09-14\",\r\n    \"start_time\": \"17:00\",\r\n    \"end_time\": \"17:20\",\r\n    \"service_id\": 1,\r\n    \"notes\": \"كشف أول - أعاني من ألم بالأسنان العلوية\",\r\n    \"patient_id\": 1\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/appointments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "appointments"
-                  ]
-                },
-                "description": "_(لو السكرتيرة هي اللي بتحجز من واجهة العيادة، تقدر تضيف_ `patient_id: 5 لو مريض من عندنا متسجل ف الداتا بيز` _أو لو مريض جديد_ `_patient_phone: \"01012345678\"_` _و_ `_patient_name: \"أحمد محمود\"_`_)._"
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "general",
-          "item": [
-            {
-              "name": "قائمة الانتظار",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"branch_id\": 1,\r\n    \"patient_id\": 1,\r\n    \"preferred_date\": \"2026-09-16\",\r\n    \"service_id\": 1\r\n}"
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/waitlist",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "waitlist"
-                  ]
-                },
-                "description": "- **المستخدم:** المريض بنفسه أو طاقم العيادة.\n    \n- **وظيفتها:** وضع المريض في قائمة الانتظار لفرع وتاريخ مفضل.\n    \n\n_(لو المريض هو المسجل بالـ Token، لا داعي لإرسال_ `_patient_id_`_)_"
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "patient",
-          "item": [
-            {
-              "name": "عرض وبحث وفلترة المواعيد للمريض / عام",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/appointments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "appointments"
-                  ]
-                },
-                "description": "- **وظيفتها:** عرض الحجوزات مع إمكانية الفلترة بالفرع، التاريخ، الحالة (`pending`، `confirmed`، إلخ) والبحث باسم أو هاتف المريض.\n    \n- **Params (أمثلة عملية للفلترة):**\n    \n    - `branch_id`: `1`\n        \n    - `status`: `pending` (لعرض طلبات الحجز المعلقة التي تحتاج مراجعة)\n        \n    - `date`: `2026-09-15`\n        \n    - `search`: `أحمد`\n        \n    - `per_page`: `10`\n        \n\nعشان المريض يشوف مواعيده"
-              },
-              "response": []
-            },
-            {
-              "name": "مواعيد المريض الشخصية (Upcoming / Past / Cancelled)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
+                    "value": "application/json"
                   }
                 ],
                 "url": {
@@ -3371,30 +3035,24 @@
                     "patient",
                     "appointments"
                   ]
-                },
-                "description": "**الاسم بالبلدي:** \"شاشة مواعيدي في تطبيق المريض (التابز الجاهزة Tabs)\".\n\nأغلب تطبيقات حجز الدكاترة (زي فيزيتا مثلاً) لما المريض يدوس على تاب **\"مواعيدي\" (My Bookings)**، الشاشة بتكون متقسمة فوق لـ 3 تابات (Tabs):\n\n1. **مواعيد قادمة (Upcoming):** اللي معادها لسه مجاش وحالتها مؤكدة أو قيد التأكيد.\n    \n2. **مواعيد سابقة (Past):** كشوفات قديمة خلصت وراحت عليها خلاص (Completed / No-show).\n    \n3. **مواعيد ملغية (Cancelled):** مواعيد المريض لغاها أو العيادة رفضتها.\n    \n\n- **طريقة العرض هنا:** الباك إند بيوفر على الفرونت إند أي حيرة، فبيرجع الرد متفصص وجاهز للعرض بالشكل ده:\n    \n- **المستخدم:** المريض فقط (Patient Token).\n    \n- **وظيفتها:** بترجع مواعيد المريض مقسمة لـ: القادمة (Upcoming)، السابقة (Past)، والملغية (Cancelled) مع عداد لكل قسم."
+                }
               },
               "response": []
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "branches",
-      "item": [
+        },
         {
-          "name": "patients",
+          "name": "متابعة طابور العياده اللحظي",
           "item": [
             {
-              "name": "عرض الفروع وتفاصيلها للمريض",
+              "name": "التتبع المباشر للطابور من البيت (Live Queue Tracker)",
               "request": {
                 "auth": {
                   "type": "bearer",
                   "bearer": [
                     {
                       "key": "token",
-                      "value": "j5Ce11BI5jpS6bmQJ6IcZ8WydUb3eJ1irAL3d9hme2ffc0a1",
+                      "value": "8HKLlCUevDwPkDn9yDjlTxVSF6Oshvm12BCH81l4f85d0e18",
                       "type": "string"
                     }
                   ]
@@ -3415,7 +3073,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/patient/branches",
+                  "raw": "http://127.0.0.1:8000/api/v1/patient/queue-tracker?appointment_id=34",
                   "protocol": "http",
                   "host": [
                     "127",
@@ -3428,1688 +3086,190 @@
                     "api",
                     "v1",
                     "patient",
-                    "branches"
-                  ]
-                },
-                "description": "دي عشان نعرض الفروع وتفاصيلها في شاشة حجز كشف وموعد العياده step 1"
-              },
-              "response": []
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "clinic patient management",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
-            {
-              "name": "عرض وبحث قائمة مرضى العيادة (List & Search Patients)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "patients"
-                  ]
-                },
-                "description": "**Query Parameters**:\n\n- `search` _(اختياري)_: نص البحث (مثال: `أحمد` أو `01055556666`)\n    \n- `per_page` _(اختياري، الافتراضي: 15)_\n    \n- `page` _(اختياري، الافتراضي: 1)_\n    \n- `sort_by` _(اختياري:_ `_created_at_` _/_ `_name_` _/_ `_appointments_count_`_)_\n    \n- `sort_dir` _(اختياري:_ `_asc_` _/_ `_desc_`_)_"
-              },
-              "response": []
-            },
-            {
-              "name": "فتح ملف المريض وسجل الزيارات السابقة (Open Patient File & History)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "patients",
-                    "1"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "تحديث بيانات التواصل والملاحظات التشغيلية (Update Contact & Notes)  - للمريض",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"name\": \"محمود مصطفى السيد\",\r\n  \"phone\": \"01055556666\",\r\n  \"email\": \"mahmoud.new@example.com\",\r\n  \"notes\": \"تم تعديل الملاحظات: المريض يفضل المواعيد الصباحية ولديه حساسية من قطرات معينة.\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/staff/patients/1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "staff",
-                    "patients",
-                    "1"
-                  ]
-                },
-                "description": "### 1\\. السيناريو الواقعي (ليه بنحتاجها؟)\n\nمريض اسمه \"محمود\" جه العيادة أو اتصل بالريسبشن وقال:\n\n_\"يا آنسة، أنا غيرت رقم تليفوني القديم، سجلوا عندكم الرقم الجديد ده عشان رسايل الحجز تجيلي عليه.\"_ أو السكرتيرة حابة تسجل ملاحظة تشغيلية سريعة عنه تفيدهم في المتابعة: _\"المريض ده كبير في السن وبيفضل مواعيد بعد العصر، وعنده حساسية من قطرات معينة\"_."
-              },
-              "response": []
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "staff management",
-      "item": [
-        {
-          "name": "Permissions Catalog",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/permissions",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "permissions"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Roles",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "3",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/roles",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "roles"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Create Role",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "3",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\r\n    \"name\": \"طاقم تمريض - فحص أولي للوزن والضغط\",\r\n    \"permissions\": [\r\n        \"view_patients\",\r\n        \"manage_appointments\",\r\n        \"manage_waitlist\"\r\n    ]\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/roles",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "roles"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "update role",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "1",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\r\n    \"name\": \"طاقم تمريض - فحص أولي ومحادثات\",\r\n    \"permissions\": [\r\n        \"view_patients\",\r\n        \"manage_appointments\",\r\n        \"manage_waitlist\",\r\n        \"manage_chat\"\r\n    ]\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/roles/8",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "roles",
-                "8"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "store staff member",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "3",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\r\n    \"name\": \"نهى كمال الدين (تمريض العيادة)\",\r\n    \"phone\": \"01288888855\",\r\n    \"email\": \"noha.k@gmail.com\",\r\n    \"password\": \"password123\",\r\n    \"staff_type\": \"nurse\",\r\n    \"role_id\": 11,\r\n    \"branch_ids\": [5]\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/staff",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "staff"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "update staff",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/staff/4",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "staff",
-                "4"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "List & Search Staff",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/staff?search=نهى&staff_type=nurse&is_active=true",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "staff"
-              ],
-              "query": [
-                {
-                  "key": "search",
-                  "value": "نهى"
-                },
-                {
-                  "key": "staff_type",
-                  "value": "nurse"
-                },
-                {
-                  "key": "is_active",
-                  "value": "true"
-                }
-              ]
-            },
-            "description": "### عرض قائمة الموظفين مع الفلترة بالنوع (تمريض / سكرتارية)"
-          },
-          "response": []
-        },
-        {
-          "name": "Deactivate Staff",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\r\n    \"is_active\": false\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/doctor/staff/8/toggle-status",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "staff",
-                "8",
-                "toggle-status"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get branches",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "3",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "http://127.0.0.1:8000/api/v1/branches",
-              "protocol": "http",
-              "host": [
-                "127",
-                "0",
-                "0",
-                "1"
-              ],
-              "port": "8000",
-              "path": [
-                "api",
-                "v1",
-                "branches"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "عرض فروع العيادة للطبيب (List Branches for Doctor)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/doctor/branches",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "branches"
-              ]
-            },
-            "description": "استعراض قائمة فروع العيادة التابعة للطبيب."
-          },
-          "response": []
-        },
-        {
-          "name": "عرض تفاصيل دور محدد (Get Role Details)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/doctor/roles/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "roles",
-                "1"
-              ]
-            },
-            "description": "استرجاع بيانات وصلاحيات دور محدد."
-          },
-          "response": []
-        },
-        {
-          "name": "عرض تفاصيل موظف محدد (Get Staff Member Details)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/doctor/staff/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "doctor",
-                "staff",
-                "1"
-              ]
-            },
-            "description": "استرجاع بيانات ملف الموظف وصلاحياته وفروعه."
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "payments",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
-            {
-              "name": "عرض قائمة المدفوعات وملخص الحالات",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/payments",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "payments"
-                  ]
-                },
-                "description": "- **من يستخدمها؟**\n    \n    - **الدكتور دائماً** لمتابعة حركة التحصيل الإلكتروني لمواعيد العيادة.\n        \n    - **السكرتيرة** إذا منحها الطبيب صلاحية `view_payments`.\n        \n    - **التمريض**: محظور افتراضياً (`403 Forbidden`).\n        \n- **وظيفتها**:\n    \n    - ترجع كروت ملخص لـ 4 حالات: (`paid` / `pending` / `refunded` / `failed`).\n        \n    - ترجع قائمة المعاملات المالية مرتبطة ببيانات المريض، الخدمة، الفرع، الموعد، ورقم العملية بـ Paymob.\n        \n    - تدعم الفلترة بـ (`status`, `branch_id`, `date`, `start_date`, `end_date`, `search`).\n        \n    - **القراءة فقط**: التحقق وتغيير الحالة يتم آلياً من الـ Backend عبر Webhook.\n        \n- **إعدادات الطلب في Postman**:\n    \n    - **Method**: `GET`\n        \n    - **URL**: `http://127.0.0.1:8000/api/v1/payments`\n        \n    - **Query Params (اختيارية)**:\n        \n        - `status`: `paid` (أو `pending` أو `refunded` أو `failed`)\n            \n        - `branch_id`: `1` (فرع مدينة نصر) أو `2` (فرع التجمع الخامس)\n            \n        - `per_page`: `10`"
-              },
-              "response": []
-            },
-            {
-              "name": "عرض تفاصيل عملية دفع واحدة",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/payments/1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "payments",
-                    "1"
-                  ]
-                },
-                "description": "- **من يستخدمها؟**\n    \n    - الدكتور أو السكرتيرة لمراجعة مرجع Paymob وتأكيد استلام المبلغ عند استقبال المريض بالعيادة.\n        \n- **وظيفتها**:\n    \n    - عرض تفاصيل عملية الدفع بدقة: رقم الطلب `paymob_order_id`، رقم المعاملة `transaction_id`، تاريخ وساعة السداد، تفاصيل الحجز والمريض.\n        \n    - عزل متعدد المستأجرين (Tenant Isolation): الموظف لا يمكنه استعراض مدفوعات عيادة أخرى إطلاقاً."
-              },
-              "response": []
-            },
-            {
-              "name": "تقرير الدخل التشغيلي حسب الفترة والفرع والخدمة",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/revenue/report",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "revenue",
-                    "report"
-                  ]
-                },
-                "description": "- **من يستخدمها؟**\n    \n    - **الدكتور** لتحليل ومراقبة دخل العيادة، مقارنة الفروع، ومعرفة أكثر الخدمات إيراداً.\n        \n    - **السكرتيرة / الإدارة المالية** في حال امتلاك صلاحية `view_payments`.\n        \n- **وظيفتها**:\n    \n    - احتساب إجمالي الإيرادات المحصلة فعلياً (`paid_amount`).\n        \n    - حصر المبالغ المعلقة قيد التحصيل والمبالغ المستردة للمرضى.\n        \n    - توزيع الإيرادات حسب الفروع مع حساب النسبة المئوية لكل فرع (مثلاً: فرع مدينة نصر 57%، فرع التجمع 43%).\n        \n    - توزيع الإيرادات حسب نوع الخدمة وعدد الكشوفات.\n        \n- **إعدادات الطلب في Postman**:\n    \n    - **Method**: `GET`\n        \n    - **URL**: `http://127.0.0.1:8000/api/v1/revenue/report`\n        \n    - **Query Params (اختيارية)**:\n        \n        - `start_date`: `2026-09-01`\n            \n        - `end_date`: `2026-09-30`\n            \n        - `branch_id`: `1` (أو اتركه فارغاً لعرض كل الفروع)"
-              },
-              "response": []
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "videos",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
-            {
-              "name": "رفع فيديو تعريفي جديد (Upload Clinic Video)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "formdata",
-                  "formdata": [
-                    {
-                      "key": "video",
-                      "type": "file",
-                      "uuid": "ca755e82-9378-4a9e-91ab-49403d85e387",
-                      "src": "/C:/Users/win10/Downloads/WhatsApp Video 2026-09-09 at 22.03.13.mp4"
-                    },
-                    {
-                      "key": "description",
-                      "value": "نصائح وإرشادات د. أحمد الشريف للتعامل مع التوتر والقلق اليومي",
-                      "type": "text",
-                      "uuid": "cd2017bb-b55b-4f20-9f0e-fa3cc38e98b2"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "clinic-videos"
-                  ]
-                },
-                "description": "- **مين بيستخدمها؟**\n    \n    - **الدكتور المالك:** يمر مباشرة بدون قيود صلاحيات فردية (بشرط تفعيل ميزة `clinic-stories-video` للعيادة).\n        \n    - **السكرتيرة:** تتطلب امتلاك دورها لصلاحية `manage_media` وميزة الوسائط مفعلة.\n        \n    - **المريض:** ممنوع (يرجع `403 Forbidden`).\n        \n\n- فحص نوع الملف (MP4, MOV, WebM).\n    \n- فحص المدة (لو أكثر من 60 ثانية يرفض بـ 422).\n    \n- فحص الحصة: لو تم رفع 3 فيديوهات خلال آخر 7 أيام، يرفض الطلب: `\"تم الوصول إلى الحد الأقصى المسموح به (3 فيديوهات خلال 7 أيام) للعيادة.\"`\n    \n- احتساب تاريخ الانتهاء تلقائياً: `expires_at = uploaded_at + 7 days`."
-              },
-              "response": []
-            },
-            {
-              "name": "حذف الفيديو يدوياً (Delete Video Manually)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "formdata",
-                  "formdata": [
-                    {
-                      "key": "video",
-                      "type": "file",
-                      "uuid": "ca755e82-9378-4a9e-91ab-49403d85e387",
-                      "src": "/C:/Users/win10/Downloads/WhatsApp Video 2026-09-09 at 22.03.13.mp4"
-                    },
-                    {
-                      "key": "description",
-                      "value": "نصائح وإرشادات د. أحمد الشريف للتعامل مع التوتر والقلق اليومي",
-                      "type": "text",
-                      "uuid": "cd2017bb-b55b-4f20-9f0e-fa3cc38e98b2"
-                    }
-                  ]
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos/1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "clinic-videos",
-                    "1"
-                  ]
-                },
-                "description": "  \n\n- **مين بيستخدمها؟**\n    \n    - الدكتور أو السكرتيرة المصرح لها عند الرغبة في إزالة فيديو قبل موعد انتهائه.\n        \n    - يقوم بحذف السجل من قاعدة البيانات وحذف الملف الفعلي من مجلد التخزين `storage/app/public/clinic_videos/`."
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "general",
-          "item": [
-            {
-              "name": "عرض الفيديوهات النشطة وحصة الـ 7 أيام (List Active Videos & Quota)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "clinic-videos"
-                  ]
-                },
-                "description": "- **مين بيستخدمها؟**\n    \n    1. **المريض:** لعرض الفيديوهات والقصص التعريفية للعيادة في الصفحة الرئيسية (Home Reels/Stories)، ولا يرى إلا الفيديوهات السارية (`active`).\n        \n    2. **الدكتور والسكرتيرة:** لعرض الفيديوهات الحالية ومتابعة العداد الأسبوعي (`quota`) لمعرفة كم فيديو متبقي من حد الـ 3 فيديوهات خلال 7 أيام.\n        \n\n- **Query Parameters (اختيارية):**\n    \n    - `branch_id=1`: لفلترة الفيديوهات الخاصة بفرع معين (مثل فرع مدينة نصر).\n        \n    - `include_expired=1`: (متاح للطاقم الطبي فقط) لعرض الفيديوهات المنتهية أيضاً مع الحالية للأرشفة."
-              },
-              "response": []
-            },
-            {
-              "name": "تفاصيل ومعاينة فيديو محدد (Get Single Video Preview)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/clinic-videos/1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "clinic-videos",
-                    "1"
-                  ]
-                },
-                "description": "- **مين بيستخدمها؟**\n    \n    - الدكتور / السكرتيرة / المريض عند الضغط على فيديو محدد لتشغيل المعاينة والحصول على رابط التشغيل المباشر `video_url`.\n        \n    - **الأمان وعزل العيادات:** لو حاول مستخدم عيادة 1 فتح فيديو خاص بعيادة 3، النظام يرفض الطلب فوراً بـ `404 Not Found`."
-              },
-              "response": []
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "clinic profile",
-      "item": [
-        {
-          "name": "clinic",
-          "item": [
-            {
-              "name": "استعراض الملف الشخصي للعيادة (Get Clinic Profile)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/clinic/profile",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "clinic",
-                    "profile"
-                  ]
-                },
-                "description": "- **مين يستخدمها:**\n    \n    - الطبيب المالك (Doctor Owner).\n        \n    - أو موظف الاستقبال / سكرتارية العيادة لعرض بيانات المنشأة.\n        \n- **بتعمل إيه:**\n    \n    1. تجلب بيانات الهوية البصرية للعيادة (الاسم، الوصف، الشعار، الألوان).\n        \n    2. **حالة الاشتراك (قراءة فقط)**: اسم الباقة، دورية الدفع، المبلغ، تاريخ البداية والنهاية، والأيام المتبقية وحالة الاشتراك (`active` / `expiring_soon` / `expired`).\n        \n    3. **الميزات المفعّلة Features (قراءة فقط)**: قائمة الميزات المشتركة بها العيادة فقط مع شارة `is_read_only: true`.\n        \n    4. ترجع `can_edit: true` للطبيب ومن يحمل الصلاحية، و`false` للموظف العادي."
-              },
-              "response": []
-            },
-            {
-              "name": "تعديل بيانات وهوية العيادة (Update Clinic Profile)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n    \"name\": \"مركز الشفاء التخصصي للطب النفسي والأسري المتطور\",\r\n    \"description\": \"أكبر صرح طبي متكامل لتقديم أحدث الاستشارات النفسية والعلاج السلوكي وتعديل سلوك الأطفال.\",\r\n    \"primary_color\": \"#0D6EFD\",\r\n    \"secondary_color\": \"#E8F0FE\"\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/clinic/profile",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "clinic",
-                    "profile"
-                  ]
-                },
-                "description": "##### ب) عبر Body نوع `form-data` (في حال رفع ملف شعار Logo جديد):\n\n- اختر في Postman تبويب **Body -> form-data**:\n    \n    - `name` (text): `مركز الشفاء التخصصي للطب النفسي والأسري`\n        \n    - `description` (text): `مركز متكامل لتقديم أحدث الاستشارات والعلاج السلوكي.`\n        \n    - `primary_color` (text): `#1E6BFF`\n        \n    - `secondary_color` (text): `#E2E8F0`\n        \n    - `logo` (File): اختر ملف صورة من جهازك (PNG أو JPG بحجم أقل من 2MB).\n        \n- **مين يستخدمها (الصلاحية):**\n    \n    - الطبيب المالك للعيادة فقط (`staff_type === 'doctor'`).\n        \n    - أو موظف إداري حاصل على صلاحية `manage_clinic_settings`.\n        \n    - _(لو جربت تنفذ الطلب بتوكن سكرتيرة غير مصرح لها هيرجع لك_ `_403 Forbidden_` _فوراً)._\n        \n- **بتعمل إيه خلف الكواليس (المزامنة مع Master Dashboard):**\n    \n    1. تحديث جدول `clinics`.\n        \n    2. تحديث إعدادات التطبيق المرتبط `clinic_apps` بالاسم والألوان الجديدة.\n        \n    3. تغيير حالة التطبيق في المتاجر إلى `needs_update` لتنبيه مسؤولي الـ Master Dashboard بإعادة بناء التطبيق وتحديثه.\n        \n    4. مسح الكاش المعتمد للعيادة تلقائياً.\n        \n    5. تسجيل قيد في `activity_logs` يبين مين عدل وإيه الحقول اللي اتغيرت وتوثيق حدوث المزامنة."
-              },
-              "response": []
-            }
-          ]
-        },
-        {
-          "name": "general",
-          "item": [
-            {
-              "name": "إعدادات وثيم تطبيق الموبايل (Clinic App Config)",
-              "request": {
-                "auth": {
-                  "type": "noauth"
-                },
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  },
-                  {
-                    "key": "X-Clinic-ID",
-                    "value": "1",
-                    "type": "text"
-                  }
-                ],
-                "url": {
-                  "raw": "http://127.0.0.1:8000/api/v1/clinic-app/config?clinic_id=1",
-                  "protocol": "http",
-                  "host": [
-                    "127",
-                    "0",
-                    "0",
-                    "1"
-                  ],
-                  "port": "8000",
-                  "path": [
-                    "api",
-                    "v1",
-                    "clinic-app",
-                    "config"
+                    "queue-tracker"
                   ],
                   "query": [
                     {
-                      "key": "clinic_id",
-                      "value": "1"
+                      "key": "appointment_id",
+                      "value": "34"
                     }
                   ]
                 },
-                "description": "- **مين يستخدمها:**\n    \n    - تطبيق الموبايل (سواء White-Label أو Workspace) بدون الحاجة لتسجيل دخول (Public Config Endpoint) عند شاشة الـ Splash Screen.\n        \n- **بتعمل إيه:**\n    \n    - يقرأ منها الموبايل الألوان (`primary_color`) ويطبقها فورياً على كل شاشات التطبيق عبر الـ CSS Variables.\n        \n    - يقرأ منها الـ Features المفعّلة ليقرر التطبيق إظهار أو إخفاء أزرار (مثل: زر الاستشارات الأونلاين، زر الدفع الإلكتروني، إلخ)."
+                "description": "المريض يفتح هذه الشاشة من منزله، فيرى رقمه، الرقم الموجود بالداخل الآن، وعدد المرضى المتبقين قبله بدقة.\n\n- **Method:** `GET`\n    \n- **URL:** `http://127.0.0.1:8000/api/v1/patient/queue-tracker?appointment_id=110` _(ملاحظة: إذا لم يُرسل_ `_appointment_id_`_، سيقوم السيرفر تلقائياً بجلب أحدث حجز نشط للمريض لليوم)._"
+              },
+              "response": []
+            },
+            {
+              "name": "متابعة الدور عبر مسار الموعد المباشر (Appointment Queue Details)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "8HKLlCUevDwPkDn9yDjlTxVSF6Oshvm12BCH81l4f85d0e18",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/34/queue",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "34",
+                    "queue"
+                  ]
+                }
               },
               "response": []
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "notifications",
-      "item": [
+        },
         {
-          "name": "تسجيل توكن الجهاز (Register Device Token)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"device_token\": \"fcm_token_sample_abc123\",\n    \"platform\": \"android\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+          "name": "تعديل او الغاء موعد",
+          "item": [
+            {
+              "name": "الغاء حجزك",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"reason\": \"ظروف عمل طارئة تمنعني من الحضور\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/5/cancel",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "5",
+                    "cancel"
+                  ]
                 }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/notifications/device-token",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "notifications",
-                "device-token"
-              ]
-            },
-            "description": "تسجيل توكن Firebase Cloud Messaging (FCM) الخاص بالجهاز للمستخدم الحالي (مريض أو موظف عيادة) لاستلام التنبيهات.\n- يحتاج Bearer Token للمستخدم المسجل."
-          },
-          "response": []
-        },
-        {
-          "name": "حذف توكن الجهاز (Remove Device Token)",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
               },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"device_token\": \"fcm_token_sample_abc123\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "response": []
+            },
+            {
+              "name": "اعادة جدولة موعد اخر",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "MPXrVvUqHw1kVK58tcNtYbIIyJxbrpnw8RtMAROqf3033e8f",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Clinic-ID",
+                    "value": "1"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n  \"appointment_date\": \"2026-09-30\",\r\n  \"start_time\": \"10:00\",\r\n  \"end_time\": \"10:30\",\r\n  \"branch_id\": 2,\r\n  \"service_id\": 1,\r\n  \"payment_method\": \"cash\",\r\n  \"notes\": \"تم النقل إلى فرع المعادي وتعديل نوع الكشف\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://127.0.0.1:8000/api/v1/appointments/30/reschedule",
+                  "protocol": "http",
+                  "host": [
+                    "127",
+                    "0",
+                    "0",
+                    "1"
+                  ],
+                  "port": "8000",
+                  "path": [
+                    "api",
+                    "v1",
+                    "appointments",
+                    "30",
+                    "reschedule"
+                  ]
                 }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/notifications/device-token",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "notifications",
-                "device-token"
-              ]
-            },
-            "description": "حذف توكن الجهاز عند تسجيل الخروج أو إلغاء تفعيل الإشعارات."
-          },
-          "response": []
-        },
-        {
-          "name": "إرسال إشعار جماعي للمرضى (Broadcast Notification)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
               },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"title\": \"تنبيه هام لرواد العيادة\",\n    \"body\": \"نحيطكم علماً بأنه سيتم إغلاق العيادة يوم الخميس القادم بمناسبة العطلة الرسمية.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/notifications/broadcast",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "notifications",
-                "broadcast"
-              ]
-            },
-            "description": "إرسال إشعار Push جماعي عبر Firebase لجميع مرضى العيادة المسجل لديهم أجهزة مفعلة.\n- متاح لطاقم العيادة المصرح لهم."
-          },
-          "response": []
-        },
-        {
-          "name": "حذف توكن الجهاز - مسار التوافق (Legacy Auth Remove)",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"device_token\": \"fcm_token_sample_abc123\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/auth/device-token",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "device-token"
-              ]
-            },
-            "description": "مسار التوافق العكسي لموديول المصادقة القديم."
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "chat",
-      "item": [
-        {
-          "name": "بدء أو فتح محادثة (Start / Get Conversation)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"patient_id\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/chat/conversations",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "chat",
-                "conversations"
-              ]
-            },
-            "description": "بدء أو استرجاع المحادثة بين المريض والعيادة.\n- إذا كان الطالب مريضاً: يتم فتح محادثته مع العيادة تلقائياً دون الحاجة لتمرير patient_id.\n- إذا كان الطالب من طاقم العيادة: يجب تمرير patient_id للمريض المطلوب محادثته."
-          },
-          "response": []
-        },
-        {
-          "name": "قائمة المحادثات (List Conversations)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/chat/conversations",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "chat",
-                "conversations"
-              ]
-            },
-            "description": "عرض المحادثات:\n- للمريض: محادثته مع العيادة.\n- لطاقم العيادة (صلاحية manage_chat): جميع محادثات العيادة مع المرضى مع عدد الرسائل غير المقروءة وآخر رسالة."
-          },
-          "response": []
-        },
-        {
-          "name": "عرض رسائل محادثة معينة (Get Messages)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/chat/conversations/1/messages",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "chat",
-                "conversations",
-                "1",
-                "messages"
-              ]
-            },
-            "description": "استرجاع الرسائل داخل المحادثة (مع ترقيم الصفحات Pagination).\n- يقوم تلقائياً بتعليم الرسائل الواردة كمقروءة."
-          },
-          "response": []
-        },
-        {
-          "name": "إرسال رسالة جديدة (Send Message)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"message\": \"السلام عليكم، أود الاستفسار عن مواعيد الطبيب اليوم.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/chat/conversations/1/messages",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "chat",
-                "conversations",
-                "1",
-                "messages"
-              ]
-            },
-            "description": "إرسال رسالة نصية داخل المحادثة رقم 1.\n- يقوم النظام بإرسال Push Notification فوري للطرف الآخر عبر Firebase وبث الحدث عبر Reverb/WebSockets."
-          },
-          "response": []
-        },
-        {
-          "name": "تعليم الرسائل كمقروءة (Mark As Read)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json",
-                "type": "text"
-              },
-              {
-                "key": "X-Clinic-ID",
-                "value": "{{clinic_id}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/chat/conversations/1/read",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "chat",
-                "conversations",
-                "1",
-                "read"
-              ]
-            },
-            "description": "تعليم جميع رسائل المحادثة الواردة كمقروءة عند فتح الشاشة في تطبيق الموبايل."
-          },
-          "response": []
+              "response": []
+            }
+          ]
         }
       ]
     }

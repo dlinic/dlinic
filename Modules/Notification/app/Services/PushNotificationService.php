@@ -10,7 +10,6 @@ use App\Models\ChatConversation;
 use App\Models\ChatMessage;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
-use App\Models\Waitlist;
 use Modules\Notification\Models\DeviceToken;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -739,34 +738,6 @@ class PushNotificationService
                 'clinic_id'      => (string) $appointment->clinic_id,
             ]);
         }
-    }
-
-    /**
-     * Waitlist promoted notification.
-     */
-    public function notifyWaitlistPromoted(Waitlist $waitlist, Appointment $appointment): void
-    {
-        $tokens = $this->getPatientTokens((int) $waitlist->patient_id);
-        if (empty($tokens)) {
-            return;
-        }
-
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $branchName = $appointment->branch?->name ?? 'الفرع';
-        $date       = is_string($appointment->appointment_date)
-            ? $appointment->appointment_date
-            : $appointment->appointment_date?->format('Y-m-d');
-        $time       = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
-
-        $title = "توفر موعد من قائمة الانتظار - {$clinicName}";
-        $body  = "يسرنا إبلاغك بتوفر موعد لك! تم حجز موعد يوم {$date} الساعة {$time} في فرع {$branchName}. كود الحجز: {$appointment->booking_code}";
-
-        $this->send($tokens, $title, $body, [
-            'type'           => 'waitlist_promoted',
-            'appointment_id' => (string) $appointment->id,
-            'booking_code'   => (string) $appointment->booking_code,
-            'clinic_id'      => (string) $appointment->clinic_id,
-        ]);
     }
 
     // =========================================================================

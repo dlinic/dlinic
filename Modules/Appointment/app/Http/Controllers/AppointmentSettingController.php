@@ -60,22 +60,26 @@ class AppointmentSettingController extends Controller
         $followupFee             = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
         $depositType             = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
         $depositAmount           = $setting ? (float) ($setting->deposit_amount ?? 0.00) : 0.00;
+        $cancellationRefundDays  = $setting ? (int) ($setting->cancellation_refund_days ?? 0) : 0;
+        $cancellationRefundHours = $setting ? (int) ($setting->cancellation_refund_hours ?? 0) : 0;
         $preparationInstructions = $setting?->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions();
 
         return response()->json([
             'success' => true,
             'data'    => [
-                'clinic_id'                => $clinicId,
-                'is_time_slot_enabled'     => $isTimeSlotEnabled,
-                'booking_mode'             => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                'booking_window_days'      => $bookingWindowDays,
-                'requires_approval'        => $requiresApproval,
-                'payment_timeout_hours'    => $paymentTimeoutHours,
-                'followup_window_days'     => $followupWindowDays,
-                'followup_fee'             => $followupFee,
-                'deposit_type'             => $depositType,
-                'deposit_amount'           => $depositAmount,
-                'preparation_instructions' => $preparationInstructions,
+                'clinic_id'                 => $clinicId,
+                'is_time_slot_enabled'      => $isTimeSlotEnabled,
+                'booking_mode'              => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
+                'booking_window_days'       => $bookingWindowDays,
+                'requires_approval'         => $requiresApproval,
+                'payment_timeout_hours'     => $paymentTimeoutHours,
+                'followup_window_days'      => $followupWindowDays,
+                'followup_fee'              => $followupFee,
+                'deposit_type'              => $depositType,
+                'deposit_amount'            => $depositAmount,
+                'cancellation_refund_days'  => $cancellationRefundDays,
+                'cancellation_refund_hours' => $cancellationRefundHours,
+                'preparation_instructions'  => $preparationInstructions,
             ],
         ]);
     }
@@ -122,6 +126,12 @@ class AppointmentSettingController extends Controller
         if ($request->has('deposit_amount')) {
             $payload['deposit_amount'] = (float) $request->validated('deposit_amount');
         }
+        if ($request->has('cancellation_refund_days')) {
+            $payload['cancellation_refund_days'] = (int) $request->validated('cancellation_refund_days');
+        }
+        if ($request->has('cancellation_refund_hours')) {
+            $payload['cancellation_refund_hours'] = (int) $request->validated('cancellation_refund_hours');
+        }
         if ($request->has('preparation_instructions')) {
             $instructions = $request->input('preparation_instructions');
             if (is_string($instructions)) {
@@ -141,17 +151,19 @@ class AppointmentSettingController extends Controller
             'success' => true,
             'message' => 'تم حفظ إعدادات الحجز بنجاح.',
             'data'    => [
-                'clinic_id'                => $clinicId,
-                'is_time_slot_enabled'     => (bool) $setting->is_time_slot_enabled,
-                'booking_mode'             => $setting->is_time_slot_enabled ? 'time_slots' : 'capacity',
-                'booking_window_days'      => $setting->booking_window_days,
-                'requires_approval'        => (bool) $setting->requires_approval,
-                'payment_timeout_hours'    => (int) ($setting->payment_timeout_hours ?? 10),
-                'followup_window_days'     => (int) ($setting->followup_window_days ?? 14),
-                'followup_fee'             => (float) ($setting->followup_fee ?? 0.00),
-                'deposit_type'             => (string) ($setting->deposit_type ?? 'none'),
-                'deposit_amount'           => (float) ($setting->deposit_amount ?? 0.00),
-                'preparation_instructions' => $setting->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions(),
+                'clinic_id'                 => $clinicId,
+                'is_time_slot_enabled'      => (bool) $setting->is_time_slot_enabled,
+                'booking_mode'              => $setting->is_time_slot_enabled ? 'time_slots' : 'capacity',
+                'booking_window_days'       => $setting->booking_window_days,
+                'requires_approval'         => (bool) $setting->requires_approval,
+                'payment_timeout_hours'     => (int) ($setting->payment_timeout_hours ?? 10),
+                'followup_window_days'      => (int) ($setting->followup_window_days ?? 14),
+                'followup_fee'              => (float) ($setting->followup_fee ?? 0.00),
+                'deposit_type'              => (string) ($setting->deposit_type ?? 'none'),
+                'deposit_amount'            => (float) ($setting->deposit_amount ?? 0.00),
+                'cancellation_refund_days'  => (int) ($setting->cancellation_refund_days ?? 0),
+                'cancellation_refund_hours' => (int) ($setting->cancellation_refund_hours ?? 0),
+                'preparation_instructions'  => $setting->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions(),
             ],
         ]);
     }
