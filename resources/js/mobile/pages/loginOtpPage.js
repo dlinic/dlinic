@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS} from '../services/apiService.js';
+import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
 
 class LoginOtpPage {
     constructor() {
@@ -301,6 +301,11 @@ class LoginOtpPage {
                             otp_code: code,
                             clinic_id: clinicId,
                         });
+
+                        // Automatically fulfill any pending workspace join from guest handoff
+                        try {
+                            await processPendingWorkspaceJoin();
+                        } catch (_) {}
 
                         showToast({
                             message: verifyRes?.message || 'تم التحقق بنجاح! مرحباً بك 🩺',

@@ -2,5 +2,15 @@
     "php": {
         "version": "8.5",
         "icu": false
+    },
+    "android": {
+        "permissions": [
+            "android.permission.CAMERA"
+        ]
+    },
+    "ios": {
+        "info_plist": {
+            "NSCameraUsageDescription": "نحتاج صلاحية الوصول للكاميرا لمسح باركود وQR العيادة وربط ملفك الطبي تلقائياً."
+        }
     }
 }

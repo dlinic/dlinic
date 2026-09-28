@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS} from '../services/apiService.js';
+import {authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
 
 class LoginPage {
     constructor() {
@@ -183,6 +183,11 @@ class LoginPage {
                             clinic_id: clinicId,
                             remember_me: rememberMe,
                         });
+
+                        // Automatically fulfill any pending workspace join from guest handoff
+                        try {
+                            await processPendingWorkspaceJoin();
+                        } catch (_) {}
                     }
 
                     showToast({

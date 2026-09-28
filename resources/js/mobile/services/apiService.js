@@ -748,8 +748,14 @@ export const workspaceService = {
      * @param {string} [params.code]
      */
     async resolveWorkspace({ token = null, short_code = null, code = null } = {}) {
-        const normalizedShortCode = short_code ? String(short_code).trim().toUpperCase() : null;
-        const normalizedCode = code ? String(code).trim().toUpperCase() : null;
+        const normalizeShortCode = (val) => {
+            if (val === null || val === undefined) return null;
+            const str = String(val).trim();
+            return /^[A-Za-z0-9#\-_ ]+$/.test(str) ? str.toUpperCase() : str;
+        };
+
+        const normalizedShortCode = normalizeShortCode(short_code);
+        const normalizedCode = normalizeShortCode(code);
 
         if (!token && !normalizedShortCode && !normalizedCode) {
             const err = new Error('يرجى إدخال كود العيادة أو مسح رمز الـ QR.');
@@ -899,7 +905,13 @@ export const workspaceService = {
             throw err;
         }
 
-        const normalizedShortCode = short_code ? String(short_code).trim().toUpperCase() : null;
+        const normalizeShortCode = (val) => {
+            if (val === null || val === undefined) return null;
+            const str = String(val).trim();
+            return /^[A-Za-z0-9#\-_ ]+$/.test(str) ? str.toUpperCase() : str;
+        };
+
+        const normalizedShortCode = normalizeShortCode(short_code);
         if (!token && !normalizedShortCode && !clinic_id) {
             const err = new Error('يرجى مسح رمز الـ QR أو إدخال كود العيادة.');
             err.status = 422;
@@ -940,6 +952,86 @@ export const workspaceService = {
         return res;
     },
 };
+
+/**
+ * Processes and fulfills any pending workspace join stored during guest handoff.
+ * Automatically joins the clinic once authentication succeeds, then wipes the pending state.
+ *
+ * @returns {Promise<object|null>}
+ */
+export async function processPendingWorkspaceJoin() {
+    let pendingRaw = null;
+    try {
+        if (typeof sessionStorage !== 'undefined') {
+            pendingRaw = sessionStorage.getItem('myclinic_pending_workspace_join');
+        }
+    } catch (_) {}
+
+    if (!pendingRaw) return null;
+
+    let pending = null;
+    try {
+        pending = JSON.parse(pendingRaw);
+    } catch (_) {
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem('myclinic_pending_workspace_join');
+        }
+        return null;
+    }
+
+    if (!pending || (!pending.token && !pending.short_code && !pending.clinic_id)) {
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem('myclinic_pending_workspace_join');
+        }
+        return null;
+    }
+
+    // TTL Verification: Expire pending join context after 24 hours (86,400,000 ms)
+    const PENDING_JOIN_TTL_MS = 24 * 60 * 60 * 1000;
+    if (pending.timestamp && (Date.now() - pending.timestamp > PENDING_JOIN_TTL_MS)) {
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem('myclinic_pending_workspace_join');
+        }
+        return null;
+    }
+
+    if (!isAuthenticated()) {
+        return null;
+    }
+
+    // Staff Contract Guard: The joinWorkspace API (/v1/auth/workspace/join) is strictly patient-scoped (auth:patient).
+    // Clinic staff members belong to auth:staff and manage clinics via formal employment assignments;
+    // auto-join is intentionally bypassed for staff to avoid unauthorized or mismatched role requests.
+    if (getAuthGuard() !== 'patient') {
+        return null;
+    }
+
+    try {
+        const res = await workspaceService.joinWorkspace({
+            token: pending.token || null,
+            short_code: pending.short_code || null,
+            clinic_id: pending.clinic_id || null,
+        });
+
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem('myclinic_pending_workspace_join');
+        }
+
+        return res;
+    } catch (err) {
+        // Clear pending context ONLY on permanent client/auth failures: 401, 403, 404, 422.
+        // Retain pending context on network errors (missing status), rate limits (429), or 5xx server errors for retry.
+        const status = err.status || err.response?.status;
+        const isPermanentFailure = status === 401 || status === 403 || status === 404 || status === 422;
+
+        if (isPermanentFailure) {
+            if (typeof sessionStorage !== 'undefined') {
+                sessionStorage.removeItem('myclinic_pending_workspace_join');
+            }
+        }
+        return null;
+    }
+}
 
 // -----------------------------------------------------------------------------
 // Domain-Specific Services with Automatic Mock Fallbacks
