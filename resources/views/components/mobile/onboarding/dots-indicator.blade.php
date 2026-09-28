@@ -9,7 +9,7 @@
     Interactive indicators that reflect the active slide.
     ==============================================================================
 --}}
-<div class="flex items-center justify-center gap-1.5 pt-2" id="onboarding-dots-container">
+<div class="flex items-center justify-center gap-1.5 pt-2 {{ $count <= 1 ? 'hidden' : '' }}" id="onboarding-dots-container">
     @for($i = 0; $i < $count; $i++)
         <button type="button" 
                 data-dot-index="{{ $i }}" 

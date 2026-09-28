@@ -17,33 +17,35 @@ class ClinicAppConfigResource extends JsonResource
     public function toArray(Request $request): array
     {
         $clinic = $this->resource['clinic'] ?? $this->resource;
-        $appConfig = $clinic->appConfig ?? null;
+        $appConfig = $clinic->app ?? null;
 
         return [
             'clinic' => [
-                'id'              => $clinic->id,
-                'name'            => $clinic->name,
-                'slug'            => $clinic->slug,
-                'doctor_name'     => $clinic->doctor_name,
-                'description'     => $clinic->description,
-                'logo_url'        => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
-                'primary_color'   => $clinic->primary_color,
+                'id' => $clinic->id,
+                'name' => $clinic->name,
+                'slug' => $clinic->slug,
+                'doctor_name' => $clinic->doctor_name,
+                'description' => $clinic->description,
+                'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color,
-                'app_type'        => $clinic->app_type,
+                'app_type' => $clinic->app_type,
             ],
             'app_config' => $appConfig ? [
-                'app_name'             => $appConfig->app_name,
-                'primary_color'        => $appConfig->primary_color,
-                'secondary_color'      => $appConfig->secondary_color,
+                'app_name' => $appConfig->app_name,
+                'primary_color' => $appConfig->primary_color,
+                'secondary_color' => $appConfig->secondary_color,
                 'android_package_name' => $appConfig->android_package_name,
-                'ios_bundle_id'        => $appConfig->ios_bundle_id,
-                'version'              => $appConfig->version,
-                'build_number'         => $appConfig->build_number,
-                'status'               => $appConfig->status,
-                'google_play_url'      => $appConfig->google_play_url,
-                'app_store_url'        => $appConfig->app_store_url,
+                'ios_bundle_id' => $appConfig->ios_bundle_id,
+                'version' => $appConfig->version,
+                'build_number' => $appConfig->build_number,
+                'status' => $appConfig->status,
+                'google_play_url' => $appConfig->google_play_url,
+                'app_store_url' => $appConfig->app_store_url,
             ] : null,
             'features' => $this->resource['features'] ?? [],
+            // Documented null: No database table or column exists for dynamic onboarding slides; client falls back cleanly to local icon-based slides
+            'onboarding_slides' => null,
         ];
     }
 }

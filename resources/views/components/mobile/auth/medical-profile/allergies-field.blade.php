@@ -1,6 +1,6 @@
 @props([
     'name' => 'allergies',
-    'value' => 'حساسية خفيفة من البنسلين',
+    'value' => '',
     'label' => 'هل لديك حساسية من أي دواء؟',
     'placeholder' => 'مثال: حساسية البنسلين، حساسية الأسبرين (أو اكتب لا يوجد)',
 ])
@@ -39,7 +39,7 @@
         <label class="allergy-card flex items-center justify-between p-3 px-3.5 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-2xs transition-all select-none">
             <span class="text-xs font-bold text-clinic-text">حساسية البنسلين</span>
             <div class="relative flex items-center justify-center shrink-0">
-                <input type="checkbox" name="allergies_quick[]" value="حساسية البنسلين ومشتقاته" checked class="allergy-checkbox sr-only">
+                <input type="checkbox" name="allergies_quick[]" value="حساسية البنسلين ومشتقاته" class="allergy-checkbox sr-only">
                 <div class="custom-checkbox w-[19px] h-[19px] rounded-[5px] border-2 border-slate-300 dark:border-slate-600 bg-clinic-card flex items-center justify-center transition-all">
                     <svg class="w-3 h-3 text-white hidden check-svg pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -85,5 +85,6 @@
                    placeholder="حساسية أخرى تجاه دواء أو طعام معين (اختياري)..."
                    class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right placeholder:text-clinic-muted" />
         </div>
+        <p id="medical-allergies-error" class="hidden text-[11px] text-rose-500 font-bold mt-1 text-right" role="alert"></p>
     </div>
 </div>

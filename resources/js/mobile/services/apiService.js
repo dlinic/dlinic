@@ -757,8 +757,26 @@ export const workspaceService = {
             throw err;
         }
 
+        if (token) {
+            const tokenStr = String(token).trim();
+            if (tokenStr.length > 64 || !/^[A-Za-z0-9]+$/.test(tokenStr)) {
+                const err = new Error('رمز الـ QR غير صالح.');
+                err.status = 422;
+                throw err;
+            }
+        }
+
+        const candidateCode = normalizedShortCode || normalizedCode;
+        if (candidateCode) {
+            if (candidateCode.length > 50 || !/^[\p{L}\p{N}\s#\-]+$/u.test(candidateCode)) {
+                const err = new Error('كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.');
+                err.status = 422;
+                throw err;
+            }
+        }
+
         return await api.post('/v1/workspace/resolve', {
-            token: token || null,
+            token: token ? String(token).trim() : null,
             short_code: normalizedShortCode,
             code: normalizedCode,
         });
@@ -888,8 +906,25 @@ export const workspaceService = {
             throw err;
         }
 
+        if (token) {
+            const tokenStr = String(token).trim();
+            if (tokenStr.length > 64 || !/^[A-Za-z0-9]+$/.test(tokenStr)) {
+                const err = new Error('رمز الـ QR غير صالح.');
+                err.status = 422;
+                throw err;
+            }
+        }
+
+        if (normalizedShortCode) {
+            if (normalizedShortCode.length > 50 || !/^[\p{L}\p{N}\s#\-]+$/u.test(normalizedShortCode)) {
+                const err = new Error('كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.');
+                err.status = 422;
+                throw err;
+            }
+        }
+
         const payload = {
-            token: token || null,
+            token: token ? String(token).trim() : null,
             short_code: normalizedShortCode,
         };
         if (clinic_id) {
@@ -915,20 +950,33 @@ export const workspaceService = {
  * Endpoint: `GET /api/v1/clinic-app/config`
  */
 export async function fetchClinicConfig(params = {}) {
-    const clinicId = params.clinic_id || getClinicId();
-    const query = new URLSearchParams({ clinic_id: clinicId, ...params }).toString();
-    const endpoint = `/v1/clinic-app/config?${query}`;
-    
-    try {
-        const res = await api.get(endpoint);
-        if (res && res.success) {
-            return res;
-        }
-        throw new Error('Invalid clinic config response');
-    } catch (e) {
-        console.info('[apiService] Using mock clinic config fallback:', e.message);
-        return mockClinicConfig;
+    const rawClinicId = params.clinic_id !== undefined ? params.clinic_id : getClinicId();
+    if (!rawClinicId && !params.slug) {
+        return null;
     }
+
+    const queryParams = {};
+    if (rawClinicId) {
+        if (!isPositiveInteger(rawClinicId)) {
+            const err = new Error('معرف العيادة (clinic_id) يجب أن يكون رقماً صحيحاً موجباً.');
+            err.response = { status: 422, data: { success: false, message: err.message, errors: { clinic_id: [err.message] } } };
+            throw err;
+        }
+        queryParams.clinic_id = rawClinicId;
+    }
+
+    if (params.slug) {
+        queryParams.slug = params.slug;
+    }
+
+    const query = new URLSearchParams(queryParams).toString();
+    const endpoint = `/v1/clinic-app/config?${query}`;
+
+    const res = await api.get(endpoint);
+    if (res && res.success) {
+        return res;
+    }
+    throw new Error(res?.message || 'فشل جلب إعدادات العيادة');
 }
 
 /**

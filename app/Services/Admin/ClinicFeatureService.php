@@ -231,4 +231,87 @@ class ClinicFeatureService
             return $configMap;
         });
     }
+
+    /**
+     * Resolves the app config payload for a clinic identified by ID or slug.
+     * Caches the computed configuration for 10 minutes.
+     */
+    public function getClinicAppConfigPayload(?int $clinicId, ?string $slug = null): ?array
+    {
+        $clinic = $this->findActiveClinic($clinicId, $slug);
+
+        if (! $clinic) {
+            return null;
+        }
+
+        $cacheKey = "api_clinic_app_config_{$clinic->id}";
+
+        return Cache::remember($cacheKey, 600, function () use ($clinic) {
+            $activeFeatures = $this->getActiveFeaturesForAppConfig($clinic);
+            $appConfig = $clinic->app;
+
+            return [
+                'success' => true,
+                'clinic' => [
+                    'id' => $clinic->id,
+                    'name' => $clinic->name,
+                    'slug' => $clinic->slug,
+                    'doctor_name' => $clinic->doctor_name,
+                    'description' => $clinic->description,
+                    'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                    'primary_color' => $clinic->primary_color,
+                    'secondary_color' => $clinic->secondary_color,
+                    'status' => $clinic->status,
+                ],
+                'features' => $activeFeatures,
+                // Documented null: No database table or column exists for dynamic onboarding slides; client falls back cleanly to local icon-based slides
+                'onboarding_slides' => null,
+                'app_config' => $appConfig ? [
+                    'app_name' => $appConfig->app_name,
+                    'primary_color' => $appConfig->primary_color,
+                    'secondary_color' => $appConfig->secondary_color,
+                    'android_package_name' => $appConfig->android_package_name,
+                    'ios_bundle_id' => $appConfig->ios_bundle_id,
+                    'version' => $appConfig->version,
+                    'build_number' => $appConfig->build_number,
+                    'status' => $appConfig->status,
+                    'google_play_url' => $appConfig->google_play_url,
+                    'app_store_url' => $appConfig->app_store_url,
+                ] : null,
+            ];
+        });
+    }
+
+    /**
+     * Finds an active clinic by ID or slug.
+     */
+    public function findActiveClinic(?int $clinicId, ?string $slug = null): ?Clinic
+    {
+        $query = Clinic::with('app')->where('status', 'active');
+
+        if ($clinicId !== null) {
+            return $query->where('id', $clinicId)->first();
+        }
+
+        if ($slug !== null && $slug !== '') {
+            return $query->where('slug', $slug)->first();
+        }
+
+        return null;
+    }
+
+    /**
+     * Finds an active clinic with specialty relation loaded (used in mobile onboarding).
+     */
+    public function findActiveClinicWithSpecialty(?int $clinicId): ?Clinic
+    {
+        if ($clinicId === null) {
+            return null;
+        }
+
+        return Clinic::with('specialty')
+            ->where('id', $clinicId)
+            ->where('status', 'active')
+            ->first();
+    }
 }

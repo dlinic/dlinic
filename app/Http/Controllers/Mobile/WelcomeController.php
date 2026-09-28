@@ -6,12 +6,17 @@ namespace App\Http\Controllers\Mobile;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
+use App\Services\Admin\ClinicFeatureService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class WelcomeController extends Controller
 {
+    public function __construct(
+        protected ClinicFeatureService $clinicFeatureService
+    ) {}
+
     /**
      * Resolves the initial entry point for mobile visitors.
      */
@@ -63,18 +68,17 @@ class WelcomeController extends Controller
     }
 
     /**
-     * Resolves the current or default active clinic.
+     * Resolves the current active clinic only if explicitly requested with a valid integer ID.
+     * Strictly eliminates silent fallback to the first clinic in database.
      */
     private function resolveActiveClinic(Request $request): ?Clinic
     {
-        if ($request->filled('clinic_id')) {
-            $clinic = Clinic::with('specialty')->where('id', $request->query('clinic_id'))->where('status', 'active')->first();
-            if ($clinic) {
-                return $clinic;
-            }
+        $rawClinicId = $request->query('clinic_id') ?? $request->header('X-Clinic-ID');
+
+        if ($rawClinicId !== null && $rawClinicId !== '' && is_scalar($rawClinicId) && preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId)) {
+            return $this->clinicFeatureService->findActiveClinicWithSpecialty((int) $rawClinicId);
         }
 
-        return Clinic::with('specialty')->where('status', 'active')->first()
-            ?? Clinic::with('specialty')->first();
+        return null;
     }
 }

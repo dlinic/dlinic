@@ -1,17 +1,17 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Clinic\Http\Controllers\WorkspaceController;
+use Modules\Clinic\Http\Controllers\BranchController;
 use Modules\Clinic\Http\Controllers\ClinicAppConfigController;
+use Modules\Clinic\Http\Controllers\ClinicPolicyController;
 use Modules\Clinic\Http\Controllers\ClinicProfileController;
 use Modules\Clinic\Http\Controllers\DoctorStaffManagementController;
-use Modules\Clinic\Http\Controllers\BranchController;
-use Modules\Clinic\Http\Controllers\ClinicPolicyController;
 use Modules\Clinic\Http\Controllers\PatientDoctorController;
+use Modules\Clinic\Http\Controllers\WorkspaceController;
 
 Route::prefix('v1/workspace')->middleware('throttle:20,1')->group(function () {
     Route::post('/resolve', [WorkspaceController::class, 'resolveQr']);
-    Route::post('/staff/check-phone', [WorkspaceController::class, 'staffCheckPhone']);
+    Route::post('/staff/check-phone', [WorkspaceController::class, 'staffCheckPhone'])->middleware('throttle:auth-check-phone');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/my-clinics', [WorkspaceController::class, 'myClinics']);
@@ -65,7 +65,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
 Route::prefix('v1/doctor')->middleware([
     'auth:sanctum',
     'ensure.clinic.token',
-    'ensure.doctor'
+    'ensure.doctor',
 ])->group(function () {
     Route::get('/permissions', [DoctorStaffManagementController::class, 'listPermissions']);
 

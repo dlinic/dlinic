@@ -17,6 +17,7 @@ import {
     setClinicId,
     getClinicId
 } from '../services/apiService.js';
+import { platformCamera } from '../services/nativePlatformAdapter.js';
 
 class ScanWorkspaceQrPage {
     constructor() {
@@ -25,6 +26,7 @@ class ScanWorkspaceQrPage {
         this.resolvedClinic = null;
         this.lastResolvedCode = null;
         this.lastResolvedToken = null;
+        this.isScanning = false;
     }
 
     init() {
@@ -33,8 +35,9 @@ class ScanWorkspaceQrPage {
         initTheme();
         this.setupThemeToggle();
 
-        // 2. Setup Camera Interactive Controls
+        // 2. Setup Camera Interactive Controls & Real Scanner Trigger
         this.setupCameraControls();
+        this.setupScannerTrigger();
 
         // 3. Setup Manual Code Form with Live API
         this.setupManualCodeForm();
@@ -89,6 +92,157 @@ class ScanWorkspaceQrPage {
                     message: this.isFrontCamera ? 'تم التبديل للكاميرا الأمامية 🔄' : 'تم التبديل للكاميرا الخلفية 🔄',
                     type: 'info'
                 });
+            });
+        }
+    }
+
+    setupScannerTrigger() {
+        const targetFrame = document.getElementById('camera-viewfinder-target');
+        const viewportContainer = document.getElementById('camera-viewport-container');
+
+        const handleScanClick = (e) => {
+            // Avoid triggering when tapping torch or flip camera buttons
+            if (e.target.closest('#toggle-torch-btn') || e.target.closest('#switch-camera-btn')) {
+                return;
+            }
+            this.triggerNativeScanner();
+        };
+
+        if (targetFrame) {
+            targetFrame.addEventListener('click', handleScanClick);
+        } else if (viewportContainer) {
+            viewportContainer.addEventListener('click', handleScanClick);
+        }
+    }
+
+    async triggerNativeScanner() {
+        if (this.isScanning) return;
+        this.isScanning = true;
+
+        showToast({
+            message: 'جاري تشغيل ماسح الكاميرا...',
+            type: 'info'
+        });
+
+        try {
+            const result = await platformCamera.scanQr({
+                prompt: 'وجه الكاميرا نحو باركود عيادة الطبيب'
+            });
+
+            if (result.status === 'unavailable') {
+                showToast({
+                    message: result.error || 'الماسح الضوئي للكاميرا غير متاح (nativephp/mobile-scanner غير مثبت). يرجى إدخال الكود يدوياً.',
+                    type: 'warning'
+                });
+                const manualInput = document.getElementById('manual-doctor-code-input');
+                if (manualInput) {
+                    manualInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    manualInput.focus();
+                }
+                return;
+            }
+
+            if (result.status === 'denied') {
+                showToast({
+                    message: result.error || 'تم رفض إذن الكاميرا. يرجى تفعيل إذن الكاميرا من إعدادات الهاتف.',
+                    type: 'error'
+                });
+                return;
+            }
+
+            if (result.status === 'cancelled') {
+                showToast({
+                    message: 'تم إلغاء عملية المسح الضوئي.',
+                    type: 'info'
+                });
+                return;
+            }
+
+            if (result.success && result.code) {
+                await this.processScannedCode(result.code);
+            } else if (result.error) {
+                showToast({
+                    message: result.error,
+                    type: 'error'
+                });
+            }
+        } catch (_) {
+            showToast({
+                message: 'حدث خطأ غير متوقع أثناء تشغيل الكاميرا.',
+                type: 'error'
+            });
+        } finally {
+            this.isScanning = false;
+        }
+    }
+
+    async processScannedCode(rawCode) {
+        if (!rawCode || typeof rawCode !== 'string') {
+            showToast({
+                message: 'رمز QR المقروء فارغ أو غير صالح.',
+                type: 'error'
+            });
+            return;
+        }
+
+        let cleanCode = rawCode.trim();
+        let token = null;
+
+        // If raw code is a full URL containing query parameters
+        try {
+            if (cleanCode.startsWith('http://') || cleanCode.startsWith('https://')) {
+                const parsedUrl = new URL(cleanCode);
+                token = parsedUrl.searchParams.get('token');
+                cleanCode = parsedUrl.searchParams.get('code')
+                    || parsedUrl.searchParams.get('short_code')
+                    || cleanCode;
+            }
+        } catch (_) {
+            // Keep cleanCode as-is
+        }
+
+        const payload = token ? { token } : { short_code: cleanCode.toUpperCase() };
+
+        showToast({
+            message: 'تم التقاط الرمز، جاري التحقق من بيانات العيادة...',
+            type: 'info'
+        });
+
+        try {
+            const res = await workspaceService.resolveWorkspace(payload);
+            const clinic = res?.clinic || res?.data?.clinic;
+
+            if (clinic && clinic.id) {
+                this.resolvedClinic = clinic;
+                this.lastResolvedCode = token ? null : cleanCode.toUpperCase();
+                this.lastResolvedToken = token || null;
+
+                showToast({
+                    message: `تم التعرف على عيادة (${clinic.name || clinic.doctor_name}) بنجاح! 👨‍⚕️`,
+                    type: 'success'
+                });
+
+                this.renderPreviewCard(clinic, this.lastResolvedCode);
+            } else {
+                throw new Error('لم يتم العثور على العيادة المرتبطة بهذا الرمز.');
+            }
+        } catch (error) {
+            const status = error.status || error.response?.status;
+            let message = 'رمز QR غير صالح أو منتهي الصلاحية.';
+
+            if (status === 404) {
+                message = 'رمز QR غير مرتبط بأي عيادة نشطة.';
+            } else if (status === 422) {
+                message = 'صيغة رمز QR غير صالحة.';
+            } else if (status === 429) {
+                message = 'تجاوزت الحد المسموح من المحاولات، يرجى الانتظار قليلاً.';
+            } else if (error.message) {
+                message = error.message;
+            }
+
+            showToast({
+                message,
+                type: 'error'
             });
         }
     }
