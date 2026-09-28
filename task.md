@@ -14,7 +14,39 @@
   - [x] `02_ChooseDoctorGatewayScreen` (بوابة اختيار الطبيب ومسح QR) -> `/mobile/choose-doctor`
   - [x] `03_WorkspaceSelectorScreen` (اختيار والتبديل بين عياداتك) -> `/mobile/workspaces`
   - [x] `04_ScanWorkspaceQrScreen` (مسح QR وإدخال كود العيادة اليدوي الموثق) -> `/mobile/scan-qr`
-    - [x] **تدقيق Phase 2D.2 للكاميرا والماسح الأصلي**: تم الفحص والربط الصادق؛ الكاميرا الأصلية تتطلب حزمة `nativephp/mobile-scanner` (حزمة مدفوعة $49) غير مثبتة حالياً في `composer.json`. تم إعداد `nativePlatformAdapter.js` كواجهة Zero-Network بدون طلبات وهمية، مع توجيه المريض للإدخال اليدوي الموثق.
+    - [x] **تدقيق Phase 2D.2 للكاميرا والماسح الأصلي**: تم استبدال الحاجة لحزمة `nativephp/mobile-scanner` المدفوعة بحل مجاني مفتوح المصدر بالكامل عبر `@zxing/browser` (MIT) يعمل مباشرة داخل الـ WebView بدون تكلفة إضافية أو ملحقات خارجية.
+    - [x] **Phase 2D.4 تفعيل ماسح QR Camera المجاني عبر @zxing/browser (MIT)**:
+      - [x] تثبيت حزمة `@zxing/browser` رسمياً عبر npm.
+      - [x] استبدال الـ stub بمحول WebView camera scanner حقيقي (`BrowserQRCodeReader`) مع إيقاف `controls.stop()` ومنع duplicate callbacks.
+      - [x] ربط الماسح مع `camera-viewport.blade.php` و `scanWorkspaceQrPage.js` ومعالجة كافة الحالات (permission denied, unsupported, cancelled, success, malformed).
+      - [x] التأكد من عدم استخدام أي شبكة للماسح المحلي وحماية التوكنات من التسريب.
+      - [x] كتابة اختبارات شاملة وتشغيل فحوصات Node.js و PHPUnit و Vite build.
+      - [x] تقوية اختبارات `platformAdapter.test.js` لتغطية نجاح `decode` وتسليم النتيجة مرة واحدة فقط، وإيقاف `activeControls` ومسارات الفيديو (`stream.getTracks().stop()`) فعلياً بمحاكاة متصلة تماماً.
+    - [x] **Phase 2D.5 معالجة Blocker قارئ الـ QR وتحصين دورة الحياة**:
+      - [x] دعم صيغة QR الرسمية `myclinicapp://join-workspace?token=...` واستخراج التوكن/الكود فقط من الـ URLs المعروفة دون إرسال الرابط كـ short_code.
+      - [x] تطبيق session/generation guard وحسم Promise المعلقة عند `stopScanning` وإيقاف أي controls متأخرة بعد الإلغاء ومنع تسريب الـ stream.
+      - [x] حفظ سياق الانضمام للـ Guest في storage بدون وضع الـ token في الـ URL، وتفعيل الانضمام التلقائي بعد login/register ومسح السياق.
+      - [x] توحيد فحص `short_code` اليدوي مع Backend Regex (حروف وأرقام ومسافات و# و- وUnicode حتى 50 حرفاً دون تحويل Unicode لـ uppercase).
+      - [x] مسح `lastResolvedToken/Code` فور نجاح الانضمام أو الفشل النهائي.
+      - [x] تفعيل lazy-loading لحزمة `@zxing/browser` لتخفيف حجم الـ bundle الأولي.
+      - [x] كتابة اختبارات unit/contract لجميع الحالات أعلاه.
+    - [x] **Phase 2D.6 المراجعة النهائية وتشديد parseScannedCode قبل تسليم المراجع**:
+      - [x] تقييد الـ Schemes المقبولة على `myclinicapp`, `dlinic`, `http`, `https` فقط.
+      - [x] التحقق من مسار/وجهة `join-workspace` عند استخدام الـ Schemes المخصصة (`myclinicapp`, `dlinic`).
+      - [x] الرفض الصارم لأي schemes خطرة أو مجهولة (`javascript:`, `data:`, `file:`, `unknown:`) حتى مع وجود `token`.
+      - [x] إضافة اختبارات انحدار (Regression tests) في `workspaceContract.test.js`.
+      - [x] التحقق من مسح `sessionStorage` المؤقت في النجاح والفشل وعدم ظهور الـ token في الـ URL أو الـ Logs.
+    - [x] **Phase 2D.7 إغلاق ملاحظات المراجع الأخيرة (QR Scope, Auto-Join & Staff Safety)**:
+      - [x] تقييد روابط http/https في `parseScannedCode` لنفس origin/hostname الخاص بالتطبيق مع مسار `join-workspace` ورفض أي دومينات خارجية.
+      - [x] تعديل `processPendingWorkspaceJoin`: الاحتفاظ بالـ pending في أخطاء الشبكة/بدون status و429 و5xx، ومسحه فقط عند 401/403/404/422 أو انتهاء TTL (24 ساعة).
+      - [x] توثيق وحماية مسار Staff: منع auto-join لحسابات الموظفين لأن endpoint الانضمام مخصص للمرضى فقط (`auth:patient`).
+      - [x] إعادة root name في `package-lock.json` إلى القيمة الأصلية `Tabebak` والإبقاء فقط على تبعيات `@zxing/browser`.
+      - [x] إضافة regression tests واختبارات انحدار شاملة لجميع الحالات أعلاه.
+    - [x] **Phase 2D.8 إغلاق ملاحظة P3 الأخيرة (Full Path Segment Matching for join-workspace)**:
+      - [x] تعديل `parseScannedCode` لمطابقة `join-workspace` كـ path segment كامل دون استخدام `includes` الفضفاض (قبول `join-workspace` ورفض `join-workspace-invalid`).
+      - [x] تطبيق المطابقة على schemes المخصصة (`myclinicapp`, `dlinic`) وروابط `http`/`https`.
+      - [x] إضافة regression tests للتحقق من قبول `join-workspace` ورفض `join-workspace-invalid`.
+      - [x] تشغيل اختبارات Node وبناء npm build وفحص `git diff --check`.
   - [x] `06_LoginScreen` (تسجيل الدخول المباشر برقم الهاتف) -> `/mobile/login`
   - [x] `07_LoginOtpScreen` (التحقق من رمز OTP) -> `/mobile/login-otp`
   - [x] `08_RegisterScreen` (إنشاء حساب مريض جديد) -> `/mobile/register`
