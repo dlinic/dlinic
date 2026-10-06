@@ -24,28 +24,32 @@ class ResetPasswordRequest extends FormRequest
 
     public function messages(): array
     {
+        $isEn = \App\Services\Auth\UnifiedAuthService::isEnglish();
+
         return [
-            'phone.required' => 'رقم الهاتف مطلوب.',
-            'phone.string' => 'رقم الهاتف يجب أن يكون نصاً.',
-            'otp_code.required' => 'كود التحقق مطلوب.',
-            'otp_code.size' => 'كود التحقق يجب أن يتكون من 6 أرقام.',
-            'otp_code.string' => 'كود التحقق يجب أن يكون نصاً.',
-            'password.required' => 'كلمة المرور الجديدة مطلوبة.',
-            'password.min' => 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
-            'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
-            'clinic_id.integer' => 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
-            'clinic_id.exists' => 'العيادة المحددة غير موجودة.',
+            'phone.required' => $isEn ? 'Phone number is required.' : 'رقم الهاتف مطلوب.',
+            'phone.string' => $isEn ? 'Phone number must be a string.' : 'رقم الهاتف يجب أن يكون نصاً.',
+            'otp_code.required' => $isEn ? 'Verification code is required.' : 'كود التحقق مطلوب.',
+            'otp_code.size' => $isEn ? 'Verification code must be 6 digits.' : 'كود التحقق يجب أن يتكون من 6 أرقام.',
+            'otp_code.string' => $isEn ? 'Verification code must be a string.' : 'كود التحقق يجب أن يكون نصاً.',
+            'password.required' => $isEn ? 'New password is required.' : 'كلمة المرور الجديدة مطلوبة.',
+            'password.min' => $isEn ? 'Password must be at least 6 characters.' : 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
+            'password.confirmed' => $isEn ? 'Password confirmation does not match.' : 'تأكيد كلمة المرور غير متطابق.',
+            'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
+            'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : 'العيادة المحددة غير موجودة.',
         ];
     }
 
     public function attributes(): array
     {
+        $isEn = \App\Services\Auth\UnifiedAuthService::isEnglish();
+
         return [
-            'phone' => 'رقم الهاتف',
-            'otp_code' => 'كود التحقق',
-            'password' => 'كلمة المرور',
-            'password_confirmation' => 'تأكيد كلمة المرور',
-            'clinic_id' => 'معرف العيادة',
+            'phone' => $isEn ? 'Phone' : 'رقم الهاتف',
+            'otp_code' => $isEn ? 'Verification Code' : 'كود التحقق',
+            'password' => $isEn ? 'Password' : 'كلمة المرور',
+            'password_confirmation' => $isEn ? 'Password Confirmation' : 'تأكيد كلمة المرور',
+            'clinic_id' => $isEn ? 'Clinic ID' : 'معرف العيادة',
         ];
     }
 }

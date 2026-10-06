@@ -50,7 +50,9 @@ class UnifiedAuthService
             }
 
             throw ValidationException::withMessages([
-                'clinic_id' => ['لم يتم تحديد العيادة. تأكد من إرسال clinic_id (أو X-Clinic-ID) في كل طلب.'],
+                'clinic_id' => [self::isEnglish()
+                    ? 'Clinic not specified. Please make sure to send clinic_id (or X-Clinic-ID) with each request.'
+                    : 'لم يتم تحديد العيادة. تأكد من إرسال clinic_id (أو X-Clinic-ID) في كل طلب.'],
             ]);
         }
 
@@ -58,11 +60,91 @@ class UnifiedAuthService
 
         if (! $clinic) {
             throw ValidationException::withMessages([
-                'clinic_id' => ['العيادة المحددة غير موجودة أو غير نشطة.'],
+                'clinic_id' => [self::isEnglish()
+                    ? 'The selected clinic does not exist or is inactive.'
+                    : 'العيادة المحددة غير موجودة أو غير نشطة.'],
             ]);
         }
 
         return (int) $clinic->id;
+    }
+
+    /**
+     * Check if current request prefers English based on Accept-Language or App locale.
+     */
+    public static function isEnglish(): bool
+    {
+        if (! app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled()) {
+            return false;
+        }
+
+        $appLocaleHeader = request()?->header('X-App-Locale');
+        if ($appLocaleHeader) {
+            $appLocaleHeader = strtolower(trim($appLocaleHeader));
+            if (str_starts_with($appLocaleHeader, 'en')) {
+                return true;
+            }
+            if (str_starts_with($appLocaleHeader, 'ar')) {
+                return false;
+            }
+        }
+
+        $header = request()?->header('Accept-Language');
+        if ($header) {
+            $header = strtolower(trim($header));
+            // Symfony Request::create() injects 'en-us,en;q=0.5' as default test/CLI placeholder
+            if ($header !== 'en-us,en;q=0.5') {
+                if (str_starts_with($header, 'en')) {
+                    return true;
+                }
+                if (str_starts_with($header, 'ar')) {
+                    return false;
+                }
+            }
+        }
+
+        $query = request()?->query('locale') ?? request()?->query('lang');
+        if ($query === 'en') {
+            return true;
+        }
+        if ($query === 'ar') {
+            return false;
+        }
+
+        try {
+            $sessionLocale = session('locale');
+            if ($sessionLocale === 'en') {
+                return true;
+            }
+            if ($sessionLocale === 'ar') {
+                return false;
+            }
+        } catch (\Throwable) {
+            // Session not initialized in stateless API context
+        }
+
+        $cookieLocale = request()?->cookie('mobile_locale');
+        if ($cookieLocale === 'en') {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Build structured error array with error_code and locale-aware message.
+     *
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    protected function errorResponse(string $errorCode, string $arMessage, string $enMessage, int $statusCode = 400, array $extra = []): array
+    {
+        return array_merge([
+            'success' => false,
+            'status_code' => $statusCode,
+            'error_code' => $errorCode,
+            'message' => self::isEnglish() ? $enMessage : $arMessage,
+        ], $extra);
     }
 
     /**
@@ -81,11 +163,12 @@ class UnifiedAuthService
     protected function guardValidPhone(string $phone): ?array
     {
         if (! PhoneNormalizer::isValid($phone)) {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (أو بصيغة +20).',
-            ];
+            return $this->errorResponse(
+                'INVALID_PHONE',
+                'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (أو بصيغة +20).',
+                'Invalid phone number. Must be 11 digits starting with 01 (or in +20 format).',
+                422
+            );
         }
 
         return null;
@@ -137,11 +220,12 @@ class UnifiedAuthService
 
         if ($staff) {
             if (! $staff->is_active) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
-                ];
+                return $this->errorResponse(
+                    'ACCOUNT_DISABLED',
+                    'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+                    'Sorry, this account is currently disabled by administration.',
+                    403
+                );
             }
 
             return [
@@ -151,7 +235,7 @@ class UnifiedAuthService
                 'requires_password' => true,
                 'phone' => $phone,
                 'clinic_id' => $staff->clinic_id,
-                'message' => 'رقم الجوال تابع لطاقم العيادة. يرجى إدخال كلمة المرور.',
+                'message' => self::isEnglish() ? 'Phone number belongs to clinic staff. Please enter your password.' : 'رقم الجوال تابع لطاقم العيادة. يرجى إدخال كلمة المرور.',
             ];
         }
 
@@ -176,7 +260,7 @@ class UnifiedAuthService
                 'requires_password' => true,
                 'phone' => $phone,
                 'clinic_id' => $clinicId,
-                'message' => 'رقم الجوال مسجل كحساب مريض. يرجى إدخال كلمة المرور.',
+                'message' => self::isEnglish() ? 'Phone number registered as patient account. Please enter your password.' : 'رقم الجوال مسجل كحساب مريض. يرجى إدخال كلمة المرور.',
             ];
         }
 
@@ -188,7 +272,7 @@ class UnifiedAuthService
             'requires_register' => true,
             'phone' => $phone,
             'clinic_id' => $clinicId,
-            'message' => 'رقم الجوال غير مسجل. يرجى إتمام عملية التسجيل.',
+            'message' => self::isEnglish() ? 'Phone number is not registered. Please complete registration.' : 'رقم الجوال غير مسجل. يرجى إتمام عملية التسجيل.',
         ];
     }
 
@@ -217,11 +301,12 @@ class UnifiedAuthService
 
         $lock = Cache::lock($lockKey, $this->getOtpLockSeconds());
         if (! $lock->get()) {
-            return [
-                'success' => false,
-                'status_code' => 429,
-                'message' => 'يرجى الانتظار، جاري معالجة طلب كود سابق.',
-            ];
+            return $this->errorResponse(
+                'OTP_IN_PROGRESS',
+                'يرجى الانتظار، جاري معالجة طلب كود سابق.',
+                'Please wait, a previous code request is in progress.',
+                429
+            );
         }
 
         try {
@@ -240,11 +325,12 @@ class UnifiedAuthService
             }
 
             if ($pastHourQuery->count() >= 5) {
-                return [
-                    'success' => false,
-                    'status_code' => 429,
-                    'message' => 'تجاوزت الحد الأقصى لمحاولات إرسال كود التحقق (5 محاولات في الساعة). يرجى المحاولة لاحقاً.',
-                ];
+                return $this->errorResponse(
+                    'MAX_OTP_ATTEMPTS',
+                    'تجاوزت الحد الأقصى لمحاولات إرسال كود التحقق (5 محاولات في الساعة). يرجى المحاولة لاحقاً.',
+                    'Maximum OTP requests exceeded (5 per hour). Please try again later.',
+                    429
+                );
             }
 
             // Security Rule 2: 60 seconds resend lock check scoped to clinic & account
@@ -266,12 +352,13 @@ class UnifiedAuthService
             if ($recentOtp) {
                 $secondsRemaining = 60 - now()->diffInSeconds($recentOtp->created_at);
 
-                return [
-                    'success' => false,
-                    'status_code' => 429,
-                    'message' => 'يرجى الانتظار 60 ثانية قبل طلب كود جديد.',
-                    'resend_available_in_seconds' => max(1, $secondsRemaining),
-                ];
+                return $this->errorResponse(
+                    'OTP_COOLDOWN',
+                    'يرجى الانتظار 60 ثانية قبل طلب كود جديد.',
+                    'Please wait 60 seconds before requesting a new code.',
+                    429,
+                    ['resend_available_in_seconds' => max(1, $secondsRemaining)]
+                );
             }
 
             // Generate 6-digit cryptographically secure code with 5 minutes validity
@@ -297,20 +384,22 @@ class UnifiedAuthService
                     if (! $sent) {
                         $activeOtp->update(['is_used' => true]);
 
-                        return [
-                            'success' => false,
-                            'status_code' => 500,
-                            'message' => 'عذراً، فشل إرسال كود التحقق عبر الرسائل النصية. يرجى المحاولة مرة أخرى.',
-                        ];
+                        return $this->errorResponse(
+                            'SMS_SEND_FAILED',
+                            'عذراً، فشل إرسال كود التحقق عبر الرسائل النصية. يرجى المحاولة مرة أخرى.',
+                            'Failed to send verification code via SMS. Please try again.',
+                            500
+                        );
                     }
                 } catch (\Throwable $e) {
                     $activeOtp->update(['is_used' => true]);
 
-                    return [
-                        'success' => false,
-                        'status_code' => 500,
-                        'message' => 'حدث خطأ أثناء إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
-                    ];
+                    return $this->errorResponse(
+                        'OTP_SEND_ERROR',
+                        'حدث خطأ أثناء إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
+                        'An error occurred while sending the verification code. Please try again.',
+                        500
+                    );
                 }
             }
 
@@ -326,7 +415,7 @@ class UnifiedAuthService
                 'resend_available_in_seconds' => 60,
                 'phone' => $phone,
                 'otp_debug_code' => $showDebugCode ? $otpCode : null,
-                'message' => 'تم إرسال كود التحقق بنجاح (صالح لمدة 5 دقائق).',
+                'message' => self::isEnglish() ? 'Verification code sent successfully (valid for 5 minutes).' : 'تم إرسال كود التحقق بنجاح (صالح لمدة 5 دقائق).',
             ];
         } finally {
             optional($lock)->release();
@@ -341,19 +430,21 @@ class UnifiedAuthService
     public function resendOtp(string $phone, string $purpose = 'registration', ?int $clinicId = null): array
     {
         if ($purpose === 'password_reset') {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'إعادة إرسال كود التحقق متاح فقط للتسجيل. لاستعادة كلمة المرور يرجى استخدام نسيت كلمة المرور.',
-            ];
+            return $this->errorResponse(
+                'RESEND_NOT_ALLOWED_FOR_RESET',
+                'إعادة إرسال كود التحقق متاح فقط للتسجيل. لاستعادة كلمة المرور يرجى استخدام نسيت كلمة المرور.',
+                'Resending code is only available for registration. For password recovery, please use forgot password.',
+                422
+            );
         }
 
         if ($purpose !== 'registration') {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'الغرض المحدد لإعادة الإرسال غير صالح.',
-            ];
+            return $this->errorResponse(
+                'INVALID_OTP_PURPOSE',
+                'الغرض المحدد لإعادة الإرسال غير صالح.',
+                'Invalid OTP resend purpose specified.',
+                422
+            );
         }
 
         $phone = self::normalizePhone($phone);
@@ -365,11 +456,12 @@ class UnifiedAuthService
         $cacheKey = "register_temp_{$clinicContext}{$phone}";
 
         if (! Cache::has($cacheKey)) {
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => 'انتهت صلاحية جلسة التسجيل. يرجى ملء النموذج مرة أخرى.',
-            ];
+            return $this->errorResponse(
+                'REGISTRATION_EXPIRED',
+                'انتهت صلاحية جلسة التسجيل. يرجى ملء النموذج مرة أخرى.',
+                'Registration session expired. Please fill out the form again.',
+                400
+            );
         }
 
         return $this->generateAndSendOtp($phone, $purpose, null, $clinicId);
@@ -398,19 +490,21 @@ class UnifiedAuthService
             ->first();
 
         if (! $staff || ! Hash::check($password, $staff->password)) {
-            return [
-                'success' => false,
-                'status_code' => 401,
-                'message' => 'بيانات الدخول غير صحيحة.',
-            ];
+            return $this->errorResponse(
+                'INVALID_CREDENTIALS',
+                'بيانات الدخول غير صحيحة.',
+                'Invalid login credentials.',
+                401
+            );
         }
 
         if (! $staff->is_active) {
-            return [
-                'success' => false,
-                'status_code' => 403,
-                'message' => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
-            ];
+            return $this->errorResponse(
+                'ACCOUNT_DISABLED',
+                'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+                'Sorry, this account is currently disabled by administration.',
+                403
+            );
         }
 
         // Update last login timestamp
@@ -462,7 +556,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم تسجيل الدخول بنجاح.',
+            'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
             'guard' => 'staff',
             'token' => $token,
             'user' => $staff,
@@ -489,20 +583,22 @@ class UnifiedAuthService
         if ($isWorkspace) {
             $exists = PatientGlobalProfile::where('phone', $phone)->exists();
             if ($exists) {
-                return [
-                    'success' => false,
-                    'status_code' => 400,
-                    'message' => 'رقم الجوال مسجل بالفعل في الهوية العامة للمشتركين. يرجى تسجيل الدخول.',
-                ];
+                return $this->errorResponse(
+                    'PHONE_ALREADY_REGISTERED',
+                    'رقم الجوال مسجل بالفعل في الهوية العامة للمشتركين. يرجى تسجيل الدخول.',
+                    'This phone number is already registered. Please log in.',
+                    400
+                );
             }
         } else {
             $exists = Patient::where('clinic_id', $clinicId)->where('phone', $phone)->exists();
             if ($exists) {
-                return [
-                    'success' => false,
-                    'status_code' => 400,
-                    'message' => 'رقم الجوال مسجل بالفعل في هذه العيادة. يرجى تسجيل الدخول.',
-                ];
+                return $this->errorResponse(
+                    'PHONE_ALREADY_REGISTERED',
+                    'رقم الجوال مسجل بالفعل في هذه العيادة. يرجى تسجيل الدخول.',
+                    'This phone number is already registered in this clinic. Please log in.',
+                    400
+                );
             }
         }
 
@@ -562,27 +658,30 @@ class UnifiedAuthService
                 ->first();
 
             if ($otherClinicOtp) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
-                ];
+                return $this->errorResponse(
+                    'CLINIC_CONTEXT_MISMATCH',
+                    'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
+                    'Registration data does not match the current clinic context.',
+                    403
+                );
             }
 
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => 'بيانات التسجيل غير موجودة أو انتهت صلاحيتها (صلاحية النموذج 10 دقائق).',
-            ];
+            return $this->errorResponse(
+                'REGISTRATION_EXPIRED',
+                'بيانات التسجيل غير موجودة أو انتهت صلاحيتها (صلاحية النموذج 10 دقائق).',
+                'Registration session not found or expired (valid for 10 minutes).',
+                400
+            );
         }
 
         // Strict clinic verification: clinic_id in request must match clinic_id in cache
         if (! empty($tempData['clinic_id']) && (int) $tempData['clinic_id'] !== (int) $clinicId) {
-            return [
-                'success' => false,
-                'status_code' => 403,
-                'message' => 'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
-            ];
+            return $this->errorResponse(
+                'CLINIC_CONTEXT_MISMATCH',
+                'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
+                'Registration data does not match the current clinic context.',
+                403
+            );
         }
 
         // Verify OTP with strict clinic isolation & max attempts limit
@@ -603,18 +702,20 @@ class UnifiedAuthService
                 ->first();
 
             if ($otherOtp) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'كود التحقق غير مخصص لهذه العيادة.',
-                ];
+                return $this->errorResponse(
+                    'OTP_CLINIC_MISMATCH',
+                    'كود التحقق غير مخصص لهذه العيادة.',
+                    'Verification code is not intended for this clinic.',
+                    403
+                );
             }
 
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => 'كود التحقق غير صحيح أو منتهي الصلاحية.',
-            ];
+            return $this->errorResponse(
+                'INVALID_OTP',
+                'كود التحقق غير صحيح أو منتهي الصلاحية.',
+                'Invalid or expired verification code.',
+                400
+            );
         }
 
         $attemptsKey = "otp_attempts_{$activeOtp->id}";
@@ -623,11 +724,12 @@ class UnifiedAuthService
         if ($attempts >= 3) {
             PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
 
-            return [
-                'success' => false,
-                'status_code' => 429,
-                'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
-            ];
+            return $this->errorResponse(
+                'MAX_OTP_ATTEMPTS',
+                'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
+                'Maximum incorrect attempts exceeded. Code invalidated, please request a new code.',
+                429
+            );
         }
 
         // Check code using centralized verification helper (supports bcrypt, argon2, and plaintext fallback)
@@ -640,20 +742,22 @@ class UnifiedAuthService
             if ($newAttempts >= 3) {
                 PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
 
-                return [
-                    'success' => false,
-                    'status_code' => 429,
-                    'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
-                ];
+                return $this->errorResponse(
+                    'MAX_OTP_ATTEMPTS',
+                    'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
+                    'Maximum incorrect attempts exceeded (3 attempts). Code invalidated, please request a new code.',
+                    429
+                );
             }
 
             $remaining = max(0, 3 - $newAttempts);
 
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
-            ];
+            return $this->errorResponse(
+                'INCORRECT_OTP',
+                "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
+                "Incorrect verification code. {$remaining} attempts remaining.",
+                400
+            );
         }
 
         // OTP matches: Clear attempts tracker
@@ -681,11 +785,12 @@ class UnifiedAuthService
                 ->update(['is_used' => true]);
 
             if (! $updated) {
-                return [
-                    'success' => false,
-                    'status_code' => 409,
-                    'message' => 'كود التحقق تم استخدامه بالفعل.',
-                ];
+                return $this->errorResponse(
+                    'OTP_ALREADY_USED',
+                    'كود التحقق تم استخدامه بالفعل.',
+                    'Verification code has already been used.',
+                    409
+                );
             }
 
             $abilities = ['guard:patient'];
@@ -748,7 +853,7 @@ class UnifiedAuthService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تم التسجيل وتفعيل الحساب بنجاح.',
+                'message' => self::isEnglish() ? 'Account registered and activated successfully.' : 'تم التسجيل وتفعيل الحساب بنجاح.',
                 'guard' => 'patient',
                 'is_new_patient' => true,
                 'token' => $token,
@@ -794,11 +899,12 @@ class UnifiedAuthService
             $globalProfile = PatientGlobalProfile::where('phone', $phone)->first();
 
             if (! $globalProfile || ! Hash::check($password, $globalProfile->password)) {
-                return [
-                    'success' => false,
-                    'status_code' => 401,
-                    'message' => 'بيانات الدخول غير صحيحة.',
-                ];
+                return $this->errorResponse(
+                    'INVALID_CREDENTIALS',
+                    'بيانات الدخول غير صحيحة.',
+                    'Invalid login credentials.',
+                    401
+                );
             }
 
             // Get all clinics this patient has joined
@@ -826,20 +932,22 @@ class UnifiedAuthService
                 ->first();
 
             if (! $patient || ! Hash::check($password, $patient->password)) {
-                return [
-                    'success' => false,
-                    'status_code' => 401,
-                    'message' => 'بيانات الدخول غير صحيحة.',
-                ];
+                return $this->errorResponse(
+                    'INVALID_CREDENTIALS',
+                    'بيانات الدخول غير صحيحة.',
+                    'Invalid login credentials.',
+                    401
+                );
             }
         }
 
         if (! $patient) {
-            return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'الحساب غير موجود.',
-            ];
+            return $this->errorResponse(
+                'ACCOUNT_NOT_FOUND',
+                'الحساب غير موجود.',
+                'Account not found.',
+                404
+            );
         }
 
         // Issue Sanctum token
@@ -855,7 +963,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم تسجيل الدخول بنجاح.',
+            'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
             'guard' => 'patient',
             'token' => $token,
             'user' => $patient,
@@ -887,11 +995,12 @@ class UnifiedAuthService
 
         if ($staff) {
             if (! $staff->is_active) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
-                ];
+                return $this->errorResponse(
+                    'ACCOUNT_DISABLED',
+                    'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+                    'Sorry, this account is currently disabled by administration.',
+                    403
+                );
             }
             $userType = 'staff';
             $staffId = $staff->id;
@@ -918,11 +1027,12 @@ class UnifiedAuthService
         }
 
         if (! $userType) {
-            return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'رقم الجوال غير مسجل لدينا.',
-            ];
+            return $this->errorResponse(
+                'PHONE_NOT_FOUND',
+                'رقم الجوال غير مسجل لدينا.',
+                'Phone number not registered.',
+                404
+            );
         }
 
         // 3. Send OTP bound to account context
@@ -962,18 +1072,20 @@ class UnifiedAuthService
                 ->first();
 
             if ($otherOtp) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'كود التحقق غير مخصص لهذه العيادة.',
-                ];
+                return $this->errorResponse(
+                    'OTP_CLINIC_MISMATCH',
+                    'كود التحقق غير مخصص لهذه العيادة.',
+                    'Verification code is not intended for this clinic.',
+                    403
+                );
             }
 
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => 'كود التحقق غير صحيح أو منتهي الصلاحية.',
-            ];
+            return $this->errorResponse(
+                'INVALID_OTP',
+                'كود التحقق غير صحيح أو منتهي الصلاحية.',
+                'Invalid or expired verification code.',
+                400
+            );
         }
 
         // 2. Resolve target account
@@ -1007,37 +1119,41 @@ class UnifiedAuthService
         }
 
         if (! $targetType) {
-            return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'الحساب غير موجود.',
-            ];
+            return $this->errorResponse(
+                'ACCOUNT_NOT_FOUND',
+                'الحساب غير موجود.',
+                'Account not found.',
+                404
+            );
         }
 
         // Account Binding: Verify OTP belongs strictly to the target account
         if ($targetType === 'staff') {
             if ($activeOtp->staff_id === null || (int) $activeOtp->staff_id !== (int) $targetStaff->id) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'كود التحقق غير مخصص لهذا الحساب.',
-                ];
+                return $this->errorResponse(
+                    'ACCOUNT_MISMATCH',
+                    'كود التحقق غير مخصص لهذا الحساب.',
+                    'Verification code does not belong to this account.',
+                    403
+                );
             }
         } elseif ($targetType === 'patient') {
             // Cannot use staff OTP to reset patient password
             if ($activeOtp->staff_id !== null) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'كود التحقق غير مخصص لهذا الحساب.',
-                ];
+                return $this->errorResponse(
+                    'ACCOUNT_MISMATCH',
+                    'كود التحقق غير مخصص لهذا الحساب.',
+                    'Verification code does not belong to this account.',
+                    403
+                );
             }
             if ($activeOtp->patient_id !== null && $targetPatient && (int) $activeOtp->patient_id !== (int) $targetPatient->id) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'كود التحقق غير مخصص لهذا الحساب.',
-                ];
+                return $this->errorResponse(
+                    'ACCOUNT_MISMATCH',
+                    'كود التحقق غير مخصص لهذا الحساب.',
+                    'Verification code does not belong to this account.',
+                    403
+                );
             }
         }
 
@@ -1047,11 +1163,12 @@ class UnifiedAuthService
         if ($attempts >= 3) {
             PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
 
-            return [
-                'success' => false,
-                'status_code' => 429,
-                'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
-            ];
+            return $this->errorResponse(
+                'MAX_OTP_ATTEMPTS',
+                'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
+                'Maximum incorrect attempts exceeded. Code invalidated, please request a new code.',
+                429
+            );
         }
 
         $codeMatches = $this->verifyOtpCode($otpCode, $activeOtp->code);
@@ -1063,20 +1180,22 @@ class UnifiedAuthService
             if ($newAttempts >= 3) {
                 PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
 
-                return [
-                    'success' => false,
-                    'status_code' => 429,
-                    'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
-                ];
+                return $this->errorResponse(
+                    'MAX_OTP_ATTEMPTS',
+                    'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
+                    'Maximum incorrect attempts exceeded (3 attempts). Code invalidated, please request a new code.',
+                    429
+                );
             }
 
             $remaining = max(0, 3 - $newAttempts);
 
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
-            ];
+            return $this->errorResponse(
+                'INCORRECT_OTP',
+                "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
+                "Incorrect verification code. {$remaining} attempts remaining.",
+                400
+            );
         }
 
         Cache::forget($attemptsKey);
@@ -1085,11 +1204,12 @@ class UnifiedAuthService
             // Atomically invalidate OTP
             $updated = PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
             if (! $updated) {
-                return [
-                    'success' => false,
-                    'status_code' => 409,
-                    'message' => 'كود التحقق تم استخدامه بالفعل أو قيد المعالجة.',
-                ];
+                return $this->errorResponse(
+                    'OTP_ALREADY_USED',
+                    'كود التحقق تم استخدامه بالفعل أو قيد المعالجة.',
+                    'Verification code has already been used or is being processed.',
+                    409
+                );
             }
 
             if ($targetType === 'staff' && $targetStaff) {
@@ -1101,7 +1221,7 @@ class UnifiedAuthService
                 return [
                     'success' => true,
                     'status_code' => 200,
-                    'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للموظف، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                    'message' => self::isEnglish() ? 'Password reset successfully. You have been logged out of all other devices for security.' : 'تم تعيين كلمة المرور الجديدة بنجاح للموظف، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
                 ];
             }
 
@@ -1125,7 +1245,7 @@ class UnifiedAuthService
                     return [
                         'success' => true,
                         'status_code' => 200,
-                        'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                        'message' => self::isEnglish() ? 'Password reset successfully. You have been logged out of all other devices for security.' : 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
                     ];
                 } elseif ($targetPatient) {
                     $targetPatient->update([
@@ -1136,16 +1256,17 @@ class UnifiedAuthService
                     return [
                         'success' => true,
                         'status_code' => 200,
-                        'message' => 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
+                        'message' => self::isEnglish() ? 'Password reset successfully. You have been logged out of all other devices for security.' : 'تم تعيين كلمة المرور الجديدة بنجاح للمريض، وتم تسجيل الخروج من كافة الأجهزة الأخرى لدواعي الأمان.',
                     ];
                 }
             }
 
-            return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'لم يتم العثور على الحساب لتعديل كلمة المرور.',
-            ];
+            return $this->errorResponse(
+                'ACCOUNT_NOT_FOUND',
+                'لم يتم العثور على الحساب لتعديل كلمة المرور.',
+                'Account not found to update password.',
+                404
+            );
         });
     }
 
@@ -1158,11 +1279,12 @@ class UnifiedAuthService
     {
         // Ensure user is a patient with a global profile
         if (! $user instanceof Patient || ! $user->global_profile_id) {
-            return [
-                'success' => false,
-                'status_code' => 403,
-                'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة.',
-            ];
+            return $this->errorResponse(
+                'PATIENT_ONLY_ACTION',
+                'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة.',
+                'This action is only authorized for workspace patients.',
+                403
+            );
         }
 
         try {
@@ -1170,20 +1292,24 @@ class UnifiedAuthService
                 ? $this->workspaceService->resolveQrToken($token)
                 : $this->workspaceService->resolveQrToken($shortCode);
         } catch (ValidationException $e) {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => collect($e->errors())->flatten()->first(),
-            ];
+            $errorMessage = collect($e->errors())->flatten()->first();
+
+            return $this->errorResponse(
+                'VALIDATION_ERROR',
+                $errorMessage ?: 'بيانات غير صالحة.',
+                self::isEnglish() ? ($errorMessage ?: 'Validation failed.') : ($errorMessage ?: 'بيانات غير صالحة.'),
+                422
+            );
         }
 
         $globalProfile = PatientGlobalProfile::find($user->global_profile_id);
         if (! $globalProfile) {
-            return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'الملف الشخصي العام غير موجود.',
-            ];
+            return $this->errorResponse(
+                'PROFILE_NOT_FOUND',
+                'الملف الشخصي العام غير موجود.',
+                'Global profile not found.',
+                404
+            );
         }
 
         // Check if patient is already joined to this clinic
@@ -1223,7 +1349,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => "تم الانضمام إلى عيادة ({$clinic->name}) بنجاح.",
+            'message' => self::isEnglish() ? "Successfully joined clinic ({$clinic->name})." : "تم الانضمام إلى عيادة ({$clinic->name}) بنجاح.",
             'clinic' => [
                 'id' => $clinic->id,
                 'name' => $clinic->name,
@@ -1244,11 +1370,12 @@ class UnifiedAuthService
     public function completePatientProfile($user, array|string $dataOrName, ?string $email = null): array
     {
         if (! $user instanceof Patient) {
-            return [
-                'success' => false,
-                'status_code' => 403,
-                'message' => 'غير مصرح بهذا الإجراء إلا للمرضى.',
-            ];
+            return $this->errorResponse(
+                'PATIENT_ONLY_ACTION',
+                'غير مصرح بهذا الإجراء إلا للمرضى.',
+                'This action is only authorized for patients.',
+                403
+            );
         }
 
         $data = is_array($dataOrName) ? $dataOrName : ['name' => $dataOrName, 'email' => $email];
@@ -1296,7 +1423,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم استكمال البيانات بنجاح.',
+            'message' => self::isEnglish() ? 'Profile details updated successfully.' : 'تم استكمال البيانات بنجاح.',
             'user' => $user->fresh(),
         ];
     }
@@ -1309,11 +1436,12 @@ class UnifiedAuthService
     public function registerDeviceToken($user, string $deviceToken, ?string $platform = null): array
     {
         if (! $user) {
-            return [
-                'success' => false,
-                'status_code' => 401,
-                'message' => 'غير مسجل الدخول.',
-            ];
+            return $this->errorResponse(
+                'UNAUTHENTICATED',
+                'غير مسجل الدخول.',
+                'Unauthenticated.',
+                401
+            );
         }
 
         $this->storeDeviceToken($user, $deviceToken, $platform);
@@ -1321,7 +1449,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم تسجيل توكن الجهاز للإشعارات بنجاح.',
+            'message' => self::isEnglish() ? 'Device token registered successfully.' : 'تم تسجيل توكن الجهاز للإشعارات بنجاح.',
         ];
     }
 
@@ -1333,11 +1461,12 @@ class UnifiedAuthService
     public function removeDeviceToken($user, string $deviceToken): array
     {
         if (! $user) {
-            return [
-                'success' => false,
-                'status_code' => 401,
-                'message' => 'غير مسجل الدخول.',
-            ];
+            return $this->errorResponse(
+                'UNAUTHENTICATED',
+                'غير مسجل الدخول.',
+                'Unauthenticated.',
+                401
+            );
         }
 
         DeviceToken::where('token', $deviceToken)
@@ -1348,7 +1477,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم حذف توكن الجهاز بنجاح.',
+            'message' => self::isEnglish() ? 'Device token removed successfully.' : 'تم حذف توكن الجهاز بنجاح.',
         ];
     }
 
@@ -1391,7 +1520,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم تسجيل الخروج بنجاح.',
+            'message' => self::isEnglish() ? 'Logged out successfully.' : 'تم تسجيل الخروج بنجاح.',
         ];
     }
 
@@ -1405,19 +1534,21 @@ class UnifiedAuthService
         $staff = ClinicStaff::where('email', $email)->first();
 
         if (! $staff || ! Hash::check($password, $staff->password)) {
-            return [
-                'success' => false,
-                'status_code' => 401,
-                'message' => 'بيانات الدخول غير صحيحة.',
-            ];
+            return $this->errorResponse(
+                'INVALID_CREDENTIALS',
+                'بيانات الدخول غير صحيحة.',
+                'Invalid login credentials.',
+                401
+            );
         }
 
         if (! $staff->is_active) {
-            return [
-                'success' => false,
-                'status_code' => 403,
-                'message' => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
-            ];
+            return $this->errorResponse(
+                'ACCOUNT_DISABLED',
+                'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+                'Sorry, this account is currently disabled by administration.',
+                403
+            );
         }
 
         $tokenName = 'staff_token_'.$staff->id;
@@ -1427,7 +1558,7 @@ class UnifiedAuthService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم تسجيل الدخول بنجاح.',
+            'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
             'token' => $token,
             'staff' => $staff,
         ];
@@ -1441,20 +1572,22 @@ class UnifiedAuthService
     public function legacyRequestOtp(string $phone, string $channel = 'whatsapp', ?int $clinicId = null): array
     {
         if (! $clinicId) {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'معرف العيادة مطلوب لإرسال كود التحقق.',
-            ];
+            return $this->errorResponse(
+                'MISSING_CLINIC_ID',
+                'معرف العيادة مطلوب لإرسال كود التحقق.',
+                'Clinic ID is required to send verification code.',
+                422
+            );
         }
 
         $clinic = Clinic::find($clinicId);
         if (! $clinic || $clinic->status !== 'active') {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'العيادة المحددة غير موجودة أو معطلة حالياً.',
-            ];
+            return $this->errorResponse(
+                'CLINIC_INACTIVE',
+                'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                'Specified clinic does not exist or is inactive.',
+                422
+            );
         }
 
         $phone = self::normalizePhone($phone);
@@ -1466,11 +1599,12 @@ class UnifiedAuthService
 
         // Universal atomic owner-safe lock
         if (! $lock->get()) {
-            return [
-                'success' => false,
-                'status_code' => 429,
-                'message' => 'جاري معالجة طلب كود سابق، يرجى الانتظار بضع ثوانٍ.',
-            ];
+            return $this->errorResponse(
+                'OTP_IN_PROGRESS',
+                'جاري معالجة طلب كود سابق، يرجى الانتظار بضع ثوانٍ.',
+                'A previous code request is in progress, please wait a few seconds.',
+                429
+            );
         }
 
         try {
@@ -1482,11 +1616,12 @@ class UnifiedAuthService
                 ->count();
 
             if ($pastHourCount >= 5) {
-                return [
-                    'success' => false,
-                    'status_code' => 429,
-                    'message' => 'تجاوزت الحد الأقصى لمحاولات إرسال كود التحقق (5 محاولات في الساعة). يرجى المحاولة لاحقاً.',
-                ];
+                return $this->errorResponse(
+                    'MAX_OTP_ATTEMPTS',
+                    'تجاوزت الحد الأقصى لمحاولات إرسال كود التحقق (5 محاولات في الساعة). يرجى المحاولة لاحقاً.',
+                    'Maximum OTP requests exceeded (5 per hour). Please try again later.',
+                    429
+                );
             }
 
             // Security Rule 2: 60 seconds resend lock check scoped to clinic
@@ -1499,12 +1634,13 @@ class UnifiedAuthService
             if ($recentOtp) {
                 $secondsRemaining = 60 - now()->diffInSeconds($recentOtp->created_at);
 
-                return [
-                    'success' => false,
-                    'status_code' => 429,
-                    'message' => 'يرجى الانتظار 60 ثانية قبل طلب كود جديد.',
-                    'resend_available_in_seconds' => max(1, $secondsRemaining),
-                ];
+                return $this->errorResponse(
+                    'OTP_COOLDOWN',
+                    'يرجى الانتظار 60 ثانية قبل طلب كود جديد.',
+                    'Please wait 60 seconds before requesting a new code.',
+                    429,
+                    ['resend_available_in_seconds' => max(1, $secondsRemaining)]
+                );
             }
 
             // Generate 6-digit cryptographically secure random code
@@ -1540,11 +1676,12 @@ class UnifiedAuthService
             if (! $sent) {
                 $activeOtp->update(['is_used' => true]);
 
-                return [
-                    'success' => false,
-                    'status_code' => 500,
-                    'message' => 'عذراً، فشل إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
-                ];
+                return $this->errorResponse(
+                    'SMS_SEND_FAILED',
+                    'عذراً، فشل إرسال كود التحقق. يرجى المحاولة مرة أخرى.',
+                    'Failed to send verification code. Please try again.',
+                    500
+                );
             }
 
             // Debug OTP: only for testing or explicit feature flag, NEVER in production or staging
@@ -1555,7 +1692,7 @@ class UnifiedAuthService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تم إرسال كود التحقق بنجاح.',
+                'message' => self::isEnglish() ? 'Verification code sent successfully.' : 'تم إرسال كود التحقق بنجاح.',
                 'otp_debug_code' => $showDebugCode ? $otpCode : null,
             ];
         } finally {
@@ -1572,11 +1709,12 @@ class UnifiedAuthService
     {
         $clinic = Clinic::find($clinicId);
         if (! $clinic || $clinic->status !== 'active') {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'العيادة المحددة غير موجودة أو معطلة حالياً.',
-            ];
+            return $this->errorResponse(
+                'CLINIC_INACTIVE',
+                'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                'Specified clinic does not exist or is inactive.',
+                422
+            );
         }
 
         $phone = self::normalizePhone($phone);
@@ -1603,18 +1741,20 @@ class UnifiedAuthService
                 ->first();
 
             if ($otherOtp) {
-                return [
-                    'success' => false,
-                    'status_code' => 403,
-                    'message' => 'كود التحقق غير مخصص لهذه العيادة.',
-                ];
+                return $this->errorResponse(
+                    'OTP_CLINIC_MISMATCH',
+                    'كود التحقق غير مخصص لهذه العيادة.',
+                    'Verification code is not intended for this clinic.',
+                    403
+                );
             }
 
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => 'كود التحقق غير صحيح أو منتهي الصلاحية.',
-            ];
+            return $this->errorResponse(
+                'INVALID_OTP',
+                'كود التحقق غير صحيح أو منتهي الصلاحية.',
+                'Invalid or expired verification code.',
+                400
+            );
         }
 
         $attemptsKey = "otp_attempts_legacy_{$activeOtp->id}";
@@ -1623,11 +1763,12 @@ class UnifiedAuthService
         if ($attempts >= 3) {
             PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
 
-            return [
-                'success' => false,
-                'status_code' => 429,
-                'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
-            ];
+            return $this->errorResponse(
+                'MAX_OTP_ATTEMPTS',
+                'تم تجاوز الحد الأقصى للمحاولات الخاطئة. تم إبطال الكود، يرجى طلب كود جديد.',
+                'Maximum incorrect attempts exceeded. Code invalidated, please request a new code.',
+                429
+            );
         }
 
         $codeMatches = $this->verifyOtpCode($otpCode, $activeOtp->code);
@@ -1639,20 +1780,22 @@ class UnifiedAuthService
             if ($newAttempts >= 3) {
                 PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
 
-                return [
-                    'success' => false,
-                    'status_code' => 429,
-                    'message' => 'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
-                ];
+                return $this->errorResponse(
+                    'MAX_OTP_ATTEMPTS',
+                    'تم تجاوز الحد الأقصى للمحاولات الخاطئة (3 محاولات). تم إبطال الكود، يرجى طلب كود جديد.',
+                    'Maximum incorrect attempts exceeded (3 attempts). Code invalidated, please request a new code.',
+                    429
+                );
             }
 
             $remaining = max(0, 3 - $newAttempts);
 
-            return [
-                'success' => false,
-                'status_code' => 400,
-                'message' => "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
-            ];
+            return $this->errorResponse(
+                'INCORRECT_OTP',
+                "كود التحقق غير صحيح. متبقي لديك {$remaining} محاولات.",
+                "Incorrect verification code. {$remaining} attempts remaining.",
+                400
+            );
         }
 
         Cache::forget($attemptsKey);
@@ -1663,11 +1806,12 @@ class UnifiedAuthService
             ]);
 
             if (! $updated) {
-                return [
-                    'success' => false,
-                    'status_code' => 409,
-                    'message' => 'كود التحقق تم استخدامه بالفعل أو قيد المعالجة.',
-                ];
+                return $this->errorResponse(
+                    'OTP_ALREADY_USED',
+                    'كود التحقق تم استخدامه بالفعل أو قيد المعالجة.',
+                    'Verification code has already been used or is being processed.',
+                    409
+                );
             }
 
             $patient = Patient::where('clinic_id', $clinicId)
@@ -1698,7 +1842,7 @@ class UnifiedAuthService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تم تسجيل الدخول بنجاح.',
+                'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
                 'is_new_register' => $isNewRegister,
                 'token' => $token,
                 'patient' => $patient,

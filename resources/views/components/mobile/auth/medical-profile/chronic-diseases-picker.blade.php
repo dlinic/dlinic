@@ -3,15 +3,15 @@
     🌟 Chronic Diseases Selector Grid Component
     ==============================================================================
 --}}
-<div class="space-y-2 text-right select-none">
+<div class="space-y-2 text-start select-none">
     <label class="text-xs font-black text-clinic-text block">
-        هل تعاني من أي من الحالات التالية؟ (اختر ما ينطبق)
+        {{ __('mobile.complete_profile.conditions_question') }}
     </label>
 
     <div class="grid grid-cols-2 gap-2">
         <!-- 1. ارتفاع ضغط الدم -->
         <label class="condition-card flex items-center justify-between p-3 px-3.5 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-2xs transition-all select-none">
-            <span class="text-xs font-bold text-clinic-text">ارتفاع ضغط الدم</span>
+            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.complete_profile.condition_hypertension') }}</span>
             <div class="relative flex items-center justify-center shrink-0">
                 <input type="checkbox" name="conditions[]" value="hypertension" class="condition-checkbox sr-only">
                 <div class="custom-checkbox w-[19px] h-[19px] rounded-[5px] border-2 border-slate-300 dark:border-slate-600 bg-clinic-card flex items-center justify-center transition-all">
@@ -24,7 +24,7 @@
 
         <!-- 2. مرض السكري -->
         <label class="condition-card flex items-center justify-between p-3 px-3.5 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-2xs transition-all select-none">
-            <span class="text-xs font-bold text-clinic-text">مرض السكري</span>
+            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.complete_profile.condition_diabetes') }}</span>
             <div class="relative flex items-center justify-center shrink-0">
                 <input type="checkbox" name="conditions[]" value="diabetes" class="condition-checkbox sr-only">
                 <div class="custom-checkbox w-[19px] h-[19px] rounded-[5px] border-2 border-slate-300 dark:border-slate-600 bg-clinic-card flex items-center justify-center transition-all">
@@ -37,7 +37,7 @@
 
         <!-- 3. ارتفاع الكوليسترول -->
         <label class="condition-card flex items-center justify-between p-3 px-3.5 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-2xs transition-all select-none">
-            <span class="text-xs font-bold text-clinic-text">ارتفاع الكوليسترول</span>
+            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.complete_profile.condition_cholesterol') }}</span>
             <div class="relative flex items-center justify-center shrink-0">
                 <input type="checkbox" name="conditions[]" value="cholesterol" class="condition-checkbox sr-only">
                 <div class="custom-checkbox w-[19px] h-[19px] rounded-[5px] border-2 border-slate-300 dark:border-slate-600 bg-clinic-card flex items-center justify-center transition-all">
@@ -50,7 +50,7 @@
 
         <!-- 4. قصور الشرايين -->
         <label class="condition-card flex items-center justify-between p-3 px-3.5 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-2xs transition-all select-none">
-            <span class="text-xs font-bold text-clinic-text">قصور الشرايين</span>
+            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.complete_profile.condition_coronary') }}</span>
             <div class="relative flex items-center justify-center shrink-0">
                 <input type="checkbox" name="conditions[]" value="coronary" class="condition-checkbox sr-only">
                 <div class="custom-checkbox w-[19px] h-[19px] rounded-[5px] border-2 border-slate-300 dark:border-slate-600 bg-clinic-card flex items-center justify-center transition-all">
@@ -63,7 +63,7 @@
 
         <!-- 5. حساسية الصدر / الربو -->
         <label class="condition-card flex items-center justify-between p-3 px-3.5 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-2xs transition-all select-none">
-            <span class="text-xs font-bold text-clinic-text">حساسية الصدر / الربو</span>
+            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.complete_profile.condition_asthma') }}</span>
             <div class="relative flex items-center justify-center shrink-0">
                 <input type="checkbox" name="conditions[]" value="asthma" class="condition-checkbox sr-only">
                 <div class="custom-checkbox w-[19px] h-[19px] rounded-[5px] border-2 border-slate-300 dark:border-slate-600 bg-clinic-card flex items-center justify-center transition-all">
@@ -76,7 +76,7 @@
 
         <!-- 6. أمراض الكلى أو الكبد -->
         <label class="condition-card flex items-center justify-between p-3 px-3.5 rounded-2xl bg-clinic-card border border-clinic-border hover:border-clinic-primary/40 cursor-pointer shadow-2xs transition-all select-none">
-            <span class="text-xs font-bold text-clinic-text">أمراض الكلى أو الكبد</span>
+            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.complete_profile.condition_kidney_liver') }}</span>
             <div class="relative flex items-center justify-center shrink-0">
                 <input type="checkbox" name="conditions[]" value="kidney_liver" class="condition-checkbox sr-only">
                 <div class="custom-checkbox w-[19px] h-[19px] rounded-[5px] border-2 border-slate-300 dark:border-slate-600 bg-clinic-card flex items-center justify-center transition-all">
@@ -95,8 +95,8 @@
             <input type="text"
                    id="other-condition-input"
                    name="other_condition"
-                   placeholder="حالة صحية أخرى لم تذكر أعلاه (اختياري)..."
-                   class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-right placeholder:text-clinic-muted" />
+                   placeholder="{{ __('mobile.complete_profile.condition_other_placeholder') }}"
+                   class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start placeholder:text-clinic-muted" />
         </div>
     </div>
 </div>

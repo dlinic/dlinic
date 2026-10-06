@@ -139,9 +139,16 @@ html.dark .dlinic-gradient-surface {
 
     html {
         font-family: 'Cairo', sans-serif;
-        direction: rtl;
         -webkit-tap-highlight-color: transparent;
         scroll-behavior: smooth;
+    }
+
+    html[dir="rtl"] {
+        direction: rtl;
+    }
+
+    html[dir="ltr"] {
+        direction: ltr;
     }
 
     body {
@@ -447,4 +454,16 @@ html.dark .glass-panel {
     display: block !important;
 }
 
+/* 🌟 Safe-Area Inset Utilities for NativePHP/WebView and Standalone Mobile Viewports */
+.pt-safe-header {
+    padding-top: calc(0.625rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+}
+@media (min-width: 640px) {
+    .sm\:pt-safe-header-reset {
+        padding-top: 0.625rem !important;
+    }
+}
+.pb-safe-action {
+    padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+}
 

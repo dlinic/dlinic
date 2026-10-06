@@ -7,6 +7,7 @@ import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
 import { authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
+import { t } from '../services/i18n.js';
 
 class ForgotPasswordPage {
     constructor() {
@@ -78,7 +79,7 @@ class ForgotPasswordPage {
                 const clinicId = getClinicId();
                 if (!clinicId) {
                     showToast({
-                        message: 'يرجى اختيار العيادة أولاً لاستعادة كلمة المرور 🏥',
+                        message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً 🏥'),
                         type: 'warning'
                     });
                     setTimeout(() => {
@@ -90,7 +91,7 @@ class ForgotPasswordPage {
                 // 2. Validate Egyptian Phone
                 if (!normPhone) {
                     showToast({
-                        message: 'يرجى إدخال رقم الهاتف المحمول',
+                        message: t('login.phone_required', 'يرجى إدخال رقم الهاتف المحمول'),
                         type: 'warning'
                     });
                     if (phoneInput) phoneInput.focus();
@@ -99,7 +100,7 @@ class ForgotPasswordPage {
 
                 if (!isValidEgyptianPhone(normPhone)) {
                     showToast({
-                        message: 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)',
+                        message: t('login.phone_invalid', 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)'),
                         type: 'error'
                     });
                     if (phoneInput) phoneInput.focus();
@@ -109,7 +110,7 @@ class ForgotPasswordPage {
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري إرسال الكود...';
+                if (submitText) submitText.textContent = t('forgot_password.sending_code', 'جاري إرسال الكود...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
@@ -124,7 +125,7 @@ class ForgotPasswordPage {
                     });
 
                     showToast({
-                        message: res?.message || 'تم إرسال كود التحقق بنجاح! 📲',
+                        message: res?.message || t('forgot_password.code_sent_success', 'تم إرسال كود التحقق بنجاح! 📲'),
                         type: 'success'
                     });
 
@@ -136,18 +137,18 @@ class ForgotPasswordPage {
                     console.error('[ForgotPasswordPage] Error:', error);
                     let errMessage = error.message;
                     if (error.status === 404) {
-                        errMessage = 'رقم الهاتف غير مسجل في هذه العيادة.';
+                        errMessage = t('forgot_password.phone_not_found', 'رقم الهاتف غير مسجل في هذه العيادة.');
                     } else if (error.status === 429) {
-                        errMessage = 'تجاوزت الحد المسموح لمحاولات إرسال الكود. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                        errMessage = t('otp.too_many_attempts', 'تجاوزت الحد المسموح لمحاولات إرسال الكود. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
                     }
                     showToast({
-                        message: errMessage || 'رقم الجوال غير مسجل لدينا أو حدث خطأ أثناء الإرسال.',
+                        message: errMessage || t('forgot_password.send_error', 'رقم الجوال غير مسجل لدينا أو حدث خطأ أثناء الإرسال.'),
                         type: 'error'
                     });
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
-                    if (submitText) submitText.textContent = 'إرسال كود التحقق';
+                    if (submitText) submitText.textContent = t('forgot_password.btn_submit', 'إرسال كود التحقق');
                     if (submitIcon) {
                         submitIcon.textContent = 'arrow_back';
                         submitIcon.classList.remove('animate-spin');

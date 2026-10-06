@@ -22,19 +22,23 @@ class ForgotPasswordRequest extends FormRequest
 
     public function messages(): array
     {
+        $isEn = \App\Services\Auth\UnifiedAuthService::isEnglish();
+
         return [
-            'phone.required' => 'رقم الهاتف مطلوب.',
-            'phone.string' => 'رقم الهاتف يجب أن يكون نصاً.',
-            'clinic_id.integer' => 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
-            'clinic_id.exists' => 'العيادة المحددة غير موجودة.',
+            'phone.required' => $isEn ? 'Phone number is required.' : 'رقم الهاتف مطلوب.',
+            'phone.string' => $isEn ? 'Phone number must be a string.' : 'رقم الهاتف يجب أن يكون نصاً.',
+            'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
+            'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : 'العيادة المحددة غير موجودة.',
         ];
     }
 
     public function attributes(): array
     {
+        $isEn = \App\Services\Auth\UnifiedAuthService::isEnglish();
+
         return [
-            'phone' => 'رقم الهاتف',
-            'clinic_id' => 'معرف العيادة',
+            'phone' => $isEn ? 'Phone' : 'رقم الهاتف',
+            'clinic_id' => $isEn ? 'Clinic ID' : 'معرف العيادة',
         ];
     }
 }

@@ -13,8 +13,14 @@ use Illuminate\Support\Facades\Route;
 */
 
 use App\Http\Controllers\Mobile\BookingController;
+use App\Http\Controllers\Mobile\LocaleController;
+use App\Http\Middleware\SetMobileLocale;
 
-Route::prefix('mobile')->name('mobile.')->group(function () {
+Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->group(function () {
+    // Mobile Language Switcher Route
+    Route::match(['get', 'post'], '/set-locale/{locale?}', [LocaleController::class, 'setLocale'])->name('set-locale');
+    Route::match(['get', 'post'], '/locale/{locale?}', [LocaleController::class, 'setLocale'])->name('locale');
+
     // Default Mobile Gateway
     Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index']);
 

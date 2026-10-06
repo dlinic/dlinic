@@ -17,6 +17,18 @@ class ClinicFeatureService
 {
     protected ActivityLogService $activityLogService;
 
+    /**
+     * Check if multi-language (i18n) support is enabled.
+     * Single Authoritative Source of Truth: Global application config (`config('clinicapps.multi_language_enabled')` / CLINIC_MULTI_LANGUAGE_ENABLED).
+     *
+     * @param Clinic|null $clinic Reserved for future per-clinic tenancy if supported by DB/seeders.
+     * @return bool
+     */
+    public function isMultiLanguageEnabled(?Clinic $clinic = null): bool
+    {
+        return (bool) config('clinicapps.multi_language_enabled', false);
+    }
+
     public function __construct(ActivityLogService $activityLogService)
     {
         $this->activityLogService = $activityLogService;
@@ -244,9 +256,10 @@ class ClinicFeatureService
             return null;
         }
 
-        $cacheKey = "api_clinic_app_config_{$clinic->id}";
+        $multiLanguageEnabled = $this->isMultiLanguageEnabled($clinic);
+        $cacheKey = "api_clinic_app_config_{$clinic->id}_" . ($multiLanguageEnabled ? '1' : '0');
 
-        return Cache::remember($cacheKey, 600, function () use ($clinic) {
+        return Cache::remember($cacheKey, 600, function () use ($clinic, $multiLanguageEnabled) {
             $activeFeatures = $this->getActiveFeaturesForAppConfig($clinic);
             $appConfig = $clinic->app;
 
@@ -266,6 +279,7 @@ class ClinicFeatureService
                 'features' => $activeFeatures,
                 // Documented null: No database table or column exists for dynamic onboarding slides; client falls back cleanly to local icon-based slides
                 'onboarding_slides' => null,
+                'multi_language_enabled' => $multiLanguageEnabled,
                 'app_config' => $appConfig ? [
                     'app_name' => $appConfig->app_name,
                     'primary_color' => $appConfig->primary_color,
@@ -277,6 +291,7 @@ class ClinicFeatureService
                     'status' => $appConfig->status,
                     'google_play_url' => $appConfig->google_play_url,
                     'app_store_url' => $appConfig->app_store_url,
+                    'multi_language_enabled' => $multiLanguageEnabled,
                 ] : null,
             ];
         });

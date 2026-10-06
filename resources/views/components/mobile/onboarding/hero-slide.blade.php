@@ -17,23 +17,23 @@
         $slides = [
             [
                 'id' => 1,
-                'featureName' => 'حجز المواعيد الذكي',
-                'title' => 'احجز موعدك بكل سهولة دون انتظار',
-                'description' => 'اختر التوقيت المناسب لك، وتابع تفاصيل حجزك وموعد زيارتك الطبية مباشرة عبر هاتفك.',
+                'featureName' => __('mobile.onboarding.slides.1.title'),
+                'title' => __('mobile.onboarding.slides.1.title'),
+                'description' => __('mobile.onboarding.slides.1.description'),
                 'icon' => 'calendar_month',
             ],
             [
                 'id' => 2,
-                'featureName' => 'التواصل والمتابعة الطبية',
-                'title' => 'تواصل مستمر ورعاية صحية متكاملة',
-                'description' => 'قناة مباشرة لاستلام التعليمات والإرشادات الطبية ومتابعة نتائج الفحوصات بكل أمان وخصوصية.',
+                'featureName' => __('mobile.onboarding.slides.2.title'),
+                'title' => __('mobile.onboarding.slides.2.title'),
+                'description' => __('mobile.onboarding.slides.2.description'),
                 'icon' => 'chat_bubble',
             ],
             [
                 'id' => 3,
-                'featureName' => 'السجل الطبي الموحد',
-                'title' => 'روشتاتك وسجلك الصحي والطبي في مكان واحد',
-                'description' => 'احتفظ بروشتاتك وسجل زياراتك الطبية واطلع على تعليمات علاجك في أي وقت ومن أي مكان.',
+                'featureName' => __('mobile.onboarding.slides.3.title'),
+                'title' => __('mobile.onboarding.slides.3.title'),
+                'description' => __('mobile.onboarding.slides.3.description'),
                 'icon' => 'clinical_notes',
             ],
         ];
@@ -48,7 +48,7 @@
                 <div class="w-16 h-16 rounded-2xl bg-clinic-card text-clinic-primary flex items-center justify-center shadow-md border border-clinic-primary/20 mb-3">
                     <span class="material-symbols-outlined text-[32px]">local_hospital</span>
                 </div>
-                <span>مرحباً بك في المنظومة الطبية الموحدة</span>
+                <span>{{ __('mobile.onboarding.welcome_platform') }}</span>
             </div>
         @else
             @foreach($slides as $index => $slide)

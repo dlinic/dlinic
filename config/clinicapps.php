@@ -23,4 +23,22 @@ return [
     */
     'simulate_build' => env('CLINIC_APPS_SIMULATE_BUILD', true),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Multi-Language (i18n) Support Feature Flag
+    |--------------------------------------------------------------------------
+    |
+    | When false (default):
+    | - Force locale=ar and dir=rtl across Blade views, Mobile routes, and APIs.
+    | - Ignore Accept-Language header and non-Arabic locale query parameters.
+    | - Hide and disable the language switcher UI.
+    |
+    | When true:
+    | - Allow ar/en locale switching, RTL/LTR layout transitions.
+    | - Honor Accept-Language header in APIs.
+    | - Expose multi_language_enabled flag in clinic-app/config payload.
+    |
+    */
+    'multi_language_enabled' => env('CLINIC_MULTI_LANGUAGE_ENABLED', false),
+
 ];

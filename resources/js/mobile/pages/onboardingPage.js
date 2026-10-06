@@ -10,6 +10,7 @@
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {getAuthToken, fetchClinicConfig, STORAGE_KEYS, isPositiveInteger} from '../services/apiService.js';
+import {t, isRtl} from '../services/i18n.js';
 
 let currentSlide = 0;
 let totalSlides = 0;
@@ -74,9 +75,9 @@ export async function syncOnboardingClinicBranding() {
                 <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center justify-between gap-2">
                     <span class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px] text-rose-600">error</span>
-                        <span>معرف العيادة غير صحيح.</span>
+                        <span>${t('onboarding.invalid_clinic_id', 'معرف العيادة غير صحيح.')}</span>
                     </span>
-                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">اختيار عيادة</a>
+                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">${t('onboarding.choose_clinic', 'اختيار عيادة')}</a>
                 </div>
             `;
             statusContainer.classList.remove('hidden');
@@ -89,7 +90,7 @@ export async function syncOnboardingClinicBranding() {
             statusContainer.innerHTML = `
                 <div class="p-2 rounded-xl bg-clinic-primary-light text-clinic-primary text-xs font-semibold flex items-center justify-center gap-2">
                     <span class="material-symbols-outlined text-[15px] animate-spin">progress_activity</span>
-                    <span>جاري تحميل بيانات العيادة...</span>
+                    <span>${t('onboarding.loading_clinic_data', 'جاري تحميل بيانات العيادة...')}</span>
                 </div>
             `;
             statusContainer.classList.remove('hidden');
@@ -105,9 +106,11 @@ export async function syncOnboardingClinicBranding() {
 
         if (clinic) {
             const headerTitle = document.querySelector('header h1');
-            const displayName = clinic.name || (clinic.doctor_name ? `د. ${clinic.doctor_name}` : null);
+            const drPrefix = t('common.dr_prefix', 'د.');
+            const clinicPrefix = t('common.clinic_prefix', 'عيادة');
+            const displayName = clinic.name || (clinic.doctor_name ? `${drPrefix} ${clinic.doctor_name}` : null);
             if (headerTitle && displayName) {
-                headerTitle.textContent = `عيادة ${displayName}`;
+                headerTitle.textContent = `${clinicPrefix} ${displayName}`;
             }
 
             // Check if backend payload provides custom onboarding slides
@@ -124,7 +127,11 @@ export async function syncOnboardingClinicBranding() {
         if (statusContainer) {
             const isNotFound = e.response?.status === 404;
             const isInvalid = e.response?.status === 422;
-            const msg = isNotFound ? 'العيادة المحددة غير موجودة أو غير نشطة.' : (isInvalid ? 'معرف العيادة غير صالح.' : 'تعذر تحميل بيانات العيادة.');
+            const msg = isNotFound
+                ? t('onboarding.clinic_not_found', 'العيادة المحددة غير موجودة أو غير نشطة.')
+                : (isInvalid
+                    ? t('onboarding.invalid_clinic_id', 'معرف العيادة غير صالح.')
+                    : t('onboarding.load_failed', 'تعذر تحميل بيانات العيادة.'));
 
             statusContainer.innerHTML = `
                 <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center justify-between gap-2">
@@ -132,7 +139,7 @@ export async function syncOnboardingClinicBranding() {
                         <span class="material-symbols-outlined text-[16px] text-amber-600">warning</span>
                         <span>${msg}</span>
                     </span>
-                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">اختيار عيادة</a>
+                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">${t('onboarding.choose_clinic', 'اختيار عيادة')}</a>
                 </div>
             `;
             statusContainer.classList.remove('hidden');
@@ -157,7 +164,7 @@ export function renderDynamicSlides(slides) {
                 <div class="w-16 h-16 rounded-2xl bg-clinic-card text-clinic-primary flex items-center justify-center shadow-md border border-clinic-primary/20 mb-3">
                     <span class="material-symbols-outlined text-[32px]">local_hospital</span>
                 </div>
-                <span>مرحباً بك في المنظومة الطبية الموحدة</span>
+                <span>${t('onboarding.welcome_platform', 'مرحباً بك في المنظومة الطبية الموحدة')}</span>
             </div>
         `;
         if (dotsContainer) dotsContainer.classList.add('hidden');
@@ -186,7 +193,7 @@ export function renderDynamicSlides(slides) {
             inner.className = 'w-full h-full rounded-[24px] overflow-hidden bg-clinic-bg shadow-inner';
             const img = document.createElement('img');
             img.src = slide.image;
-            img.alt = slide.featureName || 'شريحة تعريفية';
+            img.alt = slide.featureName || t('onboarding.slide_alt', 'شريحة تعريفية');
             img.className = 'w-full h-full object-cover rounded-[24px]';
             inner.appendChild(img);
             card.appendChild(inner);
@@ -241,7 +248,7 @@ export function renderDynamicSlides(slides) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.setAttribute('data-dot-index', i);
-                btn.setAttribute('aria-label', `الانتقال للشريحة ${i + 1}`);
+                btn.setAttribute('aria-label', `${t('common.next', 'الانتقال للشريحة')} ${i + 1}`);
                 btn.className = `transition-all duration-300 rounded-full ${i === 0 ? 'w-6 h-2 bg-clinic-primary' : 'w-2 h-2 bg-clinic-border hover:bg-clinic-muted/50'} cursor-pointer`;
                 dotsContainer.appendChild(btn);
             }
@@ -320,8 +327,9 @@ export function initOnboardingSlider() {
     function goToSlide(index) {
         currentSlide = Math.max(0, Math.min(index, totalSlides - 1));
 
-        // In RTL, sliding to index N requires translating by + (index * 100)%
-        container.style.transform = `translateX(${currentSlide * 100}%)`;
+        // In RTL, sliding to index N requires translating by + (index * 100)%, in LTR by - (index * 100)%
+        const sign = isRtl() ? 1 : -1;
+        container.style.transform = `translateX(${sign * currentSlide * 100}%)`;
 
         // Update Dots styling
         dots.forEach((dot, i) => {

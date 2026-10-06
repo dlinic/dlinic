@@ -7,6 +7,7 @@ import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
 import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
+import { t } from '../services/i18n.js';
 
 class LoginOtpPage {
     constructor() {
@@ -123,7 +124,7 @@ class LoginOtpPage {
                     const lastIndex = Math.min(digits.length, inputs.length) - 1;
                     inputs[lastIndex].focus();
                     showToast({
-                        message: 'تم لصق كود التحقق بنجاح 📋',
+                        message: t('otp.pasted_success', 'تم لصق كود التحقق بنجاح 📋'),
                         type: 'info'
                     });
                 }
@@ -181,7 +182,7 @@ class LoginOtpPage {
             resendBtn.addEventListener('click', async () => {
                 if (!this.phone) {
                     showToast({
-                        message: 'رقم الهاتف غير محدد، يرجى العودة لخطوة تسجيل الدخول.',
+                        message: t('otp.phone_missing', 'رقم الهاتف غير محدد، يرجى العودة لخطوة تسجيل الدخول.'),
                         type: 'error'
                     });
                     return;
@@ -190,7 +191,7 @@ class LoginOtpPage {
                 const clinicId = getClinicId();
                 if (!clinicId) {
                     showToast({
-                        message: 'يرجى اختيار العيادة أولاً 🏥',
+                        message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً 🏥'),
                         type: 'warning'
                     });
                     setTimeout(() => {
@@ -216,7 +217,7 @@ class LoginOtpPage {
                     }
 
                     showToast({
-                        message: res?.message || 'تم إرسال كود تحقق جديد إلى هاتفك 📩',
+                        message: res?.message || t('otp.new_code_sent', 'تم إرسال كود تحقق جديد إلى هاتفك 📩'),
                         type: 'success'
                     });
 
@@ -224,7 +225,7 @@ class LoginOtpPage {
                     this.startCountdownTimer(waitSecs);
                 } catch (error) {
                     showToast({
-                        message: error.message || 'تعذر إعادة إرسال كود التحقق حالياً.',
+                        message: error.message || t('otp.resend_error', 'تعذر إعادة إرسال كود التحقق حالياً.'),
                         type: 'error'
                     });
                 }
@@ -246,7 +247,7 @@ class LoginOtpPage {
 
                 if (code.length < inputs.length) {
                     showToast({
-                        message: `يرجى إدخال جميع أرقام كود التحقق (${inputs.length} أرقام)`,
+                        message: t('otp.enter_all_digits', `يرجى إدخال جميع أرقام كود التحقق (${inputs.length} أرقام)`, {count: inputs.length}),
                         type: 'warning'
                     });
                     const firstEmpty = inputs.find(i => !i.value) || inputs[0];
@@ -256,7 +257,7 @@ class LoginOtpPage {
 
                 if (!this.phone) {
                     showToast({
-                        message: 'رقم الهاتف غير متوفر، يرجى إعادة تسجيل الدخول.',
+                        message: t('otp.phone_missing', 'رقم الهاتف غير متوفر، يرجى إعادة تسجيل الدخول.'),
                         type: 'error'
                     });
                     return;
@@ -265,7 +266,7 @@ class LoginOtpPage {
                 const clinicId = getClinicId();
                 if (!clinicId) {
                     showToast({
-                        message: 'يرجى اختيار العيادة أولاً 🏥',
+                        message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً 🏥'),
                         type: 'warning'
                     });
                     setTimeout(() => {
@@ -277,7 +278,7 @@ class LoginOtpPage {
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري التحقق من الرمز...';
+                if (submitText) submitText.textContent = t('otp.verifying', 'جاري التحقق من الرمز...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
@@ -288,7 +289,7 @@ class LoginOtpPage {
                         // Password reset flow: Pass code to new password screen
                         sessionStorage.setItem('myclinic_reset_otp', code);
                         showToast({
-                            message: 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة 🔒',
+                            message: t('otp.code_verified', 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة 🔒'),
                             type: 'success'
                         });
                         setTimeout(() => {
@@ -308,7 +309,7 @@ class LoginOtpPage {
                         } catch (_) {}
 
                         showToast({
-                            message: verifyRes?.message || 'تم التحقق بنجاح! مرحباً بك 🩺',
+                            message: verifyRes?.message || t('otp.verified_welcome', 'تم التحقق بنجاح! مرحباً بك 🩺'),
                             type: 'success'
                         });
 
@@ -325,18 +326,18 @@ class LoginOtpPage {
                     console.error('[LoginOtpPage] Verification error:', error);
                     let errMessage = error.message;
                     if (error.status === 422 || error.status === 400) {
-                        errMessage = error.message || 'كود التحقق غير صحيح أو منتهي الصلاحية.';
+                        errMessage = error.message || t('otp.invalid_code', 'كود التحقق غير صحيح أو منتهي الصلاحية.');
                     } else if (error.status === 429) {
-                        errMessage = 'تجاوزت الحد المسموح لمحاولات التحقق. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                        errMessage = t('otp.too_many_attempts', 'تجاوزت الحد المسموح لمحاولات التحقق. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
                     }
                     showToast({
-                        message: errMessage || 'كود التحقق غير صحيح أو منتهي الصلاحية.',
+                        message: errMessage || t('otp.invalid_code', 'كود التحقق غير صحيح أو منتهي الصلاحية.'),
                         type: 'error'
                     });
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
-                    if (submitText) submitText.textContent = 'تأكيد الدخول والمتابعة';
+                    if (submitText) submitText.textContent = t('otp.btn_submit', 'تأكيد الدخول والمتابعة');
                     if (submitIcon) {
                         submitIcon.textContent = 'arrow_back';
                         submitIcon.classList.remove('animate-spin');

@@ -1,32 +1,92 @@
 @props([
-    'title' => 'Dlinic - عيادة د. أحمد',
+    'title' => null,
     'activeTab' => 'home',
     'hideBottomNav' => false,
 ])
+@php
+    $pageTitle = $title ?: __('mobile.common.app_title');
+@endphp
     <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="bg-slate-950 dark" style="background-color: #020617; color-scheme: dark;">
+<html lang="{{ app()->getLocale() }}" dir="{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}" class="bg-slate-950 dark" style="background-color: #020617; color-scheme: dark;">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#020617">
     <meta name="color-scheme" content="dark">
     <meta name="view-transition" content="same-origin">
-    <title>{{ $title }}</title>
+    <title>{{ $pageTitle }}</title>
 
-    <!-- 🚀 Critical Inline Styles to Kill White Flash Instantly -->
+    <!-- 🌐 Global Mobile i18n & Localization Context -->
+    <script>
+        window.__locale = '{{ app()->getLocale() }}';
+        window.__dir = '{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}';
+        window.__translations = @json(__('mobile'));
+        window.__multiLanguageEnabled = {{ app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled() ? 'true' : 'false' }};
+    </script>
+
+    <!-- 🚀 Critical Inline Theme Controller to Ensure Flawless Zero-Lag Operation -->
     <script>
         (function () {
+            function updateThemeIcons() {
+                var isDark = document.documentElement.classList.contains('dark');
+                var iconName = isDark ? 'light_mode' : 'dark_mode';
+                document.querySelectorAll('#theme-icon, [data-theme-icon]').forEach(function (icon) {
+                    icon.textContent = iconName;
+                });
+            }
+
             try {
-                const savedMode = localStorage.getItem('myclinic_theme_mode');
-                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var savedMode = localStorage.getItem('myclinic_theme_mode');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                 if (savedMode === 'dark' || (!savedMode && prefersDark)) {
                     document.documentElement.classList.add('dark');
                 } else if (savedMode === 'light') {
                     document.documentElement.classList.remove('dark');
                 }
-            } catch (e) {
+            } catch (e) {}
+
+            window.toggleThemeMode = window.toggleThemeMode || function () {
+                document.documentElement.classList.add('theme-transitioning');
+                var isDark = document.documentElement.classList.toggle('dark');
+                var newMode = isDark ? 'dark' : 'light';
+                try {
+                    localStorage.setItem('myclinic_theme_mode', newMode);
+                } catch (e) {}
+                setTimeout(function () {
+                    document.documentElement.classList.remove('theme-transitioning');
+                }, 350);
+                updateThemeIcons();
+                return newMode;
+            };
+
+            window.updateThemeIcons = updateThemeIcons;
+
+            if (!window.__themeListenerAttached) {
+                window.__themeListenerAttached = true;
+                document.addEventListener('click', function (e) {
+                    var trigger = e.target.closest('#theme-toggle-btn, [data-theme-toggle]');
+                    if (trigger) {
+                        if (e.__themeHandled) return;
+                        e.__themeHandled = true;
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        if (typeof window.toggleThemeMode === 'function') {
+                            window.toggleThemeMode();
+                        }
+                        if (typeof window.updateThemeIcons === 'function') {
+                            window.updateThemeIcons();
+                        }
+                    }
+                }, true);
             }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', updateThemeIcons);
+            } else {
+                updateThemeIcons();
+            }
+            window.addEventListener('mobile:navigated', updateThemeIcons);
         })();
     </script>
     <style>
@@ -130,6 +190,11 @@
     </div>
 
 </div>
+
+@if(app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled())
+<!-- Global Language Switcher Modal (Fixed Bottom Sheet across Viewport) -->
+<x-mobile.language-switcher-modal/>
+@endif
 
 <!-- Additional Page Scripts -->
 <div id="mobile-page-scripts">

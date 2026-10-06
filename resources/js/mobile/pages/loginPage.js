@@ -6,6 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
+import {t} from '../services/i18n.js';
 import {authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
 
 class LoginPage {
@@ -102,7 +103,7 @@ class LoginPage {
                 const clinicId = getClinicId();
                 if (!clinicId) {
                     showToast({
-                        message: 'يرجى اختيار العيادة أو مسح رمز QR أولاً للمتابعة 🏥',
+                        message: t('login.choose_doctor_warning', 'يرجى اختيار العيادة أو مسح رمز QR أولاً للمتابعة 🏥'),
                         type: 'warning'
                     });
                     setTimeout(() => {
@@ -114,7 +115,7 @@ class LoginPage {
                 // 2. Egyptian Phone Validation
                 if (!normPhone) {
                     showToast({
-                        message: 'يرجى إدخال رقم الهاتف المحمول',
+                        message: t('login.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول'),
                         type: 'warning'
                     });
                     phoneInput.focus();
@@ -123,7 +124,7 @@ class LoginPage {
 
                 if (!isValidEgyptianPhone(normPhone)) {
                     showToast({
-                        message: 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)',
+                        message: t('login.validation.phone_invalid', 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)'),
                         type: 'error'
                     });
                     phoneInput.focus();
@@ -132,7 +133,7 @@ class LoginPage {
 
                 if (!password || password.length < 4) {
                     showToast({
-                        message: 'يرجى إدخال كلمة المرور بشكل صحيح',
+                        message: t('login.validation.password_required', 'يرجى إدخال كلمة المرور بشكل صحيح'),
                         type: 'warning'
                     });
                     passwordInput.focus();
@@ -142,7 +143,7 @@ class LoginPage {
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري التحقق من بيانات الدخول...';
+                if (submitText) submitText.textContent = t('login.logging_in', 'جاري التحقق من بيانات الدخول...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
@@ -158,7 +159,7 @@ class LoginPage {
 
                     if (requiresRegister) {
                         showToast({
-                            message: 'رقم الهاتف غير مسجل في هذه العيادة، جاري توجيهك لإنشاء حساب جديد...',
+                            message: t('login.phone_not_registered', 'رقم الهاتف غير مسجل في هذه العيادة، جاري توجيهك لإنشاء حساب جديد...'),
                             type: 'info'
                         });
                         setTimeout(() => {
@@ -191,7 +192,7 @@ class LoginPage {
                     }
 
                     showToast({
-                        message: loginRes?.message || 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺',
+                        message: loginRes?.message || t('login.success', 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺'),
                         type: 'success'
                     });
 
@@ -207,20 +208,20 @@ class LoginPage {
                     console.error('[LoginPage] Login error:', error);
                     let errMessage = error.message;
                     if (error.status === 401) {
-                        errMessage = 'بيانات الدخول غير صحيحة، يرجى التأكد من كلمة المرور.';
+                        errMessage = t('login.error_401', 'بيانات الدخول غير صحيحة، يرجى التأكد من كلمة المرور.');
                     } else if (error.status === 403) {
-                        errMessage = 'عذراً، هذا الحساب غير مصرح له أو معطل حالياً من قِبل الإدارة.';
+                        errMessage = t('login.error_403', 'عذراً، هذا الحساب غير مصرح له أو معطل حالياً من قِبل الإدارة.');
                     } else if (error.status === 429) {
-                        errMessage = 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                        errMessage = t('login.error_429', 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
                     }
                     showToast({
-                        message: errMessage || 'فشل تسجيل الدخول، يرجى التأكد من صحة البيانات.',
+                        message: errMessage || t('login.error', 'فشل تسجيل الدخول، يرجى التأكد من صحة البيانات.'),
                         type: 'error'
                     });
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
-                    if (submitText) submitText.textContent = 'تسجيل الدخول';
+                    if (submitText) submitText.textContent = t('login.submit_btn', 'تسجيل الدخول');
                     if (submitIcon) {
                         submitIcon.textContent = 'arrow_back';
                         submitIcon.classList.remove('animate-spin');

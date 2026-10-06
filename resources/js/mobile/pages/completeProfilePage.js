@@ -7,6 +7,7 @@ import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
 import {authService, getAuthUser, getClinicId, setClinicId, isAuthenticated, isValidEgyptianPhone} from '../services/apiService.js';
+import {t, getLocale} from '../services/i18n.js';
 
 class CompleteProfilePage {
     constructor() {
@@ -125,7 +126,9 @@ class CompleteProfilePage {
 
                 input.value = val;
                 if (label) {
-                    label.textContent = val === 'لا أعلم' ? 'لا أعلم فصيلة الدم' : `${val} (فصيلة الدم)`;
+                    label.textContent = (val === 'لا أعلم' || val === 'unknown')
+                        ? t('complete_profile.unknown_blood_type', 'لا أعلم فصيلة الدم')
+                        : `${val} (${t('complete_profile.blood_type_label', 'فصيلة الدم')})`;
                 }
 
                 items.forEach((i) => {
@@ -255,7 +258,7 @@ class CompleteProfilePage {
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري حفظ السجل الطبي...';
+                if (submitText) submitText.textContent = t('complete_profile.saving', 'جاري حفظ السجل الطبي...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
@@ -265,7 +268,7 @@ class CompleteProfilePage {
                     const clinicId = getClinicId();
                     if (!clinicId) {
                         showToast({
-                            message: 'يرجى اختيار العيادة أولاً لحفظ الملف الطبي 🏥',
+                            message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً لحفظ الملف الطبي 🏥'),
                             type: 'warning'
                         });
                         setTimeout(() => {
@@ -300,7 +303,8 @@ class CompleteProfilePage {
                     if (customAllergy) {
                         selectedAllergies.push(customAllergy);
                     }
-                    const allergies = selectedAllergies.join('، ');
+                    const delimiter = getLocale() === 'en' ? ', ' : '، ';
+                    const allergies = selectedAllergies.join(delimiter);
 
                     const emRelInput = document.getElementById('emergency-relation-input')
                         || document.querySelector('input[name="emergency_relation"]');
@@ -322,11 +326,11 @@ class CompleteProfilePage {
                                 emPhoneInput,
                                 emPhoneError,
                                 emPhoneWrapper,
-                                'رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح يبدأ بـ 01 ومكون من 11 رقماً.'
+                                t('complete_profile.emergency_phone_invalid', 'رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح يبدأ بـ 01 ومكون من 11 رقماً.')
                             );
                             emPhoneInput?.focus();
                             showToast({
-                                message: 'يرجى تصحيح رقم هاتف الطوارئ.',
+                                message: t('complete_profile.emergency_phone_fix', 'يرجى تصحيح رقم هاتف الطوارئ.'),
                                 type: 'error'
                             });
                             return;
@@ -372,12 +376,12 @@ class CompleteProfilePage {
                                 if (errs['allergies']) {
                                     this.showFieldError(allergiesInput, allergiesError, null, errs['allergies'][0]);
                                 }
-                                throw new Error(apiErr.response.data.message || 'يرجى مراجعة البيانات المدخلة.');
+                                throw new Error(apiErr.response.data.message || t('common.review_inputs', 'يرجى مراجعة البيانات المدخلة.'));
                             }
 
                             if (apiErr.response?.status === 401) {
                                 showToast({
-                                    message: 'انتهت جلستك، يرجى تسجيل الدخول مجدداً.',
+                                    message: t('common.session_expired', 'انتهت جلستك، يرجى تسجيل الدخول مجدداً.'),
                                     type: 'error'
                                 });
                                 setTimeout(() => {
@@ -386,12 +390,12 @@ class CompleteProfilePage {
                                 return;
                             }
 
-                            throw new Error(apiErr.message || 'فشل الاتصال بالخادم لحفظ الملف الطبي.');
+                            throw new Error(apiErr.message || t('complete_profile.save_error', 'فشل الاتصال بالخادم لحفظ الملف الطبي.'));
                         }
                     }
 
                     showToast({
-                        message: 'تم حفظ بياناتك الطبية بنجاح! مرحباً بك 🩺',
+                        message: t('complete_profile.save_success', 'تم حفظ بياناتك الطبية بنجاح! مرحباً بك 🩺'),
                         type: 'success'
                     });
 
@@ -402,13 +406,13 @@ class CompleteProfilePage {
                 } catch (error) {
                     console.error('[CompleteProfilePage] Error:', error);
                     showToast({
-                        message: error.message || 'حدث خطأ أثناء حفظ البيانات.',
+                        message: error.message || t('common.general_error', 'حدث خطأ أثناء حفظ البيانات.'),
                         type: 'error'
                     });
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
-                    if (submitText) submitText.textContent = 'حفظ وبدء استخدام التطبيق';
+                    if (submitText) submitText.textContent = t('complete_profile.btn_submit', 'حفظ وبدء استخدام التطبيق');
                     if (submitIcon) {
                         submitIcon.textContent = 'arrow_back';
                         submitIcon.classList.remove('animate-spin');

@@ -243,4 +243,32 @@ class ClinicAppConfigContractTest extends TestCase
         $this->assertArrayHasKey('onboarding_slides', $response->json());
         $this->assertNull($response->json('onboarding_slides'));
     }
+
+    /**
+     * @test
+     */
+    public function it_returns_multi_language_enabled_flag_based_on_config(): void
+    {
+        $clinic = $this->createClinic();
+
+        config(['clinicapps.multi_language_enabled' => false]);
+        $responseDisabled = $this->getJson("/api/v1/clinic-app/config?clinic_id={$clinic->id}");
+        $responseDisabled->assertStatus(200);
+        $responseDisabled->assertJson([
+            'multi_language_enabled' => false,
+        ]);
+
+        config(['clinicapps.multi_language_enabled' => true]);
+        $responseEnabled = $this->getJson("/api/v1/clinic-app/config?clinic_id={$clinic->id}");
+        $responseEnabled->assertStatus(200);
+        $responseEnabled->assertJson([
+            'multi_language_enabled' => true,
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        config(['clinicapps.multi_language_enabled' => false]);
+        parent::tearDown();
+    }
 }

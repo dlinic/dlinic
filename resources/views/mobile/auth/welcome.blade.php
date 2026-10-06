@@ -1,23 +1,27 @@
 @php
     $clinicId = $clinic->id ?? null;
     $docName = $clinic->doctor_name ?? null;
+    $isAr = app()->getLocale() === 'ar';
+    $clinicPrefix = $isAr ? 'عيادة ' : 'Clinic ';
+    $docPrefix = $isAr ? 'عيادة د. ' : 'Dr. ';
+
     if ($docName) {
-        $clinicTitle = (str_starts_with($docName, 'د.') || str_starts_with($docName, 'أ.د.'))
-            ? 'عيادة ' . $docName
-            : 'عيادة د. ' . $docName;
-        $doctorSubtitle = $clinic->specialty->name ?? 'عيادة تخصصية معتمدة';
+        $clinicTitle = (str_starts_with($docName, 'د.') || str_starts_with($docName, 'أ.د.') || str_starts_with($docName, 'Dr.'))
+            ? $clinicPrefix . $docName
+            : $docPrefix . $docName;
+        $doctorSubtitle = $clinic->specialty->name ?? ($isAr ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic');
         $clinicHeroTitle = $clinicTitle;
-        $clinicHeroSubtitle = 'بوابتك الطبية الذكية لحجز المواعيد والاستشارات والمتابعة بكل أمان وسهولة.';
+        $clinicHeroSubtitle = __('mobile.auth_welcome.hero_subtitle');
     } elseif ($clinic && $clinic->name) {
         $clinicTitle = $clinic->name;
-        $doctorSubtitle = $clinic->specialty->name ?? 'العيادة الرقمية';
+        $doctorSubtitle = $clinic->specialty->name ?? ($isAr ? 'العيادة الرقمية' : 'Digital Clinic');
         $clinicHeroTitle = $clinicTitle;
-        $clinicHeroSubtitle = 'بوابتك الطبية الذكية لحجز المواعيد والاستشارات والمتابعة بكل أمان وسهولة.';
+        $clinicHeroSubtitle = __('mobile.auth_welcome.hero_subtitle');
     } else {
-        $clinicTitle = 'منصة العيادة الذكية';
-        $doctorSubtitle = 'المنظومة الطبية الموحدة لإدارة العيادات والمواعيد';
-        $clinicHeroTitle = 'مرحباً بك في المنصة الطبية الذكية';
-        $clinicHeroSubtitle = 'بوابتك الموحدة للربط مع عياداتك التخصصية، حجز المواعيد ومتابعة ملفك الصحي بكل خصوصية وأمان.';
+        $clinicTitle = __('mobile.onboarding.default_title');
+        $doctorSubtitle = __('mobile.onboarding.default_subtitle');
+        $clinicHeroTitle = __('mobile.auth_welcome.default_hero_title');
+        $clinicHeroSubtitle = __('mobile.auth_welcome.default_hero_subtitle');
     }
     $clinicLogo = ($clinic && $clinic->logo)
         ? asset('storage/' . $clinic->logo)
@@ -25,7 +29,7 @@
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">
-    <x-slot:title>بوابة الدخول وإنشاء حساب - {{ $clinicTitle }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.auth_welcome.page_title', ['clinic' => $clinicTitle]) }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="auth-welcome-page-root" data-clinic-id="{{ $clinicId }}">
 
@@ -37,7 +41,7 @@
             :subtitle="$doctorSubtitle"
             actionIcon="qr_code_scanner"
             actionUrl="/mobile/scan-qr"
-            actionText="مسح كود العيادة"
+            :actionText="__('mobile.auth_welcome.scan_clinic_qr')"
         />
 
         <!-- 🔹 Optional Clinic Context Banner / State Notification -->
@@ -62,7 +66,7 @@
                 <div class="space-y-3">
                     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clinic-primary-soft text-clinic-primary text-[11px] font-bold">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="active-workspace-badge">{{ $clinic ? 'العيادة الرقمية المعتمدة' : 'المنظومة الطبية الموحدة' }}</span>
+                        <span id="active-workspace-badge">{{ $clinic ? ($isAr ? 'العيادة الرقمية المعتمدة' : 'Authorized Digital Clinic') : ($isAr ? 'المنظومة الطبية الموحدة' : 'Unified Medical System') }}</span>
                     </div>
                     <h1 class="text-2xl font-black text-clinic-text leading-tight" id="auth-welcome-doctor-name">{{ $clinicHeroTitle }}</h1>
                     <p class="text-xs text-clinic-muted leading-relaxed px-4 font-medium max-w-[320px] mx-auto" id="auth-welcome-doctor-desc">
@@ -79,26 +83,22 @@
                     <a href="{{ $clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login' }}"
                        class="w-full py-4 px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">login</span>
-                        <span>تسجيل الدخول بالهاتف</span>
+                        <span>{{ __('mobile.auth_welcome.login_account') }}</span>
                     </a>
 
                     <!-- Register Button -->
                     <a href="{{ $clinicId ? '/mobile/register?clinic_id=' . $clinicId : '/mobile/register' }}"
                        class="w-full py-4 px-5 bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-primary border-2 border-clinic-primary/30 font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">person_add</span>
-                        <span>إنشاء حساب مريض جديد</span>
+                        <span>{{ __('mobile.auth_welcome.register_new') }}</span>
                     </a>
                 </div>
 
                 <!-- Footer Compliance -->
                 <div class="pt-2 text-[10px] text-clinic-muted leading-relaxed">
-                    بمتابعتك فإنك توافق على
+                    {{ __('mobile.register.terms_agree') }}
                     <button type="button" data-open-terms-modal
-                            class="text-clinic-primary font-bold hover:underline cursor-pointer bg-transparent border-0 p-0 inline">شروط الاستخدام
-                    </button>
-                    و
-                    <button type="button" data-open-terms-modal
-                            class="text-clinic-primary font-bold hover:underline cursor-pointer bg-transparent border-0 p-0 inline">سياسة الخصوصية الطبية
+                            class="text-clinic-primary font-bold hover:underline cursor-pointer bg-transparent border-0 p-0 inline">{{ __('mobile.register.terms_link') }}
                     </button>
                 </div>
             </div>

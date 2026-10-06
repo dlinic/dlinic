@@ -1,5 +1,5 @@
 <x-mobile.layout :hideBottomNav="true">
-    <x-slot:title>استكمال الملف الطبي - العيادة الرقمية</x-slot:title>
+    <x-slot:title>{{ __('mobile.complete_profile.page_title') }}</x-slot:title>
 
     <script>
         (function () {
@@ -19,18 +19,18 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/register"
-            title="استكمال الملف الطبي"
-            subtitle="خطوة 2 من 2 • البيانات الصحية"
+            title="{{ __('mobile.complete_profile.header_title') }}"
+            subtitle="{{ __('mobile.complete_profile.header_subtitle') }}"
         />
 
         <!-- 🔹 2. Scrollable Medical Profile Form Content (Natural Native Flow) -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 space-y-5 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 space-y-5 text-start">
 
             <!-- Intro Heading -->
             <div class="space-y-2 pt-1">
                 <x-mobile.auth.intro
-                    title="صحتك ورعايتك أولويتنا 🩺"
-                    description="ساعدنا في تخصيص رعايتك الطبية بالإجابة السريعة على هذه الأسئلة الصحية الأولية."
+                    title="{{ __('mobile.complete_profile.title') }}"
+                    description="{{ __('mobile.complete_profile.subtitle') }}"
                 />
             </div>
 
@@ -48,8 +48,8 @@
                 <x-mobile.auth.medical-profile.allergies-field
                     name="allergies"
                     value=""
-                    label="هل لديك حساسية من أي دواء؟"
-                    placeholder="مثال: حساسية البنسلين، حساسية الأسبرين (أو اكتب لا يوجد)"
+                    label="{{ __('mobile.complete_profile.allergies_label') }}"
+                    placeholder="{{ __('mobile.complete_profile.allergies_placeholder') }}"
                 />
 
                 <!-- Emergency Contact Row -->
@@ -70,12 +70,12 @@
             buttonId="medical-profile-submit-btn"
             buttonTextId="medical-profile-submit-text"
             buttonIconId="medical-profile-submit-icon"
-            btnText="حفظ وبدء استخدام التطبيق"
+            btnText="{{ __('mobile.complete_profile.btn_submit') }}"
             btnIcon="check_circle"
             switchText=""
-            switchActionText="تخطي هذه الخطوة والبدء مباشرة"
+            switchActionText="{{ __('mobile.complete_profile.skip_action') }}"
             switchActionUrl="/mobile/choose-doctor"
-            securityText="بياناتك الطبية مشفرة ومحمية بأعلى معايير الخصوصية الدولية"
+            securityText="{{ __('mobile.common.privacy_guaranteed') }}"
         />
 
     </div>

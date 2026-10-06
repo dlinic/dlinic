@@ -15,14 +15,14 @@
     Theme-ready, brand-adaptive header supporting status indicator & drawer toggle.
     ==============================================================================
 --}}
-<header class="bg-clinic-card sticky top-0 z-40 border-b border-clinic-border transition-colors shadow-xs w-full flex-shrink-0 px-4 pb-3 pt-[max(env(safe-area-inset-top),48px)] sm:pt-3">
+<header class="bg-clinic-card sticky top-0 z-40 border-b border-clinic-border transition-colors shadow-xs w-full flex-shrink-0 px-4 pb-3 pt-safe-header sm:pt-safe-header-reset">
     <div class="flex items-center justify-between w-full">
         <!-- Right: Doctor Avatar / Presence Indicator or Back Button -->
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
             @if ($showBack)
                 <!-- Back Button (RTL-aware Anchor) -->
                 <a href="{{ $backUrl ?? 'javascript:history.back()' }}"
-                   aria-label="الرجوع للخلف"
+                   aria-label="{{ __('mobile.common.back', 'الرجوع للخلف') }}"
                    class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text hover:text-clinic-primary hover:bg-clinic-primary-light flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
                 </a>
@@ -75,8 +75,8 @@
                 <!-- Dark / Light Mode Toggle Button -->
                 <button id="theme-toggle-btn"
                         type="button"
-                        title="تبديل الوضع الليلي"
-                        aria-label="تبديل الوضع الليلي"
+                        title="{{ __('mobile.common.switch_theme') }}"
+                        aria-label="{{ __('mobile.common.switch_theme') }}"
                         class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
                     <span class="material-symbols-outlined text-[19px] transition-transform duration-300" id="theme-icon">dark_mode</span>
                 </button>
@@ -87,8 +87,8 @@
                 <button id="hamburger-menu-btn"
                         data-drawer-toggle
                         type="button"
-                        title="القائمة الرئيسية"
-                        aria-label="فتح القائمة الجانبية"
+                        title="{{ __('mobile.common.menu') }}"
+                        aria-label="{{ __('mobile.common.menu') }}"
                         class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs group cursor-pointer">
                     <span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-110" aria-hidden="true">menu</span>
                 </button>

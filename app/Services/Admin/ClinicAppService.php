@@ -176,6 +176,7 @@ class ClinicAppService
                 'icon_url'             => $app->icon ? asset('storage/' . $app->icon) : null,
                 'splash_url'           => $app->splash_screen ? asset('storage/' . $app->splash_screen) : null,
                 'active_features'      => array_keys($activeFeatures),
+                'multi_language_enabled' => $this->clinicFeatureService->isMultiLanguageEnabled($clinic),
                 'generated_at'         => $timestamp,
             ];
 

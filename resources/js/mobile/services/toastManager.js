@@ -7,6 +7,23 @@
  * with 100% opaque background to prevent any background bleed.
  */
 
+import { t } from './i18n.js';
+
+/**
+ * Escapes HTML characters in untrusted strings to prevent XSS.
+ * @param {any} str
+ * @returns {string}
+ */
+export function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 export function clearToasts() {
     const container = document.getElementById('toast-container');
     if (container) {
@@ -16,8 +33,8 @@ export function clearToasts() {
 
 export function showToast(options) {
     // Support string or object signature
-    const config = typeof options === 'string' 
-        ? { message: options, type: 'info' } 
+    const config = typeof options === 'string'
+        ? { message: options, type: 'info' }
         : {
             type: options.type || 'info', // 'success' | 'warning' | 'error' | 'info'
             title: options.title || null,
@@ -48,34 +65,36 @@ export function showToast(options) {
             iconBg: 'bg-emerald-500 text-white',
             titleColor: 'text-emerald-700 dark:text-emerald-400',
             icon: 'check_circle',
-            titleDefault: 'تم بنجاح',
+            titleDefault: () => t('common.success', 'تم بنجاح'),
         },
         warning: {
             border: 'border-amber-500/60 dark:border-amber-500/70',
             iconBg: 'bg-amber-500 text-white',
             titleColor: 'text-amber-700 dark:text-amber-400',
             icon: 'warning',
-            titleDefault: 'تنبيه',
+            titleDefault: () => t('common.warning', 'تنبيه'),
         },
         error: {
             border: 'border-rose-500/60 dark:border-rose-500/70',
             iconBg: 'bg-rose-500 text-white',
             titleColor: 'text-rose-700 dark:text-rose-400',
             icon: 'error',
-            titleDefault: 'خطأ',
+            titleDefault: () => t('common.toast_error', 'خطأ'),
         },
         info: {
             border: 'border-clinic-primary/60 dark:border-clinic-primary/70',
             iconBg: 'bg-clinic-primary text-white',
             titleColor: 'text-clinic-primary',
             icon: 'info',
-            titleDefault: 'معلومة',
+            titleDefault: () => t('common.info', 'معلومة'),
         }
     };
 
     const theme = typeThemes[config.type] || typeThemes.info;
     const toastIcon = config.icon || theme.icon;
-    const toastTitle = config.title || theme.titleDefault;
+    const defaultTitle = typeof theme.titleDefault === 'function' ? theme.titleDefault() : theme.titleDefault;
+    const toastTitle = config.title || defaultTitle;
+    const closeAriaLabel = t('common.close_alert', 'إغلاق التنبيه');
 
     // Build Toast Element with 100% Solid Opaque Background and elevated shadow
     const toast = document.createElement('div');
@@ -86,13 +105,18 @@ export function showToast(options) {
             <span class="material-symbols-outlined text-[18px]">${toastIcon}</span>
         </div>
         <div class="flex-1 min-w-0 pr-0.5">
-            <h4 class="text-xs font-black ${theme.titleColor} leading-tight">${toastTitle}</h4>
-            <p class="text-[11px] text-slate-700 dark:text-slate-200 font-semibold mt-1 leading-relaxed">${config.message}</p>
+            <h4 class="toast-title text-xs font-black ${theme.titleColor} leading-tight"></h4>
+            <p class="toast-message text-[11px] text-slate-700 dark:text-slate-200 font-semibold mt-1 leading-relaxed"></p>
         </div>
-        <button type="button" aria-label="إغلاق التنبيه" class="toast-close-btn w-6 h-6 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer">
+        <button type="button" aria-label="${closeAriaLabel}" class="toast-close-btn w-6 h-6 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer">
             <span class="material-symbols-outlined text-[15px]">close</span>
         </button>
     `;
+
+    const titleEl = toast.querySelector('.toast-title');
+    const msgEl = toast.querySelector('.toast-message');
+    if (titleEl) titleEl.textContent = toastTitle;
+    if (msgEl) msgEl.textContent = config.message;
 
     container.appendChild(toast);
 

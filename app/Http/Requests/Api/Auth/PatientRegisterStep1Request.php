@@ -29,43 +29,47 @@ class PatientRegisterStep1Request extends FormRequest
 
     public function messages(): array
     {
+        $isEn = \App\Services\Auth\UnifiedAuthService::isEnglish();
+
         return [
-            'phone.required' => 'رقم الهاتف مطلوب.',
-            'phone.string' => 'رقم الهاتف يجب أن يكون نصاً.',
-            'name.required' => 'الاسم مطلوب.',
-            'name.string' => 'الاسم يجب أن يكون نصاً.',
-            'name.max' => 'يجب ألا يتجاوز الاسم 255 حرفاً.',
-            'email.email' => 'البريد الإلكتروني غير صالح.',
-            'password.required' => 'كلمة المرور مطلوبة.',
-            'password.string' => 'كلمة المرور يجب أن تكون نصاً.',
-            'password.min' => 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
-            'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
-            'birth_date.required' => 'تاريخ الميلاد مطلوب.',
-            'birth_date.date' => 'تاريخ الميلاد غير صالح (الصيغة المطلوبة: YYYY-MM-DD).',
-            'birth_date.before' => 'تاريخ الميلاد يجب أن يكون تاريخاً سابقاً لتاريخ اليوم.',
-            'birth_date.after' => 'تاريخ الميلاد غير صالح (يجب أن يكون بعد عام 1900).',
-            'age.integer' => 'العمر يجب أن يكون رقماً صحيحاً.',
-            'gender.in' => 'النوع المحدد غير صالح.',
-            'terms_accepted.required' => 'يجب الموافقة على الشروط والأحكام لتسجيل حساب جديد.',
-            'terms_accepted.accepted' => 'يجب الموافقة على الشروط والأحكام لتسجيل حساب جديد.',
-            'clinic_id.integer' => 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
-            'clinic_id.exists' => 'العيادة المحددة غير موجودة.',
+            'phone.required' => $isEn ? 'Phone number is required.' : 'رقم الهاتف مطلوب.',
+            'phone.string' => $isEn ? 'Phone number must be a string.' : 'رقم الهاتف يجب أن يكون نصاً.',
+            'name.required' => $isEn ? 'Name is required.' : 'الاسم مطلوب.',
+            'name.string' => $isEn ? 'Name must be a string.' : 'الاسم يجب أن يكون نصاً.',
+            'name.max' => $isEn ? 'Name must not exceed 255 characters.' : 'يجب ألا يتجاوز الاسم 255 حرفاً.',
+            'email.email' => $isEn ? 'Invalid email address.' : 'البريد الإلكتروني غير صالح.',
+            'password.required' => $isEn ? 'Password is required.' : 'كلمة المرور مطلوبة.',
+            'password.string' => $isEn ? 'Password must be a string.' : 'كلمة المرور يجب أن تكون نصاً.',
+            'password.min' => $isEn ? 'Password must be at least 6 characters.' : 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
+            'password.confirmed' => $isEn ? 'Password confirmation does not match.' : 'تأكيد كلمة المرور غير متطابق.',
+            'birth_date.required' => $isEn ? 'Birth date is required.' : 'تاريخ الميلاد مطلوب.',
+            'birth_date.date' => $isEn ? 'Invalid birth date (required format: YYYY-MM-DD).' : 'تاريخ الميلاد غير صالح (الصيغة المطلوبة: YYYY-MM-DD).',
+            'birth_date.before' => $isEn ? 'Birth date must be before today.' : 'تاريخ الميلاد يجب أن يكون تاريخاً سابقاً لتاريخ اليوم.',
+            'birth_date.after' => $isEn ? 'Birth date must be after 1900.' : 'تاريخ الميلاد غير صالح (يجب أن يكون بعد عام 1900).',
+            'age.integer' => $isEn ? 'Age must be an integer.' : 'العمر يجب أن يكون رقماً صحيحاً.',
+            'gender.in' => $isEn ? 'Selected gender is invalid.' : 'النوع المحدد غير صالح.',
+            'terms_accepted.required' => $isEn ? 'Terms and conditions must be accepted to register.' : 'يجب الموافقة على الشروط والأحكام لتسجيل حساب جديد.',
+            'terms_accepted.accepted' => $isEn ? 'Terms and conditions must be accepted to register.' : 'يجب الموافقة على الشروط والأحكام لتسجيل حساب جديد.',
+            'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
+            'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : 'العيادة المحددة غير موجودة.',
         ];
     }
 
     public function attributes(): array
     {
+        $isEn = \App\Services\Auth\UnifiedAuthService::isEnglish();
+
         return [
-            'name' => 'الاسم',
-            'phone' => 'رقم الهاتف',
-            'email' => 'البريد الإلكتروني',
-            'password' => 'كلمة المرور',
-            'password_confirmation' => 'تأكيد كلمة المرور',
-            'birth_date' => 'تاريخ الميلاد',
-            'age' => 'العمر',
-            'gender' => 'النوع',
-            'terms_accepted' => 'الشروط والأحكام',
-            'clinic_id' => 'معرف العيادة',
+            'name' => $isEn ? 'Name' : 'الاسم',
+            'phone' => $isEn ? 'Phone' : 'رقم الهاتف',
+            'email' => $isEn ? 'Email' : 'البريد الإلكتروني',
+            'password' => $isEn ? 'Password' : 'كلمة المرور',
+            'password_confirmation' => $isEn ? 'Password Confirmation' : 'تأكيد كلمة المرور',
+            'birth_date' => $isEn ? 'Birth Date' : 'تاريخ الميلاد',
+            'age' => $isEn ? 'Age' : 'العمر',
+            'gender' => $isEn ? 'Gender' : 'النوع',
+            'terms_accepted' => $isEn ? 'Terms and Conditions' : 'الشروط والأحكام',
+            'clinic_id' => $isEn ? 'Clinic ID' : 'معرف العيادة',
         ];
     }
 }

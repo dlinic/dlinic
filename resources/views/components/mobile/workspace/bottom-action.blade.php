@@ -1,8 +1,13 @@
 @props([
     'targetUrl' => '/mobile/home',
-    'btnText' => 'دخول للعيادة',
-    'caption' => 'يمكنك التبديل بين الأطباء في أي وقت من القائمة الجانبية',
+    'btnText' => null,
+    'caption' => null,
 ])
+
+@php
+    $displayBtnText = $btnText ?? __('mobile.workspaces.btn_enter_clinic');
+    $displayCaption = $caption ?? __('mobile.workspaces.switch_anytime');
+@endphp
 
 {{--
     ==============================================================================
@@ -15,10 +20,10 @@
             type="button"
             data-target-url="{{ $targetUrl }}"
             class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/25 transition-all cursor-pointer">
-        <span>{{ $btnText }}</span>
-        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span>{{ $displayBtnText }}</span>
+        <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_back</span>
     </button>
     <p class="text-[10px] text-clinic-muted text-center font-bold">
-        {{ $caption }}
+        {{ $displayCaption }}
     </p>
 </div>
