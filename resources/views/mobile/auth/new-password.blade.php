@@ -22,7 +22,7 @@
             </div>
 
             <!-- Form -->
-            <form id="new-password-form" method="POST" action="/mobile/new-password" class="space-y-4 pt-1" onsubmit="return false;">
+            <form id="new-password-form" method="POST" action="/mobile/new-password" class="space-y-4 pt-1" novalidate onsubmit="return false;">
                 @csrf
 
                 <!-- New Password Field -->

@@ -8,7 +8,7 @@
     'placeholder' => '••••••••',
     'forgotPasswordUrl' => null,
     'icon' => 'lock',
-    'required' => true,
+    'required' => false,
     'autocomplete' => 'current-password',
 ])
 
@@ -45,7 +45,6 @@
                placeholder="{{ $placeholder }}"
                value="{{ $value }}"
                autocomplete="{{ $autocomplete }}"
-               @if($required) required @endif
                class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start px-2" />
 
         <!-- Visibility Toggle Button -->

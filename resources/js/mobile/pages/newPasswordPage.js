@@ -194,23 +194,8 @@ class NewPasswordPage {
                 const pass1 = newInput ? newInput.value : '';
                 const pass2 = confirmInput ? confirmInput.value : '';
 
-                if (!pass1 || pass1.length < 8) {
-                    showToast({
-                        message: t('new_password.rule_min_length_error', 'يجب أن لا تقل كلمة المرور عن 8 خانات'),
-                        type: 'warning'
-                    });
-                    if (newInput) newInput.focus();
-                    return;
-                }
+                // 2. Submit to backend to handle validation and return error messages
 
-                if (pass1 !== pass2) {
-                    showToast({
-                        message: t('new_password.passwords_mismatch', 'كلمتا المرور غير متطابقتين، تأكد وحاول مجدداً'),
-                        type: 'error'
-                    });
-                    if (confirmInput) confirmInput.focus();
-                    return;
-                }
 
                 if (!this.phone || !this.otpCode) {
                     showToast({
@@ -223,17 +208,14 @@ class NewPasswordPage {
                     return;
                 }
 
-                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
-                const clinicId = getClinicId();
+                // 1. Resolve Active Clinic ID context
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً لإعادة تعيين كلمة المرور 🏥'),
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    }
                 }
 
                 // Loading State

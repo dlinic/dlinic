@@ -18,6 +18,8 @@ class LocaleController extends Controller
      */
     public function setLocale(Request $request, ?string $locale = null): JsonResponse|RedirectResponse
     {
+        $isJsonRequest = $request->isMethod('post') || $request->wantsJson();
+
         $multiLanguageEnabled = app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled();
         if (! $multiLanguageEnabled) {
             $locale = 'ar';
@@ -26,7 +28,7 @@ class LocaleController extends Controller
             App::setLocale('ar');
             LaravelLocalization::setLocale('ar');
 
-            if ($request->wantsJson() || $request->ajax() || $request->isJson() || $request->expectsJson() || $request->isMethod('post')) {
+            if ($isJsonRequest) {
                 return response()->json([
                     'success' => false,
                     'status' => 'disabled',
@@ -54,7 +56,7 @@ class LocaleController extends Controller
 
         $direction = LaravelLocalization::getCurrentLocaleDirection() ?? ($locale === 'ar' ? 'rtl' : 'ltr');
 
-        if ($request->wantsJson() || $request->ajax() || $request->isJson() || $request->expectsJson() || $request->isMethod('post')) {
+        if ($isJsonRequest) {
             return response()->json([
                 'success' => true,
                 'status' => 'success',

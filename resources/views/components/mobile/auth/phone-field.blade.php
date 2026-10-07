@@ -4,7 +4,7 @@
     'value' => '',
     'label' => null,
     'placeholder' => '01012345678',
-    'required' => true,
+    'required' => false,
 ])
 
 @php
@@ -33,7 +33,6 @@
                placeholder="{{ $placeholder }}"
                value="{{ $value }}"
                autocomplete="tel"
-               @if($required) required @endif
                class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start placeholder:text-start font-mono"
                dir="ltr" />
     </div>

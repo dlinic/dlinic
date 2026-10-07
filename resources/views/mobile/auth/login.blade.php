@@ -22,7 +22,7 @@
             </div>
 
             <!-- Login Form -->
-            <form id="login-form" method="POST" action="/mobile/login" class="space-y-4" onsubmit="return false;">
+            <form id="login-form" method="POST" action="/mobile/login" class="space-y-4" novalidate onsubmit="return false;">
                 @csrf
 
                 <!-- Phone Field -->

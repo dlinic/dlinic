@@ -75,37 +75,17 @@ class ForgotPasswordPage {
                 const rawPhone = phoneInput ? phoneInput.value.trim() : '';
                 const normPhone = normalizePhone(rawPhone);
 
-                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
-                const clinicId = getClinicId();
+                // 1. Resolve Active Clinic ID context
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً 🏥'),
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    }
                 }
 
-                // 2. Validate Egyptian Phone
-                if (!normPhone) {
-                    showToast({
-                        message: t('login.phone_required', 'يرجى إدخال رقم الهاتف المحمول'),
-                        type: 'warning'
-                    });
-                    if (phoneInput) phoneInput.focus();
-                    return;
-                }
-
-                if (!isValidEgyptianPhone(normPhone)) {
-                    showToast({
-                        message: t('login.phone_invalid', 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)'),
-                        type: 'error'
-                    });
-                    if (phoneInput) phoneInput.focus();
-                    return;
-                }
+                // 2. Submit to backend to handle validation and return error messages
 
                 // Loading State
                 this.isSubmitting = true;

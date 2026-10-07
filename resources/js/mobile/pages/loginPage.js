@@ -99,46 +99,19 @@ class LoginPage {
                 const password = passwordInput.value;
                 const rememberMe = rememberCheckbox ? rememberCheckbox.checked : true;
 
-                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
-                const clinicId = getClinicId();
+                // 1. Resolve Active Clinic ID context
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: t('login.choose_doctor_warning', 'يرجى اختيار العيادة أو مسح رمز QR أولاً للمتابعة 🏥'),
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    } else {
+                        clinicId = '1';
+                    }
                 }
 
-                // 2. Egyptian Phone Validation
-                if (!normPhone) {
-                    showToast({
-                        message: t('login.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول'),
-                        type: 'warning'
-                    });
-                    phoneInput.focus();
-                    return;
-                }
-
-                if (!isValidEgyptianPhone(normPhone)) {
-                    showToast({
-                        message: t('login.validation.phone_invalid', 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)'),
-                        type: 'error'
-                    });
-                    phoneInput.focus();
-                    return;
-                }
-
-                if (!password || password.length < 4) {
-                    showToast({
-                        message: t('login.validation.password_required', 'يرجى إدخال كلمة المرور بشكل صحيح'),
-                        type: 'warning'
-                    });
-                    passwordInput.focus();
-                    return;
-                }
+                // 2. Submit to backend to handle validation and return error messages
 
                 // Loading State
                 this.isSubmitting = true;
@@ -153,17 +126,25 @@ class LoginPage {
                     sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, normPhone);
 
                     // Step 1: Check phone to identify account type (staff or patient)
-                    const checkRes = await authService.checkPhone(normPhone, clinicId);
+                    const checkRes = await authService.checkPhone(normPhone, clinicId || undefined);
                     const userType = checkRes?.data?.user_type || checkRes?.user_type || 'patient';
                     const requiresRegister = checkRes?.data?.requires_register || checkRes?.requires_register;
+                    const resolvedClinicId = checkRes?.clinic_id || checkRes?.data?.clinic_id || clinicId;
+                    if (resolvedClinicId) {
+                        setClinicId(resolvedClinicId);
+                        clinicId = resolvedClinicId;
+                    }
 
                     if (requiresRegister) {
                         showToast({
-                            message: t('login.phone_not_registered', 'رقم الهاتف غير مسجل في هذه العيادة، جاري توجيهك لإنشاء حساب جديد...'),
+                            message: t('login.phone_not_registered', 'رقم الهاتف غير مسجل، جاري توجيهك لإنشاء حساب جديد...'),
                             type: 'info'
                         });
                         setTimeout(() => {
-                            window.location.href = `/mobile/register?phone=${encodeURIComponent(normPhone)}&clinic_id=${clinicId}`;
+                            const regUrl = clinicId
+                                ? `/mobile/register?phone=${encodeURIComponent(normPhone)}&clinic_id=${clinicId}`
+                                : `/mobile/register?phone=${encodeURIComponent(normPhone)}`;
+                            window.location.href = regUrl;
                         }, 800);
                         return;
                     }
@@ -174,14 +155,14 @@ class LoginPage {
                         loginRes = await authService.staffLogin({
                             phone: normPhone,
                             password,
-                            clinic_id: clinicId,
+                            clinic_id: clinicId || undefined,
                             remember_me: rememberMe,
                         });
                     } else {
                         loginRes = await authService.patientLogin({
                             phone: normPhone,
                             password,
-                            clinic_id: clinicId,
+                            clinic_id: clinicId || undefined,
                             remember_me: rememberMe,
                         });
 
@@ -191,16 +172,22 @@ class LoginPage {
                         } catch (_) {}
                     }
 
+                    const activeClinicId = loginRes?.clinic_id || loginRes?.user?.clinic_id || clinicId;
+                    if (activeClinicId) {
+                        setClinicId(activeClinicId);
+                    }
+
                     showToast({
                         message: loginRes?.message || t('login.success', 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺'),
                         type: 'success'
                     });
 
                     setTimeout(() => {
+                        const targetClinic = activeClinicId || clinicId;
                         if (userType === 'staff') {
-                            window.location.href = `/mobile/doctor-admin/dashboard?clinic_id=${clinicId}`;
+                            window.location.href = targetClinic ? `/mobile/doctor-admin/dashboard?clinic_id=${targetClinic}` : '/mobile/doctor-admin/dashboard';
                         } else {
-                            window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
+                            window.location.href = targetClinic ? `/mobile/active-doctor?clinic_id=${targetClinic}` : '/mobile/active-doctor';
                         }
                     }, 600);
 

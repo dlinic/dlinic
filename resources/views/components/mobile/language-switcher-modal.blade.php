@@ -59,15 +59,7 @@
                 <div class="flex items-center gap-3">
                     <span class="text-xl shrink-0" role="img" aria-label="العربية">🇸🇦</span>
                     <div class="text-start">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-black text-clinic-text">{{ __('mobile.switcher.ar_name') }}</span>
-                            @if($currentLocale === 'ar')
-                                <span class="px-2 py-0.5 text-[9px] font-black rounded-full bg-clinic-primary text-white">
-                                    {{ __('mobile.common.confirm') }}
-                                </span>
-                            @endif
-                        </div>
-                        <span class="text-[10px] text-clinic-muted block mt-0.5">{{ __('mobile.switcher.ar_desc') }}</span>
+                        <span class="text-xs font-black text-clinic-text">{{ __('mobile.switcher.ar_name') }}</span>
                     </div>
                 </div>
                 <div class="w-6 h-6 rounded-full flex items-center justify-center {{ $currentLocale === 'ar' ? 'bg-clinic-primary text-white' : 'border border-clinic-border text-transparent' }}">
@@ -83,15 +75,7 @@
                 <div class="flex items-center gap-3">
                     <span class="text-xl shrink-0" role="img" aria-label="English">🇬🇧</span>
                     <div class="text-start">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-black text-clinic-text">{{ __('mobile.switcher.en_name') }}</span>
-                            @if($currentLocale === 'en')
-                                <span class="px-2 py-0.5 text-[9px] font-black rounded-full bg-clinic-primary text-white">
-                                    {{ __('mobile.common.confirm') }}
-                                </span>
-                            @endif
-                        </div>
-                        <span class="text-[10px] text-clinic-muted block mt-0.5">{{ __('mobile.switcher.en_desc') }}</span>
+                        <span class="text-xs font-black text-clinic-text">{{ __('mobile.switcher.en_name') }}</span>
                     </div>
                 </div>
                 <div class="w-6 h-6 rounded-full flex items-center justify-center {{ $currentLocale === 'en' ? 'bg-clinic-primary text-white' : 'border border-clinic-border text-transparent' }}">
@@ -149,11 +133,21 @@
 
                 const localeLink = e.target.closest('[data-locale-choice]');
                 if (localeLink) {
+                    e.preventDefault();
                     const chosen = localeLink.getAttribute('data-locale-choice');
                     if (chosen) {
                         try {
                             localStorage.setItem('myclinic_locale', chosen);
                         } catch (err) {}
+
+                        try {
+                            const targetUrl = new URL(window.location.href);
+                            targetUrl.searchParams.set('lang', chosen);
+                            targetUrl.searchParams.delete('locale');
+                            window.location.href = targetUrl.toString();
+                        } catch (_) {
+                            window.location.href = localeLink.getAttribute('href');
+                        }
                     }
                 }
             });

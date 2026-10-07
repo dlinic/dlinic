@@ -57,7 +57,7 @@ class MobileWelcomeFlowTest extends TestCase
         $response->assertOk();
         $response->assertSee('عيادة د. أحمد خليل');
         $response->assertSee('أمراض القلب والأوعية الدموية');
-        $response->assertDontSee('تخطي');
+        $response->assertSee('تخطي');
         $response->assertSee('/mobile/register?clinic_id='.$this->clinic->id);
         $response->assertSee('/mobile/login?clinic_id='.$this->clinic->id);
     }

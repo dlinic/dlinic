@@ -14,12 +14,12 @@
             $clinicTitle = $clinic->name;
             $doctorSubtitle = $clinic->specialty->name ?? __('mobile.onboarding.default_subtitle');
         } else {
-            $clinicTitle = __('mobile.onboarding.default_title');
+            $clinicTitle = config('app.name', 'Dlinic');
             $doctorSubtitle = __('mobile.onboarding.default_subtitle');
         }
         $clinicLogo = ($clinic && $clinic->logo)
             ? asset('storage/' . $clinic->logo)
-            : null;
+            : asset('images/dlinic/dlinic_logo.png');
     @endphp
 
     <x-slot:title>{{ $clinic ? __('mobile.onboarding.welcome_to', ['clinic' => $clinicTitle]) : __('mobile.onboarding.welcome_platform') }} - {{ __('mobile.onboarding.badge') }}</x-slot:title>
@@ -29,7 +29,6 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header with Dynamic Clinic -->
         <x-mobile.preauth-header
             :avatarImage="$clinicLogo"
-            :avatarIcon="$clinicLogo ? null : 'local_hospital'"
             :title="$clinicTitle"
             :subtitle="$doctorSubtitle"
         />
@@ -52,7 +51,7 @@
             <!-- Bottom Action Buttons -->
             <x-mobile.onboarding.action-buttons
                 :registerUrl="$clinicId ? '/mobile/register?clinic_id=' . $clinicId : '/mobile/register'"
-                :loginUrl="$clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login'"
+                :skipUrl="$clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login'"
             />
         </div>
 

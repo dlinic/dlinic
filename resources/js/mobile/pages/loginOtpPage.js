@@ -188,16 +188,13 @@ class LoginOtpPage {
                     return;
                 }
 
-                const clinicId = getClinicId();
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً 🏥'),
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    }
                 }
 
                 try {
@@ -263,16 +260,13 @@ class LoginOtpPage {
                     return;
                 }
 
-                const clinicId = getClinicId();
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً 🏥'),
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    }
                 }
 
                 // Loading State

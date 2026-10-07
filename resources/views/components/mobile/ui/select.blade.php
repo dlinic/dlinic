@@ -55,8 +55,7 @@
     <input type="hidden"
            id="{{ $selectId }}"
            name="{{ $name }}"
-           value="{{ $selectedValue }}"
-           @if($required) required @endif />
+           value="{{ $selectedValue }}" />
 
     <!-- Custom Select Trigger Button (1px border strictly) -->
     <button type="button"

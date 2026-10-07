@@ -11,6 +11,14 @@
     'showLanguageSwitcher' => true,
 ])
 
+@php
+    $appLogoPng = asset('images/dlinic/dlinic_logo.png');
+    $appName = config('app.name', 'Dlinic');
+
+    $displayTitle = $title ?: $appName;
+    $displayAvatar = $avatarImage ?: ($avatarIcon ? null : $appLogoPng);
+@endphp
+
 {{--
     ==============================================================================
     🌟 Master Pre-Auth Unified Header Component
@@ -31,11 +39,11 @@
                class="w-8 h-8 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0">
                 <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_forward</span>
             </a>
-        @elseif($avatarImage)
+        @elseif($displayAvatar)
             <!-- Circular Avatar with Brand Ring -->
             <div class="relative shrink-0">
-                <div class="w-9 h-9 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg">
-                    <img src="{{ $avatarImage }}" alt="{{ $title }}" class="w-full h-full object-cover rounded-full"/>
+                <div class="w-9 h-9 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-card flex items-center justify-center">
+                    <img src="{{ $displayAvatar }}" alt="{{ $displayTitle }}" class="w-full h-full object-contain p-0.5 rounded-full"/>
                 </div>
             </div>
         @elseif($avatarIcon)
@@ -46,9 +54,9 @@
         @endif
 
         <!-- Title & Subtitle Meta with Guaranteed Truncation -->
-        @if($title)
+        @if($displayTitle)
             <div class="flex flex-col min-w-0 flex-1 overflow-hidden text-start">
-                <h1 class="text-xs sm:text-sm font-extrabold text-clinic-text leading-tight truncate block w-full" title="{{ $title }}">{{ $title }}</h1>
+                <h1 class="text-xs sm:text-sm font-extrabold text-clinic-text leading-tight truncate block w-full" title="{{ $displayTitle }}">{{ $displayTitle }}</h1>
                 @if($subtitle)
                     <span class="text-clinic-muted text-[10px] font-medium truncate block mt-0.5 w-full">{{ $subtitle }}</span>
                 @endif
@@ -61,6 +69,8 @@
         @if($actionText && $actionUrl)
             <!-- Text Button Action (e.g. Skip Pill) -->
             <a href="{{ $actionUrl }}"
+               id="onboarding-skip-btn"
+               data-skip-onboarding="true"
                class="text-[11px] font-bold text-clinic-muted hover:text-clinic-primary transition-all py-1 px-2.5 rounded-xl bg-clinic-bg-subtle/90 hover:bg-clinic-primary-light border border-clinic-border hover:border-clinic-primary/30 shadow-2xs cursor-pointer inline-flex items-center gap-0.5 shrink-0">
                 <span>{{ $actionText }}</span>
                 <span class="material-symbols-outlined text-[13px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>

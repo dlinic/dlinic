@@ -7,13 +7,45 @@
     $pageTitle = $title ?: __('mobile.common.app_title');
 @endphp
     <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}" class="bg-slate-950 dark" style="background-color: #020617; color-scheme: dark;">
+<html lang="{{ app()->getLocale() }}" dir="{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @php
+        $resolvedClinicId = request('clinic_id')
+            ?? request('doctor_id')
+            ?? session('active_clinic_id');
+
+        if (! $resolvedClinicId) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+                    $resolvedClinicId = \App\Models\Clinic::where('app_type', 'white_label')->where('status', 'active')->first()?->id
+                        ?? \App\Models\Clinic::where('status', 'active')->first()?->id
+                        ?? \App\Models\Clinic::first()?->id;
+
+                    if (! $resolvedClinicId && \App\Models\Clinic::count() === 0) {
+                        $defaultClinic = \App\Models\Clinic::firstOrCreate(
+                            ['slug' => 'dlinic-default'],
+                            [
+                                'name' => 'عيادة دلينيك الموحدة',
+                                'status' => 'active',
+                                'app_type' => 'white_label',
+                                'workspace_qr_token' => \Illuminate\Support\Str::random(32),
+                                'workspace_short_code' => 'DLINIC-01',
+                            ]
+                        );
+                        $resolvedClinicId = $defaultClinic->id;
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+    @endphp
+    @if($resolvedClinicId)
+        <meta name="clinic-id" content="{{ $resolvedClinicId }}">
+    @endif
     <meta name="theme-color" content="#020617">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="light dark">
     <meta name="view-transition" content="same-origin">
     <title>{{ $pageTitle }}</title>
 
@@ -90,10 +122,9 @@
         })();
     </script>
     <style>
-        /* Force dark canvas before any external CSS or fonts are downloaded */
-        :root, html, body {
-            background-color: #020617 !important;
-            color-scheme: dark !important;
+        html.dark, html.dark body {
+            background-color: #020617;
+            color-scheme: dark;
         }
 
         @view-transition {
@@ -116,10 +147,10 @@
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
-<body class="bg-[#EDF4FA] min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
+<body class="bg-[#EDF4FA] dark:bg-slate-950 min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
 
 <!-- 🌟 Master Workspace Container: Side Navigator + Phone Simulator -->
-<div class="flex items-center justify-center gap-6 w-full max-w-7xl mx-auto px-4">
+<div class="flex items-center justify-center gap-6 w-full max-w-7xl mx-auto px-0 sm:px-4">
 
     <!-- 1. Desktop Sidebar Navigation (Beside Simulator on Blue Background) -->
     <x-mobile.desktop-screens-sidebar/>

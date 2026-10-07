@@ -551,72 +551,19 @@ class RegisterPage {
                 const passwordConf = passwordConfInput ? passwordConfInput.value : '';
                 const isTermsChecked = termsCheckbox ? termsCheckbox.checked : false;
 
-                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
-                const clinicId = getClinicId();
+                // 1. Resolve Active Clinic ID context
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: t('register.choose_clinic_warning', 'يرجى اختيار العيادة أولاً لإتمام التسجيل 🏥'),
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    } else {
+                        clinicId = '1';
+                    }
                 }
 
-                // 2. Input Validation
-                if (!name || name.length < 3) {
-                    showToast({
-                        message: t('register.validation.name_required', 'يرجى إدخال اسم المريض ثلاثياً بشكل صحيح'),
-                        type: 'warning'
-                    });
-                    if (nameInput) nameInput.focus();
-                    return;
-                }
-
-                if (!normPhone) {
-                    showToast({
-                        message: t('register.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول'),
-                        type: 'warning'
-                    });
-                    if (phoneInput) phoneInput.focus();
-                    return;
-                }
-
-                if (!isValidEgyptianPhone(normPhone)) {
-                    showToast({
-                        message: t('register.validation.phone_invalid', 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)'),
-                        type: 'error'
-                    });
-                    if (phoneInput) phoneInput.focus();
-                    return;
-                }
-
-                if (!password || password.length < 6) {
-                    showToast({
-                        message: t('register.validation.password_min', 'كلمة المرور يجب أن لا تقل عن 6 أحرف'),
-                        type: 'warning'
-                    });
-                    if (passwordInput) passwordInput.focus();
-                    return;
-                }
-
-                if (password !== passwordConf) {
-                    showToast({
-                        message: t('new_password.validation.confirm_mismatch', 'كلمة المرور وتأكيدها غير متطابقين'),
-                        type: 'error'
-                    });
-                    if (passwordConfInput) passwordConfInput.focus();
-                    return;
-                }
-
-                if (!isTermsChecked) {
-                    showToast({
-                        message: t('register.validation.terms_required', 'يرجى الموافقة على الشروط والأحكام الطبية للمتابعة'),
-                        type: 'error'
-                    });
-                    return;
-                }
+                // 2. Submit to backend to handle validation and return error messages
 
                 // Calculate approximate age from birth date if available
                 let age = null;
@@ -648,9 +595,14 @@ class RegisterPage {
                         birth_date: birthDate,
                         age,
                         gender,
-                        terms_accepted: true,
-                        clinic_id: clinicId,
+                        terms_accepted: Boolean(isTermsChecked),
+                        clinic_id: clinicId || undefined,
                     });
+
+                    const activeClinicId = res?.clinic_id || clinicId;
+                    if (activeClinicId) {
+                        setClinicId(activeClinicId);
+                    }
 
                     showToast({
                         message: res?.message || t('otp.resent_success', 'تم إرسال كود التحقق بنجاح! 📲'),
@@ -658,7 +610,11 @@ class RegisterPage {
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${clinicId}`;
+                        const targetClinic = activeClinicId || clinicId;
+                        const otpUrl = targetClinic
+                            ? `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${targetClinic}`
+                            : `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register`;
+                        window.location.href = otpUrl;
                     }, 500);
 
                 } catch (error) {

@@ -38,7 +38,6 @@
                        name="patient_name"
                        value="{{ $defaultName }}"
                        placeholder="مثال: محمد صابر إبراهيم"
-                       required
                        class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-none focus:ring-0 p-0 text-right"/>
             </div>
         </div>
@@ -50,7 +49,7 @@
             :value="$defaultPhone"
             label="رقم الهاتف للتواصل والتأكيد *"
             placeholder="01012345678"
-            :required="true"
+            :required="false"
         />
         <span class="text-[9px] text-clinic-muted block font-medium -mt-2">سيتم الاتصال فوراً لتأكيد وصول الطاقم الطبي لموقعك.</span>
 
@@ -60,7 +59,7 @@
             id="patient-zone"
             label="المنطقة والنطاق الجغرافي"
             icon="pin_drop"
-            :required="true"
+            :required="false"
             :options="$availableZones"
             :value="$selectedZone ?? ($availableZones[0] ?? '')"
         />
@@ -71,7 +70,7 @@
             id="patient-address"
             label="تفاصيل العنوان ورقم العقار والشقة"
             icon="home_pin"
-            :required="true"
+            :required="false"
             rows="2"
             placeholder="الشارع، رقم العمارة، الدور، الشقة، علامة مميزة..."
             :value="$defaultAddress"

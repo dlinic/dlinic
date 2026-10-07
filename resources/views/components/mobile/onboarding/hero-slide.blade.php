@@ -21,6 +21,7 @@
                 'title' => __('mobile.onboarding.slides.1.title'),
                 'description' => __('mobile.onboarding.slides.1.description'),
                 'icon' => 'calendar_month',
+                'image' => asset('images/onboarding/slide1.jpg'),
             ],
             [
                 'id' => 2,
@@ -28,6 +29,7 @@
                 'title' => __('mobile.onboarding.slides.2.title'),
                 'description' => __('mobile.onboarding.slides.2.description'),
                 'icon' => 'chat_bubble',
+                'image' => asset('images/onboarding/slide2.jpg'),
             ],
             [
                 'id' => 3,
@@ -35,6 +37,7 @@
                 'title' => __('mobile.onboarding.slides.3.title'),
                 'description' => __('mobile.onboarding.slides.3.description'),
                 'icon' => 'clinical_notes',
+                'image' => asset('images/onboarding/slide3.jpg'),
             ],
         ];
     }
@@ -62,8 +65,13 @@
                         <!-- Clean Square Hero Frame with Soft Gradient Frame -->
                         <div class="relative w-56 h-56 sm:w-64 sm:h-64 rounded-[32px] p-2 bg-gradient-to-b from-clinic-primary/20 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/25 shadow-xl shadow-clinic-primary/15 flex items-center justify-center">
                             @if(!empty($slide['image']))
-                                <div class="w-full h-full rounded-[24px] overflow-hidden bg-clinic-bg shadow-inner">
+                                <div class="relative w-full h-full rounded-[24px] overflow-hidden bg-clinic-bg shadow-inner">
                                     <img src="{{ $slide['image'] }}" alt="{{ $slide['featureName'] ?? 'شريحة تعريفية' }}" class="w-full h-full object-cover rounded-[24px]" />
+                                    @if(!empty($slide['icon']))
+                                        <div class="absolute top-3 right-3 w-10 h-10 rounded-xl bg-clinic-card/90 backdrop-blur-md text-clinic-primary flex items-center justify-center shadow-md border border-white/20">
+                                            <span class="material-symbols-outlined text-[22px]">{{ $slide['icon'] }}</span>
+                                        </div>
+                                    @endif
                                 </div>
                             @else
                                 <div class="w-full h-full rounded-[24px] bg-gradient-to-b from-clinic-primary/10 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/20 flex flex-col items-center justify-center p-6 text-center space-y-3 shadow-inner">

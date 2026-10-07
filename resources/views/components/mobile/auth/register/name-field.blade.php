@@ -27,7 +27,6 @@
                placeholder="{{ $displayPlaceholder }}"
                value="{{ $value }}"
                autocomplete="name"
-               required
                class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start" />
     </div>
 </div>

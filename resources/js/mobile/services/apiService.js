@@ -459,7 +459,7 @@ export const authService = {
      */
     async checkPhone(phone, clinicId = null) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
             throw createPhoneInvalidError();
         }
 
@@ -480,7 +480,7 @@ export const authService = {
      */
     async patientLogin({ phone, password, clinic_id = null, remember_me = true, device_token = null, platform = 'android' }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
             throw createPhoneInvalidError();
         }
 
@@ -516,7 +516,7 @@ export const authService = {
      */
     async staffLogin({ phone, password, clinic_id = null, remember_me = true, device_token = null, platform = 'android' }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
             throw createPhoneInvalidError();
         }
 
@@ -552,7 +552,7 @@ export const authService = {
      */
     async registerStep1({ phone, name, email = null, password, password_confirmation, birth_date = null, age = null, gender = null, terms_accepted = true, clinic_id = null }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
             throw createPhoneInvalidError();
         }
 
@@ -563,7 +563,7 @@ export const authService = {
 
         return await api.post('/v1/auth/patient-register-step1', {
             phone: normPhone,
-            name: String(name).trim(),
+            name: name ? String(name).trim() : '',
             email: email ? String(email).trim() : null,
             password,
             password_confirmation: password_confirmation || password,
@@ -651,7 +651,7 @@ export const authService = {
      */
     async forgotPassword({ phone, clinic_id = null }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
             throw createPhoneInvalidError();
         }
 

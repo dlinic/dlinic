@@ -48,6 +48,7 @@ return [
         'app_title' => 'Dlinic - Clinic Management',
         'page_title' => 'Page Title',
         'toggle_password_visibility' => 'Toggle password visibility',
+        'default_clinic_name' => 'Dr. Ahmed Clinic',
     ],
     'switcher' => [
         'title' => 'Change App Language',

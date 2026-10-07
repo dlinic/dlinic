@@ -22,7 +22,7 @@
             </div>
 
             <!-- Forgot Form -->
-            <form id="forgot-form" method="POST" action="/mobile/forgot-password" class="space-y-4 pt-1" onsubmit="return false;">
+            <form id="forgot-form" method="POST" action="/mobile/forgot-password" class="space-y-4 pt-1" novalidate onsubmit="return false;">
                 @csrf
 
                 <!-- Phone Field -->

@@ -23,15 +23,8 @@ export function initOnboardingPage() {
         return;
     }
 
-    // 2. Guard Check: If user has already seen onboarding and not forced, forward to login screen
-    const urlParams = new URLSearchParams(window.location.search);
-    if (localStorage.getItem('myclinic_has_seen_onboarding') === 'true' && !urlParams.has('force')) {
-        window.location.href = '/mobile/login';
-        return;
-    }
-
-    // 3. Mark seen on clicking any CTA or Skip button
-    document.querySelectorAll('a[href*="/mobile/register"], a[href*="/mobile/login"], a[href*="/mobile/auth-welcome"]').forEach(btn => {
+    // 2. Mark seen on clicking any CTA or Skip button
+    document.querySelectorAll('a[href*="/mobile/register"], a[href*="/mobile/login"], a[href*="/mobile/auth-welcome"], #onboarding-skip-btn, [data-skip-onboarding]').forEach(btn => {
         btn.addEventListener('click', () => {
             localStorage.setItem('myclinic_has_seen_onboarding', 'true');
             try {

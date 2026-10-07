@@ -48,6 +48,7 @@ return [
         'app_title' => 'ديلينك - عيادة د. أحمد',
         'page_title' => 'عنوان الصفحة',
         'toggle_password_visibility' => 'إظهار / إخفاء كلمة المرور',
+        'default_clinic_name' => 'عيادة د. أحمد',
     ],
     'switcher' => [
         'title' => 'تغيير لغة التطبيق',
