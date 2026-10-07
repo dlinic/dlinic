@@ -120,4 +120,12 @@ class Patient extends Authenticatable
     {
         return $this->hasMany(\Modules\Patient\Models\LabReport::class, 'patient_id');
     }
+
+    /**
+     * Relationship: Patient has many Prescriptions.
+     */
+    public function prescriptions()
+    {
+        return $this->hasMany(\Modules\Patient\Models\Prescription::class, 'patient_id');
+    }
 }

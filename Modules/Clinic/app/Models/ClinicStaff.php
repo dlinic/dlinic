@@ -198,4 +198,12 @@ class ClinicStaff extends Authenticatable
     {
         return $this->hasMany(\Modules\Patient\Models\LabReport::class, 'doctor_id');
     }
+
+    /**
+     * Relationship: ClinicStaff (Doctor) has many Prescriptions.
+     */
+    public function prescriptions()
+    {
+        return $this->hasMany(\Modules\Patient\Models\Prescription::class, 'doctor_id');
+    }
 }
