@@ -20,11 +20,11 @@
     <label for="{{ $id }}" class="text-xs font-bold text-clinic-text block">
         {{ $displayLabel }}
     </label>
-    <div class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-xs transition-all">
-        <!-- Country Flag & Prefix (Always LTR formatted) -->
-        <div class="flex items-center gap-1.5 text-xs font-bold text-clinic-muted rtl:pl-2.5 rtl:border-l ltr:pr-2.5 ltr:border-r border-clinic-border shrink-0 select-none whitespace-nowrap" dir="ltr">
+    <div id="{{ $id }}-wrapper" data-input-wrapper="true" class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-0 transition-all @error($name) input-field-error @enderror">
+        <!-- Country Flag & Prefix -->
+        <div class="flex items-center gap-1.5 text-xs font-bold text-clinic-muted border-e border-clinic-border pe-2.5 shrink-0 select-none whitespace-nowrap">
             <span class="text-sm">🇪🇬</span>
-            <span class="font-mono text-clinic-text font-bold">+20</span>
+            <span dir="ltr" class="font-mono text-clinic-text font-bold">+20</span>
         </div>
 
         <input type="tel"
@@ -33,7 +33,11 @@
                placeholder="{{ $placeholder }}"
                value="{{ $value }}"
                autocomplete="tel"
-               class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start placeholder:text-start font-mono"
+               class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start placeholder:text-start rtl:text-right rtl:placeholder:text-right ltr:text-left ltr:placeholder:text-left font-mono"
                dir="ltr" />
     </div>
+    <p id="{{ $id }}-error" data-field-error="{{ $name }}" class="@error($name) flex @else hidden @enderror text-[11px] font-bold text-clinic-danger text-start select-none transition-all items-center gap-1 mt-1">
+        <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">error</span>
+        <span class="error-text">@error($name){{ $message }}@enderror</span>
+    </p>
 </div>

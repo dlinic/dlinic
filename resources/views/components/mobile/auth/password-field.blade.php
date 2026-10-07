@@ -34,7 +34,7 @@
         @endif
     </div>
 
-    <div class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-xs transition-all">
+    <div id="{{ $id }}-wrapper" data-input-wrapper="true" class="flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-0 transition-all @error($name) input-field-error @enderror">
         <!-- Field Icon -->
         <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0" aria-hidden="true">{{ $icon }}</span>
 
@@ -56,4 +56,8 @@
             <span class="material-symbols-outlined text-[18px]" id="{{ $toggleIconId }}">visibility</span>
         </button>
     </div>
+    <p id="{{ $id }}-error" data-field-error="{{ $name }}" class="@error($name) flex @else hidden @enderror text-[11px] font-bold text-clinic-danger text-start select-none transition-all items-center gap-1 mt-1">
+        <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">error</span>
+        <span class="error-text">@error($name){{ $message }}@enderror</span>
+    </p>
 </div>

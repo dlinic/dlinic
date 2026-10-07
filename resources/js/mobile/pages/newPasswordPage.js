@@ -8,6 +8,7 @@ import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
 import { authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
 import { t } from '../services/i18n.js';
+import { setFieldError, clearFieldError, clearAllErrors, applyBackendErrors } from '../services/formValidation.js';
 
 class NewPasswordPage {
     constructor() {
@@ -194,8 +195,32 @@ class NewPasswordPage {
                 const pass1 = newInput ? newInput.value : '';
                 const pass2 = confirmInput ? confirmInput.value : '';
 
-                // 2. Submit to backend to handle validation and return error messages
+                clearAllErrors(form);
 
+                let hasClientError = false;
+                if (!pass1) {
+                    setFieldError(newInput, t('new_password.validation.password_required', 'يرجى إدخال كلمة المرور الجديدة.'));
+                    newInput.focus();
+                    hasClientError = true;
+                } else if (pass1.length < 6) {
+                    setFieldError(newInput, t('new_password.validation.password_min', 'يجب أن لا تقل كلمة المرور عن 6 أحرف.'));
+                    newInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!pass2) {
+                    setFieldError(confirmInput, t('new_password.validation.confirm_required', 'يرجى تأكيد كلمة المرور الجديدة.'));
+                    if (!hasClientError) confirmInput.focus();
+                    hasClientError = true;
+                } else if (pass1 !== pass2) {
+                    setFieldError(confirmInput, t('new_password.validation.confirm_mismatch', 'كلمتا المرور غير متطابقتين.'));
+                    if (!hasClientError) confirmInput.focus();
+                    hasClientError = true;
+                }
+
+                if (hasClientError) {
+                    return;
+                }
 
                 if (!this.phone || !this.otpCode) {
                     showToast({
@@ -250,7 +275,13 @@ class NewPasswordPage {
                 } catch (error) {
                     console.error('[NewPasswordPage] Error:', error);
                     let errMessage = error.message;
-                    if (error.status === 422 || error.status === 400) {
+                    if (error.status === 422 && error.errors) {
+                        applyBackendErrors(form, error.errors, {
+                            password: newInput,
+                            password_confirmation: confirmInput,
+                        });
+                        errMessage = error.message || t('new_password.error_validation', 'يرجى مراجعة البيانات المدخلة.');
+                    } else if (error.status === 422 || error.status === 400) {
                         errMessage = error.message || t('new_password.invalid_otp_error', 'فشل تحديث كلمة المرور، يرجى التأكد من صحة كود التحقق.');
                     } else if (error.status === 429) {
                         errMessage = t('otp.too_many_attempts', 'تجاوزت الحد المسموح لمحاولات التحديث. يرجى الانتظار دقيقة والمحاولة لاحقاً.');

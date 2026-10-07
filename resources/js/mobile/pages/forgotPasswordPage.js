@@ -5,9 +5,9 @@
 
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
-import { showToast } from '../services/toastManager.js';
-import { authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
+import { authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
 import { t } from '../services/i18n.js';
+import { setFieldError, clearAllErrors, applyBackendErrors } from '../services/formValidation.js';
 
 class ForgotPasswordPage {
     constructor() {
@@ -75,6 +75,18 @@ class ForgotPasswordPage {
                 const rawPhone = phoneInput ? phoneInput.value.trim() : '';
                 const normPhone = normalizePhone(rawPhone);
 
+                clearAllErrors(form);
+
+                if (!rawPhone) {
+                    setFieldError(phoneInput, t('login.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول.'));
+                    phoneInput.focus();
+                    return;
+                } else if (!isValidEgyptianPhone(normPhone)) {
+                    setFieldError(phoneInput, t('login.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01.'));
+                    phoneInput.focus();
+                    return;
+                }
+
                 // 1. Resolve Active Clinic ID context
                 let clinicId = getClinicId();
                 if (!clinicId) {
@@ -84,8 +96,6 @@ class ForgotPasswordPage {
                         setClinicId(clinicId);
                     }
                 }
-
-                // 2. Submit to backend to handle validation and return error messages
 
                 // Loading State
                 this.isSubmitting = true;
@@ -116,7 +126,13 @@ class ForgotPasswordPage {
                 } catch (error) {
                     console.error('[ForgotPasswordPage] Error:', error);
                     let errMessage = error.message;
-                    if (error.status === 404) {
+
+                    if (error.status === 422 && error.errors) {
+                        applyBackendErrors(form, error.errors, { phone: phoneInput });
+                        errMessage = error.message || t('common.review_inputs', 'يرجى مراجعة البيانات المدخلة.');
+                    } else if (error.status === 404) {
+                        setFieldError(phoneInput, t('forgot_password.phone_not_found', 'رقم الهاتف غير مسجل في هذه العيادة.'));
+                        phoneInput.focus();
                         errMessage = t('forgot_password.phone_not_found', 'رقم الهاتف غير مسجل في هذه العيادة.');
                     } else if (error.status === 429) {
                         errMessage = t('otp.too_many_attempts', 'تجاوزت الحد المسموح لمحاولات إرسال الكود. يرجى الانتظار دقيقة والمحاولة لاحقاً.');

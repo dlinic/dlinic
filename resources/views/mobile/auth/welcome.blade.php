@@ -35,13 +35,9 @@
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
-            :avatarImage="$clinicLogo"
-            :avatarIcon="$clinicLogo ? null : 'local_hospital'"
+            :avatarImage="$clinicLogo ?: asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="$clinicTitle"
             :subtitle="$doctorSubtitle"
-            actionIcon="qr_code_scanner"
-            actionUrl="/mobile/scan-qr"
-            :actionText="__('mobile.auth_welcome.scan_clinic_qr')"
         />
 
         <!-- 🔹 Optional Clinic Context Banner / State Notification -->
@@ -57,8 +53,10 @@
                     <div class="absolute -inset-2 bg-clinic-primary/20 rounded-[32px] blur-xl pointer-events-none"></div>
                     <div
                         class="relative w-24 h-24 rounded-[28px] p-2 bg-gradient-to-b from-clinic-primary/20 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/30 shadow-xl shadow-clinic-primary/15 flex items-center justify-center">
-                        <div class="w-full h-full rounded-[20px] bg-clinic-card flex items-center justify-center text-clinic-primary shadow-inner">
-                            <span class="material-symbols-outlined text-[44px]">local_hospital</span>
+                        <div class="w-full h-full rounded-[20px] bg-clinic-card flex items-center justify-center p-2 shadow-inner">
+                            <img src="{{ $clinicLogo ?: asset('images/dlinic/Dlinic_Symbol_Transparent.png') }}"
+                                 alt="Dlinic Logo"
+                                 class="w-full h-full object-contain" />
                         </div>
                     </div>
                 </div>

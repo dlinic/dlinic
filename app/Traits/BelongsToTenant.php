@@ -63,10 +63,19 @@ trait BelongsToTenant
 
     /**
      * Set the connection name for tenant models.
+     *
+     * When multi_database is disabled (all clinics share one DB),
+     * return null to use the default connection (mysql on device).
+     * When multi_database is enabled, route to the 'tenant' connection.
      */
     public function getConnectionName(): ?string
     {
         if (app()->runningUnitTests()) {
+            return null;
+        }
+
+        // Single-database mode: use the default connection (no separate tenant connection)
+        if (! config('tenancy.multi_database', true)) {
             return null;
         }
 

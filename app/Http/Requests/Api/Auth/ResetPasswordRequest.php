@@ -4,9 +4,11 @@ namespace App\Http\Requests\Api\Auth;
 
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 
 class ResetPasswordRequest extends FormRequest
 {
+    use HasClinicIdRule;
     public function authorize(): bool
     {
         return true;
@@ -18,7 +20,7 @@ class ResetPasswordRequest extends FormRequest
             'phone' => ['required', 'string', new ValidPhoneNumber],
             'otp_code' => ['required', 'string', 'size:6'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'clinic_id' => ['nullable', 'integer', 'exists:clinics,id'],
+            'clinic_id' => $this->clinicIdRule(),
         ];
     }
 

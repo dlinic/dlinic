@@ -27,7 +27,8 @@
         <!-- Custom Select Trigger Button -->
         <button type="button"
                 id="register-gender-trigger"
-                class="w-full flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus:border-clinic-primary focus:ring-3 focus:ring-clinic-primary-ring shadow-xs transition-all cursor-pointer text-start">
+                data-input-wrapper="true"
+                class="w-full flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus:border-clinic-primary focus:ring-0 transition-all cursor-pointer text-start @error($genderName) input-field-error @enderror">
             <div class="flex items-center gap-1.5 min-w-0">
                 <span class="material-symbols-outlined text-[17px] text-clinic-muted shrink-0" aria-hidden="true">wc</span>
                 <span id="register-gender-label" class="text-xs font-bold text-clinic-text truncate">
@@ -37,12 +38,18 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted transition-transform duration-200 shrink-0" id="register-gender-chevron">expand_more</span>
         </button>
 
+        <p id="register-gender-error" data-field-error="{{ $genderName }}" class="@error($genderName) flex @else hidden @enderror text-[11px] font-bold text-clinic-danger text-start select-none transition-all items-center gap-1 mt-1">
+            <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">error</span>
+            <span class="error-text">@error($genderName){{ $message }}@enderror</span>
+        </p>
+
         <!-- Custom Dropdown Menu -->
         <div id="register-gender-menu" 
              class="hidden absolute right-0 left-0 top-full mt-1.5 bg-clinic-card border border-clinic-border rounded-2xl shadow-xl p-1.5 z-50 space-y-1 animate-fadeIn text-start select-none">
             
             <!-- Male Option -->
             <div data-gender-val="male" 
+                 data-value="male"
                  class="gender-option-item flex items-center justify-between p-2 px-3 rounded-xl hover:bg-clinic-primary-light hover:text-clinic-primary cursor-pointer transition-colors text-xs font-bold {{ $selectedGender === 'male' ? 'bg-clinic-primary-light text-clinic-primary' : 'text-clinic-text' }}">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-[16px]">male</span>
@@ -53,6 +60,7 @@
 
             <!-- Female Option -->
             <div data-gender-val="female" 
+                 data-value="female"
                  class="gender-option-item flex items-center justify-between p-2 px-3 rounded-xl hover:bg-clinic-primary-light hover:text-clinic-primary cursor-pointer transition-colors text-xs font-bold {{ $selectedGender === 'female' ? 'bg-clinic-primary-light text-clinic-primary' : 'text-clinic-text' }}">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-[16px]">female</span>
@@ -75,7 +83,8 @@
         <!-- Custom Date Trigger Button -->
         <button type="button"
                 id="register-birthdate-trigger"
-                class="w-full flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus:border-clinic-primary focus:ring-3 focus:ring-clinic-primary-ring shadow-xs transition-all cursor-pointer text-start">
+                data-input-wrapper="true"
+                class="w-full flex items-center justify-between bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus:border-clinic-primary focus:ring-0 transition-all cursor-pointer text-start @error($birthDateName) input-field-error @enderror">
             <div class="flex items-center gap-1.5 min-w-0">
                 <span class="material-symbols-outlined text-[17px] text-clinic-muted shrink-0" aria-hidden="true">calendar_month</span>
                 <span id="register-birthdate-label" class="text-xs font-bold text-clinic-text font-mono truncate" dir="ltr">
@@ -85,9 +94,14 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted transition-transform duration-200 shrink-0" id="register-birthdate-chevron">expand_more</span>
         </button>
 
+        <p id="register-birthdate-error" data-field-error="{{ $birthDateName }}" class="@error($birthDateName) flex @else hidden @enderror text-[11px] font-bold text-clinic-danger text-start select-none transition-all items-center gap-1 mt-1">
+            <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">error</span>
+            <span class="error-text">@error($birthDateName){{ $message }}@enderror</span>
+        </p>
+
         <!-- Custom Date Picker Popover Card -->
         <div id="register-birthdate-menu"
-             class="hidden absolute start-0 top-full mt-1.5 w-[300px] max-w-[calc(100vw-2.5rem)] bg-clinic-card border border-clinic-border rounded-2xl shadow-2xl p-3.5 z-50 animate-fadeIn select-none text-start">
+             class="hidden absolute end-0 top-full mt-1.5 w-[300px] max-w-[calc(100vw-2.5rem)] bg-clinic-card border border-clinic-border rounded-2xl shadow-2xl p-3.5 z-50 animate-fadeIn select-none text-start">
             
             <!-- Calendar Navigation Header -->
             <div class="flex items-center justify-between pb-2.5 border-b border-clinic-border">
