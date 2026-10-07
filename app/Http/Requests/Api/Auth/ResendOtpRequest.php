@@ -4,9 +4,11 @@ namespace App\Http\Requests\Api\Auth;
 
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 
 class ResendOtpRequest extends FormRequest
 {
+    use HasClinicIdRule;
     public function authorize(): bool
     {
         return true;
@@ -17,7 +19,7 @@ class ResendOtpRequest extends FormRequest
         return [
             'phone' => ['required', 'string', new ValidPhoneNumber],
             'purpose' => 'nullable|string|in:registration',
-            'clinic_id' => 'nullable|integer|exists:clinics,id',
+            'clinic_id' => $this->clinicIdRule(),
         ];
     }
 

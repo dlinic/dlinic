@@ -4,9 +4,11 @@ namespace App\Http\Requests\Api\Auth;
 
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 
 class PatientRegisterStep1Request extends FormRequest
 {
+    use HasClinicIdRule;
     public function authorize(): bool
     {
         return true;
@@ -23,7 +25,7 @@ class PatientRegisterStep1Request extends FormRequest
             'age' => ['nullable', 'integer', 'min:0', 'max:150'],
             'gender' => ['nullable', 'string', 'in:male,female'],
             'terms_accepted' => ['required', 'accepted'],
-            'clinic_id' => ['nullable', 'integer', 'exists:clinics,id'],
+            'clinic_id' => $this->clinicIdRule(),
         ];
     }
 

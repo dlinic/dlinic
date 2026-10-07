@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Api\Auth;
 
+use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CheckPhoneRequest extends FormRequest
 {
+    use HasClinicIdRule;
+
     public function authorize(): bool
     {
         return true;
@@ -15,8 +18,8 @@ class CheckPhoneRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string', new ValidPhoneNumber],
-            'clinic_id' => 'nullable|integer|exists:clinics,id',
+            'phone'     => ['required', 'string', new ValidPhoneNumber],
+            'clinic_id' => $this->clinicIdRule(),
         ];
     }
 

@@ -15,6 +15,7 @@
 
 @php
     $displayBtnText = $btnText ?? __('mobile.common.continue');
+    $isDirectionalIcon = in_array($btnIcon, ['arrow_back', 'arrow_forward', 'chevron_left', 'chevron_right', 'arrow_right_alt']);
 @endphp
 
 {{--
@@ -32,7 +33,7 @@
             @if($buttonId) id="{{ $buttonId }}" @endif
             class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
         <span @if($buttonTextId) id="{{ $buttonTextId }}" @endif>{{ $displayBtnText }}</span>
-        <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180" @if($buttonIconId) id="{{ $buttonIconId }}" @endif aria-hidden="true">{{ $btnIcon }}</span>
+        <span class="material-symbols-outlined text-[18px] {{ $isDirectionalIcon ? 'rtl:scale-x-100 ltr:-scale-x-100' : '' }}" @if($buttonIconId) id="{{ $buttonIconId }}" @endif aria-hidden="true">{{ $btnIcon }}</span>
     </button>
 
     <!-- Sub-Action (Switch Link or Caption) -->

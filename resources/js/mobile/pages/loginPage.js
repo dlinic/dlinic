@@ -7,7 +7,8 @@ import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
 import {t} from '../services/i18n.js';
-import {authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
+import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
+import {setFieldError, clearFieldError, clearAllErrors, applyBackendErrors} from '../services/formValidation.js';
 
 class LoginPage {
     constructor() {
@@ -89,8 +90,8 @@ class LoginPage {
         const submitIcon = document.getElementById('login-submit-icon');
 
         if (form && phoneInput && passwordInput && submitBtn) {
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
+            const handleSubmit = async (e) => {
+                if (e) e.preventDefault();
 
                 if (this.isSubmitting) return;
 
@@ -98,6 +99,29 @@ class LoginPage {
                 const normPhone = normalizePhone(rawPhone);
                 const password = passwordInput.value;
                 const rememberMe = rememberCheckbox ? rememberCheckbox.checked : true;
+
+                clearAllErrors(form);
+
+                let hasClientError = false;
+                if (!rawPhone) {
+                    setFieldError(phoneInput, t('login.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول.'));
+                    phoneInput.focus();
+                    hasClientError = true;
+                } else if (!isValidEgyptianPhone(normPhone)) {
+                    setFieldError(phoneInput, t('login.validation.phone_invalid', 'يرجى إدخال رقم هاتف صحيح مكون من 11 رقماً ويبدأ بـ 01.'));
+                    phoneInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!password) {
+                    setFieldError(passwordInput, t('login.validation.password_required', 'يرجى إدخال كلمة المرور.'));
+                    if (!hasClientError) passwordInput.focus();
+                    hasClientError = true;
+                }
+
+                if (hasClientError) {
+                    return;
+                }
 
                 // 1. Resolve Active Clinic ID context
                 let clinicId = getClinicId();
@@ -110,8 +134,6 @@ class LoginPage {
                         clinicId = '1';
                     }
                 }
-
-                // 2. Submit to backend to handle validation and return error messages
 
                 // Loading State
                 this.isSubmitting = true;
@@ -187,24 +209,42 @@ class LoginPage {
                         if (userType === 'staff') {
                             window.location.href = targetClinic ? `/mobile/doctor-admin/dashboard?clinic_id=${targetClinic}` : '/mobile/doctor-admin/dashboard';
                         } else {
-                            window.location.href = targetClinic ? `/mobile/active-doctor?clinic_id=${targetClinic}` : '/mobile/active-doctor';
+                            // If user arrived with an explicit clinic query param in URL, go to that clinic, otherwise go to workspaces list
+                            const urlParams = new URLSearchParams(window.location.search);
+                            if (urlParams.has('clinic_id')) {
+                                window.location.href = targetClinic ? `/mobile/active-doctor?clinic_id=${targetClinic}` : '/mobile/active-doctor';
+                            } else {
+                                window.location.href = '/mobile/workspaces';
+                            }
                         }
                     }, 600);
 
                 } catch (error) {
                     console.error('[LoginPage] Login error:', error);
                     let errMessage = error.message;
-                    if (error.status === 401) {
-                        errMessage = t('login.error_401', 'بيانات الدخول غير صحيحة، يرجى التأكد من كلمة المرور.');
+
+                    if (error.status === 422 && error.errors) {
+                        applyBackendErrors(form, error.errors, {
+                            phone: phoneInput,
+                            password: passwordInput,
+                        });
+                        errMessage = null; // Do NOT show toast: displayed directly under inputs with danger border
+                    } else if (error.status === 401) {
+                        setFieldError(passwordInput, t('login.error_401', 'بيانات الدخول غير صحيحة، يرجى التأكد من كلمة المرور.'));
+                        passwordInput.focus();
+                        errMessage = null; // Do NOT show toast: displayed directly under password input
                     } else if (error.status === 403) {
                         errMessage = t('login.error_403', 'عذراً، هذا الحساب غير مصرح له أو معطل حالياً من قِبل الإدارة.');
                     } else if (error.status === 429) {
                         errMessage = t('login.error_429', 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
                     }
-                    showToast({
-                        message: errMessage || t('login.error', 'فشل تسجيل الدخول، يرجى التأكد من صحة البيانات.'),
-                        type: 'error'
-                    });
+
+                    if (errMessage) {
+                        showToast({
+                            message: errMessage || t('login.error', 'فشل تسجيل الدخول، يرجى التأكد من صحة البيانات.'),
+                            type: 'error'
+                        });
+                    }
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
@@ -214,6 +254,12 @@ class LoginPage {
                         submitIcon.classList.remove('animate-spin');
                     }
                 }
+            };
+
+            form.addEventListener('submit', handleSubmit);
+            submitBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                handleSubmit(e);
             });
         }
     }

@@ -4,9 +4,11 @@ namespace App\Http\Requests\Api\Auth;
 
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 
 class ForgotPasswordRequest extends FormRequest
 {
+    use HasClinicIdRule;
     public function authorize(): bool
     {
         return true;
@@ -16,7 +18,7 @@ class ForgotPasswordRequest extends FormRequest
     {
         return [
             'phone' => ['required', 'string', new ValidPhoneNumber],
-            'clinic_id' => ['nullable', 'integer', 'exists:clinics,id'],
+            'clinic_id' => $this->clinicIdRule(),
         ];
     }
 

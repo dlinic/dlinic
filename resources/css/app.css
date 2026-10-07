@@ -467,3 +467,29 @@ html.dark .glass-panel {
     padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)));
 }
 
+/* 🌟 Mobile Input Validation Danger Styling */
+.input-field-error {
+    border: 1px solid #f43f5e !important; /* border-rose-500 */
+    outline: none !important;
+    box-shadow: none !important;
+}
+.input-field-error:focus-within,
+.input-field-error:focus {
+    border: 1px solid #e11d48 !important; /* border-rose-600 */
+    outline: none !important;
+    box-shadow: none !important;
+}
+html.dark .input-field-error,
+.dark .input-field-error {
+    border: 1px solid #fb7185 !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+html.dark .input-field-error:focus-within,
+.dark .input-field-error:focus-within {
+    border: 1px solid #f43f5e !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+

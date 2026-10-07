@@ -26,6 +26,26 @@ import {
     registerDeviceTokenWithBackend,
     removeDeviceTokenFromBackend
 } from './services/notificationManager.js';
+import { initLoginPage } from './pages/loginPage.js';
+import { initRegisterPage } from './pages/registerPage.js';
+import { initGatewayPage } from './pages/gatewayPage.js';
+import { initWorkspaceSelectorPage } from './pages/workspaceSelectorPage.js';
+import { ScanWorkspaceQrPage } from './pages/scanWorkspaceQrPage.js';
+
+function routeCurrentPage() {
+    const path = window.location.pathname;
+    if (path.includes('/login') && !path.includes('/login-otp')) {
+        initLoginPage();
+    } else if (path.includes('/register')) {
+        initRegisterPage();
+    } else if (path.includes('/choose-doctor')) {
+        initGatewayPage();
+    } else if (path.includes('/workspaces')) {
+        initWorkspaceSelectorPage();
+    } else if (path.includes('/scan-qr')) {
+        new ScanWorkspaceQrPage().init();
+    }
+}
 
 // Expose core utilities globally on window for seamless Blade scripts
 window.showToast = showToast;
@@ -93,6 +113,12 @@ function setupGlobalMobileBehaviors() {
 
     // 7. Initialize Desktop Sidebar Accordion & Filter
     initDesktopSidebar();
+
+    // 8. Automatically bind active page controller
+    routeCurrentPage();
+    window.addEventListener('mobile:navigated', () => {
+        routeCurrentPage();
+    });
 }
 
 function setupLinkPrefetcher() {

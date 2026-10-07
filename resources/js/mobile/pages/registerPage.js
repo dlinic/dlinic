@@ -2,7 +2,8 @@ import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
 import { t, getLocale } from '../services/i18n.js';
-import { authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
+import { authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
+import { setFieldError, clearFieldError, clearAllErrors, applyBackendErrors } from '../services/formValidation.js';
 
 class RegisterPage {
     constructor() {
@@ -52,7 +53,7 @@ class RegisterPage {
         const input = document.getElementById('register-gender-input');
         const label = document.getElementById('register-gender-label');
         const chevron = document.getElementById('register-gender-chevron');
-        const items = document.querySelectorAll('.register-gender-item');
+        const items = document.querySelectorAll('.gender-option-item, .register-gender-item');
 
         if (!trigger || !menu || !input) return;
 
@@ -83,20 +84,30 @@ class RegisterPage {
         items.forEach((item) => {
             item.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const val = item.getAttribute('data-value');
-                const text = item.getAttribute('data-label') || item.textContent.trim();
+                const val = item.getAttribute('data-gender-val') || item.getAttribute('data-value') || 'male';
+                const labelSpan = item.querySelector('div > span:not(.material-symbols-outlined)') || item.querySelector('span:not(.material-symbols-outlined)');
+                const text = labelSpan ? labelSpan.textContent.trim() : (item.getAttribute('data-label') || item.textContent.trim());
 
                 input.value = val;
                 if (label) label.textContent = text;
+                clearFieldError('register-gender-trigger');
 
                 items.forEach((i) => {
-                    const icon = i.querySelector('.material-symbols-outlined');
+                    const checkIcon = i.querySelector('.gender-check-icon') || i.querySelector('.material-symbols-outlined:last-child');
                     if (i === item) {
-                        i.classList.add('bg-clinic-primary-light', 'text-clinic-primary', 'font-black');
-                        if (icon) icon.classList.remove('opacity-0');
+                        i.classList.add('bg-clinic-primary-light', 'text-clinic-primary');
+                        i.classList.remove('text-clinic-text');
+                        if (checkIcon) {
+                            checkIcon.classList.remove('opacity-0');
+                            checkIcon.classList.add('opacity-100');
+                        }
                     } else {
-                        i.classList.remove('bg-clinic-primary-light', 'text-clinic-primary', 'font-black');
-                        if (icon) icon.classList.add('opacity-0');
+                        i.classList.remove('bg-clinic-primary-light', 'text-clinic-primary');
+                        i.classList.add('text-clinic-text');
+                        if (checkIcon) {
+                            checkIcon.classList.remove('opacity-100');
+                            checkIcon.classList.add('opacity-0');
+                        }
                     }
                 });
 
@@ -159,6 +170,7 @@ class RegisterPage {
             const formatted = formatDate(selectedYear, selectedMonth, selectedDay);
             input.value = formatted;
             if (label) label.textContent = formatted;
+            clearFieldError('register-birthdate-trigger');
         };
 
         const renderMonthsGrid = () => {
@@ -222,6 +234,7 @@ class RegisterPage {
                     selectedDay = dNum;
                     updateInputAndLabel();
                     renderCalendar();
+                    toggleMenu(false);
                 });
                 daysGrid.appendChild(cell);
             }
@@ -244,6 +257,7 @@ class RegisterPage {
                     selectedDay = d;
                     updateInputAndLabel();
                     renderCalendar();
+                    toggleMenu(false);
                 });
                 daysGrid.appendChild(cell);
             }
@@ -268,6 +282,7 @@ class RegisterPage {
                     selectedDay = j;
                     updateInputAndLabel();
                     renderCalendar();
+                    toggleMenu(false);
                 });
                 daysGrid.appendChild(cell);
             }
@@ -509,6 +524,40 @@ class RegisterPage {
             });
         }
 
+        if (dragArea) {
+            let startY = 0;
+            let currentY = 0;
+
+            dragArea.addEventListener('click', () => {
+                setExpanded(!isExpanded);
+            });
+
+            dragArea.addEventListener('touchstart', (e) => {
+                startY = e.touches[0].clientY;
+                currentY = startY;
+            }, { passive: true });
+
+            dragArea.addEventListener('touchmove', (e) => {
+                currentY = e.touches[0].clientY;
+            }, { passive: true });
+
+            dragArea.addEventListener('touchend', () => {
+                const deltaY = currentY - startY;
+                // Swipe up -> expand
+                if (deltaY < -30 && !isExpanded) {
+                    setExpanded(true);
+                }
+                // Swipe down -> collapse or close
+                else if (deltaY > 50) {
+                    if (isExpanded) {
+                        setExpanded(false);
+                    } else {
+                        closeModal();
+                    }
+                }
+            });
+        }
+
         if (acceptTermsBtn) {
             acceptTermsBtn.addEventListener('click', () => {
                 if (checkbox) checkbox.checked = true;
@@ -535,9 +584,17 @@ class RegisterPage {
         const submitText = document.getElementById('register-submit-text');
         const submitIcon = document.getElementById('register-submit-icon');
 
+        if (termsCheckbox) {
+            termsCheckbox.addEventListener('change', () => {
+                if (termsCheckbox.checked) {
+                    clearFieldError('terms-checkbox');
+                }
+            });
+        }
+
         if (form && submitBtn) {
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
+            const handleSubmit = async (e) => {
+                if (e) e.preventDefault();
 
                 if (this.isSubmitting) return;
 
@@ -551,6 +608,55 @@ class RegisterPage {
                 const passwordConf = passwordConfInput ? passwordConfInput.value : '';
                 const isTermsChecked = termsCheckbox ? termsCheckbox.checked : false;
 
+                clearAllErrors(form);
+
+                let hasClientError = false;
+
+                if (!name || name.length < 3) {
+                    setFieldError(nameInput, t('register.validation.name_required', 'يرجى إدخال الاسم كاملاً (3 أحرف على الأقل).'));
+                    nameInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!rawPhone) {
+                    setFieldError(phoneInput, t('register.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول.'));
+                    if (!hasClientError) phoneInput.focus();
+                    hasClientError = true;
+                } else if (!isValidEgyptianPhone(normPhone)) {
+                    setFieldError(phoneInput, t('register.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01.'));
+                    if (!hasClientError) phoneInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!password) {
+                    setFieldError(passwordInput, t('register.validation.password_required', 'يرجى كتابة كلمة المرور.'));
+                    if (!hasClientError) passwordInput.focus();
+                    hasClientError = true;
+                } else if (password.length < 6) {
+                    setFieldError(passwordInput, t('register.validation.password_min', 'كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.'));
+                    if (!hasClientError) passwordInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!passwordConf) {
+                    setFieldError(passwordConfInput, t('new_password.confirm_required', 'يرجى تأكيد كلمة المرور.'));
+                    if (!hasClientError) passwordConfInput.focus();
+                    hasClientError = true;
+                } else if (password !== passwordConf) {
+                    setFieldError(passwordConfInput, t('new_password.mismatch_error', 'كلمتا المرور غير متطابقتين.'));
+                    if (!hasClientError) passwordConfInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!isTermsChecked) {
+                    setFieldError('terms-checkbox', t('register.validation.terms_required', 'يجب الموافقة على الشروط والأحكام للمتابعة.'));
+                    hasClientError = true;
+                }
+
+                if (hasClientError) {
+                    return;
+                }
+
                 // 1. Resolve Active Clinic ID context
                 let clinicId = getClinicId();
                 if (!clinicId) {
@@ -562,8 +668,6 @@ class RegisterPage {
                         clinicId = '1';
                     }
                 }
-
-                // 2. Submit to backend to handle validation and return error messages
 
                 // Calculate approximate age from birth date if available
                 let age = null;
@@ -620,15 +724,28 @@ class RegisterPage {
                 } catch (error) {
                     console.error('[RegisterPage] Registration error:', error);
                     let errMessage = error.message;
-                    if (error.status === 422) {
-                        errMessage = error.message || t('register.error_422', 'بيانات التسجيل غير مكتملة أو مسجلة مسبقاً.');
+
+                    if (error.status === 422 && error.errors) {
+                        applyBackendErrors(form, error.errors, {
+                            name: nameInput,
+                            phone: phoneInput,
+                            password: passwordInput,
+                            password_confirmation: passwordConfInput,
+                            gender: 'register-gender-trigger',
+                            birth_date: 'register-birthdate-trigger',
+                            terms_accepted: 'terms-checkbox',
+                        });
+                        errMessage = null; // Do NOT show toast: errors are rendered directly under inputs with danger borders
                     } else if (error.status === 429) {
                         errMessage = t('register.error_429', 'تجاوزت الحد المسموح لمحاولات التسجيل. يرجى الانتظار قليلاً والمحاولة لاحقاً.');
                     }
-                    showToast({
-                        message: errMessage || t('register.error', 'فشل إتمام خطوة التسجيل، يرجى المحاولة مرة أخرى.'),
-                        type: 'error'
-                    });
+
+                    if (errMessage) {
+                        showToast({
+                            message: errMessage || t('register.error', 'فشل إتمام خطوة التسجيل، يرجى المحاولة مرة أخرى.'),
+                            type: 'error'
+                        });
+                    }
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
@@ -638,6 +755,12 @@ class RegisterPage {
                         submitIcon.classList.remove('animate-spin');
                     }
                 }
+            };
+
+            form.addEventListener('submit', handleSubmit);
+            submitBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                handleSubmit(e);
             });
         }
     }
