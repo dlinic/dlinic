@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Mobile;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
+
+class LocaleController extends Controller
+{
+    /**
+     * Switch mobile application locale and persist to session & cookie.
+     */
+    public function setLocale(Request $request, ?string $locale = null): JsonResponse|RedirectResponse
+    {
+        $isJsonRequest = $request->isMethod('post') || $request->wantsJson();
+
+        $multiLanguageEnabled = app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled();
+        if (! $multiLanguageEnabled) {
+            $locale = 'ar';
+            session(['locale' => 'ar']);
+            cookie()->queue(cookie('mobile_locale', 'ar', 60 * 24 * 365));
+            App::setLocale('ar');
+            LaravelLocalization::setLocale('ar');
+
+            if ($isJsonRequest) {
+                return response()->json([
+                    'success' => false,
+                    'status' => 'disabled',
+                    'locale' => 'ar',
+                    'direction' => 'rtl',
+                    'message' => 'Multi-language feature is disabled.',
+                ], 403);
+            }
+
+            return redirect()->route('mobile.onboarding', ['lang' => 'ar']);
+        }
+
+        $locale = $locale ?? $request->input('locale', 'ar');
+        $supported = array_keys(config('laravellocalization.supportedLocales', ['ar' => [], 'en' => []]));
+
+        if (!in_array($locale, $supported, true)) {
+            $locale = 'ar';
+        }
+
+        session(['locale' => $locale]);
+        cookie()->queue(cookie('mobile_locale', $locale, 60 * 24 * 365));
+
+        App::setLocale($locale);
+        LaravelLocalization::setLocale($locale);
+
+        $direction = LaravelLocalization::getCurrentLocaleDirection() ?? ($locale === 'ar' ? 'rtl' : 'ltr');
+
+        if ($isJsonRequest) {
+            return response()->json([
+                'success' => true,
+                'status' => 'success',
+                'locale' => $locale,
+                'direction' => $direction,
+            ]);
+        }
+
+        $backUrl = $request->headers->get('referer') ?? url()->previous();
+        if ($backUrl) {
+            $parsedUrl = parse_url($backUrl);
+            if ($parsedUrl === false) {
+                return redirect()->route('mobile.onboarding', ['lang' => $locale]);
+            }
+
+            $refererHost = $parsedUrl['host'] ?? null;
+            $appHost = $request->getHost();
+
+            // Strictly validate same host if host is present in referer URL
+            if ($refererHost !== null && !hash_equals(strtolower($appHost), strtolower($refererHost))) {
+                return redirect()->route('mobile.onboarding', ['lang' => $locale]);
+            }
+
+            // Reject invalid schemes (e.g., javascript:, data:)
+            if (isset($parsedUrl['scheme']) && !in_array(strtolower($parsedUrl['scheme']), ['http', 'https'], true)) {
+                return redirect()->route('mobile.onboarding', ['lang' => $locale]);
+            }
+
+            $path = $parsedUrl['path'] ?? '/mobile';
+
+            // Avoid redirect loops if referer was a set-locale endpoint
+            if (str_contains($path, '/set-locale') || str_contains($path, '/locale')) {
+                return redirect()->route('mobile.onboarding', ['lang' => $locale]);
+            }
+
+            // Ensure path is internal and does not start with protocol-relative '//'
+            if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
+                return redirect()->route('mobile.onboarding', ['lang' => $locale]);
+            }
+
+            $query = [];
+            if (isset($parsedUrl['query'])) {
+                parse_str($parsedUrl['query'], $query);
+            }
+
+            // Always update or append lang query parameter to guarantee new locale precedence
+            $query['lang'] = $locale;
+            unset($query['locale']);
+
+            $queryString = '?' . http_build_query($query);
+            $fragment = isset($parsedUrl['fragment']) ? '#' . $parsedUrl['fragment'] : '';
+
+            return redirect()->to($path . $queryString . $fragment);
+        }
+
+        return redirect()->route('mobile.onboarding', ['lang' => $locale]);
+    }
+}

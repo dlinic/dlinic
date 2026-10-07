@@ -1,35 +1,35 @@
 <x-mobile.layout :hideBottomNav="true">
-    <x-slot:title>إنشاء حساب مريض جديد - فتح ملف طبي</x-slot:title>
+    <x-slot:title>{{ __('mobile.register.page_title') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/auth-welcome"
-            title="إنشاء حساب مريض جديد"
-            subtitle="فتح ملف طبي وسجل صحي"
+            :title="__('mobile.register.header_title')"
+            :subtitle="__('mobile.register.header_subtitle')"
         />
 
         <!-- 🔹 2. Scrollable Registration Form Content (Natural Native Flow) -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 space-y-5 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 space-y-5 text-start">
 
             <!-- Registration Intro -->
             <div class="space-y-2 pt-1">
                 <x-mobile.auth.intro
-                    title="بيانات الملف الطبي والشخصي 🩺"
-                    description="أدخل بياناتك بدقة لربطها بملفك الصحي وكشوفات العيادة."
+                    :title="__('mobile.register.intro_title')"
+                    :description="__('mobile.register.intro_desc')"
                 />
             </div>
 
-            <form id="register-form" method="POST" action="/mobile/register" class="space-y-4 pt-1" onsubmit="return false;">
+            <form id="register-form" method="POST" action="/mobile/register" class="space-y-4 pt-1" novalidate onsubmit="return false;">
                 @csrf
 
                 <!-- Full Name Field -->
                 <x-mobile.auth.register.name-field
                     name="name"
                     value=""
-                    label="الاسم بالكامل (ثلاثي أو رباعي) *"
-                    placeholder="مثال: محمد عبد الله محمود"
+                    :label="__('mobile.register.name_label') . ' *'"
+                    :placeholder="__('mobile.register.name_placeholder')"
                 />
 
                 <!-- Phone Field -->
@@ -37,8 +37,8 @@
                     id="register-phone-input"
                     name="phone"
                     value=""
-                    label="رقم الهاتف المحمول (لتلقي الـ OTP) *"
-                    placeholder="01012345678"
+                    :label="__('mobile.register.phone_label') . ' *'"
+                    :placeholder="__('mobile.register.phone_placeholder')"
                 />
 
                 <!-- Gender & Birth Date 2-Column Row -->
@@ -56,8 +56,8 @@
                     toggleIconId="register-password-icon"
                     name="password"
                     value=""
-                    label="كلمة المرور *"
-                    placeholder="8 أحرف على الأقل تحتوي أرقام ورموز"
+                    :label="__('mobile.register.password_label') . ' *'"
+                    :placeholder="__('mobile.register.password_placeholder')"
                     autocomplete="new-password"
                 />
 
@@ -68,8 +68,8 @@
                     toggleIconId="register-password-conf-icon"
                     name="password_confirmation"
                     value=""
-                    label="تأكيد كلمة المرور *"
-                    placeholder="أعد إدخال كلمة المرور للتأكيد"
+                    :label="__('mobile.new_password.confirm_password_label') . ' *'"
+                    :placeholder="__('mobile.new_password.confirm_password_placeholder')"
                     autocomplete="new-password"
                 />
 
@@ -88,12 +88,12 @@
             buttonId="register-submit-btn"
             buttonTextId="register-submit-text"
             buttonIconId="register-submit-icon"
-            btnText="المتابعة والتحقق من الهاتف (OTP)"
+            :btnText="__('mobile.register.submit_btn')"
             btnIcon="verified_user"
-            switchText="لديك حساب بالفعل؟"
-            switchActionText="تسجيل الدخول"
+            :switchText="__('mobile.register.already_have_account')"
+            :switchActionText="__('mobile.register.login_link')"
             switchActionUrl="/mobile/login"
-            securityText="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
+            :securityText="__('mobile.login.security_badge')"
         />
 
         <!-- 🔹 4. Medical Terms & Conditions Slide-up Drawer Modal -->

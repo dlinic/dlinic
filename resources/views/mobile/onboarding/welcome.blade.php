@@ -2,31 +2,33 @@
     @php
         $clinicId = $clinic->id ?? null;
         $docName = $clinic->doctor_name ?? null;
+        $isAr = app()->getLocale() === 'ar';
+        $clinicPrefix = $isAr ? 'عيادة ' : 'Clinic ';
+        $docPrefix = $isAr ? 'عيادة د. ' : 'Dr. ';
         if ($docName) {
-            $clinicTitle = (str_starts_with($docName, 'د.') || str_starts_with($docName, 'أ.د.'))
-                ? 'عيادة ' . $docName 
-                : 'عيادة د. ' . $docName;
-            $doctorSubtitle = $clinic->specialty->name ?? 'عيادة تخصصية معتمدة';
+            $clinicTitle = (str_starts_with($docName, 'د.') || str_starts_with($docName, 'أ.د.') || str_starts_with($docName, 'Dr.'))
+                ? $clinicPrefix . $docName
+                : $docPrefix . $docName;
+            $doctorSubtitle = $clinic->specialty->name ?? __('mobile.onboarding.default_subtitle');
         } elseif ($clinic && $clinic->name) {
             $clinicTitle = $clinic->name;
-            $doctorSubtitle = $clinic->specialty->name ?? 'العيادة الرقمية';
+            $doctorSubtitle = $clinic->specialty->name ?? __('mobile.onboarding.default_subtitle');
         } else {
-            $clinicTitle = 'منصة العيادة الذكية';
-            $doctorSubtitle = 'المنظومة الطبية لإدارة العيادات والمواعيد';
+            $clinicTitle = config('app.name', 'Dlinic');
+            $doctorSubtitle = __('mobile.onboarding.default_subtitle');
         }
         $clinicLogo = ($clinic && $clinic->logo)
             ? asset('storage/' . $clinic->logo)
-            : null;
+            : asset('images/dlinic/dlinic_logo.png');
     @endphp
 
-    <x-slot:title>{{ $clinic ? 'مرحباً بك في ' . $clinicTitle : 'مرحباً بك في منصة العيادة الذكية' }} - البداية</x-slot:title>
+    <x-slot:title>{{ $clinic ? __('mobile.onboarding.welcome_to', ['clinic' => $clinicTitle]) : __('mobile.onboarding.welcome_platform') }} - {{ __('mobile.onboarding.badge') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="onboarding-page-root" data-clinic-id="{{ $clinicId }}">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header with Dynamic Clinic -->
         <x-mobile.preauth-header
             :avatarImage="$clinicLogo"
-            :avatarIcon="$clinicLogo ? null : 'local_hospital'"
             :title="$clinicTitle"
             :subtitle="$doctorSubtitle"
         />
@@ -49,7 +51,7 @@
             <!-- Bottom Action Buttons -->
             <x-mobile.onboarding.action-buttons
                 :registerUrl="$clinicId ? '/mobile/register?clinic_id=' . $clinicId : '/mobile/register'"
-                :loginUrl="$clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login'"
+                :skipUrl="$clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login'"
             />
         </div>
 

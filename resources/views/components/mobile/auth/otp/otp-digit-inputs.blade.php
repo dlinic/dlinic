@@ -18,7 +18,7 @@
                    data-index="{{ $i }}"
                    value="{{ $defaultValues[$i] ?? '' }}"
                    autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
-                   aria-label="الرقم {{ $i + 1 }} من رمز التحقق"
+                   aria-label="{{ __('mobile.otp.digit_label', ['number' => $i + 1]) }}"
                    class="otp-digit-input bg-clinic-card text-clinic-text text-xl sm:text-2xl font-black font-mono caret-clinic-primary cursor-text selection:bg-transparent shrink-0" />
         @endfor
     </div>

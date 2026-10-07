@@ -1,7 +1,12 @@
 @props([
-    'instructions' => 'وجه الكاميرا نحو باركود عيادة الطبيب',
-    'hint' => 'الموجود بلافتة العيادة، الروشتة، أو الكارت الشخصي',
+    'instructions' => null,
+    'hint' => null,
 ])
+
+@php
+    $displayInstructions = $instructions ?? __('mobile.scan_qr.camera_instructions');
+    $displayHint = $hint ?? __('mobile.scan_qr.camera_hint');
+@endphp
 
 {{--
     ==============================================================================
@@ -21,8 +26,8 @@
     <div class="absolute top-3 inset-x-3 flex items-center justify-between z-10">
         <button type="button"
                 id="toggle-torch-btn"
-                title="تشغيل الفلاش"
-                aria-label="تشغيل الفلاش"
+                title="{{ __('mobile.scan_qr.turn_on_flash') }}"
+                aria-label="{{ __('mobile.scan_qr.turn_on_flash') }}"
                 class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-md transition-all active:scale-90 cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">flash_on</span>
         </button>
@@ -33,8 +38,8 @@
 
         <button type="button"
                 id="switch-camera-btn"
-                title="تبديل الكاميرا"
-                aria-label="تبديل الكاميرا"
+                title="{{ __('mobile.scan_qr.switch_camera') }}"
+                aria-label="{{ __('mobile.scan_qr.switch_camera') }}"
                 class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-md transition-all active:scale-90 cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">flip_camera_ios</span>
         </button>
@@ -48,6 +53,6 @@
         <span class="material-symbols-outlined text-[42px] text-white/40 animate-pulse" aria-hidden="true">qr_code</span>
     </div>
 
-    <p id="camera-instructions-text" class="text-xs font-black text-white leading-tight z-10">{{ $instructions }}</p>
-    <span id="camera-hint-text" class="text-[10px] text-slate-400 font-bold mt-1 z-10">{{ $hint }}</span>
+    <p id="camera-instructions-text" class="text-xs font-black text-white leading-tight z-10">{{ $displayInstructions }}</p>
+    <span id="camera-hint-text" class="text-[10px] text-slate-400 font-bold mt-1 z-10">{{ $displayHint }}</span>
 </div>

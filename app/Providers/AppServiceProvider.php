@@ -16,8 +16,12 @@ use App\Observers\PackageObserver;
 use App\Observers\SpecialtyObserver;
 use App\Support\PhoneNormalizer;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -137,6 +141,19 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return $limits;
+        });
+
+        // ── NativePHP Android Configuration Sync Hooks ──
+        Event::listen(CommandStarting::class, function (CommandStarting $event) {
+            if (in_array($event->command, ['native:run', 'native:build'], true)) {
+                Artisan::call('native:sync-android-config');
+            }
+        });
+
+        Event::listen(CommandFinished::class, function (CommandFinished $event) {
+            if (in_array($event->command, ['native:install', 'native:run', 'native:build'], true) && $event->exitCode === 0) {
+                Artisan::call('native:sync-android-config');
+            }
         });
     }
 }

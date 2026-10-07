@@ -18,6 +18,7 @@ import {
     setClinicId
 } from '../services/apiService.js';
 import { showToast } from '../services/toastManager.js';
+import { t } from '../services/i18n.js';
 
 /**
  * Initializes active doctor page.
@@ -98,7 +99,7 @@ async function loadActiveDoctorData() {
         const patient = data?.patient;
 
         if (!clinic || !clinic.id) {
-            throw new Error('لم يتم العثور على عيادة نشطة بحسابك.');
+            throw new Error(t('active_doctor.no_active_clinic', 'لم يتم العثور على عيادة نشطة بحسابك.'));
         }
 
         // Keep context in sync
@@ -110,17 +111,17 @@ async function loadActiveDoctorData() {
         const patientName = patient?.name || user?.name;
         if (greetingEl && patientName) {
             const firstName = patientName.split(' ')[0];
-            greetingEl.textContent = `أهلاً بك يا ${firstName}`;
+            greetingEl.textContent = t('active_doctor.welcome_patient', `أهلاً بك يا ${firstName}`, {name: firstName});
         }
 
         const nameEl = document.getElementById('active-doctor-name');
         if (nameEl) {
-            nameEl.textContent = clinic.doctor_name || clinic.name || 'طبيب متخصص';
+            nameEl.textContent = clinic.doctor_name || clinic.name || t('workspaces.specialist_doctor', 'طبيب متخصص');
         }
 
         const specialtyEl = document.getElementById('active-doctor-specialty');
         if (specialtyEl) {
-            specialtyEl.textContent = clinic.specialty || 'استشاري أمراض الباطنة والقلب';
+            specialtyEl.textContent = clinic.specialty || t('active_doctor.default_specialty', 'استشاري أمراض الباطنة والقلب');
         }
 
         const branchEl = document.getElementById('active-doctor-branch');
@@ -130,7 +131,7 @@ async function loadActiveDoctorData() {
 
         const fileEl = document.getElementById('active-doctor-file-number');
         if (fileEl && patient?.file_number) {
-            fileEl.textContent = `ملف: #${patient.file_number}`;
+            fileEl.textContent = `${t('active_doctor.file_prefix', 'ملف')}: #${patient.file_number}`;
         }
 
         const imgEl = document.getElementById('active-doctor-image');
@@ -145,7 +146,7 @@ async function loadActiveDoctorData() {
         if (enterBtn) {
             enterBtn.setAttribute('href', `/mobile/home?clinic_id=${clinic.id}`);
             const span = enterBtn.querySelector('span:first-child');
-            if (span) span.textContent = 'دخول للعيادة';
+            if (span) span.textContent = t('active_doctor.btn_enter_clinic', 'دخول للعيادة');
         }
 
         if (skeleton) skeleton.classList.add('hidden');
@@ -161,13 +162,13 @@ async function loadActiveDoctorData() {
             return;
         }
 
-        let friendlyMessage = 'تعذر تحميل بيانات العيادة الحالية.';
+        let friendlyMessage = t('active_doctor.error_load', 'تعذر تحميل بيانات العيادة الحالية.');
         if (status === 403) {
-            friendlyMessage = 'غير مصرح بهذا الحساب بالوصول لبيانات هذه العيادة.';
+            friendlyMessage = t('active_doctor.error_unauthorized', 'غير مصرح بهذا الحساب بالوصول لبيانات هذه العيادة.');
         } else if (status === 404) {
-            friendlyMessage = 'لم يتم العثور على العيادة المطلوبة أو أنها غير نشطة حالياً.';
+            friendlyMessage = t('active_doctor.error_not_found', 'لم يتم العثور على العيادة المطلوبة أو أنها غير نشطة حالياً.');
         } else if (status === 422) {
-            friendlyMessage = err.message || 'معرف العيادة غير صالح.';
+            friendlyMessage = err.message || t('active_doctor.error_invalid_clinic', 'معرف العيادة غير صالح.');
         } else if (err.message) {
             friendlyMessage = err.message;
         }
@@ -205,9 +206,9 @@ function setupRetryButton() {
  * @returns {string}
  */
 function formatBranches(branches) {
-    if (!branches) return 'الفرع الرئيسي';
+    if (!branches) return t('workspaces.main_branch', 'الفرع الرئيسي');
     if (Array.isArray(branches)) {
-        if (branches.length === 0) return 'الفرع الرئيسي';
+        if (branches.length === 0) return t('workspaces.main_branch', 'الفرع الرئيسي');
         return branches.map(b => b.name || b).join(' • ');
     }
     return String(branches);

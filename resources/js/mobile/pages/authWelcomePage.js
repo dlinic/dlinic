@@ -7,6 +7,7 @@
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {getAuthToken, fetchClinicConfig, STORAGE_KEYS, isPositiveInteger} from '../services/apiService.js';
+import {t} from '../services/i18n.js';
 
 export function initAuthWelcomePage() {
     // 1. Guard Check: If already authenticated, forward to home
@@ -59,9 +60,9 @@ async function syncActiveWorkspaceBranding() {
                 <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center justify-between gap-2">
                     <span class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px] text-rose-600">error</span>
-                        <span>معرف العيادة غير صحيح.</span>
+                        <span>${t('auth_welcome.invalid_clinic_id', 'معرف العيادة غير صحيح.')}</span>
                     </span>
-                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">اختيار عيادة</a>
+                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">${t('workspaces.title', 'اختيار عيادة')}</a>
                 </div>
             `;
             statusContainer.classList.remove('hidden');
@@ -74,7 +75,7 @@ async function syncActiveWorkspaceBranding() {
             statusContainer.innerHTML = `
                 <div class="p-2 rounded-xl bg-clinic-primary-light text-clinic-primary text-xs font-semibold flex items-center justify-center gap-2">
                     <span class="material-symbols-outlined text-[15px] animate-spin">progress_activity</span>
-                    <span>جاري تحميل بيانات العيادة...</span>
+                    <span>${t('common.loading', 'جاري تحميل بيانات العيادة...')}</span>
                 </div>
             `;
             statusContainer.classList.remove('hidden');
@@ -89,7 +90,8 @@ async function syncActiveWorkspaceBranding() {
         }
 
         if (clinic) {
-            const displayName = clinic.name || (clinic.doctor_name ? `د. ${clinic.doctor_name}` : null);
+            const drPrefix = t('common.dr_prefix', 'د.');
+            const displayName = clinic.name || (clinic.doctor_name ? `${drPrefix} ${clinic.doctor_name}` : null);
             if (doctorBrandTitle && displayName) {
                 doctorBrandTitle.textContent = displayName;
             }
@@ -97,14 +99,14 @@ async function syncActiveWorkspaceBranding() {
                 doctorBrandDesc.textContent = clinic.description;
             }
             if (activeWorkspaceBadge) {
-                activeWorkspaceBadge.textContent = 'العيادة النشطة المعتمدة';
+                activeWorkspaceBadge.textContent = t('workspaces.active_workspace', 'العيادة النشطة المعتمدة');
             }
         }
     } catch (e) {
         if (statusContainer) {
             const isNotFound = e.response?.status === 404;
             const isInvalid = e.response?.status === 422;
-            const msg = isNotFound ? 'العيادة المحددة غير موجودة أو غير نشطة.' : (isInvalid ? 'معرف العيادة غير صالح.' : 'تعذر تحميل بيانات العيادة.');
+            const msg = isNotFound ? t('auth_welcome.clinic_not_found', 'العيادة المحددة غير موجودة أو غير نشطة.') : (isInvalid ? t('auth_welcome.invalid_clinic_id', 'معرف العيادة غير صالح.') : t('common.error', 'تعذر تحميل بيانات العيادة.'));
 
             statusContainer.innerHTML = `
                 <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center justify-between gap-2">
@@ -112,7 +114,7 @@ async function syncActiveWorkspaceBranding() {
                         <span class="material-symbols-outlined text-[16px] text-amber-600">warning</span>
                         <span>${msg}</span>
                     </span>
-                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">اختيار عيادة</a>
+                    <a href="/mobile/workspaces" class="text-xs font-bold underline hover:opacity-80">${t('workspaces.title', 'اختيار عيادة')}</a>
                 </div>
             `;
             statusContainer.classList.remove('hidden');

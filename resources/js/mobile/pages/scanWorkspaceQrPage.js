@@ -18,6 +18,7 @@ import {
     getClinicId
 } from '../services/apiService.js';
 import { platformCamera } from '../services/nativePlatformAdapter.js';
+import { t } from '../services/i18n.js';
 
 export class ScanWorkspaceQrPage {
     constructor() {
@@ -83,8 +84,10 @@ export class ScanWorkspaceQrPage {
                 const torchSuccess = await platformCamera.setTorch(this.isTorchOn);
                 showToast({
                     message: this.isTorchOn
-                        ? (torchSuccess ? 'تم تشغيل فلاش الكاميرا 💡' : 'الفلاش غير مدعوم على هذه الكاميرا')
-                        : 'تم إيقاف الفلاش',
+                        ? (torchSuccess
+                            ? t('scan_qr.torch_on', 'تم تشغيل فلاش الكاميرا 💡')
+                            : t('scan_qr.torch_unsupported', 'الفلاش غير مدعوم على هذه الكاميرا'))
+                        : t('scan_qr.torch_off', 'تم إيقاف الفلاش'),
                     type: 'info'
                 });
             });
@@ -95,7 +98,9 @@ export class ScanWorkspaceQrPage {
                 e.stopPropagation();
                 this.isFrontCamera = !this.isFrontCamera;
                 showToast({
-                    message: this.isFrontCamera ? 'تم التبديل للكاميرا الأمامية 🔄' : 'تم التبديل للكاميرا الخلفية 🔄',
+                    message: this.isFrontCamera
+                        ? t('scan_qr.camera_switched_front', 'تم التبديل للكاميرا الأمامية 🔄')
+                        : t('scan_qr.camera_switched_back', 'تم التبديل للكاميرا الخلفية 🔄'),
                     type: 'info'
                 });
 
@@ -145,7 +150,7 @@ export class ScanWorkspaceQrPage {
         const video = document.getElementById('camera-preview-video');
         if (video) video.classList.add('hidden');
         showToast({
-            message: 'تم إيقاف الكاميرا.',
+            message: t('scan_qr.camera_stopped', 'تم إيقاف الكاميرا.'),
             type: 'info'
         });
     }
@@ -167,7 +172,7 @@ export class ScanWorkspaceQrPage {
 
         this.updateCameraBadge('CONNECTING CAMERA...', true);
         showToast({
-            message: 'جاري تشغيل ماسح الكاميرا...',
+            message: t('scan_qr.camera_starting', 'جاري تشغيل ماسح الكاميرا...'),
             type: 'info'
         });
 
@@ -178,14 +183,14 @@ export class ScanWorkspaceQrPage {
             const result = await platformCamera.scanQr({
                 videoElement: video,
                 facingMode: this.isFrontCamera ? 'user' : 'environment',
-                prompt: 'وجه الكاميرا نحو باركود عيادة الطبيب'
+                prompt: t('scan_qr.camera_instructions', 'وجه الكاميرا نحو باركود عيادة الطبيب')
             });
 
             if (result.status === 'unsupported') {
                 this.updateCameraBadge('CAMERA UNSUPPORTED', false);
                 if (video) video.classList.add('hidden');
                 showToast({
-                    message: result.error || 'الماسح الضوئي للكاميرا غير مدعوم في هذا المتصفح. يرجى إدخال الكود يدوياً.',
+                    message: result.error || t('scan_qr.camera_unsupported', 'الماسح الضوئي للكاميرا غير مدعوم في هذا المتصفح. يرجى إدخال الكود يدوياً.'),
                     type: 'warning'
                 });
                 const manualInput = document.getElementById('manual-doctor-code-input');
@@ -200,7 +205,7 @@ export class ScanWorkspaceQrPage {
                 this.updateCameraBadge('PERMISSION DENIED', false);
                 if (video) video.classList.add('hidden');
                 showToast({
-                    message: result.error || 'تم رفض إذن الكاميرا. يرجى تفعيل إذن الكاميرا من إعدادات المتصفح أو الهاتف.',
+                    message: result.error || t('scan_qr.camera_denied', 'تم رفض إذن الكاميرا. يرجى تفعيل إذن الكاميرا من إعدادات المتصفح أو الهاتف.'),
                     type: 'error'
                 });
                 return;
@@ -210,7 +215,7 @@ export class ScanWorkspaceQrPage {
                 this.updateCameraBadge('AUTO-DETECT ACTIVE', false);
                 if (video) video.classList.add('hidden');
                 showToast({
-                    message: 'تم إلغاء عملية المسح الضوئي.',
+                    message: t('scan_qr.camera_cancelled', 'تم إلغاء عملية المسح الضوئي.'),
                     type: 'info'
                 });
                 return;
@@ -232,7 +237,7 @@ export class ScanWorkspaceQrPage {
             this.updateCameraBadge('ERROR', false);
             if (video) video.classList.add('hidden');
             showToast({
-                message: 'حدث خطأ غير متوقع أثناء تشغيل الكاميرا.',
+                message: t('scan_qr.camera_error', 'حدث خطأ غير متوقع أثناء تشغيل الكاميرا.'),
                 type: 'error'
             });
         } finally {
@@ -242,12 +247,12 @@ export class ScanWorkspaceQrPage {
 
     parseScannedCode(rawCode) {
         if (!rawCode || typeof rawCode !== 'string') {
-            return { valid: false, error: 'رمز QR المقروء فارغ أو غير صالح.' };
+            return { valid: false, error: t('scan_qr.code_empty', 'رمز QR المقروء فارغ أو غير صالح.') };
         }
 
         const trimmed = rawCode.trim();
         if (!trimmed) {
-            return { valid: false, error: 'رمز QR المقروء فارغ.' };
+            return { valid: false, error: t('scan_qr.code_empty', 'رمز QR المقروء فارغ.') };
         }
 
         // Detect if input has a URI scheme (e.g. scheme:...)
@@ -259,7 +264,7 @@ export class ScanWorkspaceQrPage {
 
             // Strictly reject unknown or dangerous schemes (javascript:, data:, file:, etc.)
             if (!ALLOWED_SCHEMES.includes(scheme)) {
-                return { valid: false, error: 'مخطط الرابط غير مدعوم أو غير مصرح به.' };
+                return { valid: false, error: t('scan_qr.scheme_unauthorized', 'مخطط الرابط غير مدعوم أو غير مصرح به.') };
             }
 
             try {
@@ -299,7 +304,7 @@ export class ScanWorkspaceQrPage {
                     }
 
                     if (!hasJoinWorkspace) {
-                        return { valid: false, error: 'مسار الرابط غير مخصص للانضمام إلى مساحة العمل (join-workspace).' };
+                        return { valid: false, error: t('scan_qr.path_not_join', 'مسار الرابط غير مخصص للانضمام إلى مساحة العمل (join-workspace).') };
                     }
                 }
 
@@ -307,7 +312,7 @@ export class ScanWorkspaceQrPage {
                 const isHttpScheme = scheme === 'http' || scheme === 'https';
                 if (isHttpScheme) {
                     if (!parsedUrl) {
-                        return { valid: false, error: 'صيغة رابط HTTP غير صالحة.' };
+                        return { valid: false, error: t('scan_qr.invalid_url', 'صيغة رابط HTTP غير صالحة.') };
                     }
 
                     const appHostname = (typeof window !== 'undefined' && window.location?.hostname)
@@ -321,12 +326,12 @@ export class ScanWorkspaceQrPage {
                         urlHostname === '127.0.0.1';
 
                     if (!isTrustedHost) {
-                        return { valid: false, error: 'النطاق الخارجي للرابط غير موثوق أو غير مصرح به.' };
+                        return { valid: false, error: t('scan_qr.untrusted_host', 'النطاق الخارجي للرابط غير موثوق أو غير مصرح به.') };
                     }
 
                     const pathSegments = (parsedUrl.pathname || '').toLowerCase().split('/').filter(Boolean);
                     if (!pathSegments.includes('join-workspace')) {
-                        return { valid: false, error: 'مسار الرابط غير مخصص للانضمام إلى مساحة العمل (join-workspace).' };
+                        return { valid: false, error: t('scan_qr.path_not_join', 'مسار الرابط غير مخصص للانضمام إلى مساحة العمل (join-workspace).') };
                     }
                 }
 
@@ -339,9 +344,9 @@ export class ScanWorkspaceQrPage {
                 }
 
                 // If it is an allowed URL but has no token or code query param, NEVER send the full URL as short_code!
-                return { valid: false, error: 'رابط QR غير معروف أو لا يحتوي على رمز عيادة صالح.' };
+                return { valid: false, error: t('scan_qr.no_valid_code_in_url', 'رابط QR غير معروف أو لا يحتوي على رمز عيادة صالح.') };
             } catch (_) {
-                return { valid: false, error: 'صيغة رابط QR غير صالحة.' };
+                return { valid: false, error: t('scan_qr.invalid_qr_url', 'صيغة رابط QR غير صالحة.') };
             }
         }
 
@@ -356,14 +361,14 @@ export class ScanWorkspaceQrPage {
             return { valid: true, type: 'short_code', value: trimmed };
         }
 
-        return { valid: false, error: 'رمز QR غير صالح أو يحتوي على أحرف غير مدعومة.' };
+        return { valid: false, error: t('scan_qr.unsupported_characters', 'رمز QR غير صالح أو يحتوي على أحرف غير مدعومة.') };
     }
 
     async processScannedCode(rawCode) {
         const parsed = this.parseScannedCode(rawCode);
         if (!parsed.valid) {
             showToast({
-                message: parsed.error || 'رمز QR المقروء فارغ أو غير صالح.',
+                message: parsed.error || t('scan_qr.code_empty', 'رمز QR المقروء فارغ أو غير صالح.'),
                 type: 'error'
             });
             return;
@@ -374,7 +379,7 @@ export class ScanWorkspaceQrPage {
             : { short_code: parsed.value };
 
         showToast({
-            message: 'تم التقاط الرمز، جاري التحقق من بيانات العيادة...',
+            message: t('scan_qr.code_captured', 'تم التقاط الرمز، جاري التحقق من بيانات العيادة...'),
             type: 'info'
         });
 
@@ -387,25 +392,26 @@ export class ScanWorkspaceQrPage {
                 this.lastResolvedCode = parsed.type === 'short_code' ? parsed.value : null;
                 this.lastResolvedToken = parsed.type === 'token' ? parsed.value : null;
 
+                const clinicName = clinic.name || clinic.doctor_name || '';
                 showToast({
-                    message: `تم التعرف على عيادة (${clinic.name || clinic.doctor_name}) بنجاح! 👨‍⚕️`,
+                    message: t('scan_qr.clinic_recognized_toast', 'تم التعرف على العيادة: :clinic', {clinic: clinicName, name: clinicName}),
                     type: 'success'
                 });
 
                 this.renderPreviewCard(clinic, this.lastResolvedCode || clinic.short_code);
             } else {
-                throw new Error('لم يتم العثور على العيادة المرتبطة بهذا الرمز.');
+                throw new Error(t('scan_qr.clinic_not_found', 'لم يتم العثور على العيادة المرتبطة بهذا الرمز.'));
             }
         } catch (error) {
             const status = error.status || error.response?.status;
-            let message = 'رمز QR غير صالح أو منتهي الصلاحية.';
+            let message = t('scan_qr.invalid_or_expired', 'رمز QR غير صالح أو منتهي الصلاحية.');
 
             if (status === 404) {
-                message = 'رمز QR غير مرتبط بأي عيادة نشطة.';
+                message = t('scan_qr.qr_not_linked', 'رمز QR غير مرتبط بأي عيادة نشطة.');
             } else if (status === 422) {
-                message = 'صيغة رمز QR غير صالحة.';
+                message = t('scan_qr.qr_format_invalid', 'صيغة رمز QR غير صالحة.');
             } else if (status === 429) {
-                message = 'تجاوزت الحد المسموح من المحاولات، يرجى الانتظار قليلاً.';
+                message = t('scan_qr.too_many_attempts', 'تجاوزت الحد المسموح من المحاولات، يرجى الانتظار قليلاً.');
             } else if (error.message) {
                 message = error.message;
             }
@@ -433,7 +439,7 @@ export class ScanWorkspaceQrPage {
                 if (!code) {
                     input.setAttribute('aria-invalid', 'true');
                     showToast({
-                        message: 'يرجى إدخال كود الطبيب أو العيادة',
+                        message: t('scan_qr.enter_code_warning', 'يرجى إدخال كود الطبيب أو العيادة'),
                         type: 'warning'
                     });
                     input.focus();
@@ -443,7 +449,7 @@ export class ScanWorkspaceQrPage {
                 if (!codeRegex.test(code)) {
                     input.setAttribute('aria-invalid', 'true');
                     showToast({
-                        message: 'صيغة كود العيادة غير صالحة. يجب ألا يتجاوز 50 حرفاً ويحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.',
+                        message: t('scan_qr.invalid_code_format', 'صيغة كود العيادة غير صالحة. يجب ألا يتجاوز 50 حرفاً ويحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.'),
                         type: 'error'
                     });
                     input.focus();
@@ -457,7 +463,7 @@ export class ScanWorkspaceQrPage {
                 }
 
                 showToast({
-                    message: 'جاري التحقق من كود العيادة...',
+                    message: t('scan_qr.verifying_code', 'جاري التحقق من كود العيادة...'),
                     type: 'info'
                 });
 
@@ -470,8 +476,9 @@ export class ScanWorkspaceQrPage {
                         this.lastResolvedCode = code;
                         this.lastResolvedToken = null;
 
+                        const clinicName = clinic.name || clinic.doctor_name || '';
                         showToast({
-                            message: `تم التعرف على عيادة (${clinic.name || clinic.doctor_name}) بنجاح! 👨‍⚕️`,
+                            message: t('scan_qr.clinic_recognized_toast', 'تم التعرف على العيادة: :clinic', {clinic: clinicName, name: clinicName}),
                             type: 'success'
                         });
 
@@ -479,20 +486,20 @@ export class ScanWorkspaceQrPage {
                         this.renderPreviewCard(clinic, code);
 
                     } else {
-                        throw new Error('لم يتم العثور على العيادة المطلوبة.');
+                        throw new Error(t('scan_qr.clinic_not_found', 'لم يتم العثور على العيادة المطلوبة.'));
                     }
                 } catch (error) {
                     const status = error.status || error.response?.status;
-                    let message = 'لم يتم العثور على العيادة، تأكد من الكود وحاول مجدداً.';
+                    let message = t('scan_qr.clinic_not_found_retry', 'لم يتم العثور على العيادة، تأكد من الكود وحاول مجدداً.');
 
                     if (status === 404) {
-                        message = 'لم يتم العثور على عيادة مطابقة لهذا الكود.';
+                        message = t('scan_qr.no_matching_clinic', 'لم يتم العثور على عيادة مطابقة لهذا الكود.');
                     } else if (status === 422) {
-                        message = error.message || 'كود العيادة غير صالح، يرجى التحقق من المدخلات.';
+                        message = error.message || t('scan_qr.invalid_code_input', 'كود العيادة غير صالح، يرجى التحقق من المدخلات.');
                     } else if (status === 429) {
-                        message = 'تجاوزت الحد المسموح من المحاولات، يرجى الانتظار قليلاً.';
+                        message = t('scan_qr.too_many_attempts', 'تجاوزت الحد المسموح من المحاولات، يرجى الانتظار قليلاً.');
                     } else if (status >= 500) {
-                        message = 'حدث خطأ في الخادم أثناء التحقق، يرجى المحاولة لاحقاً.';
+                        message = t('scan_qr.server_error', 'حدث خطأ في الخادم أثناء التحقق، يرجى المحاولة لاحقاً.');
                     } else if (error.message) {
                         message = error.message;
                     }
@@ -523,8 +530,8 @@ export class ScanWorkspaceQrPage {
         const avatarEl = document.getElementById('scanned-doctor-avatar');
         const confirmBtn = document.getElementById('confirm-add-doctor-btn');
 
-        if (nameEl) nameEl.textContent = clinic.doctor_name || clinic.name || 'طبيب متخصص';
-        if (specialtyEl) specialtyEl.textContent = clinic.specialty || 'عيادة تخصصية';
+        if (nameEl) nameEl.textContent = clinic.doctor_name || clinic.name || t('workspaces.specialist_doctor', 'طبيب متخصص');
+        if (specialtyEl) specialtyEl.textContent = clinic.specialty || t('workspaces.specialized_clinic', 'عيادة تخصصية');
         if (branchesEl) branchesEl.textContent = this.formatBranches(clinic.branches);
         if (codeEl) codeEl.textContent = code || clinic.short_code || `CLINIC-#${clinic.id}`;
 
@@ -551,7 +558,7 @@ export class ScanWorkspaceQrPage {
 
             if (!this.resolvedClinic || !this.resolvedClinic.id) {
                 showToast({
-                    message: 'يرجى مسح رمز QR أو إدخال كود العيادة أولاً',
+                    message: t('scan_qr.scan_or_enter_first', 'يرجى مسح رمز QR أو إدخال كود العيادة أولاً'),
                     type: 'warning'
                 });
                 return;
@@ -580,7 +587,7 @@ export class ScanWorkspaceQrPage {
 
                 setClinicId(clinicId);
                 showToast({
-                    message: 'يرجى تسجيل الدخول أو إنشاء حساب للانضمام للعيادة',
+                    message: t('scan_qr.login_to_join', 'يرجى تسجيل الدخول أو إنشاء حساب للانضمام للعيادة'),
                     type: 'info'
                 });
                 setTimeout(() => {
@@ -595,7 +602,7 @@ export class ScanWorkspaceQrPage {
             confirmBtn.setAttribute('aria-busy', 'true');
             confirmBtn.innerHTML = `
                 <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                <span>جاري الانضمام للعيادة...</span>
+                <span>${t('scan_qr.joining_clinic', 'جاري الانضمام للعيادة...')}</span>
             `;
 
             const codeToJoin = this.lastResolvedCode;
@@ -615,8 +622,9 @@ export class ScanWorkspaceQrPage {
 
                 if (res && res.success) {
                     setClinicId(clinicId);
+                    const clinicName = clinic.name || clinic.doctor_name || t('workspaces.patient', 'الطبيب');
                     showToast({
-                        message: `تم الانضمام لعيادة (${clinic.name || clinic.doctor_name || 'الطبيب'}) بنجاح! 👨‍⚕️`,
+                        message: t('scan_qr.join_success', 'تم الانضمام إلى :clinic بنجاح 🏥', {clinic: clinicName, name: clinicName}),
                         type: 'success'
                     });
 
@@ -624,7 +632,7 @@ export class ScanWorkspaceQrPage {
                         window.location.href = `/mobile/home?clinic_id=${clinicId}`;
                     }, 500);
                 } else {
-                    throw new Error(res?.message || 'تعذر الانضمام للعيادة حالياً.');
+                    throw new Error(res?.message || t('scan_qr.join_failed', 'تعذر الانضمام للعيادة حالياً.'));
                 }
             } catch (err) {
                 // Clear resolved credentials on failure as well
@@ -635,7 +643,7 @@ export class ScanWorkspaceQrPage {
                 confirmBtn.innerHTML = originalContent;
 
                 showToast({
-                    message: err.message || 'حدث خطأ أثناء الانضمام للعيادة، حاول مرة أخرى.',
+                    message: err.message || t('scan_qr.join_error', 'حدث خطأ أثناء الانضمام للعيادة، حاول مرة أخرى.'),
                     type: 'error'
                 });
             }
@@ -643,9 +651,9 @@ export class ScanWorkspaceQrPage {
     }
 
     formatBranches(branches) {
-        if (!branches) return 'الفرع الرئيسي';
+        if (!branches) return t('workspaces.main_branch', 'الفرع الرئيسي');
         if (Array.isArray(branches)) {
-            if (branches.length === 0) return 'الفرع الرئيسي';
+            if (branches.length === 0) return t('workspaces.main_branch', 'الفرع الرئيسي');
             return branches.map(b => b.name || b).join(' • ');
         }
         return String(branches);

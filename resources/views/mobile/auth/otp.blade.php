@@ -3,15 +3,15 @@
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">
-    <x-slot:title>التحقق من رمز OTP - تسجيل الدخول</x-slot:title>
+    <x-slot:title>{{ __('mobile.otp.page_title') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/login"
-            title="التحقق من رمز OTP"
-            subtitle="تسجيل الدخول السريع"
+            title="{{ __('mobile.otp.header_title') }}"
+            subtitle="{{ __('mobile.otp.header_subtitle') }}"
         />
 
         <!-- 🔹 2. Scrollable OTP Form Content (Centered Vertically) -->
@@ -48,12 +48,12 @@
             buttonId="otp-submit-btn"
             buttonTextId="otp-submit-text"
             buttonIconId="otp-submit-icon"
-            btnText="تأكيد الدخول والمتابعة"
+            btnText="{{ __('mobile.otp.btn_submit') }}"
             btnIcon="verified"
-            switchText="تواجه مشكلة في كود التحقق؟"
-            switchActionText="العودة للبدء"
+            switchText="{{ __('mobile.otp.trouble_text') }}"
+            switchActionText="{{ __('mobile.otp.trouble_action') }}"
             switchActionUrl="/mobile/login"
-            securityText="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
+            securityText="{{ __('mobile.common.security_encrypted') }}"
         />
 
     </div>

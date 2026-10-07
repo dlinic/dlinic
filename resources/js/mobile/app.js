@@ -18,6 +18,7 @@ import { initSimulatorClock } from './services/simulatorClock.js';
 import { initInFrameNavigator } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
 import { api, getAuthToken, getAuthUser, getClinicId } from './services/apiService.js';
+import { t, getLocale, getDirection, isRtl } from './services/i18n.js';
 import {
     isPushNotificationSupported,
     requestNotificationPermission,
@@ -34,6 +35,10 @@ window.clinicApi = api;
 window.getAuthToken = getAuthToken;
 window.getAuthUser = getAuthUser;
 window.getClinicId = getClinicId;
+window.t = t;
+window.getLocale = getLocale;
+window.getDirection = getDirection;
+window.isRtl = isRtl;
 window.isPushNotificationSupported = isPushNotificationSupported;
 window.requestNotificationPermission = requestNotificationPermission;
 window.initPushNotifications = initPushNotifications;
@@ -45,25 +50,34 @@ function setupGlobalMobileBehaviors() {
     // 1. Initialize Theme (Dark/Light mode & custom branding)
     initTheme();
 
-    // 2. Global Theme Toggle Button Handler
-    const themeBtn = document.getElementById('theme-toggle-btn');
-    const themeIcon = document.getElementById('theme-icon');
-
-    const updateThemeIcon = () => {
-        if (themeIcon) {
-            themeIcon.textContent = isDarkMode() ? 'light_mode' : 'dark_mode';
-        }
+    // 2. Global Theme Toggle Button Handler (Resilient to InFrameNavigator DOM swaps)
+    const updateThemeIcons = () => {
+        const dark = isDarkMode();
+        const iconName = dark ? 'light_mode' : 'dark_mode';
+        document.querySelectorAll('#theme-icon, [data-theme-icon]').forEach(icon => {
+            icon.textContent = iconName;
+        });
     };
 
-    updateThemeIcon();
+    window.updateThemeIcons = updateThemeIcons;
+    updateThemeIcons();
 
-    document.addEventListener('click', (e) => {
-        const toggleTrigger = e.target.closest('#theme-toggle-btn, [data-theme-toggle]');
-        if (toggleTrigger) {
-            toggleThemeMode();
-            updateThemeIcon();
-        }
-    });
+    if (!window.__themeListenerAttached) {
+        window.__themeListenerAttached = true;
+        document.addEventListener('click', (e) => {
+            const toggleTrigger = e.target.closest('#theme-toggle-btn, [data-theme-toggle]');
+            if (toggleTrigger) {
+                if (e.__themeHandled) return;
+                e.__themeHandled = true;
+                e.preventDefault();
+                toggleThemeMode();
+                updateThemeIcons();
+            }
+        });
+    }
+
+    // Re-sync theme icons whenever dynamic InFrameNavigator navigation occurs
+    window.addEventListener('mobile:navigated', updateThemeIcons);
 
     // 3. Initialize Side Navigation Drawer
     initDrawer();

@@ -17,11 +17,12 @@
  */
 
 import { applyClinicColors } from './themeManager.js';
-import { 
-    mockClinicConfig, 
-    mockPatientHomeData, 
-    mockBranches, 
-    mockAvailableSlots 
+import { t, getLocale } from './i18n.js';
+import {
+    mockClinicConfig,
+    mockPatientHomeData,
+    mockBranches,
+    mockAvailableSlots
 } from '../mocks/clinicMockData.js';
 
 // Base URL prefix for all internal Laravel API routes
@@ -102,6 +103,7 @@ export function getCsrfToken() {
  * @returns {string|null}
  */
 export function getAuthToken() {
+    if (typeof localStorage === 'undefined') return null;
     return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
 }
 
@@ -166,16 +168,26 @@ export function getClinicId() {
  * @returns {string} Valid Clinic ID
  * @throws {Error} If no clinic context is set
  */
+export function createPhoneInvalidError() {
+    const err = new Error(t('api.errors.phone_invalid', 'يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).'));
+    err.status = 422;
+    return err;
+}
+
+export function createClinicRequiredError() {
+    const err = new Error(t('api.errors.clinic_required', 'لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.'));
+    err.status = 400;
+    err.code = 'NO_CLINIC_CONTEXT';
+    return err;
+}
+
 export function requireClinicId({ redirect = false } = {}) {
     const clinicId = getClinicId();
     if (!clinicId) {
         if (redirect && typeof window !== 'undefined') {
             window.location.href = '/mobile/choose-doctor';
         }
-        const error = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-        error.code = 'NO_CLINIC_CONTEXT';
-        error.status = 400;
-        throw error;
+        throw createClinicRequiredError();
     }
     return clinicId;
 }
@@ -277,12 +289,13 @@ export function isAuthenticated() {
 async function request(endpoint, options = {}) {
     // 1. Resolve full URL
     const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
-    
+
     // 2. Prepare default HTTP headers
+    const currentLocale = (typeof getLocale === 'function' ? getLocale() : null) || 'ar';
     const headers = {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
-        'Accept-Language': 'ar',
+        'Accept-Language': currentLocale,
         ...options.headers,
     };
 
@@ -313,46 +326,96 @@ async function request(endpoint, options = {}) {
         const data = await response.json().catch(() => null);
 
         if (!response.ok) {
-            // Construct precise, localized Arabic error message based on response status
-            let errorMsg = data?.message;
+            const hasArabic = (str) => typeof str === 'string' && /[\u0600-\u06FF]/.test(str);
+            const isEnglishMode = currentLocale === 'en';
 
-            if (!errorMsg && data?.errors) {
-                const errorValues = Object.values(data.errors).flat();
-                if (errorValues.length > 0) {
-                    errorMsg = errorValues.join('، ');
+            let errorMsg = null;
+
+            // 1. If error_code is provided by backend, try looking up its localized message
+            if (data?.error_code) {
+                const codeKey = `api.errors.${String(data.error_code).toLowerCase()}`;
+                const translated = t(codeKey);
+                if (translated && translated !== codeKey) {
+                    if (!isEnglishMode || !hasArabic(translated)) {
+                        errorMsg = translated;
+                    }
                 }
             }
 
+            // 2. If no code-specific message yet, check data.message
+            if (!errorMsg && data?.message) {
+                if (!isEnglishMode || !hasArabic(data.message)) {
+                    errorMsg = data.message;
+                }
+            }
+
+            // 3. Check and sanitize data.errors bag
+            let sanitizedErrors = data?.errors || null;
+            if (sanitizedErrors && typeof sanitizedErrors === 'object') {
+                if (isEnglishMode) {
+                    const cleanedErrors = {};
+                    for (const [key, val] of Object.entries(sanitizedErrors)) {
+                        const items = Array.isArray(val) ? val : [val];
+                        const cleanItems = items.map((item) => {
+                            if (typeof item === 'string' && hasArabic(item)) {
+                                return t('api.errors.validation', 'The provided data is invalid.');
+                            }
+                            return item;
+                        });
+                        cleanedErrors[key] = cleanItems;
+                    }
+                    sanitizedErrors = cleanedErrors;
+                }
+            }
+
+            if (!errorMsg && sanitizedErrors) {
+                const errorValues = Object.values(sanitizedErrors).flat();
+                if (errorValues.length > 0) {
+                    const delimiter = isEnglishMode ? ', ' : '، ';
+                    errorMsg = errorValues.join(delimiter);
+                }
+            }
+
+            // 4. Fallback to HTTP status code message
             if (!errorMsg) {
                 switch (response.status) {
+                    case 400:
+                        errorMsg = t('api.errors.bad_request', isEnglishMode ? 'Bad request. Please verify the submitted data.' : 'طلب غير صالح، يرجى مراجعة البيانات.');
+                        break;
                     case 401:
-                        errorMsg = 'بيانات الدخول غير صحيحة أو انتهت الجلسة.';
+                        errorMsg = t('api.errors.unauthorized', isEnglishMode ? 'Invalid credentials or your session has expired.' : 'بيانات الدخول غير صحيحة أو انتهت الجلسة.');
                         break;
                     case 403:
-                        errorMsg = 'غير مصرح لك بالوصول أو الحساب معطل حالياً.';
+                        errorMsg = t('api.errors.forbidden', isEnglishMode ? 'You are not authorized to perform this action or account is disabled.' : 'غير مصرح لك بالوصول أو الحساب معطل حالياً.');
                         break;
                     case 404:
-                        errorMsg = 'البيانات المطلوبة غير موجودة.';
+                        errorMsg = t('api.errors.not_found', isEnglishMode ? 'The requested resource was not found.' : 'البيانات المطلوبة غير موجودة.');
                         break;
                     case 422:
-                        errorMsg = 'البيانات المدخلة غير صحيحة، يرجى مراجعة الحقول.';
+                        errorMsg = t('api.errors.validation', isEnglishMode ? 'The provided data is invalid. Please check the fields.' : 'البيانات المدخلة غير صحيحة، يرجى مراجعة الحقول.');
                         break;
                     case 429:
-                        errorMsg = 'تجاوزت الحد المسموح من المحاولات. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                        errorMsg = t('api.errors.too_many_requests', isEnglishMode ? 'Too many attempts. Please wait a minute and try again.' : 'تجاوزت الحد المسموح من المحاولات. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
                         break;
                     case 500:
                     case 502:
                     case 503:
-                        errorMsg = 'حدث خطأ غير متوقع في الخادم، يرجى المحاولة لاحقاً.';
+                        errorMsg = t('api.errors.server_error', isEnglishMode ? 'An unexpected server error occurred. Please try again later.' : 'حدث خطأ غير متوقع في الخادم، يرجى المحاولة لاحقاً.');
                         break;
                     default:
-                        errorMsg = `حدث خطأ أثناء الاتصال بالخادم (${response.status})`;
+                        errorMsg = t('api.errors.general', isEnglishMode ? `An error occurred while connecting to the server (${response.status})` : `حدث خطأ أثناء الاتصال بالخادم (${response.status})`, { status: response.status });
                 }
             }
-            
+
+            // Guarantee in English mode: NEVER leak any Arabic string
+            if (isEnglishMode && hasArabic(errorMsg)) {
+                errorMsg = t('api.errors.server_error', 'An unexpected error occurred. Please try again.');
+            }
+
             const error = new Error(errorMsg);
             error.status = response.status;
-            error.errors = data?.errors || null;
+            error.errorCode = data?.error_code || null;
+            error.errors = sanitizedErrors;
             error.data = data;
             throw error;
         }
@@ -396,18 +459,13 @@ export const authService = {
      */
     async checkPhone(phone, clinicId = null) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
-            const err = new Error('يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).');
-            err.status = 422;
-            throw err;
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
+            throw createPhoneInvalidError();
         }
 
         const cId = clinicId || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         return await api.post('/v1/auth/check-phone', {
@@ -422,18 +480,13 @@ export const authService = {
      */
     async patientLogin({ phone, password, clinic_id = null, remember_me = true, device_token = null, platform = 'android' }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
-            const err = new Error('يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).');
-            err.status = 422;
-            throw err;
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
+            throw createPhoneInvalidError();
         }
 
         const cId = clinic_id || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         const res = await api.post('/v1/auth/patient-login', {
@@ -463,18 +516,13 @@ export const authService = {
      */
     async staffLogin({ phone, password, clinic_id = null, remember_me = true, device_token = null, platform = 'android' }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
-            const err = new Error('يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).');
-            err.status = 422;
-            throw err;
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
+            throw createPhoneInvalidError();
         }
 
         const cId = clinic_id || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         const res = await api.post('/v1/auth/staff-login', {
@@ -504,23 +552,18 @@ export const authService = {
      */
     async registerStep1({ phone, name, email = null, password, password_confirmation, birth_date = null, age = null, gender = null, terms_accepted = true, clinic_id = null }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
-            const err = new Error('يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).');
-            err.status = 422;
-            throw err;
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
+            throw createPhoneInvalidError();
         }
 
         const cId = clinic_id || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         return await api.post('/v1/auth/patient-register-step1', {
             phone: normPhone,
-            name: String(name).trim(),
+            name: name ? String(name).trim() : '',
             email: email ? String(email).trim() : null,
             password,
             password_confirmation: password_confirmation || password,
@@ -539,17 +582,12 @@ export const authService = {
     async registerStep2({ phone, otp_code, device_token = null, platform = 'android', remember_me = true, clinic_id = null }) {
         const normPhone = normalizePhone(phone);
         if (!isValidEgyptianPhone(normPhone)) {
-            const err = new Error('يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).');
-            err.status = 422;
-            throw err;
+            throw createPhoneInvalidError();
         }
 
         const cId = clinic_id || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         const res = await api.post('/v1/auth/patient-register-step2', {
@@ -592,10 +630,7 @@ export const authService = {
         const normPhone = normalizePhone(phone);
         const cId = clinic_id || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         // CRITICAL CONTRACT RULE: If resending for password reset, use forgotPassword!
@@ -616,18 +651,13 @@ export const authService = {
      */
     async forgotPassword({ phone, clinic_id = null }) {
         const normPhone = normalizePhone(phone);
-        if (!isValidEgyptianPhone(normPhone)) {
-            const err = new Error('يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).');
-            err.status = 422;
-            throw err;
+        if (normPhone && !isValidEgyptianPhone(normPhone)) {
+            throw createPhoneInvalidError();
         }
 
         const cId = clinic_id || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         return await api.post('/v1/auth/forgot-password', {
@@ -643,17 +673,12 @@ export const authService = {
     async resetPassword({ phone, otp_code, password, password_confirmation, clinic_id = null }) {
         const normPhone = normalizePhone(phone);
         if (!isValidEgyptianPhone(normPhone)) {
-            const err = new Error('يرجى إدخال رقم هاتف محمول صالح (11 رقم يبدأ بـ 01).');
-            err.status = 422;
-            throw err;
+            throw createPhoneInvalidError();
         }
 
         const cId = clinic_id || getClinicId();
         if (!cId) {
-            const err = new Error('لم يتم تحديد العيادة المطلوبة. يرجى اختيار العيادة أو مسح رمز QR أولاً.');
-            err.status = 400;
-            err.code = 'NO_CLINIC_CONTEXT';
-            throw err;
+            throw createClinicRequiredError();
         }
 
         return await api.post('/v1/auth/reset-password', {
@@ -758,7 +783,7 @@ export const workspaceService = {
         const normalizedCode = normalizeShortCode(code);
 
         if (!token && !normalizedShortCode && !normalizedCode) {
-            const err = new Error('يرجى إدخال كود العيادة أو مسح رمز الـ QR.');
+            const err = new Error(t('api.errors.qr_or_code_required', 'يرجى إدخال كود العيادة أو مسح رمز الـ QR.'));
             err.status = 422;
             throw err;
         }
@@ -766,7 +791,7 @@ export const workspaceService = {
         if (token) {
             const tokenStr = String(token).trim();
             if (tokenStr.length > 64 || !/^[A-Za-z0-9]+$/.test(tokenStr)) {
-                const err = new Error('رمز الـ QR غير صالح.');
+                const err = new Error(t('api.errors.qr_invalid', 'رمز الـ QR غير صالح.'));
                 err.status = 422;
                 throw err;
             }
@@ -775,7 +800,7 @@ export const workspaceService = {
         const candidateCode = normalizedShortCode || normalizedCode;
         if (candidateCode) {
             if (candidateCode.length > 50 || !/^[\p{L}\p{N}\s#\-]+$/u.test(candidateCode)) {
-                const err = new Error('كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.');
+                const err = new Error(t('api.errors.short_code_invalid', 'كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.'));
                 err.status = 422;
                 throw err;
             }
@@ -795,7 +820,7 @@ export const workspaceService = {
      */
     async getMyClinics() {
         if (!isAuthenticated()) {
-            const err = new Error('يجب تسجيل الدخول أولاً للوصول لعياداتك.');
+            const err = new Error(t('api.errors.auth_required_clinics', 'يجب تسجيل الدخول أولاً للوصول لعياداتك.'));
             err.status = 401;
             err.code = 'UNAUTHORIZED';
             throw err;
@@ -812,7 +837,7 @@ export const workspaceService = {
      */
     async getCurrentClinic(clinicId = null) {
         if (!isAuthenticated()) {
-            const err = new Error('يجب تسجيل الدخول أولاً لعرض العيادة الحالية.');
+            const err = new Error(t('api.errors.auth_required_current_clinic', 'يجب تسجيل الدخول أولاً لعرض العيادة الحالية.'));
             err.status = 401;
             err.code = 'UNAUTHORIZED';
             throw err;
@@ -820,7 +845,7 @@ export const workspaceService = {
 
         if (clinicId !== null && clinicId !== undefined) {
             if (!isPositiveInteger(clinicId)) {
-                const err = new Error('معرف العيادة غير صالح، يجب أن يكون رقماً صحيحاً موجباً.');
+                const err = new Error(t('api.errors.clinic_id_invalid', 'معرف العيادة غير صالح، يجب أن يكون رقماً صحيحاً موجباً.'));
                 err.status = 422;
                 throw err;
             }
@@ -828,7 +853,7 @@ export const workspaceService = {
 
         const targetClinicId = (clinicId !== null && clinicId !== undefined) ? clinicId : getClinicId();
         if (targetClinicId && !isPositiveInteger(targetClinicId)) {
-            const err = new Error('معرف العيادة غير صالح، يجب أن يكون رقماً صحيحاً موجباً.');
+            const err = new Error(t('api.errors.clinic_id_invalid', 'معرف العيادة غير صالح، يجب أن يكون رقماً صحيحاً موجباً.'));
             err.status = 422;
             throw err;
         }
@@ -849,14 +874,14 @@ export const workspaceService = {
      */
     async switchClinic(clinicId) {
         if (!isAuthenticated()) {
-            const err = new Error('يجب تسجيل الدخول أولاً للتبديل بين العيادات.');
+            const err = new Error(t('api.errors.auth_required_switch', 'يجب تسجيل الدخول أولاً للتبديل بين العيادات.'));
             err.status = 401;
             err.code = 'UNAUTHORIZED';
             throw err;
         }
 
         if (!clinicId || !isPositiveInteger(clinicId)) {
-            const err = new Error('يرجى تحديد العيادة المطلوبة برقم صحيح موجب.');
+            const err = new Error(t('api.errors.select_clinic_positive_int', 'يرجى تحديد العيادة المطلوبة برقم صحيح موجب.'));
             err.status = 422;
             throw err;
         }
@@ -893,14 +918,14 @@ export const workspaceService = {
      */
     async joinWorkspace({ token = null, short_code = null, clinic_id = null } = {}) {
         if (!isAuthenticated()) {
-            const err = new Error('يجب تسجيل الدخول أولاً للانضمام لعيادة جديدة.');
+            const err = new Error(t('api.errors.auth_required_join', 'يجب تسجيل الدخول أولاً للانضمام لعيادة جديدة.'));
             err.status = 401;
             err.code = 'UNAUTHORIZED';
             throw err;
         }
 
         if (clinic_id !== null && clinic_id !== undefined && !isPositiveInteger(clinic_id)) {
-            const err = new Error('معرف العيادة غير صالح، يجب أن يكون رقماً صحيحاً موجباً.');
+            const err = new Error(t('api.errors.clinic_id_invalid', 'معرف العيادة غير صالح، يجب أن يكون رقماً صحيحاً موجباً.'));
             err.status = 422;
             throw err;
         }
@@ -913,7 +938,7 @@ export const workspaceService = {
 
         const normalizedShortCode = normalizeShortCode(short_code);
         if (!token && !normalizedShortCode && !clinic_id) {
-            const err = new Error('يرجى مسح رمز الـ QR أو إدخال كود العيادة.');
+            const err = new Error(t('api.errors.scan_or_enter_code', 'يرجى مسح رمز الـ QR أو إدخال كود العيادة.'));
             err.status = 422;
             throw err;
         }
@@ -921,7 +946,7 @@ export const workspaceService = {
         if (token) {
             const tokenStr = String(token).trim();
             if (tokenStr.length > 64 || !/^[A-Za-z0-9]+$/.test(tokenStr)) {
-                const err = new Error('رمز الـ QR غير صالح.');
+                const err = new Error(t('api.errors.qr_invalid', 'رمز الـ QR غير صالح.'));
                 err.status = 422;
                 throw err;
             }
@@ -929,7 +954,7 @@ export const workspaceService = {
 
         if (normalizedShortCode) {
             if (normalizedShortCode.length > 50 || !/^[\p{L}\p{N}\s#\-]+$/u.test(normalizedShortCode)) {
-                const err = new Error('كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.');
+                const err = new Error(t('api.errors.short_code_invalid', 'كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.'));
                 err.status = 422;
                 throw err;
             }
@@ -1050,7 +1075,7 @@ export async function fetchClinicConfig(params = {}) {
     const queryParams = {};
     if (rawClinicId) {
         if (!isPositiveInteger(rawClinicId)) {
-            const err = new Error('معرف العيادة (clinic_id) يجب أن يكون رقماً صحيحاً موجباً.');
+            const err = new Error(t('api.errors.clinic_id_invalid', 'معرف العيادة (clinic_id) يجب أن يكون رقماً صحيحاً موجباً.'));
             err.response = { status: 422, data: { success: false, message: err.message, errors: { clinic_id: [err.message] } } };
             throw err;
         }
@@ -1068,7 +1093,7 @@ export async function fetchClinicConfig(params = {}) {
     if (res && res.success) {
         return res;
     }
-    throw new Error(res?.message || 'فشل جلب إعدادات العيادة');
+    throw new Error(res?.message || t('api.errors.config_fetch_failed', 'فشل جلب إعدادات العيادة'));
 }
 
 /**

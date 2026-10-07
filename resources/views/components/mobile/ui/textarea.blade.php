@@ -36,7 +36,6 @@
                   name="{{ $name }}"
                   rows="{{ $rows }}"
                   placeholder="{{ $placeholder }}"
-                  @if($required) required @endif
             @disabled($disabled)
             @readonly($readonly)
             {{ $attributes->merge([

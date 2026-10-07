@@ -3,7 +3,7 @@
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">
-    <x-slot:title>بوابة اختيار العيادة والطبيب</x-slot:title>
+    <x-slot:title>{{ __('mobile.choose_doctor.page_title') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
@@ -11,19 +11,18 @@
         <x-mobile.preauth-header 
             backUrl="/mobile/active-doctor"
             avatarIcon="manage_accounts"
-            title="اختيار وتغيير الطبيب"
-            subtitle="اختر الطبيب الذي ترغب بالتبديل إليه"
+            :title="__('mobile.choose_doctor.header_title')"
+            :subtitle="__('mobile.choose_doctor.header_subtitle')"
         />
 
         <!-- 🔹 2. Scrollable Selection Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-start">
 
             <!-- Welcome Guidance Banner -->
             <div id="gateway-welcome-banner-wrapper">
                 <x-mobile.gateway.welcome-banner
-                    userName="المريض"
                     :doctorsCount="0"
-                    description="اختر الطبيب الذي ترغب في متابعة رعايتك الطبية معه الآن، أو قم بمسح كود الـ QR لإضافة طبيب جديد لحسابك."
+                    :description="__('mobile.choose_doctor.banner_desc')"
                 />
             </div>
 
@@ -55,12 +54,12 @@
                     <span class="material-symbols-outlined text-[24px]">lock</span>
                 </div>
                 <div class="space-y-1">
-                    <h3 class="text-xs font-black text-clinic-text">سجل الدخول لعرض أطبائك</h3>
-                    <p class="text-[11px] text-clinic-muted">لم يتم العثور على جلسة نشطة. سجل دخولك للوصول إلى عياداتك أو امسح كود عيادة جديدة.</p>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.workspaces.unauth_title') }}</h3>
+                    <p class="text-[11px] text-clinic-muted">{{ __('mobile.workspaces.unauth_desc') }}</p>
                 </div>
                 <div class="flex flex-col gap-2 pt-1">
                     <a href="/mobile/login" class="w-full py-2.5 px-4 rounded-xl bg-clinic-primary text-white text-xs font-black hover:bg-clinic-primary-hover transition-all">
-                        تسجيل الدخول
+                        {{ __('mobile.workspaces.btn_login') }}
                     </a>
                 </div>
             </div>
@@ -71,8 +70,8 @@
                     <span class="material-symbols-outlined text-[24px]">domain_disabled</span>
                 </div>
                 <div class="space-y-1">
-                    <h3 class="text-xs font-black text-clinic-text">لا توجد عيادات مسجلة بحسابك حالياً</h3>
-                    <p class="text-[11px] text-clinic-muted">قم بمسح رمز QR أو إدخال كود العيادة للربط والمتابعة الطبية.</p>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.workspaces.empty_title') }}</h3>
+                    <p class="text-[11px] text-clinic-muted">{{ __('mobile.workspaces.empty_desc') }}</p>
                 </div>
             </div>
 
@@ -81,9 +80,9 @@
                 <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[20px]">error_outline</span>
                 </div>
-                <p id="gateway-error-message" class="text-[11px] text-clinic-muted">تعذر تحميل قائمة العيادات حالياً.</p>
+                <p id="gateway-error-message" class="text-[11px] text-clinic-muted">{{ __('mobile.workspaces.error_load') }}</p>
                 <button type="button" id="gateway-retry-btn" class="px-4 py-2 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-xs font-bold text-clinic-text hover:bg-clinic-primary-light hover:text-clinic-primary transition-all">
-                    إعادة المحاولة
+                    {{ __('mobile.common.retry') }}
                 </button>
             </div>
 
@@ -94,7 +93,7 @@
             <!-- Quick Add / Scan QR Card -->
             <x-mobile.gateway.scan-card
                 scanUrl="/mobile/scan-qr"
-                label="مسح كود QR لإضافة طبيب أو عيادة جديدة"
+                :label="__('mobile.choose_doctor.scan_quick_add')"
             />
 
         </div>
@@ -102,8 +101,8 @@
         <!-- 🔹 3. Sticky Action Bottom Bar -->
         <x-mobile.gateway.bottom-action
             targetUrl="/mobile/home"
-            btnText="دخول للعيادة"
-            caption="يمكنك التبديل بين الأطباء في أي وقت من التطبيق"
+            :btnText="__('mobile.choose_doctor.btn_select_doctor')"
+            :caption="__('mobile.choose_doctor.switch_caption')"
         />
 
     </div>

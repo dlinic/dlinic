@@ -1,28 +1,28 @@
 <x-mobile.layout :hideBottomNav="true">
-    <x-slot:title>تعيين كلمة مرور جديدة - تأمين الحساب</x-slot:title>
+    <x-slot:title>{{ __('mobile.new_password.page_title') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/login-otp"
-            title="تعيين كلمة مرور جديدة"
-            subtitle="تأمين حسابك الطبي"
+            title="{{ __('mobile.new_password.header_title') }}"
+            subtitle="{{ __('mobile.new_password.header_subtitle') }}"
         />
 
         <!-- 🔹 2. Scrollable New Password Form Content (Centered Vertically) -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-start">
 
             <!-- Intro Heading -->
             <div class="space-y-2 pt-1">
                 <x-mobile.auth.intro
-                    title="اختر كلمة مرور قوية 🛡️"
-                    description="تأكد من اختيار كلمة مرور يصعب تخمينها لحماية ملفك الطبي وسجلاتك الصحية."
+                    title="{{ __('mobile.new_password.title') }}"
+                    description="{{ __('mobile.new_password.subtitle') }}"
                 />
             </div>
 
             <!-- Form -->
-            <form id="new-password-form" method="POST" action="/mobile/new-password" class="space-y-4 pt-1" onsubmit="return false;">
+            <form id="new-password-form" method="POST" action="/mobile/new-password" class="space-y-4 pt-1" novalidate onsubmit="return false;">
                 @csrf
 
                 <!-- New Password Field -->
@@ -32,8 +32,8 @@
                     toggleIconId="new-password-icon"
                     name="password"
                     value=""
-                    label="كلمة المرور الجديدة *"
-                    placeholder="••••••••"
+                    label="{{ __('mobile.new_password.password_label') }}"
+                    placeholder="{{ __('mobile.new_password.password_placeholder') }}"
                     autocomplete="new-password"
                     icon="lock"
                 />
@@ -48,8 +48,8 @@
                     toggleIconId="confirm-password-icon"
                     name="password_confirmation"
                     value=""
-                    label="تأكيد كلمة المرور الجديدة *"
-                    placeholder="••••••••"
+                    label="{{ __('mobile.new_password.confirm_label') }}"
+                    placeholder="{{ __('mobile.new_password.confirm_placeholder') }}"
                     autocomplete="new-password"
                     icon="lock_clock"
                 />
@@ -64,12 +64,12 @@
             buttonId="new-password-submit-btn"
             buttonTextId="new-password-submit-text"
             buttonIconId="new-password-submit-icon"
-            btnText="حفظ وتحديث كلمة المرور"
+            btnText="{{ __('mobile.new_password.btn_submit') }}"
             btnIcon="check"
-            switchText="تذكرت كلمة المرور القديمة؟"
-            switchActionText="تسجيل الدخول"
+            switchText="{{ __('mobile.new_password.remember_text') }}"
+            switchActionText="{{ __('mobile.new_password.login_action') }}"
             switchActionUrl="/mobile/login"
-            securityText="اتصال مشفر 256-bit بمعايير الأمان الطبية الدولية"
+            securityText="{{ __('mobile.common.security_encrypted') }}"
         />
 
     </div>

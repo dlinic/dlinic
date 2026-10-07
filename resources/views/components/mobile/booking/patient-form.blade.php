@@ -27,7 +27,6 @@
                    name="patient_name" 
                    value="{{ $defaultName }}"
                    placeholder="مثال: أحمد محمد علي" 
-                   required
                    class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl px-4 py-3 text-xs font-bold text-clinic-text placeholder:text-clinic-subtle outline-none transition-all">
         </div>
 
@@ -48,7 +47,6 @@
                        value="{{ $defaultPhone }}"
                        placeholder="01012345678" 
                        dir="ltr"
-                       required
                        class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl pr-24 pl-4 py-3 text-xs font-black text-clinic-text placeholder:text-clinic-subtle outline-none transition-all text-left">
             </div>
             <span class="text-[10px] text-clinic-muted block font-medium">سيتم إرسال كود وتفاصيل الموعد وتأكيده عبر الواتساب فوراً.</span>

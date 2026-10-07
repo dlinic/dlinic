@@ -7,6 +7,7 @@ import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
 import { authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
+import { t } from '../services/i18n.js';
 
 class NewPasswordPage {
     constructor() {
@@ -166,11 +167,11 @@ class NewPasswordPage {
 
                 // Update Label
                 if (strengthLabel) {
-                    if (score === 0) strengthLabel.textContent = 'قوة كلمة المرور: بحاجة لتحسين';
-                    else if (score === 1) strengthLabel.textContent = 'قوة كلمة المرور: ضعيفة';
-                    else if (score === 2) strengthLabel.textContent = 'قوة كلمة المرور: متوسطة';
-                    else if (score === 3) strengthLabel.textContent = 'قوة كلمة المرور: جيدة جداً';
-                    else strengthLabel.textContent = 'قوة كلمة المرور: ممتازة 🛡️';
+                    if (score === 0) strengthLabel.textContent = t('new_password.strength_needs_improvement', 'قوة كلمة المرور: بحاجة لتحسين');
+                    else if (score === 1) strengthLabel.textContent = t('new_password.strength_weak', 'قوة كلمة المرور: ضعيفة');
+                    else if (score === 2) strengthLabel.textContent = t('new_password.strength_medium', 'قوة كلمة المرور: متوسطة');
+                    else if (score === 3) strengthLabel.textContent = t('new_password.strength_good', 'قوة كلمة المرور: جيدة جداً');
+                    else strengthLabel.textContent = t('new_password.strength_excellent', 'قوة كلمة المرور: ممتازة 🛡️');
                 }
             });
         }
@@ -193,27 +194,12 @@ class NewPasswordPage {
                 const pass1 = newInput ? newInput.value : '';
                 const pass2 = confirmInput ? confirmInput.value : '';
 
-                if (!pass1 || pass1.length < 8) {
-                    showToast({
-                        message: 'يجب أن لا تقل كلمة المرور عن 8 خانات',
-                        type: 'warning'
-                    });
-                    if (newInput) newInput.focus();
-                    return;
-                }
+                // 2. Submit to backend to handle validation and return error messages
 
-                if (pass1 !== pass2) {
-                    showToast({
-                        message: 'كلمتا المرور غير متطابقتين، تأكد وحاول مجدداً',
-                        type: 'error'
-                    });
-                    if (confirmInput) confirmInput.focus();
-                    return;
-                }
 
                 if (!this.phone || !this.otpCode) {
                     showToast({
-                        message: 'بيانات استعادة الحساب غير مكتملة، يرجى إعادة طلب كود التحقق.',
+                        message: t('new_password.incomplete_reset_data', 'بيانات استعادة الحساب غير مكتملة، يرجى إعادة طلب كود التحقق.'),
                         type: 'error'
                     });
                     setTimeout(() => {
@@ -222,23 +208,20 @@ class NewPasswordPage {
                     return;
                 }
 
-                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
-                const clinicId = getClinicId();
+                // 1. Resolve Active Clinic ID context
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: 'يرجى اختيار العيادة أولاً لإعادة تعيين كلمة المرور 🏥',
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    }
                 }
 
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري تحديث كلمة المرور...';
+                if (submitText) submitText.textContent = t('new_password.updating_password', 'جاري تحديث كلمة المرور...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
@@ -256,7 +239,7 @@ class NewPasswordPage {
                     sessionStorage.removeItem('myclinic_reset_otp');
 
                     showToast({
-                        message: res?.message || 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن 🔐',
+                        message: res?.message || t('new_password.reset_success', 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن 🔐'),
                         type: 'success'
                     });
 
@@ -268,18 +251,18 @@ class NewPasswordPage {
                     console.error('[NewPasswordPage] Error:', error);
                     let errMessage = error.message;
                     if (error.status === 422 || error.status === 400) {
-                        errMessage = error.message || 'فشل تحديث كلمة المرور، يرجى التأكد من صحة كود التحقق.';
+                        errMessage = error.message || t('new_password.invalid_otp_error', 'فشل تحديث كلمة المرور، يرجى التأكد من صحة كود التحقق.');
                     } else if (error.status === 429) {
-                        errMessage = 'تجاوزت الحد المسموح لمحاولات التحديث. يرجى الانتظار دقيقة والمحاولة لاحقاً.';
+                        errMessage = t('otp.too_many_attempts', 'تجاوزت الحد المسموح لمحاولات التحديث. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
                     }
                     showToast({
-                        message: errMessage || 'فشل تحديث كلمة المرور، يرجى التأكد من كود التحقق والمحاولة مجدداً.',
+                        message: errMessage || t('new_password.invalid_otp_error', 'فشل تحديث كلمة المرور، يرجى التأكد من كود التحقق والمحاولة مجدداً.'),
                         type: 'error'
                     });
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
-                    if (submitText) submitText.textContent = 'حفظ وتأكيد كلمة المرور';
+                    if (submitText) submitText.textContent = t('new_password.btn_submit', 'حفظ وتأكيد كلمة المرور');
                     if (submitIcon) {
                         submitIcon.textContent = 'arrow_back';
                         submitIcon.classList.remove('animate-spin');

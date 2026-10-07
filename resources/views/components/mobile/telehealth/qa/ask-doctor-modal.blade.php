@@ -71,7 +71,6 @@
                 <label class="text-[10px] font-black text-clinic-text block">عنوان السؤال باختصار</label>
                 <input type="text" 
                        id="ask-title-input" 
-                       required
                        placeholder="مثال: تسارع نبضات القلب بعد المجهود الخفيف" 
                        class="w-full bg-clinic-bg-subtle text-clinic-text placeholder:text-clinic-muted/70 text-xs rounded-xl border border-clinic-border px-3 py-2 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary/20 transition-all font-medium" />
             </div>
@@ -81,7 +80,6 @@
                 <label class="text-[10px] font-black text-clinic-text block">تفاصيل الأعراض والمدة</label>
                 <textarea id="ask-details-input" 
                           rows="3" 
-                          required
                           placeholder="اشرح منذ متى بدأت الأعراض، وما إذا كنت تتناول أدوية حالياً..." 
                           class="w-full bg-clinic-bg-subtle text-clinic-text placeholder:text-clinic-muted/70 text-xs rounded-xl border border-clinic-border p-2.5 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary/20 transition-all font-medium resize-none"></textarea>
             </div>

@@ -36,7 +36,7 @@ class UnifiedAuthController extends Controller
     public function __construct(
         protected UnifiedAuthService $authService
     ) {
-        app()->setLocale(request()->header('Accept-Language', 'ar') === 'en' ? 'en' : 'ar');
+        app()->setLocale(UnifiedAuthService::isEnglish() ? 'en' : 'ar');
     }
 
     /**

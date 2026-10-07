@@ -18,6 +18,7 @@ import {
     setClinicId
 } from '../services/apiService.js';
 import { showToast } from '../services/toastManager.js';
+import { t } from '../services/i18n.js';
 
 let selectedClinicId = null;
 let clinicsData = [];
@@ -93,7 +94,7 @@ async function loadWorkspaceClinics() {
         if (continueBtn) {
             continueBtn.setAttribute('href', '/mobile/login');
             const span = continueBtn.querySelector('span:first-child');
-            if (span) span.textContent = 'تسجيل الدخول للمتابعة';
+            if (span) span.textContent = t('workspaces.login_to_continue', 'تسجيل الدخول للمتابعة');
         }
         return;
     }
@@ -115,7 +116,7 @@ async function loadWorkspaceClinics() {
             if (continueBtn) {
                 continueBtn.setAttribute('href', '/mobile/scan-qr');
                 const span = continueBtn.querySelector('span:first-child');
-                if (span) span.textContent = 'مسح كود عيادة جديدة';
+                if (span) span.textContent = t('workspaces.scan_new_clinic', 'مسح كود عيادة جديدة');
             }
             return;
         }
@@ -130,11 +131,11 @@ async function loadWorkspaceClinics() {
             errorState.classList.remove('hidden');
             const msgEl = document.getElementById('gateway-error-message');
             if (msgEl) {
-                msgEl.textContent = err.message || 'تعذر تحميل قائمة العيادات حالياً.';
+                msgEl.textContent = err.message || t('workspaces.error_load', 'تعذر تحميل قائمة العيادات حالياً.');
             }
         }
         showToast({
-            message: err.message || 'فشل تحميل العيادات، يرجى إعادة المحاولة',
+            message: err.message || t('workspaces.error_load_retry', 'فشل تحميل العيادات، يرجى إعادة المحاولة'),
             type: 'error'
         });
     }
@@ -149,21 +150,25 @@ function updateWelcomeBanner(count) {
     if (!bannerWrapper) return;
 
     const user = getAuthUser();
-    const userName = user?.name ? user.name.split(' ')[0] : 'المريض';
+    const userName = user?.name ? user.name.split(' ')[0] : t('workspace.patient_default', t('workspaces.patient', 'المريض'));
+    const isEn = (window.__locale || document.documentElement.lang) === 'en';
+    const descText = isEn
+        ? t('workspaces.banner_desc', 'Choose the doctor you want to follow up with, or scan a QR code to add a new doctor.')
+        : t('workspaces.banner_desc', 'اختر الطبيب الذي ترغب في متابعة رعايتك الطبية معه الآن، أو قم بمسح كود الـ QR لإضافة طبيب جديد لحسابك.');
 
     bannerWrapper.innerHTML = `
         <div class="bg-gradient-to-l from-clinic-primary-light/70 via-clinic-card to-clinic-card p-3.5 rounded-2xl border border-clinic-primary/20 space-y-1.5 shadow-2xs">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-black text-clinic-text flex items-center gap-1">
-                    <span>أهلاً بك يا ${escapeHtml(userName)}</span>
+                    <span>${escapeHtml(t('workspaces.welcome_user', `أهلاً بك يا ${userName}`, {name: userName}))}</span>
                     <span>👋</span>
                 </span>
                 <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white shadow-2xs">
-                    ${count} أطباء مسجلين
+                    ${escapeHtml(t('workspaces.registered_count', `${count} أطباء مسجلين`, {count}))}
                 </span>
             </div>
             <p class="text-[11px] text-clinic-muted font-medium leading-relaxed">
-                اختر الطبيب الذي ترغب في متابعة رعايتك الطبية معه الآن، أو قم بمسح كود الـ QR لإضافة طبيب جديد لحسابك.
+                ${escapeHtml(descText)}
             </p>
         </div>
     `;
@@ -188,8 +193,9 @@ function renderClinicsList(clinics) {
     clinics.forEach(clinic => {
         const id = String(clinic.clinic_id);
         const isSelected = (id === selectedClinicId);
-        const docName = clinic.doctor_name || clinic.clinic_name || 'طبيب متخصص';
-        const specialty = clinic.specialty || 'عيادة تخصصية';
+        // Dynamic DB data preserved untouched
+        const docName = clinic.doctor_name || clinic.clinic_name || t('workspaces.specialist_doctor', 'طبيب متخصص');
+        const specialty = clinic.specialty || t('workspaces.specialized_clinic', 'عيادة تخصصية');
         const fileNumber = clinic.file_number || '';
         const branches = formatBranches(clinic.branches);
         const image = clinic.logo_url;
@@ -218,10 +224,10 @@ function renderClinicsList(clinics) {
                                        </div>`
                             }
                         </div>
-                        <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="متاح الآن"></span>
+                        <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="${escapeHtml(t('common.available_now', 'متاح الآن'))}"></span>
                     </div>
 
-                    <div class="text-right min-w-0 flex-1 space-y-0.5">
+                    <div class="text-start min-w-0 flex-1 space-y-0.5">
                         <div class="flex items-center gap-1.5">
                             <h3 class="text-xs ${isSelected ? 'font-black text-clinic-text' : 'font-bold text-clinic-text'} truncate">${escapeHtml(docName)}</h3>
                             <span class="material-symbols-outlined text-[15px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
@@ -359,7 +365,7 @@ function updateContinueButtonState() {
     if (selectedClinicId) {
         continueBtn.setAttribute('href', `/mobile/home?clinic_id=${selectedClinicId}`);
         const span = continueBtn.querySelector('span:first-child');
-        if (span) span.textContent = 'دخول للعيادة';
+        if (span) span.textContent = t('workspaces.btn_enter_clinic', 'دخول للعيادة');
     }
 }
 
@@ -378,7 +384,7 @@ function setupContinueButton() {
         if (!selectedClinicId) {
             e.preventDefault();
             showToast({
-                message: 'يرجى اختيار العيادة أو الطبيب أولاً',
+                message: t('workspaces.select_doctor_first', 'يرجى اختيار العيادة أو الطبيب أولاً'),
                 type: 'warning'
             });
             return;
@@ -391,27 +397,27 @@ function setupContinueButton() {
         continueBtn.setAttribute('aria-busy', 'true');
         continueBtn.innerHTML = `
             <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            <span>جاري التبديل للعيادة...</span>
+            <span>${escapeHtml(t('workspaces.switching_clinic', 'جاري التبديل للعيادة...'))}</span>
         `;
 
         try {
             const res = await workspaceService.switchClinic(selectedClinicId);
             if (res && res.success) {
                 showToast({
-                    message: 'تم التبديل إلى العيادة بنجاح 👨‍⚕️',
+                    message: t('workspaces.switch_success', 'تم التبديل إلى العيادة بنجاح 👨‍⚕️'),
                     type: 'success'
                 });
                 setTimeout(() => {
                     window.location.href = `/mobile/home?clinic_id=${selectedClinicId}`;
                 }, 400);
             } else {
-                throw new Error(res?.message || 'تعذر التبديل إلى العيادة المختارة.');
+                throw new Error(res?.message || t('workspaces.switch_failed', 'تعذر التبديل إلى العيادة المختارة.'));
             }
         } catch (err) {
             continueBtn.removeAttribute('aria-busy');
             continueBtn.innerHTML = originalContent;
             showToast({
-                message: err.message || 'حدث خطأ أثناء التبديل، يرجى المحاولة مرة أخرى.',
+                message: err.message || t('common.general_error', 'حدث خطأ أثناء التبديل، يرجى المحاولة مرة أخرى.'),
                 type: 'error'
             });
         }
@@ -436,9 +442,9 @@ function setupRetryButton() {
  * @returns {string}
  */
 function formatBranches(branches) {
-    if (!branches) return 'الفرع الرئيسي';
+    if (!branches) return t('workspaces.main_branch', 'الفرع الرئيسي');
     if (Array.isArray(branches)) {
-        if (branches.length === 0) return 'الفرع الرئيسي';
+        if (branches.length === 0) return t('workspaces.main_branch', 'الفرع الرئيسي');
         return branches.map(b => b.name || b).join(' • ');
     }
     return String(branches);

@@ -17,24 +17,27 @@
         $slides = [
             [
                 'id' => 1,
-                'featureName' => 'حجز المواعيد الذكي',
-                'title' => 'احجز موعدك بكل سهولة دون انتظار',
-                'description' => 'اختر التوقيت المناسب لك، وتابع تفاصيل حجزك وموعد زيارتك الطبية مباشرة عبر هاتفك.',
+                'featureName' => __('mobile.onboarding.slides.1.title'),
+                'title' => __('mobile.onboarding.slides.1.title'),
+                'description' => __('mobile.onboarding.slides.1.description'),
                 'icon' => 'calendar_month',
+                'image' => asset('images/onboarding/slide1.jpg'),
             ],
             [
                 'id' => 2,
-                'featureName' => 'التواصل والمتابعة الطبية',
-                'title' => 'تواصل مستمر ورعاية صحية متكاملة',
-                'description' => 'قناة مباشرة لاستلام التعليمات والإرشادات الطبية ومتابعة نتائج الفحوصات بكل أمان وخصوصية.',
+                'featureName' => __('mobile.onboarding.slides.2.title'),
+                'title' => __('mobile.onboarding.slides.2.title'),
+                'description' => __('mobile.onboarding.slides.2.description'),
                 'icon' => 'chat_bubble',
+                'image' => asset('images/onboarding/slide2.jpg'),
             ],
             [
                 'id' => 3,
-                'featureName' => 'السجل الطبي الموحد',
-                'title' => 'روشتاتك وسجلك الصحي والطبي في مكان واحد',
-                'description' => 'احتفظ بروشتاتك وسجل زياراتك الطبية واطلع على تعليمات علاجك في أي وقت ومن أي مكان.',
+                'featureName' => __('mobile.onboarding.slides.3.title'),
+                'title' => __('mobile.onboarding.slides.3.title'),
+                'description' => __('mobile.onboarding.slides.3.description'),
                 'icon' => 'clinical_notes',
+                'image' => asset('images/onboarding/slide3.jpg'),
             ],
         ];
     }
@@ -48,7 +51,7 @@
                 <div class="w-16 h-16 rounded-2xl bg-clinic-card text-clinic-primary flex items-center justify-center shadow-md border border-clinic-primary/20 mb-3">
                     <span class="material-symbols-outlined text-[32px]">local_hospital</span>
                 </div>
-                <span>مرحباً بك في المنظومة الطبية الموحدة</span>
+                <span>{{ __('mobile.onboarding.welcome_platform') }}</span>
             </div>
         @else
             @foreach($slides as $index => $slide)
@@ -62,8 +65,13 @@
                         <!-- Clean Square Hero Frame with Soft Gradient Frame -->
                         <div class="relative w-56 h-56 sm:w-64 sm:h-64 rounded-[32px] p-2 bg-gradient-to-b from-clinic-primary/20 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/25 shadow-xl shadow-clinic-primary/15 flex items-center justify-center">
                             @if(!empty($slide['image']))
-                                <div class="w-full h-full rounded-[24px] overflow-hidden bg-clinic-bg shadow-inner">
+                                <div class="relative w-full h-full rounded-[24px] overflow-hidden bg-clinic-bg shadow-inner">
                                     <img src="{{ $slide['image'] }}" alt="{{ $slide['featureName'] ?? 'شريحة تعريفية' }}" class="w-full h-full object-cover rounded-[24px]" />
+                                    @if(!empty($slide['icon']))
+                                        <div class="absolute top-3 right-3 w-10 h-10 rounded-xl bg-clinic-card/90 backdrop-blur-md text-clinic-primary flex items-center justify-center shadow-md border border-white/20">
+                                            <span class="material-symbols-outlined text-[22px]">{{ $slide['icon'] }}</span>
+                                        </div>
+                                    @endif
                                 </div>
                             @else
                                 <div class="w-full h-full rounded-[24px] bg-gradient-to-b from-clinic-primary/10 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/20 flex flex-col items-center justify-center p-6 text-center space-y-3 shadow-inner">

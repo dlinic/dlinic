@@ -1,39 +1,130 @@
 @props([
-    'title' => 'Dlinic - عيادة د. أحمد',
+    'title' => null,
     'activeTab' => 'home',
     'hideBottomNav' => false,
 ])
+@php
+    $pageTitle = $title ?: __('mobile.common.app_title');
+@endphp
     <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="bg-slate-950 dark" style="background-color: #020617; color-scheme: dark;">
+<html lang="{{ app()->getLocale() }}" dir="{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#020617">
-    <meta name="color-scheme" content="dark">
-    <meta name="view-transition" content="same-origin">
-    <title>{{ $title }}</title>
+    @php
+        $resolvedClinicId = request('clinic_id')
+            ?? request('doctor_id')
+            ?? session('active_clinic_id');
 
-    <!-- 🚀 Critical Inline Styles to Kill White Flash Instantly -->
+        if (! $resolvedClinicId) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+                    $resolvedClinicId = \App\Models\Clinic::where('app_type', 'white_label')->where('status', 'active')->first()?->id
+                        ?? \App\Models\Clinic::where('status', 'active')->first()?->id
+                        ?? \App\Models\Clinic::first()?->id;
+
+                    if (! $resolvedClinicId && \App\Models\Clinic::count() === 0) {
+                        $defaultClinic = \App\Models\Clinic::firstOrCreate(
+                            ['slug' => 'dlinic-default'],
+                            [
+                                'name' => 'عيادة دلينيك الموحدة',
+                                'status' => 'active',
+                                'app_type' => 'white_label',
+                                'workspace_qr_token' => \Illuminate\Support\Str::random(32),
+                                'workspace_short_code' => 'DLINIC-01',
+                            ]
+                        );
+                        $resolvedClinicId = $defaultClinic->id;
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+    @endphp
+    @if($resolvedClinicId)
+        <meta name="clinic-id" content="{{ $resolvedClinicId }}">
+    @endif
+    <meta name="theme-color" content="#020617">
+    <meta name="color-scheme" content="light dark">
+    <meta name="view-transition" content="same-origin">
+    <title>{{ $pageTitle }}</title>
+
+    <!-- 🌐 Global Mobile i18n & Localization Context -->
+    <script>
+        window.__locale = '{{ app()->getLocale() }}';
+        window.__dir = '{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}';
+        window.__translations = @json(__('mobile'));
+        window.__multiLanguageEnabled = {{ app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled() ? 'true' : 'false' }};
+    </script>
+
+    <!-- 🚀 Critical Inline Theme Controller to Ensure Flawless Zero-Lag Operation -->
     <script>
         (function () {
+            function updateThemeIcons() {
+                var isDark = document.documentElement.classList.contains('dark');
+                var iconName = isDark ? 'light_mode' : 'dark_mode';
+                document.querySelectorAll('#theme-icon, [data-theme-icon]').forEach(function (icon) {
+                    icon.textContent = iconName;
+                });
+            }
+
             try {
-                const savedMode = localStorage.getItem('myclinic_theme_mode');
-                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var savedMode = localStorage.getItem('myclinic_theme_mode');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                 if (savedMode === 'dark' || (!savedMode && prefersDark)) {
                     document.documentElement.classList.add('dark');
                 } else if (savedMode === 'light') {
                     document.documentElement.classList.remove('dark');
                 }
-            } catch (e) {
+            } catch (e) {}
+
+            window.toggleThemeMode = window.toggleThemeMode || function () {
+                document.documentElement.classList.add('theme-transitioning');
+                var isDark = document.documentElement.classList.toggle('dark');
+                var newMode = isDark ? 'dark' : 'light';
+                try {
+                    localStorage.setItem('myclinic_theme_mode', newMode);
+                } catch (e) {}
+                setTimeout(function () {
+                    document.documentElement.classList.remove('theme-transitioning');
+                }, 350);
+                updateThemeIcons();
+                return newMode;
+            };
+
+            window.updateThemeIcons = updateThemeIcons;
+
+            if (!window.__themeListenerAttached) {
+                window.__themeListenerAttached = true;
+                document.addEventListener('click', function (e) {
+                    var trigger = e.target.closest('#theme-toggle-btn, [data-theme-toggle]');
+                    if (trigger) {
+                        if (e.__themeHandled) return;
+                        e.__themeHandled = true;
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        if (typeof window.toggleThemeMode === 'function') {
+                            window.toggleThemeMode();
+                        }
+                        if (typeof window.updateThemeIcons === 'function') {
+                            window.updateThemeIcons();
+                        }
+                    }
+                }, true);
             }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', updateThemeIcons);
+            } else {
+                updateThemeIcons();
+            }
+            window.addEventListener('mobile:navigated', updateThemeIcons);
         })();
     </script>
     <style>
-        /* Force dark canvas before any external CSS or fonts are downloaded */
-        :root, html, body {
-            background-color: #020617 !important;
-            color-scheme: dark !important;
+        html.dark, html.dark body {
+            background-color: #020617;
+            color-scheme: dark;
         }
 
         @view-transition {
@@ -56,10 +147,10 @@
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
-<body class="bg-[#EDF4FA] min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
+<body class="bg-[#EDF4FA] dark:bg-slate-950 min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
 
 <!-- 🌟 Master Workspace Container: Side Navigator + Phone Simulator -->
-<div class="flex items-center justify-center gap-6 w-full max-w-7xl mx-auto px-4">
+<div class="flex items-center justify-center gap-6 w-full max-w-7xl mx-auto px-0 sm:px-4">
 
     <!-- 1. Desktop Sidebar Navigation (Beside Simulator on Blue Background) -->
     <x-mobile.desktop-screens-sidebar/>
@@ -130,6 +221,11 @@
     </div>
 
 </div>
+
+@if(app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled())
+<!-- Global Language Switcher Modal (Fixed Bottom Sheet across Viewport) -->
+<x-mobile.language-switcher-modal/>
+@endif
 
 <!-- Additional Page Scripts -->
 <div id="mobile-page-scripts">

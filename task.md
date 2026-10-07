@@ -47,12 +47,33 @@
       - [x] تطبيق المطابقة على schemes المخصصة (`myclinicapp`, `dlinic`) وروابط `http`/`https`.
       - [x] إضافة regression tests للتحقق من قبول `join-workspace` ورفض `join-workspace-invalid`.
       - [x] تشغيل اختبارات Node وبناء npm build وفحص `git diff --check`.
+    - [x] **Phase 2D.9 فحص وتجربة المحاكي المحلي (Android Emulator & Runtime Verification)**:
+      - [x] فحص حزم الـ SDK والأدوات المثبتة محلياً (`adb`, `emulator`, `avdmanager`).
+      - [x] رصد وتحديد مواصفات المحاكي المتوفر: `LightAVD` (Android 11.0 "R", x86_64, Pixel).
+      - [x] إطلاق المحاكي بنجاح وربطه بالـ ADB كجهاز نشط (`emulator-5554 device`).
+      - [x] تنفيذ أمر التشغيل `php artisan native:run android -v` ورصد استجابة حزمة `nativephp/mobile`.
+      - [x] توثيق عائق عدم فتح التطبيق (Blocker: PHP version mismatch بين بيئة المضيف PHP 8.3 وبيئة NativePHP Mobile المضمنة PHP 8.5) وتقديم التقرير الصريح.
+    - [x] **Phase 2D.10 محاذاة إصدار PHP 8.3 وإعادة البناء والتشغيل على LightAVD**:
+      - [x] تعديل `nativephp.json` لضبط `php.version` إلى `"8.3"`.
+      - [x] تشغيل `php artisan native:install --force` وتنزيل ثنائيات Android المطابقة لـ PHP 8.3 (بحجم 10.6MB).
+      - [x] تنفيذ `php artisan native:run android -v` بنجاح كامل لمرحلة البناء والتجميع (`BUILD SUCCESSFUL in 39s`).
+      - [x] رصد وتوثيق النتيجة النهائية رسمياً: **نجح الـ Build (Success)** ولكن **فشل الـ Install (Failure)** وبالتالي **لم يفتح التطبيق (Did not launch)** على `LightAVD` بسبب تعارض المعماريات: `INSTALL_FAILED_NO_MATCHING_ABIS: Failed to extract native libraries, res=-113` (الـ APK مخصص لـ `arm64-v8a` بينما المحاكي `x86_64`).
   - [x] `06_LoginScreen` (تسجيل الدخول المباشر برقم الهاتف) -> `/mobile/login`
   - [x] `07_LoginOtpScreen` (التحقق من رمز OTP) -> `/mobile/login-otp`
   - [x] `08_RegisterScreen` (إنشاء حساب مريض جديد) -> `/mobile/register`
   - [x] `09_ForgotPasswordScreen` (استعادة كلمة المرور) -> `/mobile/forgot-password`
   - [x] `10_NewPasswordScreen` (تعيين كلمة المرور الجديدة) -> `/mobile/new-password`
   - [x] `11_CompleteMedicalProfileScreen` (استكمال الملف الطبي المبدئي) -> `/mobile/complete-profile`
+    - [x] **Phase 2D.11 تدويل وتعريب القسم الأول (Mobile i18n & RTL/LTR Suite)**:
+      - [x] **Git Pre-flight**: فحص status/branch/remote وتنفيذ `git pull --ff-only` بأمان (Already up to date على saber).
+      - [x] **توجيه الـ Mobile ودعم mcamara/laravel-localization**: دعم تبديل لغة الموبايل (ar/en) عبر session/route مع الحفاظ التام على روابط `/mobile/*` وعقود `/api/*` وتوافق NativePHP WebView.
+      - [x] **ملفات الترجمة (lang/ar/mobile.php & lang/en/mobile.php)**: تنظيم مفاتيح الترجمة لكافة النصوص الثابتة للشاشات الـ12 دون المساس ببيانات API/DB الديناميكية.
+      - [x] **تفاعل الاتجاه واللغة (HTML lang/dir & Layout)**: ربط `lang` و `dir` ديناميكياً (ar => rtl, en => ltr) مع الحفاظ على ltr للأرقام والهواتف والأكواد.
+      - [x] **آلية JS Translation آمنة**: توفير مترجم واجهات آمن في الـ Frontend بـ fallback صريح وخالٍ من innerHTML والتوكنات.
+      - [x] **نافذة منبثقة لتبديل اللغة (Language Switcher Modal)**: مودال أنيق من نفس مكوّنات المشروع يمكن الوصول إليه من كافة شاشات القسم الأول وحفظ الاختيار في session.
+      - [x] **الاختبارات الآلية (Feature & JS Tests)**: اختبارات PHPUnit للمسارات واللغات وعدم تغير بيانات API، واختبارات Node للـ i18n و RTL/LTR و validation و QR camera states.
+      - [x] **المراجعة البصرية الإلزامية (Visual Review & Screenshots)**: التقاط وفحص 24 لقطة شاشة (12 شاشة × ar/en) على قياس الموبايل وتصحيح أي قص أو خلل في الأسهم أو المحاذاة.
+      - [x] **بوابات الجودة والتقرير الشامل (Gates & Report)**: تشغيل PHPUnit، Node tests، Vite build، git diff --check وإرسال التقرير التفصيلي لكوديكس.
 
 - [ ] **القسم 2: 📱 رحلة المريض الرئيسية والحجز (Patient Core & Booking)** [3/15]
   - [x] `01_HomeScreen` (الصفحة الرئيسية للعيادة) -> `/mobile/home`

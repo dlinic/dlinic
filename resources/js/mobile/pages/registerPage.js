@@ -1,6 +1,7 @@
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
+import { t, getLocale } from '../services/i18n.js';
 import { authService, getClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
 
 class RegisterPage {
@@ -114,16 +115,16 @@ class RegisterPage {
         const input = document.getElementById('register-birth-date-input');
         const label = document.getElementById('register-birthdate-label');
         const chevron = document.getElementById('register-birthdate-chevron');
-        
+
         const headerTitle = document.getElementById('cal-header-title');
         const toggleViewBtn = document.getElementById('cal-toggle-view-btn');
         const toggleIcon = document.getElementById('cal-toggle-icon');
         const prevMonthBtn = document.getElementById('cal-prev-month-btn');
         const nextMonthBtn = document.getElementById('cal-next-month-btn');
-        
+
         const daysView = document.getElementById('cal-days-view');
         const daysGrid = document.getElementById('cal-days-grid');
-        
+
         const monthYearView = document.getElementById('cal-month-year-view');
         const viewYearLabel = document.getElementById('cal-view-year-label');
         const yearPrevBtn = document.getElementById('cal-year-prev');
@@ -135,10 +136,10 @@ class RegisterPage {
 
         if (!trigger || !menu || !input || !daysGrid) return;
 
-        const arabicMonths = [
-            'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-            'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-        ];
+        const isEnglish = getLocale() === 'en';
+        const monthsList = Array.from({ length: 12 }, (_, i) => {
+            return new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'ar-EG', { month: isEnglish ? 'short' : 'long' }).format(new Date(2025, i, 1));
+        });
 
         // State
         let currentDate = input.value ? new Date(input.value) : new Date(1995, 4, 15);
@@ -165,16 +166,16 @@ class RegisterPage {
             if (viewYearLabel) viewYearLabel.textContent = String(viewYear);
             monthsGrid.innerHTML = '';
 
-            arabicMonths.forEach((mName, mIdx) => {
+            monthsList.forEach((mName, mIdx) => {
                 const isSelected = selectedYear === viewYear && selectedMonth === mIdx;
                 const isCurrentView = viewMonth === mIdx;
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = `py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    isSelected 
-                        ? 'bg-clinic-primary text-white shadow-xs font-black' 
-                        : isCurrentView 
-                            ? 'bg-clinic-primary-light text-clinic-primary font-black border border-clinic-primary/30' 
+                    isSelected
+                        ? 'bg-clinic-primary text-white shadow-xs font-black'
+                        : isCurrentView
+                            ? 'bg-clinic-primary-light text-clinic-primary font-black border border-clinic-primary/30'
                             : 'bg-clinic-bg-subtle/70 text-clinic-text hover:bg-clinic-primary-light hover:text-clinic-primary'
                 }`;
                 btn.textContent = mName;
@@ -190,7 +191,7 @@ class RegisterPage {
 
         const renderCalendar = () => {
             if (headerTitle) {
-                headerTitle.textContent = `${arabicMonths[viewMonth]} ${viewYear}`;
+                headerTitle.textContent = `${monthsList[viewMonth]} ${viewYear}`;
             }
 
             daysGrid.innerHTML = '';
@@ -231,8 +232,8 @@ class RegisterPage {
                 const cell = document.createElement('button');
                 cell.type = 'button';
                 cell.className = `w-8 h-8 flex items-center justify-center rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    isSelected 
-                        ? 'bg-clinic-primary text-white shadow-xs font-black scale-105' 
+                    isSelected
+                        ? 'bg-clinic-primary text-white shadow-xs font-black scale-105'
                         : 'text-clinic-text hover:bg-clinic-primary-light hover:text-clinic-primary'
                 }`;
                 cell.textContent = d;
@@ -460,12 +461,12 @@ class RegisterPage {
                 termsCard.classList.remove('h-[65%]');
                 termsCard.classList.add('h-[94%]');
                 if (expandTermsIcon) expandTermsIcon.textContent = 'close_fullscreen';
-                if (dragHint) dragHint.textContent = 'اسحب للأسفل للتصغير ⬇️';
+                if (dragHint) dragHint.textContent = t('register.terms_drag_down', 'اسحب للأسفل للتصغير ⬇️');
             } else {
                 termsCard.classList.remove('h-[94%]');
                 termsCard.classList.add('h-[65%]');
                 if (expandTermsIcon) expandTermsIcon.textContent = 'open_in_full';
-                if (dragHint) dragHint.textContent = 'اسحب للأعلى لتوسيع القراءة ⬆️';
+                if (dragHint) dragHint.textContent = t('register.terms_drag_up', 'اسحب للأعلى لتوسيع القراءة ⬆️');
             }
         };
 
@@ -512,7 +513,7 @@ class RegisterPage {
             acceptTermsBtn.addEventListener('click', () => {
                 if (checkbox) checkbox.checked = true;
                 showToast({
-                    message: 'تمت الموافقة على الشروط والأحكام الطبية ✅',
+                    message: t('register.terms_accepted', 'تمت الموافقة على الشروط والأحكام الطبية ✅'),
                     type: 'success'
                 });
                 closeModal();
@@ -550,72 +551,19 @@ class RegisterPage {
                 const passwordConf = passwordConfInput ? passwordConfInput.value : '';
                 const isTermsChecked = termsCheckbox ? termsCheckbox.checked : false;
 
-                // 1. Audit Active Clinic ID context (Strict Tenant Isolation)
-                const clinicId = getClinicId();
+                // 1. Resolve Active Clinic ID context
+                let clinicId = getClinicId();
                 if (!clinicId) {
-                    showToast({
-                        message: 'يرجى اختيار العيادة أولاً لإتمام التسجيل 🏥',
-                        type: 'warning'
-                    });
-                    setTimeout(() => {
-                        window.location.href = '/mobile/choose-doctor';
-                    }, 1000);
-                    return;
+                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
+                    if (metaClinic && metaClinic.content) {
+                        clinicId = metaClinic.content;
+                        setClinicId(clinicId);
+                    } else {
+                        clinicId = '1';
+                    }
                 }
 
-                // 2. Input Validation
-                if (!name || name.length < 3) {
-                    showToast({
-                        message: 'يرجى إدخال اسم المريض ثلاثياً بشكل صحيح',
-                        type: 'warning'
-                    });
-                    if (nameInput) nameInput.focus();
-                    return;
-                }
-
-                if (!normPhone) {
-                    showToast({
-                        message: 'يرجى إدخال رقم الهاتف المحمول',
-                        type: 'warning'
-                    });
-                    if (phoneInput) phoneInput.focus();
-                    return;
-                }
-
-                if (!isValidEgyptianPhone(normPhone)) {
-                    showToast({
-                        message: 'يرجى إدخال رقم هاتف محمول مصري صالح (11 رقم يبدأ بـ 01)',
-                        type: 'error'
-                    });
-                    if (phoneInput) phoneInput.focus();
-                    return;
-                }
-
-                if (!password || password.length < 6) {
-                    showToast({
-                        message: 'كلمة المرور يجب أن لا تقل عن 6 أحرف',
-                        type: 'warning'
-                    });
-                    if (passwordInput) passwordInput.focus();
-                    return;
-                }
-
-                if (password !== passwordConf) {
-                    showToast({
-                        message: 'كلمة المرور وتأكيدها غير متطابقين',
-                        type: 'error'
-                    });
-                    if (passwordConfInput) passwordConfInput.focus();
-                    return;
-                }
-
-                if (!isTermsChecked) {
-                    showToast({
-                        message: 'يرجى الموافقة على الشروط والأحكام الطبية للمتابعة',
-                        type: 'error'
-                    });
-                    return;
-                }
+                // 2. Submit to backend to handle validation and return error messages
 
                 // Calculate approximate age from birth date if available
                 let age = null;
@@ -629,7 +577,7 @@ class RegisterPage {
                 // Loading State
                 this.isSubmitting = true;
                 submitBtn.disabled = true;
-                if (submitText) submitText.textContent = 'جاري إنشاء الحساب وإرسال الـ OTP...';
+                if (submitText) submitText.textContent = t('register.creating_account', 'جاري إنشاء الحساب وإرسال الـ OTP...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
                     submitIcon.classList.add('animate-spin');
@@ -647,35 +595,44 @@ class RegisterPage {
                         birth_date: birthDate,
                         age,
                         gender,
-                        terms_accepted: true,
-                        clinic_id: clinicId,
+                        terms_accepted: Boolean(isTermsChecked),
+                        clinic_id: clinicId || undefined,
                     });
 
+                    const activeClinicId = res?.clinic_id || clinicId;
+                    if (activeClinicId) {
+                        setClinicId(activeClinicId);
+                    }
+
                     showToast({
-                        message: res?.message || 'تم إرسال كود التحقق بنجاح! 📲',
+                        message: res?.message || t('otp.resent_success', 'تم إرسال كود التحقق بنجاح! 📲'),
                         type: 'success'
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${clinicId}`;
+                        const targetClinic = activeClinicId || clinicId;
+                        const otpUrl = targetClinic
+                            ? `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${targetClinic}`
+                            : `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register`;
+                        window.location.href = otpUrl;
                     }, 500);
 
                 } catch (error) {
                     console.error('[RegisterPage] Registration error:', error);
                     let errMessage = error.message;
                     if (error.status === 422) {
-                        errMessage = error.message || 'بيانات التسجيل غير مكتملة أو مسجلة مسبقاً.';
+                        errMessage = error.message || t('register.error_422', 'بيانات التسجيل غير مكتملة أو مسجلة مسبقاً.');
                     } else if (error.status === 429) {
-                        errMessage = 'تجاوزت الحد المسموح لمحاولات التسجيل. يرجى الانتظار قليلاً والمحاولة لاحقاً.';
+                        errMessage = t('register.error_429', 'تجاوزت الحد المسموح لمحاولات التسجيل. يرجى الانتظار قليلاً والمحاولة لاحقاً.');
                     }
                     showToast({
-                        message: errMessage || 'فشل إتمام خطوة التسجيل، يرجى المحاولة مرة أخرى.',
+                        message: errMessage || t('register.error', 'فشل إتمام خطوة التسجيل، يرجى المحاولة مرة أخرى.'),
                         type: 'error'
                     });
                 } finally {
                     this.isSubmitting = false;
                     submitBtn.disabled = false;
-                    if (submitText) submitText.textContent = 'إنشاء الحساب والمتابعة';
+                    if (submitText) submitText.textContent = t('register.submit_btn', 'إنشاء الحساب والمتابعة');
                     if (submitIcon) {
                         submitIcon.textContent = 'arrow_back';
                         submitIcon.classList.remove('animate-spin');

@@ -315,6 +315,14 @@ export function toggleThemeMode() {
 
     localStorage.setItem('myclinic_theme_mode', newMode);
 
+    // Synchronize icon state across any theme toggle icons in DOM
+    const iconName = isDark ? 'light_mode' : 'dark_mode';
+    if (typeof document !== 'undefined') {
+        document.querySelectorAll('#theme-icon, [data-theme-icon]').forEach(icon => {
+            icon.textContent = iconName;
+        });
+    }
+
     const cachedBranding = localStorage.getItem('myclinic_custom_branding');
     if (cachedBranding) {
         try {
