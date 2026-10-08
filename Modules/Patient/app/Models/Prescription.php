@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Patient\Models;
+
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Services\FileService;
+use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Prescription extends Model
+{
+    use HasFactory, BelongsToTenant;
+
+    protected $table = 'prescriptions';
+
+    protected $fillable = [
+        'clinic_id',
+        'patient_id',
+        'doctor_id',
+        'title',
+        'prescription_date',
+        'file_path',
+        'file_name',
+        'file_type',
+        'file_size',
+        'notes',
+    ];
+
+    protected $casts = [
+        'prescription_date' => 'date',
+        'file_size'         => 'integer',
+    ];
+
+    protected $appends = [
+        'file_url',
+        'formatted_file_size',
+    ];
+
+    /**
+     * العلاقة: الروشتة تابعة لمريض.
+     */
+    public function patient(): BelongsTo
+    {
+        return $this->belongsTo(Patient::class, 'patient_id');
+    }
+
+    /**
+     * العلاقة: الروشتة صادرة من طبيب العيادة.
+     */
+    public function doctor(): BelongsTo
+    {
+        return $this->belongsTo(ClinicStaff::class, 'doctor_id');
+    }
+
+    /**
+     * العلاقة: الروشتة تابعة لعيادة محددة.
+     */
+    public function clinic(): BelongsTo
+    {
+        return $this->belongsTo(Clinic::class, 'clinic_id');
+    }
+
+    /**
+     * رابط الوصول للملف المرفوع.
+     */
+    public function getFileUrlAttribute(): ?string
+    {
+        return app(FileService::class)->url($this->file_path);
+    }
+
+    /**
+     * حجم الملف بصيغة سهلة القراءة (مثل: 1.5 MB).
+     */
+    public function getFormattedFileSizeAttribute(): string
+    {
+        return app(FileService::class)->formatFileSize($this->file_size ?? 0);
+    }
+}

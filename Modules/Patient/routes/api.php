@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Patient\Http\Controllers\ClinicPatientController;
 use Modules\Patient\Http\Controllers\PatientLabReportController;
+use Modules\Patient\Http\Controllers\PatientPrescriptionController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Patient Management (Staff)
@@ -24,7 +25,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->name('download');
     });
 
-    // Short-hand alias routes
+    // Short-hand alias routes for lab-reports
     Route::prefix('v1/lab-reports')->name('lab-reports.')->group(function () {
         Route::get('/',              [PatientLabReportController::class, 'index'])->name('index');
         Route::post('/',             [PatientLabReportController::class, 'upload'])->name('upload');
@@ -32,4 +33,25 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::get('/{id}',          [PatientLabReportController::class, 'show'])->name('show');
         Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->name('download');
     });
+
+    // Patient Prescriptions (الروشتات الطبية)
+    Route::prefix('v1/patient/prescriptions')->name('patient.prescriptions.')->group(function () {
+        Route::get('/',              [PatientPrescriptionController::class, 'index'])->name('index');
+        Route::post('/',             [PatientPrescriptionController::class, 'upload'])->name('upload');
+        Route::post('/upload',       [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
+        Route::get('/{id}',          [PatientPrescriptionController::class, 'show'])->name('show');
+        Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->name('download');
+        Route::delete('/{id}',       [PatientPrescriptionController::class, 'destroy'])->name('destroy');
+    });
+
+    // Short-hand alias routes for prescriptions
+    Route::prefix('v1/prescriptions')->name('prescriptions.')->group(function () {
+        Route::get('/',              [PatientPrescriptionController::class, 'index'])->name('index');
+        Route::post('/',             [PatientPrescriptionController::class, 'upload'])->name('upload');
+        Route::post('/upload',       [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
+        Route::get('/{id}',          [PatientPrescriptionController::class, 'show'])->name('show');
+        Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->name('download');
+        Route::delete('/{id}',       [PatientPrescriptionController::class, 'destroy'])->name('destroy');
+    });
 });
+
