@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Patient\Http\Controllers\ClinicPatientController;
 use Modules\Patient\Http\Controllers\PatientLabReportController;
+use Modules\Patient\Http\Controllers\PatientMedicalHistoryController;
 use Modules\Patient\Http\Controllers\PatientPrescriptionController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
@@ -52,6 +53,24 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::get('/{id}',          [PatientPrescriptionController::class, 'show'])->name('show');
         Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->name('download');
         Route::delete('/{id}',       [PatientPrescriptionController::class, 'destroy'])->name('destroy');
+    });
+
+    // Patient Medical History (السجل المرضي والتاريخ الصحي)
+    Route::prefix('v1/patient/medical-history')->name('patient.medical-history.')->group(function () {
+        Route::get('/',              [PatientMedicalHistoryController::class, 'index'])->name('index');
+        Route::post('/',             [PatientMedicalHistoryController::class, 'update'])->name('update');
+        Route::put('/',              [PatientMedicalHistoryController::class, 'update'])->name('put.update');
+        Route::post('/records',      [PatientMedicalHistoryController::class, 'storeRecord'])->name('records.store');
+        Route::delete('/records',    [PatientMedicalHistoryController::class, 'destroyRecord'])->name('records.destroy');
+    });
+
+    // Short-hand alias routes for medical-history
+    Route::prefix('v1/medical-history')->name('medical-history.')->group(function () {
+        Route::get('/',              [PatientMedicalHistoryController::class, 'index'])->name('index');
+        Route::post('/',             [PatientMedicalHistoryController::class, 'update'])->name('update');
+        Route::put('/',              [PatientMedicalHistoryController::class, 'update'])->name('put.update');
+        Route::post('/records',      [PatientMedicalHistoryController::class, 'storeRecord'])->name('records.store');
+        Route::delete('/records',    [PatientMedicalHistoryController::class, 'destroyRecord'])->name('records.destroy');
     });
 });
 
