@@ -17,7 +17,7 @@ import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
 import { initInFrameNavigator } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
-import { api, getAuthToken, getAuthUser, getClinicId } from './services/apiService.js';
+import { api, getAuthToken, getAuthUser, getClinicId, authService, clearAuthData } from './services/apiService.js';
 import { t, getLocale, getDirection, isRtl } from './services/i18n.js';
 import {
     isPushNotificationSupported,
@@ -55,6 +55,8 @@ window.clinicApi = api;
 window.getAuthToken = getAuthToken;
 window.getAuthUser = getAuthUser;
 window.getClinicId = getClinicId;
+window.authService = authService;
+window.clearAuthData = clearAuthData;
 window.t = t;
 window.getLocale = getLocale;
 window.getDirection = getDirection;
@@ -114,7 +116,31 @@ function setupGlobalMobileBehaviors() {
     // 7. Initialize Desktop Sidebar Accordion & Filter
     initDesktopSidebar();
 
-    // 8. Automatically bind active page controller
+    // 8. Global Mobile Logout Handler
+    if (!window.__logoutListenerAttached) {
+        window.__logoutListenerAttached = true;
+        document.addEventListener('click', async (e) => {
+            const logoutTrigger = e.target.closest('#logout-btn, [data-mobile-logout]');
+            if (!logoutTrigger) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            try {
+                if (window.showToast) {
+                    window.showToast(t('common.logging_out', 'جاري تسجيل الخروج...'), 'info');
+                }
+                await authService.logout();
+            } catch (err) {
+                console.warn('[Logout] Error during API logout:', err);
+            } finally {
+                clearAuthData();
+                window.location.replace('/mobile/logout');
+            }
+        });
+    }
+
+    // 9. Automatically bind active page controller
     routeCurrentPage();
     window.addEventListener('mobile:navigated', () => {
         routeCurrentPage();

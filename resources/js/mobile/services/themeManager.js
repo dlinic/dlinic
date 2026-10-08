@@ -161,6 +161,18 @@ export function applyClinicFontScale(scale, saveToStorage = true) {
 export function applyClinicColors(branding = {}, saveToStorage = true) {
     if (!branding || typeof branding !== 'object') return;
 
+    // In Aggregator Mode (Dlinic), lock the theme palette to official Dlinic branding (#0875D1 / #00A6B5)
+    // Custom clinic branding is strictly reserved for dedicated White-Label builds
+    const appMode = (typeof window !== 'undefined' && window.__appMode) ? window.__appMode : 'aggregator';
+    if (appMode === 'aggregator') {
+        branding = {
+            ...branding,
+            primary_color: '#0875D1',
+            accent_color: '#00A6B5',
+            secondary_color: 'default'
+        };
+    }
+
     const root = document.documentElement;
     const dark = isDarkMode();
 
@@ -272,8 +284,9 @@ export function initTheme() {
     }
 
     // 2. Restore Cached Clinic Branding, Fonts & Scales
+    const appMode = (typeof window !== 'undefined' && window.__appMode) ? window.__appMode : 'aggregator';
     const cachedBranding = localStorage.getItem('myclinic_custom_branding');
-    if (cachedBranding) {
+    if (cachedBranding && appMode === 'white_label') {
         try {
             const parsed = JSON.parse(cachedBranding);
             if (!parsed.primary_color) {

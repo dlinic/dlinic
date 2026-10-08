@@ -42,6 +42,23 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // 05_AuthWelcomeScreen (Patient Entry & Auth Gateway)
     Route::get('/auth-welcome', [\App\Http\Controllers\Mobile\WelcomeController::class, 'authWelcome'])->name('auth-welcome');
 
+    // Mobile Logout Handler
+    Route::match(['get', 'post'], '/logout', function (\Illuminate\Http\Request $request) {
+        if (auth()->guard('patient')->check()) {
+            auth()->guard('patient')->logout();
+        }
+        if (auth()->guard('web')->check()) {
+            auth()->guard('web')->logout();
+        }
+        if (auth()->guard('staff')->check()) {
+            auth()->guard('staff')->logout();
+        }
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('mobile.auth-welcome');
+    })->name('logout');
+
     // 06_LoginScreen (Direct Login)
     Route::view('/login', 'mobile.auth.login')->name('login');
 
