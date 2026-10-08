@@ -13,11 +13,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
+        $appMode = config('clinicapps.app_mode', 'aggregator');
         $resolvedClinicId = request('clinic_id')
             ?? request('doctor_id')
             ?? session('active_clinic_id');
 
-        if (! $resolvedClinicId) {
+        // Only auto-resolve fallback clinic if the app is deployed in dedicated White-Label mode
+        if (! $resolvedClinicId && $appMode === 'white_label') {
             try {
                 if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
                     $resolvedClinicId = \App\Models\Clinic::where('app_type', 'white_label')->where('status', 'active')->first()?->id
@@ -55,6 +57,7 @@
         window.__dir = '{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}';
         window.__translations = @json(__('mobile'));
         window.__multiLanguageEnabled = {{ app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled() ? 'true' : 'false' }};
+        window.__appMode = '{{ $appMode }}';
     </script>
 
     <!-- 🚀 Critical Inline Theme Controller to Ensure Flawless Zero-Lag Operation -->
@@ -109,6 +112,20 @@
                         if (typeof window.updateThemeIcons === 'function') {
                             window.updateThemeIcons();
                         }
+                    }
+                }, true);
+            }
+
+            if (!window.__inlineLogoutAttached) {
+                window.__inlineLogoutAttached = true;
+                document.addEventListener('click', function (e) {
+                    var trigger = e.target.closest('#logout-btn, [data-mobile-logout]');
+                    if (trigger) {
+                        try {
+                            localStorage.removeItem('myclinic_auth_token');
+                            localStorage.removeItem('myclinic_auth_user');
+                            localStorage.removeItem('myclinic_auth_guard');
+                        } catch (err) {}
                     }
                 }, true);
             }

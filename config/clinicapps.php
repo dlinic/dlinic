@@ -41,4 +41,16 @@ return [
     */
     'multi_language_enabled' => env('CLINIC_MULTI_LANGUAGE_ENABLED', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Mobile App Flavor / Target Mode
+    |--------------------------------------------------------------------------
+    | 'aggregator'  : Unified Dlinic app with multiple doctors, clinic switcher,
+    |                 and fixed official Dlinic branding (#0875D1/#00A6B5).
+    | 'white_label' : Dedicated standalone clinic app for a single doctor/clinic
+    |                 with customizable branding.
+    |
+    */
+    'app_mode' => env('MOBILE_APP_MODE', 'aggregator'),
+
 ];

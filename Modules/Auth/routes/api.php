@@ -30,6 +30,7 @@ Route::prefix('v1/auth')->group(function () {
     // Authenticated Endpoints (Sanctum only)
     Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('/workspace/join', [UnifiedAuthController::class, 'joinWorkspaceClinic']);
+        Route::post('/logout', [UnifiedAuthController::class, 'logout']);
     });
 
     // Authenticated Endpoints (Sanctum + Workspace checking)
@@ -37,7 +38,6 @@ Route::prefix('v1/auth')->group(function () {
         Route::post('/patient-complete-profile', [UnifiedAuthController::class, 'completePatientProfile']);
         Route::post('/device-token', [UnifiedAuthController::class, 'registerDeviceToken']);
         Route::delete('/device-token', [UnifiedAuthController::class, 'removeDeviceToken']);
-        Route::post('/logout', [UnifiedAuthController::class, 'logout']);
     });
 });
 

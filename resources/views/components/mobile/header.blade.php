@@ -12,17 +12,33 @@
 @php
     $appLogoPng = asset('images/dlinic/dlinic_logo.png');
     $appName = config('app.name', 'Dlinic');
+    $appMode = config('clinicapps.app_mode', 'aggregator');
 
-    $hasClinics = false;
-    try {
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
-            $hasClinics = \App\Models\Clinic::where('status', 'active')->whereNotNull('doctor_name')->exists();
-        }
-    } catch (\Throwable $e) {}
+    // 1. Resolve active clinic from request or session
+    $activeClinicId = request('clinic_id') ?? request('doctor_id') ?? session('active_clinic_id');
+    $activeClinic = null;
 
-    $displayTitle = $title ?: ($hasClinics ? __('mobile.common.default_clinic_name', ['default' => 'عيادة د. أحمد']) : $appName);
-    $displaySubtitle = $subtitle ?: ($hasClinics ? __('mobile.onboarding.default_subtitle') : null);
-    $displayAvatar = $avatar ?: ($hasClinics && $avatar ? $avatar : $appLogoPng);
+    if ($activeClinicId && \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+        try {
+            $activeClinic = \App\Models\Clinic::where('id', $activeClinicId)->where('status', 'active')->first();
+        } catch (\Throwable $e) {}
+    }
+
+    // In White-Label mode only, default to the dedicated clinic if not explicitly set
+    if (! $activeClinic && $appMode === 'white_label' && \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+        try {
+            $activeClinic = \App\Models\Clinic::where('app_type', 'white_label')->where('status', 'active')->first()
+                ?? \App\Models\Clinic::where('status', 'active')->first();
+        } catch (\Throwable $e) {}
+    }
+
+    $hasActiveClinic = ($activeClinic !== null);
+
+    // If active clinic is chosen: display doctor/clinic name and logo
+    // If NO clinic is chosen (or unauthenticated): ALWAYS display official Dlinic branding
+    $displayTitle = $title ?: ($hasActiveClinic ? ($activeClinic->doctor_name ?: $activeClinic->name) : $appName);
+    $displaySubtitle = $subtitle ?: ($hasActiveClinic ? ($activeClinic->specialty ?: $activeClinic->name) : 'Care Closer To You');
+    $displayAvatar = $avatar ?: ($hasActiveClinic && $activeClinic->logo_url ? $activeClinic->logo_url : $appLogoPng);
     if (! $displayAvatar) {
         $displayAvatar = $appLogoPng;
     }
@@ -52,13 +68,15 @@
                     @endif
                 </div>
             @else
-                <!-- Doctor Avatar with Dynamic Primary Ring (Clickable to Doctor Profile) -->
-                <a href="/mobile/doctor-profile" class="flex items-center gap-2.5 min-w-0 flex-1 group" title="عرض بروفايل الطبيب وفروع العيادة">
+                <!-- Doctor Avatar / Dlinic Logo (Clickable to Profile if clinic active, or Choose Doctor) -->
+                <a href="{{ $hasActiveClinic ? '/mobile/doctor-profile' : '/mobile/choose-doctor' }}" 
+                   class="flex items-center gap-2.5 min-w-0 flex-1 group" 
+                   title="{{ $hasActiveClinic ? 'عرض بروفايل الطبيب وفروع العيادة' : 'اختيار العيادة أو الطبيب' }}">
                     <div class="relative shrink-0">
-                        <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-card flex items-center justify-center">
-                            <img alt="{{ $displayTitle }}" class="w-full h-full object-contain p-1 rounded-full" src="{{ $displayAvatar }}"/>
+                        <div class="w-11 h-11 {{ $hasActiveClinic ? 'rounded-full border-2 border-clinic-primary' : 'rounded-2xl border border-clinic-border' }} overflow-hidden shadow-xs bg-clinic-card flex items-center justify-center">
+                            <img alt="{{ $displayTitle }}" class="w-full h-full object-contain p-1 {{ $hasActiveClinic ? 'rounded-full' : 'rounded-xl' }}" src="{{ $displayAvatar }}"/>
                         </div>
-                        @if($hasClinics)
+                        @if($hasActiveClinic)
                             <!-- Live Clinic Presence Dot -->
                             <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success ring-2 ring-clinic-card flex items-center justify-center shadow-xs" title="متواجد بالعيادة">
                                 <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>

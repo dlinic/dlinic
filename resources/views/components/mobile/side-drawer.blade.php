@@ -220,7 +220,7 @@
             </a>
 
             <!-- 15. تسجيل الخروج من الحساب -->
-            <a href="/mobile/login" class="group flex items-center justify-between p-2.5 rounded-2xl bg-rose-500/5 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 shadow-2xs transition-all duration-200">
+            <a href="/mobile/logout" data-mobile-logout class="group flex items-center justify-between p-2.5 rounded-2xl bg-rose-500/5 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 shadow-2xs transition-all duration-200 cursor-pointer">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center transition-all shrink-0">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>

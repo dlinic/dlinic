@@ -67,6 +67,11 @@
                             @if(!empty($slide['image']))
                                 <div class="relative w-full h-full rounded-[24px] overflow-hidden bg-clinic-bg shadow-inner">
                                     <img src="{{ $slide['image'] }}" alt="{{ $slide['featureName'] ?? 'شريحة تعريفية' }}" class="w-full h-full object-cover rounded-[24px]" />
+                                    @if(!empty($slide['icon']))
+                                        <div class="absolute top-3 right-3 w-10 h-10 rounded-xl bg-clinic-card/90 backdrop-blur-md text-clinic-primary flex items-center justify-center shadow-md border border-white/20">
+                                            <span class="material-symbols-outlined text-[22px]">{{ $slide['icon'] }}</span>
+                                        </div>
+                                    @endif
                                 </div>
                             @else
                                 <div class="w-full h-full rounded-[24px] bg-gradient-to-b from-clinic-primary/10 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/20 flex flex-col items-center justify-center p-6 text-center space-y-3 shadow-inner">
