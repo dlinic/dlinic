@@ -270,6 +270,7 @@ class ClinicFeatureService
                     'name' => $clinic->name,
                     'slug' => $clinic->slug,
                     'doctor_name' => $clinic->doctor_name,
+                    'specialty' => $clinic->specialty?->name,
                     'description' => $clinic->description,
                     'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                     'primary_color' => $clinic->primary_color,

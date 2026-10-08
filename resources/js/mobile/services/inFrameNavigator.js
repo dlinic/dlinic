@@ -52,7 +52,7 @@ function handleLinkClick(e) {
         return;
     }
 
-    if (anchor.hasAttribute('download') || anchor.getAttribute('target') === '_blank' || anchor.hasAttribute('data-no-spa')) {
+    if (anchor.hasAttribute('download') || anchor.getAttribute('target') === '_blank' || anchor.hasAttribute('data-no-spa') || anchor.hasAttribute('data-mobile-logout') || href.includes('/logout')) {
         return;
     }
 

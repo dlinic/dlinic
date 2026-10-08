@@ -28,6 +28,8 @@ return [
         'light_mode' => 'Light Mode',
         'switch_theme' => 'Switch Theme',
         'switch_language' => 'Switch Language',
+        'app_language' => 'App Language',
+        'theme_appearance' => 'App Appearance',
         'arabic' => 'العربية',
         'english' => 'English',
         'select_language' => 'Select App Language',

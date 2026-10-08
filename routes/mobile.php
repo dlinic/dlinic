@@ -24,6 +24,9 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // Default Mobile Gateway
     Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index']);
 
+    // Initial Preferences Selection Screen (Language & Theme Mode)
+    Route::get('/preferences', [\App\Http\Controllers\Mobile\WelcomeController::class, 'preferences'])->name('preferences');
+
     // 01_OnboardingWelcomeScreen
     Route::get('/onboarding', [\App\Http\Controllers\Mobile\WelcomeController::class, 'onboarding'])->name('onboarding');
 

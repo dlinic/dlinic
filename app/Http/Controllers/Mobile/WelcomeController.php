@@ -27,12 +27,25 @@ class WelcomeController extends Controller
             return redirect()->route('mobile.active-doctor');
         }
 
+        // Check if user has configured initial preferences (Language & Theme Mode)
+        if ($request->cookie('myclinic_preferences_configured') !== '1') {
+            return redirect()->route('mobile.preferences');
+        }
+
         // Check if user has already seen the onboarding walkthrough
         if ($request->cookie('myclinic_has_seen_onboarding') === '1') {
             return redirect()->route('mobile.login');
         }
 
         return redirect()->route('mobile.onboarding');
+    }
+
+    /**
+     * Displays the initial language and theme preferences setup screen.
+     */
+    public function preferences(Request $request): View
+    {
+        return view('mobile.onboarding.preferences');
     }
 
     /**

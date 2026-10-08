@@ -34,6 +34,8 @@ class Patient extends Authenticatable
         'password',
         'phone_verified_at',
         'global_profile_id',
+        'locale',
+        'theme_mode',
     ];
 
     protected $hidden = [

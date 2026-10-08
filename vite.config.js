@@ -41,7 +41,8 @@ export default defineConfig({
       'resources/js/mobile/pages/newPasswordPage.js',
       'resources/js/mobile/pages/completeProfilePage.js',
       'resources/js/mobile/pages/servicesPage.js',
-      'resources/js/mobile/pages/authWelcomePage.js'
+      'resources/js/mobile/pages/authWelcomePage.js',
+      'resources/js/mobile/pages/preferencesPage.js'
     ],
     refresh: true
   })],

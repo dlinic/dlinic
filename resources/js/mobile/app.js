@@ -126,6 +126,12 @@ function setupGlobalMobileBehaviors() {
             e.preventDefault();
             e.stopPropagation();
 
+            clearAuthData();
+            try {
+                localStorage.removeItem('active_doctor_id');
+                localStorage.removeItem('myclinic_selected_doctor_id');
+            } catch (_) {}
+
             try {
                 if (window.showToast) {
                     window.showToast(t('common.logging_out', 'جاري تسجيل الخروج...'), 'info');
@@ -135,6 +141,10 @@ function setupGlobalMobileBehaviors() {
                 console.warn('[Logout] Error during API logout:', err);
             } finally {
                 clearAuthData();
+                try {
+                    localStorage.removeItem('active_doctor_id');
+                    localStorage.removeItem('myclinic_selected_doctor_id');
+                } catch (_) {}
                 window.location.replace('/mobile/logout');
             }
         });

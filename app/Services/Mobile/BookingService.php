@@ -195,7 +195,12 @@ class BookingService
         }
         $clinicId ??= Clinic::value('id');
 
-        $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+        $setting = null;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+                $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+            }
+        } catch (\Throwable) {}
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
 
         $totalDays = $daysCount ?? ($bookingWindowDays ?? 14);

@@ -14,12 +14,12 @@
             $clinicTitle = $clinic->name;
             $doctorSubtitle = $clinic->specialty->name ?? __('mobile.onboarding.default_subtitle');
         } else {
-            $clinicTitle = config('app.name', 'Dlinic');
-            $doctorSubtitle = __('mobile.onboarding.default_subtitle');
+            $clinicTitle = 'Dlinic';
+            $doctorSubtitle = $isAr ? 'منظومة الرعاية الصحية الذكية' : 'Smart Healthcare Platform';
         }
         $clinicLogo = ($clinic && $clinic->logo)
             ? asset('storage/' . $clinic->logo)
-            : asset('images/dlinic/dlinic_logo.png');
+            : asset('images/dlinic/Dlinic_Symbol_Transparent.png');
     @endphp
 
     <x-slot:title>{{ $clinic ? __('mobile.onboarding.welcome_to', ['clinic' => $clinicTitle]) : __('mobile.onboarding.welcome_platform') }} - {{ __('mobile.onboarding.badge') }}</x-slot:title>

@@ -253,7 +253,24 @@ export function getAuthGuard() {
  */
 export function storeAuthData({ token, user, clinic_id, guard = 'patient' } = {}) {
     if (token) setAuthToken(token);
-    if (user) setAuthUser(user);
+    if (user) {
+        setAuthUser(user);
+        if (user.locale) {
+            localStorage.setItem('myclinic_locale', user.locale);
+            try { document.cookie = `myclinic_locale=${user.locale}; path=/; max-age=31536000`; } catch (_) {}
+        }
+        if (user.theme_mode) {
+            localStorage.setItem('myclinic_theme_mode', user.theme_mode);
+            try { document.cookie = `myclinic_theme_mode=${user.theme_mode}; path=/; max-age=31536000`; } catch (_) {}
+            if (typeof document !== 'undefined') {
+                if (user.theme_mode === 'dark') {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            }
+        }
+    }
     if (clinic_id) setClinicId(clinic_id);
     if (guard) localStorage.setItem(STORAGE_KEYS.AUTH_GUARD, guard);
 }
@@ -489,6 +506,9 @@ export const authService = {
             throw createClinicRequiredError();
         }
 
+        const currentLocale = localStorage.getItem('myclinic_locale') || 'ar';
+        const currentTheme = localStorage.getItem('myclinic_theme_mode') || 'light';
+
         const res = await api.post('/v1/auth/patient-login', {
             phone: normPhone,
             password,
@@ -496,6 +516,8 @@ export const authService = {
             remember_me,
             device_token,
             platform,
+            locale: currentLocale,
+            theme_mode: currentTheme,
         });
 
         if (res && res.token) {
@@ -525,6 +547,9 @@ export const authService = {
             throw createClinicRequiredError();
         }
 
+        const currentLocale = localStorage.getItem('myclinic_locale') || 'ar';
+        const currentTheme = localStorage.getItem('myclinic_theme_mode') || 'light';
+
         const res = await api.post('/v1/auth/staff-login', {
             phone: normPhone,
             password,
@@ -532,6 +557,8 @@ export const authService = {
             remember_me,
             device_token,
             platform,
+            locale: currentLocale,
+            theme_mode: currentTheme,
         });
 
         if (res && res.token) {
@@ -590,6 +617,9 @@ export const authService = {
             throw createClinicRequiredError();
         }
 
+        const currentLocale = localStorage.getItem('myclinic_locale') || 'ar';
+        const currentTheme = localStorage.getItem('myclinic_theme_mode') || 'light';
+
         const res = await api.post('/v1/auth/patient-register-step2', {
             phone: normPhone,
             otp_code: String(otp_code).trim(),
@@ -597,6 +627,8 @@ export const authService = {
             platform,
             remember_me,
             clinic_id: parseInt(cId, 10),
+            locale: currentLocale,
+            theme_mode: currentTheme,
         });
 
         if (res && res.token) {
@@ -740,6 +772,24 @@ export const authService = {
      */
     async joinWorkspace(params) {
         return await workspaceService.joinWorkspace(params);
+    },
+
+    /**
+     * Update user preferences (locale, theme_mode) on the server.
+     * POST /api/v1/auth/user-preferences
+     */
+    async updateUserPreferences({ locale, theme_mode }) {
+        try {
+            if (isAuthenticated()) {
+                return await api.post('/v1/auth/user-preferences', {
+                    locale,
+                    theme_mode,
+                });
+            }
+        } catch (e) {
+            console.warn('[apiService] updateUserPreferences failed:', e.message);
+        }
+        return null;
     },
 
     /**
