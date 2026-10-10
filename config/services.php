@@ -79,5 +79,13 @@ return [
         'platform_hmac_secret'           => env('PAYMOB_PLATFORM_HMAC_SECRET', env('PAYMOB_HMAC_SECRET')),
     ],
 
+    'webrtc' => [
+        'stun_urls' => array_values(array_filter(array_map('trim', explode(',', env('WEBRTC_STUN_URLS', 'stun:stun.l.google.com:19302'))))),
+        'turn_urls' => array_values(array_filter(array_map('trim', explode(',', env('WEBRTC_TURN_URLS', ''))))),
+        'turn_secret' => env('WEBRTC_TURN_SECRET'),
+        'turn_ttl' => (int) env('WEBRTC_TURN_TTL', 3600),
+        'turn_username' => env('WEBRTC_TURN_USERNAME'),
+        'turn_credential' => env('WEBRTC_TURN_CREDENTIAL'),
+    ],
 ];
 

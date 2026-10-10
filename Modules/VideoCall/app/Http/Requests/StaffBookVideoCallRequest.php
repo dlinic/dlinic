@@ -16,6 +16,7 @@ class StaffBookVideoCallRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'appointment_id' => ['required', 'integer', 'exists:appointments,id'],
             'clinic_staff_id' => ['nullable', 'integer'],
             'patient_id'      => ['nullable', 'integer'],
             'patient_name'    => ['required_without:patient_id', 'nullable', 'string', 'max:255'],

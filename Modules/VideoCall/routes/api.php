@@ -12,6 +12,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->prefix('v1/video-cal
     Route::get('/slots',                    [VideoCallController::class, 'getAvailableSlots']);
 
     // WebRTC Signaling & ICE Config
+    Route::get('/bootstrap',              [VideoCallController::class, 'bootstrapByRoom']);
     Route::get('/ice-servers',              [VideoCallController::class, 'getIceServers']);
     Route::post('/{id}/signal',             [VideoCallController::class, 'signal']);
     Route::post('/{id}/start',              [VideoCallController::class, 'startCall']);

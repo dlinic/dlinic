@@ -69,6 +69,7 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
                 'paid_amount'    => (float) $payment->amount,
                 'payment_method' => $payment->payment_method ?? 'online_paymob',
             ]);
+        $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
         }
 
         // Decoupled notification with isolated error handling

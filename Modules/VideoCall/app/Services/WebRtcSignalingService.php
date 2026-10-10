@@ -12,27 +12,34 @@ use Modules\VideoCall\Models\VideoCall;
 class WebRtcSignalingService
 {
     /**
-     * Get WebRTC ICE Servers configuration (STUN + TURN).
-     * Google Public STUN servers are 100% free forever without any cost.
+     * Return only the ICE configuration for an already authorized room.
+     * STUN is free; TURN can be self-hosted with coturn and short-lived credentials.
      */
-    public function getIceServers(): array
+    public function getIceServers(bool $includeTurn = true): array
     {
-        $servers = [
-            ['urls' => 'stun:stun.l.google.com:19302'],
-            ['urls' => 'stun:stun1.l.google.com:19302'],
-            ['urls' => 'stun:stun2.l.google.com:19302'],
-            ['urls' => 'stun:stun3.l.google.com:19302'],
-            ['urls' => 'stun:stun4.l.google.com:19302'],
-        ];
+        $configuredStun = config('services.webrtc.stun_urls', ['stun:stun.l.google.com:19302']);
+        $stunUrls = is_array($configuredStun) ? $configuredStun : [$configuredStun];
+        $servers = array_map(static fn ($url) => ['urls' => $url], array_values(array_filter($stunUrls)));
 
-        // Optional custom TURN credentials if provided in .env
-        $turnUrl = config('services.webrtc.turn_url');
-        if (!empty($turnUrl)) {
-            $servers[] = [
-                'urls'       => $turnUrl,
-                'username'   => config('services.webrtc.turn_username', ''),
-                'credential' => config('services.webrtc.turn_credential', ''),
-            ];
+        $configuredTurn = config('services.webrtc.turn_urls', []);
+        $turnUrls = is_array($configuredTurn) ? $configuredTurn : [$configuredTurn];
+        if (!$turnUrls && config('services.webrtc.turn_url')) {
+            $turnUrls = [config('services.webrtc.turn_url')];
+        }
+
+        if ($includeTurn && $turnUrls) {
+            $turn = ['urls' => count($turnUrls) === 1 ? $turnUrls[0] : array_values($turnUrls)];
+            $secret = config('services.webrtc.turn_secret');
+            if ($secret) {
+                $expires = time() + max(300, (int) config('services.webrtc.turn_ttl', 3600));
+                $username = $expires . ':my-clinic';
+                $turn['username'] = $username;
+                $turn['credential'] = base64_encode(hash_hmac('sha1', $username, $secret, true));
+            } elseif (config('services.webrtc.turn_username') && config('services.webrtc.turn_credential')) {
+                $turn['username'] = config('services.webrtc.turn_username');
+                $turn['credential'] = config('services.webrtc.turn_credential');
+            }
+            $servers[] = $turn;
         }
 
         return $servers;

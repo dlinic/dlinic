@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Clinic;
+use App\Models\Branch;
 use App\Models\ClinicStaff;
 use App\Models\Feature;
 use App\Models\ClinicFeature;
 use App\Models\Patient;
 use App\Models\Role;
+use Modules\Appointment\Models\Appointment;
 use App\Models\Specialty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -24,6 +26,7 @@ class VideoCallApiTest extends TestCase
 
     protected Clinic $clinic;
     protected ClinicStaff $doctor;
+    protected Branch $branch;
     protected Patient $patient;
 
     protected function setUp(): void
@@ -99,6 +102,12 @@ class VideoCallApiTest extends TestCase
             'name'      => 'محمد عبد الله',
             'phone'     => '01000000003',
             'status'    => 'active',
+        ]);
+        $this->branch = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'الفرع الرئيسي',
+            'address' => 'شارع العيادة',
+            'status' => 'active',
         ]);
     }
 
@@ -208,8 +217,22 @@ class VideoCallApiTest extends TestCase
         // Next sunday
         $nextSunday = now()->next(\Carbon\Carbon::SUNDAY)->format('Y-m-d');
 
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $nextSunday,
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'pending',
+            'payment_method' => 'cash',
+            'payment_status' => 'unpaid',
+            'consultation_type' => 'video_call',
+        ]);
         $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
             ->postJson('/api/v1/video-calls/request', [
+                'appointment_id'  => $appointment->id,
                 'clinic_id'       => $this->clinic->id,
                 'clinic_staff_id' => $this->doctor->id,
                 'call_date'       => $nextSunday,
@@ -220,7 +243,7 @@ class VideoCallApiTest extends TestCase
         $response->assertStatus(201)
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.call_status', 'pending_approval')
-            ->assertJsonStructure(['data' => ['room_id', 'call_token', 'call_url']]);
+            ->assertJsonStructure(['data' => ['appointment_id', 'room_id', 'call_url']])->assertJsonMissing(['data' => ['call_token']]);
     }
 
     /**
@@ -232,8 +255,23 @@ class VideoCallApiTest extends TestCase
 
         $nextMonday = now()->next(\Carbon\Carbon::MONDAY)->format('Y-m-d');
 
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $nextMonday,
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'consultation_type' => 'video_call',
+        ]);
         $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
             ->postJson('/api/v1/video-calls/staff-book', [
+                'appointment_id' => $appointment->id,
+                'patient_id' => $this->patient->id,
                 'patient_name'  => 'مريض خارجي',
                 'patient_phone' => '01122334455',
                 'call_date'     => $nextMonday,
@@ -244,10 +282,10 @@ class VideoCallApiTest extends TestCase
         $response->assertStatus(201)
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.call_status', 'confirmed')
-            ->assertJsonPath('data.patient_name', 'مريض خارجي');
+            ->assertJsonPath('data.patient_name', 'محمد عبد الله');
 
         $this->assertNotEmpty($response->json('data.room_id'));
-        $this->assertNotEmpty($response->json('data.call_token'));
+        $this->assertArrayNotHasKey('call_token', $response->json('data'));
     }
 
     /**
@@ -310,5 +348,61 @@ class VideoCallApiTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.call_status', 'rejected')
             ->assertJsonPath('data.rejection_reason', 'الطبيب في مؤتمر طبي بهذا التوقيت');
+    }
+
+    public function test_bootstrap_is_bound_to_the_appointment_participant(): void
+    {
+        $start = now()->subMinutes(2)->format('H:i:s');
+        $end = now()->addMinutes(20)->format('H:i:s');
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => $start,
+            'end_time' => $end,
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'consultation_type' => 'video_call',
+        ]);
+        $call = VideoCall::create([
+            'appointment_id' => $appointment->id,
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient->id,
+            'patient_name' => $this->patient->name,
+            'call_date' => $appointment->appointment_date,
+            'start_time' => $start,
+            'end_time' => $end,
+            'room_id' => 'room_authorized_test',
+            'call_token' => 'secret_internal_token',
+            'status' => 'scheduled',
+            'call_status' => 'confirmed',
+            'payment_status' => 'paid',
+            'refund_status' => 'none',
+        ]);
+
+        Sanctum::actingAs($this->patient, ['*']);
+        $allowed = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/video-calls/bootstrap?room_id=' . $call->room_id);
+
+        $allowed->assertOk()
+            ->assertJsonPath('data.call_id', $call->id)
+            ->assertJsonPath('data.role', 'patient')
+            ->assertJsonMissingPath('data.call_token');
+
+        $otherPatient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'مريض آخر',
+            'phone' => '01000000009',
+            'status' => 'active',
+        ]);
+        Sanctum::actingAs($otherPatient, ['*']);
+        $denied = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/video-calls/bootstrap?room_id=' . $call->room_id);
+
+        $denied->assertNotFound();
     }
 }

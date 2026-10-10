@@ -282,6 +282,7 @@ class PaymentWebhookController extends Controller
                         'paid_amount'    => $result->amount,
                         'payment_method' => 'online_paymob',
                     ]);
+                    $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
                 }
             });
         } catch (\Throwable $e) {

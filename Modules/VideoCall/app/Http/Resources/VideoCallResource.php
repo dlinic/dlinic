@@ -28,6 +28,7 @@ class VideoCallResource extends JsonResource
 
         return [
             'id'                        => $this->id,
+            'appointment_id'            => $this->appointment_id,
             'clinic_id'                 => $this->clinic_id,
             'clinic_staff_id'           => $this->clinic_staff_id,
             'doctor_name'               => $this->doctor?->name,
@@ -42,8 +43,9 @@ class VideoCallResource extends JsonResource
             'end_time'                  => $this->end_time,
             'time_display'              => $this->start_time ? date('h:i A', strtotime($this->start_time)) : null,
             'room_id'                   => $this->room_id,
-            'call_token'                => $this->call_token,
-            'call_url'                  => $this->room_id ? url("/mobile/telehealth/video-call/room/{$this->room_id}?token={$this->call_token}") : null,
+            'call_url' => $this->room_id
+                ? url('/mobile/telehealth/video-call/room/' . rawurlencode((string) $this->room_id))
+                : null,
             'status'                    => $this->status,
             'call_status'               => $this->call_status,
             'call_status_label'         => $statusMeta['label'],

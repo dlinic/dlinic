@@ -21,9 +21,9 @@ class TelehealthController extends Controller
     public function videoCall(\Illuminate\Http\Request $request, ?string $roomId = null): View
     {
         $roomId = $roomId ?: $request->query('room_id');
-        $token  = $request->query('token');
 
-        $data = $this->telehealthService->getVideoConsultationData($roomId, $token);
+
+        $data = $this->telehealthService->getVideoConsultationData($roomId);
         return view('mobile.telehealth.video-call', compact('data'));
     }
 

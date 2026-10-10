@@ -58,6 +58,7 @@ class StoreAppointmentRequest extends FormRequest
             'patient_name'     => ['nullable', 'string', 'max:255'],
             'payment_method'   => ['nullable', 'string', 'in:cash,online_paymob,card,wallet'],
             'is_followup'      => ['nullable', 'boolean'],
+            'consultation_type' => ['nullable', 'in:in_clinic,video_call'],
         ];
     }
 

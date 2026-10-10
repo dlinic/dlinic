@@ -42,6 +42,21 @@
                 :mapUrl="$data['map_url']"
             />
 
+            @php
+                $videoCall = $data['video_call'] ?? [];
+                $videoCallUrl = $videoCall['call_url'] ?? null;
+                $videoCallReady = $videoCallUrl
+                    && in_array($data['status_key'] ?? null, ['confirmed', 'rescheduled'], true)
+                    && ($videoCall['call_status'] ?? null) === 'confirmed'
+                    && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true);
+            @endphp
+            @if ($videoCallReady)
+                <a href="{{ $videoCallUrl }}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black py-3 rounded-2xl shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined">video_call</span>
+                    <span>ابدأ الكشف أونلاين</span>
+                </a>
+            @endif
+
             <!-- 🌟 2.3 كارت إرشادات التحضير للكشف الطبي -->
             <x-mobile.booking.appointment-details.instructions-card
                 :instructions="$data['instructions'] ?? []"

@@ -27,6 +27,7 @@ class Appointment extends Model
         'patient_id',
         'clinic_staff_id',
         'service_id',
+        'consultation_type',
         'appointment_date',
         'start_time',
         'end_time',

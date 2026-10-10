@@ -1,5 +1,5 @@
-import Echo from 'laravel-echo';
-import Pusher from 'pusher-js';
+import Echo from "laravel-echo";
+import Pusher from "pusher-js";
 import axios from 'axios';
 
 window.Pusher = Pusher;
@@ -13,6 +13,8 @@ const getCsrfToken = () => {
 };
 
 const token = getCsrfToken();
+const getAccessToken = () => localStorage.getItem("myclinic_auth_token") || localStorage.getItem("sanctum_token") || "";
+const getClinicId = () => localStorage.getItem("myclinic_clinic_id") || "";
 if (token) {
     window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token;
 }
@@ -39,7 +41,9 @@ try {
             auth: {
                 headers: {
                     'X-CSRF-TOKEN': getCsrfToken(),
-                    'X-Requested-With': 'XMLHttpRequest'
+                    'X-Requested-With': 'XMLHttpRequest',
+                                ...(getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {}),
+                                ...(getClinicId() ? { "X-Clinic-ID": getClinicId() } : {}),
                 }
             },
             authorizer: (channel, options) => {
@@ -52,7 +56,9 @@ try {
                         }, {
                             headers: {
                                 'X-CSRF-TOKEN': csrf,
-                                'X-Requested-With': 'XMLHttpRequest'
+                                'X-Requested-With': 'XMLHttpRequest',
+                                ...(getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {}),
+                                ...(getClinicId() ? { "X-Clinic-ID": getClinicId() } : {}),
                             }
                         })
                         .then(response => {

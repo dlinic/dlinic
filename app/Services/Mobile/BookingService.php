@@ -387,6 +387,7 @@ class BookingService
             'appointment_date' => $data['appointment_date'] ?? Carbon::tomorrow()->format('Y-m-d'),
             'start_time' => $startTime,
             'service_id' => $data['service_id'] ?? 'clinical-checkup',
+            'consultation_type' => ($data['service_id'] ?? null) === 'telehealth' ? 'video_call' : 'in_clinic',
             'patient_name' => $data['patient_name'] ?? 'مريض العيادة',
             'patient_phone' => $data['patient_phone'] ?? '01000000000',
             'notes' => $data['notes'] ?? null,

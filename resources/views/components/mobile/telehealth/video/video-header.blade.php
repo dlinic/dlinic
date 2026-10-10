@@ -28,22 +28,34 @@
 
     <!-- نافذة المعاينة المصغرة للكاميرا المحلية (Picture-in-Picture) -->
     <div id="pip-container" 
-         class="w-24 h-32 rounded-2xl overflow-hidden border border-white/20 shadow-2xl relative bg-slate-900 flex flex-col justify-end p-1.5 group select-none">
+         class="w-24 h-36 rounded-2xl overflow-hidden border border-white/20 shadow-2xl relative bg-slate-900 flex flex-col justify-end p-1.5 group select-none">
         <!-- فيديو الكاميرا المحلية -->
         <video id="localVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover scale-x-[-1] transition-opacity duration-300"></video>
         
         <!-- صورة المريض البديلة عند تعطيل الكاميرا -->
-        <div id="localAvatarFallback" class="absolute inset-0 w-full h-full bg-slate-800 flex items-center justify-center opacity-0 transition-opacity duration-300">
-            <img src="{{ $patientAvatar }}" alt="صورة المريض" class="w-12 h-12 rounded-full object-cover border border-white/20 opacity-80" />
+        <div id="localAvatarFallback" class="absolute inset-0 w-full h-full bg-slate-800/95 flex items-center justify-center opacity-0 transition-opacity duration-300">
+            <div class="flex flex-col items-center gap-2">
+                <div class="relative w-12 h-12 rounded-full bg-slate-700 border border-white/20 flex items-center justify-center overflow-hidden">
+                    <img src="{{ $patientAvatar }}" alt="صورة المريض" class="w-full h-full object-cover opacity-70" />
+                    <span class="absolute inset-0 flex items-center justify-center bg-slate-950/45">
+                        <span class="material-symbols-outlined text-[18px] text-white/90">videocam_off</span>
+                    </span>
+                </div>
+                <span class="text-[9px] font-bold text-white/75">الكاميرا مغلقة</span>
+            </div>
         </div>
 
         <!-- شارة اسم المستخدم -->
         <span class="relative z-10 self-center text-[10px] font-bold bg-black/60 text-white/90 px-2 py-0.5 rounded-md backdrop-blur-xs shadow-xs border border-white/10">أنت</span>
         
-        <!-- مؤشر كتم المايكروفون المصغر -->
-        <span id="localMicIndicator" 
-              class="absolute top-1.5 left-1.5 hidden w-5 h-5 rounded-full bg-rose-600/90 text-white items-center justify-center z-10 shadow-xs">
-            <span class="material-symbols-outlined text-[12px]">mic_off</span>
-        </span>
+        <!-- مؤشرات حالة المايك والكاميرا -->
+        <div class="absolute top-1.5 left-1.5 flex items-center gap-1 z-10 pointer-events-none">
+            <span id="localMicIndicator" class="hidden w-5 h-5 rounded-full bg-rose-600/90 text-white items-center justify-center shadow-xs">
+                <span class="material-symbols-outlined text-[12px]">mic_off</span>
+            </span>
+            <span id="localCamIndicator" class="hidden w-5 h-5 rounded-full bg-rose-600/90 text-white items-center justify-center shadow-xs">
+                <span class="material-symbols-outlined text-[12px]">videocam_off</span>
+            </span>
+        </div>
     </div>
 </div>

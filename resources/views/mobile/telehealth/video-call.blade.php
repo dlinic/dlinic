@@ -37,15 +37,17 @@
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         const config = {
-            callId: {{ (int) ($data['call_id'] ?? 0) }},
-            roomId: '{{ $data['room_id'] ?? 'demo' }}',
-            userRole: '{{ $data['user_role'] ?? 'patient' }}',
-            iceServers: @json($data['ice_servers'] ?? [['urls' => 'stun:stun.l.google.com:19302']]),
-            token: '{{ $data['call_token'] ?? '' }}',
-            signalUrl: '{{ url('/api/v1/video-calls/' . ($data['call_id'] ?? 0) . '/signal') }}',
-            startUrl: '{{ url('/api/v1/video-calls/' . ($data['call_id'] ?? 0) . '/start') }}',
-            endUrl: '{{ url('/api/v1/video-calls/' . ($data['call_id'] ?? 0) . '/end') }}',
-            exitUrl: '{{ route('mobile.telehealth.chat') }}'
+            authorized: @json((bool) ($data['authorized'] ?? false)),
+            callId: 0,
+            roomId: @json($data['room_id'] ?? null),
+            userRole: @json($data['user_role'] ?? null),
+            offerCreator: false,
+            iceServers: [],
+            bootstrapUrl: @json($data['bootstrap_url'] ?? url('/api/v1/video-calls/bootstrap')),
+            signalUrl: null,
+            startUrl: null,
+            endUrl: null,
+            exitUrl: @json(route('mobile.telehealth.chat'))
         };
 
         const localVideo = document.getElementById('localVideo');
@@ -61,6 +63,7 @@
         const flipCamBtn = document.getElementById('flipCamBtn');
         const endCallBtn = document.getElementById('endCallBtn');
         const localMicIndicator = document.getElementById('localMicIndicator');
+        const localCamIndicator = document.getElementById('localCamIndicator');
         const permissionAlert = document.getElementById('permissionAlert');
         const permissionAlertMsg = document.getElementById('permissionAlertMsg');
 
@@ -70,13 +73,61 @@
         const endCallSheet = document.getElementById('end-call-sheet');
         const btnConfirmEnd = document.getElementById('btn-confirm-end-call');
 
+        const authHeaders = (includeJson = false) => {
+            const headers = { Accept: 'application/json' };
+            const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token');
+            const clinicId = localStorage.getItem('myclinic_clinic_id');
+            if (token) headers.Authorization = `Bearer ${token}`;
+            if (clinicId) headers['X-Clinic-ID'] = clinicId;
+            if (includeJson) headers['Content-Type'] = 'application/json';
+            return headers;
+        };
+
+        function showAccessError(message) {
+            if (permissionAlertMsg) permissionAlertMsg.textContent = message;
+            if (permissionAlert) permissionAlert.classList.remove('hidden');
+            if (connectionStatusText) connectionStatusText.textContent = message;
+        }
+
+        async function bootstrapCall() {
+            if (!config.roomId) {
+                showAccessError('لا توجد غرفة فيديو مرتبطة بهذا الموعد.');
+                return false;
+            }
+
+            const separator = config.bootstrapUrl.includes('?') ? '&' : '?';
+            const bootstrapUrl = config.bootstrapUrl.includes('room_id=')
+                ? config.bootstrapUrl
+                : `${config.bootstrapUrl}${separator}room_id=${encodeURIComponent(config.roomId)}`;
+
+            try {
+                const response = await fetch(bootstrapUrl, { headers: authHeaders(), credentials: 'same-origin' });
+                const result = await response.json();
+                if (!response.ok || !result.success || !result.data) throw new Error(result.message || 'تعذر التحقق من صلاحية المكالمة.');
+                Object.assign(config, result.data, {
+                    authorized: true,
+                    userRole: result.data.role,
+                    offerCreator: result.data.offer_creator,
+                    signalUrl: result.data.signal_url,
+                    startUrl: result.data.start_url,
+                    endUrl: result.data.end_url,
+                });
+                return true;
+            } catch (error) {
+                showAccessError(error.message || 'لا يمكن الدخول إلى هذه المكالمة حالياً.');
+                return false;
+            }
+        }
+
         let localStream = null;
         let peerConnection = null;
+        let pendingIceCandidates = [];
         let currentFacingMode = 'user';
         let callTimerInterval = null;
         let callSeconds = 0;
         let isMicMuted = false;
         let isCamOff = false;
+        let isCleaningUp = false;
 
         // 🌟 1. التحكم بمودال إنهاء المكالمة
         window.openEndCallModal = function () {
@@ -104,7 +155,6 @@
         if (btnConfirmEnd) {
             btnConfirmEnd.addEventListener('click', function () {
                 window.closeEndCallModal();
-                sendSignal('call-ended', { ended_by: config.userRole });
                 cleanupAndExit();
             });
         }
@@ -183,11 +233,8 @@
             try {
                 await fetch(config.signalUrl, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
+                    headers: authHeaders(true),
+                    credentials: 'same-origin',
                     body: JSON.stringify({ type, payload })
                 });
             } catch (err) {
@@ -196,27 +243,50 @@
         }
 
         // 🌟 5. معالجة الإشارات المستلمة
+        function normalizeSessionDescription(description) {
+            if (!description || typeof description.sdp !== "string") return description;
+            const sdp = description.sdp.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\n/g, "\r\n");
+            return {
+                type: description.type,
+                sdp: sdp.endsWith("\r\n") ? sdp : sdp + "\r\n",
+            };
+        }
+
+        async function flushPendingIceCandidates(pc) {
+            const candidates = pendingIceCandidates;
+            pendingIceCandidates = [];
+            for (const candidate of candidates) {
+                await pc.addIceCandidate(new RTCIceCandidate(candidate));
+            }
+        }
+
         async function handleSignal(data) {
             const pc = createPeerConnection();
 
             if (data.type === 'offer') {
                 try {
-                    await pc.setRemoteDescription(new RTCSessionDescription(data.payload.sdp));
+                    await pc.setRemoteDescription(normalizeSessionDescription(data.payload.sdp));
+                    await flushPendingIceCandidates(pc);
                     const answer = await pc.createAnswer();
                     await pc.setLocalDescription(answer);
-                    await sendSignal('answer', { sdp: pc.localDescription });
+                    await sendSignal('answer', { sdp: normalizeSessionDescription(pc.localDescription) });
                 } catch (err) {
                     console.error('Error handling offer:', err);
                 }
             } else if (data.type === 'answer') {
                 try {
-                    await pc.setRemoteDescription(new RTCSessionDescription(data.payload.sdp));
+                    await pc.setRemoteDescription(normalizeSessionDescription(data.payload.sdp));
+                    await flushPendingIceCandidates(pc);
                 } catch (err) {
                     console.error('Error handling answer:', err);
                 }
             } else if (data.type === 'ice-candidate') {
                 try {
                     if (data.payload.candidate) {
+                        if (!pc.remoteDescription) {
+                            pendingIceCandidates.push(data.payload.candidate);
+                            return;
+                        }
                         await pc.addIceCandidate(new RTCIceCandidate(data.payload.candidate));
                     }
                 } catch (err) {
@@ -240,18 +310,18 @@
             const channelName = 'video-call.' + config.roomId;
             window.Echo.join(channelName)
                 .here((users) => {
-                    if (users.length > 1) {
+                    if (users.length > 1 && config.offerCreator) {
                         makeOffer();
                     }
                 })
                 .joining((user) => {
-                    makeOffer();
+                    if (config.offerCreator) makeOffer();
                 })
                 .leaving((user) => {
                     if (connectionStatusText) connectionStatusText.textContent = 'غادر الطرف الآخر المكالمة';
                 })
                 .listen('.signal', (event) => {
-                    if (event.senderType !== config.userRole) {
+                    if (event.sender_type !== config.userRole) {
                         handleSignal(event);
                     }
                 });
@@ -262,9 +332,9 @@
             try {
                 const offer = await pc.createOffer();
                 await pc.setLocalDescription(offer);
-                await sendSignal('offer', { sdp: pc.localDescription });
+                await sendSignal('offer', { sdp: normalizeSessionDescription(pc.localDescription) });
                 if (config.callId) {
-                    fetch(config.startUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } });
+                    fetch(config.startUrl, { method: 'POST', headers: authHeaders(true), credentials: 'same-origin' });
                 }
             } catch (err) {
                 console.error('Error creating offer:', err);
@@ -284,23 +354,30 @@
             }, 1000);
         }
 
-        // بدء العداد فورياً للمعاينة التفاعلية
-        startCallTimer();
 
         // 🌟 8. التنظيف والإنهاء
         async function cleanupAndExit() {
+            if (isCleaningUp) return;
+            isCleaningUp = true;
             if (callTimerInterval) clearInterval(callTimerInterval);
             if (localStream) {
                 localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            if (localVideo) {
+                localVideo.pause();
+                localVideo.srcObject = null;
             }
             if (peerConnection) {
                 peerConnection.close();
+                peerConnection = null;
             }
             if (config.callId) {
                 try {
                     await fetch(config.endUrl, {
                         method: 'POST',
-                        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                        headers: authHeaders(true),
+                        credentials: 'same-origin'
                     });
                 } catch (e) {}
             }
@@ -311,6 +388,38 @@
                 window.location.href = config.exitUrl;
             }, 500);
         }
+
+        // لا نسمح للتطبيق بالاحتفاظ بالمايك أو الكاميرا بعد إخفاء شاشة المكالمة.
+        function releaseLocalMedia() {
+            if (localStream) {
+                localStream.getTracks().forEach(track => {
+                    track.enabled = false;
+                    track.stop();
+                });
+                localStream = null;
+            }
+            if (localVideo) {
+                localVideo.pause();
+                localVideo.srcObject = null;
+            }
+        }
+
+        function releaseMediaOnAppExit() {
+            releaseLocalMedia();
+            if (peerConnection) {
+                peerConnection.getSenders().forEach(sender => sender.track?.stop());
+                peerConnection.close();
+                peerConnection = null;
+            }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") {
+                releaseMediaOnAppExit();
+            }
+        });
+        window.addEventListener("pagehide", releaseMediaOnAppExit);
+        window.addEventListener("beforeunload", releaseMediaOnAppExit);
 
         // 🌟 9. تفاعلات الأزرار السفلية
         if (toggleMicBtn) {
@@ -351,6 +460,10 @@
                 if (localAvatarFallback) {
                     localAvatarFallback.classList.toggle('opacity-0', !isCamOff);
                 }
+                if (localCamIndicator) {
+                    localCamIndicator.classList.toggle('hidden', !isCamOff);
+                    localCamIndicator.classList.toggle('flex', isCamOff);
+                }
                 if (window.showToast) {
                     window.showToast(isCamOff ? 'تم إيقاف الكاميرا' : 'تم تشغيل الكاميرا', 'info');
                 }
@@ -377,9 +490,10 @@
             });
         }
 
-        // البدء عند التحميل
-        startLocalStream().then(ok => {
-            connectSignalingChannel();
+        // البدء بعد التحقق من صاحب الموعد وإصدار bootstrap مؤقت
+        bootstrapCall().then(ready => {
+            if (!ready) return;
+            startLocalStream().then(() => connectSignalingChannel());
         });
     });
     </script>

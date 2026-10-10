@@ -462,9 +462,19 @@ class BookingFlowService
                     'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس العلامات الحيوية.',
                     'إحضار كافة الفحوصات والتحاليل والأشعة السابقة أو قائمة الأدوية الحالية.',
                     'في حال إجراء موجات صوتية أو رسم قلب، يفضل ارتداء ملابس مريحة.',
-                    'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.'
+                    'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.',
                 ],
-                'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($code),
+                'qr_code' => url('/mobile/booking/appointment-details?appointment_id=' . $appointment->id . '&booking_code=' . rawurlencode((string) $code)),
+                'video_call' => $appointment->videoCall ? [
+                    'is_video_call' => true,
+                    'id' => $appointment->videoCall->id,
+                    'room_id' => $appointment->videoCall->room_id,
+                    'status' => $appointment->videoCall->status,
+                    'call_status' => $appointment->videoCall->call_status,
+                    'call_url' => $appointment->videoCall->room_id
+                        ? url('/mobile/telehealth/video-call/room/' . rawurlencode((string) $appointment->videoCall->room_id))
+                        : null,
+                ] : ['is_video_call' => false],
             ];
         }
 
@@ -496,7 +506,7 @@ class BookingFlowService
                 'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس العلامات الحيوية.',
                 'إحضار كافة الفحوصات والتحاليل والأشعة السابقة أو قائمة الأدوية الحالية.',
                 'في حال إجراء موجات صوتية أو رسم قلب، يفضل ارتداء ملابس مريحة.',
-                'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.'
+                'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.',
             ],
             'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($bookingCode ?: 'APT-2026-908'),
         ];
@@ -589,11 +599,11 @@ class BookingFlowService
     {
         try {
             if ($appointmentId) {
-                return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find($appointmentId);
+                return Appointment::with(['branch', 'doctor', 'clinic', 'patient', 'videoCall'])->find($appointmentId);
             }
 
             if ($bookingCode) {
-                $appointment = Appointment::with(['branch', 'doctor', 'clinic', 'patient'])
+                $appointment = Appointment::with(['branch', 'doctor', 'clinic', 'patient', 'videoCall'])
                     ->where('booking_code', $bookingCode)
                     ->first();
 
@@ -602,7 +612,7 @@ class BookingFlowService
                 }
 
                 if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
-                    return Appointment::with(['branch', 'doctor', 'clinic', 'patient'])->find((int)$m[1]);
+                    return Appointment::with(['branch', 'doctor', 'clinic', 'patient', 'videoCall'])->find((int)$m[1]);
                 }
             }
         } catch (\Throwable) {

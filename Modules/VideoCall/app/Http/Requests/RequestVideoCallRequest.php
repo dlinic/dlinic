@@ -16,6 +16,7 @@ class RequestVideoCallRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'appointment_id' => ['required', 'integer', 'exists:appointments,id'],
             'clinic_id'       => ['nullable', 'integer'],
             'clinic_staff_id' => ['nullable', 'integer'],
             'call_date'       => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
