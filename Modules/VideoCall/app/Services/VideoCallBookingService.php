@@ -13,6 +13,7 @@ use App\Services\PushNotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Modules\VideoCall\Models\VideoCall;
+use Modules\Appointment\Models\Appointment;
 
 class VideoCallBookingService
 {
@@ -57,6 +58,47 @@ class VideoCallBookingService
         ];
     }
 
+    public function createForAppointment(\Modules\Appointment\Models\Appointment $appointment, string $bookedByType = 'patient', ?int $bookedById = null): ?VideoCall
+    {
+        if ((string) $appointment->consultation_type !== 'video_call' || !$appointment->clinic_staff_id || !$appointment->patient_id) {
+            return null;
+        }
+
+        $existing = VideoCall::where('appointment_id', $appointment->id)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $settings = $this->settingsService->getSettings((int) $appointment->clinic_id);
+        $callStatus = $appointment->status === 'pending'
+            ? 'pending_approval'
+            : (in_array((string) $appointment->payment_method, ['online_paymob', 'card', 'wallet'], true) && $appointment->payment_status !== 'paid'
+                ? 'pending_payment'
+                : 'confirmed');
+        $creds = $this->generateRoomCredentials();
+
+        return VideoCall::create([
+            'appointment_id' => $appointment->id,
+            'clinic_id' => $appointment->clinic_id,
+            'clinic_staff_id' => $appointment->clinic_staff_id,
+            'patient_id' => $appointment->patient_id,
+            'patient_name' => $appointment->patient?->name,
+            'patient_phone' => $appointment->patient?->phone,
+            'booked_by_type' => $bookedByType,
+            'booked_by_id' => $bookedById ?? $appointment->patient_id,
+            'call_date' => $appointment->appointment_date,
+            'start_time' => $appointment->start_time,
+            'end_time' => $appointment->end_time,
+            'room_id' => $creds['room_id'],
+            'call_token' => $creds['call_token'],
+            'status' => 'scheduled',
+            'call_status' => $callStatus,
+            'payment_status' => $appointment->payment_status === 'paid' ? 'paid' : 'unpaid',
+            'refund_status' => 'none',
+            'paid_amount' => (float) ($appointment->paid_amount ?? $settings->consultation_fee ?? 0),
+        ]);
+    }
+
     /**
      * 1. Patient requests a video call booking.
      */
@@ -64,6 +106,21 @@ class VideoCallBookingService
     {
         $clinicId = (int) ($patient->clinic_id ?? $data['clinic_id'] ?? tenant_id() ?? 0);
         $clinicStaffId = isset($data['clinic_staff_id']) ? (int) $data['clinic_staff_id'] : null;
+        $appointment = Appointment::with('patient')
+            ->whereKey((int) $data['appointment_id'])
+            ->where('clinic_id', $clinicId)
+            ->where('patient_id', $patient->id)
+            ->first();
+
+        if (!$appointment || !$appointment->clinic_staff_id) {
+            return ['success' => false, 'message' => 'الموعد غير موجود أو غير مرتبط بهذا المريض والطبيب.', 'status_code' => 422];
+        }
+
+        if (VideoCall::where('appointment_id', $appointment->id)->exists()) {
+            return ['success' => false, 'message' => 'يوجد حجز فيديو مرتبط بهذا الموعد بالفعل.', 'status_code' => 409];
+        }
+
+        $clinicStaffId = (int) $appointment->clinic_staff_id;
 
         if (!$clinicStaffId) {
             $doctor = ClinicStaff::where('clinic_id', $clinicId)
@@ -72,11 +129,9 @@ class VideoCallBookingService
             $clinicStaffId = $doctor?->id;
         }
 
-        $date      = $data['call_date'];
-        $startTime = date('H:i:s', strtotime($data['start_time']));
-        $endTime   = isset($data['end_time'])
-            ? date('H:i:s', strtotime($data['end_time']))
-            : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
+        $date = is_string($appointment->appointment_date) ? $appointment->appointment_date : $appointment->appointment_date->format('Y-m-d');
+        $startTime = (string) $appointment->start_time;
+        $endTime = (string) $appointment->end_time;
 
         // Check feature enabled for clinic
         if (!$this->settingsService->isFeatureEnabled($clinicId)) {
@@ -104,6 +159,7 @@ class VideoCallBookingService
         $creds         = $this->generateRoomCredentials();
 
         $videoCall = VideoCall::create([
+            'appointment_id' => $appointment->id,
             'clinic_id'           => $clinicId,
             'clinic_staff_id'     => $clinicStaffId,
             'patient_id'          => $patient->id,
@@ -312,57 +368,60 @@ class VideoCallBookingService
             $doctorId = $doctor?->id;
         }
 
-        $date      = $data['call_date'];
-        $startTime = date('H:i:s', strtotime($data['start_time']));
-        $endTime   = isset($data['end_time'])
-            ? date('H:i:s', strtotime($data['end_time']))
-            : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
+        $appointment = Appointment::with('patient')
+            ->whereKey((int) $data['appointment_id'])
+            ->where('clinic_id', $clinicId)
+            ->first();
 
-        if (!$this->scheduleService->isSlotAvailable($clinicId, $doctorId, $date, $startTime, $endTime)) {
-            return ['success' => false, 'message' => 'الموعد المختار محجوز أو به تعارض.', 'status_code' => 422];
+        if (!$appointment || !$appointment->patient_id || !$appointment->clinic_staff_id) {
+            return ['success' => false, 'message' => 'الموعد المحدد غير موجود أو غير مكتمل.', 'status_code' => 422];
         }
 
-        $patient = null;
-        if (!empty($data['patient_id'])) {
-            $patient = Patient::where('id', $data['patient_id'])->where('clinic_id', $clinicId)->first();
+        if ((int) $appointment->clinic_staff_id !== (int) $doctorId) {
+            return ['success' => false, 'message' => 'الطبيب المحدد لا يطابق طبيب الموعد.', 'status_code' => 422];
         }
 
-        $patientName  = $patient ? $patient->name : ($data['patient_name'] ?? 'مريض غير مسجل');
-        $patientPhone = $patient ? $patient->phone : ($data['patient_phone'] ?? '');
-        $creds        = $this->generateRoomCredentials();
+        if (VideoCall::where('appointment_id', $appointment->id)->exists()) {
+            return ['success' => false, 'message' => 'يوجد حجز فيديو مرتبط بهذا الموعد بالفعل.', 'status_code' => 409];
+        }
+
+        $patient = $appointment->patient;
+        $date = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date->format('Y-m-d');
+        $startTime = (string) $appointment->start_time;
+        $endTime = (string) $appointment->end_time;
+        $patientName = $patient?->name ?? 'مريض العيادة';
+        $patientPhone = $patient?->phone ?? '';
+        $creds = $this->generateRoomCredentials();
 
         $videoCall = VideoCall::create([
-            'clinic_id'       => $clinicId,
+            'appointment_id' => $appointment->id,
+            'clinic_id' => $clinicId,
             'clinic_staff_id' => $doctorId,
-            'patient_id'      => $patient?->id,
-            'patient_name'    => $patientName,
-            'patient_phone'   => $patientPhone,
-            'booked_by_type'  => 'staff',
-            'booked_by_id'    => $actingStaff->id,
-            'call_date'       => $date,
-            'start_time'      => $startTime,
-            'end_time'        => $endTime,
-            'room_id'         => $creds['room_id'],
-            'call_token'      => $creds['call_token'],
-            'status'          => 'scheduled',
-            'call_status'     => 'confirmed',
-            'payment_status'  => 'paid',
-            'refund_status'   => 'none',
+            'patient_id' => $patient->id,
+            'patient_name' => $patientName,
+            'patient_phone' => $patientPhone,
+            'booked_by_type' => 'staff',
+            'booked_by_id' => $actingStaff->id,
+            'call_date' => $date,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
+            'room_id' => $creds['room_id'],
+            'call_token' => $creds['call_token'],
+            'status' => 'scheduled',
+            'call_status' => 'confirmed',
+            'payment_status' => 'paid',
+            'refund_status' => 'none',
         ]);
 
-        if ($patient) {
-            $this->pushNotification->notifyVideoCallConfirmed($videoCall);
-        } elseif (!empty($patientPhone)) {
-            $callUrl = url("/mobile/telehealth/video-call/room/{$videoCall->room_id}?token={$videoCall->call_token}");
-            $smsMessage = "تم حجز استشارة فيديو لك مع الطبيب يوم {$date} الساعة " . date('h:i A', strtotime($startTime)) . ". رابط الدخول المباشر: {$callUrl}";
-            $this->otpSender->send($patientPhone, $smsMessage, 'sms');
-        }
+        $this->pushNotification->notifyVideoCallConfirmed($videoCall);
 
         return [
-            'success'     => true,
-            'message'     => 'تم إنشاء موعد مكالمة الفيديو وتجهيز الغرفة بنجاح.',
+            'success' => true,
+            'message' => 'تم إنشاء مكالمة الفيديو وربطها بالموعد بنجاح.',
             'status_code' => 201,
-            'data'        => $videoCall->fresh(),
+            'data' => $videoCall->fresh(),
         ];
     }
 

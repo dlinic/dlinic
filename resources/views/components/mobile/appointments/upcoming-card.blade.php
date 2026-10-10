@@ -57,6 +57,12 @@
         $cost = number_format((float)$cost) . ' ج.م';
     }
     $isCheckedIn = ($statusKey === 'checked_in') || isset($apt['queue_note']);
+    $videoCall = $apt['video_call'] ?? [];
+    $videoCallUrl = $videoCall['call_url'] ?? null;
+    $videoCallReady = $videoCallUrl
+        && in_array($statusKey, ['confirmed', 'rescheduled'], true)
+        && ($videoCall['call_status'] ?? null) === 'confirmed'
+        && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true);
 @endphp
 
 {{--
@@ -136,6 +142,13 @@
             <span class="font-mono font-black text-clinic-text shrink-0">{{ $cost }}</span>
         </div>
     </a>
+
+    @if ($videoCallReady)
+        <a href="{{ $videoCallUrl }}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]">video_call</span>
+            <span>ابدأ الكشف أونلاين</span>
+        </a>
+    @endif
 
     <!-- أزرار الإجراءات المتناسقة -->
     <div class="flex items-center gap-2 pt-0.5">

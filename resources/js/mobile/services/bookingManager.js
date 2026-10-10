@@ -685,6 +685,7 @@ export function initBookingManager() {
                 appointment_date: state.date || new Date().toISOString().split('T')[0],
                 start_time: parseTimeTo24H(state.time || state.slotId),
                 service_id: serviceIdToSend,
+                consultation_type: state.serviceId === 'telehealth' ? 'video_call' : 'in_clinic',
                 patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
                 patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
                 notes: state.notes || null,

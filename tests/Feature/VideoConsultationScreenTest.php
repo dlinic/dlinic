@@ -42,4 +42,16 @@ class VideoConsultationScreenTest extends TestCase
         $response->assertSee('تأكيد إنهاء الاستشارة');
         $response->assertSee('الاستمرار في المكالمة');
     }
+
+    public function test_doctor_video_calls_screen_renders_successfully(): void
+    {
+        $response = $this->get('/mobile/doctor-admin/video-calls');
+
+        $response->assertOk();
+        $response->assertSee('مكالمات الفيديو');
+        $response->assertSee('مواعيد اليوم');
+        $response->assertSee('دخول الكشف');
+        $response->assertSee('/api/v1/video-calls');
+    }
+
 }

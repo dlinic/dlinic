@@ -11,6 +11,7 @@
  */
 
 import '../bootstrap';
+import '../echo.js';
 import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';

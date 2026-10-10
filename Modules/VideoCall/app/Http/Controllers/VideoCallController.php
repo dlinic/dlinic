@@ -28,6 +28,7 @@ use Modules\VideoCall\Services\ClinicVideoSettingsService;
 use Modules\VideoCall\Services\VideoCallBookingService;
 use Modules\VideoCall\Services\VideoCallScheduleService;
 use Modules\VideoCall\Services\WebRtcSignalingService;
+use Modules\VideoCall\Services\VideoCallAuthorizationService;
 
 class VideoCallController extends Controller
 {
@@ -37,7 +38,8 @@ class VideoCallController extends Controller
         protected VideoCallBookingService $bookingService,
         protected VideoCallScheduleService $scheduleService,
         protected ClinicVideoSettingsService $settingsService,
-        protected WebRtcSignalingService $signalingService
+        protected WebRtcSignalingService $signalingService,
+        protected VideoCallAuthorizationService $authorizationService
     ) {}
 
     /**
@@ -380,15 +382,51 @@ class VideoCallController extends Controller
     }
 
     /**
-     * Get ICE Servers (STUN/TURN) for WebRTC connection.
+     * Return an authorized, token-free WebRTC bootstrap payload for a room.
      */
-    public function getIceServers(): JsonResponse
+    public function bootstrapByRoom(Request $request): JsonResponse
     {
-        $servers = $this->signalingService->getIceServers();
+        $roomId = trim((string) $request->query('room_id', ''));
+        $videoCall = $roomId !== ''
+            ? VideoCall::where('room_id', $roomId)->first()
+            : null;
+        $access = $videoCall ? $this->authorizedVideoCall($request, $videoCall) : null;
+
+        if (!$access) {
+            return response()->json([
+                'success' => false,
+                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+            ], 404);
+        }
+
+        /** @var VideoCall $call */
+        $call = $access['call'];
 
         return response()->json([
-            'success'     => true,
-            'ice_servers' => $servers,
+            'success' => true,
+            'data' => [
+                'call_id' => $call->id,
+                'clinic_id' => $call->clinic_id,
+                'room_id' => $call->room_id,
+                'role' => $access['role'],
+                'offer_creator' => $access['offer_creator'],
+                'call_status' => $call->call_status,
+                'ice_servers' => $this->signalingService->getIceServers(),
+                'signal_url' => url('/api/v1/video-calls/' . $call->id . '/signal'),
+                'start_url' => url('/api/v1/video-calls/' . $call->id . '/start'),
+                'end_url' => url('/api/v1/video-calls/' . $call->id . '/end'),
+            ],
+        ]);
+    }
+
+    /**
+     * Backward-compatible STUN-only configuration endpoint. TURN credentials are never public here.
+     */
+    public function getIceServers(Request $request): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'ice_servers' => $this->signalingService->getIceServers(false),
         ]);
     }
 
@@ -397,19 +435,19 @@ class VideoCallController extends Controller
      */
     public function signal(int $id, SignalRequest $request): JsonResponse
     {
-        $user = $request->user();
-        $clinicId = $this->resolveActingClinicId($request, $user);
-
-        $videoCall = VideoCall::where('id', $id)->where('clinic_id', $clinicId)->first();
-        if (!$videoCall) {
-            return response()->json(['success' => false, 'message' => 'الموعد غير موجود.'], 404);
+        $access = $this->authorizedVideoCall($request, $id);
+        if (!$access) {
+            return response()->json([
+                'success' => false,
+                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+            ], 404);
         }
 
         $result = $this->signalingService->sendSignal(
-            $videoCall,
+            $access['call'],
             (string) $request->validated('type'),
             (array) $request->validated('payload'),
-            $user
+            $request->user()
         );
 
         return response()->json($result);
@@ -420,20 +458,20 @@ class VideoCallController extends Controller
      */
     public function startCall(int $id, Request $request): JsonResponse
     {
-        $user = $request->user();
-        $clinicId = $this->resolveActingClinicId($request, $user);
-
-        $videoCall = VideoCall::where('id', $id)->where('clinic_id', $clinicId)->first();
-        if (!$videoCall) {
-            return response()->json(['success' => false, 'message' => 'الموعد غير موجود.'], 404);
+        $access = $this->authorizedVideoCall($request, $id);
+        if (!$access) {
+            return response()->json([
+                'success' => false,
+                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+            ], 404);
         }
 
-        $updated = $this->signalingService->startCallSession($videoCall);
+        $updated = $this->signalingService->startCallSession($access['call']);
 
         return response()->json([
             'success' => true,
             'message' => 'تم بدء جلسة المكالمة.',
-            'data'    => new VideoCallResource($updated),
+            'data' => new VideoCallResource($updated),
         ]);
     }
 
@@ -442,20 +480,35 @@ class VideoCallController extends Controller
      */
     public function endCall(int $id, Request $request): JsonResponse
     {
-        $user = $request->user();
-        $clinicId = $this->resolveActingClinicId($request, $user);
-
-        $videoCall = VideoCall::where('id', $id)->where('clinic_id', $clinicId)->first();
-        if (!$videoCall) {
-            return response()->json(['success' => false, 'message' => 'الموعد غير موجود.'], 404);
+        $access = $this->authorizedVideoCall($request, $id, true);
+        if (!$access) {
+            return response()->json([
+                'success' => false,
+                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+            ], 404);
         }
 
-        $updated = $this->signalingService->endCallSession($videoCall, $user);
+        $updated = $this->signalingService->endCallSession($access['call'], $request->user());
 
         return response()->json([
             'success' => true,
             'message' => 'تم إنهاء جلسة المكالمة بنجاح.',
-            'data'    => new VideoCallResource($updated),
+            'data' => new VideoCallResource($updated),
         ]);
+    }
+
+    private function authorizedVideoCall(Request $request, int|VideoCall $call, bool $allowTerminal = false): ?array
+    {
+        $user = $request->user();
+        if (!$user) {
+            return null;
+        }
+
+        $clinicId = $this->resolveActingClinicId($request, $user);
+        if ($user instanceof Patient) {
+            $user = $this->resolveActingPatient($request, $user);
+        }
+
+        return $this->authorizationService->resolve($call, $user, $clinicId, $allowTerminal);
     }
 }

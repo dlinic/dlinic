@@ -109,6 +109,7 @@ class AppointmentService
         $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
         $followupFee = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
         $isFollowup = !empty($data['is_followup']);
+        $consultationType = ($data['consultation_type'] ?? (!empty($data['is_video_call']) ? 'video_call' : 'in_clinic'));
 
         if (!$isFollowup && $followupWindow > 0) {
             $hasRecentCompleted = Appointment::withoutGlobalScopes()
@@ -175,12 +176,16 @@ class AppointmentService
             }
         }
 
+        $bookedByType = $isStaffUser ? 'staff' : 'patient';
+        $bookedById = $actingUser && isset($actingUser->id) ? (int) $actingUser->id : $patientId;
+
         // 9. Clash/Capacity check + create (atomic)
         try {
             $appointment = DB::transaction(function () use (
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment, $amountToChargeOnline,
-                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval
+                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval,
+                $consultationType, $bookedByType, $bookedById
             ) {
                 $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
                 $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
@@ -245,27 +250,39 @@ class AppointmentService
                     $assignedQueueNumber = ($maxQueue ? (int)$maxQueue : 0) + 1;
                 }
 
-                return Appointment::create([
-                    'clinic_id'           => $clinicId,
-                    'branch_id'           => $branchId,
-                    'patient_id'          => $patientId,
-                    'clinic_staff_id'     => $clinicStaffId,
-                    'service_id'          => $serviceId,
-                    'appointment_date'    => $date,
-                    'start_time'          => $formattedStart,
-                    'end_time'            => $formattedEnd,
-                    'status'              => $initialStatus,
-                    'queue_number'        => $assignedQueueNumber,
-                    'queue_status'        => 'waiting',
-                    'payment_method'      => $initialMethod,
-                    'payment_status'      => $initialPaymentStatus,
-                    'paid_amount'         => $isFreeFollowup ? 0.0 : $amountToChargeOnline,
-                    'deposit_amount'      => $depositAmount,
-                    'remaining_amount'    => $remainingAmount,
-                    'is_followup'         => $isFollowup,
+                $appointmentData = [
+                    'clinic_id' => $clinicId,
+                    'branch_id' => $branchId,
+                    'patient_id' => $patientId,
+                    'clinic_staff_id' => $clinicStaffId,
+                    'service_id' => $serviceId,
+                    'appointment_date' => $date,
+                    'start_time' => $formattedStart,
+                    'end_time' => $formattedEnd,
+                    'status' => $initialStatus,
+                    'queue_number' => $assignedQueueNumber,
+                    'queue_status' => 'waiting',
+                    'payment_method' => $initialMethod,
+                    'payment_status' => $initialPaymentStatus,
+                    'paid_amount' => $isFreeFollowup ? 0.0 : $amountToChargeOnline,
+                    'deposit_amount' => $depositAmount,
+                    'remaining_amount' => $remainingAmount,
+                    'is_followup' => $isFollowup,
                     'payment_deadline_at' => $initialDeadline,
-                    'notes'               => $notes,
-                ]);
+                    'notes' => $notes,
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
+                    $appointmentData['consultation_type'] = $consultationType;
+                }
+
+                $appointment = Appointment::create($appointmentData);
+
+                if ($consultationType === 'video_call' && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
+                    app(\Modules\VideoCall\Services\VideoCallBookingService::class)
+                        ->createForAppointment($appointment, $bookedByType, $bookedById);
+                }
+
+                return $appointment;
             });
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Appointment save error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
@@ -494,6 +511,7 @@ class AppointmentService
         }
 
         $appointment->update(['status' => 'confirmed']);
+        $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
 
         // Send Push Notification to patient with operational details (date, time, branch location)
         $this->pushNotification->notifyAppointmentConfirmed($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']));
@@ -1237,7 +1255,7 @@ class AppointmentService
             $patientIds = array_unique(array_merge($patientIds, $linked));
         }
 
-        $query = Appointment::with(['branch', 'doctor', 'service', 'clinic.appointmentSetting'])->whereIn('patient_id', $patientIds);
+        $query = Appointment::with(['branch', 'doctor', 'service', 'clinic.appointmentSetting', 'videoCall'])->whereIn('patient_id', $patientIds);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
         }
@@ -1658,7 +1676,7 @@ class AppointmentService
                 'duration_minutes'  => ($videoCall->started_at && $videoCall->ended_at)
                     ? (int) round($videoCall->ended_at->diffInMinutes($videoCall->started_at))
                     : null,
-                'call_url'          => $videoCall->room_id ? url('/video-calls/' . $videoCall->room_id) : null,
+                'call_url'          => $videoCall->room_id ? url('/mobile/telehealth/video-call/room/' . rawurlencode((string) $videoCall->room_id)) : null,
             ] : [
                 'is_video_call'     => false,
             ],
@@ -1755,6 +1773,8 @@ class AppointmentService
             $arrivalPolicyNotice = 'يرجى التواجد بالعيادة قبل موعد دورك بـ 3 حالات على الأقل لضمان عدم تأجيل كشفك.';
         }
 
+        $videoCall = $appointment->videoCall;
+
         return [
             'id' => $appointment->id,
             'clinic_id' => $appointment->clinic_id,
@@ -1807,6 +1827,16 @@ class AppointmentService
             'shift_start_time' => $shiftStartTime,
             'shift_start_display' => $shiftStartTime ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($shiftStartTime))) : null,
             'arrival_policy_notice' => $arrivalPolicyNotice,
+            'video_call' => $videoCall ? [
+                'is_video_call' => true,
+                'id' => $videoCall->id,
+                'room_id' => $videoCall->room_id,
+                'status' => $videoCall->status,
+                'call_status' => $videoCall->call_status,
+                'call_url' => $videoCall->room_id
+                    ? url('/mobile/telehealth/video-call/room/' . rawurlencode((string) $videoCall->room_id))
+                    : null,
+            ] : ['is_video_call' => false],
             'created_at' => $appointment->created_at?->toDateTimeString(),
             'updated_at' => $appointment->updated_at?->toDateTimeString(),
         ];

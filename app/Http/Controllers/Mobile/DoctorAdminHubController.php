@@ -18,6 +18,11 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.dashboard', compact('data'));
     }
 
+    public function videoCalls(): View
+    {
+        return view('mobile.doctor-admin.video-calls');
+    }
+
     public function staff(): View
     {
         $data = $this->adminHubService->getStaffData();
