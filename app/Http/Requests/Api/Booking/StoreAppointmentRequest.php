@@ -13,6 +13,37 @@ class StoreAppointmentRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('service_id')) {
+            $service = $this->input('service_id');
+            if (is_numeric($service)) {
+                $this->merge(['service_id' => (int) $service]);
+            } elseif (is_string($service)) {
+                $map = [
+                    'clinical-checkup'     => 1,
+                    'cardiac-consultation' => 2,
+                    'ecg'                  => 3,
+                    'stress-test'          => 4,
+                    'telehealth'           => 1,
+                ];
+
+                if (isset($map[$service])) {
+                    $this->merge(['service_id' => (int) $map[$service]]);
+                } else {
+                    $resolved = \App\Models\Service::where('title', 'like', "%{$service}%")->value('id');
+                    if ($resolved) {
+                        $this->merge(['service_id' => (int) $resolved]);
+                    }
+                }
+            }
+        }
+
+        if ($this->has('branch_id') && is_numeric($this->input('branch_id'))) {
+            $this->merge(['branch_id' => (int) $this->input('branch_id')]);
+        }
+    }
+
     public function rules(): array
     {
         return [

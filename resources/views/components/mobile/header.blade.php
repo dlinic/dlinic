@@ -5,7 +5,7 @@
     'showBack' => false,
     'backUrl' => null,
     'showMenu' => true,
-    'showThemeToggle' => true,
+    'showThemeToggle' => false,
     'showNotifications' => false,
 ])
 
@@ -37,7 +37,13 @@
     // If active clinic is chosen: display doctor/clinic name and logo
     // If NO clinic is chosen (or unauthenticated): ALWAYS display official Dlinic branding
     $displayTitle = $title ?: ($hasActiveClinic ? ($activeClinic->doctor_name ?: $activeClinic->name) : $appName);
-    $displaySubtitle = $subtitle ?: ($hasActiveClinic ? ($activeClinic->specialty ?: $activeClinic->name) : 'Care Closer To You');
+    $specialtyName = $hasActiveClinic
+        ? (is_object($activeClinic->specialty) ? ($activeClinic->specialty->name ?? null) : (is_string($activeClinic->specialty) ? $activeClinic->specialty : null))
+        : null;
+    $clinicFallbackSubtitle = ($hasActiveClinic && $activeClinic->doctor_name && $activeClinic->name !== $activeClinic->doctor_name)
+        ? $activeClinic->name
+        : (app()->getLocale() === 'ar' ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic');
+    $displaySubtitle = $subtitle ?: ($specialtyName ?: ($hasActiveClinic ? $clinicFallbackSubtitle : 'Care Closer To You'));
     $displayAvatar = $avatar ?: ($hasActiveClinic && $activeClinic->logo_url ? $activeClinic->logo_url : $appLogoPng);
     if (! $displayAvatar) {
         $displayAvatar = $appLogoPng;
@@ -110,17 +116,6 @@
                     <span class="material-symbols-outlined text-[19px]">notifications</span>
                     <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-clinic-warning ring-2 ring-clinic-card animate-pulse"></span>
                 </a>
-            @endif
-
-            @if ($showThemeToggle)
-                <!-- Dark / Light Mode Toggle Button -->
-                <button id="theme-toggle-btn"
-                        type="button"
-                        title="{{ __('mobile.common.switch_theme') }}"
-                        aria-label="{{ __('mobile.common.switch_theme') }}"
-                        class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
-                    <span class="material-symbols-outlined text-[19px] transition-transform duration-300" id="theme-icon">dark_mode</span>
-                </button>
             @endif
 
             @if ($showMenu)

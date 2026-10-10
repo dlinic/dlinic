@@ -49,6 +49,8 @@ class ClinicStaffResource extends JsonResource
             'branches'         => $this->resolveBranches(),
             'last_login_at'    => $this->last_login_at?->toDateTimeString(),
             'created_at'       => $this->created_at?->toDateTimeString(),
+            'locale'           => $this->locale ?? 'ar',
+            'theme_mode'       => $this->theme_mode ?? 'light',
         ];
     }
 

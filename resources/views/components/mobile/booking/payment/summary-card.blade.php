@@ -53,9 +53,41 @@
             </div>
         @endif
 
+        <div id="coupon-discount-row" class="hidden flex justify-between items-center text-emerald-600 dark:text-emerald-400 font-bold">
+            <span class="flex items-center gap-1">
+                <span>خصم الكوبون الإضافي:</span>
+                <span class="text-[9px] bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">كوبون</span>
+            </span>
+            <span class="font-mono font-bold" id="coupon-discount-value">-50 ج.م</span>
+        </div>
+
         <div class="flex justify-between items-center font-black text-clinic-text pt-2.5 border-t border-clinic-border/60">
             <span class="text-xs">الإجمالي المستحق للدفع:</span>
-            <span class="font-mono text-clinic-primary text-base font-black">{{ $pricing['total'] ?? 400 }} ج.م</span>
+            <span class="font-mono text-clinic-primary text-base font-black" id="summary-total-price">{{ $pricing['total'] ?? 400 }} ج.م</span>
         </div>
     </div>
 </div>
+
+<script>
+(function() {
+    const baseTotal = {{ (int) ($pricing['total'] ?? 400) }};
+    const totalEl = document.getElementById('summary-total-price');
+    const couponRow = document.getElementById('coupon-discount-row');
+
+    window.addEventListener('payment:coupon-applied', function(e) {
+        const discount = e.detail?.discountAmount || 0;
+        const newTotal = Math.max(0, baseTotal - discount);
+        if (totalEl) totalEl.textContent = newTotal + ' ج.م';
+        if (couponRow) couponRow.classList.remove('hidden');
+        window.__currentTotal = newTotal;
+        window.dispatchEvent(new CustomEvent('payment:total-updated', { detail: { total: newTotal } }));
+    });
+
+    window.addEventListener('payment:coupon-removed', function() {
+        if (totalEl) totalEl.textContent = baseTotal + ' ج.م';
+        if (couponRow) couponRow.classList.add('hidden');
+        window.__currentTotal = baseTotal;
+        window.dispatchEvent(new CustomEvent('payment:total-updated', { detail: { total: baseTotal } }));
+    });
+})();
+</script>

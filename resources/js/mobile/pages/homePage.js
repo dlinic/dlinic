@@ -139,6 +139,15 @@ async function loadClinicBranding() {
                 // Add title attribute so full name is visible on hover/tap
                 clinicNameEl.setAttribute('title', clinic.name);
             }
+
+            const clinicSpecialtyEl = document.getElementById('clinic-specialty');
+            if (clinicSpecialtyEl) {
+                const specName = typeof clinic.specialty === 'object' ? clinic.specialty?.name : clinic.specialty;
+                if (specName) {
+                    clinicSpecialtyEl.textContent = specName;
+                    clinicSpecialtyEl.setAttribute('title', specName);
+                }
+            }
         }
     } catch (e) {
         console.warn('[homePage] Could not load clinic branding:', e);

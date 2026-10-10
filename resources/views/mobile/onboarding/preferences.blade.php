@@ -1,0 +1,140 @@
+<x-mobile.layout :hideBottomNav="true">
+    <x-slot:title>تخصيص تجربة الاستخدام - العيادة الرقمية</x-slot:title>
+
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="preferences-page-root">
+
+        <!-- 🔹 Top Brand Header -->
+        <header class="w-full pt-12 pb-3 px-6 flex items-center justify-center shrink-0">
+            <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}"
+                 alt="Dlinic"
+                 class="h-28 w-auto object-contain drop-shadow-sm" />
+        </header>
+
+        <!-- 🔹 Main Preferences Body -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 pt-2 pb-8 flex flex-col justify-between">
+            
+            <div class="space-y-6">
+                <!-- Title & Description -->
+                <div class="text-center space-y-1.5 pt-0">
+                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-clinic-primary-soft text-clinic-primary text-xs font-bold">
+                        <span class="material-symbols-outlined text-[15px]">tune</span>
+                        <span id="pref-badge-text">إعدادات التطبيق الأولية</span>
+                    </div>
+                    <h1 class="text-2xl font-black text-clinic-text leading-tight mt-1" id="pref-main-title">
+                        اختر لغة العرض والمظهر المفضل
+                    </h1>
+                    <p class="text-xs text-clinic-muted max-w-[290px] mx-auto leading-relaxed mt-1" id="pref-main-desc">
+                        يمكنك دائماً تعديل هذه الإعدادات لاحقاً من خلال حسابك في أي وقت.
+                    </p>
+                </div>
+
+                <!-- 1. Language Section -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-xs font-black text-clinic-text flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[18px] text-clinic-primary">translate</span>
+                            <span id="pref-lang-section-title">لغة التطبيق</span>
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <!-- Arabic Option Card -->
+                        <div data-lang-choice="ar"
+                             id="card-lang-ar"
+                             class="pref-card relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center gap-2.5 border-clinic-primary bg-clinic-primary-soft/30 shadow-xs">
+                            <div class="w-11 h-11 rounded-xl bg-clinic-card border border-clinic-border/60 flex items-center justify-center text-xl font-black text-clinic-text shadow-2xs">
+                                ع
+                            </div>
+                            <div class="text-center">
+                                <span class="text-sm font-black text-clinic-text block">العربية</span>
+                                <span class="text-[11px] text-clinic-muted font-medium block mt-0.5">Arabic (RTL)</span>
+                            </div>
+                            <div class="pref-radio-check absolute top-3 ltr:right-3 rtl:left-3 w-5 h-5 rounded-full bg-clinic-primary text-white flex items-center justify-center text-[12px] shadow-xs" style="top: 12px; inset-inline-end: 12px;">
+                                <span class="material-symbols-outlined text-[14px]">check</span>
+                            </div>
+                        </div>
+
+                        <!-- English Option Card -->
+                        <div data-lang-choice="en"
+                             id="card-lang-en"
+                             class="pref-card relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center gap-2.5 border-clinic-border bg-clinic-card hover:border-clinic-primary/50 shadow-2xs">
+                            <div class="w-11 h-11 rounded-xl bg-clinic-card border border-clinic-border/60 flex items-center justify-center text-xl font-black text-clinic-text shadow-2xs font-mono">
+                                EN
+                            </div>
+                            <div class="text-center">
+                                <span class="text-sm font-black text-clinic-text block">English</span>
+                                <span class="text-[11px] text-clinic-muted font-medium block mt-0.5">إنجليزية (LTR)</span>
+                            </div>
+                            <div class="pref-radio-check hidden absolute top-3 ltr:right-3 rtl:left-3 w-5 h-5 rounded-full bg-clinic-primary text-white flex items-center justify-center text-[12px] shadow-xs" style="top: 12px; inset-inline-end: 12px;">
+                                <span class="material-symbols-outlined text-[14px]">check</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Theme Mode Section -->
+                <div class="space-y-3 pt-1">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-xs font-black text-clinic-text flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[18px] text-clinic-primary">palette</span>
+                            <span id="pref-theme-section-title">المظهر</span>
+                        </span>
+                        <span class="text-[11px] text-clinic-muted font-bold" id="theme-current-label">معاينة فورية</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <!-- Light Theme Card -->
+                        <div data-theme-choice="light"
+                             id="card-theme-light"
+                             class="pref-card relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center gap-2.5 border-clinic-primary bg-clinic-primary-soft/30 shadow-xs">
+                            <div class="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shadow-2xs">
+                                <span class="material-symbols-outlined text-[24px]">light_mode</span>
+                            </div>
+                            <div class="text-center">
+                                <span class="text-sm font-black text-clinic-text block">الوضع الفاتح</span>
+                                <span class="text-[11px] text-clinic-muted font-medium block mt-0.5">Light Theme</span>
+                            </div>
+                            <div class="pref-radio-check absolute top-3 ltr:right-3 rtl:left-3 w-5 h-5 rounded-full bg-clinic-primary text-white flex items-center justify-center text-[12px] shadow-xs" style="top: 12px; inset-inline-end: 12px;">
+                                <span class="material-symbols-outlined text-[14px]">check</span>
+                            </div>
+                        </div>
+
+                        <!-- Dark Theme Card -->
+                        <div data-theme-choice="dark"
+                             id="card-theme-dark"
+                             class="pref-card relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col items-center justify-center gap-2.5 border-clinic-border bg-clinic-card hover:border-clinic-primary/50 shadow-2xs">
+                            <div class="w-11 h-11 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center shadow-2xs">
+                                <span class="material-symbols-outlined text-[24px]">dark_mode</span>
+                            </div>
+                            <div class="text-center">
+                                <span class="text-sm font-black text-clinic-text block">الوضع الداكن</span>
+                                <span class="text-[11px] text-clinic-muted font-medium block mt-0.5">Dark Theme</span>
+                            </div>
+                            <div class="pref-radio-check hidden absolute top-3 ltr:right-3 rtl:left-3 w-5 h-5 rounded-full bg-clinic-primary text-white flex items-center justify-center text-[12px] shadow-xs" style="top: 12px; inset-inline-end: 12px;">
+                                <span class="material-symbols-outlined text-[14px]">check</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 🔹 Bottom Actions -->
+            <div class="pt-8 pb-4 space-y-3.5">
+                <button type="button"
+                        id="save-preferences-btn"
+                        class="w-full py-4 px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-base rounded-2xl flex items-center justify-center gap-2.5 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
+                    <span id="btn-text">تطبيق ومتابعة</span>
+                    <span class="material-symbols-outlined text-[20px]" id="btn-icon">arrow_back</span>
+                </button>
+                <x-mobile.app-version />
+            </div>
+
+        </div>
+
+    </div>
+
+    @push('scripts')
+        @vite(['resources/js/mobile/pages/preferencesPage.js'])
+    @endpush
+</x-mobile.layout>

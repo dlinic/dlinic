@@ -167,12 +167,20 @@ class Clinic extends Model
      */
     public function hasOnlinePaymentsEnabled(): bool
     {
-        if (!$this->hasFeature('online-payments')) {
+        try {
+            if (!$this->hasFeature('online-payments')) {
+                return false;
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+                return false;
+            }
+
+            $gateway = $this->paymentGateway;
+            return $gateway !== null && $gateway->is_active && $gateway->isConfigured();
+        } catch (\Throwable) {
             return false;
         }
-
-        $gateway = $this->paymentGateway;
-        return $gateway !== null && $gateway->is_active && $gateway->isConfigured();
     }
 
     /**

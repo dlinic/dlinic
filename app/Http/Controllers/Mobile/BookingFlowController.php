@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Mobile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Mobile\Booking\BookingFlowQueryRequest;
 use App\Services\Mobile\BookingFlowService;
+use App\Services\Payment\PaymobService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class BookingFlowController extends Controller
 {
@@ -31,9 +34,11 @@ class BookingFlowController extends Controller
         return view('mobile.booking.home-visit', compact('data'));
     }
 
-    public function payment(): View
+    public function payment(BookingFlowQueryRequest $request): View
     {
-        $data = $this->bookingFlowService->getBookingPaymentData();
+        $code = $request->validated('booking_code') ?? $request->validated('code');
+        $id = $request->validated('appointment_id');
+        $data = $this->bookingFlowService->getBookingPaymentData(null, $code, $id);
         return view('mobile.booking.payment', compact('data'));
     }
 
@@ -71,5 +76,60 @@ class BookingFlowController extends Controller
         $id = $request->validated('appointment_id');
         $data = $this->bookingFlowService->getRescheduleCancelData($code, $id);
         return view('mobile.booking.reschedule-cancel', compact('data'));
+    }
+
+    /**
+     * Dynamically initiate Paymob transaction and return live payment key / iFrame URL
+     */
+    public function initiatePaymobPayment(Request $request): JsonResponse
+    {
+        $method = $request->input('method', 'paymob_card');
+        $amount = (float) $request->input('total', 400);
+        $phone  = $request->input('phone', '+201099248764');
+        $name   = $request->input('name', 'Patient');
+        $code   = $request->input('booking_code', 'APT-' . rand(1000, 9999));
+
+        try {
+            $paymobService = app(PaymobService::class);
+            $authToken = $paymobService->authenticate();
+
+            if ($authToken && !str_starts_with($authToken, 'mock_token_')) {
+                $orderId = $paymobService->createOrder($authToken, $amount, $code . '_' . time());
+                if ($orderId) {
+                    $nameParts = explode(' ', trim($name), 2);
+                    $paymentKey = $paymobService->getPaymentKey($authToken, $orderId, $amount, [
+                        'first_name' => $nameParts[0] ?: 'Patient',
+                        'last_name'  => $nameParts[1] ?? 'User',
+                        'email'      => 'patient@myclinic.com',
+                        'phone'      => $phone,
+                    ]);
+
+                    if ($paymentKey && !str_starts_with($paymentKey, 'mock_payment_key_')) {
+                        $iframeId = config('services.paymob.iframe_id', '776305');
+                        $iframeUrl = "https://accept.paymob.com/api/acceptance/iframes/{$iframeId}?payment_token={$paymentKey}";
+
+                        return response()->json([
+                            'status'      => 'success',
+                            'is_live'     => true,
+                            'order_id'    => $orderId,
+                            'payment_key' => $paymentKey,
+                            'iframe_url'  => $iframeUrl,
+                            'method'      => $method,
+                            'message'     => 'تم إنشاء جلسة دفع مشفرة بنجاح عبر Paymob',
+                        ]);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Paymob Dynamic Initiate Warning: ' . $e->getMessage());
+        }
+
+        return response()->json([
+            'status'     => 'success',
+            'is_live'    => false,
+            'iframe_url' => null,
+            'method'     => $method,
+            'message'    => 'بيئة محاكاة تفاعلية نشطة',
+        ]);
     }
 }

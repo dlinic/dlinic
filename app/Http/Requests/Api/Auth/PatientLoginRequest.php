@@ -23,6 +23,8 @@ class PatientLoginRequest extends FormRequest
             'device_token' => ['nullable', 'string'],
             'platform' => ['nullable', 'string'],
             'remember_me' => ['nullable', 'boolean'],
+            'locale' => ['nullable', 'string', 'in:ar,en'],
+            'theme_mode' => ['nullable', 'string', 'in:light,dark'],
         ];
     }
 

@@ -121,21 +121,21 @@ export function initBookingManager() {
     let currentStep = 1;
 
     let state = {
-        branchId: 'smouha',
-        branchName: 'فرع سموحة',
-        branchAddress: 'شارع فوزي معاذ، سموحة، الإسكندرية',
+        branchId: '',
+        branchName: '',
+        branchAddress: '',
         
-        serviceId: 'clinical-checkup',
-        serviceTitle: 'كشف عيادة واستشارة أولى',
-        servicePrice: 450,
-        servicePriceFormatted: '450 ج.م',
+        serviceId: '',
+        serviceTitle: '',
+        servicePrice: 0,
+        servicePriceFormatted: '--',
 
-        date: '2026-10-20',
-        dateDayName: 'الإثنين',
-        dateDayNumber: '20',
+        date: '',
+        dateDayName: '',
+        dateDayNumber: '',
         
-        slotId: '10:30 ص',
-        time: '10:30 ص',
+        slotId: '',
+        time: '',
         
         patientName: '',
         patientPhone: '',
@@ -147,22 +147,35 @@ export function initBookingManager() {
     // --- Initial Selection from DOM ---
     const initialBranch = document.querySelector('.booking-branch-card[aria-checked="true"]');
     if (initialBranch) {
-        state.branchId = initialBranch.dataset.branchId || state.branchId;
-        state.branchName = initialBranch.dataset.branchName || state.branchName;
-        state.branchAddress = initialBranch.dataset.branchAddress || state.branchAddress;
+        state.branchId = initialBranch.dataset.branchId || '';
+        state.branchName = initialBranch.dataset.branchName || '';
+        state.branchAddress = initialBranch.dataset.branchAddress || '';
     }
 
-    const initialDate = document.querySelector('.booking-date-chip[class*="from-clinic-primary"]');
+    const initialService = document.querySelector('.booking-service-card[aria-checked="true"]');
+    if (initialService) {
+        state.serviceId = initialService.dataset.serviceId || '';
+        state.serviceTitle = initialService.dataset.serviceTitle || '';
+        state.servicePrice = parseInt(initialService.dataset.servicePrice, 10) || 0;
+        state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || '0 ج.م';
+        if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
+    } else {
+        if (summaryPriceEl) summaryPriceEl.textContent = '--';
+    }
+
+    const initialDate = document.querySelector('.booking-date-chip[class*="from-clinic-primary"]') ||
+                        document.querySelector('.booking-date-chip:not([disabled])');
     if (initialDate && initialDate.dataset.date) {
         state.date = initialDate.dataset.date;
-        state.dateDayName = initialDate.dataset.dayName || state.dateDayName;
-        state.dateDayNumber = initialDate.dataset.dayNumber || state.dateDayNumber;
+        state.dateDayName = initialDate.dataset.dayName || '';
+        state.dateDayNumber = initialDate.dataset.dayNumber || '';
     }
 
-    const initialSlot = document.querySelector('.booking-slot-btn[class*="from-clinic-primary"]');
+    const initialSlot = document.querySelector('.booking-slot-btn[class*="from-clinic-primary"]') ||
+                        document.querySelector('.booking-slot-btn:not([disabled])');
     if (initialSlot) {
-        state.slotId = initialSlot.dataset.slotId || state.slotId;
-        state.time = initialSlot.dataset.time || state.time;
+        state.slotId = initialSlot.dataset.slotId || '';
+        state.time = initialSlot.dataset.time || '';
     }
 
     // Auto-fill authenticated patient info if available
@@ -370,63 +383,242 @@ export function initBookingManager() {
             handleBranchSelect(branchCard);
             return;
         }
+
+        const dateChip = e.target.closest('.booking-date-chip');
+        if (dateChip) {
+            handleDateSelect(dateChip);
+            return;
+        }
+
+        const slotBtn = e.target.closest('.booking-slot-btn');
+        if (slotBtn) {
+            handleSlotSelect(slotBtn);
+            return;
+        }
     });
 
     // --- 3. Date Selection Handler ---
-    dateChips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-            if (chip.disabled) return;
+    function handleDateSelect(chip) {
+        if (!chip) return;
+        if (chip.disabled || chip.dataset.isAvailable === 'false') {
+            const reason = chip.dataset.statusText || 'عطلة أسبوعية بالعيادة';
+            showToast(`هذا اليوم غير متاح للحجز (${reason})، يرجى اختيار موعد متاح آخر`, 'info');
+            return;
+        }
 
-            dateChips.forEach((c) => {
-                c.className = 'booking-date-chip flex-shrink-0 w-16 py-3 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer border active:scale-95 bg-clinic-card border-clinic-border hover:border-clinic-primary/50 text-clinic-text hover:bg-clinic-bg-subtle/60 shadow-2xs';
-                const label = c.querySelector('.chip-day-label');
-                const num = c.querySelector('.chip-day-number');
-                const dot = c.querySelector('.chip-dot');
-                if (label) label.className = 'chip-day-label text-[10px] font-bold text-clinic-muted';
-                if (num) num.className = 'chip-day-number text-base font-black text-clinic-text font-mono';
-                if (dot) dot.className = 'chip-dot w-1.5 h-1.5 mt-0.5';
-            });
-
-            chip.className = 'booking-date-chip flex-shrink-0 w-16 py-3 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer border active:scale-95 bg-gradient-to-b from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs font-bold';
-            
-            const activeLabel = chip.querySelector('.chip-day-label');
-            const activeNum = chip.querySelector('.chip-day-number');
-            const activeDot = chip.querySelector('.chip-dot');
-            if (activeLabel) activeLabel.className = 'chip-day-label text-[10px] font-bold text-white/90';
-            if (activeNum) activeNum.className = 'chip-day-number text-base font-black text-white font-mono';
-            if (activeDot) activeDot.className = 'chip-dot w-1.5 h-1.5 rounded-full bg-white mt-0.5';
-
-            state.date = chip.dataset.date || '';
-            state.dateDayName = chip.dataset.dayName || '';
-            state.dateDayNumber = chip.dataset.dayNumber || '';
+        const allDateChips = document.querySelectorAll('.booking-date-chip');
+        allDateChips.forEach((c) => {
+            if (c.disabled || c.dataset.isAvailable === 'false') return;
+            c.className = 'booking-date-chip flex-shrink-0 w-16 py-3 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer border active:scale-95 bg-clinic-card border-clinic-border hover:border-clinic-primary/50 text-clinic-text hover:bg-clinic-bg-subtle/60 shadow-2xs';
+            const label = c.querySelector('.chip-day-label');
+            const num = c.querySelector('.chip-day-number');
+            const dot = c.querySelector('.chip-dot');
+            if (label) label.className = 'chip-day-label text-[10px] font-bold text-clinic-muted';
+            if (num) num.className = 'chip-day-number text-base font-black text-clinic-text font-mono';
+            if (dot) dot.className = 'chip-dot w-1.5 h-1.5 mt-0.5';
         });
+
+        chip.className = 'booking-date-chip flex-shrink-0 w-16 py-3 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer border active:scale-95 bg-gradient-to-b from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs font-bold';
+        
+        const activeLabel = chip.querySelector('.chip-day-label');
+        const activeNum = chip.querySelector('.chip-day-number');
+        const activeDot = chip.querySelector('.chip-dot');
+        if (activeLabel) activeLabel.className = 'chip-day-label text-[10px] font-bold text-white/90';
+        if (activeNum) activeNum.className = 'chip-day-number text-base font-black text-white font-mono';
+        if (activeDot) activeDot.className = 'chip-dot w-1.5 h-1.5 rounded-full bg-white mt-0.5';
+
+        state.date = chip.dataset.date || '';
+        state.dateDayName = chip.dataset.dayName || '';
+        state.dateDayNumber = chip.dataset.dayNumber || '';
+
+        if (reviewDateEl) {
+            reviewDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
+        }
+
+        // Dynamically fetch and update slots for the selected date & branch
+        fetchSlotsForDate(state.date, state.branchId);
+    }
+
+    dateChips.forEach((chip) => {
+        chip.addEventListener('click', () => handleDateSelect(chip));
     });
 
     // --- 4. Time Slot Selection Handler ---
+    function handleSlotSelect(btn) {
+        if (!btn) return;
+        if (btn.disabled) {
+            showToast('هذا الموعد محجوز مسبقاً، يرجى اختيار موعد آخر متاح', 'info');
+            return;
+        }
+
+        const allSlots = document.querySelectorAll('.booking-slot-btn');
+        allSlots.forEach((b) => {
+            if (b.disabled) return;
+            b.className = 'booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer';
+            const icon = b.querySelector('.material-symbols-outlined');
+            if (icon) {
+                icon.classList.remove('text-white');
+                icon.classList.add('text-clinic-muted');
+            }
+        });
+
+        btn.className = 'booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs';
+        const activeIcon = btn.querySelector('.material-symbols-outlined');
+        if (activeIcon) {
+            activeIcon.classList.remove('text-clinic-muted');
+            activeIcon.classList.add('text-white');
+        }
+
+        state.slotId = btn.dataset.slotId || '';
+        state.time = btn.dataset.time || '';
+
+        if (reviewTimeEl) {
+            reviewTimeEl.textContent = state.time;
+        }
+    }
+
     slotButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            if (btn.disabled) return;
+        btn.addEventListener('click', () => handleSlotSelect(btn));
+    });
 
-            slotButtons.forEach((b) => {
-                b.className = 'booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer';
-                const icon = b.querySelector('.material-symbols-outlined');
-                if (icon) {
-                    icon.classList.remove('text-white');
-                    icon.classList.add('text-clinic-muted');
+    function fetchSlotsForDate(date, branchId) {
+        if (!date) return;
+        const branchParam = branchId ? `&branch_id=${encodeURIComponent(branchId)}` : '';
+        fetch(`/mobile/booking/slots?date=${encodeURIComponent(date)}${branchParam}`)
+            .then(res => res.json())
+            .then(res => {
+                if (res?.status === 'success' && res?.data) {
+                    renderTimeSlots(res.data);
                 }
-            });
+            })
+            .catch(() => {});
+    }
 
-            btn.className = 'booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs';
-            const activeIcon = btn.querySelector('.material-symbols-outlined');
-            if (activeIcon) {
-                activeIcon.classList.remove('text-clinic-muted');
-                activeIcon.classList.add('text-white');
+    function renderTimeSlots(data) {
+        const morningGrid = document.getElementById('morning-slots-grid');
+        const eveningGrid = document.getElementById('evening-slots-grid');
+
+        if (morningGrid && Array.isArray(data?.morning)) {
+            renderSlotGrid(morningGrid, data.morning, 'wb_sunny');
+        }
+        if (eveningGrid && Array.isArray(data?.evening)) {
+            renderSlotGrid(eveningGrid, data.evening, 'nights_stay');
+        }
+    }
+
+    function renderSlotGrid(container, slots, iconName) {
+        container.innerHTML = slots.map((slot, index) => {
+            const slotId = slot.id || slot.value || slot.time || `slot_${index}`;
+            const slotTime = slot.time || '';
+            const isAvailable = slot.is_available ?? true;
+            const isSelected = isAvailable && (state.slotId === slotId || state.time === slotTime);
+
+            if (isSelected) {
+                state.slotId = slotId;
+                state.time = slotTime;
             }
 
-            state.slotId = btn.dataset.slotId || '';
-            state.time = btn.dataset.time || '';
-        });
-    });
+            const activeClass = isSelected
+                ? 'bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs'
+                : 'bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer';
+
+            const disabledClass = !isAvailable
+                ? 'bg-clinic-card/40 border-dashed border-clinic-border/60 text-clinic-muted/40 line-through cursor-not-allowed opacity-40'
+                : activeClass;
+
+            const iconClass = isSelected ? 'text-white' : 'text-clinic-muted';
+
+            return `
+                <button type="button"
+                    data-slot-id="${slotId}"
+                    data-time="${slotTime}"
+                    ${!isAvailable ? 'disabled' : ''}
+                    class="booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 ${disabledClass}">
+                    <span class="material-symbols-outlined text-[15px] ${iconClass}">${iconName}</span>
+                    <span class="font-mono">${slotTime}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    // --- Granular Per-Step Validation & Visual Feedback ---
+    function highlightError(element) {
+        if (!element) return;
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        element.classList.remove('validation-gentle-shake');
+        // Force DOM reflow to re-trigger animation if clicked multiple times
+        void element.offsetWidth;
+        element.classList.add('validation-gentle-shake');
+        setTimeout(() => {
+            element.classList.remove('validation-gentle-shake');
+        }, 1200);
+    }
+
+    function validateStep(step) {
+        if (step === 1) {
+            if (!state.branchId) {
+                showToast('يرجى اختيار فرع العيادة المناسب لك أولاً', 'warning');
+                const branchSection = document.getElementById('step-branch-container');
+                highlightError(branchSection);
+                return false;
+            }
+            if (!state.serviceId) {
+                showToast('يرجى تحديد نوع الكشف أو الخدمة الطبية المطلوبة', 'warning');
+                const serviceSection = document.getElementById('step-service-container');
+                highlightError(serviceSection);
+                return false;
+            }
+            return true;
+        }
+
+        if (step === 2) {
+            // Must satisfy Step 1 first
+            if (!validateStep(1)) {
+                updateStepUI(1);
+                return false;
+            }
+
+            if (!state.date) {
+                showToast('يرجى اختيار تاريخ ويوم الموعد المناسب', 'warning');
+                const dateStrip = document.getElementById('date-strip-container');
+                highlightError(dateStrip);
+                return false;
+            }
+
+            if (!state.time && !state.slotId) {
+                showToast('يرجى اختيار توقيت الكشف من المواعيد المتاحة', 'warning');
+                const slotContainer = document.getElementById('morning-slots-grid')?.parentElement || document.querySelector('.booking-slot-btn')?.parentElement;
+                highlightError(slotContainer);
+                return false;
+            }
+
+            const nameVal = patientNameInput ? patientNameInput.value.trim() : '';
+            if (!nameVal || nameVal.length < 3) {
+                if (patientNameInput) patientNameInput.focus();
+                showToast('يرجى إدخال اسم المريض بالكامل (3 أحرف على الأقل)', 'warning');
+                highlightError(patientNameInput);
+                return false;
+            }
+
+            const phoneVal = patientPhoneInput ? patientPhoneInput.value.trim() : '';
+            const egPhoneRegex = /^01[0125][0-9]{8}$/;
+            if (!phoneVal || !egPhoneRegex.test(phoneVal)) {
+                if (patientPhoneInput) patientPhoneInput.focus();
+                showToast('يرجى إدخال رقم هاتف مصري صحيح (11 رقماً يبدأ بـ 01)', 'warning');
+                highlightError(patientPhoneInput);
+                return false;
+            }
+
+            // Save Inputs to state
+            state.patientName = nameVal;
+            state.patientPhone = phoneVal;
+            state.notes = patientNotesInput ? patientNotesInput.value.trim() : '';
+
+            return true;
+        }
+
+        return true;
+    }
 
     // --- 5. Step Indicator Clicks ---
     if (stepIndicator1) {
@@ -436,12 +628,16 @@ export function initBookingManager() {
     }
     if (stepIndicator2) {
         stepIndicator2.addEventListener('click', () => {
-            updateStepUI(2);
+            if (validateStep(1)) {
+                updateStepUI(2);
+            }
         });
     }
     if (stepIndicator3) {
         stepIndicator3.addEventListener('click', () => {
-            if (currentStep >= 2) updateStepUI(3);
+            if (validateStep(1) && validateStep(2)) {
+                updateStepUI(3);
+            }
         });
     }
     if (editBookingDetailsBtn) {
@@ -455,36 +651,13 @@ export function initBookingManager() {
         if (state.isSubmitting) return;
 
         if (currentStep === 1) {
-            // Validate Step 1
-            if (!state.branchId || !state.serviceId) {
-                showToast('يرجى اختيار الفرع ونوع الكشف للمتابعة', 'warning');
-                return;
-            }
+            if (!validateStep(1)) return;
             updateStepUI(2);
         } else if (currentStep === 2) {
-            // Validate Step 2
-            if (patientNameInput && !patientNameInput.value.trim()) {
-                patientNameInput.focus();
-                showToast('يرجى إدخال اسم المريض ثلاثياً', 'warning');
-                return;
-            }
-            if (patientPhoneInput) {
-                const phoneVal = patientPhoneInput.value.trim();
-                const egPhoneRegex = /^01[0125][0-9]{8}$/;
-                if (!phoneVal || !egPhoneRegex.test(phoneVal)) {
-                    patientPhoneInput.focus();
-                    showToast('يرجى إدخال رقم هاتف مصري صحيح (11 رقم يبدأ بـ 01)', 'warning');
-                    return;
-                }
-            }
-
-            // Save Inputs
-            state.patientName = patientNameInput ? patientNameInput.value.trim() : '';
-            state.patientPhone = patientPhoneInput ? patientPhoneInput.value.trim() : '';
-            state.notes = patientNotesInput ? patientNotesInput.value.trim() : '';
-
+            if (!validateStep(2)) return;
             updateStepUI(3);
         } else if (currentStep === 3) {
+            if (!validateStep(1) || !validateStep(2)) return;
             // Final Submission via Live Backend API
             state.isSubmitting = true;
             confirmBtn.disabled = true;
@@ -501,11 +674,17 @@ export function initBookingManager() {
                 branchIdToSend = 1;
             }
 
+            // Resolve numeric service ID to send
+            let serviceIdToSend = parseInt(state.serviceId, 10);
+            if (isNaN(serviceIdToSend) || serviceIdToSend <= 0) {
+                serviceIdToSend = 1;
+            }
+
             const payload = {
                 branch_id: branchIdToSend,
                 appointment_date: state.date || new Date().toISOString().split('T')[0],
                 start_time: parseTimeTo24H(state.time || state.slotId),
-                service_id: state.serviceId || 'clinical-checkup',
+                service_id: serviceIdToSend,
                 patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
                 patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
                 notes: state.notes || null,
@@ -546,9 +725,9 @@ export function initBookingManager() {
 
                     showToast('تم تأكيد حجز الموعد بنجاح دون أي تعارض!', 'success');
 
-                    // Auto-redirect to 09_BookingSuccessScreen with appointment query parameters
+                    // Auto-redirect to 08_BookingPaymentScreen with appointment query parameters
                     setTimeout(() => {
-                        window.location.href = `/mobile/booking/success?booking_code=${encodeURIComponent(bookingCode)}&appointment_id=${encodeURIComponent(appointmentId)}`;
+                        window.location.href = `/mobile/booking/payment?booking_code=${encodeURIComponent(bookingCode)}&appointment_id=${encodeURIComponent(appointmentId)}`;
                     }, 500);
                 })
                 .catch((error) => {

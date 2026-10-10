@@ -28,6 +28,7 @@ class BookingFlowQueryRequest extends FormRequest
             'booking_code' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9\-_]+$/'],
             'code' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9\-_]+$/'],
             'action' => ['nullable', 'string', 'in:reschedule,cancel'],
+            'payment_method' => ['nullable', 'string', 'max:50'],
         ];
     }
 

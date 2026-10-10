@@ -22,13 +22,18 @@ class BookingController extends Controller
      */
     public function index(Request $request): View
     {
-        $selectedBranchId = $request->query('branch', 'smouha');
-        $selectedServiceId = $request->query('service', 'clinical-checkup');
-
         $branches = $this->bookingService->getAvailableBranches();
         $services = $this->bookingService->getAvailableServices();
+        $firstServiceId = !empty($services) ? (string) $services[0]['id'] : '1';
+        $firstBranchId = !empty($branches) ? (string) $branches[0]['id'] : '1';
+
+        $selectedBranchId = (string) $request->query('branch', $request->query('branch_id', ''));
+        $selectedServiceId = (string) $request->query('service', $request->query('service_id', ''));
         $upcomingDates = $this->bookingService->getUpcomingDates();
         $timeSlots = $this->bookingService->getTimeSlots();
+
+        $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? ($upcomingDates[0]['date_string'] ?? \Carbon\Carbon::today()->toDateString());
+        $selectedDate = (string) $request->query('date', $firstAvailableDate);
 
         return view('mobile.booking', [
             'branches' => $branches,
@@ -37,6 +42,7 @@ class BookingController extends Controller
             'timeSlots' => $timeSlots,
             'selectedBranchId' => $selectedBranchId,
             'selectedServiceId' => $selectedServiceId,
+            'selectedDate' => $selectedDate,
         ]);
     }
 

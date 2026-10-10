@@ -464,7 +464,21 @@ html.dark .glass-panel {
     }
 }
 .pb-safe-action {
-    padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)));
+    padding-bottom: calc(1rem + 16px);
+    padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 16px), 16px));
+}
+.pb-safe-nav {
+    padding-bottom: 16px;
+    padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px);
+}
+@media (min-width: 640px) {
+    .pb-safe-nav,
+    .sm\:pb-safe-nav-reset {
+        padding-bottom: 0px !important;
+    }
+    .pb-safe-action {
+        padding-bottom: 1rem !important;
+    }
 }
 
 /* 🌟 Mobile Input Validation Danger Styling */
@@ -491,5 +505,20 @@ html.dark .input-field-error:focus-within,
     outline: none !important;
     box-shadow: none !important;
 }
+
+/* 🌟 Premium Gentle Shake & Subtle Amber Glow */
+@keyframes validation-gentle-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+}
+
+.validation-gentle-shake {
+    animation: validation-gentle-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    border-color: rgba(245, 158, 11, 0.7) !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18) !important;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
 
 

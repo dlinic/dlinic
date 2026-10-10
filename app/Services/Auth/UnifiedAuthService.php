@@ -912,7 +912,9 @@ class UnifiedAuthService
         int $clinicId,
         ?string $deviceToken = null,
         ?string $platform = null,
-        bool $rememberMe = false
+        bool $rememberMe = false,
+        ?string $locale = null,
+        ?string $themeMode = null
     ): array {
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
@@ -985,6 +987,21 @@ class UnifiedAuthService
         $expiresAt = $rememberMe ? now()->addYear() : now()->addDays(30);
         $token = $patient->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
 
+        // Save user preferences if provided
+        $prefUpdates = [];
+        if ($locale && in_array($locale, ['ar', 'en'], true)) {
+            $prefUpdates['locale'] = $locale;
+        }
+        if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
+            $prefUpdates['theme_mode'] = $themeMode;
+        }
+        if (! empty($prefUpdates)) {
+            $patient->update($prefUpdates);
+            if (isset($globalProfile) && $globalProfile) {
+                $globalProfile->update($prefUpdates);
+            }
+        }
+
         // Register FCM device token
         if ($deviceToken) {
             $this->storeDeviceToken($patient, $deviceToken, $platform);
@@ -996,7 +1013,7 @@ class UnifiedAuthService
             'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
             'guard' => 'patient',
             'token' => $token,
-            'user' => $patient,
+            'user' => $patient->fresh(),
         ];
     }
 
@@ -1878,5 +1895,49 @@ class UnifiedAuthService
                 'patient' => $patient,
             ];
         });
+    }
+
+    /**
+     * Updates locale and theme_mode preferences for an authenticated user/patient/staff.
+     *
+     * @param mixed $user
+     * @param string|null $locale
+     * @param string|null $themeMode
+     * @return array<string, mixed>
+     */
+    public function updateUserPreferences($user, ?string $locale = null, ?string $themeMode = null): array
+    {
+        if (! $user) {
+            return [
+                'success' => false,
+                'status_code' => 401,
+                'message' => 'Unauthenticated.',
+            ];
+        }
+
+        $updates = [];
+        if ($locale && in_array($locale, ['ar', 'en'], true)) {
+            $updates['locale'] = $locale;
+        }
+        if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
+            $updates['theme_mode'] = $themeMode;
+        }
+
+        if (! empty($updates)) {
+            if (method_exists($user, 'update')) {
+                $user->update($updates);
+            }
+            if (isset($user->globalProfile) && $user->globalProfile) {
+                $user->globalProfile->update($updates);
+            }
+        }
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => self::isEnglish() ? 'Preferences updated successfully.' : 'تم تحديث التفضيلات بنجاح.',
+            'locale' => $user->locale ?? ($user->globalProfile?->locale ?? 'ar'),
+            'theme_mode' => $user->theme_mode ?? ($user->globalProfile?->theme_mode ?? 'light'),
+        ];
     }
 }

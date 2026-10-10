@@ -7,15 +7,18 @@
     'actionText' => null,
     'actionUrl' => null,
     'actionIcon' => null,
-    'showThemeToggle' => true,
-    'showLanguageSwitcher' => true,
+    'showThemeToggle' => false,
+    'showLanguageSwitcher' => false,
 ])
 
 @php
-    $appLogoPng = asset('images/dlinic/dlinic_logo.png');
-    $appName = config('app.name', 'Dlinic');
+    $appLogoPng = asset('images/dlinic/Dlinic_Symbol_Transparent.png');
+    $isAr = app()->getLocale() === 'ar';
+    $appName = 'Dlinic';
+    $defaultSubtitle = $isAr ? 'منظومة الرعاية الصحية الذكية' : 'Smart Healthcare Platform';
 
     $displayTitle = $title ?: $appName;
+    $displaySubtitle = $subtitle ?: $defaultSubtitle;
     $displayAvatar = $avatarImage ?: ($avatarIcon ? null : $appLogoPng);
 @endphp
 
@@ -57,8 +60,8 @@
         @if($displayTitle)
             <div class="flex flex-col min-w-0 flex-1 overflow-hidden text-start">
                 <h1 class="text-xs sm:text-sm font-extrabold text-clinic-text leading-tight truncate block w-full" title="{{ $displayTitle }}">{{ $displayTitle }}</h1>
-                @if($subtitle)
-                    <span class="text-clinic-muted text-[10px] font-medium truncate block mt-0.5 w-full">{{ $subtitle }}</span>
+                @if($displaySubtitle)
+                    <span class="text-clinic-muted text-[10px] font-medium truncate block mt-0.5 w-full">{{ $displaySubtitle }}</span>
                 @endif
             </div>
         @endif
@@ -83,29 +86,6 @@
                class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ $actionIcon }}</span>
             </a>
-        @endif
-
-        @if($showLanguageSwitcher && app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled())
-            <!-- Language Switcher Trigger Modal Button -->
-            <button id="language-switcher-btn"
-                    data-open-language-modal
-                    type="button"
-                    title="{{ __('mobile.common.switch_language') }}"
-                    aria-label="{{ __('mobile.common.switch_language') }}"
-                    class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
-                <span class="material-symbols-outlined text-[16px]">translate</span>
-            </button>
-        @endif
-
-        @if($showThemeToggle)
-            <!-- Quick Theme Toggle Button -->
-            <button id="theme-toggle-btn"
-                    type="button"
-                    title="{{ __('mobile.common.switch_theme') }}"
-                    aria-label="{{ __('mobile.common.switch_theme') }}"
-                    class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
-                <span class="material-symbols-outlined text-[15px]" id="theme-icon">dark_mode</span>
-            </button>
         @endif
     </div>
 

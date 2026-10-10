@@ -28,6 +28,8 @@ return [
         'light_mode' => 'الوضع الفاتح',
         'switch_theme' => 'تبديل المظهر',
         'switch_language' => 'تغيير اللغة',
+        'app_language' => 'لغة التطبيق',
+        'theme_appearance' => 'مظهر التطبيق',
         'arabic' => 'العربية',
         'english' => 'English',
         'select_language' => 'اختر لغة التطبيق',

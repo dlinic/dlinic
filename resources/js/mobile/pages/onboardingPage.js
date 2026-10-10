@@ -53,8 +53,7 @@ export async function syncOnboardingClinicBranding() {
     const rootEl = document.getElementById('onboarding-page-root');
     const urlParams = new URLSearchParams(window.location.search);
     const rawId = urlParams.get('clinic_id')
-        || (rootEl?.dataset?.clinicId ?? null)
-        || localStorage.getItem(STORAGE_KEYS.CLINIC_ID);
+        || (rootEl?.dataset?.clinicId ? rootEl.dataset.clinicId : null);
 
     const statusContainer = document.getElementById('onboarding-status-container');
 

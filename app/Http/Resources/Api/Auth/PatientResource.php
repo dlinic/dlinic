@@ -27,6 +27,8 @@ class PatientResource extends JsonResource
             'age' => $this->age ?? ($this->globalProfile?->age ?? null),
             'gender' => $this->gender ?? ($this->globalProfile?->gender ?? null),
             'notes' => $this->notes,
+            'locale' => $this->locale ?? ($this->globalProfile?->locale ?? 'ar'),
+            'theme_mode' => $this->theme_mode ?? ($this->globalProfile?->theme_mode ?? 'light'),
         ];
     }
 }

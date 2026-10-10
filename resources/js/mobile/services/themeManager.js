@@ -279,8 +279,10 @@ export function initTheme() {
 
     if (savedMode === 'dark' || (!savedMode && prefersDark)) {
         root.classList.add('dark');
+        syncNativeStatusBar(true);
     } else {
         root.classList.remove('dark');
+        syncNativeStatusBar(false);
     }
 
     // 2. Restore Cached Clinic Branding, Fonts & Scales
@@ -313,6 +315,31 @@ export function initTheme() {
 }
 
 /**
+ * Syncs native Android status bar icon colors and web theme-color meta tag.
+ *
+ * @param {boolean|null} isDark - Explicit dark mode flag, or auto-detect from DOM
+ */
+export function syncNativeStatusBar(isDark = null) {
+    if (typeof document === 'undefined') return;
+    const dark = isDark !== null ? isDark : document.documentElement.classList.contains('dark');
+
+    // 1. Android Native Bridge synchronization
+    if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.setStatusBarStyle === 'function') {
+        try {
+            window.AndroidBridge.setStatusBarStyle(dark ? 'light' : 'dark');
+        } catch (e) {
+            console.warn('[themeManager] Failed to call AndroidBridge.setStatusBarStyle:', e);
+        }
+    }
+
+    // 2. Standard Web theme-color meta synchronization
+    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+    if (metaThemeColor) {
+        metaThemeColor.setAttribute('content', dark ? '#020617' : '#FFFFFF');
+    }
+}
+
+/**
  * Toggles the interface between Dark and Light mode.
  *
  * @returns {'dark'|'light'} The newly active theme mode
@@ -321,6 +348,8 @@ export function toggleThemeMode() {
     document.documentElement.classList.add('theme-transitioning');
     const isDark = document.documentElement.classList.toggle('dark');
     const newMode = isDark ? 'dark' : 'light';
+
+    syncNativeStatusBar(isDark);
 
     setTimeout(() => {
         document.documentElement.classList.remove('theme-transitioning');

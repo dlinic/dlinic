@@ -158,7 +158,9 @@ class UnifiedAuthController extends Controller
             $clinicId,
             $request->validated('device_token'),
             $request->validated('platform'),
-            $request->boolean('remember_me')
+            $request->boolean('remember_me'),
+            $request->validated('locale'),
+            $request->validated('theme_mode')
         );
 
         if (! $result['success']) {
@@ -283,5 +285,27 @@ class UnifiedAuthController extends Controller
         $result = $this->authService->logout($request->user(), $deviceToken ? (string) $deviceToken : null);
 
         return response()->json($result, 200);
+    }
+
+    /**
+     * Update locale and theme preferences for authenticated user.
+     *
+     * POST /api/v1/auth/user-preferences
+     */
+    public function updatePreferences(Request $request): JsonResponse
+    {
+        $request->validate([
+            'locale' => 'nullable|string|in:ar,en',
+            'theme_mode' => 'nullable|string|in:light,dark',
+        ]);
+
+        $user = $request->user();
+        $result = $this->authService->updateUserPreferences(
+            $user,
+            $request->input('locale'),
+            $request->input('theme_mode')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
     }
 }

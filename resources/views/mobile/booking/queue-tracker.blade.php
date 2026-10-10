@@ -15,7 +15,7 @@
         </div>
 
         <!-- 🔹 2. Main Scrollable Content Body Component Tree -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-24 text-right" id="queue-tracker-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-36 text-right" id="queue-tracker-container">
 
             <!-- 🌟 2.1 كارت رقم الطابور الحي والعد التنازلي -->
             <x-mobile.booking.queue-tracker.hero-turn-card

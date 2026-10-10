@@ -37,6 +37,8 @@ class ClinicStaff extends Authenticatable
         'password',
         'is_active',
         'last_login_at',
+        'locale',
+        'theme_mode',
     ];
 
     protected $hidden = [

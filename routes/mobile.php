@@ -24,6 +24,9 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // Default Mobile Gateway
     Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index']);
 
+    // Initial Preferences Selection Screen (Language & Theme Mode)
+    Route::get('/preferences', [\App\Http\Controllers\Mobile\WelcomeController::class, 'preferences'])->name('preferences');
+
     // 01_OnboardingWelcomeScreen
     Route::get('/onboarding', [\App\Http\Controllers\Mobile\WelcomeController::class, 'onboarding'])->name('onboarding');
 
@@ -99,6 +102,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
     Route::get('/booking/home-visit', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'homeVisit'])->name('booking.home-visit');
     Route::get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
+    Route::post('/booking/paymob/initiate', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'initiatePaymobPayment'])->name('booking.paymob.initiate');
     Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
     Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
     Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');

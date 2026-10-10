@@ -25,6 +25,8 @@ class PatientGlobalProfile extends Authenticatable
         'gender',
         'terms_accepted_at',
         'phone_verified_at',
+        'locale',
+        'theme_mode',
     ];
 
     protected $hidden = [

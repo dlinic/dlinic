@@ -1,6 +1,6 @@
 @props(['active' => 'home'])
 
-<nav aria-label="شريط التنقل السفلي" class="w-full bg-dlinic-card/95 backdrop-blur-md border-t border-dlinic-border shadow-lg transition-colors select-none">
+<nav aria-label="شريط التنقل السفلي" class="w-full bg-dlinic-card/95 backdrop-blur-md border-t border-dlinic-border shadow-lg transition-colors select-none pb-2 sm:pb-0">
     <div class="flex items-center justify-around h-16 px-4 max-w-md mx-auto">
         
         <!-- 1. الرئيسية (Home) -->

@@ -108,29 +108,31 @@ class PaymentManager
         ];
 
         // Check if clinic package includes online-payments and gateway is active
-        if ($clinic->hasOnlinePaymentsEnabled()) {
-            $gateway = $clinic->paymentGateway;
+        try {
+            if ($clinic->hasOnlinePaymentsEnabled()) {
+                $gateway = $clinic->paymentGateway;
 
-            if (!empty($gateway?->integration_id_card)) {
-                $methods[] = [
-                    'id'       => 'card',
-                    'title'    => 'بطاقة بنكية (فيزا / ماستركارد / ميزة)',
-                    'icon'     => 'credit_card',
-                    'badge'    => 'سريع وآمن',
-                    'is_online'=> true,
-                ];
-            }
+                if (!empty($gateway?->integration_id_card)) {
+                    $methods[] = [
+                        'id'       => 'card',
+                        'title'    => 'بطاقة بنكية (فيزا / ماستركارد / ميزة)',
+                        'icon'     => 'credit_card',
+                        'badge'    => 'سريع وآمن',
+                        'is_online'=> true,
+                    ];
+                }
 
-            if (!empty($gateway?->integration_id_wallet)) {
-                $methods[] = [
-                    'id'       => 'wallet',
-                    'title'    => 'محافظ إلكترونية (فودافون كاش / إنستاباي)',
-                    'icon'     => 'account_balance_wallet',
-                    'badge'    => 'لحظي',
-                    'is_online'=> true,
-                ];
+                if (!empty($gateway?->integration_id_wallet)) {
+                    $methods[] = [
+                        'id'       => 'wallet',
+                        'title'    => 'محافظ إلكترونية (فودافون كاش / إنستاباي)',
+                        'icon'     => 'account_balance_wallet',
+                        'badge'    => 'لحظي',
+                        'is_online'=> true,
+                    ];
+                }
             }
-        }
+        } catch (\Throwable) {}
 
         return $methods;
     }

@@ -65,6 +65,19 @@ class LocaleController extends Controller
             ]);
         }
 
+        $redirectParam = $request->query('redirect') ?? $request->input('redirect');
+        if ($redirectParam && is_string($redirectParam) && str_starts_with($redirectParam, '/') && !str_starts_with($redirectParam, '//')) {
+            $parsedRedirect = parse_url($redirectParam);
+            $path = $parsedRedirect['path'] ?? '/mobile/onboarding';
+            $query = [];
+            if (isset($parsedRedirect['query'])) {
+                parse_str($parsedRedirect['query'], $query);
+            }
+            $query['lang'] = $locale;
+            $queryString = '?' . http_build_query($query);
+            return redirect()->to($path . $queryString);
+        }
+
         $backUrl = $request->headers->get('referer') ?? url()->previous();
         if ($backUrl) {
             $parsedUrl = parse_url($backUrl);

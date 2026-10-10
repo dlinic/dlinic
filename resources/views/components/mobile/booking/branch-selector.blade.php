@@ -1,6 +1,6 @@
 @props([
     'branches' => [],
-    'selectedBranchId' => 'smouha',
+    'selectedBranchId' => '',
 ])
 
 {{-- 
