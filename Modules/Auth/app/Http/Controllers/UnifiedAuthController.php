@@ -87,7 +87,9 @@ class UnifiedAuthController extends Controller
             $clinicId,
             $request->validated('device_token'),
             $request->validated('platform'),
-            $request->boolean('remember_me')
+            $request->boolean('remember_me'),
+            $request->validated('locale'),
+            $request->validated('theme_mode')
         );
 
         if (! $result['success']) {

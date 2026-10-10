@@ -1,3 +1,8 @@
+@props([
+    'defaultName' => '',
+    'defaultPhone' => '',
+])
+
 {{-- 
     ==============================================================================
     🌟 Step 3: Booking Review & Confirmation Card Component
@@ -77,8 +82,8 @@
                 </div>
                 <div class="min-w-0 flex-1">
                     <span class="text-[10px] font-bold text-clinic-muted block">بيانات المريض للتواصل</span>
-                    <span id="review-patient-name" class="text-xs font-black text-clinic-text block mt-0.5 leading-snug">محمد عبد الله</span>
-                    <span id="review-patient-phone" class="text-[11px] font-black text-clinic-muted font-mono block mt-1" dir="ltr">01012345678</span>
+                    <span id="review-patient-name" class="text-xs font-black text-clinic-text block mt-0.5 leading-snug">{{ !empty($defaultName) ? $defaultName : 'المريض' }}</span>
+                    <span id="review-patient-phone" class="text-[11px] font-black text-clinic-muted font-mono block mt-1" dir="ltr">{{ !empty($defaultPhone) ? $defaultPhone : '--' }}</span>
                 </div>
             </div>
 

@@ -127,17 +127,15 @@ function setupGlobalMobileBehaviors() {
             e.preventDefault();
             e.stopPropagation();
 
-            clearAuthData();
-            try {
-                localStorage.removeItem('active_doctor_id');
-                localStorage.removeItem('myclinic_selected_doctor_id');
-            } catch (_) {}
-
             try {
                 if (window.showToast) {
                     window.showToast(t('common.logging_out', 'جاري تسجيل الخروج...'), 'info');
                 }
-                await authService.logout();
+                // Attempt API logout with a tight 800ms race timeout to prevent any delay
+                await Promise.race([
+                    authService.logout(),
+                    new Promise(resolve => setTimeout(resolve, 800))
+                ]);
             } catch (err) {
                 console.warn('[Logout] Error during API logout:', err);
             } finally {

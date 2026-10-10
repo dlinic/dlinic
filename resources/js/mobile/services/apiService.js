@@ -273,6 +273,8 @@ export function storeAuthData({ token, user, clinic_id, guard = 'patient' } = {}
     }
     if (clinic_id) setClinicId(clinic_id);
     if (guard) localStorage.setItem(STORAGE_KEYS.AUTH_GUARD, guard);
+    localStorage.setItem('myclinic_preferences_configured', 'true');
+    try { document.cookie = 'myclinic_preferences_configured=1; path=/; max-age=31536000; SameSite=Lax'; } catch (_) {}
 }
 
 /**

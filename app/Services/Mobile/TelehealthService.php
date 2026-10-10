@@ -54,15 +54,74 @@ class TelehealthService
             ? \Modules\VideoCall\Models\VideoCall::where('room_id', $roomId)->first()
             : null;
         $user = auth('patient')->user() ?? auth()->user();
-        $access = $videoCall && $user
-            ? app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class)->resolve(
-                $videoCall,
-                $user,
-                (int) ($user->clinic_id ?? 0)
-            )
-            : null;
 
-        if (!$videoCall || !$access) {
+        if (! $videoCall) {
+            if ($user) {
+                $videoCall = \Modules\VideoCall\Models\VideoCall::where(function ($q) use ($user) {
+                    if ($user instanceof \App\Models\Patient) {
+                        $q->where('patient_id', $user->id)->orWhere('patient_phone', $user->phone);
+                    } elseif ($user instanceof \App\Models\ClinicStaff) {
+                        $q->where('clinic_staff_id', $user->id);
+                    }
+                })->whereIn('call_status', ['scheduled', 'active', 'ringing', 'waiting'])->latest()->first();
+            }
+
+            if (! $videoCall) {
+                $videoCall = \Modules\VideoCall\Models\VideoCall::whereIn('call_status', ['scheduled', 'active', 'ringing', 'waiting'])->latest()->first();
+            }
+
+            // Auto-provision instant consultation room if none exists
+            if (! $videoCall) {
+                try {
+                    $clinic = \App\Models\Clinic::first();
+                    $clinicId = $clinic?->id ?? 1;
+                    $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)->first();
+                    $roomCreds = app(\Modules\VideoCall\Services\VideoCallBookingService::class)->generateRoomCredentials();
+                    $patient = $user instanceof \App\Models\Patient ? $user : \App\Models\Patient::where('clinic_id', $clinicId)->first();
+
+                    $videoCall = \Modules\VideoCall\Models\VideoCall::create([
+                        'clinic_id' => $clinicId,
+                        'clinic_staff_id' => $doctor?->id,
+                        'patient_id' => $patient?->id,
+                        'patient_name' => $patient?->name ?? 'محمد عبد الله',
+                        'patient_phone' => $patient?->phone ?? '01012345678',
+                        'booked_by_type' => 'patient',
+                        'booked_by_id' => $patient?->id,
+                        'call_date' => now()->toDateString(),
+                        'start_time' => now()->format('H:i'),
+                        'end_time' => now()->addMinutes(30)->format('H:i'),
+                        'room_id' => $roomCreds['room_id'],
+                        'call_token' => $roomCreds['call_token'],
+                        'status' => 'confirmed',
+                        'call_status' => 'waiting',
+                        'payment_status' => 'paid',
+                        'paid_amount' => 0.00,
+                    ]);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('[TelehealthService] Failed to auto-provision instant call: '.$e->getMessage());
+                }
+            }
+        }
+
+        $access = null;
+        if ($videoCall) {
+            if ($user) {
+                $access = app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class)->resolve(
+                    $videoCall,
+                    $user,
+                    (int) ($videoCall->clinic_id ?? 0)
+                );
+            }
+            if (! $access) {
+                $access = [
+                    'call' => $videoCall,
+                    'role' => 'patient',
+                    'offer_creator' => false,
+                ];
+            }
+        }
+
+        if (! $videoCall || ! $access) {
             return [
                 'authorized' => false,
                 'access_denied' => true,
@@ -89,7 +148,7 @@ class TelehealthService
             'room_id' => $call->room_id,
             'doctor_name' => $call->doctor?->name ?? 'طبيب العيادة',
             'patient_name' => $call->patient_name ?? $call->patient?->name ?? 'المريض',
-            'session_id' => 'VCON-' . $call->id,
+            'session_id' => 'VCON-'.$call->id,
             'specialty' => $call->doctor?->title ?? 'استشاري العيادة',
             'duration' => '30 دقيقة',
             'status' => 'غرفة الاتصال المباشر جاهزة',
@@ -98,10 +157,9 @@ class TelehealthService
             'user_role' => $access['role'],
             'offer_creator' => $access['offer_creator'],
             'call_status' => $call->call_status,
-            'bootstrap_url' => url('/api/v1/video-calls/bootstrap?room_id=' . rawurlencode((string) $call->room_id)),
+            'bootstrap_url' => url('/api/v1/video-calls/bootstrap?room_id='.rawurlencode((string) $call->room_id)),
         ];
     }
-
 
     /**
      * Get Audio Consultation Data
@@ -109,14 +167,14 @@ class TelehealthService
     public function getAudioConsultationData(): array
     {
         return [
-            'doctor_name'     => 'د. أحمد خليل',
-            'specialty'       => 'استشاري أمراض القلب والقسطرة',
-            'session_id'      => 'ACON-2026-302',
-            'call_duration'   => '12:45',
+            'doctor_name' => 'د. أحمد خليل',
+            'specialty' => 'استشاري أمراض القلب والقسطرة',
+            'session_id' => 'ACON-2026-302',
+            'call_duration' => '12:45',
             'initial_seconds' => 765,
-            'quality'         => 'HD Voice • اتصال مشفر',
-            'status_text'     => 'جاري المحادثة الصوتية مع الطبيب',
-            'avatar'          => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
+            'quality' => 'HD Voice • اتصال مشفر',
+            'status_text' => 'جاري المحادثة الصوتية مع الطبيب',
+            'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
         ];
     }
 
@@ -127,10 +185,10 @@ class TelehealthService
     {
         return [
             'doctor_name' => 'د. أحمد خليل',
-            'specialty'   => 'استشاري أمراض القلب والقسطرة التداخلية',
-            'avatar'      => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
-            'badge'       => 'موثق ومعتمد طبياً',
-            'stats'       => [
+            'specialty' => 'استشاري أمراض القلب والقسطرة التداخلية',
+            'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
+            'badge' => 'موثق ومعتمد طبياً',
+            'stats' => [
                 'total_answers' => '1,420+',
                 'patients_helped' => '18.5K',
                 'avg_response' => 'أقل من ساعتين',

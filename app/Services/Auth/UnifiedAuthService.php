@@ -78,6 +78,7 @@ class UnifiedAuthService
                     'workspace_short_code' => 'DLINIC-01',
                 ]
             );
+
             return (int) $defaultClinic->id;
         }
 
@@ -508,7 +509,9 @@ class UnifiedAuthService
         int $clinicId,
         ?string $deviceToken = null,
         ?string $platform = null,
-        bool $rememberMe = false
+        bool $rememberMe = false,
+        ?string $locale = null,
+        ?string $themeMode = null
     ): array {
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
@@ -537,10 +540,18 @@ class UnifiedAuthService
             );
         }
 
-        // Update last login timestamp
-        $staff->update([
+        $prefUpdates = [
             'last_login_at' => now(),
-        ]);
+        ];
+        if ($locale && in_array($locale, ['ar', 'en'], true)) {
+            $prefUpdates['locale'] = $locale;
+        }
+        if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
+            $prefUpdates['theme_mode'] = $themeMode;
+        }
+
+        // Update last login timestamp and preferences
+        $staff->update($prefUpdates);
 
         // Retrieve permissions from associated role
         $permissions = [];
@@ -1900,9 +1911,7 @@ class UnifiedAuthService
     /**
      * Updates locale and theme_mode preferences for an authenticated user/patient/staff.
      *
-     * @param mixed $user
-     * @param string|null $locale
-     * @param string|null $themeMode
+     * @param  mixed  $user
      * @return array<string, mixed>
      */
     public function updateUserPreferences($user, ?string $locale = null, ?string $themeMode = null): array

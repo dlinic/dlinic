@@ -36,7 +36,7 @@
         </a>
 
         <!-- 2. استشارة فيديو عن بعد (Online Video Consultation) -->
-        <a href="/mobile/video-waiting-room" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
+        <a href="/mobile/telehealth/video-call" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
             <div class="flex justify-between items-start">
                 <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-all flex items-center justify-center border border-emerald-500/15 shadow-2xs">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">video_camera_front</span>

@@ -35,16 +35,25 @@ class MobileWelcomeFlowTest extends TestCase
         ]);
     }
 
-    public function test_gateway_redirects_new_visitor_to_onboarding(): void
+    public function test_gateway_redirects_new_visitor_to_preferences(): void
     {
         $response = $this->get('/mobile');
+
+        $response->assertRedirect(route('mobile.preferences'));
+    }
+
+    public function test_gateway_redirects_configured_visitor_to_onboarding(): void
+    {
+        $response = $this->withUnencryptedCookie('myclinic_preferences_configured', '1')
+            ->get('/mobile');
 
         $response->assertRedirect(route('mobile.onboarding'));
     }
 
     public function test_gateway_redirects_returning_visitor_to_login_if_seen_onboarding(): void
     {
-        $response = $this->withCookie('myclinic_has_seen_onboarding', '1')
+        $response = $this->withUnencryptedCookie('myclinic_preferences_configured', '1')
+            ->withUnencryptedCookie('myclinic_has_seen_onboarding', '1')
             ->get('/mobile');
 
         $response->assertRedirect(route('mobile.login'));
@@ -131,10 +140,10 @@ class MobileWelcomeFlowTest extends TestCase
         // 2. Assert zero dummy hardcoded branches
         $this->assertStringNotContainsString('المعادي • التجمع الخامس', $content);
 
-        // 3. Assert local icon-based fallback cards render
-        $this->assertStringContainsString('calendar_month', $content);
-        $this->assertStringContainsString('chat_bubble', $content);
-        $this->assertStringContainsString('clinical_notes', $content);
+        // 3. Assert local images/slides render without external dependencies
+        $this->assertStringContainsString('slide1.jpg', $content);
+        $this->assertStringContainsString('slide2.jpg', $content);
+        $this->assertStringContainsString('slide3.jpg', $content);
     }
 
     public function test_onboarding_hero_slide_supports_zero_slides_gracefully(): void

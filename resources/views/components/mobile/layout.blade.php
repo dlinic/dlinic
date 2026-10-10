@@ -157,12 +157,12 @@
         /* 📱 Bottom Safe-Area Insets for Android Gesture Line & 3-Button Navigation Bar */
         #mobile-footer-container,
         .pb-safe-nav {
-            padding-bottom: 16px;
-            padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px);
+            padding-bottom: 6px;
+            padding-bottom: max(env(safe-area-inset-bottom, 6px), 6px);
         }
         .pb-safe-action {
-            padding-bottom: calc(1rem + 16px) !important;
-            padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 16px), 16px)) !important;
+            padding-bottom: calc(0.75rem + 6px) !important;
+            padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 6px), 6px)) !important;
         }
         @media (min-width: 640px) {
             #mobile-footer-container,
@@ -224,7 +224,7 @@
         </main>
 
         <!-- Bottom Navigation Bar or Custom Page Footer -->
-        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md pb-safe-nav">
+        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav">
             @if (isset($footer))
                 {{ $footer }}
                 <!-- Mobile Home Indicator -->

@@ -593,10 +593,17 @@ class RegisterPage {
         }
 
         if (form && submitBtn) {
+            if (form.dataset.registerBound === 'true') {
+                return;
+            }
+            form.dataset.registerBound = 'true';
+
             const handleSubmit = async (e) => {
                 if (e) e.preventDefault();
 
-                if (this.isSubmitting) return;
+                if (this.isSubmitting || form.dataset.isSubmitting === 'true') return;
+                this.isSubmitting = true;
+                form.dataset.isSubmitting = 'true';
 
                 const name = nameInput ? nameInput.value.trim() : '';
                 const rawPhone = phoneInput ? phoneInput.value.trim() : '';
@@ -748,6 +755,7 @@ class RegisterPage {
                     }
                 } finally {
                     this.isSubmitting = false;
+                    delete form.dataset.isSubmitting;
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('register.submit_btn', 'إنشاء الحساب والمتابعة');
                     if (submitIcon) {
@@ -759,14 +767,30 @@ class RegisterPage {
 
             form.addEventListener('submit', handleSubmit);
             submitBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                handleSubmit(e);
+                if (form.dataset.isSubmitting === 'true') {
+                    e.preventDefault();
+                    return;
+                }
+                if (submitBtn.form !== form) {
+                    e.preventDefault();
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        handleSubmit(e);
+                    }
+                }
             });
         }
     }
 }
 
 export function initRegisterPage() {
+    const form = document.getElementById('register-form');
+    if (!form || form.dataset.registerInitialized === 'true') {
+        return;
+    }
+    form.dataset.registerInitialized = 'true';
+
     const page = new RegisterPage();
     page.init();
 }

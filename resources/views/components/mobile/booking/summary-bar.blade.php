@@ -1,4 +1,4 @@
-<div class="w-full px-4 pt-3 pb-7 sm:pb-3.5 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/80 shadow-lg flex items-center justify-between gap-3 select-none">
+<div class="w-full px-4 pt-2.5 pb-2 sm:pb-2 bg-clinic-card/95 backdrop-blur-md flex items-center justify-between gap-3 select-none">
     <!-- Summary Left: Total Price & Live Selection Preview -->
     <div class="min-w-0 flex-1 text-right">
         <span class="text-[10px] text-clinic-muted block leading-tight font-bold">إجمالي تكلفة الكشف</span>

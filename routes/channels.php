@@ -75,7 +75,7 @@ Broadcast::channel('clinic.{clinicId}.inbox', function ($user, int $clinicId) {
 //
 Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
     $videoCall = \Modules\VideoCall\Models\VideoCall::where('room_id', $roomId)->first();
-    if (!$videoCall) {
+    if (! $videoCall) {
         return false;
     }
 
@@ -91,35 +91,7 @@ Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
     $access = app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class)
         ->resolve($videoCall, $actingUser, $clinicId);
 
-    if (!$access) {
-        return false;
-    }
-
-    return [
-        'id' => $actingUser->id,
-        'name' => $actingUser->name,
-        'role' => $access['role'],
-    ];
-});
-Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
-    $videoCall = \Modules\VideoCall\Models\VideoCall::where('room_id', $roomId)->first();
-    if (!$videoCall) {
-        return false;
-    }
-
-    $actingUser = $user;
-    if ($user instanceof Patient && request()->header('X-Clinic-ID') && $user->global_profile_id) {
-        $actingUser = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-            ->where('global_profile_id', $user->global_profile_id)
-            ->where('clinic_id', (int) request()->header('X-Clinic-ID'))
-            ->first() ?: $user;
-    }
-
-    $clinicId = (int) (request()->header('X-Clinic-ID') ?: ($actingUser->clinic_id ?? 0));
-    $access = app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class)
-        ->resolve($videoCall, $actingUser, $clinicId);
-
-    if (!$access) {
+    if (! $access) {
         return false;
     }
 

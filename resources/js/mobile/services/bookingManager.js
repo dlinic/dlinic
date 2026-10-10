@@ -48,6 +48,13 @@ function parseTimeTo24H(timeStr) {
 }
 
 export function initBookingManager() {
+    const wizardWrapper = document.getElementById('booking-wizard-wrapper');
+    if (!wizardWrapper) return;
+    if (wizardWrapper.dataset.initialized === 'true') {
+        return;
+    }
+    wizardWrapper.dataset.initialized = 'true';
+
     // Views
     const stepView1 = document.getElementById('step-view-1');
     const stepView2 = document.getElementById('step-view-2');
@@ -180,15 +187,31 @@ export function initBookingManager() {
 
     // Auto-fill authenticated patient info if available
     const authUser = getAuthUser();
-    if (authUser) {
-        if (patientNameInput && !patientNameInput.value) {
-            patientNameInput.value = authUser.name || '';
-            state.patientName = authUser.name || '';
+    if (patientNameInput) {
+        if (!patientNameInput.value || patientNameInput.value === 'محمد عبد الله') {
+            if (authUser?.name) patientNameInput.value = authUser.name;
         }
-        if (patientPhoneInput && !patientPhoneInput.value) {
-            patientPhoneInput.value = authUser.phone || '';
-            state.patientPhone = authUser.phone || '';
+        state.patientName = patientNameInput.value.trim();
+        patientNameInput.addEventListener('input', (e) => {
+            state.patientName = e.target.value.trim();
+            if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || 'المريض';
+        });
+    }
+    if (patientPhoneInput) {
+        if (!patientPhoneInput.value || patientPhoneInput.value === '01012345678') {
+            if (authUser?.phone) patientPhoneInput.value = authUser.phone;
         }
+        state.patientPhone = patientPhoneInput.value.trim();
+        patientPhoneInput.addEventListener('input', (e) => {
+            state.patientPhone = e.target.value.trim();
+            if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || '';
+        });
+    }
+    if (patientNotesInput) {
+        state.notes = patientNotesInput.value.trim();
+        patientNotesInput.addEventListener('input', (e) => {
+            state.notes = e.target.value.trim();
+        });
     }
 
     // --- Wizard UI Step Updater ---
@@ -285,8 +308,8 @@ export function initBookingManager() {
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
         if (reviewDateEl) reviewDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
         if (reviewTimeEl) reviewTimeEl.textContent = state.time;
-        if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || 'المريض (حساب مباشر)';
-        if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || '01012345678';
+        if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || 'المريض';
+        if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || (patientPhoneInput ? patientPhoneInput.value.trim() : '') || '';
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
     }
@@ -330,10 +353,6 @@ export function initBookingManager() {
         if (reviewBranchAddressEl) reviewBranchAddressEl.textContent = state.branchAddress;
     }
 
-    branchCards.forEach((card) => {
-        card.addEventListener('click', () => handleBranchSelect(card));
-    });
-
     // --- 2. Service Selection Handler ---
     function handleServiceSelect(card) {
         if (!card) return;
@@ -365,13 +384,9 @@ export function initBookingManager() {
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
     }
 
-    serviceCards.forEach((card) => {
-        card.addEventListener('click', () => handleServiceSelect(card));
-    });
-
     // Delegated click listener on wizard wrapper to catch any clicks dynamically
-    const wizardWrapper = document.getElementById('booking-wizard-wrapper') || document.body;
-    wizardWrapper.addEventListener('click', (e) => {
+    const clickTarget = wizardWrapper || document.body;
+    clickTarget.addEventListener('click', (e) => {
         const serviceCard = e.target.closest('.booking-service-card');
         if (serviceCard) {
             handleServiceSelect(serviceCard);
@@ -439,10 +454,6 @@ export function initBookingManager() {
         fetchSlotsForDate(state.date, state.branchId);
     }
 
-    dateChips.forEach((chip) => {
-        chip.addEventListener('click', () => handleDateSelect(chip));
-    });
-
     // --- 4. Time Slot Selection Handler ---
     function handleSlotSelect(btn) {
         if (!btn) return;
@@ -476,10 +487,6 @@ export function initBookingManager() {
             reviewTimeEl.textContent = state.time;
         }
     }
-
-    slotButtons.forEach((btn) => {
-        btn.addEventListener('click', () => handleSlotSelect(btn));
-    });
 
     function fetchSlotsForDate(date, branchId) {
         if (!date) return;
@@ -580,8 +587,6 @@ export function initBookingManager() {
 
             if (!state.date) {
                 showToast('يرجى اختيار تاريخ ويوم الموعد المناسب', 'warning');
-                const dateStrip = document.getElementById('date-strip-container');
-                highlightError(dateStrip);
                 return false;
             }
 

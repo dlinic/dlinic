@@ -24,8 +24,8 @@ class BookingController extends Controller
     {
         $branches = $this->bookingService->getAvailableBranches();
         $services = $this->bookingService->getAvailableServices();
-        $firstServiceId = !empty($services) ? (string) $services[0]['id'] : '1';
-        $firstBranchId = !empty($branches) ? (string) $branches[0]['id'] : '1';
+        $firstServiceId = ! empty($services) ? (string) $services[0]['id'] : '1';
+        $firstBranchId = ! empty($branches) ? (string) $branches[0]['id'] : '1';
 
         $selectedBranchId = (string) $request->query('branch', $request->query('branch_id', ''));
         $selectedServiceId = (string) $request->query('service', $request->query('service_id', ''));
@@ -35,6 +35,10 @@ class BookingController extends Controller
         $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? ($upcomingDates[0]['date_string'] ?? \Carbon\Carbon::today()->toDateString());
         $selectedDate = (string) $request->query('date', $firstAvailableDate);
 
+        $patientUser = auth('patient')->user() ?? auth()->user();
+        $defaultName = $patientUser?->name ?? '';
+        $defaultPhone = $patientUser?->phone ?? '';
+
         return view('mobile.booking', [
             'branches' => $branches,
             'services' => $services,
@@ -43,6 +47,8 @@ class BookingController extends Controller
             'selectedBranchId' => $selectedBranchId,
             'selectedServiceId' => $selectedServiceId,
             'selectedDate' => $selectedDate,
+            'defaultName' => $defaultName,
+            'defaultPhone' => $defaultPhone,
         ]);
     }
 
@@ -93,10 +99,10 @@ class BookingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data'   => [
-                'booking_window_days'  => $setting ? $setting->booking_window_days : 7,
+            'data' => [
+                'booking_window_days' => $setting ? $setting->booking_window_days : 7,
                 'is_time_slot_enabled' => $setting ? (bool) $setting->is_time_slot_enabled : true,
-                'days'                 => $upcomingDates,
+                'days' => $upcomingDates,
             ],
         ]);
     }

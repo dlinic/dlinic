@@ -46,13 +46,19 @@
             />
 
             <!-- 3. Patient Details Form -->
-            <x-mobile.booking.patient-form />
+            <x-mobile.booking.patient-form 
+                :defaultName="$defaultName ?? ''"
+                :defaultPhone="$defaultPhone ?? ''"
+            />
         </div>
 
         <!-- 🔹 WIZARD STEP 3: Review & Confirmation Summary (المرحلة 3: مراجعة وتأكيد الحجز) -->
         <div id="step-view-3" class="space-y-4 hidden transition-all duration-300">
             <!-- 1. Review Card -->
-            <x-mobile.booking.review-card />
+            <x-mobile.booking.review-card 
+                :defaultName="$defaultName ?? ''"
+                :defaultPhone="$defaultPhone ?? ''"
+            />
 
             <!-- 2. Attendance & Booking Guarantee Card -->
             <x-mobile.booking.guidelines-card />

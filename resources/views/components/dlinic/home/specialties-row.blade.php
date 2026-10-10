@@ -16,7 +16,7 @@
             'bg' => 'bg-teal-50/80 dark:bg-teal-950/40',
             'border' => 'border-teal-100 dark:border-teal-900/50',
             'iconColor' => 'text-[#00A6B5]',
-            'url' => '/mobile/video-waiting-room',
+            'url' => '/mobile/telehealth/video-call',
         ],
         [
             'name' => 'روشتاتي',
