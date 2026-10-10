@@ -15,7 +15,7 @@
     Primary action bar anchored at the bottom to enter selected doctor clinic.
     ==============================================================================
 --}}
-<div class="sticky bottom-0 inset-x-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border p-4 z-40 shadow-lg flex flex-col gap-1.5 mt-auto">
+<div class="sticky bottom-0 inset-x-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border p-4 pb-safe-action z-40 shadow-lg flex flex-col gap-1.5 mt-auto">
     <a href="{{ $targetUrl }}"
        id="gateway-continue-btn"
        class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">

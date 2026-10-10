@@ -29,79 +29,115 @@
     🌟 Digital Boarding Pass Ticket Component (1px Border strictly)
     ==============================================================================
 --}}
-<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 overflow-hidden shadow-xs relative select-none text-right">
-    <!-- 1. ترويسة التذكرة المتدرجة الرسمية -->
-    <div
-        class="bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent p-4 text-white flex items-center justify-between gap-2 border-b border-clinic-primary-hover">
+<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 overflow-hidden shadow-sm relative select-none text-right">
+    <!-- 1. Header Gradient with Ticket Accent -->
+    <div class="bg-gradient-to-r from-clinic-primary via-clinic-primary to-clinic-accent p-4 text-white flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0 border border-white/20 shadow-2xs">
                 <span class="material-symbols-outlined text-[20px] text-white">confirmation_number</span>
             </div>
             <div class="min-w-0">
                 <span class="text-[10px] text-white/80 font-bold block">رقم التذكرة الإلكترونية</span>
-                <span class="text-xs font-mono font-black tracking-wider text-white truncate block" id="ticket-booking-code">{{ $bookingId }}</span>
+                <span class="text-sm font-mono font-black tracking-wider text-white truncate block" id="ticket-booking-code">{{ $bookingId }}</span>
             </div>
         </div>
 
-        <span class="{{ $statusBadgeClass }} text-[10px] font-black px-2.5 py-1 rounded-full border shadow-2xs shrink-0" id="appointment-status-badge">
-            {{ $status }}
+        <span class="{{ $statusBadgeClass }} text-[11px] font-black px-3 py-1 rounded-full border shadow-2xs shrink-0 flex items-center gap-1.5" id="appointment-status-badge">
+            <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
+            <span>{{ $status }}</span>
         </span>
     </div>
 
-    <!-- 2. جسم التذكرة الداخلي -->
-    <div class="p-4 space-y-3.5">
-        <!-- صف الطبيب والتخصص -->
-        <div class="flex items-center justify-between border-b border-clinic-border/50 pb-3 gap-3">
-            <div class="flex items-center gap-3 min-w-0">
+    <!-- 2. Doctor & Service Identity -->
+    <div class="p-4 border-b border-clinic-border/60">
+        <div class="flex items-center gap-3.5">
+            <div class="relative shrink-0 w-14 h-14">
                 <img src="{{ $avatar }}"
                      alt="{{ $doctorName }}"
-                     class="w-12 h-12 rounded-2xl object-cover border border-clinic-border shadow-2xs shrink-0"/>
-                <div class="min-w-0">
-                    <h4 class="text-xs font-black text-clinic-text truncate">{{ $doctorName }}</h4>
-                    <span class="text-[10px] text-clinic-muted font-bold block truncate mt-0.5">{{ $doctorSpecialty }}</span>
-                    <span class="text-[10px] text-clinic-primary font-bold block mt-0.5 truncate">{{ $service }}</span>
+                     class="w-14 h-14 rounded-2xl object-cover border border-clinic-border shadow-2xs"/>
+                <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-clinic-primary text-white flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[10px] fill">verified</span>
+                </div>
+            </div>
+            <div class="min-w-0 flex-1">
+                <h4 class="text-sm font-black text-clinic-text truncate">{{ $doctorName }}</h4>
+                <p class="text-[11px] text-clinic-muted font-medium truncate mt-0.5">{{ $doctorSpecialty }}</p>
+                <div class="inline-flex items-center gap-1 mt-1 text-[11px] font-bold text-clinic-primary bg-clinic-primary/10 px-2.5 py-0.5 rounded-full">
+                    <span class="material-symbols-outlined text-[13px]">medical_services</span>
+                    <span class="truncate">{{ $service }}</span>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- بيانات المريض المسجل -->
-        <div class="flex items-center justify-between bg-clinic-bg-subtle/80 px-3.5 py-2.5 rounded-2xl border border-clinic-border/60 text-xs gap-2">
+    <!-- 3. Ticket Notch Divider (Boarding Pass Perforation) -->
+    <div class="relative py-2 flex items-center justify-center">
+        <!-- Left Notch -->
+        <div class="absolute -left-3 w-6 h-6 rounded-full bg-clinic-bg border-r border-clinic-border/80"></div>
+        <!-- Right Notch -->
+        <div class="absolute -right-3 w-6 h-6 rounded-full bg-clinic-bg border-l border-clinic-border/80"></div>
+        <!-- Perforated Line -->
+        <div class="w-full mx-6 border-t-2 border-dashed border-clinic-border/70"></div>
+    </div>
+
+    <!-- 4. Patient & Booking Information Grid -->
+    <div class="p-4 pt-1 space-y-3.5">
+        <!-- Patient Info Strip -->
+        <div class="flex items-center justify-between bg-clinic-bg-subtle/70 px-3.5 py-2.5 rounded-2xl border border-clinic-border/50 text-xs">
             <div class="flex items-center gap-2 min-w-0">
-                <div
-                    class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
+                <div class="w-6 h-6 rounded-lg bg-clinic-primary/10 text-clinic-primary flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-[15px]">person</span>
                 </div>
-                <span class="font-bold text-clinic-text truncate">{{ $patientName }}</span>
+                <span class="font-black text-clinic-text truncate">{{ $patientName }}</span>
             </div>
-            <span class="font-mono font-bold text-clinic-muted text-[11px] shrink-0 dir-ltr">{{ $patientPhone }}</span>
+            <span class="font-mono font-bold text-clinic-muted text-xs shrink-0 dir-ltr">{{ $patientPhone }}</span>
         </div>
 
-        <!-- شبكة تفاصيل الموعد (2x2 Grid) -->
-        <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl border border-clinic-border/60 space-y-1">
-                <span class="text-[10px] text-clinic-muted font-bold block">التاريخ واليوم:</span>
-                <span class="font-black text-clinic-text text-[11px] block leading-tight truncate">{{ $date }}</span>
+        <!-- Cohesive Key-Value Grid -->
+        <div class="bg-clinic-bg-subtle/60 rounded-2xl border border-clinic-border/50 divide-y divide-clinic-border/40 text-xs overflow-hidden">
+            <div class="grid grid-cols-2 divide-x divide-x-reverse divide-clinic-border/40 p-3">
+                <div class="pr-1 pl-2 space-y-0.5">
+                    <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-clinic-primary">calendar_today</span>
+                        <span>التاريخ واليوم</span>
+                    </span>
+                    <span class="font-black text-clinic-text text-xs block leading-tight truncate">{{ $date }}</span>
+                </div>
+                <div class="pl-1 pr-2 space-y-0.5">
+                    <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-clinic-primary">schedule</span>
+                        <span>التوقيت المحدد</span>
+                    </span>
+                    <span class="font-mono font-black text-clinic-primary text-xs block leading-tight">{{ $time }}</span>
+                </div>
             </div>
-
-            <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl border border-clinic-border/60 space-y-1">
-                <span class="text-[10px] text-clinic-muted font-bold block">التوقيت المحدد:</span>
-                <span class="font-mono font-black text-clinic-primary text-xs block leading-tight">{{ $time }}</span>
-            </div>
-
-            <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl border border-clinic-border/60 space-y-1">
-                <span class="text-[10px] text-clinic-muted font-bold block">قيمة الكشف:</span>
-                <span class="font-black text-clinic-text text-xs block leading-tight">{{ $fee }}</span>
-            </div>
-
-            <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl border border-clinic-border/60 space-y-1">
-                <span class="text-[10px] text-clinic-muted font-bold block">حالة السداد:</span>
-                <span class="font-black text-emerald-600 dark:text-emerald-400 text-[10px] block truncate leading-tight">{{ $paidStatus }}</span>
+            <div class="grid grid-cols-2 divide-x divide-x-reverse divide-clinic-border/40 p-3">
+                <div class="pr-1 pl-2 space-y-0.5">
+                    <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-clinic-primary">payments</span>
+                        <span>قيمة الكشف</span>
+                    </span>
+                    <span class="font-mono font-black text-clinic-text text-xs block leading-tight">{{ $fee }}</span>
+                </div>
+                <div class="pl-1 pr-2 space-y-0.5">
+                    <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px] text-emerald-500">check_circle</span>
+                        <span>حالة السداد</span>
+                    </span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400 text-[11px] block truncate leading-tight">{{ $paidStatus }}</span>
+                </div>
             </div>
         </div>
 
-        <!-- الباركود / QR Code لدخول كشك العيادة الذاتي -->
-        <div class="pt-3 border-t border-dashed border-clinic-border/70 flex flex-col items-center space-y-2 text-center">
-            <div class="p-3 bg-white rounded-2xl shadow-xs border border-slate-200">
+        <!-- 5. VIP Framed QR Scanner Pass -->
+        <div class="pt-3 border-t border-clinic-border/50 flex flex-col items-center space-y-2 text-center">
+            <div class="p-3 bg-white rounded-2xl shadow-sm border border-slate-200 relative group">
+                <!-- Viewfinder Corner Accents -->
+                <div class="absolute top-1 right-1 w-3 h-3 border-t-2 border-r-2 border-clinic-primary rounded-tr-md"></div>
+                <div class="absolute top-1 left-1 w-3 h-3 border-t-2 border-l-2 border-clinic-primary rounded-tl-md"></div>
+                <div class="absolute bottom-1 right-1 w-3 h-3 border-b-2 border-r-2 border-clinic-primary rounded-br-md"></div>
+                <div class="absolute bottom-1 left-1 w-3 h-3 border-b-2 border-l-2 border-clinic-primary rounded-bl-md"></div>
+
                 <img src="{{ $qrCode }}" alt="QR Code" class="w-36 h-36 object-contain"/>
             </div>
             <span class="text-[10px] text-clinic-muted font-bold block leading-relaxed max-w-[270px]">

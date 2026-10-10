@@ -53,5 +53,31 @@ return [
         'sender_id'        => env('FCM_SENDER_ID'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Paymob Payment Gateway
+    |--------------------------------------------------------------------------
+    | Centralized Paymob gateway credentials used across appointment bookings
+    | and platform subscriptions.
+    */
+    'paymob' => [
+        'base_url'               => env('PAYMOB_BASE_URL', 'https://accept.paymob.com/api'),
+        'api_key'                => env('PAYMOB_API_KEY'),
+        'integration_id'         => env('PAYMOB_INTEGRATION_ID'),
+        'integration_id_card'    => env('PAYMOB_INTEGRATION_ID_CARD', env('PAYMOB_INTEGRATION_ID')),
+        'integration_id_wallet'  => env('PAYMOB_INTEGRATION_ID_WALLET'),
+        'integration_id_kiosk'   => env('PAYMOB_INTEGRATION_ID_KIOSK'),
+        'integration_id_valu'    => env('PAYMOB_INTEGRATION_ID_VALU'),
+        'iframe_id'              => env('PAYMOB_IFRAME_ID'),
+        'hmac_secret'            => env('PAYMOB_HMAC_SECRET'),
+
+        // Platform level (for SaaS subscriptions & clinic renewals)
+        'platform_api_key'               => env('PAYMOB_PLATFORM_API_KEY', env('PAYMOB_API_KEY')),
+        'platform_integration_id'        => env('PAYMOB_PLATFORM_INTEGRATION_ID', env('PAYMOB_INTEGRATION_ID')),
+        'platform_wallet_integration_id' => env('PAYMOB_PLATFORM_WALLET_INTEGRATION_ID', env('PAYMOB_INTEGRATION_ID_WALLET')),
+        'platform_iframe_id'             => env('PAYMOB_PLATFORM_IFRAME_ID', env('PAYMOB_IFRAME_ID')),
+        'platform_hmac_secret'           => env('PAYMOB_PLATFORM_HMAC_SECRET', env('PAYMOB_HMAC_SECRET')),
+    ],
+
 ];
 

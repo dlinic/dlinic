@@ -153,6 +153,26 @@
             animation-duration: 0.15s;
             animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
         }
+
+        /* 📱 Bottom Safe-Area Insets for Android Gesture Line & 3-Button Navigation Bar */
+        #mobile-footer-container,
+        .pb-safe-nav {
+            padding-bottom: 16px;
+            padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px);
+        }
+        .pb-safe-action {
+            padding-bottom: calc(1rem + 16px) !important;
+            padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 16px), 16px)) !important;
+        }
+        @media (min-width: 640px) {
+            #mobile-footer-container,
+            .pb-safe-nav {
+                padding-bottom: 0px !important;
+            }
+            .pb-safe-action {
+                padding-bottom: 1rem !important;
+            }
+        }
     </style>
 
     <!-- Preconnect & Fast Google Fonts for Arabic Typography -->
@@ -204,7 +224,7 @@
         </main>
 
         <!-- Bottom Navigation Bar or Custom Page Footer -->
-        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0">
+        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md pb-safe-nav">
             @if (isset($footer))
                 {{ $footer }}
                 <!-- Mobile Home Indicator -->

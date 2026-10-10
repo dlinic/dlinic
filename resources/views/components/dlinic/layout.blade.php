@@ -29,6 +29,16 @@
         body {
             font-family: 'Cairo', sans-serif;
         }
+
+        /* 📱 Bottom Safe-Area Insets for Android Navigation */
+        .pb-safe-nav {
+            padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), 16px);
+        }
+        @media (min-width: 640px) {
+            .pb-safe-nav {
+                padding-bottom: 0px !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-[#EDF4FA] min-h-screen py-0 sm:py-6 antialiased text-dlinic-text select-none flex items-center justify-center">
@@ -66,7 +76,7 @@
 
             <!-- Bottom Navigation Bar -->
             @if (!isset($hideBottomNav) || !$hideBottomNav)
-                <div class="w-full z-40 flex-shrink-0">
+                <div class="w-full z-40 flex-shrink-0 bg-dlinic-card pb-safe-nav transition-colors">
                     <x-dlinic.bottom-nav :active="$activeTab ?? 'home'" />
                     <!-- Mobile Home Indicator -->
                     <div class="hidden sm:flex justify-center pb-2 bg-dlinic-card transition-colors">

@@ -115,9 +115,31 @@ class BookingService
      */
     public function getAvailableServices(): array
     {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('services')) {
+                $dbServices = \Illuminate\Support\Facades\DB::table('services')->where('is_active', 1)->get();
+                if ($dbServices->isNotEmpty()) {
+                    return $dbServices->map(function ($s, $index) {
+                        return [
+                            'id' => (string) $s->id,
+                            'slug' => 'service-' . $s->id,
+                            'title' => $s->title,
+                            'description' => $index === 0 ? 'تشخيص سريري شامل وفحص نبض وضغط وتخطيط مبدئي' : ($index === 1 ? 'فحص تخطيط كهربية القلب تحت المجهود وتحليل استجابة الشرايين' : 'فحص دقيق بالموجات الصوتية لتقييم كفاءة الصمامات وعضلة القلب'),
+                            'duration' => '25 دقيقة',
+                            'price' => (float) $s->price,
+                            'price_formatted' => number_format((float) $s->price) . ' ج.م',
+                            'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'cardiology'),
+                            'badge' => $index === 0 ? 'الأكثر طلباً' : null,
+                            'type' => 'primary',
+                        ];
+                    })->toArray();
+                }
+            }
+        } catch (\Throwable) {}
+
         return [
             [
-                'id' => 'clinical-checkup',
+                'id' => '1',
                 'slug' => 'clinical-checkup',
                 'title' => 'كشف عيادة واستشارة أولى',
                 'description' => 'تشخيص سريري شامل وفحص نبض وضغط وتخطيط مبدئي',
@@ -129,7 +151,7 @@ class BookingService
                 'type' => 'primary',
             ],
             [
-                'id' => 'cardiac-consultation',
+                'id' => '2',
                 'slug' => 'cardiac-consultation',
                 'title' => 'استشارة قلبية شاملة',
                 'description' => 'مراجعة التاريخ المرضي والتحاليل وبناء خطة علاجية مخصصة',
@@ -141,7 +163,7 @@ class BookingService
                 'type' => 'primary',
             ],
             [
-                'id' => 'ecg',
+                'id' => '3',
                 'slug' => 'ecg',
                 'title' => 'تخطيط القلب (ECG)',
                 'description' => 'فحص دقيق لكهرباء ونبضات القلب بالأجهزة المتطورة',
@@ -153,7 +175,7 @@ class BookingService
                 'type' => 'primary',
             ],
             [
-                'id' => 'stress-test',
+                'id' => '4',
                 'slug' => 'stress-test',
                 'title' => 'اختبار المجهود للقلب',
                 'description' => 'تقييم كفاءة القلب والشرايين التاجية أثناء الجهد البدني',
@@ -165,7 +187,7 @@ class BookingService
                 'type' => 'primary',
             ],
             [
-                'id' => 'telehealth',
+                'id' => '5',
                 'slug' => 'telehealth',
                 'title' => 'استشارة عن بُعد (فيديو كول)',
                 'description' => 'جلسة استشارة ومتابعة مباشرة عبر الفيديو كول من المنزل',

@@ -12,12 +12,7 @@
     />
 
     <!-- 2. Main Booking Wizard Container (3 مراحل للحجز) -->
-    <div class="p-4 space-y-4 pb-8 text-right" id="booking-wizard-wrapper">
-
-        <!-- 🔹 Doctor Profile Masterpiece Card -->
-        <div id="doctor-hero-wrapper">
-            <x-mobile.booking.doctor-mini-hero />
-        </div>
+    <div class="p-4 space-y-4 pb-32 text-right" id="booking-wizard-wrapper">
 
         <!-- 🔹 Interactive Step Progress Indicator (1 -> 2 -> 3) -->
         <x-mobile.booking.step-indicator />
@@ -42,6 +37,7 @@
             <!-- 1. Date Selector Strip -->
             <x-mobile.booking.date-picker 
                 :upcomingDates="$upcomingDates" 
+                :selectedDate="$selectedDate"
             />
 
             <!-- 2. Time Slots Grid -->

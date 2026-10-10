@@ -233,16 +233,101 @@ class BookingFlowService
     /**
      * Get Booking Payment Screen Data
      */
-    public function getBookingPaymentData(?int $clinicId = null): array
+    public function getBookingPaymentData(?int $clinicId = null, ?string $bookingCode = null, ?int $appointmentId = null): array
     {
-        $clinic = \App\Models\Clinic::find($clinicId ?? tenant_id() ?? \App\Models\Clinic::first()?->id);
-        $paymentMethods = $clinic
-            ? app(\Modules\Payment\Services\PaymentManager::class)->getAvailablePaymentMethods($clinic)
-            : [
-                ['id' => 'cash', 'title' => 'الدفع عند الوصول في مقر العيادة (كاش)', 'icon' => 'payments', 'badge' => 'الافتراضي'],
+        $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
+        $clinic = $appointment?->clinic ?? \App\Models\Clinic::find($clinicId ?? tenant_id() ?? \App\Models\Clinic::first()?->id);
+        
+        $paymentMethods = [
+            [
+                'id' => 'cash',
+                'title' => 'الدفع عند الوصول في مقر العيادة (كاش)',
+                'icon' => 'payments',
+                'badge' => 'الافتراضي',
+                'provider' => 'clinic',
+                'is_online' => false,
+                'subtitle' => 'سداد القيمة نقداً لموظف الاستقبال عند الحضور لمقر العيادة',
+            ],
+            [
+                'id' => 'paymob_card',
+                'title' => 'بطاقة بنكية وكروت ميزة (Visa / Mastercard / Meeza)',
+                'icon' => 'credit_card',
+                'badge' => 'سداد فوري ومؤكد',
+                'provider' => 'paymob',
+                'is_online' => true,
+                'subtitle' => 'دفع إلكتروني مباشر ومحمي عبر خوادم Paymob المشفرة (3D Secure)',
+            ],
+            [
+                'id' => 'paymob_wallet',
+                'title' => 'المحافظ الإلكترونية (فودافون، أورنج، اتصالات، WE)',
+                'icon' => 'account_balance_wallet',
+                'badge' => 'سداد لحظي عبر الهاتف',
+                'provider' => 'paymob',
+                'is_online' => true,
+                'subtitle' => 'خصم مباشر من رصيد محفظتك الرقمية برقم الهاتف',
+            ],
+            [
+                'id' => 'paymob_instapay',
+                'title' => 'إنستاباي (InstaPay - شبكة المدفوعات اللحظية)',
+                'icon' => 'bolt',
+                'badge' => 'تحويل بنكي لحظي IPA',
+                'provider' => 'paymob',
+                'is_online' => true,
+                'subtitle' => 'الدفع المباشر عبر حسابك البنكي وتطبيق InstaPay بدون رسوم إضافية',
+            ],
+            [
+                'id' => 'paymob_kiosk',
+                'title' => 'فوري وأمان ومنافذ التحصيل (Fawry / Aman Code)',
+                'icon' => 'storefront',
+                'badge' => 'كود سداد 24 ساعة',
+                'provider' => 'paymob',
+                'is_online' => true,
+                'subtitle' => 'استخراج كود دفع رقمي صالح للسداد في أي منفذ تجاري أو كشك',
+            ],
+            [
+                'id' => 'paymob_valu',
+                'title' => 'التقسيط الطبي الميسر (ValU / البنوك المتعاقدة)',
+                'icon' => 'calendar_month',
+                'badge' => 'تقسيط حتى 12 شهراً',
+                'provider' => 'paymob',
+                'is_online' => true,
+                'subtitle' => 'قسّط قيمة الكشف والخدمات الطبية على دفعات شهرية ميسرة',
+            ],
+        ];
+
+        if ($appointment) {
+            $date = is_string($appointment->appointment_date)
+                ? $appointment->appointment_date
+                : $appointment->appointment_date->format('Y-m-d');
+            $time = date('h:i A', strtotime($appointment->start_time));
+            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+            $fee = (float) ($appointment->service?->price ?? 450);
+            $discount = 50;
+            $total = max(0, $fee - $discount);
+
+            return [
+                'appointment_id' => $appointment->id,
+                'booking_code' => $appointment->booking_code,
+                'appointment' => [
+                    'doctor_name' => $appointment->doctor?->name ?? 'د. أحمد خليل',
+                    'service' => $appointment->service?->title ?? 'كشف عيادة واستشارة أولى',
+                    'date' => $date,
+                    'time' => $timeArabic,
+                    'branch' => ($appointment->branch?->name ?? 'فرع العيادة') . ' - ' . ($appointment->branch?->address ?? ''),
+                ],
+                'pricing' => [
+                    'consultation_fee' => (int) $fee,
+                    'discount' => $discount,
+                    'vat' => 0,
+                    'total' => (int) $total,
+                ],
+                'payment_methods' => $paymentMethods,
             ];
+        }
 
         return [
+            'appointment_id' => 1,
+            'booking_code' => $bookingCode ?: 'APT-2026-908',
             'appointment' => [
                 'doctor_name' => 'د. أحمد خليل',
                 'service' => 'كشف استشاري قلب وأوعية دموية',
@@ -267,6 +352,17 @@ class BookingFlowService
     {
         $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
 
+        $methodKey = request('payment_method');
+        $resolvedMethodLabel = match ($methodKey) {
+            'cash' => 'الدفع عند الوصول في مقر العيادة (كاش)',
+            'paymob_card' => 'مدفوع إلكترونياً (Visa / Meeza عبر Paymob)',
+            'paymob_wallet' => 'مدفوع بالمحفظة الإلكترونية (Paymob)',
+            'paymob_instapay' => 'مدفوع عبر InstaPay اللحظي (Paymob)',
+            'paymob_kiosk' => 'سداد عبر منافذ فوري وأمان (كود مرجعي)',
+            'paymob_valu' => 'تقسيط عبر ValU (باي موب)',
+            default => 'بطاقة ائتمانية (مدفوع أونلاين)',
+        };
+
         if ($appointment) {
             $code = $appointment->booking_code;
             $date = is_string($appointment->appointment_date)
@@ -289,7 +385,7 @@ class BookingFlowService
                 'branch_name' => $appointment->branch?->name ?? 'فرع العيادة',
                 'branch_address' => $appointment->branch?->address ?? 'مقر العيادة الرئيسي',
                 'amount_paid' => '450 ج.م',
-                'payment_method' => 'الدفع عند الوصول في مقر العيادة',
+                'payment_method' => $resolvedMethodLabel,
                 'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($code),
             ];
         }
@@ -308,7 +404,7 @@ class BookingFlowService
             'branch_name' => 'فرع المعادي الرئيسي',
             'branch_address' => 'شارع النصر، المعادي، القاهرة',
             'amount_paid' => '400 ج.م',
-            'payment_method' => 'بطاقة ائتمانية (مدفوع أونلاين)',
+            'payment_method' => $resolvedMethodLabel,
             'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($bookingCode ?: 'APT-2026-908'),
         ];
     }

@@ -15,7 +15,7 @@
         </div>
 
         <!-- 🔹 2. Main Scrollable Content Body Component Tree -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-24 text-right" id="appointment-details-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-36 text-right" id="appointment-details-container">
             <!-- 🌟 2.1 كارت التذكرة الرقمية الفاخرة والباركود QR -->
             <x-mobile.booking.appointment-details.ticket-pass
                 :bookingId="$data['booking_id']"

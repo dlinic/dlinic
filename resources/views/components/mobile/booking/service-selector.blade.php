@@ -1,6 +1,6 @@
 @props([
     'services' => [],
-    'selectedServiceId' => 'clinical-checkup',
+    'selectedServiceId' => '',
 ])
 
 {{-- 
@@ -23,7 +23,7 @@
     <div class="grid grid-cols-1 gap-3" id="services-selector-list">
         @foreach ($services as $service)
             @php
-                $isSelected = ($service['id'] === $selectedServiceId || $service['slug'] === $selectedServiceId);
+                $isSelected = ((string) $service['id'] === (string) $selectedServiceId || ($service['slug'] ?? '') === (string) $selectedServiceId);
                 $glowClass = $isSelected ? 'clinic-glow-primary ring-2 ring-clinic-primary/30' : 'hover:border-clinic-primary/40';
                 $iconBg = 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/20';
                 $badgeBg = 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/30';
