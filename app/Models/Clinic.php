@@ -328,4 +328,12 @@ class Clinic extends Model
         return $this->hasOne(\Modules\Clinic\Models\ClinicPolicy::class)
             ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_PRIVACY);
     }
+
+    /**
+     * Relationship: Clinic has many Prescriptions.
+     */
+    public function prescriptions()
+    {
+        return $this->hasMany(\Modules\Patient\Models\Prescription::class, 'clinic_id');
+    }
 }

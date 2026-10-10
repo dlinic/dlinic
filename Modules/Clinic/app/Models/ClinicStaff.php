@@ -192,4 +192,20 @@ class ClinicStaff extends Authenticatable
 
         return asset('images/default-doctor.svg');
     }
+
+    /**
+     * Relationship: ClinicStaff (Doctor) has many LabReports.
+     */
+    public function labReports()
+    {
+        return $this->hasMany(\Modules\Patient\Models\LabReport::class, 'doctor_id');
+    }
+
+    /**
+     * Relationship: ClinicStaff (Doctor) has many Prescriptions.
+     */
+    public function prescriptions()
+    {
+        return $this->hasMany(\Modules\Patient\Models\Prescription::class, 'doctor_id');
+    }
 }
