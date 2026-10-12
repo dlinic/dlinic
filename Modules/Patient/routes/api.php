@@ -74,3 +74,20 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     });
 });
 
+/*
+|--------------------------------------------------------------------------
+| Patient Telehealth Q&A APIs (بنك الأسئلة واستشر الطبيب)
+|--------------------------------------------------------------------------
+*/
+use Modules\Patient\Http\Controllers\PatientQaController;
+
+Route::prefix('v1/patient/qa')->name('patient.qa.')->group(function () {
+    Route::get('/overview',      [PatientQaController::class, 'overview'])->name('overview');
+    Route::get('/categories',    [PatientQaController::class, 'categories'])->name('categories');
+    Route::get('/faqs',          [PatientQaController::class, 'faqs'])->name('faqs');
+    Route::post('/questions',    [PatientQaController::class, 'submitQuestion'])->name('questions.submit');
+    Route::post('/faqs/{id}/like', [PatientQaController::class, 'toggleLike'])->name('faqs.like');
+    Route::post('/faqs/{id}/view', [PatientQaController::class, 'incrementView'])->name('faqs.view');
+    Route::get('/my-questions',  [PatientQaController::class, 'myQuestions'])->name('my-questions');
+});
+

@@ -119,7 +119,7 @@ class ChatController extends Controller
         $result = $this->chatService->sendMessage(
             $conversation,
             $user,
-            $request->validated('message')
+            $request->validated()
         );
 
         return response()->json($result, 201);

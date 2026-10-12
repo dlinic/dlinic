@@ -10,7 +10,7 @@ use App\Http\Requests\Api\Chat\SendMessageRequest;
 use App\Models\ChatConversation;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
-use App\Services\Chat\ChatService;
+use Modules\Chat\Services\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -140,14 +140,16 @@ class ChatController extends Controller
         $result = $this->chatService->sendMessage(
             $conversation,
             $user,
-            $request->validated('message')
+            $request->validated()
         );
 
-        if (isset($result['message']) && is_object($result['message'])) {
-            $result['message'] = new ChatMessageResource($result['message']);
-        }
+        $savedMessage = $result['data'] ?? $result['message'];
 
-        return response()->json($result, 201);
+        return response()->json([
+            'success' => true,
+            'message' => 'تم إرسال الرسالة بنجاح.',
+            'data'    => new ChatMessageResource($savedMessage),
+        ], 201);
     }
 
     /**
