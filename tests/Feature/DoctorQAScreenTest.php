@@ -4,10 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Patient\Database\Seeders\QaCategoriesSeeder;
 use Tests\TestCase;
 
 class DoctorQAScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(QaCategoriesSeeder::class);
+    }
+
     public function test_qa_screen_loads_successfully_with_data(): void
     {
         $response = $this->get('/mobile/telehealth/qa');

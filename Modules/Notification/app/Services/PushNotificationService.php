@@ -416,16 +416,23 @@ class PushNotificationService
      */
     public function notifyNewMessage(ChatConversation $conversation, ChatMessage $message): void
     {
+        // تخصيص نص الإشعار بناءً على نوع الرسالة (نص، تسجيل صوتي، أو مرفق)
+        $bodyText = match ($message->type) {
+            'voice'      => 'أرسل تسجيلاً صوتياً 🎤',
+            'attachment' => 'أرسل ملفاً مرفقاً: ' . ($message->file_name ?? 'مستند طبي 📎'),
+            default      => !empty($message->message) ? $this->truncate($message->message) : 'أرسل رسالة جديدة',
+        };
+
         if ($message->sender_type === 'patient') {
             $tokens = $this->getStaffTokensForClinic($conversation->clinic_id, 'manage_chat');
             $patientName = $conversation->patient?->name ?? 'مريض';
             $title  = "رسالة جديدة من {$patientName}";
-            $body   = $this->truncate($message->message);
+            $body   = $bodyText;
         } else {
             $tokens = $this->getPatientTokens($conversation->patient_id);
             $clinicName = $conversation->clinic?->name ?? 'العيادة';
             $title  = "رسالة جديدة من {$clinicName}";
-            $body   = $this->truncate($message->message);
+            $body   = $bodyText;
         }
 
         if (empty($tokens)) {
@@ -434,6 +441,7 @@ class PushNotificationService
 
         $this->send($tokens, $title, $body, [
             'type'            => 'new_chat_message',
+            'message_type'    => (string) ($message->type ?? 'text'),
             'conversation_id' => (string) $conversation->id,
             'clinic_id'       => (string) $conversation->clinic_id,
         ]);
