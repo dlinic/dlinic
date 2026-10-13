@@ -15,7 +15,12 @@ class ChatMessage extends Model
         'chat_conversation_id',
         'sender_type',
         'sender_id',
+        'type',             // 'text' | 'voice' | 'attachment'
         'message',
+        'attachment_path',  // Storage relative path
+        'file_name',        // Original file name (e.g. report.pdf)
+        'file_size',        // Formatted or byte size (e.g. 2.4 MB)
+        'duration',         // Duration in seconds for voice notes
         'is_read',
         'read_at',
     ];
@@ -23,7 +28,30 @@ class ChatMessage extends Model
     protected $casts = [
         'is_read' => 'boolean',
         'read_at' => 'datetime',
+        'duration' => 'integer',
     ];
+
+    protected $appends = [
+        'attachment_url',
+    ];
+
+    /**
+     * Accessor: Full public URL for the attachment or voice file.
+     * رابط مباشر للملف أو التسجيل الصوتي يقدر الفرونت إند يشغله أو يحمله مباشرة
+     */
+    public function getAttachmentUrlAttribute(): ?string
+    {
+        if (empty($this->attachment_path)) {
+            return null;
+        }
+
+        // إذا كان المسار رابط خارجي بالفعل (مثل S3 أو URL كامل)
+        if (str_starts_with($this->attachment_path, 'http://') || str_starts_with($this->attachment_path, 'https://')) {
+            return $this->attachment_path;
+        }
+
+        return url('storage/'.ltrim($this->attachment_path, '/'));
+    }
 
     /**
      * Relationship: ChatMessage belongs to ChatConversation.

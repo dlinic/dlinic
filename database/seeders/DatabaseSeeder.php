@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             PackageSeeder::class,
             ClinicSeeder::class,
+            QaCategoriesSeeder::class,
         ]);
     }
 }

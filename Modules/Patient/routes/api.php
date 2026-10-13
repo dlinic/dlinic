@@ -9,7 +9,7 @@ use Modules\Patient\Http\Controllers\PatientPrescriptionController;
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Patient Management (Staff)
     Route::middleware('staff.permission:view_patients,manage_patients')->group(function () {
-        Route::get('/v1/staff/patients',      [ClinicPatientController::class, 'index']);
+        Route::get('/v1/staff/patients', [ClinicPatientController::class, 'index']);
         Route::get('/v1/staff/patients/{id}', [ClinicPatientController::class, 'show']);
     });
 
@@ -19,58 +19,74 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
 
     // Patient Lab Reports & Medical Tests (التقارير والتحاليل الطبية)
     Route::prefix('v1/patient/lab-reports')->name('patient.lab-reports.')->group(function () {
-        Route::get('/',              [PatientLabReportController::class, 'index'])->name('index');
-        Route::post('/',             [PatientLabReportController::class, 'upload'])->name('upload');
-        Route::post('/upload',       [PatientLabReportController::class, 'upload'])->name('upload.alias');
-        Route::get('/{id}',          [PatientLabReportController::class, 'show'])->name('show');
+        Route::get('/', [PatientLabReportController::class, 'index'])->name('index');
+        Route::post('/', [PatientLabReportController::class, 'upload'])->name('upload');
+        Route::post('/upload', [PatientLabReportController::class, 'upload'])->name('upload.alias');
+        Route::get('/{id}', [PatientLabReportController::class, 'show'])->name('show');
         Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->name('download');
     });
 
     // Short-hand alias routes for lab-reports
     Route::prefix('v1/lab-reports')->name('lab-reports.')->group(function () {
-        Route::get('/',              [PatientLabReportController::class, 'index'])->name('index');
-        Route::post('/',             [PatientLabReportController::class, 'upload'])->name('upload');
-        Route::post('/upload',       [PatientLabReportController::class, 'upload'])->name('upload.alias');
-        Route::get('/{id}',          [PatientLabReportController::class, 'show'])->name('show');
+        Route::get('/', [PatientLabReportController::class, 'index'])->name('index');
+        Route::post('/', [PatientLabReportController::class, 'upload'])->name('upload');
+        Route::post('/upload', [PatientLabReportController::class, 'upload'])->name('upload.alias');
+        Route::get('/{id}', [PatientLabReportController::class, 'show'])->name('show');
         Route::get('/{id}/download', [PatientLabReportController::class, 'download'])->name('download');
     });
 
     // Patient Prescriptions (الروشتات الطبية)
     Route::prefix('v1/patient/prescriptions')->name('patient.prescriptions.')->group(function () {
-        Route::get('/',              [PatientPrescriptionController::class, 'index'])->name('index');
-        Route::post('/',             [PatientPrescriptionController::class, 'upload'])->name('upload');
-        Route::post('/upload',       [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
-        Route::get('/{id}',          [PatientPrescriptionController::class, 'show'])->name('show');
+        Route::get('/', [PatientPrescriptionController::class, 'index'])->name('index');
+        Route::post('/', [PatientPrescriptionController::class, 'upload'])->name('upload');
+        Route::post('/upload', [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
+        Route::get('/{id}', [PatientPrescriptionController::class, 'show'])->name('show');
         Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->name('download');
-        Route::delete('/{id}',       [PatientPrescriptionController::class, 'destroy'])->name('destroy');
+        Route::delete('/{id}', [PatientPrescriptionController::class, 'destroy'])->name('destroy');
     });
 
     // Short-hand alias routes for prescriptions
     Route::prefix('v1/prescriptions')->name('prescriptions.')->group(function () {
-        Route::get('/',              [PatientPrescriptionController::class, 'index'])->name('index');
-        Route::post('/',             [PatientPrescriptionController::class, 'upload'])->name('upload');
-        Route::post('/upload',       [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
-        Route::get('/{id}',          [PatientPrescriptionController::class, 'show'])->name('show');
+        Route::get('/', [PatientPrescriptionController::class, 'index'])->name('index');
+        Route::post('/', [PatientPrescriptionController::class, 'upload'])->name('upload');
+        Route::post('/upload', [PatientPrescriptionController::class, 'upload'])->name('upload.alias');
+        Route::get('/{id}', [PatientPrescriptionController::class, 'show'])->name('show');
         Route::get('/{id}/download', [PatientPrescriptionController::class, 'download'])->name('download');
-        Route::delete('/{id}',       [PatientPrescriptionController::class, 'destroy'])->name('destroy');
+        Route::delete('/{id}', [PatientPrescriptionController::class, 'destroy'])->name('destroy');
     });
 
     // Patient Medical History (السجل المرضي والتاريخ الصحي)
     Route::prefix('v1/patient/medical-history')->name('patient.medical-history.')->group(function () {
-        Route::get('/',              [PatientMedicalHistoryController::class, 'index'])->name('index');
-        Route::post('/',             [PatientMedicalHistoryController::class, 'update'])->name('update');
-        Route::put('/',              [PatientMedicalHistoryController::class, 'update'])->name('put.update');
-        Route::post('/records',      [PatientMedicalHistoryController::class, 'storeRecord'])->name('records.store');
-        Route::delete('/records',    [PatientMedicalHistoryController::class, 'destroyRecord'])->name('records.destroy');
+        Route::get('/', [PatientMedicalHistoryController::class, 'index'])->name('index');
+        Route::post('/', [PatientMedicalHistoryController::class, 'update'])->name('update');
+        Route::put('/', [PatientMedicalHistoryController::class, 'update'])->name('put.update');
+        Route::post('/records', [PatientMedicalHistoryController::class, 'storeRecord'])->name('records.store');
+        Route::delete('/records', [PatientMedicalHistoryController::class, 'destroyRecord'])->name('records.destroy');
     });
 
     // Short-hand alias routes for medical-history
     Route::prefix('v1/medical-history')->name('medical-history.')->group(function () {
-        Route::get('/',              [PatientMedicalHistoryController::class, 'index'])->name('index');
-        Route::post('/',             [PatientMedicalHistoryController::class, 'update'])->name('update');
-        Route::put('/',              [PatientMedicalHistoryController::class, 'update'])->name('put.update');
-        Route::post('/records',      [PatientMedicalHistoryController::class, 'storeRecord'])->name('records.store');
-        Route::delete('/records',    [PatientMedicalHistoryController::class, 'destroyRecord'])->name('records.destroy');
+        Route::get('/', [PatientMedicalHistoryController::class, 'index'])->name('index');
+        Route::post('/', [PatientMedicalHistoryController::class, 'update'])->name('update');
+        Route::put('/', [PatientMedicalHistoryController::class, 'update'])->name('put.update');
+        Route::post('/records', [PatientMedicalHistoryController::class, 'storeRecord'])->name('records.store');
+        Route::delete('/records', [PatientMedicalHistoryController::class, 'destroyRecord'])->name('records.destroy');
     });
 });
 
+/*
+|--------------------------------------------------------------------------
+| Patient Telehealth Q&A APIs (بنك الأسئلة واستشر الطبيب)
+|--------------------------------------------------------------------------
+*/
+use Modules\Patient\Http\Controllers\PatientQaController;
+
+Route::prefix('v1/patient/qa')->name('patient.qa.')->group(function () {
+    Route::get('/overview', [PatientQaController::class, 'overview'])->name('overview');
+    Route::get('/categories', [PatientQaController::class, 'categories'])->name('categories');
+    Route::get('/faqs', [PatientQaController::class, 'faqs'])->name('faqs');
+    Route::post('/questions', [PatientQaController::class, 'submitQuestion'])->name('questions.submit');
+    Route::post('/faqs/{id}/like', [PatientQaController::class, 'toggleLike'])->name('faqs.like');
+    Route::post('/faqs/{id}/view', [PatientQaController::class, 'incrementView'])->name('faqs.view');
+    Route::get('/my-questions', [PatientQaController::class, 'myQuestions'])->name('my-questions');
+});

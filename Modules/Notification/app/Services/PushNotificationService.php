@@ -10,11 +10,11 @@ use App\Models\ChatConversation;
 use App\Models\ChatMessage;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
-use Modules\Notification\Models\DeviceToken;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Modules\Notification\Models\DeviceToken;
 
 /**
  * PushNotificationService
@@ -37,9 +37,6 @@ class PushNotificationService
      * Send notification to a list of tokens.
      *
      * @param  string[]  $tokens
-     * @param  string    $title
-     * @param  string    $body
-     * @param  array     $data
      */
     public function send(
         array $tokens,
@@ -64,17 +61,17 @@ class PushNotificationService
 
         // 2. Fallback to Legacy FCM Server Key if configured
         $serverKey = config('services.fcm.server_key');
-        if (!empty($serverKey)) {
+        if (! empty($serverKey)) {
             return $this->sendViaLegacy($cleanTokens, $title, $body, $data, $serverKey);
         }
 
         // 3. Graceful Fallback: Log payload when neither v1 nor legacy is configured
         Log::channel('stack')->info('[PushNotification] FCM not configured. Logged payload:', [
             'tokens_count' => count($cleanTokens),
-            'tokens'       => $cleanTokens,
-            'title'        => $title,
-            'body'         => $body,
-            'data'         => $data,
+            'tokens' => $cleanTokens,
+            'title' => $title,
+            'body' => $body,
+            'data' => $data,
         ]);
 
         return true;
@@ -104,22 +101,22 @@ class PushNotificationService
         foreach ($tokens as $token) {
             $payload = [
                 'message' => [
-                    'token'        => $token,
+                    'token' => $token,
                     'notification' => [
                         'title' => $title,
-                        'body'  => $body,
+                        'body' => $body,
                     ],
                 ],
             ];
 
-            if (!empty($formattedData)) {
+            if (! empty($formattedData)) {
                 $payload['message']['data'] = $formattedData;
             }
 
             try {
                 $response = Http::withHeaders([
                     'Authorization' => "Bearer {$accessToken}",
-                    'Content-Type'  => 'application/json',
+                    'Content-Type' => 'application/json',
                 ])->post($endpoint, $payload);
 
                 if ($response->failed()) {
@@ -127,9 +124,9 @@ class PushNotificationService
                     $responseBody = $response->json();
 
                     Log::warning('[PushNotification] FCM v1 send failed for token', [
-                        'status'   => $response->status(),
+                        'status' => $response->status(),
                         'response' => $responseBody,
-                        'token'    => substr($token, 0, 15) . '...',
+                        'token' => substr($token, 0, 15).'...',
                     ]);
 
                     // Clean up unregistered or invalid tokens automatically
@@ -143,7 +140,7 @@ class PushNotificationService
                 }
             } catch (\Throwable $e) {
                 $allSuccessful = false;
-                Log::error('[PushNotification] FCM v1 dispatch exception: ' . $e->getMessage(), [
+                Log::error('[PushNotification] FCM v1 dispatch exception: '.$e->getMessage(), [
                     'exception' => $e,
                 ]);
             }
@@ -165,12 +162,12 @@ class PushNotificationService
         try {
             $response = Http::withHeaders([
                 'Authorization' => "key={$serverKey}",
-                'Content-Type'  => 'application/json',
+                'Content-Type' => 'application/json',
             ])->post(self::FCM_LEGACY_ENDPOINT, [
                 'registration_ids' => $tokens,
-                'notification'     => [
+                'notification' => [
                     'title' => $title,
-                    'body'  => $body,
+                    'body' => $body,
                     'sound' => 'default',
                 ],
                 'data' => $data,
@@ -178,17 +175,19 @@ class PushNotificationService
 
             if ($response->failed()) {
                 Log::warning('[PushNotification] FCM Legacy request failed', [
-                    'status'   => $response->status(),
+                    'status' => $response->status(),
                     'response' => $response->body(),
                 ]);
+
                 return false;
             }
 
             return true;
         } catch (\Throwable $e) {
-            Log::error('[PushNotification] FCM Legacy dispatch error: ' . $e->getMessage(), [
+            Log::error('[PushNotification] FCM Legacy dispatch error: '.$e->getMessage(), [
                 'exception' => $e,
             ]);
+
             return false;
         }
     }
@@ -200,11 +199,11 @@ class PushNotificationService
     public function getAccessToken(): ?string
     {
         $credentials = $this->getCredentials();
-        if (!$credentials || empty($credentials['client_email']) || empty($credentials['private_key'])) {
+        if (! $credentials || empty($credentials['client_email']) || empty($credentials['private_key'])) {
             return null;
         }
 
-        $cacheKey = 'fcm_v1_access_token_' . md5($credentials['client_email']);
+        $cacheKey = 'fcm_v1_access_token_'.md5($credentials['client_email']);
 
         return Cache::remember($cacheKey, now()->addMinutes(50), function () use ($credentials) {
             $now = time();
@@ -215,40 +214,43 @@ class PushNotificationService
             ]));
 
             $claims = $this->base64UrlEncode(json_encode([
-                'iss'   => $credentials['client_email'],
+                'iss' => $credentials['client_email'],
                 'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
-                'aud'   => 'https://oauth2.googleapis.com/token',
-                'exp'   => $now + 3600,
-                'iat'   => $now,
+                'aud' => 'https://oauth2.googleapis.com/token',
+                'exp' => $now + 3600,
+                'iat' => $now,
             ]));
 
-            $signatureInput = $header . '.' . $claims;
+            $signatureInput = $header.'.'.$claims;
             $privateKey = $credentials['private_key'];
 
             $key = openssl_pkey_get_private($privateKey);
-            if (!$key) {
+            if (! $key) {
                 Log::error('[PushNotification] Invalid Firebase private key provided.');
+
                 return null;
             }
 
             $signature = '';
-            if (!openssl_sign($signatureInput, $signature, $key, OPENSSL_ALGO_SHA256)) {
-                Log::error('[PushNotification] Failed to sign JWT with private key: ' . openssl_error_string());
+            if (! openssl_sign($signatureInput, $signature, $key, OPENSSL_ALGO_SHA256)) {
+                Log::error('[PushNotification] Failed to sign JWT with private key: '.openssl_error_string());
+
                 return null;
             }
 
-            $jwt = $signatureInput . '.' . $this->base64UrlEncode($signature);
+            $jwt = $signatureInput.'.'.$this->base64UrlEncode($signature);
 
             $response = Http::asForm()->post('https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-                'assertion'  => $jwt,
+                'assertion' => $jwt,
             ]);
 
             if ($response->failed()) {
                 Log::error('[PushNotification] Failed to fetch OAuth2 token from Google', [
                     'status' => $response->status(),
-                    'body'   => $response->body(),
+                    'body' => $response->body(),
                 ]);
+
                 return null;
             }
 
@@ -263,19 +265,19 @@ class PushNotificationService
     {
         // 1. Direct raw JSON in config/env
         $json = config('services.fcm.credentials_json');
-        if (!empty($json)) {
+        if (! empty($json)) {
             $decoded = json_decode($json, true);
-            if (is_array($decoded) && !empty($decoded['client_email']) && !empty($decoded['private_key'])) {
+            if (is_array($decoded) && ! empty($decoded['client_email']) && ! empty($decoded['private_key'])) {
                 return $decoded;
             }
         }
 
         // 2. Service Account JSON file path
         $filePath = config('services.fcm.credentials_file');
-        if (!empty($filePath) && file_exists($filePath)) {
+        if (! empty($filePath) && file_exists($filePath)) {
             $content = file_get_contents($filePath);
             $decoded = json_decode($content, true);
-            if (is_array($decoded) && !empty($decoded['client_email']) && !empty($decoded['private_key'])) {
+            if (is_array($decoded) && ! empty($decoded['client_email']) && ! empty($decoded['private_key'])) {
                 return $decoded;
             }
         }
@@ -285,11 +287,11 @@ class PushNotificationService
         $privateKey = config('services.fcm.private_key');
         $projectId = config('services.fcm.project_id');
 
-        if (!empty($clientEmail) && !empty($privateKey)) {
+        if (! empty($clientEmail) && ! empty($privateKey)) {
             return [
                 'client_email' => $clientEmail,
-                'private_key'  => str_replace('\n', "\n", $privateKey),
-                'project_id'   => $projectId,
+                'private_key' => str_replace('\n', "\n", $privateKey),
+                'project_id' => $projectId,
             ];
         }
 
@@ -310,6 +312,7 @@ class PushNotificationService
     public function sendToUser(Model $user, string $title, string $body, array $data = []): bool
     {
         $tokens = $this->getUserTokens($user);
+
         return $this->send($tokens, $title, $body, $data);
     }
 
@@ -380,8 +383,6 @@ class PushNotificationService
     /**
      * Get tokens for clinic staff, optionally filtered by permission.
      *
-     * @param  int          $clinicId
-     * @param  string|null  $permission
      * @return string[]
      */
     public function getStaffTokensForClinic(int $clinicId, ?string $permission = null): array
@@ -416,16 +417,23 @@ class PushNotificationService
      */
     public function notifyNewMessage(ChatConversation $conversation, ChatMessage $message): void
     {
+        // تخصيص نص الإشعار بناءً على نوع الرسالة (نص، تسجيل صوتي، أو مرفق)
+        $bodyText = match ($message->type) {
+            'voice' => 'أرسل تسجيلاً صوتياً 🎤',
+            'attachment' => 'أرسل ملفاً مرفقاً: '.($message->file_name ?? 'مستند طبي 📎'),
+            default => ! empty($message->message) ? $this->truncate($message->message) : 'أرسل رسالة جديدة',
+        };
+
         if ($message->sender_type === 'patient') {
             $tokens = $this->getStaffTokensForClinic($conversation->clinic_id, 'manage_chat');
             $patientName = $conversation->patient?->name ?? 'مريض';
-            $title  = "رسالة جديدة من {$patientName}";
-            $body   = $this->truncate($message->message);
+            $title = "رسالة جديدة من {$patientName}";
+            $body = $bodyText;
         } else {
             $tokens = $this->getPatientTokens($conversation->patient_id);
             $clinicName = $conversation->clinic?->name ?? 'العيادة';
-            $title  = "رسالة جديدة من {$clinicName}";
-            $body   = $this->truncate($message->message);
+            $title = "رسالة جديدة من {$clinicName}";
+            $body = $bodyText;
         }
 
         if (empty($tokens)) {
@@ -433,9 +441,10 @@ class PushNotificationService
         }
 
         $this->send($tokens, $title, $body, [
-            'type'            => 'new_chat_message',
+            'type' => 'new_chat_message',
+            'message_type' => (string) ($message->type ?? 'text'),
             'conversation_id' => (string) $conversation->id,
-            'clinic_id'       => (string) $conversation->clinic_id,
+            'clinic_id' => (string) $conversation->clinic_id,
         ]);
     }
 
@@ -465,13 +474,13 @@ class PushNotificationService
         $branchName = $branch->name;
 
         $title = "إلغاء المواعيد - {$clinicName}";
-        $body  = "نعتذر منكم، تم إلغاء جميع مواعيد يوم {$date} في فرع {$branchName}. يرجى حجز موعد جديد أو التواصل معنا.";
+        $body = "نعتذر منكم، تم إلغاء جميع مواعيد يوم {$date} في فرع {$branchName}. يرجى حجز موعد جديد أو التواصل معنا.";
 
         $this->send($tokens, $title, $body, [
-            'type'      => 'day_cancelled',
+            'type' => 'day_cancelled',
             'branch_id' => (string) $branch->id,
             'clinic_id' => (string) $branch->clinic_id,
-            'date'      => $date,
+            'date' => $date,
         ]);
     }
 
@@ -480,7 +489,7 @@ class PushNotificationService
      */
     public function notifyAppointmentConfirmed(Appointment $appointment): void
     {
-        if (!$appointment->patient_id) {
+        if (! $appointment->patient_id) {
             return;
         }
 
@@ -489,8 +498,8 @@ class PushNotificationService
             return;
         }
 
-        $clinicName    = $appointment->clinic?->name ?? 'العيادة';
-        $branchName    = $appointment->branch?->name ?? 'الفرع الرئيسي';
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
         $branchAddress = $appointment->branch?->address;
 
         $date = is_string($appointment->appointment_date)
@@ -502,18 +511,18 @@ class PushNotificationService
             : '';
 
         $title = "تأكيد الحجز - {$clinicName}";
-        $locationText = $branchAddress ? " ({$branchAddress})" : "";
-        $body  = "تم تأكيد حجز موعدك بنجاح! التاريخ: {$date} | الوقت: {$time} | الفرع: {$branchName}{$locationText}. كود الحجز: {$appointment->booking_code}";
+        $locationText = $branchAddress ? " ({$branchAddress})" : '';
+        $body = "تم تأكيد حجز موعدك بنجاح! التاريخ: {$date} | الوقت: {$time} | الفرع: {$branchName}{$locationText}. كود الحجز: {$appointment->booking_code}";
 
         $this->send($tokens, $title, $body, [
-            'type'             => 'appointment_confirmed',
-            'appointment_id'   => (string) $appointment->id,
-            'booking_code'     => (string) $appointment->booking_code,
+            'type' => 'appointment_confirmed',
+            'appointment_id' => (string) $appointment->id,
+            'booking_code' => (string) $appointment->booking_code,
             'appointment_date' => (string) $date,
-            'start_time'       => (string) $time,
-            'branch_id'        => (string) $appointment->branch_id,
-            'branch_name'      => (string) $branchName,
-            'clinic_id'        => (string) $appointment->clinic_id,
+            'start_time' => (string) $time,
+            'branch_id' => (string) $appointment->branch_id,
+            'branch_name' => (string) $branchName,
+            'clinic_id' => (string) $appointment->clinic_id,
         ]);
     }
 
@@ -522,7 +531,7 @@ class PushNotificationService
      */
     public function notifyAppointmentApprovedPendingPayment(Appointment $appointment, ?string $paymentUrl = null): void
     {
-        if (!$appointment->patient_id) {
+        if (! $appointment->patient_id) {
             return;
         }
 
@@ -532,15 +541,15 @@ class PushNotificationService
         }
 
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $title      = "تمت الموافقة على طلب الحجز - {$clinicName}";
-        $body       = "تمت مراجعة والموافقة على موعدك بنجاح! يرجى إتمام عملية الدفع الإلكتروني لتثبيت وتأكيد الحجز.";
+        $title = "تمت الموافقة على طلب الحجز - {$clinicName}";
+        $body = 'تمت مراجعة والموافقة على موعدك بنجاح! يرجى إتمام عملية الدفع الإلكتروني لتثبيت وتأكيد الحجز.';
 
         $this->send($tokens, $title, $body, [
-            'type'           => 'appointment_approved_pending_payment',
+            'type' => 'appointment_approved_pending_payment',
             'appointment_id' => (string) $appointment->id,
-            'booking_code'   => (string) $appointment->booking_code,
-            'clinic_id'      => (string) $appointment->clinic_id,
-            'payment_url'    => (string) ($paymentUrl ?? ''),
+            'booking_code' => (string) $appointment->booking_code,
+            'clinic_id' => (string) $appointment->clinic_id,
+            'payment_url' => (string) ($paymentUrl ?? ''),
         ]);
     }
 
@@ -549,7 +558,7 @@ class PushNotificationService
      */
     public function notifyPaymentDeadlineReminder(Appointment $appointment, int $remainingHours = 2): void
     {
-        if (!$appointment->patient_id) {
+        if (! $appointment->patient_id) {
             return;
         }
 
@@ -559,15 +568,15 @@ class PushNotificationService
         }
 
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $title      = "تنبيه قرب انتهاء مهلة السداد - {$clinicName}";
-        $body       = "تنبيه: متبقي أقل من {$remainingHours} ساعات لإتمام سداد حجزك قبل إلغائه تلقائياً وإتاحته لمرضى آخرين.";
+        $title = "تنبيه قرب انتهاء مهلة السداد - {$clinicName}";
+        $body = "تنبيه: متبقي أقل من {$remainingHours} ساعات لإتمام سداد حجزك قبل إلغائه تلقائياً وإتاحته لمرضى آخرين.";
 
         $this->send($tokens, $title, $body, [
-            'type'           => 'payment_deadline_reminder',
+            'type' => 'payment_deadline_reminder',
             'appointment_id' => (string) $appointment->id,
-            'booking_code'   => (string) $appointment->booking_code,
-            'clinic_id'      => (string) $appointment->clinic_id,
-            'remaining_hours'=> (string) $remainingHours,
+            'booking_code' => (string) $appointment->booking_code,
+            'clinic_id' => (string) $appointment->clinic_id,
+            'remaining_hours' => (string) $remainingHours,
         ]);
     }
 
@@ -578,10 +587,10 @@ class PushNotificationService
     {
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
         $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
-        $date       = is_string($appointment->appointment_date)
+        $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
-        $time       = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
+        $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient || $actingUser === null) {
             $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
@@ -590,14 +599,14 @@ class PushNotificationService
             }
 
             $patientName = $appointment->patient?->name ?? 'مريض جديد';
-            $title = "طلب حجز موعد جديد";
-            $body  = "حجز جديد قيد المراجعة من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $title = 'طلب حجز موعد جديد';
+            $body = "حجز جديد قيد المراجعة من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
 
             $this->send($tokens, $title, $body, [
-                'type'           => 'new_appointment',
+                'type' => 'new_appointment',
                 'appointment_id' => (string) $appointment->id,
-                'booking_code'   => (string) $appointment->booking_code,
-                'clinic_id'      => (string) $appointment->clinic_id,
+                'booking_code' => (string) $appointment->booking_code,
+                'clinic_id' => (string) $appointment->clinic_id,
             ]);
         } else {
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
@@ -606,13 +615,13 @@ class PushNotificationService
             }
 
             $title = "حجز موعد جديد - {$clinicName}";
-            $body  = "تم تسجيل طلب حجز جديد لك ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $body = "تم تسجيل طلب حجز جديد لك ليوم {$date} الساعة {$time} في فرع {$branchName}.";
 
             $this->send($tokens, $title, $body, [
-                'type'           => 'new_appointment',
+                'type' => 'new_appointment',
                 'appointment_id' => (string) $appointment->id,
-                'booking_code'   => (string) $appointment->booking_code,
-                'clinic_id'      => (string) $appointment->clinic_id,
+                'booking_code' => (string) $appointment->booking_code,
+                'clinic_id' => (string) $appointment->clinic_id,
             ]);
         }
     }
@@ -622,7 +631,7 @@ class PushNotificationService
      */
     public function notifyAppointmentRejected(Appointment $appointment, ?string $reason = null): void
     {
-        if (!$appointment->patient_id) {
+        if (! $appointment->patient_id) {
             return;
         }
 
@@ -632,19 +641,19 @@ class PushNotificationService
         }
 
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $date       = is_string($appointment->appointment_date)
+        $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
 
         $title = "تحديث بشأن حجزك - {$clinicName}";
-        $reasonText = $reason ? ": {$reason}" : " من قِبل العيادة.";
-        $body  = "نعتذر، تم رفض طلب حجزك ليوم {$date}{$reasonText}";
+        $reasonText = $reason ? ": {$reason}" : ' من قِبل العيادة.';
+        $body = "نعتذر، تم رفض طلب حجزك ليوم {$date}{$reasonText}";
 
         $this->send($tokens, $title, $body, [
-            'type'           => 'appointment_rejected',
+            'type' => 'appointment_rejected',
             'appointment_id' => (string) $appointment->id,
-            'clinic_id'      => (string) $appointment->clinic_id,
-            'reason'         => (string) ($reason ?? ''),
+            'clinic_id' => (string) $appointment->clinic_id,
+            'reason' => (string) ($reason ?? ''),
         ]);
     }
 
@@ -668,14 +677,14 @@ class PushNotificationService
             }
 
             $patientName = $appointment->patient?->name ?? 'المريض';
-            $title = "إلغاء موعد كشف";
-            $body  = "قام {$patientName} بإلغاء موعده المقبول ليوم {$date} الساعة {$time}." . ($reason ? " السبب: {$reason}" : "");
+            $title = 'إلغاء موعد كشف';
+            $body = "قام {$patientName} بإلغاء موعده المقبول ليوم {$date} الساعة {$time}.".($reason ? " السبب: {$reason}" : '');
 
             $this->send($tokens, $title, $body, [
-                'type'           => 'appointment_cancelled',
+                'type' => 'appointment_cancelled',
                 'appointment_id' => (string) $appointment->id,
-                'cancelled_by'   => 'patient',
-                'clinic_id'      => (string) $appointment->clinic_id,
+                'cancelled_by' => 'patient',
+                'clinic_id' => (string) $appointment->clinic_id,
             ]);
         } else {
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
@@ -685,13 +694,13 @@ class PushNotificationService
 
             $clinicName = $appointment->clinic?->name ?? 'العيادة';
             $title = "إلغاء الموعد - {$clinicName}";
-            $body  = "تم إلغاء موعدك ليوم {$date} الساعة {$time}." . ($reason ? " السبب: {$reason}" : "");
+            $body = "تم إلغاء موعدك ليوم {$date} الساعة {$time}.".($reason ? " السبب: {$reason}" : '');
 
             $this->send($tokens, $title, $body, [
-                'type'           => 'appointment_cancelled',
+                'type' => 'appointment_cancelled',
                 'appointment_id' => (string) $appointment->id,
-                'cancelled_by'   => 'clinic',
-                'clinic_id'      => (string) $appointment->clinic_id,
+                'cancelled_by' => 'clinic',
+                'clinic_id' => (string) $appointment->clinic_id,
             ]);
         }
     }
@@ -703,10 +712,10 @@ class PushNotificationService
     {
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
         $branchName = $appointment->branch?->name ?? 'الفرع';
-        $date       = is_string($appointment->appointment_date)
+        $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
-        $time       = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
+        $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient) {
             $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
@@ -715,13 +724,13 @@ class PushNotificationService
             }
 
             $patientName = $appointment->patient?->name ?? 'المريض';
-            $title = "تعديل موعد كشف";
-            $body  = "قام المريض {$patientName} بتعديل موعده ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $title = 'تعديل موعد كشف';
+            $body = "قام المريض {$patientName} بتعديل موعده ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
 
             $this->send($tokens, $title, $body, [
-                'type'           => 'appointment_rescheduled',
+                'type' => 'appointment_rescheduled',
                 'appointment_id' => (string) $appointment->id,
-                'clinic_id'      => (string) $appointment->clinic_id,
+                'clinic_id' => (string) $appointment->clinic_id,
             ]);
         } else {
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
@@ -730,12 +739,12 @@ class PushNotificationService
             }
 
             $title = "تعديل موعد الحجز - {$clinicName}";
-            $body  = "تم تعديل موعد كشفك ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $body = "تم تعديل موعد كشفك ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
 
             $this->send($tokens, $title, $body, [
-                'type'           => 'appointment_rescheduled',
+                'type' => 'appointment_rescheduled',
                 'appointment_id' => (string) $appointment->id,
-                'clinic_id'      => (string) $appointment->clinic_id,
+                'clinic_id' => (string) $appointment->clinic_id,
             ]);
         }
     }
@@ -749,9 +758,9 @@ class PushNotificationService
         if ($videoCall->clinic_staff_id) {
             $tokens = $this->getStaffTokens((int) $videoCall->clinic_staff_id);
             $this->send($tokens, 'طلب استشارة فيديو جديدة', "طلب المريض {$videoCall->patient_name} حجز استشارة فيديو يوم {$videoCall->call_date} الساعة {$videoCall->start_time}.", [
-                'type'     => 'video_call_requested',
-                'call_id'  => (string) $videoCall->id,
-                'room_id'  => (string) $videoCall->room_id,
+                'type' => 'video_call_requested',
+                'call_id' => (string) $videoCall->id,
+                'room_id' => (string) $videoCall->room_id,
             ]);
         }
     }
@@ -761,9 +770,9 @@ class PushNotificationService
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
             $this->send($tokens, 'تمت الموافقة على طلب استشارة الفيديو', 'تمت الموافقة على موعدك. يرجى إتمام السداد خلال 3 ساعات لتأكيد الحجز وتفعيل رابط المكالمة.', [
-                'type'        => 'video_call_approved',
-                'call_id'     => (string) $videoCall->id,
-                'room_id'     => (string) $videoCall->room_id,
+                'type' => 'video_call_approved',
+                'call_id' => (string) $videoCall->id,
+                'room_id' => (string) $videoCall->room_id,
                 'deadline_at' => (string) $videoCall->payment_deadline_at,
             ]);
         }
@@ -774,9 +783,9 @@ class PushNotificationService
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
             $this->send($tokens, 'اعتذار عن موعد استشارة الفيديو', "نعتذر عن عدم إمكانية تأكيد الموعد للسبب التالي: {$reason}", [
-                'type'    => 'video_call_rejected',
+                'type' => 'video_call_rejected',
                 'call_id' => (string) $videoCall->id,
-                'reason'  => $reason,
+                'reason' => $reason,
             ]);
         }
     }
@@ -786,8 +795,8 @@ class PushNotificationService
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
             $this->send($tokens, 'اقتراح موعد بديل لاستشارة الفيديو', "اقترحت العيادة موعداً بديلاً يوم {$videoCall->rescheduled_to_date} الساعة {$videoCall->rescheduled_to_start_time}. يرجى تأكيد قبولك أو رفضك للموعد.", [
-                'type'     => 'video_call_rescheduled',
-                'call_id'  => (string) $videoCall->id,
+                'type' => 'video_call_rescheduled',
+                'call_id' => (string) $videoCall->id,
                 'new_date' => (string) $videoCall->rescheduled_to_date,
                 'new_time' => (string) $videoCall->rescheduled_to_start_time,
             ]);
@@ -799,9 +808,9 @@ class PushNotificationService
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
             $this->send($tokens, 'تم تأكيد استشارة الفيديو بنجاح', "تم تأكيد موعدك يوم {$videoCall->call_date} الساعة {$videoCall->start_time}. يمكنك الانضمام للغرفة مباشرة في الموعد المحدد.", [
-                'type'       => 'video_call_confirmed',
-                'call_id'    => (string) $videoCall->id,
-                'room_id'    => (string) $videoCall->room_id,
+                'type' => 'video_call_confirmed',
+                'call_id' => (string) $videoCall->id,
+                'room_id' => (string) $videoCall->room_id,
                 'call_token' => (string) $videoCall->call_token,
             ]);
         }
@@ -813,8 +822,8 @@ class PushNotificationService
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
             $refundMsg = $hasRefund ? ' وتم تسجيل طلب استرداد المبلغ كمعلق للمراجعة.' : '';
             $this->send($tokens, 'تم إلغاء استشارة الفيديو', "تم إلغاء موعد استشارة الفيديو: {$reason}{$refundMsg}", [
-                'type'       => 'video_call_cancelled',
-                'call_id'    => (string) $videoCall->id,
+                'type' => 'video_call_cancelled',
+                'call_id' => (string) $videoCall->id,
                 'has_refund' => $hasRefund ? '1' : '0',
             ]);
         }
@@ -833,8 +842,8 @@ class PushNotificationService
             ['token' => $token],
             [
                 'tokenable_type' => get_class($user),
-                'tokenable_id'   => $user->getKey(),
-                'platform'       => $platform ?: 'android',
+                'tokenable_id' => $user->getKey(),
+                'platform' => $platform ?: 'android',
             ]
         );
     }
@@ -860,7 +869,7 @@ class PushNotificationService
     private function truncate(string $text, int $limit = 100): string
     {
         return mb_strlen($text) > $limit
-            ? mb_substr($text, 0, $limit - 3) . '...'
+            ? mb_substr($text, 0, $limit - 3).'...'
             : $text;
     }
 }

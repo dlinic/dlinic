@@ -20,7 +20,12 @@ return new class extends Migration
             $table->foreignId('chat_conversation_id')->constrained()->cascadeOnDelete(); // معرف المحادثة
             $table->enum('sender_type', ['patient', 'staff']); // نوع المرسل (مريض أو موظف عيادة)
             $table->unsignedBigInteger('sender_id'); // معرف المرسل (patient_id أو clinic_staff_id حسب sender_type)
-            $table->text('message'); // نص الرسالة
+            $table->string('type', 20)->default('text'); // نوع الرسالة: text أو voice أو attachment
+            $table->text('message')->nullable(); // نص الرسالة
+            $table->string('attachment_path')->nullable(); // مسار تخزين الملف المرفق أو التسجيل الصوتي
+            $table->string('file_name')->nullable(); // الاسم الأصلي للملف
+            $table->string('file_size', 50)->nullable(); // حجم الملف
+            $table->unsignedInteger('duration')->nullable(); // مدة التسجيل الصوتي بالثواني
             $table->boolean('is_read')->default(false); // هل تمت قراءة الرسالة
             $table->timestamp('read_at')->nullable(); // وقت قراءة الرسالة
             $table->timestamps(); // تاريخ الإنشاء والتحديث

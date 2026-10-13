@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Events\Chat;
 
-use App\Models\ChatMessage;
 use App\Models\ChatConversation;
+use App\Models\ChatMessage;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -44,19 +44,24 @@ class MessageSent implements ShouldBroadcastNow
     {
         return [
             'message' => [
-                'id'                    => $this->message->id,
-                'chat_conversation_id'  => $this->message->chat_conversation_id,
-                'sender_type'           => $this->message->sender_type,
-                'sender_id'             => $this->message->sender_id,
-                'message'               => $this->message->message,
-                'is_read'               => $this->message->is_read,
-                'created_at'            => $this->message->created_at->toISOString(),
+                'id' => $this->message->id,
+                'chat_conversation_id' => $this->message->chat_conversation_id,
+                'sender_type' => $this->message->sender_type,
+                'sender_id' => $this->message->sender_id,
+                'type' => $this->message->type ?? 'text',
+                'message' => $this->message->message,
+                'attachment_url' => $this->message->attachment_url,
+                'file_name' => $this->message->file_name,
+                'file_size' => $this->message->file_size,
+                'duration' => $this->message->duration,
+                'is_read' => (bool) $this->message->is_read,
+                'created_at' => $this->message->created_at?->toISOString(),
             ],
             'conversation' => [
-                'id'               => $this->conversation->id,
-                'patient_id'       => $this->conversation->patient_id,
-                'clinic_id'        => $this->conversation->clinic_id,
-                'last_message_at'  => $this->conversation->last_message_at?->toISOString(),
+                'id' => $this->conversation->id,
+                'patient_id' => $this->conversation->patient_id,
+                'clinic_id' => $this->conversation->clinic_id,
+                'last_message_at' => $this->conversation->last_message_at?->toISOString(),
             ],
         ];
     }
