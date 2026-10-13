@@ -45,22 +45,22 @@ class SendMessageRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'message.required_without'    => 'يرجى كتابة نص للرسالة أو إرفاق ملف/تسجيل صوتي.',
+            'message.required_without' => 'يرجى كتابة نص للرسالة أو إرفاق ملف/تسجيل صوتي.',
             'attachment.required_without' => 'يرجى كتابة نص للرسالة أو إرفاق ملف/تسجيل صوتي.',
-            'attachment.max'              => 'حجم الملف يجب ألا يتجاوز 25 ميجابايت.',
-            'attachment.mimes'            => 'صيغة الملف غير مدعومة. الصيغ المدعومة تشمل الصور والـ PDF والمستندات والتسجيلات الصوتية.',
-            'type.in'                     => 'نوع الرسالة غير صالح (يجب أن يكون text أو voice أو attachment).',
-            'duration.integer'            => 'مدة التسجيل الصوتي يجب أن تكون رقماً صحيحاً بالثواني.',
+            'attachment.max' => 'حجم الملف يجب ألا يتجاوز 25 ميجابايت.',
+            'attachment.mimes' => 'صيغة الملف غير مدعومة. الصيغ المدعومة تشمل الصور والـ PDF والمستندات والتسجيلات الصوتية.',
+            'type.in' => 'نوع الرسالة غير صالح (يجب أن يكون text أو voice أو attachment).',
+            'duration.integer' => 'مدة التسجيل الصوتي يجب أن تكون رقماً صحيحاً بالثواني.',
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'message'    => 'نص الرسالة',
+            'message' => 'نص الرسالة',
             'attachment' => 'الملف المرفق / التسجيل الصوتي',
-            'type'       => 'نوع الرسالة',
-            'duration'   => 'مدة التسجيل الصوتي',
+            'type' => 'نوع الرسالة',
+            'duration' => 'مدة التسجيل الصوتي',
         ];
     }
 }

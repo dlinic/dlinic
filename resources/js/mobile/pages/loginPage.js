@@ -90,10 +90,17 @@ class LoginPage {
         const submitIcon = document.getElementById('login-submit-icon');
 
         if (form && phoneInput && passwordInput && submitBtn) {
+            if (form.dataset.loginBound === 'true') {
+                return;
+            }
+            form.dataset.loginBound = 'true';
+
             const handleSubmit = async (e) => {
                 if (e) e.preventDefault();
 
-                if (this.isSubmitting) return;
+                if (this.isSubmitting || form.dataset.isSubmitting === 'true') return;
+                this.isSubmitting = true;
+                form.dataset.isSubmitting = 'true';
 
                 const rawPhone = phoneInput.value.trim();
                 const normPhone = normalizePhone(rawPhone);
@@ -120,6 +127,8 @@ class LoginPage {
                 }
 
                 if (hasClientError) {
+                    this.isSubmitting = false;
+                    delete form.dataset.isSubmitting;
                     return;
                 }
 
@@ -247,6 +256,7 @@ class LoginPage {
                     }
                 } finally {
                     this.isSubmitting = false;
+                    delete form.dataset.isSubmitting;
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('login.submit_btn', 'تسجيل الدخول');
                     if (submitIcon) {
@@ -258,6 +268,10 @@ class LoginPage {
 
             form.addEventListener('submit', handleSubmit);
             submitBtn.addEventListener('click', (e) => {
+                if (form.dataset.isSubmitting === 'true') {
+                    e.preventDefault();
+                    return;
+                }
                 e.preventDefault();
                 handleSubmit(e);
             });
@@ -266,6 +280,12 @@ class LoginPage {
 }
 
 export function initLoginPage() {
+    const form = document.getElementById('login-form');
+    if (!form || form.dataset.loginInitialized === 'true') {
+        return;
+    }
+    form.dataset.loginInitialized = 'true';
+
     const page = new LoginPage();
     page.init();
 }

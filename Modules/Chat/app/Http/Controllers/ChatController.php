@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace Modules\Chat\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Chat\SendMessageRequest;
 use App\Models\ChatConversation;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
-use Modules\Chat\Services\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
 use Modules\Chat\Http\Requests\StartConversationRequest;
 use Modules\Chat\Http\Resources\ChatConversationResource;
 use Modules\Chat\Http\Resources\ChatMessageResource;
+use Modules\Chat\Services\ChatService;
 
 /**
  * Thin controller — all business logic lives in ChatService.
@@ -48,12 +47,12 @@ class ChatController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => ChatConversationResource::collection($paginated->items()),
-            'meta'    => [
+            'data' => ChatConversationResource::collection($paginated->items()),
+            'meta' => [
                 'current_page' => $paginated->currentPage(),
-                'last_page'    => $paginated->lastPage(),
-                'per_page'     => $paginated->perPage(),
-                'total'        => $paginated->total(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
             ],
         ]);
     }
@@ -72,19 +71,19 @@ class ChatController extends Controller
 
         if ($user instanceof ClinicStaff) {
             $patientId = (int) $request->validated('patient_id');
-            $clinicId  = $user->clinic_id;
+            $clinicId = $user->clinic_id;
         } else {
             /** @var Patient $user */
-            $user      = $this->resolveActingPatient($request, $user);
+            $user = $this->resolveActingPatient($request, $user);
             $patientId = $user->id;
-            $clinicId  = (int) $this->resolveActingClinicId($request, $user);
+            $clinicId = (int) $this->resolveActingClinicId($request, $user);
         }
 
         $conversation = $this->chatService->getOrCreateConversation($patientId, $clinicId);
 
         return response()->json([
             'success' => true,
-            'data'    => new ChatConversationResource($conversation),
+            'data' => new ChatConversationResource($conversation),
         ]);
     }
 
@@ -99,7 +98,7 @@ class ChatController extends Controller
      */
     public function messages(Request $request, int $id): JsonResponse
     {
-        $user         = $this->resolveUser($request);
+        $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
@@ -113,12 +112,12 @@ class ChatController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => ChatMessageResource::collection($paginated->items()),
-            'meta'    => [
+            'data' => ChatMessageResource::collection($paginated->items()),
+            'meta' => [
                 'current_page' => $paginated->currentPage(),
-                'last_page'    => $paginated->lastPage(),
-                'per_page'     => $paginated->perPage(),
-                'total'        => $paginated->total(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
             ],
         ]);
     }
@@ -130,7 +129,7 @@ class ChatController extends Controller
      */
     public function send(SendMessageRequest $request, int $id): JsonResponse
     {
-        $user         = $this->resolveUser($request);
+        $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
@@ -148,7 +147,7 @@ class ChatController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم إرسال الرسالة بنجاح.',
-            'data'    => new ChatMessageResource($savedMessage),
+            'data' => new ChatMessageResource($savedMessage),
         ], 201);
     }
 
@@ -160,7 +159,7 @@ class ChatController extends Controller
      */
     public function markRead(Request $request, int $id): JsonResponse
     {
-        $user         = $this->resolveUser($request);
+        $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {

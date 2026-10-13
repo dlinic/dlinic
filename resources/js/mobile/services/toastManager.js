@@ -31,17 +31,40 @@ export function clearToasts() {
     }
 }
 
-export function showToast(options) {
+let lastToastMessage = '';
+let lastToastTimestamp = 0;
+
+export function showToast(options, legacyType = 'info', legacyDuration = 3500) {
     // Support string or object signature
-    const config = typeof options === 'string'
-        ? { message: options, type: 'info' }
-        : {
+    let config;
+    if (typeof options === 'string') {
+        config = {
+            message: options,
+            type: typeof legacyType === 'string' ? legacyType : 'info',
+            duration: typeof legacyDuration === 'number' ? legacyDuration : 3500,
+            title: null,
+            icon: null,
+        };
+    } else {
+        config = {
             type: options.type || 'info', // 'success' | 'warning' | 'error' | 'info'
             title: options.title || null,
             message: options.message || '',
-            duration: options.duration || 4000,
+            duration: typeof options.duration === 'number' ? options.duration : 3500,
             icon: options.icon || null,
         };
+    }
+
+    // Suppress rapid identical toasts within 1500ms to guarantee single alert
+    const now = Date.now();
+    if (config.message && config.message === lastToastMessage && (now - lastToastTimestamp < 1500)) {
+        return;
+    }
+    lastToastMessage = config.message;
+    lastToastTimestamp = now;
+
+    // Dismiss any previously showing toast immediately to avoid multiple stacked banners
+    clearToasts();
 
     // Find or create toast container inside the mobile frame with highest z-index
     let container = document.getElementById('toast-container');
@@ -51,11 +74,6 @@ export function showToast(options) {
         container.id = 'toast-container';
         container.className = 'absolute top-12 left-3 right-3 z-[100] pointer-events-none flex flex-col gap-2 items-center';
         mobileShell.appendChild(container);
-    }
-
-    // Limit maximum stacked toasts to 2 to prevent screen clutter
-    if (container.children.length >= 2) {
-        container.firstElementChild.remove();
     }
 
     // Type configuration & theme tokens (100% Solid Opaque Backgrounds)
@@ -144,9 +162,13 @@ export function showToast(options) {
         dismissTimer = setTimeout(dismissToast, config.duration);
     }
 
-    // Manual close button
+    // Dismiss on click anywhere on toast or close button
+    toast.addEventListener('click', dismissToast);
     const closeBtn = toast.querySelector('.toast-close-btn');
     if (closeBtn) {
-        closeBtn.addEventListener('click', dismissToast);
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dismissToast();
+        });
     }
 }

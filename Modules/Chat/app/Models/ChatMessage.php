@@ -26,8 +26,8 @@ class ChatMessage extends Model
     ];
 
     protected $casts = [
-        'is_read'  => 'boolean',
-        'read_at'  => 'datetime',
+        'is_read' => 'boolean',
+        'read_at' => 'datetime',
         'duration' => 'integer',
     ];
 
@@ -50,7 +50,7 @@ class ChatMessage extends Model
             return $this->attachment_path;
         }
 
-        return url('storage/' . ltrim($this->attachment_path, '/'));
+        return url('storage/'.ltrim($this->attachment_path, '/'));
     }
 
     /**

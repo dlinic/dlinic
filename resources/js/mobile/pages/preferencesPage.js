@@ -133,7 +133,37 @@ export function initPreferencesPage() {
                 document.cookie = `myclinic_preferences_configured=1; path=/; max-age=31536000; SameSite=Lax`;
             } catch (_) {}
 
-            // 3. Persist locale to session/cookies via POST then navigate to onboarding
+            const navigateNext = () => {
+                const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token');
+                if (authToken) {
+                    window.location.href = '/mobile';
+                } else {
+                    const hasSeenOnboarding = localStorage.getItem('myclinic_has_seen_onboarding');
+                    if (hasSeenOnboarding === '1' || hasSeenOnboarding === 'true') {
+                        window.location.href = '/mobile/login';
+                    } else {
+                        window.location.href = '/mobile/onboarding';
+                    }
+                }
+            };
+
+            // 3. If user is authenticated, sync preferences directly to backend DB
+            const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token');
+            if (authToken) {
+                try {
+                    fetch('/api/v1/auth/user-preferences', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${authToken}`,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ locale: selectedLocale, theme_mode: selectedTheme })
+                    }).catch(() => {});
+                } catch (_) {}
+            }
+
+            // 4. Persist locale & theme to session/cookies via POST then navigate
             try {
                 const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                 fetch(`/mobile/set-locale/${selectedLocale}`, {
@@ -143,14 +173,14 @@ export function initPreferencesPage() {
                         'X-CSRF-TOKEN': token,
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({ locale: selectedLocale })
+                    body: JSON.stringify({ locale: selectedLocale, theme_mode: selectedTheme })
                 }).then(() => {
-                    window.location.href = '/mobile/onboarding';
+                    navigateNext();
                 }).catch(() => {
-                    window.location.href = '/mobile/onboarding';
+                    navigateNext();
                 });
             } catch (_) {
-                window.location.href = '/mobile/onboarding';
+                navigateNext();
             }
         });
     }

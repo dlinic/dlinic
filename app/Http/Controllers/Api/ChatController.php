@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Chat\SendMessageRequest;
 use App\Models\ChatConversation;
 use App\Models\ClinicStaff;
@@ -63,12 +63,12 @@ class ChatController extends Controller
                 'patient_id' => ['required', 'integer', 'exists:patients,id'],
             ]);
             $patientId = (int) $request->input('patient_id');
-            $clinicId  = $user->clinic_id;
+            $clinicId = $user->clinic_id;
         } else {
             /** @var Patient $user */
-            $user      = $this->resolveActingPatient($request, $user);
+            $user = $this->resolveActingPatient($request, $user);
             $patientId = $user->id;
-            $clinicId  = (int) $this->resolveActingClinicId($request, $user);
+            $clinicId = (int) $this->resolveActingClinicId($request, $user);
         }
 
         $conversation = $this->chatService->getOrCreateConversation($patientId, $clinicId);
@@ -87,7 +87,7 @@ class ChatController extends Controller
      */
     public function messages(Request $request, int $id): JsonResponse
     {
-        $user         = $this->resolveUser($request);
+        $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
@@ -109,7 +109,7 @@ class ChatController extends Controller
      */
     public function send(SendMessageRequest $request, int $id): JsonResponse
     {
-        $user         = $this->resolveUser($request);
+        $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
@@ -133,7 +133,7 @@ class ChatController extends Controller
      */
     public function markRead(Request $request, int $id): JsonResponse
     {
-        $user         = $this->resolveUser($request);
+        $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {

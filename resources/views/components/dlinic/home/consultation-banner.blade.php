@@ -19,7 +19,7 @@
             </div>
 
             <!-- Arrow Action Button Matching Mockup -->
-            <a href="/mobile/video-waiting-room" 
+            <a href="/mobile/telehealth/video-call" 
                aria-label="بدء الاستشارة أونلاين"
                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white text-[#0759A8] hover:bg-slate-50 text-xs font-black shadow-sm transition-all active:scale-95 group-hover:shadow-md">
                 <span>احجز الآن</span>

@@ -18,7 +18,9 @@ class ChatMessageApiTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Patient $patient;
+
     protected ChatConversation $conversation;
 
     protected function setUp(): void
@@ -39,22 +41,22 @@ class ChatMessageApiTest extends TestCase
         );
 
         $this->clinic = Clinic::create([
-            'name'          => 'عيادة الاختبار',
-            'doctor_name'   => 'د. أحمد خليل',
-            'doctor_phone'  => '01019998888',
+            'name' => 'عيادة الاختبار',
+            'doctor_name' => 'د. أحمد خليل',
+            'doctor_phone' => '01019998888',
             'primary_color' => '#1e3a8a',
-            'specialty_id'  => $specialty->id,
-            'status'        => 'active',
+            'specialty_id' => $specialty->id,
+            'status' => 'active',
         ]);
 
         $this->patient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'محمد أحمد',
-            'phone'     => '0102' . rand(1000000, 9999999),
+            'name' => 'محمد أحمد',
+            'phone' => '0102'.rand(1000000, 9999999),
         ]);
 
         $this->conversation = ChatConversation::create([
-            'clinic_id'  => $this->clinic->id,
+            'clinic_id' => $this->clinic->id,
             'patient_id' => $this->patient->id,
         ]);
     }
@@ -64,11 +66,11 @@ class ChatMessageApiTest extends TestCase
      */
     public function test_patient_can_send_text_message(): void
     {
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
-                'type'    => 'text',
+                'type' => 'text',
                 'message' => 'مساء الخير، هل يمكن استشارة الطبيب؟',
             ]);
 
@@ -80,9 +82,9 @@ class ChatMessageApiTest extends TestCase
 
         $this->assertDatabaseHas('chat_messages', [
             'chat_conversation_id' => $this->conversation->id,
-            'sender_type'          => 'patient',
-            'type'                 => 'text',
-            'message'              => 'مساء الخير، هل يمكن استشارة الطبيب؟',
+            'sender_type' => 'patient',
+            'type' => 'text',
+            'message' => 'مساء الخير، هل يمكن استشارة الطبيب؟',
         ]);
     }
 
@@ -91,15 +93,15 @@ class ChatMessageApiTest extends TestCase
      */
     public function test_patient_can_send_voice_note(): void
     {
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $fakeVoice = UploadedFile::fake()->create('voice_sample.m4a', 350, 'audio/m4a');
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
-                'type'       => 'voice',
+                'type' => 'voice',
                 'attachment' => $fakeVoice,
-                'duration'   => 14,
+                'duration' => 14,
             ]);
 
         $response->assertStatus(201)
@@ -114,9 +116,9 @@ class ChatMessageApiTest extends TestCase
 
         $this->assertDatabaseHas('chat_messages', [
             'chat_conversation_id' => $this->conversation->id,
-            'sender_type'          => 'patient',
-            'type'                 => 'voice',
-            'duration'             => 14,
+            'sender_type' => 'patient',
+            'type' => 'voice',
+            'duration' => 14,
         ]);
     }
 
@@ -125,14 +127,14 @@ class ChatMessageApiTest extends TestCase
      */
     public function test_patient_can_send_attachment(): void
     {
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $fakePdf = UploadedFile::fake()->create('Lab_Lipid_Profile.pdf', 1200, 'application/pdf');
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
-                'type'       => 'attachment',
-                'message'    => 'مرفق آخر تقرير تحاليل',
+                'type' => 'attachment',
+                'message' => 'مرفق آخر تقرير تحاليل',
                 'attachment' => $fakePdf,
             ]);
 
@@ -144,9 +146,9 @@ class ChatMessageApiTest extends TestCase
 
         $this->assertDatabaseHas('chat_messages', [
             'chat_conversation_id' => $this->conversation->id,
-            'sender_type'          => 'patient',
-            'type'                 => 'attachment',
-            'file_name'            => 'Lab_Lipid_Profile.pdf',
+            'sender_type' => 'patient',
+            'type' => 'attachment',
+            'file_name' => 'Lab_Lipid_Profile.pdf',
         ]);
     }
 
@@ -157,28 +159,28 @@ class ChatMessageApiTest extends TestCase
     {
         $role = \App\Models\Role::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'طبيب',
+            'name' => 'طبيب',
         ]);
 
         // إنشاء طبيب العيادة
         $doctor = \App\Models\ClinicStaff::create([
-            'clinic_id'   => $this->clinic->id,
-            'role_id'     => $role->id,
-            'name'        => 'د. أحمد خليل',
-            'phone'       => '01015554433',
-            'password'    => bcrypt('password123'),
-            'staff_type'  => 'doctor',
-            'is_active'   => true,
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
+            'name' => 'د. أحمد خليل',
+            'phone' => '01015554433',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
         ]);
 
         // مريض جديد ليس لديه محادثة سابقة
         $newPatient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'علي عثمان',
-            'phone'     => '0109' . rand(1000000, 9999999),
+            'name' => 'علي عثمان',
+            'phone' => '0109'.rand(1000000, 9999999),
         ]);
 
-        Sanctum::actingAs($newPatient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($newPatient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson('/api/v1/chat/conversations');
@@ -191,10 +193,9 @@ class ChatMessageApiTest extends TestCase
             ->assertJsonPath('data.staff_name', 'د. أحمد خليل');
 
         $this->assertDatabaseHas('chat_conversations', [
-            'clinic_id'       => $this->clinic->id,
-            'patient_id'      => $newPatient->id,
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $newPatient->id,
             'clinic_staff_id' => $doctor->id,
         ]);
     }
 }
-

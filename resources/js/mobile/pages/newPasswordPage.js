@@ -17,6 +17,7 @@ class NewPasswordPage {
         this.isSubmitting = false;
         this.phone = '';
         this.otpCode = '';
+        this.resetToken = '';
     }
 
     init() {
@@ -43,6 +44,7 @@ class NewPasswordPage {
         const rawPhone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
         this.phone = normalizePhone(rawPhone);
         this.otpCode = urlParams.get('otp_code') || sessionStorage.getItem('myclinic_reset_otp') || '';
+        this.resetToken = urlParams.get('reset_token') || sessionStorage.getItem('myclinic_reset_token') || '';
 
         const urlClinic = urlParams.get('clinic_id');
         if (urlClinic) {
@@ -222,7 +224,7 @@ class NewPasswordPage {
                     return;
                 }
 
-                if (!this.phone || !this.otpCode) {
+                if (!this.phone || (!this.otpCode && !this.resetToken)) {
                     showToast({
                         message: t('new_password.incomplete_reset_data', 'بيانات استعادة الحساب غير مكتملة، يرجى إعادة طلب كود التحقق.'),
                         type: 'error'
@@ -255,13 +257,16 @@ class NewPasswordPage {
                 try {
                     const res = await authService.resetPassword({
                         phone: this.phone,
-                        otp_code: this.otpCode,
+                        otp_code: this.otpCode || undefined,
+                        reset_token: this.resetToken || undefined,
                         password: pass1,
                         password_confirmation: pass2,
                         clinic_id: clinicId,
                     });
 
                     sessionStorage.removeItem('myclinic_reset_otp');
+                    sessionStorage.removeItem('myclinic_reset_token');
+                    sessionStorage.removeItem('myclinic_debug_otp');
 
                     showToast({
                         message: res?.message || t('new_password.reset_success', 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن 🔐'),

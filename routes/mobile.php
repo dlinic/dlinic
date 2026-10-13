@@ -1,7 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\Mobile\BookingController;
 /*
 |--------------------------------------------------------------------------
 | Mobile Client & NativePHP Routes
@@ -12,9 +11,9 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-use App\Http\Controllers\Mobile\BookingController;
 use App\Http\Controllers\Mobile\LocaleController;
 use App\Http\Middleware\SetMobileLocale;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->group(function () {
     // Mobile Language Switcher Route
@@ -47,17 +46,31 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
 
     // Mobile Logout Handler
     Route::match(['get', 'post'], '/logout', function (\Illuminate\Http\Request $request) {
-        if (auth()->guard('patient')->check()) {
-            auth()->guard('patient')->logout();
+        try {
+            if (auth()->guard('web')->check()) {
+                auth()->guard('web')->logout();
+            }
+
+            // Sanctum guards (patient & staff) resolve to RequestGuard which does not have ->logout()
+            if (auth()->guard('patient')->check()) {
+                $patient = auth()->guard('patient')->user();
+                if ($patient && method_exists($patient, 'currentAccessToken') && $patient->currentAccessToken()) {
+                    $patient->currentAccessToken()->delete();
+                }
+            }
+
+            if (auth()->guard('staff')->check()) {
+                $staff = auth()->guard('staff')->user();
+                if ($staff && method_exists($staff, 'currentAccessToken') && $staff->currentAccessToken()) {
+                    $staff->currentAccessToken()->delete();
+                }
+            }
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[MobileLogout] Handled logout exception: '.$e->getMessage());
         }
-        if (auth()->guard('web')->check()) {
-            auth()->guard('web')->logout();
-        }
-        if (auth()->guard('staff')->check()) {
-            auth()->guard('staff')->logout();
-        }
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
 
         return redirect()->route('mobile.auth-welcome');
     })->name('logout');
@@ -85,7 +98,6 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
 
     // Doctor Profile, Bio & Branches Screen
     Route::view('/doctor-profile', 'mobile.doctor-profile')->name('doctor-profile');
-
 
     // 02_ClinicServicesScreen (Services & Pricing Guide)
     Route::view('/services', 'mobile.services.index')->name('services');
@@ -127,6 +139,9 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
 
     // Section 4: Telehealth & Consultations Flow
+    Route::get('/video-waiting-room', function () {
+        return redirect()->route('mobile.telehealth.video-call');
+    })->name('video-waiting-room');
     Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
     Route::get('/telehealth/video-call/room/{roomId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call.room');
     Route::get('/telehealth/video-call/{roomId?}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');

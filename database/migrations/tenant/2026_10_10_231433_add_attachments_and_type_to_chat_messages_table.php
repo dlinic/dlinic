@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('chat_messages', function (Blueprint $table) {
-            if (!Schema::hasColumn('chat_messages', 'type')) {
+            if (! Schema::hasColumn('chat_messages', 'type')) {
                 // نوع الرسالة: نص، تسجيل صوتي، أو ملف مرفق (الافتراضي نص)
                 $table->string('type', 20)->default('text')->after('sender_id');
             }
@@ -20,22 +20,22 @@ return new class extends Migration
             // تعديل حقل نص الرسالة ليصبح nullable لدعم الرسائل التي تحتوي على مرفق أو فويس فقط
             $table->text('message')->nullable()->change();
 
-            if (!Schema::hasColumn('chat_messages', 'attachment_path')) {
+            if (! Schema::hasColumn('chat_messages', 'attachment_path')) {
                 // مسار تخزين الملف المرفق أو التسجيل الصوتي
                 $table->string('attachment_path')->nullable()->after('message');
             }
 
-            if (!Schema::hasColumn('chat_messages', 'file_name')) {
+            if (! Schema::hasColumn('chat_messages', 'file_name')) {
                 // الاسم الأصلي للملف (مثل Lab_Lipid_Profile.pdf)
                 $table->string('file_name')->nullable()->after('attachment_path');
             }
 
-            if (!Schema::hasColumn('chat_messages', 'file_size')) {
+            if (! Schema::hasColumn('chat_messages', 'file_size')) {
                 // حجم الملف بصيغة نصية مقروءة (مثل 2.4 MB) أو بالبايت
                 $table->string('file_size', 50)->nullable()->after('file_name');
             }
 
-            if (!Schema::hasColumn('chat_messages', 'duration')) {
+            if (! Schema::hasColumn('chat_messages', 'duration')) {
                 // مدة التسجيل الصوتي بالثواني (مثال: 14 ثانية)
                 $table->unsignedInteger('duration')->nullable()->after('file_size');
             }

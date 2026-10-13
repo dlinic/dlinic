@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Api\Auth;
 
+use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
-use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 
 class StaffLoginRequest extends FormRequest
 {
     use HasClinicIdRule;
+
     public function authorize(): bool
     {
         return true;
@@ -22,6 +23,8 @@ class StaffLoginRequest extends FormRequest
             'clinic_id' => $this->clinicIdRule(),
             'device_token' => 'nullable|string',
             'platform' => 'nullable|in:android,ios',
+            'locale' => ['nullable', 'string', 'in:ar,en'],
+            'theme_mode' => ['nullable', 'string', 'in:light,dark'],
         ];
     }
 

@@ -1,0 +1,47 @@
+@php
+    $isAr = app()->getLocale() === 'ar';
+@endphp
+
+<x-mobile.layout :hideBottomNav="true">
+    <x-slot:title>{{ $isAr ? 'الصفحة غير موجودة' : 'Page Not Found' }}</x-slot:title>
+
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg p-6 text-center">
+        <!-- Ambient Background Glow -->
+        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-64 h-64 bg-amber-500/10 dark:bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="my-auto space-y-6 relative z-10">
+            <!-- Icon Illustration -->
+            <div class="relative inline-flex items-center justify-center">
+                <div class="w-24 h-24 rounded-3xl bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shadow-xl shadow-amber-500/10 mx-auto">
+                    <span class="material-symbols-outlined text-[48px] text-amber-500">search_off</span>
+                </div>
+            </div>
+
+            <!-- Header Titles -->
+            <div class="space-y-2">
+                <h1 class="text-xl font-black text-clinic-text">
+                    {{ $isAr ? 'الصفحة غير موجودة' : 'Page Not Found' }}
+                </h1>
+                <p class="text-xs font-semibold text-clinic-muted max-w-[280px] mx-auto leading-relaxed">
+                    {{ $isAr 
+                        ? 'عذراً، الصفحة أو الخدمة التي تبحث عنها غير متوفرة أو قد تم تغيير عنوانها.' 
+                        : 'Sorry, the page you are looking for does not exist or has been moved.' }}
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col gap-3 max-w-[280px] mx-auto pt-4">
+                <a href="/mobile/workspaces" 
+                   class="w-full py-3.5 px-4 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">home</span>
+                    <span>{{ $isAr ? 'العودة للرئيسية' : 'Go to Home' }}</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Footer / Support info -->
+        <div class="pt-4 text-[10px] text-clinic-muted/70 font-semibold">
+            {{ $isAr ? 'مركز رعاية المرضى والمساعدة متوفر دائماً' : 'Support is always available' }}
+        </div>
+    </div>
+</x-mobile.layout>

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\Clinic;
 use App\Models\QaCategory;
 use App\Models\QaQuestion;
-use App\Models\Clinic;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 

@@ -65,7 +65,7 @@
             buttonTextId="new-password-submit-text"
             buttonIconId="new-password-submit-icon"
             btnText="{{ __('mobile.new_password.btn_submit') }}"
-            btnIcon="check"
+            btnIcon="arrow_back"
             switchText="{{ __('mobile.new_password.remember_text') }}"
             switchActionText="{{ __('mobile.new_password.login_action') }}"
             switchActionUrl="/mobile/login"

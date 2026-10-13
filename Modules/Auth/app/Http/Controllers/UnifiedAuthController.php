@@ -87,7 +87,9 @@ class UnifiedAuthController extends Controller
             $clinicId,
             $request->validated('device_token'),
             $request->validated('platform'),
-            $request->boolean('remember_me')
+            $request->boolean('remember_me'),
+            $request->validated('locale'),
+            $request->validated('theme_mode')
         );
 
         if (! $result['success']) {
@@ -187,6 +189,29 @@ class UnifiedAuthController extends Controller
     }
 
     /**
+     * Verify Password Reset OTP code before setting new password.
+     *
+     * POST /api/v1/auth/verify-reset-otp
+     */
+    public function verifyResetOtp(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'phone' => ['required', 'string'],
+            'otp_code' => ['required', 'string'],
+            'clinic_id' => ['nullable', 'integer'],
+        ]);
+
+        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $result = $this->authService->verifyResetOtp(
+            (string) $validated['phone'],
+            (string) $validated['otp_code'],
+            $clinicId
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
      * Reset Password using OTP.
      *
      * POST /api/v1/auth/reset-password
@@ -196,9 +221,10 @@ class UnifiedAuthController extends Controller
         $clinicId = $this->authService->resolveCurrentClinicId($request);
         $result = $this->authService->resetPassword(
             (string) $request->validated('phone'),
-            (string) $request->validated('otp_code'),
+            $request->validated('otp_code') ? (string) $request->validated('otp_code') : null,
             (string) $request->validated('password'),
-            $clinicId
+            $clinicId,
+            $request->validated('reset_token') ? (string) $request->validated('reset_token') : null
         );
 
         return response()->json($result, $result['status_code'] ?? 200);

@@ -1,6 +1,28 @@
 <x-mobile.layout :hideBottomNav="true">
     <x-slot:title>تخصيص تجربة الاستخدام - العيادة الرقمية</x-slot:title>
 
+    <script>
+        (function() {
+            try {
+                var isConfigured = localStorage.getItem('myclinic_preferences_configured');
+                if (isConfigured === 'true' || isConfigured === '1') {
+                    document.cookie = 'myclinic_preferences_configured=1; path=/; max-age=31536000; SameSite=Lax';
+                    var token = localStorage.getItem('myclinic_auth_token');
+                    if (token) {
+                        window.location.replace('/mobile/active-doctor');
+                    } else {
+                        var hasSeenOnboarding = localStorage.getItem('myclinic_has_seen_onboarding');
+                        if (hasSeenOnboarding === '1' || hasSeenOnboarding === 'true') {
+                            window.location.replace('/mobile/login');
+                        } else {
+                            window.location.replace('/mobile/onboarding');
+                        }
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="preferences-page-root">
 
         <!-- 🔹 Top Brand Header -->

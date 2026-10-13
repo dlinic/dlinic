@@ -273,6 +273,8 @@ export function storeAuthData({ token, user, clinic_id, guard = 'patient' } = {}
     }
     if (clinic_id) setClinicId(clinic_id);
     if (guard) localStorage.setItem(STORAGE_KEYS.AUTH_GUARD, guard);
+    localStorage.setItem('myclinic_preferences_configured', 'true');
+    try { document.cookie = 'myclinic_preferences_configured=1; path=/; max-age=31536000; SameSite=Lax'; } catch (_) {}
 }
 
 /**
@@ -699,10 +701,10 @@ export const authService = {
     },
 
     /**
-     * Reset Password using OTP
-     * POST /api/v1/auth/reset-password
+     * Verify Password Reset OTP
+     * POST /api/v1/auth/verify-reset-otp
      */
-    async resetPassword({ phone, otp_code, password, password_confirmation, clinic_id = null }) {
+    async verifyResetOtp({ phone, otp_code, clinic_id = null }) {
         const normPhone = normalizePhone(phone);
         if (!isValidEgyptianPhone(normPhone)) {
             throw createPhoneInvalidError();
@@ -713,13 +715,43 @@ export const authService = {
             throw createClinicRequiredError();
         }
 
-        return await api.post('/v1/auth/reset-password', {
+        return await api.post('/v1/auth/verify-reset-otp', {
             phone: normPhone,
             otp_code: String(otp_code).trim(),
+            clinic_id: parseInt(cId, 10),
+        });
+    },
+
+    /**
+     * Reset Password using OTP or Reset Token
+     * POST /api/v1/auth/reset-password
+     */
+    async resetPassword({ phone, otp_code = null, reset_token = null, password, password_confirmation, clinic_id = null }) {
+        const normPhone = normalizePhone(phone);
+        if (!isValidEgyptianPhone(normPhone)) {
+            throw createPhoneInvalidError();
+        }
+
+        const cId = clinic_id || getClinicId();
+        if (!cId) {
+            throw createClinicRequiredError();
+        }
+
+        const payload = {
+            phone: normPhone,
             password,
             password_confirmation: password_confirmation || password,
             clinic_id: parseInt(cId, 10),
-        });
+        };
+
+        if (otp_code) {
+            payload.otp_code = String(otp_code).trim();
+        }
+        if (reset_token) {
+            payload.reset_token = String(reset_token).trim();
+        }
+
+        return await api.post('/v1/auth/reset-password', payload);
     },
 
     /**

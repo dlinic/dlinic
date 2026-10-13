@@ -142,17 +142,17 @@ class QaCategoriesSeeder extends Seeder
             QaQuestion::updateOrCreate(
                 ['question' => $faq['question']],
                 [
-                    'clinic_id'    => $clinicId,
-                    'category_id'  => $catId,
-                    'details'      => $faq['details'],
-                    'answer'       => $faq['answer'],
-                    'doctor_note'  => $faq['doctor_note'],
-                    'tags'         => $faq['tags'],
-                    'status'       => 'answered',
+                    'clinic_id' => $clinicId,
+                    'category_id' => $catId,
+                    'details' => $faq['details'],
+                    'answer' => $faq['answer'],
+                    'doctor_note' => $faq['doctor_note'],
+                    'tags' => $faq['tags'],
+                    'status' => 'answered',
                     'is_published' => true,
                     'is_anonymous' => true,
-                    'views_count'  => $faq['views_count'],
-                    'likes_count'  => $faq['likes_count'],
+                    'views_count' => $faq['views_count'],
+                    'likes_count' => $faq['likes_count'],
                     'published_at' => $faq['published_at'],
                 ]
             );

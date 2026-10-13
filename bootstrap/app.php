@@ -2,13 +2,13 @@
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Route;
 
 if (! function_exists('module_path')) {
     function module_path(string $name, string $path = ''): string
     {
-        $base = base_path('Modules/' . $name);
+        $base = base_path('Modules/'.$name);
         try {
             if (function_exists('app') && app()->bound('modules')) {
                 $module = app('modules')->find($name);
@@ -16,9 +16,10 @@ if (! function_exists('module_path')) {
                     $base = $module->getPath();
                 }
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
-        return $base . ($path ? DIRECTORY_SEPARATOR . ltrim($path, DIRECTORY_SEPARATOR) : '');
+        return $base.($path ? DIRECTORY_SEPARATOR.ltrim($path, DIRECTORY_SEPARATOR) : '');
     }
 }
 
@@ -52,20 +53,78 @@ return Application::configure(basePath: dirname(__DIR__))
         // Register IdentifyTenant to run on every request (global)
         $middleware->append(\App\Http\Middleware\IdentifyTenant::class);
 
+        $middleware->encryptCookies(except: [
+            'myclinic_preferences_configured',
+            'myclinic_has_seen_onboarding',
+            'myclinic_theme_mode',
+            'myclinic_locale',
+        ]);
+
         $middleware->alias([
-            'localize'                => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
-            'localizationRedirect'    => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
-            'localeSessionRedirect'   => \Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class,
-            'localeCookieRedirect'    => \Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect::class,
-            'localeViewPath'          => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath::class,
-            'ensure.clinic.token'     => \App\Http\Middleware\EnsureTokenMatchesClinicWorkspace::class,
-            'ensure.doctor'           => \App\Http\Middleware\EnsureUserIsDoctor::class,
-            'staff.permission'        => \App\Http\Middleware\CheckStaffPermission::class,
-            'identify.tenant'         => \App\Http\Middleware\IdentifyTenant::class,
+            'localize' => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
+            'localizationRedirect' => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
+            'localeSessionRedirect' => \Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class,
+            'localeCookieRedirect' => \Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect::class,
+            'localeViewPath' => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath::class,
+            'ensure.clinic.token' => \App\Http\Middleware\EnsureTokenMatchesClinicWorkspace::class,
+            'ensure.doctor' => \App\Http\Middleware\EnsureUserIsDoctor::class,
+            'staff.permission' => \App\Http\Middleware\CheckStaffPermission::class,
+            'identify.tenant' => \App\Http\Middleware\IdentifyTenant::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            // 1. API or JSON requests: return clean, structured JSON without dumping stack traces
+            if ($request->is('api/*') || $request->expectsJson()) {
+                if ($e instanceof \Illuminate\Validation\ValidationException) {
+                    return null; // Laravel default validation handler is already properly formatted
+                }
+                if ($e instanceof \Illuminate\Auth\AuthenticationException) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'يرجى تسجيل الدخول للمتابعة.',
+                    ], 401);
+                }
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'العنصر المطلوب غير موجود.',
+                    ], 404);
+                }
+
+                $status = ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface)
+                    ? $e->getStatusCode()
+                    : 500;
+
+                return response()->json([
+                    'success' => false,
+                    'message' => config('app.debug') && ! app()->environment('production')
+                        ? $e->getMessage()
+                        : 'عذراً، حدث خطأ في معالجة الطلب. يرجى المحاولة لاحقاً.',
+                ], $status);
+            }
+
+            // 2. Mobile routes (/mobile/*): protect users from raw server exceptions
+            if ($request->is('mobile/*')) {
+                \Illuminate\Support\Facades\Log::error('[MobileException] '.$e->getMessage(), [
+                    'url' => $request->fullUrl(),
+                    'trace' => $e->getTraceAsString(),
+                ]);
+
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+                    return response()->view('mobile.errors.404', [], 404);
+                }
+
+                // If exception occurs on logout or auth entry points, safely redirect
+                if ($request->is('mobile/logout') || $request->is('mobile/auth-welcome')) {
+                    return redirect()->route('mobile.auth-welcome');
+                }
+
+                return response()->view('mobile.errors.500', [
+                    'exception' => $e,
+                ], 500);
+            }
+        });
     })
     ->withProviders([
         App\Providers\AuthServiceProvider::class,

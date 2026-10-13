@@ -12,6 +12,4 @@ use Modules\Chat\Services\ChatService as BaseChatService;
  * The canonical ChatService implementation is now located in Modules\Chat\Services\ChatService.
  * This class inherits all features for zero-breaking backward compatibility.
  */
-class ChatService extends BaseChatService
-{
-}
+class ChatService extends BaseChatService {}

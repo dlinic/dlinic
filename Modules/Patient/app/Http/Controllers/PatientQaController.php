@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use Modules\Patient\Services\PatientQaService;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Modules\Patient\Services\PatientQaService;
 
 class PatientQaController extends Controller
 {
@@ -32,7 +32,7 @@ class PatientQaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $data,
+            'data' => $data,
         ]);
     }
 
@@ -46,7 +46,7 @@ class PatientQaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $categories,
+            'data' => $categories,
         ]);
     }
 
@@ -61,22 +61,23 @@ class PatientQaController extends Controller
 
         $filters = [
             'category_id' => $request->query('category_id', 'all'),
-            'search'      => $request->query('search', $request->query('q')),
-            'sort'        => $request->query('sort', 'latest'),
+            'search' => $request->query('search', $request->query('q')),
+            'sort' => $request->query('sort', 'latest'),
         ];
 
         $perPage = (int) $request->query('per_page', 15);
 
         if ($request->boolean('paginate', false)) {
             $paginated = $this->qaService->getPaginatedFaqs($filters, $perPage, $patientId, $deviceUuid);
+
             return response()->json([
                 'success' => true,
-                'data'    => $paginated->items(),
-                'meta'    => [
+                'data' => $paginated->items(),
+                'meta' => [
                     'current_page' => $paginated->currentPage(),
-                    'last_page'    => $paginated->lastPage(),
-                    'total'        => $paginated->total(),
-                    'per_page'     => $paginated->perPage(),
+                    'last_page' => $paginated->lastPage(),
+                    'total' => $paginated->total(),
+                    'per_page' => $paginated->perPage(),
                 ],
             ]);
         }
@@ -85,8 +86,8 @@ class PatientQaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $faqs,
-            'count'   => count($faqs),
+            'data' => $faqs,
+            'count' => count($faqs),
         ]);
     }
 
@@ -97,23 +98,23 @@ class PatientQaController extends Controller
     public function submitQuestion(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'title'        => 'sometimes|required_without:question|string|min:5|max:255',
-            'question'     => 'sometimes|required_without:title|string|min:5|max:255',
-            'details'      => 'nullable|string|max:3000',
-            'category_id'  => 'nullable',
+            'title' => 'sometimes|required_without:question|string|min:5|max:255',
+            'question' => 'sometimes|required_without:title|string|min:5|max:255',
+            'details' => 'nullable|string|max:3000',
+            'category_id' => 'nullable',
             'ask_category' => 'nullable|string',
             'is_anonymous' => 'nullable|boolean',
         ], [
-            'title.required_without'    => 'يرجى كتابة عنوان السؤال أو الاستشارة.',
+            'title.required_without' => 'يرجى كتابة عنوان السؤال أو الاستشارة.',
             'question.required_without' => 'يرجى كتابة عنوان السؤال أو الاستشارة.',
-            'title.min'                 => 'عنوان السؤال يجب أن يحتوي على 5 أحرف على الأقل.',
+            'title.min' => 'عنوان السؤال يجب أن يحتوي على 5 أحرف على الأقل.',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
                 'message' => $validator->errors()->first(),
-                'errors'  => $validator->errors(),
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -124,11 +125,11 @@ class PatientQaController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم إرسال استشارتك بنجاح وسيتولى د. أحمد الرد عليها شخصياً.',
-            'data'    => [
-                'id'       => $question->id,
+            'data' => [
+                'id' => $question->id,
                 'question' => $question->question,
-                'status'   => $question->status,
-                'created'  => $question->created_at?->diffForHumans(),
+                'status' => $question->status,
+                'created' => $question->created_at?->diffForHumans(),
             ],
         ], 201);
     }
@@ -146,7 +147,7 @@ class PatientQaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $result,
+            'data' => $result,
         ]);
     }
 
@@ -160,7 +161,7 @@ class PatientQaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => [
+            'data' => [
                 'question_id' => $id,
                 'views_count' => $views,
             ],
@@ -175,7 +176,7 @@ class PatientQaController extends Controller
     {
         $patientId = $this->resolvePatientId($request);
 
-        if (!$patientId) {
+        if (! $patientId) {
             return response()->json([
                 'success' => false,
                 'message' => 'يرجى تسجيل الدخول كمريض للاطلاع على سجل استشاراتك.',
@@ -186,7 +187,7 @@ class PatientQaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $questions,
+            'data' => $questions,
         ]);
     }
 

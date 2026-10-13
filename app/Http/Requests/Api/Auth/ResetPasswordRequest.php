@@ -18,7 +18,8 @@ class ResetPasswordRequest extends FormRequest
     {
         return [
             'phone' => ['required', 'string', new ValidPhoneNumber],
-            'otp_code' => ['required', 'string', 'size:6'],
+            'otp_code' => ['nullable', 'string', 'required_without:reset_token'],
+            'reset_token' => ['nullable', 'string', 'required_without:otp_code'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'clinic_id' => $this->clinicIdRule(),
         ];

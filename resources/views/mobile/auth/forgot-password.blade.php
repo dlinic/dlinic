@@ -50,7 +50,7 @@
             buttonTextId="forgot-submit-text"
             buttonIconId="forgot-submit-icon"
             btnText="{{ __('mobile.forgot_password.btn_submit') }}"
-            btnIcon="send"
+            btnIcon="arrow_back"
             switchText="{{ __('mobile.forgot_password.remember_text') }}"
             switchActionText="{{ __('mobile.forgot_password.login_action') }}"
             switchActionUrl="/mobile/login"

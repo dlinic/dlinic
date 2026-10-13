@@ -56,6 +56,25 @@ class LoginOtpPage {
         if (phoneLabel && this.phone) {
             phoneLabel.textContent = this.phone;
         }
+
+        // Support dev/local debug OTP autofill if present
+        const debugOtp = sessionStorage.getItem('myclinic_debug_otp');
+        if (debugOtp && debugOtp.length === 6) {
+            setTimeout(() => {
+                const inputs = Array.from(document.querySelectorAll('.otp-digit-input'));
+                if (inputs.length === 6 && !inputs[0].value) {
+                    debugOtp.split('').forEach((digit, i) => {
+                        if (inputs[i]) inputs[i].value = digit;
+                    });
+                    inputs[5].focus();
+                    showToast({
+                        message: `تم ملء رمز التحقق التجريبي تلقائياً: ${debugOtp} 🔑`,
+                        type: 'info',
+                        duration: 5000
+                    });
+                }
+            }, 300);
+        }
     }
 
     setupThemeToggle() {
@@ -213,6 +232,16 @@ class LoginOtpPage {
                         });
                     }
 
+                    if (res?.otp_debug_code) {
+                        sessionStorage.setItem('myclinic_debug_otp', res.otp_debug_code);
+                        const inputs = Array.from(document.querySelectorAll('.otp-digit-input'));
+                        if (inputs.length === 6) {
+                            res.otp_debug_code.split('').forEach((digit, i) => {
+                                if (inputs[i]) inputs[i].value = digit;
+                            });
+                        }
+                    }
+
                     showToast({
                         message: res?.message || t('otp.new_code_sent', 'تم إرسال كود تحقق جديد إلى هاتفك 📩'),
                         type: 'success'
@@ -280,14 +309,27 @@ class LoginOtpPage {
 
                 try {
                     if (this.flow === 'reset_password') {
-                        // Password reset flow: Pass code to new password screen
+                        // Password reset flow: verify code with backend first!
+                        const verifyRes = await authService.verifyResetOtp({
+                            phone: this.phone,
+                            otp_code: code,
+                            clinic_id: clinicId,
+                        });
+
                         sessionStorage.setItem('myclinic_reset_otp', code);
+                        if (verifyRes?.reset_token) {
+                            sessionStorage.setItem('myclinic_reset_token', verifyRes.reset_token);
+                        }
+
                         showToast({
-                            message: t('otp.code_verified', 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة 🔒'),
+                            message: verifyRes?.message || t('otp.code_verified', 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة 🔒'),
                             type: 'success'
                         });
+
+                        const tokenQuery = verifyRes?.reset_token ? `&reset_token=${encodeURIComponent(verifyRes.reset_token)}` : '';
+
                         setTimeout(() => {
-                            window.location.href = `/mobile/new-password?phone=${encodeURIComponent(this.phone)}&otp_code=${encodeURIComponent(code)}&clinic_id=${clinicId}`;
+                            window.location.href = `/mobile/new-password?phone=${encodeURIComponent(this.phone)}&otp_code=${encodeURIComponent(code)}${tokenQuery}&clinic_id=${clinicId}`;
                         }, 500);
                     } else {
                         // Register / Login OTP verification

@@ -41,6 +41,8 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    'allow_otp_debug' => (bool) env('ALLOW_OTP_DEBUG', env('APP_ENV') === 'local' || env('APP_DEBUG') === true),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

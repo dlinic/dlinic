@@ -6,10 +6,9 @@ namespace Tests\Feature;
 
 use App\Models\Clinic;
 use App\Models\Patient;
-use Modules\Patient\Models\QaCategory;
-use Modules\Patient\Models\QaQuestion;
-use Modules\Patient\Database\Seeders\QaCategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Patient\Database\Seeders\QaCategoriesSeeder;
+use Modules\Patient\Models\QaQuestion;
 use Tests\TestCase;
 
 class TelehealthQaApiTest extends TestCase
@@ -34,14 +33,14 @@ class TelehealthQaApiTest extends TestCase
         ]);
 
         $this->clinic = Clinic::create([
-            'name'          => 'عيادة د. أحمد خليل',
-            'doctor_name'   => 'د. أحمد خليل',
-            'doctor_phone'  => '01012345679',
-            'specialty_id'  => $specialty->id,
-            'user_id'       => $user->id,
-            'slug'          => 'dr-ahmed-khalil',
+            'name' => 'عيادة د. أحمد خليل',
+            'doctor_name' => 'د. أحمد خليل',
+            'doctor_phone' => '01012345679',
+            'specialty_id' => $specialty->id,
+            'user_id' => $user->id,
+            'slug' => 'dr-ahmed-khalil',
             'primary_color' => '#0284C7',
-            'status'        => 'active',
+            'status' => 'active',
         ]);
 
         $this->seed(QaCategoriesSeeder::class);
@@ -106,8 +105,8 @@ class TelehealthQaApiTest extends TestCase
     public function test_can_submit_patient_question(): void
     {
         $payload = [
-            'title'        => 'هل خفقان القلب بعد شرب القهوة طبيعي؟',
-            'details'      => 'أشعر بتسارع مفاجئ في ضربات القلب بعد تناول القهوة التركية، هل يستدعي فحصاً؟',
+            'title' => 'هل خفقان القلب بعد شرب القهوة طبيعي؟',
+            'details' => 'أشعر بتسارع مفاجئ في ضربات القلب بعد تناول القهوة التركية، هل يستدعي فحصاً؟',
             'ask_category' => 'ضغط الدم والنبض',
             'is_anonymous' => true,
         ];
@@ -123,8 +122,8 @@ class TelehealthQaApiTest extends TestCase
             ]);
 
         $this->assertDatabaseHas('qa_questions', [
-            'question'     => 'هل خفقان القلب بعد شرب القهوة طبيعي؟',
-            'status'       => 'pending',
+            'question' => 'هل خفقان القلب بعد شرب القهوة طبيعي؟',
+            'status' => 'pending',
             'is_published' => false,
         ]);
     }
@@ -198,16 +197,16 @@ class TelehealthQaApiTest extends TestCase
     {
         $patient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'أحمد محمود',
-            'phone'     => '01012345678',
+            'name' => 'أحمد محمود',
+            'phone' => '01012345678',
         ]);
 
         QaQuestion::create([
-            'clinic_id'    => $this->clinic->id,
-            'patient_id'   => $patient->id,
-            'question'     => 'سؤال المريض التجريبي الخاص',
-            'details'      => 'تفاصيل السؤال الخاص',
-            'status'       => 'pending',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $patient->id,
+            'question' => 'سؤال المريض التجريبي الخاص',
+            'details' => 'تفاصيل السؤال الخاص',
+            'status' => 'pending',
             'is_published' => false,
         ]);
 

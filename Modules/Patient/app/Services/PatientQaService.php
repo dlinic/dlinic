@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Modules\Patient\Services;
 
 use App\Models\Clinic;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Patient\Models\QaCategory;
 use Modules\Patient\Models\QaQuestion;
 use Modules\Patient\Models\QaQuestionLike;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class PatientQaService
 {
@@ -20,8 +20,8 @@ class PatientQaService
         $clinic = function_exists('tenant') && tenant() ? tenant() : Clinic::first();
         $doctorName = $clinic?->doctor_name ?? 'د. أحمد خليل';
         $specialty = $clinic?->description ?? 'استشاري أمراض القلب والقسطرة التداخلية';
-        $avatar = $clinic?->logo 
-            ? asset('storage/' . $clinic->logo) 
+        $avatar = $clinic?->logo
+            ? asset('storage/'.$clinic->logo)
             : 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80';
 
         $categories = $this->getCategoriesWithCounts();
@@ -32,16 +32,16 @@ class PatientQaService
 
         return [
             'doctor_name' => $doctorName,
-            'specialty'   => $specialty,
-            'avatar'      => $avatar,
-            'badge'       => 'موثق ومعتمد طبياً',
-            'stats'       => [
-                'total_answers'   => (string) $totalPublishedCount,
-                'patients_helped' => number_format($totalLikes + 1250) . '+',
-                'avg_response'    => 'أقل من ساعتين',
+            'specialty' => $specialty,
+            'avatar' => $avatar,
+            'badge' => 'موثق ومعتمد طبياً',
+            'stats' => [
+                'total_answers' => (string) $totalPublishedCount,
+                'patients_helped' => number_format($totalLikes + 1250).'+',
+                'avg_response' => 'أقل من ساعتين',
             ],
-            'categories'  => $categories,
-            'faqs'        => $faqs,
+            'categories' => $categories,
+            'faqs' => $faqs,
         ];
     }
 
@@ -58,21 +58,21 @@ class PatientQaService
 
         $categories = [
             [
-                'id'    => 'all',
-                'slug'  => 'all',
-                'name'  => 'الكل',
-                'icon'  => 'apps',
+                'id' => 'all',
+                'slug' => 'all',
+                'name' => 'الكل',
+                'icon' => 'apps',
                 'count' => $totalCount,
-            ]
+            ],
         ];
 
         foreach ($dbCategories as $cat) {
             $categories[] = [
-                'id'    => $cat->slug,
+                'id' => $cat->slug,
                 'db_id' => $cat->id,
-                'slug'  => $cat->slug,
-                'name'  => $cat->name,
-                'icon'  => $cat->icon ?: 'quiz',
+                'slug' => $cat->slug,
+                'name' => $cat->name,
+                'icon' => $cat->icon ?: 'quiz',
                 'count' => $cat->published_questions_count,
             ];
         }
@@ -87,11 +87,11 @@ class PatientQaService
     {
         $query = QaQuestion::published()->with('category');
 
-        if (!empty($filters['category_id']) && $filters['category_id'] !== 'all') {
+        if (! empty($filters['category_id']) && $filters['category_id'] !== 'all') {
             $query->categoryFilter($filters['category_id']);
         }
 
-        if (!empty($filters['search']) || !empty($filters['q'])) {
+        if (! empty($filters['search']) || ! empty($filters['q'])) {
             $term = $filters['search'] ?? $filters['q'];
             $query->search($term);
         }
@@ -99,8 +99,8 @@ class PatientQaService
         $sort = $filters['sort'] ?? 'latest';
         match ($sort) {
             'popular' => $query->orderByDesc('views_count'),
-            'likes'   => $query->orderByDesc('likes_count'),
-            default   => $query->orderByDesc('published_at')->orderByDesc('id'),
+            'likes' => $query->orderByDesc('likes_count'),
+            default => $query->orderByDesc('published_at')->orderByDesc('id'),
         };
 
         $questions = $query->get();
@@ -118,11 +118,11 @@ class PatientQaService
     {
         $query = QaQuestion::published()->with('category');
 
-        if (!empty($filters['category_id']) && $filters['category_id'] !== 'all') {
+        if (! empty($filters['category_id']) && $filters['category_id'] !== 'all') {
             $query->categoryFilter($filters['category_id']);
         }
 
-        if (!empty($filters['search']) || !empty($filters['q'])) {
+        if (! empty($filters['search']) || ! empty($filters['q'])) {
             $term = $filters['search'] ?? $filters['q'];
             $query->search($term);
         }
@@ -130,8 +130,8 @@ class PatientQaService
         $sort = $filters['sort'] ?? 'latest';
         match ($sort) {
             'popular' => $query->orderByDesc('views_count'),
-            'likes'   => $query->orderByDesc('likes_count'),
-            default   => $query->orderByDesc('published_at')->orderByDesc('id'),
+            'likes' => $query->orderByDesc('likes_count'),
+            default => $query->orderByDesc('published_at')->orderByDesc('id'),
         };
 
         $paginator = $query->paginate($perPage);
@@ -152,7 +152,7 @@ class PatientQaService
         $clinic = function_exists('tenant') && tenant() ? tenant() : Clinic::first();
 
         $categoryId = null;
-        if (!empty($data['category_id'])) {
+        if (! empty($data['category_id'])) {
             if (is_numeric($data['category_id'])) {
                 $categoryId = (int) $data['category_id'];
             } else {
@@ -163,23 +163,23 @@ class PatientQaService
             }
         }
 
-        if (!$categoryId && !empty($data['ask_category'])) {
-            $cat = QaCategory::where('name', 'LIKE', '%' . $data['ask_category'] . '%')->first();
+        if (! $categoryId && ! empty($data['ask_category'])) {
+            $cat = QaCategory::where('name', 'LIKE', '%'.$data['ask_category'].'%')->first();
             $categoryId = $cat?->id;
         }
 
         return QaQuestion::create([
-            'clinic_id'    => $clinic?->id,
-            'doctor_id'    => $clinic?->user_id,
-            'patient_id'   => $patientId,
-            'category_id'  => $categoryId,
-            'question'     => $data['question'] ?? $data['title'],
-            'details'      => $data['details'] ?? ($data['description'] ?? null),
-            'status'       => 'pending',
+            'clinic_id' => $clinic?->id,
+            'doctor_id' => $clinic?->user_id,
+            'patient_id' => $patientId,
+            'category_id' => $categoryId,
+            'question' => $data['question'] ?? $data['title'],
+            'details' => $data['details'] ?? ($data['description'] ?? null),
+            'status' => 'pending',
             'is_published' => false,
             'is_anonymous' => $data['is_anonymous'] ?? true,
-            'views_count'  => 0,
-            'likes_count'  => 0,
+            'views_count' => 0,
+            'likes_count' => 0,
             'shares_count' => 0,
         ]);
     }
@@ -211,7 +211,7 @@ class PatientQaService
         } else {
             QaQuestionLike::create([
                 'question_id' => $questionId,
-                'patient_id'  => $patientId,
+                'patient_id' => $patientId,
                 'device_uuid' => $deviceUuid,
             ]);
             $question->increment('likes_count');
@@ -220,7 +220,7 @@ class PatientQaService
 
         return [
             'question_id' => $questionId,
-            'is_liked'    => $isLiked,
+            'is_liked' => $isLiked,
             'likes_count' => (int) $question->fresh()->likes_count,
         ];
     }
@@ -232,6 +232,7 @@ class PatientQaService
     {
         $question = QaQuestion::findOrFail($questionId);
         $question->increment('views_count');
+
         return (int) $question->views_count;
     }
 
@@ -246,19 +247,19 @@ class PatientQaService
             ->get()
             ->map(function (QaQuestion $q) {
                 return [
-                    'id'           => $q->id,
-                    'category'     => $q->category?->name ?? 'عام',
-                    'question'     => $q->question,
-                    'details'      => $q->details,
-                    'answer'       => $q->answer,
-                    'doctor_note'  => $q->doctor_note,
-                    'status'       => $q->status,
+                    'id' => $q->id,
+                    'category' => $q->category?->name ?? 'عام',
+                    'question' => $q->question,
+                    'details' => $q->details,
+                    'answer' => $q->answer,
+                    'doctor_note' => $q->doctor_note,
+                    'status' => $q->status,
                     'status_label' => match ($q->status) {
                         'answered' => 'تم الرد من الطبيب',
                         'rejected' => 'معتذر عن الإجابة',
-                        default    => 'قيد المراجعة لدى الطبيب',
+                        default => 'قيد المراجعة لدى الطبيب',
                     },
-                    'created_at'   => $q->created_at?->diffForHumans() ?? '',
+                    'created_at' => $q->created_at?->diffForHumans() ?? '',
                     'published_at' => $q->published_at?->diffForHumans() ?? null,
                 ];
             })
@@ -294,23 +295,23 @@ class PatientQaService
     public function formatFaqItem(QaQuestion $q, bool $isLiked = false): array
     {
         $viewsFormatted = $q->views_count >= 1000
-            ? round($q->views_count / 1000, 1) . 'K'
+            ? round($q->views_count / 1000, 1).'K'
             : (string) $q->views_count;
 
         return [
-            'id'            => $q->id,
-            'category_id'   => $q->category?->slug ?? 'all',
+            'id' => $q->id,
+            'category_id' => $q->category?->slug ?? 'all',
             'category_name' => $q->category?->name ?? 'عام',
-            'q'             => $q->question,
-            'preview'       => mb_substr(strip_tags((string) $q->answer), 0, 80) . '...',
-            'a'             => $q->answer ?? '',
-            'doctor_note'   => $q->doctor_note,
-            'views'         => $viewsFormatted,
-            'views_count'   => $q->views_count,
-            'likes'         => $q->likes_count,
-            'is_liked'      => $isLiked,
-            'date'          => $q->published_at ? $q->published_at->diffForHumans() : $q->created_at->diffForHumans(),
-            'tags'          => $q->tags ?: [],
+            'q' => $q->question,
+            'preview' => mb_substr(strip_tags((string) $q->answer), 0, 80).'...',
+            'a' => $q->answer ?? '',
+            'doctor_note' => $q->doctor_note,
+            'views' => $viewsFormatted,
+            'views_count' => $q->views_count,
+            'likes' => $q->likes_count,
+            'is_liked' => $isLiked,
+            'date' => $q->published_at ? $q->published_at->diffForHumans() : $q->created_at->diffForHumans(),
+            'tags' => $q->tags ?: [],
         ];
     }
 }

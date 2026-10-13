@@ -28,7 +28,10 @@ class WelcomeController extends Controller
         }
 
         // Check if user has configured initial preferences (Language & Theme Mode)
-        if ($request->cookie('myclinic_preferences_configured') !== '1') {
+        $hasPreferences = $request->cookie('myclinic_preferences_configured') === '1'
+            || $request->session()->get('myclinic_preferences_configured') === true;
+
+        if (! $hasPreferences) {
             return redirect()->route('mobile.preferences');
         }
 
@@ -43,8 +46,22 @@ class WelcomeController extends Controller
     /**
      * Displays the initial language and theme preferences setup screen.
      */
-    public function preferences(Request $request): View
+    public function preferences(Request $request): View|RedirectResponse
     {
+        $hasPreferences = $request->cookie('myclinic_preferences_configured') === '1'
+            || $request->session()->get('myclinic_preferences_configured') === true;
+
+        if ($hasPreferences) {
+            if (auth('patient')->check() || auth()->check()) {
+                return redirect()->route('mobile.active-doctor');
+            }
+            if ($request->cookie('myclinic_has_seen_onboarding') === '1') {
+                return redirect()->route('mobile.login');
+            }
+
+            return redirect()->route('mobile.onboarding');
+        }
+
         return view('mobile.onboarding.preferences');
     }
 

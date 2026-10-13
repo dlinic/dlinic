@@ -1,6 +1,6 @@
 @props([
-    'defaultName' => 'محمد عبد الله',
-    'defaultPhone' => '01012345678',
+    'defaultName' => '',
+    'defaultPhone' => '',
 ])
 
 {{-- 

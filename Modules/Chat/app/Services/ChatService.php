@@ -10,8 +10,8 @@ use App\Models\ChatConversation;
 use App\Models\ChatMessage;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
-use Modules\Notification\Services\PushNotificationService;
 use Illuminate\Http\UploadedFile;
+use Modules\Notification\Services\PushNotificationService;
 
 /**
  * ChatService
@@ -106,9 +106,9 @@ class ChatService
      * وبث الرسالة لحظياً عبر الـ WebSockets (Laravel Reverb)،
      * وإرسال إشعار FCM للمستلم.
      *
-     * @param ChatConversation $conversation المحادثة المستهدفة
-     * @param ClinicStaff|Patient $sender المرسل (طاقم عيادة أو مريض)
-     * @param array|string $data بيانات الرسالة أو النص المباشر
+     * @param  ChatConversation  $conversation  المحادثة المستهدفة
+     * @param  ClinicStaff|Patient  $sender  المرسل (طاقم عيادة أو مريض)
+     * @param  array|string  $data  بيانات الرسالة أو النص المباشر
      */
     public function sendMessage(
         ChatConversation $conversation,
@@ -131,14 +131,14 @@ class ChatService
         $conversation->save();
 
         // 1. معالجة نوع الرسالة والمرفق الصوتي/المستند إن وجد
-        $messageText    = $data['message'] ?? null;
+        $messageText = $data['message'] ?? null;
         $attachmentFile = $data['attachment'] ?? null;
-        $duration       = isset($data['duration']) ? (int) $data['duration'] : null;
-        $type           = $data['type'] ?? 'text';
+        $duration = isset($data['duration']) ? (int) $data['duration'] : null;
+        $type = $data['type'] ?? 'text';
 
         $attachmentPath = null;
-        $fileName       = null;
-        $fileSize       = null;
+        $fileName = null;
+        $fileSize = null;
 
         if ($attachmentFile instanceof UploadedFile) {
             $fileName = $attachmentFile->getClientOriginalName();
@@ -160,15 +160,15 @@ class ChatService
         // 2. حفظ سجل الرسالة في قاعدة البيانات
         $chatMessage = ChatMessage::create([
             'chat_conversation_id' => $conversation->id,
-            'sender_type'          => $senderType,
-            'sender_id'            => $senderId,
-            'type'                 => $type,
-            'message'              => $messageText,
-            'attachment_path'      => $attachmentPath,
-            'file_name'            => $fileName,
-            'file_size'            => $fileSize,
-            'duration'             => $duration,
-            'is_read'              => false,
+            'sender_type' => $senderType,
+            'sender_id' => $senderId,
+            'type' => $type,
+            'message' => $messageText,
+            'attachment_path' => $attachmentPath,
+            'file_name' => $fileName,
+            'file_size' => $fileSize,
+            'duration' => $duration,
+            'is_read' => false,
         ]);
 
         // 3. البث اللحظي عبر الـ WebSockets
@@ -179,7 +179,7 @@ class ChatService
 
         return [
             'success' => true,
-            'data'    => $chatMessage,
+            'data' => $chatMessage,
             'message' => $chatMessage,
         ];
     }
@@ -248,13 +248,13 @@ class ChatService
     private function formatFileSize(int $bytes): string
     {
         if ($bytes >= 1048576) {
-            return number_format($bytes / 1048576, 2) . ' MB';
+            return number_format($bytes / 1048576, 2).' MB';
         }
 
         if ($bytes >= 1024) {
-            return number_format($bytes / 1024, 1) . ' KB';
+            return number_format($bytes / 1024, 1).' KB';
         }
 
-        return $bytes . ' B';
+        return $bytes.' B';
     }
 }

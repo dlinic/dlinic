@@ -464,12 +464,12 @@ html.dark .glass-panel {
     }
 }
 .pb-safe-action {
-    padding-bottom: calc(1rem + 16px);
-    padding-bottom: calc(1rem + max(env(safe-area-inset-bottom, 16px), 16px));
+    padding-bottom: calc(0.75rem + 6px);
+    padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 6px), 6px));
 }
 .pb-safe-nav {
-    padding-bottom: 16px;
-    padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px);
+    padding-bottom: 6px;
+    padding-bottom: max(env(safe-area-inset-bottom, 6px), 6px);
 }
 @media (min-width: 640px) {
     .pb-safe-nav,
@@ -519,6 +519,14 @@ html.dark .input-field-error:focus-within,
     box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18) !important;
     transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
+
+#date-strip-container,
+#date-strip-container.validation-gentle-shake {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
 
 
 

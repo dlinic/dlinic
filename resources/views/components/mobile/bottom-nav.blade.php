@@ -6,8 +6,8 @@
     Fixed mobile navigation with active state indicators & accessibility support.
     ==============================================================================
 --}}
-<nav aria-label="شريط التنقل السفلي" class="w-full bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border shadow-lg transition-colors pb-2 sm:pb-0">
-    <div class="flex items-center justify-around h-16 px-2">
+<nav aria-label="شريط التنقل السفلي" class="w-full transition-colors">
+    <div class="flex items-center justify-around h-14 px-2">
         
         <!-- 1. Home -->
         <a href="/mobile/home" 

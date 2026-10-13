@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class QaQuestion extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'qa_questions';
 
@@ -71,7 +71,7 @@ class QaQuestion extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('is_published', true)
-                     ->where('status', 'answered');
+            ->where('status', 'answered');
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder
@@ -81,12 +81,13 @@ class QaQuestion extends Model
         }
 
         $term = trim($term);
+
         return $query->where(function ($q) use ($term) {
             $q->where('question', 'LIKE', "%{$term}%")
-              ->orWhere('details', 'LIKE', "%{$term}%")
-              ->orWhere('answer', 'LIKE', "%{$term}%")
-              ->orWhere('doctor_note', 'LIKE', "%{$term}%")
-              ->orWhere('tags', 'LIKE', "%{$term}%");
+                ->orWhere('details', 'LIKE', "%{$term}%")
+                ->orWhere('answer', 'LIKE', "%{$term}%")
+                ->orWhere('doctor_note', 'LIKE', "%{$term}%")
+                ->orWhere('tags', 'LIKE', "%{$term}%");
         });
     }
 

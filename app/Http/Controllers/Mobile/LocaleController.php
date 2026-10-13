@@ -44,12 +44,37 @@ class LocaleController extends Controller
         $locale = $locale ?? $request->input('locale', 'ar');
         $supported = array_keys(config('laravellocalization.supportedLocales', ['ar' => [], 'en' => []]));
 
-        if (!in_array($locale, $supported, true)) {
+        if (! in_array($locale, $supported, true)) {
             $locale = 'ar';
         }
 
-        session(['locale' => $locale]);
+        session([
+            'locale' => $locale,
+            'myclinic_preferences_configured' => true,
+        ]);
         cookie()->queue(cookie('mobile_locale', $locale, 60 * 24 * 365));
+        cookie()->queue(cookie('myclinic_preferences_configured', '1', 60 * 24 * 365));
+
+        $themeMode = $request->input('theme_mode');
+        if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
+            session(['theme_mode' => $themeMode]);
+            cookie()->queue(cookie('myclinic_theme_mode', $themeMode, 60 * 24 * 365));
+        }
+
+        $user = auth('patient')->user() ?? auth()->user();
+        if ($user) {
+            $updates = ['locale' => $locale];
+            if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
+                $updates['theme_mode'] = $themeMode;
+            }
+            try {
+                $user->update($updates);
+                if (method_exists($user, 'globalProfile') && $user->globalProfile) {
+                    $user->globalProfile->update($updates);
+                }
+            } catch (\Throwable $e) {
+            }
+        }
 
         App::setLocale($locale);
         LaravelLocalization::setLocale($locale);
@@ -66,7 +91,7 @@ class LocaleController extends Controller
         }
 
         $redirectParam = $request->query('redirect') ?? $request->input('redirect');
-        if ($redirectParam && is_string($redirectParam) && str_starts_with($redirectParam, '/') && !str_starts_with($redirectParam, '//')) {
+        if ($redirectParam && is_string($redirectParam) && str_starts_with($redirectParam, '/') && ! str_starts_with($redirectParam, '//')) {
             $parsedRedirect = parse_url($redirectParam);
             $path = $parsedRedirect['path'] ?? '/mobile/onboarding';
             $query = [];
@@ -74,8 +99,9 @@ class LocaleController extends Controller
                 parse_str($parsedRedirect['query'], $query);
             }
             $query['lang'] = $locale;
-            $queryString = '?' . http_build_query($query);
-            return redirect()->to($path . $queryString);
+            $queryString = '?'.http_build_query($query);
+
+            return redirect()->to($path.$queryString);
         }
 
         $backUrl = $request->headers->get('referer') ?? url()->previous();
@@ -89,12 +115,12 @@ class LocaleController extends Controller
             $appHost = $request->getHost();
 
             // Strictly validate same host if host is present in referer URL
-            if ($refererHost !== null && !hash_equals(strtolower($appHost), strtolower($refererHost))) {
+            if ($refererHost !== null && ! hash_equals(strtolower($appHost), strtolower($refererHost))) {
                 return redirect()->route('mobile.onboarding', ['lang' => $locale]);
             }
 
             // Reject invalid schemes (e.g., javascript:, data:)
-            if (isset($parsedUrl['scheme']) && !in_array(strtolower($parsedUrl['scheme']), ['http', 'https'], true)) {
+            if (isset($parsedUrl['scheme']) && ! in_array(strtolower($parsedUrl['scheme']), ['http', 'https'], true)) {
                 return redirect()->route('mobile.onboarding', ['lang' => $locale]);
             }
 
@@ -106,7 +132,7 @@ class LocaleController extends Controller
             }
 
             // Ensure path is internal and does not start with protocol-relative '//'
-            if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
+            if (! str_starts_with($path, '/') || str_starts_with($path, '//')) {
                 return redirect()->route('mobile.onboarding', ['lang' => $locale]);
             }
 
@@ -119,10 +145,10 @@ class LocaleController extends Controller
             $query['lang'] = $locale;
             unset($query['locale']);
 
-            $queryString = '?' . http_build_query($query);
-            $fragment = isset($parsedUrl['fragment']) ? '#' . $parsedUrl['fragment'] : '';
+            $queryString = '?'.http_build_query($query);
+            $fragment = isset($parsedUrl['fragment']) ? '#'.$parsedUrl['fragment'] : '';
 
-            return redirect()->to($path . $queryString . $fragment);
+            return redirect()->to($path.$queryString.$fragment);
         }
 
         return redirect()->route('mobile.onboarding', ['lang' => $locale]);

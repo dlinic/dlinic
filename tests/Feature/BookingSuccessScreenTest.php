@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class BookingSuccessScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_booking_success_screen_renders_successfully(): void
     {
         $response = $this->get('/mobile/booking/success');
