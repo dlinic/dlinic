@@ -113,7 +113,7 @@
                 } else if (currentMethod === 'paymob_wallet') {
                     window.showToast('تم إرسال طلب السداد للمحفظة، تفقد هاتفك!', 'info');
                 } else {
-                    window.showToast('تم التحقق من بيانات الدفع الآمن عبر Paymob بنجاح!', 'success');
+                    window.showToast('تم التحقق من بيانات الدفع الآمن بنجاح!', 'success');
                 }
             }
 
