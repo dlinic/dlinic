@@ -30,16 +30,16 @@
                 'title' => 'بطاقة بنكية وكروت ميزة (Visa / Mastercard / Meeza)',
                 'icon' => 'credit_card',
                 'badge' => 'سداد فوري ومؤكد',
-                'provider' => 'paymob',
+                'provider' => 'card',
                 'is_online' => true,
-                'subtitle' => 'دفع إلكتروني مباشر ومحمي عبر خوادم Paymob المشفرة (3D Secure)',
+                'subtitle' => 'دفع إلكتروني مباشر ومحمي بأعلى معايير التشفير والأمان المصرفي (3D Secure)',
             ],
             [
                 'id' => 'paymob_wallet',
                 'title' => 'المحافظ الإلكترونية (فودافون، أورنج، اتصالات، WE)',
                 'icon' => 'account_balance_wallet',
                 'badge' => 'سداد لحظي عبر الهاتف',
-                'provider' => 'paymob',
+                'provider' => 'wallet',
                 'is_online' => true,
                 'subtitle' => 'خصم مباشر من رصيد محفظتك الرقمية برقم الهاتف',
             ],
@@ -48,7 +48,7 @@
                 'title' => 'إنستاباي (InstaPay - شبكة المدفوعات اللحظية)',
                 'icon' => 'bolt',
                 'badge' => 'تحويل بنكي لحظي IPA',
-                'provider' => 'paymob',
+                'provider' => 'instapay',
                 'is_online' => true,
                 'subtitle' => 'الدفع المباشر عبر حسابك البنكي وتطبيق InstaPay بدون رسوم إضافية',
             ],
@@ -57,7 +57,7 @@
                 'title' => 'فوري وأمان ومنافذ التحصيل (Fawry / Aman Code)',
                 'icon' => 'storefront',
                 'badge' => 'كود سداد 24 ساعة',
-                'provider' => 'paymob',
+                'provider' => 'kiosk',
                 'is_online' => true,
                 'subtitle' => 'استخراج كود دفع رقمي صالح للسداد في أي منفذ تجاري أو كشك',
             ],
@@ -66,7 +66,7 @@
                 'title' => 'التقسيط الطبي الميسر (ValU / البنوك المتعاقدة)',
                 'icon' => 'calendar_month',
                 'badge' => 'تقسيط حتى 12 شهراً',
-                'provider' => 'paymob',
+                'provider' => 'valu',
                 'is_online' => true,
                 'subtitle' => 'قسّط قيمة الكشف والخدمات الطبية على دفعات شهرية ميسرة',
             ],
@@ -74,155 +74,113 @@
     }
 @endphp
 
-<div class="space-y-4" id="payment-methods-group">
-    <!-- 🔹 1. Cash On Arrival Card (الخيار الافتراضي المباشر) -->
-    <div class="space-y-2">
-        <div class="flex items-center justify-between px-1">
-            <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px] text-clinic-primary">local_atm</span>
-                <span>الدفع النقدي المباشر</span>
-            </h4>
-            <span class="text-[9px] text-clinic-muted font-bold">بدون بطاقة</span>
-        </div>
-
-        @php
-            $isCashSelected = $selectedMethodId === 'cash';
-        @endphp
-        <label
-            class="payment-method-card bg-clinic-card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer transition-all duration-200 select-none {{ $isCashSelected ? 'border border-clinic-primary bg-clinic-primary-light/30 dark:bg-clinic-primary/10 shadow-xs' : 'border border-clinic-border hover:border-clinic-primary/40' }}"
-            data-method-id="cash"
-            data-provider="clinic">
-
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors payment-radio-circle {{ $isCashSelected ? 'border-clinic-primary bg-clinic-primary' : 'border-slate-300 dark:border-slate-600 bg-transparent' }}">
-                    <div class="w-2 h-2 rounded-full bg-white transition-opacity payment-radio-dot {{ $isCashSelected ? 'opacity-100' : 'opacity-0' }}"></div>
-                </div>
-
-                <input type="radio"
-                       name="{{ $name }}"
-                       value="cash"
-                       class="sr-only payment-native-radio"
-                       @checked($isCashSelected) />
-
-                <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
-                    <span class="material-symbols-outlined text-[20px]">{{ $cashMethod['icon'] }}</span>
-                </div>
-
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <h5 class="text-xs font-black text-clinic-text truncate leading-tight">{{ $cashMethod['title'] }}</h5>
-                        <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.2 rounded-md border border-emerald-500/20">
-                            {{ $cashMethod['badge'] }}
-                        </span>
-                    </div>
-                    <span class="text-[9.5px] text-clinic-muted font-normal block mt-0.5 line-clamp-1">{{ $cashMethod['subtitle'] ?? 'سداد نقدي عند الوصول' }}</span>
-                </div>
-            </div>
-
-            <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0">chevron_left</span>
-        </label>
+<div class="space-y-3" id="payment-methods-group">
+    <!-- 🔹 Unified Section Header -->
+    <div class="flex items-center justify-between px-1">
+        <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px] text-clinic-primary">account_balance_wallet</span>
+            <span>طرق الدفع وسداد الموعد</span>
+        </h4>
+        <span class="text-[9.5px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+            <span class="material-symbols-outlined text-[12px]">verified_user</span>
+            <span>سداد مشفر ومضمون</span>
+        </span>
     </div>
 
-    <!-- 🔹 2. Paymob Showcase Suite Header & Channels (بوابة باي موب وقنواتها المتنوعة) -->
-    <div class="space-y-2.5">
-        <!-- Paymob Brand Header -->
-        <div class="bg-gradient-to-r from-blue-900/10 via-sky-800/5 to-transparent dark:from-sky-950/30 dark:via-blue-900/20 border border-sky-500/20 rounded-2xl p-2.5 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-[11px] shadow-xs">
-                    P
-                </div>
-                <div>
-                    <div class="flex items-center gap-1.5">
-                        <h4 class="text-xs font-black text-clinic-text">بوابة باي موب الإلكترونية</h4>
-                        <span class="text-[9px] font-bold text-sky-600 dark:text-sky-400 font-mono">Paymob</span>
+    <!-- 🔹 Unified Single Vertical List (تحت بعض) -->
+    <div class="space-y-2.5" id="payment-methods-list">
+        @php
+            $unifiedMethods = $allMethods->sortBy(fn($m) => $m['id'] === 'cash' ? 0 : 1)->values();
+        @endphp
+
+        @foreach ($unifiedMethods as $method)
+            @php
+                $isSelected = $method['id'] === $selectedMethodId;
+                $isCash = $method['id'] === 'cash';
+                $iconBg = $isCash 
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' 
+                    : 'bg-clinic-primary-light text-clinic-primary';
+                $badgeStyle = $isCash
+                    ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                    : 'text-clinic-primary bg-clinic-primary-light border-clinic-primary/20';
+            @endphp
+            <div class="payment-method-wrapper space-y-2">
+                <label
+                    class="payment-method-card bg-clinic-card rounded-2xl p-3.5 flex items-start justify-between cursor-pointer transition-all duration-200 select-none {{ $isSelected ? 'border border-clinic-primary bg-clinic-primary-light/30 dark:bg-clinic-primary/10 shadow-xs' : 'border border-clinic-border hover:border-clinic-primary/40' }}"
+                    data-method-id="{{ $method['id'] }}"
+                    data-provider="{{ $method['provider'] ?? 'electronic' }}">
+
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                        <!-- Custom Radio Indicator -->
+                        <div class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition-colors payment-radio-circle {{ $isSelected ? 'border-clinic-primary bg-clinic-primary' : 'border-slate-300 dark:border-slate-600 bg-transparent' }}">
+                            <div class="w-2 h-2 rounded-full bg-white transition-opacity payment-radio-dot {{ $isSelected ? 'opacity-100' : 'opacity-0' }}"></div>
+                        </div>
+
+                        <!-- Native Radio Input -->
+                        <input type="radio"
+                               name="{{ $name }}"
+                               value="{{ $method['id'] }}"
+                               class="sr-only payment-native-radio"
+                               @checked($isSelected) />
+
+                        <!-- Icon Box -->
+                        <div class="w-10 h-10 rounded-2xl {{ $iconBg }} flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                            <span class="material-symbols-outlined text-[20px]">{{ $method['icon'] }}</span>
+                        </div>
+
+                        <!-- Info with Complete Uncut Text Wrapping -->
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap justify-between">
+                                <h5 class="text-xs font-black text-clinic-text leading-snug break-words">{{ $method['title'] }}</h5>
+                                @if(!empty($method['badge']))
+                                    <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-md border shrink-0 {{ $badgeStyle }}">
+                                        {{ $method['badge'] }}
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="text-[10px] text-clinic-muted font-normal mt-1 leading-relaxed break-words">
+                                {{ $method['subtitle'] ?? '' }}
+                            </p>
+                        </div>
                     </div>
-                    <p class="text-[9px] text-clinic-muted">اختر القناة الإلكترونية الأنسب لك</p>
-                </div>
+
+                    <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0 mt-1 mr-1">chevron_left</span>
+                </label>
+
+                <!-- Interactive Sub-Input: Mobile Wallet Number -->
+                @if ($method['id'] === 'paymob_wallet')
+                    <div id="wallet-input-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-3 bg-clinic-card rounded-2xl border border-clinic-primary/30 space-y-2 shadow-xs">
+                        <label class="text-[11px] font-bold text-clinic-text flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[15px] text-clinic-primary">phone_iphone</span>
+                            <span>رقم المحفظة الإلكترونية (فودافون كاش، أورنج، اتصالات، WE Pay):</span>
+                        </label>
+                        <input type="tel"
+                               id="wallet-phone-number"
+                               placeholder="01XXXXXXXXX"
+                               dir="ltr"
+                               value="{{ auth('patient')->user()?->phone ?? '' }}"
+                               class="w-full bg-clinic-bg border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold font-mono text-clinic-text focus:outline-hidden focus:border-clinic-primary transition-all text-center tracking-widest" />
+                        <p class="text-[9.5px] text-clinic-muted leading-relaxed">سيتم إرسال طلب سداد فوري لهاتفك، افتح تطبيق المحفظة أو أدخل الرقم السري للتأكيد.</p>
+                    </div>
+                @endif
+
+                <!-- Interactive Note: Fawry & Kiosk Code -->
+                @if ($method['id'] === 'paymob_kiosk')
+                    <div id="kiosk-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-2.5 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-[10.5px] text-amber-800 dark:text-amber-300 flex items-start gap-2 leading-relaxed">
+                        <span class="material-symbols-outlined text-[16px] shrink-0 text-amber-600 mt-0.5">info</span>
+                        <span>سيتم إصدار كود دفع رقمي فوري يظهر أمامك على الشاشة ويصلك برسالة نصية، صالح للسداد خلال 24 ساعة من أي كشك أو فرع يحمل علامة فوري، أمان، أو مصاري.</span>
+                    </div>
+                @endif
+
+                <!-- Interactive Note: ValU Installments -->
+                @if ($method['id'] === 'paymob_valu')
+                    <div id="valu-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-2.5 bg-blue-500/10 rounded-2xl border border-blue-500/20 text-[10.5px] text-blue-800 dark:text-blue-300 flex items-start gap-2 leading-relaxed">
+                        <span class="material-symbols-outlined text-[16px] shrink-0 text-blue-600 mt-0.5">credit_score</span>
+                        <span>إمكانية تقسيط الكشف الطبي والعمليات حتى 12 شهراً بدون فوائد عبر حسابك في فاليو أو البطاقات الائتمانية للبنوك المتعاقدة.</span>
+                    </div>
+                @endif
             </div>
-            <span class="text-[9px] text-sky-700 dark:text-sky-300 font-bold bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20 flex items-center gap-1">
-                <span class="material-symbols-outlined text-[11px]">verified_user</span>
-                <span>معتمد 100%</span>
-            </span>
-        </div>
-
-        <!-- Paymob Sub-Channels List -->
-        <div class="space-y-2" id="payment-methods-list">
-            @foreach ($paymobMethods as $method)
-                @php
-                    $isSelected = $method['id'] === $selectedMethodId;
-                @endphp
-                <div class="payment-method-wrapper space-y-2">
-                    <label
-                        class="payment-method-card bg-clinic-card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer transition-all duration-200 select-none {{ $isSelected ? 'border border-clinic-primary bg-clinic-primary-light/30 dark:bg-clinic-primary/10 shadow-xs' : 'border border-clinic-border hover:border-clinic-primary/40' }}"
-                        data-method-id="{{ $method['id'] }}"
-                        data-provider="paymob">
-
-                        <div class="flex items-center gap-3 min-w-0">
-                            <!-- Custom Radio Indicator -->
-                            <div class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors payment-radio-circle {{ $isSelected ? 'border-clinic-primary bg-clinic-primary' : 'border-slate-300 dark:border-slate-600 bg-transparent' }}">
-                                <div class="w-2 h-2 rounded-full bg-white transition-opacity payment-radio-dot {{ $isSelected ? 'opacity-100' : 'opacity-0' }}"></div>
-                            </div>
-
-                            <!-- Native Radio Input -->
-                            <input type="radio"
-                                   name="{{ $name }}"
-                                   value="{{ $method['id'] }}"
-                                   class="sr-only payment-native-radio"
-                                   @checked($isSelected) />
-
-                            <!-- Icon Box -->
-                            <div class="w-10 h-10 rounded-2xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center shrink-0 shadow-2xs">
-                                <span class="material-symbols-outlined text-[20px]">{{ $method['icon'] }}</span>
-                            </div>
-
-                            <!-- Info -->
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <h5 class="text-xs font-black text-clinic-text truncate leading-tight">{{ $method['title'] }}</h5>
-                                </div>
-                                <span class="text-[9.5px] text-clinic-muted font-normal block mt-0.5 line-clamp-1">
-                                    {{ $method['subtitle'] ?? $method['badge'] }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0">chevron_left</span>
-                    </label>
-
-                    <!-- Interactive Sub-Input: Mobile Wallet Number -->
-                    @if ($method['id'] === 'paymob_wallet')
-                        <div id="wallet-input-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3 py-2.5 bg-clinic-bg-subtle/80 rounded-2xl border border-clinic-border/80 space-y-1.5">
-                            <label class="text-[10px] font-bold text-clinic-text flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[13px] text-clinic-primary">phone_iphone</span>
-                                <span>رقم المحفظة الإلكترونية (فودافون كاش، أورنج، اتصالات، WE):</span>
-                            </label>
-                            <input type="tel"
-                                   id="wallet-phone-number"
-                                   placeholder="010XXXXXXXX"
-                                   dir="ltr"
-                                   class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold font-mono text-clinic-text focus:outline-hidden focus:border-clinic-primary transition-all text-center tracking-widest" />
-                            <p class="text-[9px] text-clinic-muted">سيصلك إشعار فوري على هاتفك لتأكيد الخصم بالرقم السري للمحفظة.</p>
-                        </div>
-                    @endif
-
-                    <!-- Interactive Note: Fawry & Kiosk Code -->
-                    @if ($method['id'] === 'paymob_kiosk')
-                        <div id="kiosk-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3 py-2 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-[10px] text-amber-800 dark:text-amber-300 flex items-start gap-1.5">
-                            <span class="material-symbols-outlined text-[15px] shrink-0 text-amber-600">info</span>
-                            <span>سيتم استخراج كود دفع رقمي فوري يظهر على الشاشة ويُرسل برسالة SMS، صالح للسداد خلال 24 ساعة من أي كشك أو فرع يحمل علامة فوري أو أمان.</span>
-                        </div>
-                    @endif
-
-                    <!-- Interactive Note: ValU Installments -->
-                    @if ($method['id'] === 'paymob_valu')
-                        <div id="valu-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3 py-2 bg-blue-500/10 rounded-2xl border border-blue-500/20 text-[10px] text-blue-800 dark:text-blue-300 flex items-start gap-1.5">
-                            <span class="material-symbols-outlined text-[15px] shrink-0 text-blue-600">credit_score</span>
-                            <span>إمكانية تقسيط الكشف الطبي والعمليات حتى 12 شهراً بدون مقدم عبر حسابك في فاليو أو البطاقات الائتمانية للبنوك المصرية المتعاقدة.</span>
-                        </div>
-                    @endif
-                </div>
-            @endforeach
-        </div>
+        @endforeach
     </div>
 </div>
 
