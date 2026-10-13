@@ -24,6 +24,8 @@ Route::prefix('v1/auth')->group(function () {
         ->middleware('throttle:auth-otp');
     Route::post('/forgot-password', [UnifiedAuthController::class, 'forgotPassword'])
         ->middleware('throttle:auth-otp');
+    Route::post('/verify-reset-otp', [UnifiedAuthController::class, 'verifyResetOtp'])
+        ->middleware('throttle:auth-otp');
     Route::post('/reset-password', [UnifiedAuthController::class, 'resetPassword'])
         ->middleware('throttle:auth-otp');
 

@@ -114,6 +114,12 @@ class ForgotPasswordPage {
                         clinic_id: clinicId,
                     });
 
+                    if (res?.otp_debug_code) {
+                        sessionStorage.setItem('myclinic_debug_otp', res.otp_debug_code);
+                    } else {
+                        sessionStorage.removeItem('myclinic_debug_otp');
+                    }
+
                     showToast({
                         message: res?.message || t('forgot_password.code_sent_success', 'تم إرسال كود التحقق بنجاح! 📲'),
                         type: 'success'

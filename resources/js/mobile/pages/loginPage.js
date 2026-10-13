@@ -127,6 +127,8 @@ class LoginPage {
                 }
 
                 if (hasClientError) {
+                    this.isSubmitting = false;
+                    delete form.dataset.isSubmitting;
                     return;
                 }
 
@@ -270,15 +272,8 @@ class LoginPage {
                     e.preventDefault();
                     return;
                 }
-                // If button is outside form, trigger form submission cleanly
-                if (submitBtn.form !== form) {
-                    e.preventDefault();
-                    if (typeof form.requestSubmit === 'function') {
-                        form.requestSubmit();
-                    } else {
-                        handleSubmit(e);
-                    }
-                }
+                e.preventDefault();
+                handleSubmit(e);
             });
         }
     }
