@@ -1,7 +1,7 @@
 @props([
-    'doctorName' => 'د. أحمد خليل',
-    'specialty' => 'استشاري أمراض القلب والقسطرة',
-    'doctorAvatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80',
+    'doctorName' => 'طبيب العيادة',
+    'specialty' => 'الاستشارات الطبية المتخصصة',
+    'doctorAvatar' => asset('images/default-doctor.svg'),
     'initialStatusText' => 'بانتظار انضمام الطرف الآخر للمكالمة...',
 ])
 

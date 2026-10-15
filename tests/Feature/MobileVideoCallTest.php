@@ -1,0 +1,345 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Appointment;
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Role;
+use App\Models\Schedule;
+use App\Models\Specialty;
+use App\Services\Mobile\BookingService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Laravel\Sanctum\Sanctum;
+use Modules\VideoCall\Events\VideoCallSignalingEvent;
+use Modules\VideoCall\Models\VideoCall;
+use Tests\TestCase;
+
+class MobileVideoCallTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Clinic $clinic;
+
+    protected Branch $branch;
+
+    protected ClinicStaff $doctorStaff;
+
+    protected Patient $patient;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Run tenant & module migrations for sqlite in-memory testing
+        $this->artisan('migrate', ['--path' => 'database/migrations/tenant']);
+        $this->artisan('migrate', ['--path' => 'Modules/VideoCall/database/migrations/tenant']);
+
+        $specialty = Specialty::create([
+            'name' => 'أمراض القلب والأوعية الدموية',
+            'is_active' => true,
+        ]);
+
+        $this->clinic = Clinic::create([
+            'specialty_id' => $specialty->id,
+            'name' => 'مركز النخبة للقلب',
+            'doctor_name' => 'د. حسام الألفي',
+            'doctor_phone' => '01012349999',
+            'primary_color' => '#1e3a8a',
+            'slug' => 'elite-cardio',
+            'status' => 'active',
+        ]);
+
+        $this->branch = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'فرع المعادي الرئيسي',
+            'phone' => '0225190000',
+            'address' => 'شارع النصر، المعادي، القاهرة',
+            'status' => 'active',
+        ]);
+
+        $doctorRole = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'طبيب',
+            'slug' => 'doctor',
+            'is_default' => true,
+        ]);
+
+        $this->doctorStaff = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'name' => 'د. حسام الألفي',
+            'phone' => '01012349999',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+
+        $this->patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'محمود كمال',
+            'phone' => '01099887766',
+            'password' => bcrypt('password123'),
+            'gender' => 'male',
+            'birth_date' => '1988-06-15',
+            'is_active' => true,
+        ]);
+
+        $days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        foreach ($days as $day) {
+            Schedule::create([
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctorStaff->id,
+                'day_of_week' => $day,
+                'start_time' => '08:00:00',
+                'end_time' => '23:00:00',
+                'slot_duration' => 30,
+                'is_active' => true,
+            ]);
+        }
+    }
+
+    /**
+     * 1. اختبار الدخول الموحد للطرفين (طبيب ومريض) من نفس مسار التحقق
+     */
+    public function test_unified_login_identifies_and_authenticates_doctor_vs_patient(): void
+    {
+        // الطرف الأول: رقم الطبيب -> النظام يتعرف عليه كـ staff ويسجل دخوله
+        $staffCheck = $this->postJson('/api/v1/auth/check-phone', [
+            'phone' => '01012349999',
+            'clinic_id' => $this->clinic->id,
+        ]);
+        $staffCheck->assertOk()
+            ->assertJsonPath('user_type', 'staff')
+            ->assertJsonPath('requires_password', true);
+
+        $staffLogin = $this->postJson('/api/v1/auth/staff-login', [
+            'phone' => '01012349999',
+            'password' => 'password123',
+            'clinic_id' => $this->clinic->id,
+        ]);
+        $staffLogin->assertOk()
+            ->assertJsonPath('guard', 'staff')
+            ->assertJsonStructure(['token', 'user']);
+
+        // الطرف الثاني: رقم المريض -> النظام يتعرف عليه كـ patient ويسجل دخوله
+        $patientCheck = $this->postJson('/api/v1/auth/check-phone', [
+            'phone' => '01099887766',
+            'clinic_id' => $this->clinic->id,
+        ]);
+        $patientCheck->assertOk()
+            ->assertJsonPath('user_type', 'patient')
+            ->assertJsonPath('requires_password', true);
+
+        $patientLogin = $this->postJson('/api/v1/auth/patient-login', [
+            'phone' => '01099887766',
+            'password' => 'password123',
+            'clinic_id' => $this->clinic->id,
+        ]);
+        $patientLogin->assertOk()
+            ->assertJsonPath('guard', 'patient')
+            ->assertJsonStructure(['token', 'user']);
+    }
+
+    /**
+     * 2. اختبار حجز الاستشارة أونلاين وتوليد الغرفة والتوكن
+     */
+    public function test_patient_can_book_online_telehealth_consultation_and_generate_video_room(): void
+    {
+        Sanctum::actingAs($this->patient, [], 'patient');
+
+        $bookingService = app(BookingService::class);
+        $result = $bookingService->processBooking([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'service_id' => 'telehealth',
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'appointment_time' => '05:30 م',
+            'patient_name' => $this->patient->name,
+            'patient_phone' => $this->patient->phone,
+        ]);
+
+        $this->assertTrue($result['success']);
+        $this->assertNotNull($result['appointment_id']);
+
+        $appointment = Appointment::find($result['appointment_id']);
+        $this->assertNotNull($appointment);
+        $this->assertSame('video_call', (string) $appointment->consultation_type);
+
+        $videoCall = VideoCall::where('appointment_id', $appointment->id)->first();
+        $this->assertNotNull($videoCall);
+        $this->assertNotEmpty($videoCall->room_id);
+        $this->assertNotEmpty($videoCall->call_token);
+        $this->assertSame('confirmed', $videoCall->call_status);
+        $this->assertSame((int) $this->patient->id, (int) $videoCall->patient_id);
+    }
+
+    /**
+     * 3. اختبار الطرفين معاً في نفس الغرفة (طبيب + مريض) وتبادل الإشارات WebRTC
+     */
+    public function test_doctor_and_patient_two_party_video_conference_session_and_signaling(): void
+    {
+        Event::fake([VideoCallSignalingEvent::class]);
+
+        // موعد نشط في الوقت الحالي للمكالمة
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => now()->subMinutes(5)->format('H:i:s'),
+            'end_time' => now()->addMinutes(25)->format('H:i:s'),
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'consultation_type' => 'video_call',
+        ]);
+
+        $videoCall = VideoCall::create([
+            'appointment_id' => $appointment->id,
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'patient_id' => $this->patient->id,
+            'patient_name' => $this->patient->name,
+            'call_date' => $appointment->appointment_date,
+            'start_time' => $appointment->start_time,
+            'end_time' => $appointment->end_time,
+            'room_id' => 'room_two_party_live_test',
+            'call_token' => 'token_live_mutual_32chars',
+            'status' => 'scheduled',
+            'call_status' => 'confirmed',
+            'payment_status' => 'paid',
+            'refund_status' => 'none',
+        ]);
+
+        // أ) دخول المريض: يتحقق من الغرفة ويحصل على صلاحية role: patient
+        Sanctum::actingAs($this->patient, ['*']);
+        $patientBootstrap = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/video-calls/bootstrap?room_id='.$videoCall->room_id);
+
+        $patientBootstrap->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.call_id', $videoCall->id)
+            ->assertJsonPath('data.role', 'patient')
+            ->assertJsonPath('data.offer_creator', false);
+
+        // ب) دخول الطبيب: يتحقق من الغرفة ويحصل على صلاحية role: doctor و offer_creator: true
+        Sanctum::actingAs($this->doctorStaff, ['*']);
+        $doctorBootstrap = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/video-calls/bootstrap?room_id='.$videoCall->room_id);
+
+        $doctorBootstrap->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.call_id', $videoCall->id)
+            ->assertJsonPath('data.role', 'doctor')
+            ->assertJsonPath('data.offer_creator', true);
+
+        // ج) الطبيب يُرسل إشارة SDP Offer للغرفة
+        $offerRes = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->postJson('/api/v1/video-calls/'.$videoCall->id.'/signal', [
+                'type' => 'offer',
+                'payload' => ['sdp' => 'v=0\r\no=- 11111 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n', 'type' => 'offer'],
+            ]);
+        $offerRes->assertOk()->assertJsonPath('success', true);
+
+        Event::assertDispatched(VideoCallSignalingEvent::class, function ($event) use ($videoCall) {
+            return $event->roomId === $videoCall->room_id && $event->type === 'offer';
+        });
+
+        // د) المريض يستقبل العرض ويرد بـ SDP Answer
+        Sanctum::actingAs($this->patient, ['*']);
+        $answerRes = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->postJson('/api/v1/video-calls/'.$videoCall->id.'/signal', [
+                'type' => 'answer',
+                'payload' => ['sdp' => 'v=0\r\no=- 22222 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n', 'type' => 'answer'],
+            ]);
+        $answerRes->assertOk()->assertJsonPath('success', true);
+
+        // هـ) تبادل مرشحات الاتصال ICE Candidates
+        $candidateRes = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->postJson('/api/v1/video-calls/'.$videoCall->id.'/signal', [
+                'type' => 'ice-candidate',
+                'payload' => ['candidate' => 'candidate:1 1 UDP 2130706431 192.168.1.1 50000 typ host', 'sdpMid' => '0', 'sdpMLineIndex' => 0],
+            ]);
+        $candidateRes->assertOk()->assertJsonPath('success', true);
+
+        // و) بدء المكالمة الفعلي (Start Call)
+        Sanctum::actingAs($this->doctorStaff, ['*']);
+        $startRes = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->postJson('/api/v1/video-calls/'.$videoCall->id.'/start');
+        $startRes->assertOk();
+
+        $videoCall->refresh();
+        $this->assertSame('ongoing', $videoCall->status);
+        $this->assertNotNull($videoCall->started_at);
+
+        // ز) إنهاء المكالمة بنجاح (End Call)
+        $endRes = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->postJson('/api/v1/video-calls/'.$videoCall->id.'/end');
+        $endRes->assertOk();
+
+        $videoCall->refresh();
+        $this->assertSame('completed', $videoCall->call_status);
+        $this->assertNotNull($videoCall->ended_at);
+    }
+
+    /**
+     * 4. اختبار عناصر التحكم البصرية في شاشة الموبايل
+     */
+    public function test_patient_can_open_video_call_room_with_correct_dynamic_doctor_and_controls(): void
+    {
+        Sanctum::actingAs($this->patient, [], 'patient');
+
+        $bookingService = app(BookingService::class);
+        $booking = $bookingService->processBooking([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'service_id' => 'telehealth',
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'appointment_time' => '05:30 م',
+            'patient_name' => $this->patient->name,
+            'patient_phone' => $this->patient->phone,
+        ]);
+
+        $videoCall = VideoCall::where('appointment_id', $booking['appointment_id'])->first();
+
+        $response = $this->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get(route('mobile.telehealth.video-call', ['room_id' => $videoCall->room_id]));
+
+        $response->assertStatus(200);
+        $response->assertSee('د. حسام الألفي');
+        $response->assertSee('toggleMicBtn');
+        $response->assertSee('toggleCamBtn');
+        $response->assertSee('flipCamBtn');
+        $response->assertSee('endCallBtn');
+        $response->assertSee($videoCall->room_id);
+    }
+
+    /**
+     * 5. اختبار الشاشات الطبية المساعدة
+     */
+    public function test_telehealth_screens_load_with_dynamic_clinic_context(): void
+    {
+        Sanctum::actingAs($this->patient, [], 'patient');
+
+        $chatResponse = $this->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get(route('mobile.telehealth.chat'));
+        $chatResponse->assertStatus(200);
+        $chatResponse->assertSee('د. حسام الألفي');
+
+        $audioResponse = $this->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get(route('mobile.telehealth.audio-call'));
+        $audioResponse->assertStatus(200);
+        $audioResponse->assertSee('د. حسام الألفي');
+
+        $preCallResponse = $this->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get(route('mobile.telehealth.pre-call-check'));
+        $preCallResponse->assertStatus(200);
+        $preCallResponse->assertSee('د. حسام الألفي');
+    }
+}

@@ -55,6 +55,28 @@
         <div class="flex items-center gap-2 shrink-0">
             {{ $actions ?? '' }}
 
+            @if ($showLanguageSwitcher && app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled())
+                <!-- Language Switcher Trigger Modal Button -->
+                <button data-open-language-modal
+                        type="button"
+                        title="{{ __('mobile.common.switch_language') }}"
+                        aria-label="{{ __('mobile.common.switch_language') }}"
+                        class="w-10 h-10 rounded-2xl flex items-center justify-center bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border transition-colors active:scale-95 shadow-2xs cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">translate</span>
+                </button>
+            @endif
+
+            @if ($showThemeToggle)
+                <!-- Dark / Light Mode Toggle -->
+                <button id="theme-toggle-btn"
+                        type="button"
+                        title="{{ __('mobile.common.switch_theme') }}"
+                        aria-label="{{ __('mobile.common.switch_theme') }}"
+                        class="w-10 h-10 rounded-2xl flex items-center justify-center bg-clinic-card hover:bg-clinic-primary-light hover:border-clinic-primary/40 text-clinic-text hover:text-clinic-primary border border-clinic-border transition-colors active:scale-95 shadow-2xs cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]" id="theme-icon">dark_mode</span>
+                </button>
+            @endif
+
             @if ($showHome)
                 <!-- Refined Quick Home Button -->
                 <a href="/mobile/home" 

@@ -10,7 +10,7 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header 
             backUrl="/mobile/active-doctor"
-            avatarIcon="manage_accounts"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="__('mobile.choose_doctor.header_title')"
             :subtitle="__('mobile.choose_doctor.header_subtitle')"
         />

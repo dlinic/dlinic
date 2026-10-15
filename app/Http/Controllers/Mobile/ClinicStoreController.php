@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Mobile;
 use App\Http\Controllers\Controller;
 use App\Services\Mobile\ClinicStoreService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class ClinicStoreController extends Controller
 {
@@ -12,39 +14,104 @@ class ClinicStoreController extends Controller
         protected ClinicStoreService $clinicStoreService
     ) {}
 
-    public function index(): View
+    protected function resolveActiveClinicId(Request $request): ?int
     {
-        $data = $this->clinicStoreService->getCatalogData();
-        return view('mobile.store.index', compact('data'));
+        $id = $request->query('clinic_id')
+            ?? $request->query('doctor_id')
+            ?? session('active_clinic_id')
+            ?? $request->cookie('active_clinic_id')
+            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
+
+        return $id ? (int) $id : null;
     }
 
-    public function productDetails(int $id = 101): View
+    public function index(Request $request): View
     {
-        $data = $this->clinicStoreService->getProductDetailData($id);
-        return view('mobile.store.product-details', compact('data'));
+        $clinicId = $this->resolveActiveClinicId($request);
+        $data = $this->clinicStoreService->getCatalogData($clinicId);
+
+        return view('mobile.store.index', [
+            'data' => $data,
+            'clinic' => $data['clinic'] ?? null,
+            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
+            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+        ]);
     }
 
-    public function cart(): View
+    public function productDetails(Request $request, int $id = 101): View
     {
-        $data = $this->clinicStoreService->getCartCheckoutData();
-        return view('mobile.store.cart', compact('data'));
+        $clinicId = $this->resolveActiveClinicId($request);
+        $data = $this->clinicStoreService->getProductDetailData($id, $clinicId);
+
+        return view('mobile.store.product-details', [
+            'data' => $data,
+            'clinic' => $data['clinic'] ?? null,
+            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
+            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+        ]);
     }
 
-    public function orderTracking(): View
+    public function cart(Request $request): View
     {
-        $data = $this->clinicStoreService->getOrderTrackingData();
-        return view('mobile.store.order-tracking', compact('data'));
+        $clinicId = $this->resolveActiveClinicId($request);
+        $data = $this->clinicStoreService->getCartCheckoutData($clinicId);
+
+        return view('mobile.store.cart', [
+            'data' => $data,
+            'clinic' => $data['clinic'] ?? null,
+            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
+            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+        ]);
     }
 
-    public function ordersHistory(): View
+    public function checkout(Request $request): RedirectResponse
     {
-        $data = $this->clinicStoreService->getOrdersHistoryData();
-        return view('mobile.store.orders-history', compact('data'));
+        $clinicId = $this->resolveActiveClinicId($request);
+        $order = $this->clinicStoreService->createOrder($request->all(), $clinicId);
+
+        return redirect()->route('mobile.store.order-tracking', array_filter([
+            'order_id' => $order['id'],
+            'clinic_id' => $clinicId,
+        ]))->with('status', 'تم تأكيد طلبك بنجاح وجاري تجهيز الشحنة.');
     }
 
-    public function wishlistReviews(): View
+    public function orderTracking(Request $request): View
     {
-        $data = $this->clinicStoreService->getWishlistReviewsData();
-        return view('mobile.store.wishlist-reviews', compact('data'));
+        $clinicId = $this->resolveActiveClinicId($request);
+        $orderId = $request->query('order_id');
+        $data = $this->clinicStoreService->getOrderTrackingData($clinicId, $orderId);
+
+        return view('mobile.store.order-tracking', [
+            'data' => $data,
+            'clinic' => $data['clinic'] ?? null,
+            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
+            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+        ]);
+    }
+
+    public function ordersHistory(Request $request): View
+    {
+        $clinicId = $this->resolveActiveClinicId($request);
+        $data = $this->clinicStoreService->getOrdersHistoryData($clinicId);
+
+        return view('mobile.store.orders-history', [
+            'data' => $data,
+            'clinic' => $data['clinic'] ?? null,
+            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
+            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+        ]);
+    }
+
+    public function wishlistReviews(Request $request): View
+    {
+        $clinicId = $this->resolveActiveClinicId($request);
+        $data = $this->clinicStoreService->getWishlistReviewsData($clinicId);
+
+        return view('mobile.store.wishlist-reviews', [
+            'data' => $data,
+            'clinic' => $data['clinic'] ?? null,
+            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
+            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+        ]);
     }
 }

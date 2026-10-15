@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>حجز موعد كشف - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>حجز موعد كشف - {{ $clinicName }}</x-slot:title>
 
     <!-- 1. Unified Fixed Header Component -->
     <x-mobile.header 
         :showBack="true" 
         backUrl="/mobile/doctor-profile" 
         title="حجز موعد كشف" 
-        subtitle="د. أحمد خليل • استشاري أمراض القلب" 
+        subtitle="{{ $doctorName }} • {{ $clinicName }}" 
         :showMenu="true"
         :showThemeToggle="true"
     />
@@ -73,7 +73,10 @@
 
     <!-- 🔹 Scoped Bottom Sheet Modals (Digital Boarding Pass Confirmation) -->
     <x-slot:modals>
-        <x-mobile.booking.confirmation-modal />
+        <x-mobile.booking.confirmation-modal 
+            :doctorName="$doctorName" 
+            :clinicName="$clinicName" 
+        />
     </x-slot:modals>
 
     @push('scripts')

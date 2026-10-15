@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>تتبع شحن الطلب - متجر عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>تتبع شحن الطلب - متجر {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
-            backUrl="/mobile/store" 
+            backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
             title="تتبع شحن وتوصيل الطلب" 
-            subtitle="حالة الشحنة وخط سير المندوب" 
+            :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="true" 
         />
@@ -67,7 +67,7 @@
                 </div>
             </div>
 
-            <a href="{{ route('mobile.store.orders-history') }}" class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <a href="{{ route('mobile.store.orders-history', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">receipt_long</span>
                 <span>عرض سجل كافة طلباتي السابقة</span>
             </a>

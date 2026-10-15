@@ -3,15 +3,14 @@
 namespace App\Services\Admin;
 
 use App\Models\Clinic;
+use App\Models\ClinicBilling;
 use App\Models\ClinicFeature;
 use App\Models\Feature;
-use App\Models\ClinicBilling;
 use App\Services\ActivityLogService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-
-use Illuminate\Support\Facades\Cache;
 
 class ClinicFeatureService
 {
@@ -21,8 +20,7 @@ class ClinicFeatureService
      * Check if multi-language (i18n) support is enabled.
      * Single Authoritative Source of Truth: Global application config (`config('clinicapps.multi_language_enabled')` / CLINIC_MULTI_LANGUAGE_ENABLED).
      *
-     * @param Clinic|null $clinic Reserved for future per-clinic tenancy if supported by DB/seeders.
-     * @return bool
+     * @param  Clinic|null  $clinic  Reserved for future per-clinic tenancy if supported by DB/seeders.
      */
     public function isMultiLanguageEnabled(?Clinic $clinic = null): bool
     {
@@ -33,35 +31,32 @@ class ClinicFeatureService
     {
         $this->activityLogService = $activityLogService;
     }
+
     /**
      * Get paginated clinic feature flags with filters.
-     *
-     * @param array $filters
-     * @param int $perPage
-     * @return LengthAwarePaginator
      */
     public function getPaginatedClinicFeatures(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = ClinicFeature::query()->with(['clinic', 'feature']);
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
                 $q->whereHas('clinic', function ($cq) use ($search) {
                     $cq->where('name', 'like', "%{$search}%")
-                       ->orWhere('doctor_name', 'like', "%{$search}%");
+                        ->orWhere('doctor_name', 'like', "%{$search}%");
                 })->orWhereHas('feature', function ($fq) use ($search) {
                     $fq->where('name', 'like', "%{$search}%")
-                       ->orWhere('key', 'like', "%{$search}%");
+                        ->orWhere('key', 'like', "%{$search}%");
                 });
             });
         }
 
-        if (!empty($filters['clinic_id'])) {
+        if (! empty($filters['clinic_id'])) {
             $query->where('clinic_id', $filters['clinic_id']);
         }
 
-        if (!empty($filters['feature_id'])) {
+        if (! empty($filters['feature_id'])) {
             $query->where('feature_id', $filters['feature_id']);
         }
 
@@ -76,9 +71,6 @@ class ClinicFeatureService
     /**
      * Get feature flags matrix for a specific clinic (showing all system features and clinic status).
      * Cached for high performance with automatic invalidation.
-     *
-     * @param Clinic $clinic
-     * @return array
      */
     public function getClinicFeaturesMatrix(Clinic $clinic): array
     {
@@ -93,23 +85,23 @@ class ClinicFeatureService
             $matrix = [];
             foreach ($systemFeatures as $feature) {
                 $clinicFeature = $clinicFeaturesMap->get($feature->id);
-                $isEnabled = $clinicFeature ? (bool)$clinicFeature->is_enabled : false;
+                $isEnabled = $clinicFeature ? (bool) $clinicFeature->is_enabled : false;
 
                 $matrix[] = [
-                    'feature_id'          => $feature->id,
-                    'feature_name'        => $feature->name,
-                    'feature_key'         => $feature->key,
+                    'feature_id' => $feature->id,
+                    'feature_name' => $feature->name,
+                    'feature_key' => $feature->key,
                     'feature_description' => $feature->description,
-                    'price_type'          => $feature->price_type,
-                    'default_price'       => (float)$feature->price,
-                    'is_system_active'    => (bool)$feature->is_active,
-                    'clinic_feature_id'   => $clinicFeature ? $clinicFeature->id : null,
-                    'is_enabled'          => $isEnabled,
-                    'clinic_price'        => $clinicFeature ? (float)$clinicFeature->price : (float)$feature->price,
-                    'is_custom_price'     => $clinicFeature && (float)$clinicFeature->price !== (float)$feature->price,
-                    'enabled_at'          => $clinicFeature && $clinicFeature->enabled_at ? $clinicFeature->enabled_at->format('Y-m-d H:i') : null,
-                    'disabled_at'         => $clinicFeature && $clinicFeature->disabled_at ? $clinicFeature->disabled_at->format('Y-m-d H:i') : null,
-                    'notes'               => $clinicFeature ? $clinicFeature->notes : null,
+                    'price_type' => $feature->price_type,
+                    'default_price' => (float) $feature->price,
+                    'is_system_active' => (bool) $feature->is_active,
+                    'clinic_feature_id' => $clinicFeature ? $clinicFeature->id : null,
+                    'is_enabled' => $isEnabled,
+                    'clinic_price' => $clinicFeature ? (float) $clinicFeature->price : (float) $feature->price,
+                    'is_custom_price' => $clinicFeature && (float) $clinicFeature->price !== (float) $feature->price,
+                    'enabled_at' => $clinicFeature && $clinicFeature->enabled_at ? $clinicFeature->enabled_at->format('Y-m-d H:i') : null,
+                    'disabled_at' => $clinicFeature && $clinicFeature->disabled_at ? $clinicFeature->disabled_at->format('Y-m-d H:i') : null,
+                    'notes' => $clinicFeature ? $clinicFeature->notes : null,
                 ];
             }
 
@@ -120,9 +112,6 @@ class ClinicFeatureService
     /**
      * Toggle or update a single feature flag for a specific clinic.
      * Enforces Business Rule: Cannot enable a feature disabled at system catalog level.
-     *
-     * @param array $data
-     * @return ClinicFeature
      */
     public function toggleClinicFeature(array $data): ClinicFeature
     {
@@ -130,10 +119,10 @@ class ClinicFeatureService
             $clinic = Clinic::findOrFail($data['clinic_id']);
             $feature = Feature::findOrFail($data['feature_id']);
 
-            $targetIsEnabled = (bool)$data['is_enabled'];
+            $targetIsEnabled = (bool) $data['is_enabled'];
 
             // Business Rule Validation: Cannot enable a feature disabled system-wide in catalog (1.1.2)
-            if ($targetIsEnabled && !$feature->is_active) {
+            if ($targetIsEnabled && ! $feature->is_active) {
                 throw ValidationException::withMessages([
                     'feature_id' => "لا يمكن تفعيل هذه الميزة ('{$feature->name}') للعيادة لأنها معطّلة على مستوى النظام بالكامل في كتالوج الميزات (1.1.2).",
                 ]);
@@ -141,10 +130,10 @@ class ClinicFeatureService
 
             // Determine custom or default price
             $price = isset($data['price']) && $data['price'] !== '' && $data['price'] !== null
-                ? (float)$data['price']
-                : (float)$feature->price;
+                ? (float) $data['price']
+                : (float) $feature->price;
 
-            $notes = !empty($data['notes']) ? trim($data['notes']) : null;
+            $notes = ! empty($data['notes']) ? trim($data['notes']) : null;
 
             // Existing record check
             $existingClinicFeature = ClinicFeature::where('clinic_id', $clinic->id)
@@ -159,8 +148,8 @@ class ClinicFeatureService
 
             $updateData = [
                 'is_enabled' => $targetIsEnabled,
-                'price'      => $price,
-                'notes'      => $notes,
+                'price' => $price,
+                'notes' => $notes,
             ];
 
             if ($targetIsEnabled) {
@@ -172,7 +161,7 @@ class ClinicFeatureService
 
             $clinicFeature = ClinicFeature::updateOrCreate(
                 [
-                    'clinic_id'  => $clinic->id,
+                    'clinic_id' => $clinic->id,
                     'feature_id' => $feature->id,
                 ],
                 $updateData
@@ -181,20 +170,20 @@ class ClinicFeatureService
             // Business Rule: One-time payment features automatically create an addon invoice in clinic_billing
             if ($targetIsEnabled && $feature->price_type === 'one_time' && $price > 0) {
                 ClinicBilling::create([
-                    'clinic_id'      => $clinic->id,
-                    'package_id'     => $clinic->package_id ?? 1,
-                    'amount'         => $price,
-                    'billing_cycle'  => 'monthly',
-                    'starts_at'      => now(),
-                    'ends_at'        => now()->addYear(),
-                    'auto_renew'     => false,
+                    'clinic_id' => $clinic->id,
+                    'package_id' => $clinic->package_id ?? 1,
+                    'amount' => $price,
+                    'billing_cycle' => 'monthly',
+                    'starts_at' => now(),
+                    'ends_at' => now()->addYear(),
+                    'auto_renew' => false,
                     'payment_status' => 'pending',
                 ]);
             }
 
             // Log Activity (Who, When, Clinic, Feature, Old -> New Status, Price, Notes)
             $logAction = $targetIsEnabled ? 'enable_clinic_feature' : 'disable_clinic_feature';
-            $logDescription = "تم تغيير حالة الميزة '{$feature->name}' للعيادة '{$clinic->name}' من [{$oldStatusText}] إلى [{$newStatusText}]. (السعر: {$price} ج.م" . ($notes ? " - السبب/الملاحظات: {$notes}" : "") . ").";
+            $logDescription = "تم تغيير حالة الميزة '{$feature->name}' للعيادة '{$clinic->name}' من [{$oldStatusText}] إلى [{$newStatusText}]. (السعر: {$price} ج.م".($notes ? " - السبب/الملاحظات: {$notes}" : '').').';
 
             // Log activity via Service
             $this->activityLogService->log(
@@ -212,9 +201,6 @@ class ClinicFeatureService
      * Get active features array for Clinic App Config API endpoint.
      * Returns ONLY features enabled for the clinic AND active at system catalog level.
      * Cached for high performance with automatic invalidation.
-     *
-     * @param Clinic $clinic
-     * @return array
      */
     public function getActiveFeaturesForAppConfig(Clinic $clinic): array
     {
@@ -233,8 +219,8 @@ class ClinicFeatureService
             foreach ($clinicFeatures as $cf) {
                 if ($cf->feature) {
                     $configMap[$cf->feature->key] = [
-                        'enabled'    => true,
-                        'name'       => $cf->feature->name,
+                        'enabled' => true,
+                        'name' => $cf->feature->name,
                         'price_type' => $cf->feature->price_type,
                     ];
                 }
@@ -257,7 +243,7 @@ class ClinicFeatureService
         }
 
         $multiLanguageEnabled = $this->isMultiLanguageEnabled($clinic);
-        $cacheKey = "api_clinic_app_config_{$clinic->id}_" . ($multiLanguageEnabled ? '1' : '0');
+        $cacheKey = "api_clinic_app_config_{$clinic->id}_".($multiLanguageEnabled ? '1' : '0');
 
         return Cache::remember($cacheKey, 600, function () use ($clinic, $multiLanguageEnabled) {
             $activeFeatures = $this->getActiveFeaturesForAppConfig($clinic);
@@ -272,7 +258,7 @@ class ClinicFeatureService
                     'doctor_name' => $clinic->doctor_name,
                     'specialty' => $clinic->specialty?->name,
                     'description' => $clinic->description,
-                    'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                    'logo_url' => $clinic->logo ? '/storage/'.ltrim($clinic->logo, '/') : null,
                     'primary_color' => $clinic->primary_color,
                     'secondary_color' => $clinic->secondary_color,
                     'status' => $clinic->status,

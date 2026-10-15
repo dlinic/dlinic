@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>مواعيدي وكشوفاتي - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>مواعيدي وكشوفاتي - {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع زر الرجوع) -->
@@ -8,7 +8,7 @@
                 :showBack="true"
                 backUrl="/mobile/home"
                 title="مواعيدي وكشوفاتي"
-                subtitle="سجل الزيارات والمواعيد الطبية"
+                subtitle="{{ $doctorName }} • {{ $clinicName }}"
                 :showMenu="true"
                 :showThemeToggle="true"
             />

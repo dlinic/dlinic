@@ -24,7 +24,7 @@ class SlotGenerationService
      */
     public function generateSlots(int $branchId, int $clinicStaffId, string $date, ?int $clinicId = null): array
     {
-        if (!$clinicId && $branchId) {
+        if (! $clinicId && $branchId) {
             $clinicId = (int) Branch::where('id', $branchId)->value('clinic_id');
         }
 
@@ -32,7 +32,10 @@ class SlotGenerationService
             app(\App\Services\Booking\AppointmentService::class)->cancelExpiredPaymentAppointments($clinicId);
         }
 
-        $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+        $setting = null;
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+            $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+        }
         $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
 
@@ -41,11 +44,11 @@ class SlotGenerationService
             $maxAllowedDate = Carbon::today()->addDays((int) $bookingWindowDays)->format('Y-m-d');
             if ($date > $maxAllowedDate) {
                 return [
-                    'success'      => false,
+                    'success' => false,
                     'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                    'message'      => "الحجز غير متاح لهذا التاريخ. أقصى موعد متاح للحجز مسبقاً هو حتى {$maxAllowedDate} (خلال {$bookingWindowDays} يوماً).",
-                    'data'         => [
-                        'shifts'  => [],
+                    'message' => "الحجز غير متاح لهذا التاريخ. أقصى موعد متاح للحجز مسبقاً هو حتى {$maxAllowedDate} (خلال {$bookingWindowDays} يوماً).",
+                    'data' => [
+                        'shifts' => [],
                         'morning' => [],
                         'evening' => [],
                     ],
@@ -57,11 +60,11 @@ class SlotGenerationService
 
         if ($workingShifts === null) {
             return [
-                'success'      => true,
+                'success' => true,
                 'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                'message'      => 'الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.',
-                'data'         => [
-                    'shifts'  => [],
+                'message' => 'الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.',
+                'data' => [
+                    'shifts' => [],
                     'morning' => [],
                     'evening' => [],
                 ],
@@ -70,29 +73,29 @@ class SlotGenerationService
 
         if (empty($workingShifts)) {
             return [
-                'success'      => true,
+                'success' => true,
                 'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                'message'      => 'لا توجد ساعات عمل مجدولة في هذا اليوم.',
-                'data'         => [
-                    'shifts'  => [],
+                'message' => 'لا توجد ساعات عمل مجدولة في هذا اليوم.',
+                'data' => [
+                    'shifts' => [],
                     'morning' => [],
                     'evening' => [],
                 ],
             ];
         }
 
-        if (!$isTimeSlotEnabled) {
+        if (! $isTimeSlotEnabled) {
             $shiftsData = [];
             foreach ($workingShifts as $shift) {
                 $startTime = is_array($shift) ? $shift['start_time'] : $shift->start_time;
-                $endTime   = is_array($shift) ? $shift['end_time'] : $shift->end_time;
-                $capacity  = is_array($shift) ? ($shift['capacity'] ?? null) : ($shift->capacity ?? null);
-                $capacity  = $capacity !== null ? (int) $capacity : null;
+                $endTime = is_array($shift) ? $shift['end_time'] : $shift->end_time;
+                $capacity = is_array($shift) ? ($shift['capacity'] ?? null) : ($shift->capacity ?? null);
+                $capacity = $capacity !== null ? (int) $capacity : null;
 
                 $bookedCount = Appointment::where('branch_id', $branchId)
                     ->whereDate('appointment_date', $date)
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                    ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                     ->where('start_time', '<', $endTime)
                     ->where('end_time', '>', $startTime)
                     ->count();
@@ -102,23 +105,23 @@ class SlotGenerationService
                 $period = (strtotime($startTime) < strtotime(self::EVENING_CUTOFF)) ? 'morning' : 'evening';
 
                 $shiftsData[] = [
-                    'period'             => $period,
-                    'start_time'         => date('H:i', strtotime($startTime)),
-                    'end_time'           => date('H:i', strtotime($endTime)),
-                    'capacity'           => $capacity,
-                    'booked_count'       => $bookedCount,
+                    'period' => $period,
+                    'start_time' => date('H:i', strtotime($startTime)),
+                    'end_time' => date('H:i', strtotime($endTime)),
+                    'capacity' => $capacity,
+                    'booked_count' => $bookedCount,
                     'remaining_capacity' => $remainingCapacity,
-                    'is_full'            => $isFull,
+                    'is_full' => $isFull,
                 ];
             }
 
             return [
-                'success'      => true,
+                'success' => true,
                 'booking_mode' => 'capacity',
-                'data'         => [
-                    'shifts'  => $shiftsData,
-                    'morning' => array_values(array_filter($shiftsData, fn($s) => $s['period'] === 'morning')),
-                    'evening' => array_values(array_filter($shiftsData, fn($s) => $s['period'] === 'evening')),
+                'data' => [
+                    'shifts' => $shiftsData,
+                    'morning' => array_values(array_filter($shiftsData, fn ($s) => $s['period'] === 'morning')),
+                    'evening' => array_values(array_filter($shiftsData, fn ($s) => $s['period'] === 'evening')),
                 ],
             ];
         }
@@ -126,9 +129,9 @@ class SlotGenerationService
         [$morningSlots, $eveningSlots] = $this->buildSlots($workingShifts, $branchId, $clinicStaffId, $date);
 
         return [
-            'success'      => true,
+            'success' => true,
             'booking_mode' => 'time_slots',
-            'data'         => [
+            'data' => [
                 'morning' => $morningSlots,
                 'evening' => $eveningSlots,
             ],
@@ -162,10 +165,10 @@ class SlotGenerationService
             $duration = $this->findClosestSlotDuration($branchId, $clinicStaffId, $dayName, $exception->start_time);
 
             return [(object) [
-                'start_time'    => $exception->start_time,
-                'end_time'      => $exception->end_time,
+                'start_time' => $exception->start_time,
+                'end_time' => $exception->end_time,
                 'slot_duration' => $duration,
-                'capacity'      => $exception->capacity,
+                'capacity' => $exception->capacity,
             ]];
         }
 
@@ -201,7 +204,7 @@ class SlotGenerationService
             ->where('day_of_week', $dayName)
             ->where(function ($q) use ($clinicStaffId) {
                 $q->where('clinic_staff_id', $clinicStaffId)
-                  ->orWhereNull('clinic_staff_id');
+                    ->orWhereNull('clinic_staff_id');
             })
             ->orderByRaw('clinic_staff_id IS NULL ASC')
             ->get();
@@ -210,7 +213,7 @@ class SlotGenerationService
             return $defaultDuration;
         }
 
-        if (!$targetTime) {
+        if (! $targetTime) {
             return (int) $schedules->first()->slot_duration;
         }
 
@@ -227,6 +230,7 @@ class SlotGenerationService
     public function timeToMinutes(string $time): int
     {
         [$h, $m] = explode(':', $time);
+
         return ((int) $h) * 60 + ((int) $m);
     }
 
@@ -239,14 +243,14 @@ class SlotGenerationService
         $eveningSlots = [];
 
         foreach ($shifts as $shift) {
-            $shift        = (object) $shift;
+            $shift = (object) $shift;
             $currentStart = Carbon::parse("{$date} {$shift->start_time}");
-            $shiftEnd     = Carbon::parse("{$date} {$shift->end_time}");
-            $duration     = (int) $shift->slot_duration;
+            $shiftEnd = Carbon::parse("{$date} {$shift->end_time}");
+            $duration = (int) $shift->slot_duration;
 
             while ($currentStart->copy()->addMinutes($duration)->lte($shiftEnd)) {
                 $slotStart = $currentStart->format('H:i:s');
-                $slotEnd   = $currentStart->copy()->addMinutes($duration)->format('H:i:s');
+                $slotEnd = $currentStart->copy()->addMinutes($duration)->format('H:i:s');
 
                 $isBooked = Appointment::where('branch_id', $branchId)
                     ->where('clinic_staff_id', $clinicStaffId)
@@ -257,11 +261,11 @@ class SlotGenerationService
                     ->exists();
 
                 $slotData = [
-                    'time'        => $this->formatTimeToArabic($slotStart),
-                    'start_time'  => $slotStart,
-                    'end_time'    => $slotEnd,
-                    'is_available' => !$isBooked,
-                    'status'      => $isBooked ? 'booked' : 'available',
+                    'time' => $this->formatTimeToArabic($slotStart),
+                    'start_time' => $slotStart,
+                    'end_time' => $slotEnd,
+                    'is_available' => ! $isBooked,
+                    'status' => $isBooked ? 'booked' : 'available',
                 ];
 
                 if ($slotStart < self::EVENING_CUTOFF) {
@@ -282,9 +286,10 @@ class SlotGenerationService
      */
     public function formatTimeToArabic(string $timeString): string
     {
-        $time   = Carbon::parse($timeString);
-        $hour   = $time->format('g:i');
+        $time = Carbon::parse($timeString);
+        $hour = $time->format('g:i');
         $suffix = $time->format('A') === 'AM' ? 'ص' : 'م';
+
         return "{$hour} {$suffix}";
     }
 }

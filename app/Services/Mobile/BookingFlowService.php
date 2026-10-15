@@ -340,7 +340,7 @@ class BookingFlowService
                 'appointment_id' => $appointment->id,
                 'booking_code' => $appointment->booking_code,
                 'appointment' => [
-                    'doctor_name' => $appointment->doctor?->name ?? $doctor?->name ?? 'د. أحمد خليل',
+                    'doctor_name' => $appointment->doctor?->name ?? $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة',
                     'service' => $appointment->service?->title ?? $appointment->service?->name ?? $service?->title ?? $service?->name ?? 'كشف استشاري',
                     'date' => $date,
                     'time' => $timeArabic,
@@ -364,7 +364,7 @@ class BookingFlowService
             'appointment_id' => $appointmentId ?? 1,
             'booking_code' => $resolvedCode,
             'appointment' => [
-                'doctor_name' => $doctor?->name ?? 'د. أحمد خليل',
+                'doctor_name' => $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة',
                 'service' => $service?->title ?? $service?->name ?? 'كشف عيادة واستشارة أولى',
                 'date' => $dateFormatted,
                 'time' => '05:00 م',

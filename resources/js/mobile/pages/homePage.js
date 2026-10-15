@@ -148,6 +148,21 @@ async function loadClinicBranding() {
                     clinicSpecialtyEl.setAttribute('title', specName);
                 }
             }
+
+            // 4. Update clinic avatar / logo in header
+            const clinicAvatarImg = document.getElementById('clinic-header-avatar');
+            if (clinicAvatarImg && clinic.logo_url) {
+                clinicAvatarImg.src = clinic.logo_url;
+                if (clinic.name) {
+                    clinicAvatarImg.alt = clinic.name;
+                }
+            }
+
+            // 5. Update clinic header link
+            const clinicHeaderLink = document.getElementById('clinic-header-link');
+            if (clinicHeaderLink && clinic.id) {
+                clinicHeaderLink.href = `/mobile/doctor-profile?clinic_id=${clinic.id}`;
+            }
         }
     } catch (e) {
         console.warn('[homePage] Could not load clinic branding:', e);

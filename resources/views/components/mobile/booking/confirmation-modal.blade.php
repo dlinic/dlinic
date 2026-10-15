@@ -1,3 +1,8 @@
+@props([
+    'doctorName' => 'طبيب العيادة',
+    'clinicName' => 'العيادة التخصصية',
+])
+
 {{-- 
     ==============================================================================
     🌟 Booking Success Digital Ticket Modal (Mobile Confirmation)
@@ -54,7 +59,7 @@
                 <!-- Doctor -->
                 <div class="flex items-center gap-2.5">
                     <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0">stethoscope</span>
-                    <span class="font-black text-clinic-text">د. أحمد خليل (استشاري القلب والأوعية)</span>
+                    <span class="font-black text-clinic-text">{{ $doctorName }} ({{ $clinicName }})</span>
                 </div>
 
                 <!-- Branch -->

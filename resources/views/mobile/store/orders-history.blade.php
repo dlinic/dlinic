@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>سجل طلباتي السابقة - متجر عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>سجل طلباتي السابقة - متجر {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
-            backUrl="/mobile/store" 
+            backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
             title="سجل طلباتي ومشترياتي" 
-            subtitle="أرشيف الفواتير والشحنات الطبية" 
+            :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="true" 
         />
@@ -36,7 +36,7 @@
                                 <span class="text-xs font-black text-clinic-primary font-mono">{{ $order['total'] }}</span>
                             </div>
 
-                            <a href="{{ route('mobile.store.order-tracking') }}" class="bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary text-[10px] font-black px-3 py-1.5 rounded-xl border border-clinic-primary/20 transition-all">
+                            <a href="{{ route('mobile.store.order-tracking', array_filter(['order_id' => $order['id'], 'clinic_id' => $clinic?->id])) }}" class="bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary text-[10px] font-black px-3 py-1.5 rounded-xl border border-clinic-primary/20 transition-all">
                                 تتبع الشحنة والفاتورة
                             </a>
                         </div>

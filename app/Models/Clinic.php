@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 class Clinic extends Model
 {
-    use HasFactory, BelongsToCentral;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'clinics';
 
@@ -29,7 +29,7 @@ class Clinic extends Model
 
     protected $casts = [
         'starts_at' => 'date',
-        'ends_at'   => 'date',
+        'ends_at' => 'date',
     ];
 
     /**
@@ -53,7 +53,7 @@ class Clinic extends Model
                 $slug = $baseSlug;
                 $count = 1;
                 while (static::where('slug', $slug)->exists()) {
-                    $slug = $baseSlug . '-' . $count++;
+                    $slug = $baseSlug.'-'.$count++;
                 }
                 $clinic->slug = $slug;
             }
@@ -152,7 +152,7 @@ class Clinic extends Model
     public function hasFeature(string $featureKey): bool
     {
         $feature = Feature::where('key', $featureKey)->first();
-        if (!$feature) {
+        if (! $feature) {
             return false;
         }
 
@@ -168,15 +168,16 @@ class Clinic extends Model
     public function hasOnlinePaymentsEnabled(): bool
     {
         try {
-            if (!$this->hasFeature('online-payments')) {
+            if (! $this->hasFeature('online-payments')) {
                 return false;
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
                 return false;
             }
 
             $gateway = $this->paymentGateway;
+
             return $gateway !== null && $gateway->is_active && $gateway->isConfigured();
         } catch (\Throwable) {
             return false;
@@ -335,5 +336,21 @@ class Clinic extends Model
     public function prescriptions()
     {
         return $this->hasMany(\Modules\Patient\Models\Prescription::class, 'clinic_id');
+    }
+
+    /**
+     * Get the resolved public URL for the clinic logo.
+     */
+    public function getLogoUrlAttribute(): ?string
+    {
+        if (empty($this->logo)) {
+            return null;
+        }
+
+        if (filter_var($this->logo, FILTER_VALIDATE_URL)) {
+            return $this->logo;
+        }
+
+        return '/storage/'.ltrim($this->logo, '/');
     }
 }

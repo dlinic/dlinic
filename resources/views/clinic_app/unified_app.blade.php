@@ -109,12 +109,12 @@
             <div x-show="currentScreen === 'splash'" 
                  class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 to-slate-800 text-white relative">
                 
-                <div class="w-24 h-24 rounded-3xl bg-blue-600/20 flex items-center justify-center mb-6 border border-blue-400/30 animate-pulse">
+                <div class="w-36 h-36 rounded-3xl bg-blue-600/20 flex items-center justify-center mb-6 border border-blue-400/30 animate-pulse">
                     <template x-if="clinic.logo_url">
-                        <img :src="clinic.logo_url" class="w-20 h-20 object-contain rounded-2xl" alt="Logo">
+                        <img :src="clinic.logo_url" class="w-32 h-32 object-contain rounded-2xl" alt="Logo">
                     </template>
                     <template x-if="!clinic.logo_url">
-                        <i class="fa-solid fa-hospital-user text-4xl text-blue-400"></i>
+                        <i class="fa-solid fa-hospital-user text-5xl text-blue-400"></i>
                     </template>
                 </div>
 

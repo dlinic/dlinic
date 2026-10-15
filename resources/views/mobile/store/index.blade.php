@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>متجر مستلزمات العيادة - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>متجر مستلزمات العيادة - {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
@@ -9,8 +9,8 @@
                     <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </a>
                 <div class="text-right">
-                    <h1 class="text-sm font-black text-clinic-text">متجر مستلزمات العيادة</h1>
-                    <p class="text-[10px] text-clinic-muted">أجهزة ومكملات معتمدة من د. أحمد خليل</p>
+                    <h1 class="text-sm font-black text-clinic-text">متجر {{ $clinicName }}</h1>
+                    <p class="text-[10px] text-clinic-muted">مستلزمات وأجهزة معتمدة من {{ $doctorName }}</p>
                 </div>
             </div>
 
