@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>قائمة الرغبات والتقييمات - متجر عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>قائمة الرغبات والتقييمات - متجر {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
-            backUrl="/mobile/store" 
+            backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
             title="المفضلات والتقييمات" 
-            subtitle="المنتجات المحفوظة وآراء المرضى" 
+            :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="true" 
         />
@@ -29,7 +29,7 @@
                                 <span class="text-xs font-mono font-black text-clinic-primary block mt-0.5">{{ $item['price'] }}</span>
                             </div>
 
-                            <a href="{{ route('mobile.store.cart') }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs">
+                            <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs">
                                 <span class="material-symbols-outlined text-[16px]">shopping_cart</span>
                             </a>
                         </div>

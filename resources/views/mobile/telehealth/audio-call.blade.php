@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'chat'" :hideBottomNav="true">
-    <x-slot:title>المكالمة الصوتية الطبية - {{ $data['doctor_name'] ?? 'عيادة د. أحمد خليل' }}</x-slot:title>
+    <x-slot:title>المكالمة الصوتية الطبية - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-slate-950 text-white" id="audioCallContainer">
         
@@ -14,9 +14,9 @@
 
         <!-- 🔹 2. الصورة الدائرية مع حلقات موجات الصوت التفاعلية والعداد -->
         <x-mobile.telehealth.audio.doctor-avatar-waves 
-            :avatar="$data['avatar'] ?? ''"
-            :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
-            :specialty="$data['specialty'] ?? 'استشاري أمراض القلب والقسطرة'"
+            :avatar="$data['avatar'] ?? asset('images/default-doctor.svg')"
+            :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
+            :specialty="$data['specialty'] ?? 'الاستشارات الطبية المتخصصة'"
             :initialDuration="$data['call_duration'] ?? '12:45'"
             :statusText="$data['status_text'] ?? 'جاري المحادثة الصوتية مع الطبيب'"
         />

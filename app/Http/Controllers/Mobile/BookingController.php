@@ -22,24 +22,43 @@ class BookingController extends Controller
      */
     public function index(Request $request): View
     {
-        $branches = $this->bookingService->getAvailableBranches();
-        $services = $this->bookingService->getAvailableServices();
-        $firstServiceId = ! empty($services) ? (string) $services[0]['id'] : '1';
+        $activeClinicId = $request->query('clinic_id')
+            ?? $request->query('doctor_id')
+            ?? session('active_clinic_id')
+            ?? $request->cookie('active_clinic_id')
+            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
+
+        $clinic = null;
+        if ($activeClinicId) {
+            $clinic = \App\Models\Clinic::where('id', (int) $activeClinicId)->where('status', 'active')->first();
+        }
+        if (! $clinic) {
+            $clinic = \App\Models\Clinic::where('status', 'active')->first();
+        }
+
+        $branches = $this->bookingService->getAvailableBranches($clinic?->id);
+        $services = $this->bookingService->getAvailableServices($clinic?->id);
         $firstBranchId = ! empty($branches) ? (string) $branches[0]['id'] : '1';
 
         $selectedBranchId = (string) $request->query('branch', $request->query('branch_id', ''));
+        $effectiveBranchId = $selectedBranchId !== '' ? $selectedBranchId : $firstBranchId;
+
         $selectedServiceId = (string) $request->query('service', $request->query('service_id', ''));
-        $upcomingDates = $this->bookingService->getUpcomingDates();
-        $timeSlots = $this->bookingService->getTimeSlots();
+        $upcomingDates = $this->bookingService->getUpcomingDates(null, is_numeric($effectiveBranchId) ? (int) $effectiveBranchId : null);
 
         $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? ($upcomingDates[0]['date_string'] ?? \Carbon\Carbon::today()->toDateString());
         $selectedDate = (string) $request->query('date', $firstAvailableDate);
+
+        $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId);
 
         $patientUser = auth('patient')->user() ?? auth()->user();
         $defaultName = $patientUser?->name ?? '';
         $defaultPhone = $patientUser?->phone ?? '';
 
         return view('mobile.booking', [
+            'clinic' => $clinic,
+            'doctorName' => $clinic?->doctor_name ?? 'طبيب العيادة',
+            'clinicName' => $clinic?->name ?? 'عيادة تخصصية',
             'branches' => $branches,
             'services' => $services,
             'upcomingDates' => $upcomingDates,

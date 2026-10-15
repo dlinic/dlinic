@@ -5,7 +5,7 @@
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
-            avatarIcon="health_and_safety"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="__('mobile.active_doctor.header_title')"
             :subtitle="__('mobile.active_doctor.header_subtitle')"
         />

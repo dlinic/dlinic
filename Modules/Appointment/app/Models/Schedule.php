@@ -2,16 +2,14 @@
 
 namespace Modules\Appointment\Models;
 
-use App\Traits\BelongsToTenant;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\Clinic;
 use App\Models\Branch;
 use App\Models\ClinicStaff;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class Schedule extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
 
     protected $table = 'schedules';
 
@@ -57,13 +55,13 @@ class Schedule extends Model
     }
 
     public const DAYS_TO_NUM = [
-        'sunday'    => 1,
-        'monday'    => 2,
-        'tuesday'   => 3,
+        'sunday' => 1,
+        'monday' => 2,
+        'tuesday' => 3,
         'wednesday' => 4,
-        'thursday'  => 5,
-        'friday'    => 6,
-        'saturday'  => 7,
+        'thursday' => 5,
+        'friday' => 6,
+        'saturday' => 7,
     ];
 
     /**
@@ -79,11 +77,12 @@ class Schedule extends Model
      */
     public function getDayNumberAttribute(): ?int
     {
-        if (!$this->day_of_week) {
+        if (! $this->day_of_week) {
             return null;
         }
 
         $key = strtolower($this->day_of_week);
+
         return self::DAYS_TO_NUM[$key] ?? null;
     }
 

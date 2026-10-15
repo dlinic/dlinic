@@ -202,10 +202,16 @@ export function setClinicId(clinicId) {
         localStorage.setItem(STORAGE_KEYS.CLINIC_ID, idStr);
         localStorage.setItem(STORAGE_KEYS.ACTIVE_DOCTOR, idStr);
         localStorage.setItem(STORAGE_KEYS.SELECTED_DOCTOR, idStr);
+        if (typeof document !== 'undefined') {
+            document.cookie = `active_clinic_id=${idStr}; path=/; max-age=31536000; SameSite=Lax`;
+        }
     } else if (clinicId === null || clinicId === undefined || clinicId === '') {
         localStorage.removeItem(STORAGE_KEYS.CLINIC_ID);
         localStorage.removeItem(STORAGE_KEYS.ACTIVE_DOCTOR);
         localStorage.removeItem(STORAGE_KEYS.SELECTED_DOCTOR);
+        if (typeof document !== 'undefined') {
+            document.cookie = 'active_clinic_id=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+        }
     }
 }
 

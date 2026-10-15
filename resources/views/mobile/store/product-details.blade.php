@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>تفاصيل المنتج - متجر عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>تفاصيل المنتج - {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
-            backUrl="/mobile/store" 
+            backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
             title="تفاصيل المنتج" 
-            subtitle="مستلزمات طبية معتمدة" 
+            :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="true" 
         />
@@ -41,7 +41,7 @@
             <div class="bg-clinic-primary-soft border border-clinic-primary/30 rounded-2xl p-3.5 space-y-1 text-xs">
                 <div class="flex items-center gap-1.5 text-clinic-primary font-black">
                     <span class="material-symbols-outlined text-[16px]">verified</span>
-                    <span>توصية د. أحمد خليل:</span>
+                    <span>توصية {{ $doctorName }}:</span>
                 </div>
                 <p class="text-[11px] text-clinic-text leading-relaxed font-medium">
                     {{ $data['doctor_recommendation'] }}

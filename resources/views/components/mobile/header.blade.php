@@ -14,8 +14,12 @@
     $appName = config('app.name', 'Dlinic');
     $appMode = config('clinicapps.app_mode', 'aggregator');
 
-    // 1. Resolve active clinic from request or session
-    $activeClinicId = request('clinic_id') ?? request('doctor_id') ?? session('active_clinic_id');
+    // 1. Resolve active clinic from request or session or cookie
+    $activeClinicId = request('clinic_id')
+        ?? request('doctor_id')
+        ?? session('active_clinic_id')
+        ?? request()->cookie('active_clinic_id')
+        ?? (auth()->guard('patient')->check() ? auth()->guard('patient')->user()?->clinic_id : null);
     $activeClinic = null;
 
     if ($activeClinicId && \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
@@ -36,12 +40,12 @@
 
     // If active clinic is chosen: display doctor/clinic name and logo
     // If NO clinic is chosen (or unauthenticated): ALWAYS display official Dlinic branding
-    $displayTitle = $title ?: ($hasActiveClinic ? ($activeClinic->doctor_name ?: $activeClinic->name) : $appName);
+    $displayTitle = $title ?: ($hasActiveClinic ? ($activeClinic->name ?: $activeClinic->doctor_name) : $appName);
     $specialtyName = $hasActiveClinic
         ? (is_object($activeClinic->specialty) ? ($activeClinic->specialty->name ?? null) : (is_string($activeClinic->specialty) ? $activeClinic->specialty : null))
         : null;
     $clinicFallbackSubtitle = ($hasActiveClinic && $activeClinic->doctor_name && $activeClinic->name !== $activeClinic->doctor_name)
-        ? $activeClinic->name
+        ? ($activeClinic->doctor_name ?: (app()->getLocale() === 'ar' ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic'))
         : (app()->getLocale() === 'ar' ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic');
     $displaySubtitle = $subtitle ?: ($specialtyName ?: ($hasActiveClinic ? $clinicFallbackSubtitle : 'Care Closer To You'));
     $displayAvatar = $avatar ?: ($hasActiveClinic && $activeClinic->logo_url ? $activeClinic->logo_url : $appLogoPng);
@@ -75,16 +79,17 @@
                 </div>
             @else
                 <!-- Doctor Avatar / Dlinic Logo (Clickable to Profile if clinic active, or Choose Doctor) -->
-                <a href="{{ $hasActiveClinic ? '/mobile/doctor-profile' : '/mobile/choose-doctor' }}" 
+                <a href="{{ $hasActiveClinic ? '/mobile/doctor-profile?clinic_id='.$activeClinic->id : '/mobile/choose-doctor' }}" 
+                   id="clinic-header-link"
                    class="flex items-center gap-2.5 min-w-0 flex-1 group" 
                    title="{{ $hasActiveClinic ? 'عرض بروفايل الطبيب وفروع العيادة' : 'اختيار العيادة أو الطبيب' }}">
                     <div class="relative shrink-0">
-                        <div class="w-11 h-11 {{ $hasActiveClinic ? 'rounded-full border-2 border-clinic-primary' : 'rounded-2xl border border-clinic-border' }} overflow-hidden shadow-xs bg-clinic-card flex items-center justify-center">
-                            <img alt="{{ $displayTitle }}" class="w-full h-full object-contain p-1 {{ $hasActiveClinic ? 'rounded-full' : 'rounded-xl' }}" src="{{ $displayAvatar }}"/>
+                        <div id="clinic-avatar-container" class="w-11 h-11 {{ $hasActiveClinic ? 'rounded-full border-2 border-clinic-primary' : 'rounded-2xl border border-clinic-border' }} overflow-hidden shadow-xs bg-clinic-card flex items-center justify-center">
+                            <img id="clinic-header-avatar" alt="{{ $displayTitle }}" class="w-full h-full object-contain p-1 {{ $hasActiveClinic ? 'rounded-full' : 'rounded-xl' }}" src="{{ $displayAvatar }}"/>
                         </div>
                         @if($hasActiveClinic)
                             <!-- Live Clinic Presence Dot -->
-                            <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success ring-2 ring-clinic-card flex items-center justify-center shadow-xs" title="متواجد بالعيادة">
+                            <span id="clinic-presence-dot" class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success ring-2 ring-clinic-card flex items-center justify-center shadow-xs" title="متواجد بالعيادة">
                                 <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                             </span>
                         @endif
@@ -93,11 +98,11 @@
                     <!-- Clinic & Doctor Meta -->
                     <div class="flex flex-col items-start min-w-0 flex-1 justify-center">
                         <div class="flex items-center gap-1 min-w-0 w-full">
-                            <span id="clinic-name" class="text-xs font-black text-clinic-text tracking-tight truncate max-w-[145px]" title="{{ $displayTitle }}">{{ $displayTitle }}</span>
+                            <span id="clinic-name" class="text-xs font-black text-clinic-text tracking-tight leading-snug line-clamp-2 break-words" title="{{ $displayTitle }}">{{ $displayTitle }}</span>
                         </div>
                         @if($displaySubtitle)
                             <div class="flex items-center gap-1.5 mt-0.5 min-w-0 w-full">
-                                <span id="clinic-specialty" class="text-[10px] text-clinic-muted font-bold truncate max-w-[145px]" title="{{ $displaySubtitle }}">{{ $displaySubtitle }}</span>
+                                <span id="clinic-specialty" class="text-[10px] text-clinic-muted font-bold truncate block w-full leading-tight" title="{{ $displaySubtitle }}">{{ $displaySubtitle }}</span>
                             </div>
                         @endif
                     </div>

@@ -18,10 +18,17 @@ class BookingService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getAvailableBranches(): array
+    public function getAvailableBranches(?int $clinicId = null): array
     {
         try {
-            $dbBranches = Branch::where('status', 'active')->get();
+            $query = Branch::where('status', 'active');
+            if ($clinicId) {
+                $query->where('clinic_id', $clinicId);
+            }
+            $dbBranches = $query->get();
+            if ($dbBranches->isEmpty() && $clinicId) {
+                $dbBranches = Branch::where('status', 'active')->get();
+            }
             if ($dbBranches->isNotEmpty()) {
                 return $dbBranches->map(function ($b, $index) {
                     $city = str_contains($b->address ?? '', 'الجيزة') ? 'الجيزة' : (str_contains($b->address ?? '', 'الإسكندرية') ? 'الإسكندرية' : 'القاهرة');
@@ -109,22 +116,29 @@ class BookingService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getAvailableServices(): array
+    public function getAvailableServices(?int $clinicId = null): array
     {
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('services')) {
-                $dbServices = \Illuminate\Support\Facades\DB::table('services')->where('is_active', 1)->get();
+                $query = \Illuminate\Support\Facades\DB::table('services')->where('is_active', 1);
+                if ($clinicId) {
+                    $query->where('clinic_id', $clinicId);
+                }
+                $dbServices = $query->get();
+                if ($dbServices->isEmpty() && $clinicId) {
+                    $dbServices = \Illuminate\Support\Facades\DB::table('services')->where('is_active', 1)->get();
+                }
                 if ($dbServices->isNotEmpty()) {
                     return $dbServices->map(function ($s, $index) {
                         return [
                             'id' => (string) $s->id,
                             'slug' => 'service-'.$s->id,
                             'title' => $s->title,
-                            'description' => $index === 0 ? 'تشخيص سريري شامل وفحص نبض وضغط وتخطيط مبدئي' : ($index === 1 ? 'فحص تخطيط كهربية القلب تحت المجهود وتحليل استجابة الشرايين' : 'فحص دقيق بالموجات الصوتية لتقييم كفاءة الصمامات وعضلة القلب'),
+                            'description' => $s->title.' - تشخيص دقيق وفحص سريري معتمد',
                             'duration' => '25 دقيقة',
                             'price' => (float) $s->price,
                             'price_formatted' => number_format((float) $s->price).' ج.م',
-                            'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'cardiology'),
+                            'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'medical_services'),
                             'badge' => $index === 0 ? 'الأكثر طلباً' : null,
                             'type' => 'primary',
                         ];
@@ -235,8 +249,9 @@ class BookingService
             6 => 'saturday',
         ];
 
-        // Fetch active days from schedules
-        $activeDays = Schedule::where('is_active', true)
+        // Fetch active days from schedules (bypass TenantScope because schedules table has branch_id, not clinic_id)
+        $activeDays = Schedule::withoutGlobalScopes()
+            ->where('is_active', true)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->pluck('day_of_week')
             ->map(function ($d) use ($dayIntMap) {
@@ -274,7 +289,8 @@ class BookingService
         // Exceptions in range
         $startDate = $today->toDateString();
         $endDate = (clone $today)->addDays($totalDays)->toDateString();
-        $exceptions = ScheduleException::where('is_closed', true)
+        $exceptions = ScheduleException::withoutGlobalScopes()
+            ->where('is_closed', true)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->whereBetween('date', [$startDate, $endDate])
             ->get()
@@ -335,24 +351,67 @@ class BookingService
      */
     public function getTimeSlots(?string $date = null, ?string $branchId = null): array
     {
+        try {
+            $targetDate = $date ?: Carbon::tomorrow()->toDateString();
+            $numericBranchId = is_numeric($branchId) ? (int) $branchId : null;
+
+            $branch = null;
+            if ($numericBranchId) {
+                $branch = Branch::find($numericBranchId);
+            }
+            if (! $branch) {
+                $branch = Branch::first();
+            }
+
+            if ($branch) {
+                $clinicId = (int) $branch->clinic_id;
+                $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'doctor')->first()
+                    ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+                $doctorId = $doctor ? (int) $doctor->id : 1;
+
+                $slotService = app(\App\Services\Schedule\SlotGenerationService::class);
+                $res = $slotService->generateSlots((int) $branch->id, $doctorId, $targetDate, $clinicId);
+
+                if (! empty($res['success']) && ! empty($res['data'])) {
+                    $morning = collect($res['data']['morning'] ?? [])->map(fn ($s) => [
+                        'time' => $s['time'] ?? $s['start_time'],
+                        'value' => $s['start_time'],
+                        'is_available' => (bool) ($s['is_available'] ?? true),
+                    ])->values()->all();
+
+                    $evening = collect($res['data']['evening'] ?? [])->map(fn ($s) => [
+                        'time' => $s['time'] ?? $s['start_time'],
+                        'value' => $s['start_time'],
+                        'is_available' => (bool) ($s['is_available'] ?? true),
+                    ])->values()->all();
+
+                    if (! empty($morning) || ! empty($evening)) {
+                        return [
+                            'morning' => $morning,
+                            'evening' => $evening,
+                        ];
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // fallback
+        }
+
         return [
-            'morning' => [
-                ['time' => '10:00 ص', 'value' => '10:00:00', 'is_available' => true],
-                ['time' => '10:30 ص', 'value' => '10:30:00', 'is_available' => true],
-                ['time' => '11:00 ص', 'value' => '11:00:00', 'is_available' => false], // Booked
-                ['time' => '11:30 ص', 'value' => '11:30:00', 'is_available' => true],
-                ['time' => '12:00 ظ', 'value' => '12:00:00', 'is_available' => true],
-                ['time' => '12:30 ظ', 'value' => '12:30:00', 'is_available' => true],
-            ],
+            'morning' => [],
             'evening' => [
+                ['time' => '04:00 م', 'value' => '16:00:00', 'is_available' => true],
+                ['time' => '04:30 م', 'value' => '16:30:00', 'is_available' => true],
                 ['time' => '05:00 م', 'value' => '17:00:00', 'is_available' => true],
                 ['time' => '05:30 م', 'value' => '17:30:00', 'is_available' => true],
-                ['time' => '06:00 م', 'value' => '18:00:00', 'is_available' => false], // Booked
+                ['time' => '06:00 م', 'value' => '18:00:00', 'is_available' => true],
                 ['time' => '06:30 م', 'value' => '18:30:00', 'is_available' => true],
                 ['time' => '07:00 م', 'value' => '19:00:00', 'is_available' => true],
                 ['time' => '07:30 م', 'value' => '19:30:00', 'is_available' => true],
                 ['time' => '08:00 م', 'value' => '20:00:00', 'is_available' => true],
                 ['time' => '08:30 م', 'value' => '20:30:00', 'is_available' => true],
+                ['time' => '09:00 م', 'value' => '21:00:00', 'is_available' => true],
+                ['time' => '09:30 م', 'value' => '21:30:00', 'is_available' => true],
             ],
         ];
     }
@@ -415,12 +474,20 @@ class BookingService
             'notes' => $data['notes'] ?? null,
         ], $user);
 
-        $bookingCode = $result['booking_code'] ?? ('BK-'.random_int(10000, 99999));
+        if (isset($result['success']) && $result['success'] === false) {
+            abort(response()->json([
+                'status' => 'error',
+                'message' => $result['message'] ?? 'فشل تأكيد الحجز',
+            ], 422));
+        }
+
+        $bookingCode = $result['booking_code'] ?? ($result['data']['booking_code'] ?? ('APT-'.random_int(10000, 99999)));
+        $appointmentId = isset($result['data']['id']) ? $result['data']['id'] : (isset($result['data']->id) ? $result['data']->id : null);
 
         return [
             'success' => true,
             'booking_code' => $bookingCode,
-            'appointment_id' => isset($result['data']) ? $result['data']->id : null,
+            'appointment_id' => $appointmentId,
             'patient_name' => $data['patient_name'] ?? 'مريض العيادة',
             'patient_phone' => $data['patient_phone'] ?? '',
             'branch' => $selectedBranch,

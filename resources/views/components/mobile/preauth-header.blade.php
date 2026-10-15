@@ -7,8 +7,8 @@
     'actionText' => null,
     'actionUrl' => null,
     'actionIcon' => null,
-    'showThemeToggle' => false,
-    'showLanguageSwitcher' => false,
+    'showThemeToggle' => true,
+    'showLanguageSwitcher' => true,
 ])
 
 @php
@@ -42,7 +42,9 @@
                class="w-8 h-8 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0">
                 <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_forward</span>
             </a>
-        @elseif($displayAvatar)
+        @endif
+
+        @if($displayAvatar)
             <!-- Circular Avatar with Brand Ring -->
             <div class="relative shrink-0">
                 <div class="w-9 h-9 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-card flex items-center justify-center">
@@ -86,6 +88,29 @@
                class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ $actionIcon }}</span>
             </a>
+        @endif
+
+        @if($showLanguageSwitcher && app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled())
+            <!-- Language Switcher Trigger Modal Button -->
+            <button id="language-switcher-btn"
+                    data-open-language-modal
+                    type="button"
+                    title="{{ __('mobile.common.switch_language') }}"
+                    aria-label="{{ __('mobile.common.switch_language') }}"
+                    class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[16px]">translate</span>
+            </button>
+        @endif
+
+        @if($showThemeToggle)
+            <!-- Quick Theme Toggle Button -->
+            <button id="theme-toggle-btn"
+                    type="button"
+                    title="{{ __('mobile.common.switch_theme') }}"
+                    aria-label="{{ __('mobile.common.switch_theme') }}"
+                    class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[15px]" id="theme-icon">dark_mode</span>
+            </button>
         @endif
     </div>
 

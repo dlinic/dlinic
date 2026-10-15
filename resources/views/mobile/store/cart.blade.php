@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>سلة المشتريات - متجر عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>سلة المشتريات - متجر {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
-            backUrl="/mobile/store" 
+            backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
             title="سلة المشتريات" 
-            subtitle="مراجعة وتأكيد طلب المستلزمات" 
+            :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="true" 
         />
@@ -67,10 +67,14 @@
             </div>
 
             <!-- زر إتمام الطلب والدفع -->
-            <a href="{{ route('mobile.store.order-tracking') }}" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">local_shipping</span>
-                <span>تأكيد الطلب والشحن ({{ $data['total'] }} ج.م)</span>
-            </a>
+            <form action="{{ route('mobile.store.checkout') }}" method="POST" class="w-full">
+                @csrf
+                <input type="hidden" name="clinic_id" value="{{ $clinic?->id }}">
+                <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">local_shipping</span>
+                    <span>تأكيد الطلب والشحن ({{ $data['total'] }} ج.م)</span>
+                </button>
+            </form>
 
         </div>
     </div>

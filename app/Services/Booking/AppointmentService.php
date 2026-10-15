@@ -24,8 +24,7 @@ class AppointmentService
 {
     public function __construct(
         protected ?PushNotificationService $pushNotification = null
-    )
-    {
+    ) {
         $this->pushNotification = $pushNotification ?? app(PushNotificationService::class);
     }
     // -------------------------------------------------------------------------
@@ -48,9 +47,9 @@ class AppointmentService
         $this->cancelExpiredPaymentAppointments($clinicId);
 
         // 2. Validate branch belongs to clinic
-        $branchId = (int)$data['branch_id'];
+        $branchId = (int) $data['branch_id'];
         $branch = Branch::where('id', $branchId)->where('clinic_id', $clinicId)->first();
-        if (!$branch) {
+        if (! $branch) {
             return $this->error(403, 'الفرع المحدد غير موجود أو لا ينتمي لعيادتك.');
         }
 
@@ -59,7 +58,7 @@ class AppointmentService
 
         // 4. Validate patient belongs to clinic
         $patient = Patient::where('id', $patientId)->where('clinic_id', $clinicId)->first();
-        if (!$patient) {
+        if (! $patient) {
             return $this->error(403, 'المريض المحدد غير موجود أو لا ينتمي لعيادتك.');
         }
 
@@ -68,15 +67,15 @@ class AppointmentService
         $formattedStart = date('H:i:s', strtotime($data['start_time']));
         $formattedEnd = isset($data['end_time'])
             ? date('H:i:s', strtotime($data['end_time']))
-            : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
+            : date('H:i:s', strtotime($data['start_time'].' +30 minutes'));
 
         // 5.5 Validate booking window & check clinic approval
         $notes = $data['notes'] ?? null;
-        $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+        $setting = $this->getClinicAppointmentSetting($clinicId);
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
         $requiresApproval = $setting ? (bool) $setting->requires_approval : false;
         $isStaffUser = $actingUser instanceof ClinicStaff;
-        $needsClinicApproval = $requiresApproval && !$isStaffUser;
+        $needsClinicApproval = $requiresApproval && ! $isStaffUser;
 
         // Abuse Check: patients with >= 3 expired/unpaid cancellations in past 30 days
         $abuseCount = Appointment::withoutGlobalScopes()
@@ -87,9 +86,9 @@ class AppointmentService
             ->where('created_at', '>=', Carbon::now()->subDays(30))
             ->count();
 
-        if ($abuseCount >= 3 && !$isStaffUser) {
+        if ($abuseCount >= 3 && ! $isStaffUser) {
             $needsClinicApproval = true;
-            $notes = ($notes ? $notes . ' | ' : '') . 'تنبيه نظام: تم تحويل الحجز للموافقة المسبقة بسبب تكرار عدم سداد 3 حجوزات سابقة خلال 30 يوماً.';
+            $notes = ($notes ? $notes.' | ' : '').'تنبيه نظام: تم تحويل الحجز للموافقة المسبقة بسبب تكرار عدم سداد 3 حجوزات سابقة خلال 30 يوماً.';
         }
 
         if ($bookingWindowDays !== null && $bookingWindowDays > 0) {
@@ -101,21 +100,21 @@ class AppointmentService
 
         // 6. Validate slot is within working schedule / exceptions
         $slotCheck = $this->validateSlotAvailability($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
-        if (!$slotCheck['available']) {
+        if (! $slotCheck['available']) {
             return $this->error(422, $slotCheck['message']);
         }
 
         // 7. Follow-Up Detection & Pricing
         $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
         $followupFee = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
-        $isFollowup = !empty($data['is_followup']);
-        $consultationType = ($data['consultation_type'] ?? (!empty($data['is_video_call']) ? 'video_call' : 'in_clinic'));
+        $isFollowup = ! empty($data['is_followup']);
+        $consultationType = ($data['consultation_type'] ?? (! empty($data['is_video_call']) ? 'video_call' : 'in_clinic'));
 
-        if (!$isFollowup && $followupWindow > 0) {
+        if (! $isFollowup && $followupWindow > 0) {
             $hasRecentCompleted = Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
                 ->where('patient_id', $patientId)
-                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->where('status', 'completed')
                 ->where('appointment_date', '>=', Carbon::parse($date)->subDays($followupWindow)->format('Y-m-d'))
                 ->exists();
@@ -126,7 +125,7 @@ class AppointmentService
         }
 
         // 8. Build notes & check payment method
-        $serviceId = isset($data['service_id']) && !empty($data['service_id']) ? (int)$data['service_id'] : null;
+        $serviceId = isset($data['service_id']) && is_numeric($data['service_id']) && (int) $data['service_id'] > 0 ? (int) $data['service_id'] : null;
 
         $requestedMethod = $data['payment_method'] ?? 'cash';
         $isOnlinePayment = in_array($requestedMethod, ['online_paymob', 'card', 'wallet'], true);
@@ -139,15 +138,15 @@ class AppointmentService
             $service = Service::find($serviceId);
             $amount = (float) ($service?->price ?? 0.0);
         }
-        if (!$isFollowup && $amount <= 0.0) {
+        if (! $isFollowup && $amount <= 0.0) {
             $amount = 100.0; // Default consultation fee
         }
 
         $isFreeFollowup = ($isFollowup && $amount <= 0.0);
 
         $clinic = Clinic::find($clinicId);
-        if ($isOnlinePayment && !$isFreeFollowup) {
-            if (!$clinic || !$clinic->hasOnlinePaymentsEnabled()) {
+        if ($isOnlinePayment && ! $isFreeFollowup) {
+            if (! $clinic || ! $clinic->hasOnlinePaymentsEnabled()) {
                 return $this->error(422, 'الدفع الإلكتروني غير متاح لهذه العيادة بناءً على باقتها الحالية أو إعدادات البوابة.');
             }
         }
@@ -157,9 +156,9 @@ class AppointmentService
         $remainingAmount = null;
         $amountToChargeOnline = $amount;
 
-        if ($isOnlinePayment && !$isFreeFollowup && $amount > 0) {
+        if ($isOnlinePayment && ! $isFreeFollowup && $amount > 0) {
             $depType = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
-            $depVal  = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
+            $depVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
             if ($depType === 'fixed' && $depVal > 0) {
                 $depositAmount = min($depVal, $amount);
@@ -187,7 +186,7 @@ class AppointmentService
                 $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval,
                 $consultationType, $bookedByType, $bookedById
             ) {
-                $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+                $setting = $this->getClinicAppointmentSetting($clinicId);
                 $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
                 if ($isTimeSlotEnabled) {
@@ -196,7 +195,7 @@ class AppointmentService
                         ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                         ->where('start_time', '<', $formattedEnd)
                         ->where('end_time', '>', $formattedStart)
-                        ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                        ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                         ->lockForUpdate()
                         ->exists();
 
@@ -209,7 +208,7 @@ class AppointmentService
                         $bookedCount = Appointment::where('branch_id', $branchId)
                             ->whereDate('appointment_date', $date)
                             ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                             ->where('start_time', '<', $shift['end_time'])
                             ->where('end_time', '>', $shift['start_time'])
                             ->lockForUpdate()
@@ -221,33 +220,33 @@ class AppointmentService
                     }
                 }
 
-                $initialStatus = $needsClinicApproval 
-                    ? 'pending' 
-                    : (($isOnlinePayment && !$isFreeFollowup) ? 'pending' : 'confirmed');
+                $initialStatus = $needsClinicApproval
+                    ? 'pending'
+                    : (($isOnlinePayment && ! $isFreeFollowup) ? 'pending' : 'confirmed');
 
-                $initialPaymentStatus = $isFreeFollowup 
-                    ? 'paid' 
+                $initialPaymentStatus = $isFreeFollowup
+                    ? 'paid'
                     : ($needsClinicApproval ? 'unpaid' : ($isOnlinePayment ? 'pending' : 'unpaid'));
 
-                $initialMethod = $isFreeFollowup 
-                    ? 'free_followup' 
+                $initialMethod = $isFreeFollowup
+                    ? 'free_followup'
                     : ($isOnlinePayment ? 'online_paymob' : 'cash');
 
-                $initialDeadline = (!$needsClinicApproval && $isOnlinePayment && !$isFreeFollowup) 
-                    ? Carbon::now()->addMinutes(15) 
+                $initialDeadline = (! $needsClinicApproval && $isOnlinePayment && ! $isFreeFollowup)
+                    ? Carbon::now()->addMinutes(15)
                     : null;
 
                 $assignedQueueNumber = null;
-                if (!$isTimeSlotEnabled) {
+                if (! $isTimeSlotEnabled) {
                     $maxQueue = Appointment::withoutGlobalScopes()
                         ->where('clinic_id', $clinicId)
                         ->where('branch_id', $branchId)
-                        ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                        ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                         ->whereDate('appointment_date', $date)
                         ->lockForUpdate()
                         ->max('queue_number');
 
-                    $assignedQueueNumber = ($maxQueue ? (int)$maxQueue : 0) + 1;
+                    $assignedQueueNumber = ($maxQueue ? (int) $maxQueue : 0) + 1;
                 }
 
                 $appointmentData = [
@@ -275,7 +274,10 @@ class AppointmentService
                     $appointmentData['consultation_type'] = $consultationType;
                 }
 
-                $appointment = Appointment::create($appointmentData);
+                $existingColumns = \Illuminate\Support\Facades\Schema::getColumnListing('appointments');
+                $safeAppointmentData = array_intersect_key($appointmentData, array_flip($existingColumns));
+
+                $appointment = Appointment::create($safeAppointmentData);
 
                 if ($consultationType === 'video_call' && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
                     app(\Modules\VideoCall\Services\VideoCallBookingService::class)
@@ -285,8 +287,9 @@ class AppointmentService
                 return $appointment;
             });
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Appointment save error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return $this->error(500, 'حدث خطأ أثناء حفظ الموعد. يرجى المحاولة مرة أخرى: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Appointment save error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
+            return $this->error(500, 'حدث خطأ أثناء حفظ الموعد. يرجى المحاولة مرة أخرى: '.$e->getMessage());
         }
 
         if ($appointment === 'clash') {
@@ -297,7 +300,7 @@ class AppointmentService
             return $this->error(422, 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إضافة حجز جديد.');
         }
 
-        if (!$appointment || !($appointment instanceof Appointment)) {
+        if (! $appointment || ! ($appointment instanceof Appointment)) {
             return $this->error(422, 'تعذر إتمام الحجز.');
         }
 
@@ -308,16 +311,16 @@ class AppointmentService
             $this->pushNotification->notifyNewAppointment($appointment, $actingUser);
 
             return [
-                'success'      => true,
-                'status_code'  => 201,
-                'message'      => 'تم تأكيد حجز موعد الاستشارة المجانية بنجاح.',
+                'success' => true,
+                'status_code' => 201,
+                'message' => 'تم تأكيد حجز موعد الاستشارة المجانية بنجاح.',
                 'booking_code' => $appointment->booking_code,
-                'payment'      => [
-                    'required'    => false,
-                    'method'      => 'free_followup',
+                'payment' => [
+                    'required' => false,
+                    'method' => 'free_followup',
                     'is_followup' => true,
                 ],
-                'data'         => $this->formatAppointmentItem($appointment),
+                'data' => $this->formatAppointmentItem($appointment),
             ];
         }
 
@@ -326,16 +329,16 @@ class AppointmentService
             $this->pushNotification->notifyNewAppointment($appointment, $actingUser);
 
             return [
-                'success'      => true,
-                'status_code'  => 201,
-                'message'      => 'تم تسجيل طلب الحجز بنجاح وهو قيد مراجعة طاقم العيادة للموافقة عليه.' . ($isOnlinePayment ? ' سيتم إشعاركم فور الموافقة لإتمام عملية السداد.' : ''),
+                'success' => true,
+                'status_code' => 201,
+                'message' => 'تم تسجيل طلب الحجز بنجاح وهو قيد مراجعة طاقم العيادة للموافقة عليه.'.($isOnlinePayment ? ' سيتم إشعاركم فور الموافقة لإتمام عملية السداد.' : ''),
                 'booking_code' => $appointment->booking_code,
-                'payment'      => [
-                    'required'         => false,
+                'payment' => [
+                    'required' => false,
                     'pending_approval' => true,
-                    'method'           => $requestedMethod,
+                    'method' => $requestedMethod,
                 ],
-                'data'         => $this->formatAppointmentItem($appointment),
+                'data' => $this->formatAppointmentItem($appointment),
             ];
         }
 
@@ -360,39 +363,39 @@ class AppointmentService
             $paymentResponse = $gateway->initiatePayment($payload);
 
             Payment::create([
-                'clinic_id'         => $clinicId,
-                'appointment_id'    => $appointment->id,
-                'patient_id'        => $patientId,
-                'amount'            => $amountToChargeOnline,
-                'currency'          => 'EGP',
-                'payment_method'    => $requestedMethod === 'wallet' ? 'wallet' : 'card',
-                'gateway_name'      => 'paymob',
-                'paymob_order_id'   => $paymentResponse->gatewayOrderId,
-                'checkout_url'      => $paymentResponse->redirectUrl,
-                'payment_token'     => $paymentResponse->paymentToken,
-                'idempotency_token' => sha1((string) $appointment->id . '-' . (string) $amountToChargeOnline),
-                'status'            => 'pending',
+                'clinic_id' => $clinicId,
+                'appointment_id' => $appointment->id,
+                'patient_id' => $patientId,
+                'amount' => $amountToChargeOnline,
+                'currency' => 'EGP',
+                'payment_method' => $requestedMethod === 'wallet' ? 'wallet' : 'card',
+                'gateway_name' => 'paymob',
+                'paymob_order_id' => $paymentResponse->gatewayOrderId,
+                'checkout_url' => $paymentResponse->redirectUrl,
+                'payment_token' => $paymentResponse->paymentToken,
+                'idempotency_token' => sha1((string) $appointment->id.'-'.(string) $amountToChargeOnline),
+                'status' => 'pending',
             ]);
 
             return [
-                'success'      => true,
-                'status_code'  => 201,
-                'message'      => ($depositAmount !== null && $depositAmount < $amount)
+                'success' => true,
+                'status_code' => 201,
+                'message' => ($depositAmount !== null && $depositAmount < $amount)
                     ? 'تم تسجيل طلب الحجز مبدئياً. يرجى سداد العربون لتأكيد الموعد.'
                     : 'تم تسجيل طلب الحجز مبدئياً. يرجى إتمام السداد لتأكيد الموعد.',
                 'booking_code' => $appointment->booking_code,
-                'payment'      => [
-                    'required'         => true,
-                    'method'           => $requestedMethod === 'wallet' ? 'wallet' : 'card',
-                    'redirect_url'     => $paymentResponse->redirectUrl,
-                    'payment_token'    => $paymentResponse->paymentToken,
-                    'amount'           => $amountToChargeOnline,
-                    'total_amount'     => $amount,
-                    'deposit_amount'   => $depositAmount,
+                'payment' => [
+                    'required' => true,
+                    'method' => $requestedMethod === 'wallet' ? 'wallet' : 'card',
+                    'redirect_url' => $paymentResponse->redirectUrl,
+                    'payment_token' => $paymentResponse->paymentToken,
+                    'amount' => $amountToChargeOnline,
+                    'total_amount' => $amount,
+                    'deposit_amount' => $depositAmount,
                     'remaining_amount' => $remainingAmount,
-                    'deadline_at'      => $appointment->payment_deadline_at?->toIso8601String(),
+                    'deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
                 ],
-                'data'         => $this->formatAppointmentItem($appointment),
+                'data' => $this->formatAppointmentItem($appointment),
             ];
         }
 
@@ -400,15 +403,15 @@ class AppointmentService
         $this->pushNotification->notifyNewAppointment($appointment, $actingUser);
 
         return [
-            'success'      => true,
-            'status_code'  => 201,
-            'message'      => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
+            'success' => true,
+            'status_code' => 201,
+            'message' => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
             'booking_code' => $appointment->booking_code,
-            'payment'      => [
+            'payment' => [
                 'required' => false,
-                'method'   => 'cash',
+                'method' => 'cash',
             ],
-            'data'         => $this->formatAppointmentItem($appointment),
+            'data' => $this->formatAppointmentItem($appointment),
         ];
     }
 
@@ -427,19 +430,19 @@ class AppointmentService
         }
 
         if ($appointment->status !== 'pending') {
-            return $this->error(400, 'يمكن تأكيد الحجوزات التي هي قيد المراجعة فقط. الحالة الحالية: ' . $appointment->status);
+            return $this->error(400, 'يمكن تأكيد الحجوزات التي هي قيد المراجعة فقط. الحالة الحالية: '.$appointment->status);
         }
 
         $isOnlinePayment = ($appointment->payment_method === 'online_paymob');
         $isPaid = ($appointment->payment_status === 'paid');
 
-        if ($isOnlinePayment && !$isPaid) {
+        if ($isOnlinePayment && ! $isPaid) {
             $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
             $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
             $deadline = Carbon::now()->addHours($timeoutHours);
 
             $appointment->update([
-                'payment_status'      => 'pending',
+                'payment_status' => 'pending',
                 'payment_deadline_at' => $deadline,
             ]);
 
@@ -467,29 +470,29 @@ class AppointmentService
 
                     Payment::updateOrCreate(
                         [
-                            'clinic_id'      => $appointment->clinic_id,
+                            'clinic_id' => $appointment->clinic_id,
                             'appointment_id' => $appointment->id,
                         ],
                         [
-                            'patient_id'      => $appointment->patient_id,
-                            'amount'          => $appointment->paid_amount,
-                            'currency'        => 'EGP',
-                            'payment_method'  => 'card',
-                            'gateway_name'    => 'paymob',
+                            'patient_id' => $appointment->patient_id,
+                            'amount' => $appointment->paid_amount,
+                            'currency' => 'EGP',
+                            'payment_method' => 'card',
+                            'gateway_name' => 'paymob',
                             'paymob_order_id' => $paymentResponse->gatewayOrderId,
-                            'status'          => 'pending',
+                            'status' => 'pending',
                         ]
                     );
 
                     $paymentData = [
-                        'required'     => true,
+                        'required' => true,
                         'redirect_url' => $paymentResponse->redirectUrl,
-                        'payment_token'=> $paymentResponse->paymentToken,
-                        'amount'       => (float) $appointment->paid_amount,
-                        'deadline_at'  => $deadline->toIso8601String(),
+                        'payment_token' => $paymentResponse->paymentToken,
+                        'amount' => (float) $appointment->paid_amount,
+                        'deadline_at' => $deadline->toIso8601String(),
                     ];
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error("Failed to initiate payment on confirm: " . $e->getMessage());
+                    \Illuminate\Support\Facades\Log::error('Failed to initiate payment on confirm: '.$e->getMessage());
                 }
             }
 
@@ -498,15 +501,16 @@ class AppointmentService
                     $appointment->fresh(['branch', 'doctor', 'patient', 'clinic']),
                     $paymentData['redirect_url'] ?? null
                 );
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
 
             return [
-                'success'     => true,
+                'success' => true,
                 'status_code' => 200,
-                'message'     => 'تمت الموافقة على طلب الحجز بنجاح. تم تفعيل مرحلة السداد للمريض وتوليد رابط الدفع.',
-                'booking_code'=> $appointment->booking_code,
-                'payment'     => $paymentData,
-                'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+                'message' => 'تمت الموافقة على طلب الحجز بنجاح. تم تفعيل مرحلة السداد للمريض وتوليد رابط الدفع.',
+                'booking_code' => $appointment->booking_code,
+                'payment' => $paymentData,
+                'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
             ];
         }
 
@@ -517,10 +521,10 @@ class AppointmentService
         $this->pushNotification->notifyAppointmentConfirmed($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']));
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم تأكيد الحجز بنجاح.',
-            'data'        => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            'message' => 'تم تأكيد الحجز بنجاح.',
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
 
@@ -534,8 +538,8 @@ class AppointmentService
             return $appointment;
         }
 
-        if (!in_array($appointment->status, ['pending', 'confirmed'], true)) {
-            return $this->error(400, 'لا يمكن رفض موعد بهذه الحالة. الحالة الحالية: ' . $appointment->status);
+        if (! in_array($appointment->status, ['pending', 'confirmed'], true)) {
+            return $this->error(400, 'لا يمكن رفض موعد بهذه الحالة. الحالة الحالية: '.$appointment->status);
         }
 
         $appointment->update([
@@ -564,8 +568,8 @@ class AppointmentService
             return $appointment;
         }
 
-        if (!in_array($appointment->status, ['confirmed', 'rescheduled'], true)) {
-            return $this->error(400, 'يمكن إكمال المواعيد المؤكدة أو المعاد جدولتها فقط. الحالة الحالية: ' . $appointment->status);
+        if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true)) {
+            return $this->error(400, 'يمكن إكمال المواعيد المؤكدة أو المعاد جدولتها فقط. الحالة الحالية: '.$appointment->status);
         }
 
         $appointment->update(['status' => 'completed']);
@@ -588,8 +592,8 @@ class AppointmentService
             return $appointment;
         }
 
-        if (!in_array($appointment->status, ['confirmed', 'rescheduled'], true)) {
-            return $this->error(400, 'يمكن تسجيل الغياب للمواعيد المؤكدة فقط. الحالة الحالية: ' . $appointment->status);
+        if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true)) {
+            return $this->error(400, 'يمكن تسجيل الغياب للمواعيد المؤكدة فقط. الحالة الحالية: '.$appointment->status);
         }
 
         $appointment->update(['status' => 'no_show']);
@@ -609,12 +613,12 @@ class AppointmentService
      */
     public function cancelDay(int $branchId, string $date, $actingUser, bool $confirmed = false): array
     {
-        if (!$actingUser instanceof ClinicStaff) {
+        if (! $actingUser instanceof ClinicStaff) {
             return $this->error(403, 'هذا الإجراء متاح للطاقم الطبي فقط.');
         }
 
         $branch = Branch::where('id', $branchId)->where('clinic_id', $actingUser->clinic_id)->first();
-        if (!$branch) {
+        if (! $branch) {
             return $this->error(403, 'الفرع المحدد لا ينتمي لعيادتك.');
         }
 
@@ -624,7 +628,7 @@ class AppointmentService
             ->count();
 
         // Step 1: Preview — return count without cancelling
-        if (!$confirmed) {
+        if (! $confirmed) {
             return [
                 'success' => true,
                 'status_code' => 200,
@@ -654,7 +658,7 @@ class AppointmentService
                             ->latest()
                             ->first();
 
-                        if ($payment && !empty($payment->transaction_id)) {
+                        if ($payment && ! empty($payment->transaction_id)) {
                             $clinic = Clinic::find($apt->clinic_id);
                             if ($clinic) {
                                 try {
@@ -664,7 +668,7 @@ class AppointmentService
                                         $payment->update(['status' => 'refunded']);
                                     }
                                 } catch (\Throwable $e) {
-                                    \Illuminate\Support\Facades\Log::error('Auto gateway refund failed for appointment ' . $apt->id . ': ' . $e->getMessage());
+                                    \Illuminate\Support\Facades\Log::error('Auto gateway refund failed for appointment '.$apt->id.': '.$e->getMessage());
                                 }
                             }
                         }
@@ -673,8 +677,8 @@ class AppointmentService
                 }
 
                 $apt->update([
-                    'status'           => 'cancelled',
-                    'payment_status'   => $apt->payment_status,
+                    'status' => 'cancelled',
+                    'payment_status' => $apt->payment_status,
                     'rejection_reason' => 'تم إلغاء جميع مواعيد هذا اليوم من قِبل العيادة وإعادة المبالغ المسددة.',
                 ]);
             }
@@ -702,14 +706,15 @@ class AppointmentService
     {
         $appointment = Appointment::with(['branch', 'doctor', 'patient'])->find($appointmentId);
 
-        if (!$appointment) {
+        if (! $appointment) {
             return $this->error(404, 'الموعد المحدد غير موجود.');
         }
 
-        if (!$this->canActOnAppointment($appointment, $actingUser)) {
+        if (! $this->canActOnAppointment($appointment, $actingUser)) {
             $msg = ($actingUser instanceof Patient)
                 ? 'غير مصرح لك بإلغاء موعد لا يخصك.'
                 : 'غير مصرح لك بإلغاء هذا الموعد.';
+
             return $this->error(403, $msg);
         }
 
@@ -723,7 +728,7 @@ class AppointmentService
         // إذا كان الإلغاء من المريض، نتحقق من مهلة الاسترداد المحددة في إعدادات العيادة
         if ($actingUser instanceof Patient) {
             $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
-            $refundDays  = (int) ($setting?->cancellation_refund_days ?? 0);
+            $refundDays = (int) ($setting?->cancellation_refund_days ?? 0);
             $refundHours = (int) ($setting?->cancellation_refund_hours ?? 0);
             $totalRequiredMinutes = ($refundDays * 24 * 60) + ($refundHours * 60);
 
@@ -731,7 +736,7 @@ class AppointmentService
                 $aptDate = is_string($appointment->appointment_date)
                     ? $appointment->appointment_date
                     : $appointment->appointment_date->format('Y-m-d');
-                $aptDateTime = Carbon::parse($aptDate . ' ' . $appointment->start_time);
+                $aptDateTime = Carbon::parse($aptDate.' '.$appointment->start_time);
                 $diffInMinutes = Carbon::now()->diffInMinutes($aptDateTime, false);
 
                 if ($diffInMinutes < $totalRequiredMinutes) {
@@ -749,7 +754,7 @@ class AppointmentService
                     ->latest()
                     ->first();
 
-                if ($payment && !empty($payment->transaction_id)) {
+                if ($payment && ! empty($payment->transaction_id)) {
                     $clinic = Clinic::find($appointment->clinic_id);
                     if ($clinic) {
                         try {
@@ -759,7 +764,7 @@ class AppointmentService
                                 $payment->update(['status' => 'refunded']);
                             }
                         } catch (\Throwable $e) {
-                            \Illuminate\Support\Facades\Log::error('Gateway refund error on cancelAppointment: ' . $e->getMessage());
+                            \Illuminate\Support\Facades\Log::error('Gateway refund error on cancelAppointment: '.$e->getMessage());
                         }
                     }
                 }
@@ -768,8 +773,8 @@ class AppointmentService
         }
 
         $appointment->update([
-            'status'           => 'cancelled',
-            'payment_status'   => $appointment->payment_status,
+            'status' => 'cancelled',
+            'payment_status' => $appointment->payment_status,
             'rejection_reason' => $reason ?: ($refundNotice ?: 'تم الإلغاء بناءً على طلب المستخدم.'),
         ]);
 
@@ -779,7 +784,7 @@ class AppointmentService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => $refundNotice ? ('تم إلغاء الموعد بنجاح. ' . $refundNotice) : 'تم إلغاء الموعد بنجاح.',
+            'message' => $refundNotice ? ('تم إلغاء الموعد بنجاح. '.$refundNotice) : 'تم إلغاء الموعد بنجاح.',
             'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
         ];
     }
@@ -791,11 +796,11 @@ class AppointmentService
     {
         $appointment = Appointment::with(['branch', 'doctor', 'patient', 'service'])->find($appointmentId);
 
-        if (!$appointment) {
+        if (! $appointment) {
             return $this->error(404, 'الموعد المحدد غير موجود.');
         }
 
-        if (!$this->canActOnAppointment($appointment, $actingUser)) {
+        if (! $this->canActOnAppointment($appointment, $actingUser)) {
             return $this->error(403, 'غير مصرح لك بتعديل هذا الموعد.');
         }
 
@@ -806,23 +811,23 @@ class AppointmentService
         $clinicId = (int) $appointment->clinic_id;
 
         // 1. Resolve Target Branch
-        $targetBranchId = isset($data['branch_id']) && !empty($data['branch_id'])
+        $targetBranchId = isset($data['branch_id']) && ! empty($data['branch_id'])
             ? (int) $data['branch_id']
             : (int) $appointment->branch_id;
 
         $targetBranch = Branch::where('id', $targetBranchId)->where('clinic_id', $clinicId)->first();
-        if (!$targetBranch) {
+        if (! $targetBranch) {
             return $this->error(422, 'فرع العيادة المحدد غير موجود أو لا ينتمي لهذه العيادة.');
         }
 
         // 2. Resolve Doctor (Clinic Staff)
-        $clinicStaffId = isset($data['clinic_staff_id']) && !empty($data['clinic_staff_id'])
+        $clinicStaffId = isset($data['clinic_staff_id']) && ! empty($data['clinic_staff_id'])
             ? (int) $data['clinic_staff_id']
             : ($appointment->clinic_staff_id ? (int) $appointment->clinic_staff_id : null);
 
         if ($clinicStaffId) {
             $staff = ClinicStaff::where('id', $clinicStaffId)->where('clinic_id', $clinicId)->first();
-            if (!$staff) {
+            if (! $staff) {
                 return $this->error(422, 'الطبيب المعالج المحدد غير موجود أو لا ينتمي لهذه العيادة.');
             }
         }
@@ -832,10 +837,10 @@ class AppointmentService
         $targetService = null;
         $targetServiceId = null;
 
-        if (isset($data['service_id']) && !empty($data['service_id'])) {
+        if (isset($data['service_id']) && ! empty($data['service_id'])) {
             $requestedServiceId = (int) $data['service_id'];
             $chosenService = Service::where('id', $requestedServiceId)->where('clinic_id', $clinicId)->first();
-            if (!$chosenService) {
+            if (! $chosenService) {
                 return $this->error(422, 'الخدمة الطبية المحددة غير موجودة أو لا تتبع هذه العيادة.');
             }
 
@@ -921,7 +926,7 @@ class AppointmentService
         $formattedStart = date('H:i:s', strtotime($data['start_time']));
         $formattedEnd = isset($data['end_time'])
             ? date('H:i:s', strtotime($data['end_time']))
-            : date('H:i:s', strtotime($data['start_time'] . ' +30 minutes'));
+            : date('H:i:s', strtotime($data['start_time'].' +30 minutes'));
 
         $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
@@ -941,7 +946,7 @@ class AppointmentService
             $formattedEnd
         );
 
-        if (!$slotCheck['available']) {
+        if (! $slotCheck['available']) {
             return $this->error(422, $slotCheck['message']);
         }
 
@@ -998,7 +1003,7 @@ class AppointmentService
                         ->latest()
                         ->first();
 
-                    if ($payment && !empty($payment->transaction_id)) {
+                    if ($payment && ! empty($payment->transaction_id)) {
                         $clinic = Clinic::find($clinicId);
                         if ($clinic) {
                             try {
@@ -1011,7 +1016,7 @@ class AppointmentService
                                     $refundMessage = "تعذر استرداد فرق السعر عبر بوابة الدفع الإلكترونية، سيتم رد المبلغ ({$refundDue} ج.م) للمريض نقداً من استقبال العيادة.";
                                 }
                             } catch (\Throwable $e) {
-                                \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule: ' . $e->getMessage());
+                                \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule: '.$e->getMessage());
                                 $refundType = 'cash';
                                 $refundMessage = "حدث خطأ أثناء معالجة البوابة الإلكترونية، سيتم رد فرق السعر ({$refundDue} ج.م) نقداً من استقبال العيادة.";
                             }
@@ -1035,7 +1040,7 @@ class AppointmentService
             $paidAmount = 0.0;
             if ($newPaymentMethod === 'online_paymob') {
                 $depType = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
-                $depVal  = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
+                $depVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
                 if ($depType === 'fixed' && $depVal > 0) {
                     $depositAmount = min($depVal, $newPrice);
@@ -1073,7 +1078,7 @@ class AppointmentService
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->where('start_time', '<', $formattedEnd)
                     ->where('end_time', '>', $formattedStart)
-                    ->when($clinicStaffId, fn($q, $id) => $q->where('clinic_staff_id', $id))
+                    ->when($clinicStaffId, fn ($q, $id) => $q->where('clinic_staff_id', $id))
                     ->lockForUpdate()
                     ->exists();
 
@@ -1094,7 +1099,7 @@ class AppointmentService
                         ->where('id', '!=', $appointment->id)
                         ->whereDate('appointment_date', $newDate)
                         ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                        ->when($clinicStaffId, fn($q, $id) => $q->where('clinic_staff_id', $id))
+                        ->when($clinicStaffId, fn ($q, $id) => $q->where('clinic_staff_id', $id))
                         ->where('start_time', '<', $shift['end_time'])
                         ->where('end_time', '>', $shift['start_time'])
                         ->lockForUpdate()
@@ -1107,28 +1112,28 @@ class AppointmentService
             }
 
             $notes = $appointment->notes;
-            if (!empty($data['notes'])) {
-                $notes = $notes ? ($notes . ' | ' . $data['notes']) : $data['notes'];
+            if (! empty($data['notes'])) {
+                $notes = $notes ? ($notes.' | '.$data['notes']) : $data['notes'];
             }
             if ($refundDue > 0 && $refundType === 'cash') {
                 $cashNote = "مستحق استرداد نقدي للمريض: {$refundDue} ج.م بسبب تعديل الخدمة/الفرع.";
-                $notes = $notes ? ($notes . ' | ' . $cashNote) : $cashNote;
+                $notes = $notes ? ($notes.' | '.$cashNote) : $cashNote;
             }
 
             $appointment->update([
-                'branch_id'        => $targetBranchId,
-                'clinic_staff_id'  => $clinicStaffId,
-                'service_id'       => $targetServiceId,
+                'branch_id' => $targetBranchId,
+                'clinic_staff_id' => $clinicStaffId,
+                'service_id' => $targetServiceId,
                 'appointment_date' => $newDate,
-                'start_time'       => $formattedStart,
-                'end_time'         => $formattedEnd,
-                'status'           => 'rescheduled',
-                'payment_method'   => $newPaymentMethod,
-                'paid_amount'      => $paidAmount,
-                'deposit_amount'   => $depositAmount,
+                'start_time' => $formattedStart,
+                'end_time' => $formattedEnd,
+                'status' => 'rescheduled',
+                'payment_method' => $newPaymentMethod,
+                'paid_amount' => $paidAmount,
+                'deposit_amount' => $depositAmount,
                 'remaining_amount' => $remainingAmount,
-                'payment_status'   => $paymentStatus,
-                'notes'            => $notes,
+                'payment_status' => $paymentStatus,
+                'notes' => $notes,
             ]);
 
             return true;
@@ -1142,7 +1147,7 @@ class AppointmentService
             return $this->error(422, 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إعادة الجدولة إليه.');
         }
 
-        if (!$updated) {
+        if (! $updated) {
             return $this->error(422, 'تعذر إعادة جدولة الموعد.');
         }
 
@@ -1150,29 +1155,29 @@ class AppointmentService
         $this->pushNotification->notifyAppointmentRescheduled($appointment->fresh(['branch.clinic', 'doctor', 'patient', 'service']), $actingUser);
 
         $successMessage = 'تم تعديل موعد الكشف بنجاح دون أي تعارض.';
-        if ($refundDue > 0 && !empty($refundMessage)) {
-            $successMessage = 'تم تعديل موعد الكشف بنجاح. ' . $refundMessage;
+        if ($refundDue > 0 && ! empty($refundMessage)) {
+            $successMessage = 'تم تعديل موعد الكشف بنجاح. '.$refundMessage;
         } elseif ($remainingAmount > 0 && $isPaidOrPartial) {
             $methodDesc = $newPaymentMethod === 'cash' ? 'نقداً بالعيادة' : 'إلكترونياً أو بالعيادة';
             $successMessage = "تم تعديل موعد الكشف بنجاح. يوجد فرق سعر متبقي للدفع بقيمة ({$remainingAmount} ج.م) {$methodDesc}.";
         }
 
         return [
-            'success'           => true,
-            'status_code'       => 200,
-            'message'           => $successMessage,
-            'data'              => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient', 'service'])),
+            'success' => true,
+            'status_code' => 200,
+            'message' => $successMessage,
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient', 'service'])),
             'financial_summary' => [
-                'original_price'    => round($originalPrice, 2),
-                'new_price'         => round($newPrice, 2),
-                'price_difference'  => round($newPrice - $originalPrice, 2),
-                'paid_amount'       => round($paidAmount, 2),
-                'remaining_amount'  => round($remainingAmount, 2),
-                'payment_status'    => $paymentStatus,
-                'payment_method'    => $newPaymentMethod,
-                'refund_due'        => round($refundDue, 2),
-                'refund_type'       => $refundType,
-                'refund_message'    => $refundMessage,
+                'original_price' => round($originalPrice, 2),
+                'new_price' => round($newPrice, 2),
+                'price_difference' => round($newPrice - $originalPrice, 2),
+                'paid_amount' => round($paidAmount, 2),
+                'remaining_amount' => round($remainingAmount, 2),
+                'payment_status' => $paymentStatus,
+                'payment_method' => $newPaymentMethod,
+                'refund_due' => round($refundDue, 2),
+                'refund_type' => $refundType,
+                'refund_message' => $refundMessage,
             ],
         ];
     }
@@ -1197,32 +1202,32 @@ class AppointmentService
             return $this->error(403, 'غير مصرح بهذا الإجراء.');
         }
 
-        if (!empty($filters['branch_id'])) {
+        if (! empty($filters['branch_id'])) {
             $query->where('branch_id', $filters['branch_id']);
         }
 
-        if (!empty($filters['clinic_staff_id'])) {
+        if (! empty($filters['clinic_staff_id'])) {
             $query->where('clinic_staff_id', $filters['clinic_staff_id']);
         }
 
-        if (!empty($filters['date'])) {
+        if (! empty($filters['date'])) {
             $query->whereDate('appointment_date', $filters['date']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
-        if (!empty($filters['patient_id'])) {
+        if (! empty($filters['patient_id'])) {
             $query->where('patient_id', $filters['patient_id']);
         }
 
         // Search by patient name or booking code
-        if (!empty($filters['search']) && $actingUser instanceof ClinicStaff) {
+        if (! empty($filters['search']) && $actingUser instanceof ClinicStaff) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->whereHas('patient', fn($p) => $p->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('patient', fn($p) => $p->where('phone', 'like', "%{$search}%"));
+                $q->whereHas('patient', fn ($p) => $p->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('patient', fn ($p) => $p->where('phone', 'like', "%{$search}%"));
             });
         }
 
@@ -1234,7 +1239,7 @@ class AppointmentService
         return [
             'success' => true,
             'status_code' => 200,
-            'data' => collect($appointments->items())->map(fn($a) => $this->formatAppointmentItem($a))->all(),
+            'data' => collect($appointments->items())->map(fn ($a) => $this->formatAppointmentItem($a))->all(),
             'pagination' => [
                 'total' => $appointments->total(),
                 'per_page' => $appointments->perPage(),
@@ -1265,6 +1270,7 @@ class AppointmentService
 
         $upcoming = $all->filter(function ($apt) use ($today) {
             $d = is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date->format('Y-m-d');
+
             return $d >= $today && in_array($apt->status, ['confirmed', 'pending', 'rescheduled'], true);
         })->sortBy([['appointment_date', 'asc'], ['start_time', 'asc']])->values();
 
@@ -1273,10 +1279,11 @@ class AppointmentService
                 return false;
             }
             $d = is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date->format('Y-m-d');
+
             return $d < $today || in_array($apt->status, ['completed', 'no_show'], true);
         })->sortByDesc('appointment_date')->values();
 
-        $cancelled = $all->filter(fn($apt) => in_array($apt->status, ['cancelled', 'rejected'], true))
+        $cancelled = $all->filter(fn ($apt) => in_array($apt->status, ['cancelled', 'rejected'], true))
             ->sortByDesc('updated_at')->values();
 
         return [
@@ -1285,9 +1292,9 @@ class AppointmentService
                 'past' => $past->count(),
                 'cancelled' => $cancelled->count(),
             ],
-            'upcoming' => $upcoming->map(fn($a) => $this->formatAppointmentItem($a))->all(),
-            'past' => $past->map(fn($a) => $this->formatAppointmentItem($a))->all(),
-            'cancelled' => $cancelled->map(fn($a) => $this->formatAppointmentItem($a))->all(),
+            'upcoming' => $upcoming->map(fn ($a) => $this->formatAppointmentItem($a))->all(),
+            'past' => $past->map(fn ($a) => $this->formatAppointmentItem($a))->all(),
+            'cancelled' => $cancelled->map(fn ($a) => $this->formatAppointmentItem($a))->all(),
         ];
     }
 
@@ -1303,27 +1310,27 @@ class AppointmentService
                 'clinic.specialty',
                 'branch',
                 'patient',
-                'doctor' => fn($q) => $q->with(['certificates', 'awards']),
-                'service' => fn($q) => $q->with('category'),
-                'payments' => fn($q) => $q->latest(),
+                'doctor' => fn ($q) => $q->with(['certificates', 'awards']),
+                'service' => fn ($q) => $q->with('category'),
+                'payments' => fn ($q) => $q->latest(),
                 'videoCall',
                 'review',
             ])
             ->find($id);
 
-        if (!$appointment) {
+        if (! $appointment) {
             return $this->error(404, 'الموعد المحدد غير موجود.');
         }
 
-        if ($actingUser && !$this->canViewAppointment($appointment, $actingUser)) {
+        if ($actingUser && ! $this->canViewAppointment($appointment, $actingUser)) {
             return $this->error(403, 'غير مصرح لك بالاطلاع على تفاصيل هذا الموعد.');
         }
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم جلب تفاصيل الموعد والكشف بنجاح.',
-            'data'        => $this->formatComprehensiveAppointmentDetails($appointment, $actingUser),
+            'message' => 'تم جلب تفاصيل الموعد والكشف بنجاح.',
+            'data' => $this->formatComprehensiveAppointmentDetails($appointment, $actingUser),
         ];
     }
 
@@ -1332,7 +1339,7 @@ class AppointmentService
      */
     public function canViewAppointment(Appointment $appointment, $actingUser): bool
     {
-        if (!$actingUser) {
+        if (! $actingUser) {
             return true;
         }
 
@@ -1346,10 +1353,11 @@ class AppointmentService
                 $linked = Patient::withoutGlobalScopes()
                     ->where('global_profile_id', $actingUser->global_profile_id)
                     ->pluck('id')
-                    ->map(fn($pid) => (int) $pid)
+                    ->map(fn ($pid) => (int) $pid)
                     ->toArray();
                 $patientIds = array_unique(array_merge($patientIds, $linked));
             }
+
             return in_array((int) $appointment->patient_id, $patientIds, true);
         }
 
@@ -1366,37 +1374,37 @@ class AppointmentService
     public function formatComprehensiveAppointmentDetails(Appointment $appointment, $actingUser = null): array
     {
         $statusMap = [
-            'pending'     => ['label' => 'قيد الانتظار والتأكيد', 'icon' => 'hourglass_top', 'badge' => 'bg-amber-500/10 text-amber-600 border-amber-500/20', 'color' => '#d97706'],
-            'confirmed'   => ['label' => 'مؤكد ومعتمد', 'icon' => 'check_circle', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', 'color' => '#059669'],
+            'pending' => ['label' => 'قيد الانتظار والتأكيد', 'icon' => 'hourglass_top', 'badge' => 'bg-amber-500/10 text-amber-600 border-amber-500/20', 'color' => '#d97706'],
+            'confirmed' => ['label' => 'مؤكد ومعتمد', 'icon' => 'check_circle', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', 'color' => '#059669'],
             'rescheduled' => ['label' => 'تم تعديل الموعد', 'icon' => 'update', 'badge' => 'bg-sky-500/10 text-sky-600 border-sky-500/20', 'color' => '#0284c7'],
-            'completed'   => ['label' => 'مكتمل ومنتهي', 'icon' => 'task_alt', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', 'color' => '#10b981'],
-            'cancelled'   => ['label' => 'ملغي', 'icon' => 'cancel', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20', 'color' => '#e11d48'],
-            'rejected'    => ['label' => 'مرفوض', 'icon' => 'block', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20', 'color' => '#e11d48'],
-            'no_show'     => ['label' => 'لم يحضر (غياب)', 'icon' => 'person_off', 'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20', 'color' => '#6b7280'],
+            'completed' => ['label' => 'مكتمل ومنتهي', 'icon' => 'task_alt', 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', 'color' => '#10b981'],
+            'cancelled' => ['label' => 'ملغي', 'icon' => 'cancel', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20', 'color' => '#e11d48'],
+            'rejected' => ['label' => 'مرفوض', 'icon' => 'block', 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20', 'color' => '#e11d48'],
+            'no_show' => ['label' => 'لم يحضر (غياب)', 'icon' => 'person_off', 'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20', 'color' => '#6b7280'],
         ];
 
         $statusMeta = $statusMap[$appointment->status] ?? [
             'label' => $appointment->status,
-            'icon'  => 'info',
+            'icon' => 'info',
             'badge' => 'bg-slate-500/10 text-slate-600 border-slate-500/20',
             'color' => '#64748b',
         ];
 
         $paymentStatusMap = [
-            'unpaid'             => 'غير مدفوع',
-            'pending'            => 'قيد انتظار السداد',
-            'paid'               => 'تم الدفع بالكامل',
-            'partial_paid'       => 'مدفوع جزئياً',
-            'refunded'           => 'مسترد بالكامل',
+            'unpaid' => 'غير مدفوع',
+            'pending' => 'قيد انتظار السداد',
+            'paid' => 'تم الدفع بالكامل',
+            'partial_paid' => 'مدفوع جزئياً',
+            'refunded' => 'مسترد بالكامل',
             'partially_refunded' => 'مسترد جزئياً',
         ];
 
         $paymentMethodMap = [
-            'cash'           => 'الدفع نقداً في مقر العيادة',
-            'online_paymob'  => 'دفع إلكتروني (بطاقة بنكية / محفظة)',
-            'card'           => 'بطاقة ائتمانية / بنكية',
-            'vodafone_cash'  => 'محفظة إلكترونية',
-            'free_followup'  => 'استشارة متابعة مجانية',
+            'cash' => 'الدفع نقداً في مقر العيادة',
+            'online_paymob' => 'دفع إلكتروني (بطاقة بنكية / محفظة)',
+            'card' => 'بطاقة ائتمانية / بنكية',
+            'vodafone_cash' => 'محفظة إلكترونية',
+            'free_followup' => 'استشارة متابعة مجانية',
         ];
 
         // Dates & Times
@@ -1423,7 +1431,7 @@ class AppointmentService
         $isToday = $dateObj ? $dateObj->isToday() : false;
 
         $bookingCode = $appointment->booking_code;
-        $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($bookingCode);
+        $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data='.urlencode($bookingCode);
 
         // Service & Consultation details (تفاصيل الكشف والخدمة)
         $service = $appointment->service;
@@ -1436,36 +1444,36 @@ class AppointmentService
             'إبراز رمز QR المرفق أو كود الحجز لموظف الاستقبال عند الحضور لمقر العيادة.',
             'في حال الرغبة في إعادة جدولة الموعد أو إلغائه، يرجى القيام بذلك قبل الموعد بساعتين على الأقل.',
         ];
-        if ($service && !empty($service->instructions)) {
+        if ($service && ! empty($service->instructions)) {
             array_unshift($instructionsList, $service->instructions);
         }
 
         // Doctor details (الطبيب المعالج)
         $doctor = $appointment->doctor;
-        $doctorSpecialty = $doctor?->specialty 
-            ?? $appointment->branch?->clinic?->specialty?->name 
+        $doctorSpecialty = $doctor?->specialty
+            ?? $appointment->branch?->clinic?->specialty?->name
             ?? 'استشاري التخصص';
 
-        $certificates = $doctor?->certificates ? $doctor->certificates->map(fn($c) => [
-            'id'          => $c->id,
-            'name'        => $c->name,
+        $certificates = $doctor?->certificates ? $doctor->certificates->map(fn ($c) => [
+            'id' => $c->id,
+            'name' => $c->name,
             'institution' => $c->institution,
-            'year'        => $c->year,
+            'year' => $c->year,
         ])->values()->all() : [];
 
-        $awards = $doctor?->awards ? $doctor->awards->map(fn($a) => [
-            'id'           => $a->id,
-            'title'        => $a->title,
+        $awards = $doctor?->awards ? $doctor->awards->map(fn ($a) => [
+            'id' => $a->id,
+            'title' => $a->title,
             'organization' => $a->organization,
-            'year'         => $a->year,
+            'year' => $a->year,
         ])->values()->all() : [];
 
         // Patient details (المريض)
         $patient = $appointment->patient;
         $genderLabel = match ($patient?->gender) {
-            'male'   => 'ذكر',
+            'male' => 'ذكر',
             'female' => 'أنثى',
-            default  => null,
+            default => null,
         };
 
         // Branch & Clinic details (الفرع والعيادة)
@@ -1475,25 +1483,25 @@ class AppointmentService
         // Financial & Payment details (الحسابات والمدفوعات)
         $paidAmount = (float) ($appointment->paid_amount ?? 0.0);
         $depositAmount = $appointment->deposit_amount !== null ? (float) $appointment->deposit_amount : null;
-        $remainingAmount = $appointment->remaining_amount !== null 
-            ? (float) $appointment->remaining_amount 
+        $remainingAmount = $appointment->remaining_amount !== null
+            ? (float) $appointment->remaining_amount
             : max(0.0, $servicePrice - $paidAmount);
 
         $isPaid = in_array($appointment->payment_status, ['paid', 'partial_paid'], true);
         $isDeadlineExpired = $appointment->payment_deadline_at ? Carbon::parse($appointment->payment_deadline_at)->isPast() : false;
 
-        $paymentsList = $appointment->payments ? $appointment->payments->map(fn($p) => [
-            'id'               => $p->id,
-            'amount'           => (float) $p->amount,
-            'formatted_amount' => number_format((float) $p->amount, 2) . ' ج.م',
-            'currency'         => $p->currency ?? 'EGP',
-            'status'           => $p->status,
-            'payment_method'   => $p->payment_method,
-            'gateway_name'     => $p->gateway_name,
-            'transaction_id'   => $p->transaction_id,
-            'paid_at'          => $p->paid_at?->toIso8601String(),
-            'refunded_amount'  => (float) ($p->refunded_amount ?? 0.0),
-            'checkout_url'     => $p->checkout_url,
+        $paymentsList = $appointment->payments ? $appointment->payments->map(fn ($p) => [
+            'id' => $p->id,
+            'amount' => (float) $p->amount,
+            'formatted_amount' => number_format((float) $p->amount, 2).' ج.م',
+            'currency' => $p->currency ?? 'EGP',
+            'status' => $p->status,
+            'payment_method' => $p->payment_method,
+            'gateway_name' => $p->gateway_name,
+            'transaction_id' => $p->transaction_id,
+            'paid_at' => $p->paid_at?->toIso8601String(),
+            'refunded_amount' => (float) ($p->refunded_amount ?? 0.0),
+            'checkout_url' => $p->checkout_url,
         ])->values()->all() : [];
 
         // Video Call details
@@ -1505,10 +1513,10 @@ class AppointmentService
 
         // Available UI Actions
         $isStaff = $actingUser instanceof ClinicStaff;
-        $canCancel = in_array($appointment->status, ['pending', 'confirmed', 'rescheduled'], true) && !$isPast;
-        $canReschedule = in_array($appointment->status, ['pending', 'confirmed'], true) && !$isPast;
-        $canPay = ($appointment->status === 'confirmed') && ($appointment->payment_status !== 'paid') && ($appointment->payment_method === 'online_paymob') && !$isDeadlineExpired;
-        $canReview = ($appointment->status === 'completed') && (!$review);
+        $canCancel = in_array($appointment->status, ['pending', 'confirmed', 'rescheduled'], true) && ! $isPast;
+        $canReschedule = in_array($appointment->status, ['pending', 'confirmed'], true) && ! $isPast;
+        $canPay = ($appointment->status === 'confirmed') && ($appointment->payment_status !== 'paid') && ($appointment->payment_method === 'online_paymob') && ! $isDeadlineExpired;
+        $canReview = ($appointment->status === 'completed') && (! $review);
         $canConfirm = $isStaff && ($appointment->status === 'pending');
         $canReject = $isStaff && in_array($appointment->status, ['pending', 'confirmed'], true);
         $canComplete = $isStaff && in_array($appointment->status, ['confirmed', 'rescheduled'], true);
@@ -1516,198 +1524,198 @@ class AppointmentService
 
         return [
             // 1. Basic & Identification Info
-            'id'                      => $appointment->id,
-            'booking_code'            => $bookingCode,
-            'barcode'                 => $bookingCode,
-            'qr_code_url'             => $qrCodeUrl,
-            'clinic_id'               => $appointment->clinic_id,
-            'branch_id'               => $appointment->branch_id,
-            'patient_id'              => $appointment->patient_id,
-            'clinic_staff_id'         => $appointment->clinic_staff_id,
-            'doctor_id'               => $appointment->clinic_staff_id,
-            'service_id'              => $appointment->service_id,
+            'id' => $appointment->id,
+            'booking_code' => $bookingCode,
+            'barcode' => $bookingCode,
+            'qr_code_url' => $qrCodeUrl,
+            'clinic_id' => $appointment->clinic_id,
+            'branch_id' => $appointment->branch_id,
+            'patient_id' => $appointment->patient_id,
+            'clinic_staff_id' => $appointment->clinic_staff_id,
+            'doctor_id' => $appointment->clinic_staff_id,
+            'service_id' => $appointment->service_id,
 
             // 2. Status & Lifecycle
-            'status'                  => $appointment->status,
-            'status_key'              => $appointment->status,
-            'status_label'            => $statusMeta['label'],
-            'status_badge'            => $statusMeta['badge'],
-            'badge_class'             => $statusMeta['badge'],
-            'badge_icon'              => $statusMeta['icon'],
-            'status_color'            => $statusMeta['color'],
-            'is_followup'             => (bool) $appointment->is_followup,
-            'is_past'                 => $isPast,
-            'is_today'                => $isToday,
-            'notes'                   => $appointment->notes,
-            'patient_notes'           => $appointment->notes,
-            'rejection_reason'        => $appointment->rejection_reason,
+            'status' => $appointment->status,
+            'status_key' => $appointment->status,
+            'status_label' => $statusMeta['label'],
+            'status_badge' => $statusMeta['badge'],
+            'badge_class' => $statusMeta['badge'],
+            'badge_icon' => $statusMeta['icon'],
+            'status_color' => $statusMeta['color'],
+            'is_followup' => (bool) $appointment->is_followup,
+            'is_past' => $isPast,
+            'is_today' => $isToday,
+            'notes' => $appointment->notes,
+            'patient_notes' => $appointment->notes,
+            'rejection_reason' => $appointment->rejection_reason,
 
             // 3. Timing & Schedule Details (المعاد والوقت)
-            'appointment_date'        => $dateYmd,
-            'date'                    => $dateYmd,
-            'date_formatted'          => $formattedArabicDate,
-            'day_name_ar'             => $dayNameAr,
-            'day_name_en'             => $dayNameEn,
-            'start_time'              => $startTimeRaw,
-            'end_time'                => $endTimeRaw,
-            'time_display'            => $startTimeFormatted,
-            'start_time_formatted'    => $startTimeFormatted,
-            'end_time_formatted'      => $endTimeFormatted,
-            'time_range'              => $timeRange,
-            'duration_minutes'        => $durationMinutes,
-            'remaining_time_human'    => $remainingTimeHuman,
+            'appointment_date' => $dateYmd,
+            'date' => $dateYmd,
+            'date_formatted' => $formattedArabicDate,
+            'day_name_ar' => $dayNameAr,
+            'day_name_en' => $dayNameEn,
+            'start_time' => $startTimeRaw,
+            'end_time' => $endTimeRaw,
+            'time_display' => $startTimeFormatted,
+            'start_time_formatted' => $startTimeFormatted,
+            'end_time_formatted' => $endTimeFormatted,
+            'time_range' => $timeRange,
+            'duration_minutes' => $durationMinutes,
+            'remaining_time_human' => $remainingTimeHuman,
 
             // 4. Consultation & Service Details (تفاصيل الكشف والخدمة)
-            'service'                 => [
-                'id'                 => $service?->id ?? $appointment->service_id,
-                'title'              => $service?->title ?? 'كشف واستشارة طبية',
-                'name'               => $service?->title ?? 'كشف واستشارة طبية',
-                'category_id'        => $service?->category_id,
-                'category_name'      => $category?->name ?? $doctorSpecialty,
-                'description'        => $service?->description,
-                'price'              => $servicePrice,
-                'formatted_price'    => number_format($servicePrice, 2) . ' ج.م',
+            'service' => [
+                'id' => $service?->id ?? $appointment->service_id,
+                'title' => $service?->title ?? 'كشف واستشارة طبية',
+                'name' => $service?->title ?? 'كشف واستشارة طبية',
+                'category_id' => $service?->category_id,
+                'category_name' => $category?->name ?? $doctorSpecialty,
+                'description' => $service?->description,
+                'price' => $servicePrice,
+                'formatted_price' => number_format($servicePrice, 2).' ج.م',
                 'estimated_duration' => $service?->estimated_duration ?? "{$durationMinutes} دقيقة",
-                'instructions'       => $service?->instructions,
-                'is_active'          => $service?->is_active ?? true,
+                'instructions' => $service?->instructions,
+                'is_active' => $service?->is_active ?? true,
             ],
-            'service_name'            => $service?->title ?? 'كشف واستشارة طبية',
-            'service_price'           => $servicePrice,
-            'formatted_service_price' => number_format($servicePrice, 2) . ' ج.م',
+            'service_name' => $service?->title ?? 'كشف واستشارة طبية',
+            'service_price' => $servicePrice,
+            'formatted_service_price' => number_format($servicePrice, 2).' ج.م',
 
             // 5. Doctor Details (الطبيب المعالج)
-            'doctor'                  => [
-                'id'                   => $doctor?->id ?? $appointment->clinic_staff_id,
-                'name'                 => $doctor?->name ?? 'د. الطبيب المعالج',
-                'title'                => $doctor?->title ?? 'طبيب استشاري',
-                'specialty'            => $doctorSpecialty,
-                'experience_years'     => $doctor?->experience_years,
-                'bio'                  => $doctor?->bio,
-                'avatar_url'           => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
-                'phone'                => $doctor?->phone,
+            'doctor' => [
+                'id' => $doctor?->id ?? $appointment->clinic_staff_id,
+                'name' => $doctor?->name ?? 'د. الطبيب المعالج',
+                'title' => $doctor?->title ?? 'طبيب استشاري',
+                'specialty' => $doctorSpecialty,
+                'experience_years' => $doctor?->experience_years,
+                'bio' => $doctor?->bio,
+                'avatar_url' => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
+                'phone' => $doctor?->phone,
                 'featured_certificate' => $doctor?->featured_certificate,
-                'certificates'         => $certificates,
-                'awards'               => $awards,
+                'certificates' => $certificates,
+                'awards' => $awards,
             ],
-            'doctor_name'             => $doctor?->name ?? 'د. الطبيب المعالج',
-            'doctor_title'            => $doctor?->title ?? 'طبيب استشاري',
-            'doctor_specialty'        => $doctorSpecialty,
-            'doctor_avatar'           => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
+            'doctor_name' => $doctor?->name ?? 'د. الطبيب المعالج',
+            'doctor_title' => $doctor?->title ?? 'طبيب استشاري',
+            'doctor_specialty' => $doctorSpecialty,
+            'doctor_avatar' => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
 
             // 6. Patient Details (المريض)
-            'patient'                 => [
-                'id'           => $patient?->id ?? $appointment->patient_id,
-                'name'         => $patient?->name ?? 'مريض العيادة',
-                'phone'        => $patient?->phone,
-                'email'        => $patient?->email,
-                'gender'       => $patient?->gender,
+            'patient' => [
+                'id' => $patient?->id ?? $appointment->patient_id,
+                'name' => $patient?->name ?? 'مريض العيادة',
+                'phone' => $patient?->phone,
+                'email' => $patient?->email,
+                'gender' => $patient?->gender,
                 'gender_label' => $genderLabel,
-                'age'          => $patient?->age,
-                'birth_date'   => $patient?->birth_date?->format('Y-m-d'),
-                'notes'        => $patient?->notes,
+                'age' => $patient?->age,
+                'birth_date' => $patient?->birth_date?->format('Y-m-d'),
+                'notes' => $patient?->notes,
             ],
-            'patient_name'            => $patient?->name ?? 'مريض العيادة',
-            'patient_phone'           => $patient?->phone,
+            'patient_name' => $patient?->name ?? 'مريض العيادة',
+            'patient_phone' => $patient?->phone,
 
             // 7. Branch & Clinic / Location (الفرع والعيادة ومقر الكشف)
-            'branch'                  => [
-                'id'              => $branch?->id ?? $appointment->branch_id,
-                'name'            => $branch?->name ?? 'فرع العيادة الرئيسي',
-                'address'         => $branch?->address ?? 'مقر العيادة',
-                'phone'           => $branch?->phone,
-                'google_maps_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q=' . urlencode(($branch?->name ?? '') . ' ' . ($branch?->address ?? '')),
-                'latitude'        => $branch?->latitude !== null ? (float) $branch->latitude : null,
-                'longitude'       => $branch?->longitude !== null ? (float) $branch->longitude : null,
+            'branch' => [
+                'id' => $branch?->id ?? $appointment->branch_id,
+                'name' => $branch?->name ?? 'فرع العيادة الرئيسي',
+                'address' => $branch?->address ?? 'مقر العيادة',
+                'phone' => $branch?->phone,
+                'google_maps_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q='.urlencode(($branch?->name ?? '').' '.($branch?->address ?? '')),
+                'latitude' => $branch?->latitude !== null ? (float) $branch->latitude : null,
+                'longitude' => $branch?->longitude !== null ? (float) $branch->longitude : null,
             ],
-            'branch_name'             => $branch?->name ?? 'فرع العيادة الرئيسي',
-            'branch_address'          => $branch?->address ?? 'مقر العيادة',
-            'branch_phone'            => $branch?->phone,
-            'map_url'                 => $branch?->google_maps_url ?? 'https://maps.google.com/?q=' . urlencode(($branch?->name ?? '') . ' ' . ($branch?->address ?? '')),
+            'branch_name' => $branch?->name ?? 'فرع العيادة الرئيسي',
+            'branch_address' => $branch?->address ?? 'مقر العيادة',
+            'branch_phone' => $branch?->phone,
+            'map_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q='.urlencode(($branch?->name ?? '').' '.($branch?->address ?? '')),
 
-            'clinic'                  => [
-                'id'             => $clinic?->id ?? $appointment->clinic_id,
-                'name'           => $clinic?->name ?? 'العيادة التخصصية',
-                'doctor_name'    => $clinic?->doctor_name,
-                'phone'          => $clinic?->doctor_phone,
-                'email'          => $clinic?->doctor_email,
-                'logo_url'       => $clinic?->logo ? asset('storage/' . $clinic->logo) : null,
-                'specialty'      => $clinic?->specialty?->name,
-                'primary_color'  => $clinic?->primary_color ?? '#1e3a8a',
+            'clinic' => [
+                'id' => $clinic?->id ?? $appointment->clinic_id,
+                'name' => $clinic?->name ?? 'العيادة التخصصية',
+                'doctor_name' => $clinic?->doctor_name,
+                'phone' => $clinic?->doctor_phone,
+                'email' => $clinic?->doctor_email,
+                'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
+                'specialty' => $clinic?->specialty?->name,
+                'primary_color' => $clinic?->primary_color ?? '#1e3a8a',
             ],
-            'clinic_name'             => $clinic?->name ?? 'العيادة التخصصية',
+            'clinic_name' => $clinic?->name ?? 'العيادة التخصصية',
 
             // 8. Payment & Financial Details (المدفوعات والمحاسبة والرسوم)
-            'payment'                 => [
-                'method'                    => $appointment->payment_method,
-                'method_label'              => $paymentMethodMap[$appointment->payment_method] ?? $appointment->payment_method,
-                'status'                    => $appointment->payment_status,
-                'status_label'              => $paymentStatusMap[$appointment->payment_status] ?? $appointment->payment_status,
-                'is_paid'                   => $isPaid,
-                'total_price'               => $servicePrice,
-                'formatted_total_price'     => number_format($servicePrice, 2) . ' ج.م',
-                'paid_amount'               => $paidAmount,
-                'formatted_paid_amount'     => number_format($paidAmount, 2) . ' ج.م',
-                'deposit_amount'            => $depositAmount,
-                'remaining_amount'          => $remainingAmount,
-                'formatted_remaining_amount'=> number_format($remainingAmount, 2) . ' ج.م',
-                'currency'                  => 'EGP',
-                'currency_symbol'           => 'ج.م',
-                'payment_deadline_at'       => $appointment->payment_deadline_at?->toIso8601String(),
-                'is_deadline_expired'       => $isDeadlineExpired,
-                'transactions'              => $paymentsList,
+            'payment' => [
+                'method' => $appointment->payment_method,
+                'method_label' => $paymentMethodMap[$appointment->payment_method] ?? $appointment->payment_method,
+                'status' => $appointment->payment_status,
+                'status_label' => $paymentStatusMap[$appointment->payment_status] ?? $appointment->payment_status,
+                'is_paid' => $isPaid,
+                'total_price' => $servicePrice,
+                'formatted_total_price' => number_format($servicePrice, 2).' ج.م',
+                'paid_amount' => $paidAmount,
+                'formatted_paid_amount' => number_format($paidAmount, 2).' ج.م',
+                'deposit_amount' => $depositAmount,
+                'remaining_amount' => $remainingAmount,
+                'formatted_remaining_amount' => number_format($remainingAmount, 2).' ج.م',
+                'currency' => 'EGP',
+                'currency_symbol' => 'ج.م',
+                'payment_deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
+                'is_deadline_expired' => $isDeadlineExpired,
+                'transactions' => $paymentsList,
             ],
-            'payment_method'          => $appointment->payment_method,
-            'payment_method_label'    => $paymentMethodMap[$appointment->payment_method] ?? $appointment->payment_method,
-            'payment_status'          => $appointment->payment_status,
-            'payment_status_label'    => $paymentStatusMap[$appointment->payment_status] ?? $appointment->payment_status,
-            'paid_amount'             => $paidAmount,
-            'remaining_amount'        => $remainingAmount,
-            'deposit_amount'          => $depositAmount,
+            'payment_method' => $appointment->payment_method,
+            'payment_method_label' => $paymentMethodMap[$appointment->payment_method] ?? $appointment->payment_method,
+            'payment_status' => $appointment->payment_status,
+            'payment_status_label' => $paymentStatusMap[$appointment->payment_status] ?? $appointment->payment_status,
+            'paid_amount' => $paidAmount,
+            'remaining_amount' => $remainingAmount,
+            'deposit_amount' => $depositAmount,
 
             // 9. Video Call Consultation (كشف أونلاين عبر مكالمة فيديو)
-            'video_call'              => $hasVideoCall ? [
-                'is_video_call'     => true,
-                'id'                => $videoCall->id,
-                'room_id'           => $videoCall->room_id,
-                'status'            => $videoCall->status,
-                'call_status'       => $videoCall->call_status,
-                'starts_at'         => $videoCall->starts_at?->toIso8601String(),
-                'ended_at'          => $videoCall->ended_at?->toIso8601String(),
-                'duration_minutes'  => ($videoCall->started_at && $videoCall->ended_at)
+            'video_call' => $hasVideoCall ? [
+                'is_video_call' => true,
+                'id' => $videoCall->id,
+                'room_id' => $videoCall->room_id,
+                'status' => $videoCall->status,
+                'call_status' => $videoCall->call_status,
+                'starts_at' => $videoCall->starts_at?->toIso8601String(),
+                'ended_at' => $videoCall->ended_at?->toIso8601String(),
+                'duration_minutes' => ($videoCall->started_at && $videoCall->ended_at)
                     ? (int) round($videoCall->ended_at->diffInMinutes($videoCall->started_at))
                     : null,
-                'call_url'          => $videoCall->room_id ? url('/mobile/telehealth/video-call/room/' . rawurlencode((string) $videoCall->room_id)) : null,
+                'call_url' => $videoCall->room_id ? url('/mobile/telehealth/video-call/room/'.rawurlencode((string) $videoCall->room_id)) : null,
             ] : [
-                'is_video_call'     => false,
+                'is_video_call' => false,
             ],
 
             // 10. Patient Review (تقييم الزيارة بعد اكتمالها)
-            'review'                  => $review ? [
-                'id'         => $review->id,
-                'rating'     => (int) $review->rating,
-                'comment'    => $review->comment,
+            'review' => $review ? [
+                'id' => $review->id,
+                'rating' => (int) $review->rating,
+                'comment' => $review->comment,
                 'created_at' => $review->created_at?->toIso8601String(),
             ] : null,
 
             // 11. Instructions & Guidelines (تعليمات وإرشادات التحضير للكشف)
-            'instructions'            => $instructionsList,
-            'preparation_instructions'=> $clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'instructions' => $instructionsList,
+            'preparation_instructions' => $clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
 
             // 12. Actions & UI Flags (الإجراءات المتاحة للمستخدم)
-            'actions'                 => [
-                'can_cancel'     => $canCancel,
+            'actions' => [
+                'can_cancel' => $canCancel,
                 'can_reschedule' => $canReschedule,
-                'can_pay'        => $canPay,
-                'can_review'     => $canReview,
-                'can_confirm'    => $canConfirm,
-                'can_reject'     => $canReject,
-                'can_complete'   => $canComplete,
-                'can_no_show'    => $canNoShow,
+                'can_pay' => $canPay,
+                'can_review' => $canReview,
+                'can_confirm' => $canConfirm,
+                'can_reject' => $canReject,
+                'can_complete' => $canComplete,
+                'can_no_show' => $canNoShow,
             ],
 
             // Timestamps
-            'created_at'              => $appointment->created_at?->toIso8601String(),
-            'updated_at'              => $appointment->updated_at?->toIso8601String(),
+            'created_at' => $appointment->created_at?->toIso8601String(),
+            'updated_at' => $appointment->updated_at?->toIso8601String(),
         ];
     }
 
@@ -1740,17 +1748,17 @@ class AppointmentService
         $shiftStartTime = null;
         $arrivalPolicyNotice = null;
 
-        $setting = $appointment->clinic?->appointmentSetting 
+        $setting = $appointment->clinic?->appointmentSetting
             ?? \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
         $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
-        if (!$isTimeSlotEnabled) {
-            $queueNumber = $appointment->queue_number ? (int)$appointment->queue_number : null;
-            if (!$queueNumber) {
+        if (! $isTimeSlotEnabled) {
+            $queueNumber = $appointment->queue_number ? (int) $appointment->queue_number : null;
+            if (! $queueNumber) {
                 $queueNumber = Appointment::withoutGlobalScopes()
                     ->where('clinic_id', $appointment->clinic_id)
                     ->where('branch_id', $appointment->branch_id)
-                    ->when($appointment->clinic_staff_id, fn($q) => $q->where('clinic_staff_id', $appointment->clinic_staff_id))
+                    ->when($appointment->clinic_staff_id, fn ($q) => $q->where('clinic_staff_id', $appointment->clinic_staff_id))
                     ->whereDate('appointment_date', $dateStr)
                     ->where('id', '<=', $appointment->id)
                     ->whereNotIn('status', ['cancelled', 'rejected'])
@@ -1834,7 +1842,7 @@ class AppointmentService
                 'status' => $videoCall->status,
                 'call_status' => $videoCall->call_status,
                 'call_url' => $videoCall->room_id
-                    ? url('/mobile/telehealth/video-call/room/' . rawurlencode((string) $videoCall->room_id))
+                    ? url('/mobile/telehealth/video-call/room/'.rawurlencode((string) $videoCall->room_id))
                     : null,
             ] : ['is_video_call' => false],
             'created_at' => $appointment->created_at?->toDateTimeString(),
@@ -1853,22 +1861,22 @@ class AppointmentService
     private function resolvePatientAndClinic(array $data, $actingUser): array
     {
         if ($actingUser instanceof ClinicStaff) {
-            if ($actingUser->staff_type !== 'doctor' && !$actingUser->hasPermission('manage_appointments')) {
+            if ($actingUser->staff_type !== 'doctor' && ! $actingUser->hasPermission('manage_appointments')) {
                 return [null, null, $this->error(403, 'ليس لديك صلاحية لحجز وإدارة المواعيد.')];
             }
 
-            $clinicId = (int)$actingUser->clinic_id;
-            $patientId = isset($data['patient_id']) ? (int)$data['patient_id'] : null;
+            $clinicId = (int) $actingUser->clinic_id;
+            $patientId = isset($data['patient_id']) ? (int) $data['patient_id'] : null;
 
-            if (!$patientId && !empty($data['patient_phone'])) {
+            if (! $patientId && ! empty($data['patient_phone'])) {
                 $patient = Patient::firstOrCreate(
-                    ['clinic_id' => $clinicId, 'phone' => trim((string)$data['patient_phone'])],
+                    ['clinic_id' => $clinicId, 'phone' => trim((string) $data['patient_phone'])],
                     ['name' => $data['patient_name'] ?? 'مريض بدون اسم', 'phone_verified_at' => now()]
                 );
                 $patientId = $patient->id;
             }
 
-            if (!$patientId) {
+            if (! $patientId) {
                 return [null, null, $this->error(422, 'يرجى تحديد المريض أو إدخال رقم هاتفه لإتمام الحجز.')];
             }
 
@@ -1876,17 +1884,18 @@ class AppointmentService
         }
 
         if ($actingUser instanceof Patient) {
-            $clinicId = (int)($data['clinic_id'] ?? $actingUser->clinic_id);
-            $patientId = (int)$actingUser->id;
+            $clinicId = (int) ($data['clinic_id'] ?? $actingUser->clinic_id);
+            $patientId = (int) $actingUser->id;
+
             return [$clinicId, $patientId, null];
         }
 
         // Guest (unauthenticated)
         $branch = Branch::find($data['branch_id']);
-        $clinicId = $branch ? (int)$branch->clinic_id : (int)($data['clinic_id'] ?? 1);
-        $phone = !empty($data['patient_phone']) ? trim((string)$data['patient_phone']) : null;
+        $clinicId = $branch ? (int) $branch->clinic_id : (int) ($data['clinic_id'] ?? 1);
+        $phone = ! empty($data['patient_phone']) ? trim((string) $data['patient_phone']) : null;
 
-        if (!$phone) {
+        if (! $phone) {
             return [null, null, $this->error(422, 'رقم هاتف المريض مطلوب لإتمام الحجز.')];
         }
 
@@ -1894,7 +1903,7 @@ class AppointmentService
             ['clinic_id' => $clinicId, 'phone' => $phone],
             ['name' => $data['patient_name'] ?? 'زائر العيادة', 'phone_verified_at' => now()]
         );
-        $patientId = (int)$patient->id;
+        $patientId = (int) $patient->id;
 
         return [$clinicId, $patientId, null];
     }
@@ -1904,12 +1913,12 @@ class AppointmentService
      */
     private function resolveDoctor(array $data, $actingUser, int $clinicId): ?int
     {
-        if (!empty($data['clinic_staff_id'])) {
-            return (int)$data['clinic_staff_id'];
+        if (! empty($data['clinic_staff_id'])) {
+            return (int) $data['clinic_staff_id'];
         }
 
         if ($actingUser instanceof ClinicStaff && strtolower($actingUser->staff_type) === 'doctor') {
-            return (int)$actingUser->id;
+            return (int) $actingUser->id;
         }
 
         $doctor = ClinicStaff::where('clinic_id', $clinicId)
@@ -1920,7 +1929,7 @@ class AppointmentService
                 ->whereRaw('LOWER(staff_type) = ?', ['doctor'])
                 ->first();
 
-        return $doctor ? (int)$doctor->id : null;
+        return $doctor ? (int) $doctor->id : null;
     }
 
     /**
@@ -1929,17 +1938,17 @@ class AppointmentService
      */
     private function findForStaff(int $id, $actingUser): Appointment|array
     {
-        if (!$actingUser instanceof ClinicStaff) {
+        if (! $actingUser instanceof ClinicStaff) {
             return $this->error(403, 'هذا الإجراء متاح للطاقم الطبي فقط.');
         }
 
         $appointment = Appointment::with(['branch', 'doctor', 'patient'])->find($id);
 
-        if (!$appointment) {
+        if (! $appointment) {
             return $this->error(404, 'الموعد المحدد غير موجود.');
         }
 
-        if ((int)$appointment->clinic_id !== (int)$actingUser->clinic_id) {
+        if ((int) $appointment->clinic_id !== (int) $actingUser->clinic_id) {
             return $this->error(403, 'الموعد لا يتبع لعيادتك.');
         }
 
@@ -1952,7 +1961,7 @@ class AppointmentService
     private function canActOnAppointment(Appointment $appointment, $actingUser): bool
     {
         if ($actingUser instanceof ClinicStaff) {
-            return (int)$appointment->clinic_id === (int)$actingUser->clinic_id;
+            return (int) $appointment->clinic_id === (int) $actingUser->clinic_id;
         }
 
         if ($actingUser instanceof Patient) {
@@ -1961,6 +1970,7 @@ class AppointmentService
                 $linked = Patient::where('global_profile_id', $actingUser->global_profile_id)->pluck('id')->toArray();
                 $ids = array_unique(array_merge($ids, $linked));
             }
+
             return in_array($appointment->patient_id, $ids, true);
         }
 
@@ -1971,16 +1981,15 @@ class AppointmentService
      * Validate that the requested slot is within working hours and not on a holiday.
      */
     protected function validateSlotAvailability(
-        int    $branchId,
-        ?int   $clinicStaffId,
+        int $branchId,
+        ?int $clinicStaffId,
         string $date,
         string $startTime,
         string $endTime
-    ): array
-    {
+    ): array {
         // Check staff-specific exception first, then branch-level exception
         $exception = ScheduleException::where('branch_id', $branchId)
-            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->whereDate('date', $date)
             ->first();
 
@@ -1992,6 +2001,7 @@ class AppointmentService
         if ($exception) {
             if ($exception->is_closed) {
                 $reason = $exception->reason ? " ({$exception->reason})" : '';
+
                 return ['available' => false, 'message' => "الفرع أو الطبيب في إجازة في هذا التاريخ{$reason}."];
             }
 
@@ -1999,6 +2009,7 @@ class AppointmentService
                 if ($startTime < $exception->start_time || $endTime > $exception->end_time) {
                     return ['available' => false, 'message' => "الوقت المختار يقع خارج ساعات العمل الاستثنائية ({$exception->start_time} - {$exception->end_time})."];
                 }
+
                 return ['available' => true, 'message' => ''];
             }
         }
@@ -2021,8 +2032,8 @@ class AppointmentService
             return ['available' => false, 'message' => "لا توجد ساعات عمل مجدولة في هذا اليوم ({$dayName})."];
         }
 
-        $inShift = $shifts->contains(fn($s) => $startTime >= $s->start_time && $endTime <= $s->end_time);
-        if (!$inShift) {
+        $inShift = $shifts->contains(fn ($s) => $startTime >= $s->start_time && $endTime <= $s->end_time);
+        if (! $inShift) {
             return ['available' => false, 'message' => 'الوقت المختار لا يقع ضمن أي فترة عمل نشطة في هذا اليوم.'];
         }
 
@@ -2036,7 +2047,7 @@ class AppointmentService
     {
         // 1. Exception
         $exception = ScheduleException::where('branch_id', $branchId)
-            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->whereDate('date', $date)
             ->first();
 
@@ -2045,11 +2056,11 @@ class AppointmentService
             ->whereDate('date', $date)
             ->first();
 
-        if ($exception && !$exception->is_closed) {
+        if ($exception && ! $exception->is_closed) {
             return [
                 'start_time' => $exception->start_time ?? $startTime,
-                'end_time'   => $exception->end_time ?? $endTime,
-                'capacity'   => $exception->capacity !== null ? (int) $exception->capacity : null,
+                'end_time' => $exception->end_time ?? $endTime,
+                'capacity' => $exception->capacity !== null ? (int) $exception->capacity : null,
             ];
         }
 
@@ -2068,16 +2079,16 @@ class AppointmentService
             ->get();
 
         // Exact match within shift
-        $matched = $shifts->first(fn($s) => $startTime >= $s->start_time && $endTime <= $s->end_time);
+        $matched = $shifts->first(fn ($s) => $startTime >= $s->start_time && $endTime <= $s->end_time);
 
         // Or any overlap with shift
-        $matched ??= $shifts->first(fn($s) => $startTime < $s->end_time && $endTime > $s->start_time);
+        $matched ??= $shifts->first(fn ($s) => $startTime < $s->end_time && $endTime > $s->start_time);
 
         if ($matched) {
             return [
                 'start_time' => $matched->start_time,
-                'end_time'   => $matched->end_time,
-                'capacity'   => $matched->capacity !== null ? (int) $matched->capacity : null,
+                'end_time' => $matched->end_time,
+                'capacity' => $matched->capacity !== null ? (int) $matched->capacity : null,
             ];
         }
 
@@ -2090,7 +2101,7 @@ class AppointmentService
     public function initiatePatientPayment(int $appointmentId, $actingUser, string $channel = 'card'): array
     {
         $appointment = Appointment::with(['clinic', 'patient', 'service'])->find($appointmentId);
-        if (!$appointment) {
+        if (! $appointment) {
             return $this->error(404, 'الموعد غير موجود.');
         }
 
@@ -2108,7 +2119,7 @@ class AppointmentService
         $appointment->refresh();
 
         if (in_array($appointment->status, ['rejected', 'cancelled'], true)) {
-            return $this->error(400, 'لا يمكن سداد موعد ملغي أو مرفوض.' . ($appointment->rejection_reason ? ' (' . $appointment->rejection_reason . ')' : ''));
+            return $this->error(400, 'لا يمكن سداد موعد ملغي أو مرفوض.'.($appointment->rejection_reason ? ' ('.$appointment->rejection_reason.')' : ''));
         }
 
         // Check approval requirement
@@ -2126,7 +2137,7 @@ class AppointmentService
         }
 
         $clinic = Clinic::find($appointment->clinic_id);
-        if (!$clinic || !$clinic->hasOnlinePaymentsEnabled()) {
+        if (! $clinic || ! $clinic->hasOnlinePaymentsEnabled()) {
             return $this->error(422, 'الدفع الإلكتروني غير متاح لهذه العيادة.');
         }
 
@@ -2144,18 +2155,18 @@ class AppointmentService
 
         if ($existingPayment && $appointment->payment_deadline_at && Carbon::now()->lessThan($appointment->payment_deadline_at)) {
             return [
-                'success'     => true,
+                'success' => true,
                 'status_code' => 200,
-                'message'     => 'تم استرجاع رابط السداد الحالي بنجاح.',
-                'data'        => [
+                'message' => 'تم استرجاع رابط السداد الحالي بنجاح.',
+                'data' => [
                     'appointment_id' => $appointment->id,
-                    'booking_code'   => $appointment->booking_code,
-                    'amount'         => (float) $existingPayment->amount,
-                    'currency'       => $existingPayment->currency ?? 'EGP',
-                    'channel'        => $existingPayment->payment_method ?? $channel,
-                    'redirect_url'   => $existingPayment->checkout_url,
-                    'payment_token'  => $existingPayment->payment_token,
-                    'deadline_at'    => $appointment->payment_deadline_at->toIso8601String(),
+                    'booking_code' => $appointment->booking_code,
+                    'amount' => (float) $existingPayment->amount,
+                    'currency' => $existingPayment->currency ?? 'EGP',
+                    'channel' => $existingPayment->payment_method ?? $channel,
+                    'redirect_url' => $existingPayment->checkout_url,
+                    'payment_token' => $existingPayment->payment_token,
+                    'deadline_at' => $appointment->payment_deadline_at->toIso8601String(),
                 ],
             ];
         }
@@ -2182,44 +2193,44 @@ class AppointmentService
         $deadline = $appointment->payment_deadline_at ?? Carbon::now()->addHours($timeoutHours);
 
         $appointment->update([
-            'payment_method'      => 'online_paymob',
-            'payment_status'      => 'pending',
-            'paid_amount'         => $amount,
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'pending',
+            'paid_amount' => $amount,
             'payment_deadline_at' => $deadline,
         ]);
 
         Payment::updateOrCreate(
             [
-                'clinic_id'      => $appointment->clinic_id,
+                'clinic_id' => $appointment->clinic_id,
                 'appointment_id' => $appointment->id,
             ],
             [
-                'patient_id'        => $appointment->patient_id,
-                'amount'            => $amount,
-                'currency'          => 'EGP',
-                'payment_method'    => $paymentMethodType,
-                'gateway_name'      => 'paymob',
-                'paymob_order_id'   => $paymentResponse->gatewayOrderId,
-                'checkout_url'      => $paymentResponse->redirectUrl,
-                'payment_token'     => $paymentResponse->paymentToken,
-                'idempotency_token' => sha1((string) $appointment->id . '-' . (string) $amount),
-                'status'            => 'pending',
+                'patient_id' => $appointment->patient_id,
+                'amount' => $amount,
+                'currency' => 'EGP',
+                'payment_method' => $paymentMethodType,
+                'gateway_name' => 'paymob',
+                'paymob_order_id' => $paymentResponse->gatewayOrderId,
+                'checkout_url' => $paymentResponse->redirectUrl,
+                'payment_token' => $paymentResponse->paymentToken,
+                'idempotency_token' => sha1((string) $appointment->id.'-'.(string) $amount),
+                'status' => 'pending',
             ]
         );
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم توليد رابط الدفع الإلكتروني بنجاح.',
-            'data'        => [
+            'message' => 'تم توليد رابط الدفع الإلكتروني بنجاح.',
+            'data' => [
                 'appointment_id' => $appointment->id,
-                'booking_code'   => $appointment->booking_code,
-                'amount'         => $amount,
-                'currency'       => 'EGP',
-                'channel'        => $paymentMethodType,
-                'redirect_url'   => $paymentResponse->redirectUrl,
-                'payment_token'  => $paymentResponse->paymentToken,
-                'deadline_at'    => $deadline->toIso8601String(),
+                'booking_code' => $appointment->booking_code,
+                'amount' => $amount,
+                'currency' => 'EGP',
+                'channel' => $paymentMethodType,
+                'redirect_url' => $paymentResponse->redirectUrl,
+                'payment_token' => $paymentResponse->paymentToken,
+                'deadline_at' => $deadline->toIso8601String(),
             ],
         ];
     }
@@ -2230,9 +2241,13 @@ class AppointmentService
      */
     public function cancelExpiredPaymentAppointments(?int $clinicId = null): int
     {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'payment_method')) {
+            return 0;
+        }
+
         $now = Carbon::now();
         $expiredAppointments = Appointment::withoutGlobalScopes()
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->whereIn('status', ['pending', 'confirmed'])
             ->where('payment_method', 'online_paymob')
             ->where('payment_status', 'pending')
@@ -2248,8 +2263,8 @@ class AppointmentService
             $reason = "تم إلغاء الحجز لتجاوز مهلة السداد المحددة ({$hours} ساعات) دون إتمام عملية الدفع. يرجى مراجعة المواعيد المتاحة لإعادة الحجز.";
 
             $apt->update([
-                'status'           => 'rejected',
-                'payment_status'   => 'unpaid',
+                'status' => 'rejected',
+                'payment_status' => 'unpaid',
                 'rejection_reason' => $reason,
             ]);
 
@@ -2258,7 +2273,8 @@ class AppointmentService
                     $apt->fresh(['branch', 'doctor', 'patient', 'clinic']),
                     $reason
                 );
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
 
             $count++;
         }
@@ -2271,11 +2287,15 @@ class AppointmentService
      */
     public function sendPaymentDeadlineReminders(?int $clinicId = null): int
     {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'payment_method')) {
+            return 0;
+        }
+
         $now = Carbon::now();
         $twoHoursFromNow = Carbon::now()->addHours(2);
 
         $pendingAppointments = Appointment::withoutGlobalScopes()
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->whereIn('status', ['pending', 'confirmed'])
             ->where('payment_method', 'online_paymob')
             ->where('payment_status', 'pending')
@@ -2297,7 +2317,8 @@ class AppointmentService
                     $apt->fresh(['branch', 'doctor', 'patient', 'clinic']),
                     $diffInHours
                 );
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
 
             $count++;
         }
@@ -2315,7 +2336,7 @@ class AppointmentService
             return $appointment;
         }
 
-        if (!in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
+        if (! in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
             return $this->error(400, 'لا يمكن استرداد موعد لم يتم سداده.');
         }
 
@@ -2333,7 +2354,7 @@ class AppointmentService
                 ->latest()
                 ->first();
 
-            if (!$payment || empty($payment->transaction_id)) {
+            if (! $payment || empty($payment->transaction_id)) {
                 return $this->error(422, 'تعذر العثور على رقم المعاملة البنكية للاسترداد عبر بوابة الدفع.');
             }
 
@@ -2341,7 +2362,7 @@ class AppointmentService
             $gateway = app(PaymentManager::class)->forClinic($clinic, 'paymob');
             $refundResult = $gateway->refundPayment($payment->transaction_id, $paidAmount, $reason);
 
-            if (!$refundResult['success']) {
+            if (! $refundResult['success']) {
                 return $this->error(422, $refundResult['message'] ?? 'فشلت عملية الاسترداد عبر بوابة الدفع.');
             }
 
@@ -2349,26 +2370,42 @@ class AppointmentService
         }
 
         $appointment->update([
-            'payment_status'   => 'refunded',
-            'status'           => 'cancelled',
+            'payment_status' => 'refunded',
+            'status' => 'cancelled',
             'rejection_reason' => $reason ?: 'تم استرداد المبلغ وإلغاء الموعد.',
         ]);
 
-        $methodLabel = $isOnline 
-            ? 'عبر بوابة الدفع مباشرة إلى بطاقة المريض البنكية' 
+        $methodLabel = $isOnline
+            ? 'عبر بوابة الدفع مباشرة إلى بطاقة المريض البنكية'
             : 'نقداً في العيادة';
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => "تم استرداد المبلغ ({$paidAmount} ج.م) {$methodLabel} بنجاح وإلغاء الموعد.",
-            'data'        => [
+            'message' => "تم استرداد المبلغ ({$paidAmount} ج.م) {$methodLabel} بنجاح وإلغاء الموعد.",
+            'data' => [
                 'appointment_id' => $appointment->id,
-                'refunded_amount'=> $paidAmount,
-                'refund_type'    => $isOnline ? 'gateway' : 'cash',
+                'refunded_amount' => $paidAmount,
+                'refund_type' => $isOnline ? 'gateway' : 'cash',
                 'payment_method' => $appointment->payment_method,
             ],
         ];
+    }
+
+    /**
+     * Safely retrieve ClinicAppointmentSetting if table exists.
+     */
+    public function getClinicAppointmentSetting(?int $clinicId): ?ClinicAppointmentSetting
+    {
+        if (! $clinicId || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+            return null;
+        }
+
+        try {
+            return ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'chat'" :hideBottomNav="true">
-    <x-slot:title>فحص تجهيزات الاتصال - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>فحص تجهيزات الاتصال - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="pre-call-root" dir="rtl">
         <!-- 🔹 1. Header -->
@@ -19,7 +19,7 @@
             
             <!-- نافذة معاينة الكاميرا التفاعلية -->
             <x-mobile.telehealth.pre-call.camera-preview-box 
-                :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
+                :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
                 :appointmentTime="$data['appointment_time'] ?? 'اليوم 05:00 م (بعد 15 دقيقة)'"
             />
 

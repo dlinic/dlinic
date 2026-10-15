@@ -16,7 +16,9 @@
         $appMode = config('clinicapps.app_mode', 'aggregator');
         $resolvedClinicId = request('clinic_id')
             ?? request('doctor_id')
-            ?? session('active_clinic_id');
+            ?? session('active_clinic_id')
+            ?? request()->cookie('active_clinic_id')
+            ?? (auth()->guard('patient')->check() ? auth()->guard('patient')->user()?->clinic_id : null);
 
         // Only auto-resolve fallback clinic if the app is deployed in dedicated White-Label mode
         if (! $resolvedClinicId && $appMode === 'white_label') {

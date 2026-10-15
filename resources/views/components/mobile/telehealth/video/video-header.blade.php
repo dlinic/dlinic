@@ -1,5 +1,5 @@
 @props([
-    'doctorName' => 'د. أحمد خليل',
+    'doctorName' => 'طبيب العيادة',
     'backUrl' => route('mobile.telehealth.chat'),
     'patientAvatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
 ])

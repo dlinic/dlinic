@@ -1,11 +1,11 @@
 <x-mobile.layout :activeTab="'chat'">
-    <x-slot:title>المحادثة الطبية الفورية - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>المحادثة الطبية الفورية - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="chat-screen-root">
         <!-- 🔹 1. الهيدر الموحد للمحادثة -->
         <x-mobile.telehealth.chat.chat-header
-            :avatar="$data['avatar'] ?? ''"
-            :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
+            :avatar="$data['avatar'] ?? asset('images/default-doctor.svg')"
+            :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
             :statusText="$data['status_text'] ?? 'متصل الآن • متوسط الرد 5 دقائق'"
             :audioCallUrl="route('mobile.telehealth.audio-call')"
             :videoCallUrl="route('mobile.telehealth.video-call')"
