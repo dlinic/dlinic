@@ -155,5 +155,20 @@ class AppServiceProvider extends ServiceProvider
                 Artisan::call('native:sync-android-config');
             }
         });
+
+        // ── NativePHP Persistent Runtime Request Isolation ──
+        if (class_exists(\Native\Mobile\Runtime::class)) {
+            \Native\Mobile\Runtime::onReset(function ($app) {
+                if ($app->bound('auth')) {
+                    $auth = $app->make('auth');
+                    if (method_exists($auth, 'forgetGuards')) {
+                        $auth->forgetGuards();
+                    }
+                    if (method_exists($auth, 'shouldUse')) {
+                        $auth->shouldUse('web');
+                    }
+                }
+            });
+        }
     }
 }

@@ -3,12 +3,13 @@
     'name' => 'phone',
     'value' => '',
     'label' => null,
+    'hideLabel' => false,
     'placeholder' => '01012345678',
     'required' => false,
 ])
 
 @php
-    $displayLabel = $label ?? (__('mobile.login.phone_label') . ($required ? ' *' : ''));
+    $displayLabel = $hideLabel ? null : ($label ?? (__('mobile.login.phone_label') . ($required ? ' *' : '')));
 @endphp
 
 {{--
@@ -16,10 +17,12 @@
     🌟 Master Shared Auth Phone Input Field Component
     ==============================================================================
 --}}
-<div class="space-y-1 text-start select-none">
-    <label for="{{ $id }}" class="text-xs font-bold text-clinic-text block">
-        {{ $displayLabel }}
-    </label>
+<div class="space-y-1 text-start select-none w-full">
+    @if($displayLabel)
+        <label for="{{ $id }}" class="text-xs font-bold text-clinic-text block">
+            {{ $displayLabel }}
+        </label>
+    @endif
     <div id="{{ $id }}-wrapper" data-input-wrapper="true" class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-0 transition-all @error($name) input-field-error @enderror">
         <!-- Country Flag & Prefix -->
         <div class="flex items-center gap-1.5 text-xs font-bold text-clinic-muted border-e border-clinic-border pe-2.5 shrink-0 select-none whitespace-nowrap">
@@ -33,6 +36,10 @@
                placeholder="{{ $placeholder }}"
                value="{{ $value }}"
                autocomplete="tel"
+               inputmode="numeric"
+               maxlength="11"
+               pattern="01[0125][0-9]{8}"
+               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
                class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start placeholder:text-start rtl:text-right rtl:placeholder:text-right ltr:text-left ltr:placeholder:text-left font-mono"
                dir="ltr" />
     </div>

@@ -44,8 +44,8 @@
     $totalSlides = is_countable($slides) ? count($slides) : 0;
 @endphp
 
-<div class="relative w-full overflow-hidden" id="onboarding-slider-wrapper">
-    <div id="onboarding-slides-container" class="flex transition-transform duration-500 ease-out" data-initial-total="{{ $totalSlides }}">
+<div class="relative w-full overflow-hidden" id="onboarding-slider-wrapper" dir="ltr">
+    <div id="onboarding-slides-container" dir="ltr" class="flex transition-transform duration-500 ease-out" data-initial-total="{{ $totalSlides }}">
         @if($totalSlides === 0)
             <div class="w-full flex flex-col items-center justify-center text-center p-8 text-clinic-muted text-xs font-medium" id="onboarding-no-slides">
                 <div class="w-16 h-16 rounded-2xl bg-clinic-card text-clinic-primary flex items-center justify-center shadow-md border border-clinic-primary/20 mb-3">

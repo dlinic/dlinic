@@ -32,8 +32,8 @@ class HomeService
             $clinic = Clinic::where('id', $activeClinicId)->where('status', 'active')->first();
         }
 
-        // Fallback: Default to first active clinic if none explicitly chosen
-        if (! $clinic) {
+        // Fallback: Default to first active clinic only in dedicated white_label mode
+        if (! $clinic && config('clinicapps.app_mode', 'aggregator') === 'white_label') {
             $clinic = Clinic::where('status', 'active')->first();
         }
 

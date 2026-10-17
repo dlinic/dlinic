@@ -527,6 +527,12 @@ html.dark .input-field-error:focus-within,
     outline: none !important;
 }
 
+/* 📱 Seamless Virtual Keyboard Handling: Prevent squishing scrollable forms */
+body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
+body[data-keyboard-open="true"] .sticky.bottom-0 {
+    display: none !important;
+}
+
 
 
 

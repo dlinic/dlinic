@@ -6,8 +6,11 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/auth-welcome"
-            :title="__('mobile.login.header_title')"
-            :subtitle="__('mobile.login.header_subtitle')"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 2. Scrollable Login Form Content (Centered Vertically) -->
@@ -69,7 +72,7 @@
             buttonTextId="login-submit-text"
             buttonIconId="login-submit-icon"
             :btnText="__('mobile.login.submit_btn')"
-            btnIcon="arrow_back"
+            :btnIcon="null"
             :switchText="__('mobile.login.no_account')"
             :switchActionText="__('mobile.login.register_link')"
             switchActionUrl="/mobile/register"

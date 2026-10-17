@@ -75,16 +75,19 @@ async function loadActiveDoctorData() {
     const errorState = document.getElementById('active-doctor-error');
     const content = document.getElementById('active-doctor-content');
     const enterBtn = document.getElementById('active-enter-clinic-btn');
+    const bottomBar = document.getElementById('active-doctor-bottom-bar');
 
     // Reset visibility
     if (unauthState) unauthState.classList.add('hidden');
     if (errorState) errorState.classList.add('hidden');
     if (content) content.classList.add('hidden');
+    if (bottomBar) bottomBar.classList.add('hidden');
 
     // 1. Immediate redirect for unauthenticated visitor (No content leakage)
     if (!isAuthenticated()) {
         if (skeleton) skeleton.classList.add('hidden');
         if (unauthState) unauthState.classList.remove('hidden');
+        if (bottomBar) bottomBar.classList.add('hidden');
         window.location.replace('/mobile/login');
         return;
     }
@@ -99,7 +102,8 @@ async function loadActiveDoctorData() {
         const patient = data?.patient;
 
         if (!clinic || !clinic.id) {
-            throw new Error(t('active_doctor.no_active_clinic', 'لم يتم العثور على عيادة نشطة بحسابك.'));
+            window.location.replace('/mobile/scan-qr');
+            return;
         }
 
         // Keep context in sync
@@ -135,12 +139,37 @@ async function loadActiveDoctorData() {
         }
 
         const imgEl = document.getElementById('active-doctor-image');
-        const iconPlaceholder = document.getElementById('active-doctor-icon-placeholder');
-        if (imgEl && clinic.logo_url) {
-            imgEl.src = clinic.logo_url;
+        const defaultDoctorAvatar = '/images/default-doctor.svg';
+        if (imgEl) {
+            imgEl.src = clinic.logo_url || defaultDoctorAvatar;
+            imgEl.onerror = () => {
+                imgEl.src = defaultDoctorAvatar;
+            };
             imgEl.alt = clinic.doctor_name || clinic.name;
-            imgEl.classList.remove('hidden');
-            if (iconPlaceholder) iconPlaceholder.classList.add('hidden');
+        }
+
+        // Handle Real Today Availability based on Branches Schedule
+        const isAvailableToday = clinic.is_available_today ?? true;
+        const statusIconBox = document.getElementById('clinic-status-icon-box');
+        const statusIcon = document.getElementById('clinic-status-icon');
+        const statusBadge = document.getElementById('clinic-availability-badge');
+        const statusDot = document.getElementById('clinic-availability-dot');
+        const statusText = document.getElementById('clinic-availability-text');
+
+        if (statusText && statusBadge) {
+            if (isAvailableToday) {
+                statusText.textContent = t('active_doctor.available_today', 'متاح اليوم');
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clinic-success/10 text-clinic-success border border-clinic-success/20 text-[11px] font-black shrink-0';
+                if (statusDot) statusDot.className = 'w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse';
+                if (statusIconBox) statusIconBox.className = 'w-8 h-8 rounded-xl bg-clinic-success/15 text-clinic-success flex items-center justify-center shrink-0';
+                if (statusIcon) statusIcon.textContent = 'check_circle';
+            } else {
+                statusText.textContent = t('active_doctor.unavailable_today', 'غير متاح اليوم');
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-black shrink-0';
+                if (statusDot) statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+                if (statusIconBox) statusIconBox.className = 'w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0';
+                if (statusIcon) statusIcon.textContent = 'schedule';
+            }
         }
 
         if (enterBtn) {
@@ -151,6 +180,7 @@ async function loadActiveDoctorData() {
 
         if (skeleton) skeleton.classList.add('hidden');
         if (content) content.classList.remove('hidden');
+        if (bottomBar) bottomBar.classList.remove('hidden');
 
     } catch (err) {
         if (skeleton) skeleton.classList.add('hidden');
@@ -159,6 +189,12 @@ async function loadActiveDoctorData() {
         if (status === 401) {
             // Token expired or invalid -> redirect to login immediately
             window.location.replace('/mobile/login');
+            return;
+        }
+
+        // If patient is not joined to any clinic or workspace context is missing, route directly to scan-qr
+        if (status === 404 || (status === 422 && (err.message?.includes('غير منضم') || err.message?.includes('العيادة المطلوبة غير موجودة') || err.message?.includes('غير مرتبطة')))) {
+            window.location.replace('/mobile/scan-qr');
             return;
         }
 

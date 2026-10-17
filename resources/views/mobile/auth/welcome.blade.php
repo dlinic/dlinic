@@ -35,9 +35,11 @@
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
-            :avatarImage="$clinicLogo ?: asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
-            :title="$clinicTitle"
-            :subtitle="$doctorSubtitle"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 Optional Clinic Context Banner / State Notification -->
@@ -48,46 +50,36 @@
 
             <!-- Hero Graphic & Doctor Brand -->
             <div class="space-y-6 pt-2 my-auto">
-                <!-- Branding Card with ambient glow -->
-                <div class="relative flex items-center justify-center">
-                    <div class="absolute -inset-2 bg-clinic-primary/20 rounded-[32px] blur-xl pointer-events-none"></div>
-                    <div
-                        class="relative w-24 h-24 rounded-[28px] p-2 bg-gradient-to-b from-clinic-primary/20 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/30 shadow-xl shadow-clinic-primary/15 flex items-center justify-center">
-                        <div class="w-full h-full rounded-[20px] bg-clinic-card flex items-center justify-center p-2 shadow-inner">
-                            <img src="{{ $clinicLogo ?: asset('images/dlinic/Dlinic_Symbol_Transparent.png') }}"
-                                 alt="Dlinic Logo"
-                                 class="w-full h-full object-contain" />
-                        </div>
-                    </div>
+                <!-- Large Official Dlinic Logo without Box -->
+                <div class="flex items-center justify-center pt-2">
+                    <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}"
+                         alt="Dlinic Logo"
+                         class="h-32 sm:h-36 w-auto object-contain drop-shadow-sm select-none" />
                 </div>
 
                 <div class="space-y-3">
                     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clinic-primary-soft text-clinic-primary text-[11px] font-bold">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="active-workspace-badge">{{ $clinic ? ($isAr ? 'العيادة الرقمية المعتمدة' : 'Authorized Digital Clinic') : ($isAr ? 'المنظومة الطبية الموحدة' : 'Unified Medical System') }}</span>
+                        <span id="active-workspace-badge">المنظومة الطبية الموحدة</span>
                     </div>
-                    <h1 class="text-2xl font-black text-clinic-text leading-tight" id="auth-welcome-doctor-name">{{ $clinicHeroTitle }}</h1>
                     <p class="text-xs text-clinic-muted leading-relaxed px-4 font-medium max-w-[320px] mx-auto" id="auth-welcome-doctor-desc">
-                        {{ $clinicHeroSubtitle }}
+                        بوابتك الشاملة للرعاية الطبية الذكية وحجز المواعيد ومتابعة ملفك الصحي
                     </p>
-
                 </div>
             </div>
 
             <!-- Action Buttons Group & Compliance -->
             <div class="space-y-4 pt-4 pb-2">
                 <div class="space-y-3">
-                    <!-- Login Button -->
+                    <!-- Login Button (Standardized Unified Height: 52px) -->
                     <a href="{{ $clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login' }}"
-                       class="w-full py-4 px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
-                        <span class="material-symbols-outlined text-[18px]">login</span>
+                       class="w-full h-13 min-h-[52px] px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-sm rounded-2xl flex items-center justify-center shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer text-center">
                         <span>{{ __('mobile.auth_welcome.login_account') }}</span>
                     </a>
 
-                    <!-- Register Button -->
+                    <!-- Register Button (Standardized Unified Height: 52px) -->
                     <a href="{{ $clinicId ? '/mobile/register?clinic_id=' . $clinicId : '/mobile/register' }}"
-                       class="w-full py-4 px-5 bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-primary border-2 border-clinic-primary/30 font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer">
-                        <span class="material-symbols-outlined text-[18px]">person_add</span>
+                       class="w-full h-13 min-h-[52px] px-5 bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-primary border-2 border-clinic-primary/30 font-black text-sm rounded-2xl flex items-center justify-center shadow-xs transition-all cursor-pointer text-center">
                         <span>{{ __('mobile.auth_welcome.register_new') }}</span>
                     </a>
                 </div>

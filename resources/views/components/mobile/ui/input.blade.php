@@ -69,12 +69,11 @@
         @endif
     </div>
 
-    @if($error)
-        <p class="text-[10px] text-rose-500 font-bold flex items-center gap-1 pt-0.5">
-            <span class="material-symbols-outlined text-[12px]">error</span>
-            <span>{{ $error }}</span>
-        </p>
-    @elseif($hint)
+    <p id="{{ $inputId }}-error" class="@if($error) flex @else hidden @endif text-[10px] text-rose-500 font-bold items-center gap-1 pt-0.5" role="alert">
+        <span class="material-symbols-outlined text-[12px]">error</span>
+        <span class="error-text">{{ $error }}</span>
+    </p>
+    @if($hint)
         <p class="text-[10px] text-clinic-muted font-medium pt-0.5">
             {{ $hint }}
         </p>

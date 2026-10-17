@@ -2,7 +2,7 @@ import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { showToast } from '../services/toastManager.js';
 import { t, getLocale } from '../services/i18n.js';
-import { authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS } from '../services/apiService.js';
+import { authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, isPositiveInteger, STORAGE_KEYS, clearAuthData, clearClinicContext } from '../services/apiService.js';
 import { setFieldError, clearFieldError, clearAllErrors, applyBackendErrors } from '../services/formValidation.js';
 
 class RegisterPage {
@@ -12,6 +12,19 @@ class RegisterPage {
     }
 
     init() {
+        // Clear any previous authenticated session so new registration starts fresh
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlClinic = urlParams.get('clinic_id');
+        let pendingJoin = null;
+        try {
+            pendingJoin = sessionStorage.getItem('myclinic_pending_workspace_join');
+        } catch (_) {}
+
+        if (!urlClinic && !pendingJoin) {
+            clearClinicContext();
+        }
+        clearAuthData({ keepClinic: Boolean(urlClinic || pendingJoin) });
+
         // 1. Initialize Simulator Clock & Theme
         initSimulatorClock();
         initTheme();
@@ -602,8 +615,6 @@ class RegisterPage {
                 if (e) e.preventDefault();
 
                 if (this.isSubmitting || form.dataset.isSubmitting === 'true') return;
-                this.isSubmitting = true;
-                form.dataset.isSubmitting = 'true';
 
                 const name = nameInput ? nameInput.value.trim() : '';
                 const rawPhone = phoneInput ? phoneInput.value.trim() : '';
@@ -629,8 +640,8 @@ class RegisterPage {
                     setFieldError(phoneInput, t('register.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول.'));
                     if (!hasClientError) phoneInput.focus();
                     hasClientError = true;
-                } else if (!isValidEgyptianPhone(normPhone)) {
-                    setFieldError(phoneInput, t('register.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01.'));
+                } else if (normPhone.length !== 11 || !isValidEgyptianPhone(normPhone)) {
+                    setFieldError(phoneInput, t('register.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (010، 011، 012، 015).'));
                     if (!hasClientError) phoneInput.focus();
                     hasClientError = true;
                 }
@@ -664,15 +675,20 @@ class RegisterPage {
                     return;
                 }
 
-                // 1. Resolve Active Clinic ID context
-                let clinicId = getClinicId();
-                if (!clinicId) {
-                    const metaClinic = document.querySelector('meta[name="clinic-id"]');
-                    if (metaClinic && metaClinic.content) {
-                        clinicId = metaClinic.content;
-                        setClinicId(clinicId);
-                    } else {
-                        clinicId = '1';
+                // 1. Resolve Active Clinic ID context only if explicitly provided via URL or pending QR scan
+                let clinicId = null;
+                const urlParams = new URLSearchParams(window.location.search);
+                const urlClinic = urlParams.get('clinic_id');
+                if (urlClinic && isPositiveInteger(urlClinic)) {
+                    clinicId = urlClinic;
+                } else {
+                    let pendingJoin = null;
+                    try {
+                        const rawPending = sessionStorage.getItem('myclinic_pending_workspace_join');
+                        if (rawPending) pendingJoin = JSON.parse(rawPending);
+                    } catch (_) {}
+                    if (pendingJoin && pendingJoin.clinic_id && isPositiveInteger(pendingJoin.clinic_id)) {
+                        clinicId = String(pendingJoin.clinic_id);
                     }
                 }
 
@@ -687,10 +703,13 @@ class RegisterPage {
 
                 // Loading State
                 this.isSubmitting = true;
+                form.dataset.isSubmitting = 'true';
                 submitBtn.disabled = true;
                 if (submitText) submitText.textContent = t('register.creating_account', 'جاري إنشاء الحساب وإرسال الـ OTP...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.remove('!hidden', 'hidden');
+                    submitIcon.style.display = 'inline-block';
                     submitIcon.classList.add('animate-spin');
                 }
 
@@ -711,7 +730,7 @@ class RegisterPage {
                     });
 
                     const activeClinicId = res?.clinic_id || clinicId;
-                    if (activeClinicId) {
+                    if (activeClinicId && isPositiveInteger(activeClinicId)) {
                         setClinicId(activeClinicId);
                     }
 
@@ -722,7 +741,7 @@ class RegisterPage {
 
                     setTimeout(() => {
                         const targetClinic = activeClinicId || clinicId;
-                        const otpUrl = targetClinic
+                        const otpUrl = (targetClinic && isPositiveInteger(targetClinic))
                             ? `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${targetClinic}`
                             : `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register`;
                         window.location.href = otpUrl;
@@ -759,8 +778,10 @@ class RegisterPage {
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('register.submit_btn', 'إنشاء الحساب والمتابعة');
                     if (submitIcon) {
-                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.textContent = '';
                         submitIcon.classList.remove('animate-spin');
+                        submitIcon.classList.add('!hidden', 'hidden');
+                        submitIcon.style.display = 'none';
                     }
                 }
             };

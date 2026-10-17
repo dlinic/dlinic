@@ -80,7 +80,10 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        if (! $user instanceof Patient || ! $user->global_profile_id) {
+        $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
+        $isGlobal = ($user instanceof \App\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
+
+        if (! $isPatient && ! $isGlobal) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
@@ -115,7 +118,10 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        if (! $user instanceof Patient || ! $user->global_profile_id) {
+        $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
+        $isGlobal = ($user instanceof \App\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
+
+        if (! $isPatient && ! $isGlobal) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
@@ -146,7 +152,10 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        if (! $user instanceof Patient || ! $user->global_profile_id) {
+        $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
+        $isGlobal = ($user instanceof \App\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
+
+        if (! $isPatient && ! $isGlobal) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',

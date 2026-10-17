@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getAuthUser, getClinicId, setClinicId, isAuthenticated, isValidEgyptianPhone} from '../services/apiService.js';
+import {authService, getAuthUser, getClinicId, setClinicId, isAuthenticated, isValidEgyptianPhone, isPositiveInteger} from '../services/apiService.js';
 import {t, getLocale} from '../services/i18n.js';
 
 class CompleteProfilePage {
@@ -44,39 +44,55 @@ class CompleteProfilePage {
     showFieldError(input, errorEl, wrapper, message) {
         if (input) {
             input.setAttribute('aria-invalid', 'true');
+            input.classList.add('border-rose-500', 'focus:border-rose-500');
+            input.classList.remove('border-clinic-border');
         }
         if (wrapper) {
-            wrapper.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/20');
+            wrapper.classList.add('border-rose-500');
             wrapper.classList.remove('border-clinic-border');
         }
         if (errorEl) {
-            errorEl.textContent = message;
+            const textSpan = errorEl.querySelector('.error-text');
+            if (textSpan) {
+                textSpan.textContent = message;
+            } else {
+                errorEl.textContent = message;
+            }
             errorEl.classList.remove('hidden');
+            errorEl.classList.add('flex');
         }
     }
 
     clearFieldError(input, errorEl, wrapper) {
         if (input) {
             input.removeAttribute('aria-invalid');
+            input.classList.remove('border-rose-500', 'focus:border-rose-500');
+            input.classList.add('border-clinic-border');
         }
         if (wrapper) {
-            wrapper.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/20');
+            wrapper.classList.remove('border-rose-500');
             wrapper.classList.add('border-clinic-border');
         }
         if (errorEl) {
-            errorEl.textContent = '';
+            const textSpan = errorEl.querySelector('.error-text');
+            if (textSpan) {
+                textSpan.textContent = '';
+            } else {
+                errorEl.textContent = '';
+            }
             errorEl.classList.add('hidden');
+            errorEl.classList.remove('flex');
         }
     }
 
     setupLiveErrorClearing() {
         const emPhoneInput = document.getElementById('emergency-phone-input');
-        const emPhoneError = document.getElementById('emergency-phone-error');
-        const emPhoneWrapper = document.getElementById('emergency-phone-wrapper');
+        const emPhoneError = document.getElementById('emergency-phone-input-error') || document.getElementById('emergency-phone-error');
+        const emPhoneWrapper = document.getElementById('emergency-phone-input-wrapper') || document.getElementById('emergency-phone-wrapper');
 
         const emRelInput = document.getElementById('emergency-relation-input');
-        const emRelError = document.getElementById('emergency-relation-error');
-        const emRelWrapper = document.getElementById('emergency-relation-wrapper');
+        const emRelError = document.getElementById('emergency-relation-input-error') || document.getElementById('emergency-relation-error');
+        const emRelWrapper = document.getElementById('emergency-relation-input-wrapper') || document.getElementById('emergency-relation-wrapper');
 
         const allergiesInput = document.getElementById('medical-allergies-input');
         const allergiesError = document.getElementById('medical-allergies-error');
@@ -261,22 +277,13 @@ class CompleteProfilePage {
                 if (submitText) submitText.textContent = t('complete_profile.saving', 'جاري حفظ السجل الطبي...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.remove('!hidden', 'hidden');
+                    submitIcon.style.display = 'inline-block';
                     submitIcon.classList.add('animate-spin');
                 }
 
                 try {
                     const clinicId = getClinicId();
-                    if (!clinicId) {
-                        showToast({
-                            message: t('common.select_clinic_first', 'يرجى اختيار العيادة أولاً لحفظ الملف الطبي 🏥'),
-                            type: 'warning'
-                        });
-                        setTimeout(() => {
-                            window.location.href = '/mobile/choose-doctor';
-                        }, 1000);
-                        return;
-                    }
-
                     const user = getAuthUser();
 
                     // Collect selected medical conditions & allergies
@@ -310,11 +317,11 @@ class CompleteProfilePage {
                         || document.querySelector('input[name="emergency_relation"]');
                     const emPhoneInput = document.getElementById('emergency-phone-input')
                         || document.querySelector('input[name="emergency_phone"]');
-                    const emPhoneError = document.getElementById('emergency-phone-error');
-                    const emPhoneWrapper = document.getElementById('emergency-phone-wrapper');
-                    const emRelError = document.getElementById('emergency-relation-error');
-                    const emRelWrapper = document.getElementById('emergency-relation-wrapper');
-                    const allergiesError = document.getElementById('medical-allergies-error');
+                    const emPhoneError = document.getElementById('emergency-phone-input-error') || document.getElementById('emergency-phone-error');
+                    const emPhoneWrapper = document.getElementById('emergency-phone-input-wrapper') || document.getElementById('emergency-phone-wrapper');
+                    const emRelError = document.getElementById('emergency-relation-input-error') || document.getElementById('emergency-relation-error');
+                    const emRelWrapper = document.getElementById('emergency-relation-input-wrapper') || document.getElementById('emergency-relation-wrapper');
+                    const allergiesError = document.getElementById('medical-allergies-input-error') || document.getElementById('medical-allergies-error');
 
                     const rawEmergencyPhone = emPhoneInput ? emPhoneInput.value.trim() : '';
                     const rawEmergencyRel = emRelInput ? emRelInput.value.trim() : '';
@@ -400,7 +407,11 @@ class CompleteProfilePage {
                     });
 
                     setTimeout(() => {
-                        window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
+                        if (clinicId && isPositiveInteger(clinicId)) {
+                            window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
+                        } else {
+                            window.location.href = '/mobile/scan-qr';
+                        }
                     }, 600);
 
                 } catch (error) {
@@ -414,8 +425,10 @@ class CompleteProfilePage {
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('complete_profile.btn_submit', 'حفظ وبدء استخدام التطبيق');
                     if (submitIcon) {
-                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.textContent = '';
                         submitIcon.classList.remove('animate-spin');
+                        submitIcon.classList.add('!hidden', 'hidden');
+                        submitIcon.style.display = 'none';
                     }
                 }
             });

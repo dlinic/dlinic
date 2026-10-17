@@ -134,13 +134,13 @@ export function initPreferencesPage() {
             } catch (_) {}
 
             const navigateNext = () => {
-                const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token');
+                const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
                 if (authToken) {
-                    window.location.href = '/mobile';
+                    window.location.href = '/mobile/active-doctor';
                 } else {
                     const hasSeenOnboarding = localStorage.getItem('myclinic_has_seen_onboarding');
                     if (hasSeenOnboarding === '1' || hasSeenOnboarding === 'true') {
-                        window.location.href = '/mobile/login';
+                        window.location.href = '/mobile/auth-welcome';
                     } else {
                         window.location.href = '/mobile/onboarding';
                     }

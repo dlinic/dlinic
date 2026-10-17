@@ -6,8 +6,10 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
-            :title="__('mobile.active_doctor.header_title')"
-            :subtitle="__('mobile.active_doctor.header_subtitle')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 2. Scrollable Active Doctor Showcase Content -->
@@ -111,67 +113,48 @@
                     </div>
 
                     <!-- Doctor Profile Details -->
-                    <div class="flex items-center gap-4">
-                        <!-- Doctor Avatar with Ring & Verified Badge -->
-                        <div class="relative shrink-0">
-                            <div id="active-doctor-avatar-wrapper" class="w-20 h-20 rounded-2xl overflow-hidden p-0.5 bg-gradient-to-tr from-clinic-primary to-clinic-accent shadow-md shadow-clinic-primary/20 flex items-center justify-center">
+                    <div class="flex items-center gap-3">
+                        <!-- Doctor Avatar (Vector Default SVG, proportioned height) -->
+                        <div class="relative shrink-0 w-16 h-16">
+                            <div id="active-doctor-avatar-wrapper" class="w-16 h-16 rounded-2xl overflow-hidden border border-clinic-border bg-clinic-bg-subtle shadow-xs flex items-center justify-center p-0.5">
                                 <img id="active-doctor-image"
-                                     src=""
+                                     src="/images/default-doctor.svg"
                                      alt="{{ __('mobile.active_doctor.doctor_avatar_alt') }}"
-                                     class="hidden w-full h-full object-cover rounded-[14px] bg-clinic-bg" />
-                                <div id="active-doctor-icon-placeholder" class="w-full h-full bg-clinic-primary-light text-clinic-primary flex items-center justify-center font-bold rounded-[14px]">
-                                    <span class="material-symbols-outlined text-[32px]" aria-hidden="true">stethoscope</span>
-                                </div>
-                            </div>
-                            <div class="absolute -bottom-1 -left-1 w-6 h-6 rounded-full bg-white dark:bg-slate-900 shadow-xs flex items-center justify-center" title="{{ __('mobile.active_doctor.verified_doctor') }}">
-                                <span class="material-symbols-outlined text-[18px] text-clinic-primary fill" aria-hidden="true">verified</span>
+                                     class="w-full h-full object-cover rounded-xl" />
                             </div>
                         </div>
 
                         <!-- Texts -->
                         <div class="flex-1 min-w-0 space-y-1">
-                            <h2 id="active-doctor-name" class="text-sm font-black text-clinic-text truncate">
+                            <h2 id="active-doctor-name" class="text-sm font-black text-clinic-text leading-snug truncate">
                                 —
                             </h2>
-                            <p id="active-doctor-specialty" class="text-xs font-bold text-clinic-primary leading-tight line-clamp-2">
+                            <p id="active-doctor-specialty" class="text-xs font-bold text-clinic-primary leading-normal truncate">
                                 —
                             </p>
-                            <div class="flex items-center gap-1 text-[11px] text-clinic-muted pt-0.5">
-                                <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0" aria-hidden="true">location_on</span>
-                                <span id="active-doctor-branch" class="truncate">—</span>
-                            </div>
                         </div>
                     </div>
 
-                    <!-- Quick Clinic Status Stats -->
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <div class="bg-clinic-bg-subtle/80 rounded-xl p-2.5 border border-clinic-border/50 text-start space-y-0.5">
-                            <div class="flex items-center gap-1 text-[10px] font-bold text-clinic-success">
-                                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">event_available</span>
-                                <span>{{ __('mobile.active_doctor.clinic_today') }}</span>
+                    <!-- Clinic Status Box (حالة العيادة والبادج فقط بناءً على الفروع) -->
+                    <div class="bg-clinic-bg-subtle/80 rounded-2xl p-3 border border-clinic-border/60 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div id="clinic-status-icon-box" class="w-8 h-8 rounded-xl bg-clinic-success/15 text-clinic-success flex items-center justify-center shrink-0">
+                                <span id="clinic-status-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
                             </div>
-                            <p class="text-[11px] font-bold text-clinic-text truncate">
-                                {{ __('mobile.active_doctor.available_for_consult') }}
-                            </p>
+                            <span class="text-xs font-bold text-clinic-text">حالة العيادة</span>
                         </div>
-
-                        <div class="bg-clinic-bg-subtle/80 rounded-xl p-2.5 border border-clinic-border/50 text-start space-y-0.5">
-                            <div class="flex items-center gap-1 text-[10px] font-bold text-clinic-primary">
-                                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">history</span>
-                                <span>{{ __('mobile.active_doctor.last_followup') }}</span>
-                            </div>
-                            <p class="text-[11px] font-bold text-clinic-text truncate">
-                                {{ __('mobile.active_doctor.prev_checkup') }}
-                            </p>
-                        </div>
+                        <span id="clinic-availability-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clinic-success/10 text-clinic-success border border-clinic-success/20 text-[11px] font-black shrink-0">
+                            <span id="clinic-availability-dot" class="w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse"></span>
+                            <span id="clinic-availability-text">متاح اليوم</span>
+                        </span>
                     </div>
 
                 </div>
 
-                <!-- Guidance Note -->
-                <div class="flex items-start gap-2.5 p-3 rounded-2xl bg-clinic-bg-subtle/70 border border-clinic-border text-clinic-muted text-[11px] font-medium leading-relaxed">
-                    <span class="material-symbols-outlined text-[18px] text-clinic-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
-                    <span>
+                <!-- Guidance Note (Perfect vertical center alignment) -->
+                <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-clinic-bg-subtle/70 border border-clinic-border text-clinic-muted text-[11px] font-medium leading-relaxed">
+                    <span class="material-symbols-outlined text-[18px] text-clinic-primary shrink-0" aria-hidden="true">info</span>
+                    <span class="flex-1">
                         {!! __('mobile.active_doctor.guidance_note') !!}
                     </span>
                 </div>
@@ -180,21 +163,19 @@
 
         </div>
 
-        <!-- 🔹 3. Sticky Bottom Action Buttons (Enter & Change) -->
-        <div class="p-4 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/80 shadow-lg space-y-2.5 z-30">
+        <!-- 🔹 3. Sticky Bottom Action Buttons (Standardized Unified Height: 52px) -->
+        <div id="active-doctor-bottom-bar" class="hidden p-4 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/80 shadow-lg space-y-2.5 z-30">
 
             <!-- Primary Action: Enter Clinic -->
             <a href="/mobile/home"
                id="active-enter-clinic-btn"
-               class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-2 transition-all">
+               class="w-full h-13 min-h-[52px] px-5 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-sm font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center transition-all text-center">
                 <span>{{ __('mobile.active_doctor.btn_enter_clinic') }}</span>
-                <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180 transition-transform" aria-hidden="true">arrow_back</span>
             </a>
 
             <!-- Secondary Action: Change Doctor / Clinic -->
             <a href="/mobile/choose-doctor"
-               class="w-full py-3 px-4 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-text border border-clinic-border text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-2xs">
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted" aria-hidden="true">swap_horiz</span>
+               class="w-full h-13 min-h-[52px] px-5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-text border border-clinic-border text-sm font-bold flex items-center justify-center transition-all shadow-2xs text-center">
                 <span>{{ __('mobile.active_doctor.btn_change_doctor') }}</span>
             </a>
 

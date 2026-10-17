@@ -53,7 +53,7 @@
         </a>
 
         <!-- 3. روشتاتي الطبية (Prescriptions) -->
-        <a href="/mobile/profile" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-indigo-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
+        <a href="/mobile/profile/prescriptions" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-indigo-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
             <div class="flex justify-between items-start">
                 <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-all flex items-center justify-center border border-indigo-500/15 shadow-2xs">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">prescriptions</span>
@@ -69,7 +69,7 @@
         </a>
 
         <!-- 4. إرسال الفحوصات والتحاليل (Send Tests & Reports) -->
-        <a href="/mobile/reports" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-amber-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
+        <a href="/mobile/profile/lab-reports" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-amber-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
             <div class="flex justify-between items-start">
                 <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:bg-amber-600 group-hover:text-white transition-all flex items-center justify-center border border-amber-500/15 shadow-2xs">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">biotech</span>
@@ -104,7 +104,7 @@
         </a>
 
         <!-- 6. قائمة الانتظار الذكية (Smart VIP Waitlist - Full Width) -->
-        <a href="/mobile/waitlist" class="bg-gradient-to-l from-amber-500/10 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-amber-500/25 hover:border-amber-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
+        <a href="/mobile/booking/waitlist" class="bg-gradient-to-l from-amber-500/10 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-amber-500/25 hover:border-amber-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/25 shadow-2xs group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">hourglass_top</span>

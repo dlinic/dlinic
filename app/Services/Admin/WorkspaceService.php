@@ -159,9 +159,11 @@ class WorkspaceService
      *
      * @throws ValidationException
      */
-    public function getPatientWorkspaces(Patient $patient, ?int $currentClinicId = null): \Illuminate\Support\Collection
+    public function getPatientWorkspaces($patient, ?int $currentClinicId = null): \Illuminate\Support\Collection
     {
-        if (! $patient->global_profile_id) {
+        $globalProfileId = ($patient instanceof Patient) ? $patient->global_profile_id : ($patient->id ?? null);
+
+        if (! $globalProfileId) {
             throw ValidationException::withMessages([
                 'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
             ]);
@@ -169,7 +171,7 @@ class WorkspaceService
 
         // 1. Fetch patient records from the tenant database
         $patientRecords = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-            ->where('global_profile_id', $patient->global_profile_id)
+            ->where('global_profile_id', $globalProfileId)
             ->get();
 
         $clinicIds = $patientRecords->pluck('clinic_id')->filter()->unique()->all();
@@ -188,8 +190,8 @@ class WorkspaceService
             ->keyBy('id');
 
         // 3. Filter patient records to those with active workspace clinics and attach the relation
-        $cachedActiveClinicId = Cache::get("patient_active_clinic_{$patient->global_profile_id}");
-        $activeClinicId = $currentClinicId ?: (int) ($cachedActiveClinicId ?: $patient->clinic_id);
+        $cachedActiveClinicId = Cache::get("patient_active_clinic_{$globalProfileId}");
+        $activeClinicId = $currentClinicId ?: (int) ($cachedActiveClinicId ?: ($patient instanceof Patient ? $patient->clinic_id : 0));
 
         $validRecords = $patientRecords->filter(fn ($p) => $clinics->has($p->clinic_id));
 
@@ -209,16 +211,18 @@ class WorkspaceService
      *
      * @throws ValidationException
      */
-    public function switchWorkspaceClinic(Patient $patient, int $targetClinicId): array
+    public function switchWorkspaceClinic($patient, int $targetClinicId): array
     {
-        if (! $patient->global_profile_id) {
+        $globalProfileId = ($patient instanceof Patient) ? $patient->global_profile_id : ($patient->id ?? null);
+
+        if (! $globalProfileId) {
             throw ValidationException::withMessages([
                 'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
             ]);
         }
 
         $targetPatientRecord = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-            ->where('global_profile_id', $patient->global_profile_id)
+            ->where('global_profile_id', $globalProfileId)
             ->where('clinic_id', $targetClinicId)
             ->first();
 
@@ -247,13 +251,14 @@ class WorkspaceService
             }
 
             // Switch the active tokenable so future requests automatically resolve to this clinic's patient record
+            $currentToken->tokenable_type = Patient::class;
             $currentToken->tokenable_id = $targetPatientRecord->id;
             $currentToken->save();
         }
 
         // Cache the active clinic ID for this global profile
         Cache::put(
-            "patient_active_clinic_{$patient->global_profile_id}",
+            "patient_active_clinic_{$globalProfileId}",
             $clinic->id,
             now()->addDays(30)
         );
@@ -289,21 +294,30 @@ class WorkspaceService
      *
      * @throws ValidationException
      */
-    public function getCurrentPatientWorkspace(Patient $patient, ?int $requestedClinicId = null): array
+    public function getCurrentPatientWorkspace($patient, ?int $requestedClinicId = null): array
     {
-        if (! $patient->global_profile_id) {
+        $globalProfileId = ($patient instanceof Patient) ? $patient->global_profile_id : ($patient->id ?? null);
+
+        if (! $globalProfileId) {
             throw ValidationException::withMessages([
                 'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
+            ]);
+        }
+
+        $patientRecords = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('global_profile_id', $globalProfileId)
+            ->get();
+
+        if ($patientRecords->isEmpty()) {
+            throw ValidationException::withMessages([
+                'clinic' => 'المريض غير منضم لأي عيادة حالياً.',
             ]);
         }
 
         // Determine target clinic:
         // If explicitly requested, the patient MUST belong to it — zero fallback to prevent cross-workspace data leakage.
         if ($requestedClinicId !== null) {
-            $targetPatientRecord = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-                ->where('global_profile_id', $patient->global_profile_id)
-                ->where('clinic_id', $requestedClinicId)
-                ->first();
+            $targetPatientRecord = $patientRecords->firstWhere('clinic_id', $requestedClinicId);
 
             if (! $targetPatientRecord) {
                 throw ValidationException::withMessages([
@@ -314,17 +328,13 @@ class WorkspaceService
             $targetClinicId = $requestedClinicId;
         } else {
             // Implicit fallback ONLY when no explicit clinic_id was requested by caller
-            $cachedActiveClinicId = Cache::get("patient_active_clinic_{$patient->global_profile_id}");
-            $targetClinicId = (int) ($cachedActiveClinicId ?: $patient->clinic_id);
-
-            $targetPatientRecord = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-                ->where('global_profile_id', $patient->global_profile_id)
-                ->where('clinic_id', $targetClinicId)
-                ->first();
-
-            if (! $targetPatientRecord) {
-                $targetPatientRecord = $patient;
-                $targetClinicId = (int) $patient->clinic_id;
+            $cachedActiveClinicId = Cache::get("patient_active_clinic_{$globalProfileId}");
+            if ($cachedActiveClinicId && $patientRecords->contains('clinic_id', (int) $cachedActiveClinicId)) {
+                $targetClinicId = (int) $cachedActiveClinicId;
+                $targetPatientRecord = $patientRecords->firstWhere('clinic_id', $targetClinicId);
+            } else {
+                $targetPatientRecord = $patientRecords->first();
+                $targetClinicId = (int) $targetPatientRecord->clinic_id;
             }
         }
 
@@ -364,6 +374,14 @@ class WorkspaceService
             ];
         }
 
+        // Check real doctor/clinic availability today across branches
+        $todayName = strtolower(now()->format('l'));
+        $branchIds = $clinic->branches->pluck('id');
+        $hasScheduleToday = \App\Models\Schedule::whereIn('branch_id', $branchIds)
+            ->where('day_of_week', $todayName)
+            ->where('is_active', true)
+            ->exists();
+
         return [
             'clinic' => [
                 'id' => $clinic->id,
@@ -375,6 +393,7 @@ class WorkspaceService
                 'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color,
+                'is_available_today' => $hasScheduleToday,
                 'branches_count' => $clinic->branches->count(),
                 'branches' => $clinic->branches->map(fn ($b) => [
                     'id' => $b->id,

@@ -93,8 +93,15 @@ async function loadWorkspaceClinics() {
         if (unauthState) unauthState.classList.remove('hidden');
         if (continueBtn) {
             continueBtn.setAttribute('href', '/mobile/login');
-            const span = continueBtn.querySelector('span:first-child');
-            if (span) span.textContent = t('workspaces.login_to_continue', 'تسجيل الدخول للمتابعة');
+            const textSpan = document.getElementById('gateway-continue-text') || continueBtn.querySelector('span:first-child');
+            if (textSpan) textSpan.textContent = t('workspaces.login_to_continue', 'تسجيل الدخول للمتابعة');
+            const iconSpan = document.getElementById('gateway-continue-icon') || continueBtn.querySelector('.material-symbols-outlined');
+            if (iconSpan) {
+                iconSpan.textContent = 'login';
+                iconSpan.className = 'material-symbols-outlined text-[18px] transition-transform';
+            }
+            const captionEl = document.getElementById('gateway-continue-caption');
+            if (captionEl) captionEl.textContent = t('workspaces.login_required_caption', 'يرجى تسجيل الدخول لعرض أطبائك وعياداتك');
         }
         return;
     }
@@ -115,8 +122,15 @@ async function loadWorkspaceClinics() {
             if (emptyState) emptyState.classList.remove('hidden');
             if (continueBtn) {
                 continueBtn.setAttribute('href', '/mobile/scan-qr');
-                const span = continueBtn.querySelector('span:first-child');
-                if (span) span.textContent = t('workspaces.scan_new_clinic', 'مسح كود عيادة جديدة');
+                const textSpan = document.getElementById('gateway-continue-text') || continueBtn.querySelector('span:first-child');
+                if (textSpan) textSpan.textContent = t('workspaces.scan_new_clinic', 'مسح كود عيادة جديدة');
+                const iconSpan = document.getElementById('gateway-continue-icon') || continueBtn.querySelector('.material-symbols-outlined');
+                if (iconSpan) {
+                    iconSpan.textContent = 'qr_code_scanner';
+                    iconSpan.className = 'material-symbols-outlined text-[18px] transition-transform';
+                }
+                const captionEl = document.getElementById('gateway-continue-caption');
+                if (captionEl) captionEl.textContent = t('workspaces.scan_qr_to_add', 'امسح رمز QR الخاص بالعيادة لإضافتها');
             }
             return;
         }
@@ -364,8 +378,15 @@ function updateContinueButtonState() {
 
     if (selectedClinicId) {
         continueBtn.setAttribute('href', `/mobile/home?clinic_id=${selectedClinicId}`);
-        const span = continueBtn.querySelector('span:first-child');
-        if (span) span.textContent = t('workspaces.btn_enter_clinic', 'دخول للعيادة');
+        const textSpan = document.getElementById('gateway-continue-text') || continueBtn.querySelector('span:first-child');
+        if (textSpan) textSpan.textContent = t('workspaces.btn_enter_clinic', 'دخول للعيادة');
+        const iconSpan = document.getElementById('gateway-continue-icon') || continueBtn.querySelector('.material-symbols-outlined');
+        if (iconSpan) {
+            iconSpan.textContent = 'arrow_back';
+            iconSpan.className = 'material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180 transition-transform';
+        }
+        const captionEl = document.getElementById('gateway-continue-caption');
+        if (captionEl) captionEl.textContent = t('workspaces.switch_anytime', 'يمكنك التبديل بين العيادات في أي وقت');
     }
 }
 
@@ -379,6 +400,11 @@ function setupContinueButton() {
     continueBtn.addEventListener('click', async (e) => {
         if (!isAuthenticated()) {
             return; // Let native link navigate to login
+        }
+
+        // If user has 0 clinics or is directed to scan QR, let native navigation handle it
+        if (clinicsData.length === 0 || continueBtn.getAttribute('href') === '/mobile/scan-qr') {
+            return;
         }
 
         if (!selectedClinicId) {

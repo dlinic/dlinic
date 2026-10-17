@@ -69,7 +69,7 @@ export function isValidEgyptianPhone(raw) {
     if (!raw || typeof raw !== 'string') return false;
     if (/[a-zA-Z]/.test(raw)) return false;
     const normalized = normalizePhone(raw);
-    return /^01[0-9]{9}$/.test(normalized);
+    return /^01[0125][0-9]{8}$/.test(normalized);
 }
 
 /**
@@ -284,14 +284,36 @@ export function storeAuthData({ token, user, clinic_id, guard = 'patient' } = {}
 }
 
 /**
- * Clears all auth session credentials (logout).
- * Note: clinic_id / workspace context is intentionally retained after logout
- * so the patient/staff member remains in their selected clinic workspace.
+ * Clears active clinic / workspace ID context across all storage and cookies.
  */
-export function clearAuthData() {
+export function clearClinicContext() {
+    if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(STORAGE_KEYS.CLINIC_ID);
+        localStorage.removeItem(STORAGE_KEYS.ACTIVE_DOCTOR);
+        localStorage.removeItem(STORAGE_KEYS.SELECTED_DOCTOR);
+    }
+    if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(STORAGE_KEYS.CLINIC_ID);
+    }
+    if (typeof document !== 'undefined') {
+        document.cookie = 'active_clinic_id=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+    }
+}
+
+/**
+ * Clears all auth session credentials (logout).
+ * Note: clinic_id / workspace context is intentionally retained after logout by default
+ * so the patient/staff member remains in their selected clinic workspace unless keepClinic is false.
+ * @param {Object} [options]
+ * @param {boolean} [options.keepClinic=true]
+ */
+export function clearAuthData({ keepClinic = true } = {}) {
     localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.AUTH_USER);
     localStorage.removeItem(STORAGE_KEYS.AUTH_GUARD);
+    if (!keepClinic) {
+        clearClinicContext();
+    }
 }
 
 /**
@@ -367,8 +389,19 @@ async function request(endpoint, options = {}) {
                 }
             }
 
-            // 2. If no code-specific message yet, check data.message
-            if (!errorMsg && data?.message) {
+            // 2. If no code-specific message yet, check data.message (suppressing technical/SQL leaks)
+            const isTechnicalError = (msg) => {
+                if (!msg || typeof msg !== 'string') return false;
+                const lower = msg.toLowerCase();
+                return lower.includes('sqlstate') ||
+                       lower.includes('queryexception') ||
+                       lower.includes('database is locked') ||
+                       lower.includes('pdoexception') ||
+                       lower.includes('syntax error') ||
+                       lower.includes('connection:');
+            };
+
+            if (!errorMsg && data?.message && !isTechnicalError(data.message) && response.status < 500) {
                 if (!isEnglishMode || !hasArabic(data.message)) {
                     errorMsg = data.message;
                 }
@@ -591,12 +624,9 @@ export const authService = {
             throw createPhoneInvalidError();
         }
 
-        const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
-        }
+        const cId = (clinic_id && isPositiveInteger(clinic_id)) ? clinic_id : null;
 
-        return await api.post('/v1/auth/patient-register-step1', {
+        const payload = {
             phone: normPhone,
             name: name ? String(name).trim() : '',
             email: email ? String(email).trim() : null,
@@ -606,8 +636,13 @@ export const authService = {
             age: age ? parseInt(age, 10) : null,
             gender: gender || null,
             terms_accepted: Boolean(terms_accepted),
-            clinic_id: parseInt(cId, 10),
-        });
+        };
+
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
+        }
+
+        return await api.post('/v1/auth/patient-register-step1', payload);
     },
 
     /**
@@ -620,30 +655,32 @@ export const authService = {
             throw createPhoneInvalidError();
         }
 
-        const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
-        }
+        const cId = (clinic_id && isPositiveInteger(clinic_id)) ? clinic_id : null;
 
         const currentLocale = localStorage.getItem('myclinic_locale') || 'ar';
         const currentTheme = localStorage.getItem('myclinic_theme_mode') || 'light';
 
-        const res = await api.post('/v1/auth/patient-register-step2', {
+        const payload = {
             phone: normPhone,
             otp_code: String(otp_code).trim(),
             device_token,
             platform,
             remember_me,
-            clinic_id: parseInt(cId, 10),
             locale: currentLocale,
             theme_mode: currentTheme,
-        });
+        };
+
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
+        }
+
+        const res = await api.post('/v1/auth/patient-register-step2', payload);
 
         if (res && res.token) {
             storeAuthData({
                 token: res.token,
                 user: res.user,
-                clinic_id: cId,
+                clinic_id: (cId && isPositiveInteger(cId)) ? cId : null,
                 guard: 'patient',
             });
         }

@@ -23,6 +23,13 @@ export function initOnboardingPage() {
         return;
     }
 
+    // 2. Guard Check: If already seen onboarding, forward to auth-welcome screen
+    const hasSeenOnboarding = localStorage.getItem('myclinic_has_seen_onboarding');
+    if (hasSeenOnboarding === 'true' || hasSeenOnboarding === '1') {
+        window.location.replace('/mobile/auth-welcome');
+        return;
+    }
+
     // 2. Mark seen on clicking any CTA or Skip button
     document.querySelectorAll('a[href*="/mobile/register"], a[href*="/mobile/login"], a[href*="/mobile/auth-welcome"], #onboarding-skip-btn, [data-skip-onboarding]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -97,14 +104,6 @@ export async function syncOnboardingClinicBranding() {
         }
 
         if (clinic) {
-            const headerTitle = document.querySelector('header h1');
-            const drPrefix = t('common.dr_prefix', 'د.');
-            const clinicPrefix = t('common.clinic_prefix', 'عيادة');
-            const displayName = clinic.name || (clinic.doctor_name ? `${drPrefix} ${clinic.doctor_name}` : null);
-            if (headerTitle && displayName) {
-                headerTitle.textContent = `${clinicPrefix} ${displayName}`;
-            }
-
             // Check if backend payload provides custom onboarding slides
             const dynamicSlides = res?.onboarding_slides
                 || res?.data?.onboarding_slides
@@ -148,6 +147,7 @@ export function renderDynamicSlides(slides) {
     const dotsContainer = document.getElementById('onboarding-dots-container');
     if (!container) return;
 
+    container.setAttribute('dir', 'ltr');
     container.innerHTML = '';
 
     if (!Array.isArray(slides) || slides.length === 0) {
@@ -311,6 +311,9 @@ export function initOnboardingSlider() {
     if (dotsContainer) dotsContainer.classList.remove('hidden');
 
     const dots = document.querySelectorAll('#onboarding-dots-container [data-dot-index]');
+    const wrapper = document.getElementById('onboarding-slider-wrapper');
+    if (wrapper) wrapper.setAttribute('dir', 'ltr');
+    container.setAttribute('dir', 'ltr');
 
     /**
      * Moves to specific slide index (0-indexed).
@@ -319,9 +322,9 @@ export function initOnboardingSlider() {
     function goToSlide(index) {
         currentSlide = Math.max(0, Math.min(index, totalSlides - 1));
 
-        // In RTL, sliding to index N requires translating by + (index * 100)%, in LTR by - (index * 100)%
-        const sign = isRtl() ? 1 : -1;
-        container.style.transform = `translateX(${sign * currentSlide * 100}%)`;
+        // Container is pinned to LTR coordinates for deterministic cross-browser behavior:
+        // Slide 0: 0%, Slide 1: -100%, Slide 2: -200%
+        container.style.transform = `translateX(-${currentSlide * 100}%)`;
 
         // Update Dots styling
         dots.forEach((dot, i) => {
@@ -341,7 +344,6 @@ export function initOnboardingSlider() {
     // Touch Swipe Gestures for Mobile Frame
     let startX = 0;
     let endX = 0;
-    const wrapper = document.getElementById('onboarding-slider-wrapper');
 
     if (wrapper) {
         wrapper.addEventListener('touchstart', (e) => {
@@ -358,12 +360,11 @@ export function initOnboardingSlider() {
         const threshold = 40; // minimum swipe distance
         const diff = endX - startX;
 
-        // In RTL:
-        // Swiping Left (diff < -threshold) -> Next slide (increment)
-        // Swiping Right (diff > threshold) -> Prev slide (decrement)
-        if (diff < -threshold && currentSlide < totalSlides - 1) {
+        // Swipe towards Right (diff > threshold) -> Move to Next slide
+        // Swipe towards Left (diff < -threshold) -> Move to Previous slide
+        if (diff > threshold && currentSlide < totalSlides - 1) {
             goToSlide(currentSlide + 1);
-        } else if (diff > threshold && currentSlide > 0) {
+        } else if (diff < -threshold && currentSlide > 0) {
             goToSlide(currentSlide - 1);
         }
     }

@@ -44,6 +44,6 @@ class PhoneNormalizer
 
         $normalized = self::normalize($raw);
 
-        return (bool) preg_match('/^01[0-9]{9}$/', $normalized);
+        return (bool) preg_match('/^01[0125][0-9]{8}$/', $normalized);
     }
 }

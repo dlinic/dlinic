@@ -10,9 +10,9 @@ import {getAuthToken, fetchClinicConfig, STORAGE_KEYS, isPositiveInteger} from '
 import {t} from '../services/i18n.js';
 
 export function initAuthWelcomePage() {
-    // 1. Guard Check: If already authenticated, forward to home
+    // 1. Guard Check: If already authenticated, forward to active doctor screen
     if (getAuthToken()) {
-        window.location.href = '/mobile/home';
+        window.location.href = '/mobile/active-doctor';
         return;
     }
 
@@ -42,8 +42,7 @@ async function syncActiveWorkspaceBranding() {
     const rootEl = document.getElementById('auth-welcome-page-root');
     const urlParams = new URLSearchParams(window.location.search);
     const rawId = urlParams.get('clinic_id')
-        || (rootEl ? rootEl.dataset.clinicId : null)
-        || localStorage.getItem(STORAGE_KEYS.CLINIC_ID);
+        || (rootEl ? rootEl.dataset.clinicId : null);
 
     const activeWorkspaceBadge = document.getElementById('active-workspace-badge');
     const doctorBrandTitle = document.getElementById('auth-welcome-doctor-name');
@@ -157,13 +156,29 @@ function setupTermsModal() {
     const expandIcon = document.getElementById('expand-terms-icon');
 
     const openTriggers = document.querySelectorAll('[data-open-terms-modal]');
+    const dragArea = document.getElementById('terms-modal-drag-area');
+    const dragHint = document.getElementById('terms-modal-drag-hint');
 
     if (!termsModal || !card) return;
 
     let isExpanded = false;
 
+    const setExpandState = (expanded) => {
+        isExpanded = expanded;
+        if (isExpanded) {
+            card.style.height = '94%';
+            if (expandIcon) expandIcon.textContent = 'close_fullscreen';
+            if (dragHint) dragHint.textContent = 'اسحب للأسفل للتصغير ⬇️';
+        } else {
+            card.style.height = '65%';
+            if (expandIcon) expandIcon.textContent = 'open_in_full';
+            if (dragHint) dragHint.textContent = 'اسحب للأعلى لتوسيع القراءة ⬆️';
+        }
+    };
+
     const openModal = (e) => {
         if (e) e.preventDefault();
+        setExpandState(false);
         termsModal.classList.remove('hidden', 'pointer-events-none');
         requestAnimationFrame(() => {
             if (backdrop) backdrop.classList.remove('opacity-0');
@@ -182,19 +197,45 @@ function setupTermsModal() {
         }, 300);
     };
 
-    const setExpandState = (expanded) => {
-        isExpanded = expanded;
-        if (isExpanded) {
-            card.style.height = '94%';
-            if (expandIcon) expandIcon.textContent = 'close_fullscreen';
-        } else {
-            card.style.height = '';
-            if (expandIcon) expandIcon.textContent = 'open_in_full';
-        }
-    };
+    // 🔹 Touch drag gesture logic for expanding / collapsing / closing bottom sheet
+    if (dragArea) {
+        let startY = 0;
+        let currentY = 0;
+
+        dragArea.addEventListener('click', () => {
+            setExpandState(!isExpanded);
+        });
+
+        dragArea.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].clientY;
+            currentY = startY;
+        }, { passive: true });
+
+        dragArea.addEventListener('touchmove', (e) => {
+            currentY = e.touches[0].clientY;
+        }, { passive: true });
+
+        dragArea.addEventListener('touchend', () => {
+            const deltaY = currentY - startY;
+            // Swiped UP significantly -> Expand modal
+            if (deltaY < -25 && !isExpanded) {
+                setExpandState(true);
+            }
+            // Swiped DOWN significantly
+            else if (deltaY > 40) {
+                if (isExpanded) {
+                    setExpandState(false);
+                } else {
+                    closeModal();
+                }
+            }
+        });
+    }
 
     openTriggers.forEach(btn => btn.addEventListener('click', openModal));
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    const acceptBtn = document.getElementById('accept-terms-btn');
+    if (acceptBtn) acceptBtn.addEventListener('click', closeModal);
     if (backdrop) backdrop.addEventListener('click', closeModal);
     if (expandBtn) expandBtn.addEventListener('click', () => setExpandState(!isExpanded));
 }
