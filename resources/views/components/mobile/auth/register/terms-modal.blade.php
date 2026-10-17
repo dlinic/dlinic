@@ -123,8 +123,7 @@
         <div class="pt-3 border-t border-clinic-border shrink-0">
             <button type="button"
                     id="accept-terms-btn"
-                    class="w-full py-3 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-clinic-primary/25 transition-all cursor-pointer">
-                <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                    class="w-full h-13 min-h-[52px] px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-sm rounded-2xl flex items-center justify-center shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer text-center">
                 <span>{{ __('mobile.register.terms_modal_accept') }}</span>
             </button>
         </div>

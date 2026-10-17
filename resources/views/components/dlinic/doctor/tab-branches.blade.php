@@ -139,19 +139,26 @@
         </div>
 
         <!-- Action Buttons (Matching styles & Hover Blue) -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <a href="tel:01000000001" 
-               class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
-                <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">call</span>
-                <span class="group-hover:text-white transition-colors">اتصال بالفرع</span>
+        <div class="space-y-2 pt-1">
+            <a href="/mobile/booking?branch_id=1" 
+               class="w-full py-2.5 px-3 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]">calendar_month</span>
+                <span>حجز كشف بهذا الفرع</span>
             </a>
+            <div class="grid grid-cols-2 gap-2.5">
+                <a href="tel:01000000001" 
+                   class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
+                    <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">call</span>
+                    <span class="group-hover:text-white transition-colors">اتصال بالفرع</span>
+                </a>
 
-            <button type="button" 
-                    onclick="openBranchMapModal('maadi')"
-                    class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
-                <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">map</span>
-                <span class="group-hover:text-white transition-colors">عرض على الخريطة</span>
-            </button>
+                <button type="button" 
+                        onclick="openBranchMapModal('maadi')"
+                        class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
+                    <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">map</span>
+                    <span class="group-hover:text-white transition-colors">عرض على الخريطة</span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -248,19 +255,26 @@
         </div>
 
         <!-- Action Buttons (Matching styles & Hover Blue) -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <a href="tel:01000000002" 
-               class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
-                <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">call</span>
-                <span class="group-hover:text-white transition-colors">اتصال بالفرع</span>
+        <div class="space-y-2 pt-1">
+            <a href="/mobile/booking?branch_id=2" 
+               class="w-full py-2.5 px-3 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]">calendar_month</span>
+                <span>حجز كشف بهذا الفرع</span>
             </a>
+            <div class="grid grid-cols-2 gap-2.5">
+                <a href="tel:01000000002" 
+                   class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
+                    <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">call</span>
+                    <span class="group-hover:text-white transition-colors">اتصال بالفرع</span>
+                </a>
 
-            <button type="button" 
-                    onclick="openBranchMapModal('tagamoa')"
-                    class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
-                <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">map</span>
-                <span class="group-hover:text-white transition-colors">عرض على الخريطة</span>
-            </button>
+                <button type="button" 
+                        onclick="openBranchMapModal('tagamoa')"
+                        class="group py-2.5 px-3 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 hover:border-clinic-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-95 cursor-pointer">
+                    <span class="material-symbols-outlined text-[17px] text-clinic-primary group-hover:text-white transition-colors">map</span>
+                    <span class="group-hover:text-white transition-colors">عرض على الخريطة</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>

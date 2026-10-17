@@ -218,16 +218,30 @@ class UnifiedAuthController extends Controller
      */
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        $clinicId = $this->authService->resolveCurrentClinicId($request);
-        $result = $this->authService->resetPassword(
-            (string) $request->validated('phone'),
-            $request->validated('otp_code') ? (string) $request->validated('otp_code') : null,
-            (string) $request->validated('password'),
-            $clinicId,
-            $request->validated('reset_token') ? (string) $request->validated('reset_token') : null
-        );
+        try {
+            $clinicId = $this->authService->resolveCurrentClinicId($request);
+            $result = $this->authService->resetPassword(
+                (string) $request->validated('phone'),
+                $request->validated('otp_code') ? (string) $request->validated('otp_code') : null,
+                (string) $request->validated('password'),
+                $clinicId,
+                $request->validated('reset_token') ? (string) $request->validated('reset_token') : null
+            );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+            return response()->json($result, $result['status_code'] ?? 200);
+        } catch (\Throwable $e) {
+            \Log::error('[UnifiedAuthController] resetPassword exception: '.$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'status_code' => 500,
+                'message' => \App\Services\Auth\UnifiedAuthService::isEnglish()
+                    ? 'An unexpected error occurred while updating your password. Please try again later.'
+                    : 'حدث خطأ أثناء تحديث كلمة المرور، يرجى المحاولة مرة أخرى لاحقاً.',
+            ], 500);
+        }
     }
 
     /**

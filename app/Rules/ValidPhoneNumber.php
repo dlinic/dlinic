@@ -20,8 +20,8 @@ class ValidPhoneNumber implements ValidationRule
         if (! is_string($value) || ! PhoneNormalizer::isValid($value)) {
             $isEn = \App\Services\Auth\UnifiedAuthService::isEnglish();
             $fail($isEn
-                ? 'Invalid phone number. Must be 11 digits starting with 01 (or in +20 format).'
-                : 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (أو بصيغة +20).');
+                ? 'Invalid phone number. Must be 11 digits starting with 01 (010, 011, 012, 015).'
+                : 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (010، 011، 012، 015).');
         }
     }
 }

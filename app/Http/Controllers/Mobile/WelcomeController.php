@@ -22,12 +22,12 @@ class WelcomeController extends Controller
      */
     public function index(Request $request): RedirectResponse
     {
-        // If patient is authenticated via web/patient guard, proceed to active doctor screen
+        // 1. If patient is authenticated via web/patient guard, proceed to active doctor screen
         if (auth('patient')->check() || auth()->check()) {
             return redirect()->route('mobile.active-doctor');
         }
 
-        // Check if user has configured initial preferences (Language & Theme Mode)
+        // 2. Check if user has configured initial preferences (Language & Theme Mode)
         $hasPreferences = $request->cookie('myclinic_preferences_configured') === '1'
             || $request->session()->get('myclinic_preferences_configured') === true;
 
@@ -35,8 +35,11 @@ class WelcomeController extends Controller
             return redirect()->route('mobile.preferences');
         }
 
-        // Check if user has already seen the onboarding walkthrough
-        if ($request->cookie('myclinic_has_seen_onboarding') === '1') {
+        // 3. Check if user has already seen the onboarding walkthrough
+        $hasSeenOnboarding = $request->cookie('myclinic_has_seen_onboarding') === '1'
+            || $request->session()->get('myclinic_has_seen_onboarding') === true;
+
+        if ($hasSeenOnboarding) {
             return redirect()->route('mobile.login');
         }
 
@@ -55,8 +58,12 @@ class WelcomeController extends Controller
             if (auth('patient')->check() || auth()->check()) {
                 return redirect()->route('mobile.active-doctor');
             }
-            if ($request->cookie('myclinic_has_seen_onboarding') === '1') {
-                return redirect()->route('mobile.login');
+
+            $hasSeenOnboarding = $request->cookie('myclinic_has_seen_onboarding') === '1'
+                || $request->session()->get('myclinic_has_seen_onboarding') === true;
+
+            if ($hasSeenOnboarding) {
+                return redirect()->route('mobile.auth-welcome');
             }
 
             return redirect()->route('mobile.onboarding');
@@ -68,8 +75,19 @@ class WelcomeController extends Controller
     /**
      * Displays the interactive onboarding and application features walkthrough.
      */
-    public function onboarding(Request $request): View
+    public function onboarding(Request $request): View|RedirectResponse
     {
+        if (auth('patient')->check() || auth()->check()) {
+            return redirect()->route('mobile.active-doctor');
+        }
+
+        $hasSeenOnboarding = $request->cookie('myclinic_has_seen_onboarding') === '1'
+            || $request->session()->get('myclinic_has_seen_onboarding') === true;
+
+        if ($hasSeenOnboarding) {
+            return redirect()->route('mobile.auth-welcome');
+        }
+
         $clinic = $this->resolveActiveClinic($request);
 
         return view('mobile.onboarding.welcome', compact('clinic'));
@@ -78,8 +96,12 @@ class WelcomeController extends Controller
     /**
      * Displays the authentication gateway & workspace selection welcome screen.
      */
-    public function authWelcome(Request $request): View
+    public function authWelcome(Request $request): View|RedirectResponse
     {
+        if (auth('patient')->check() || auth()->check()) {
+            return redirect()->route('mobile.active-doctor');
+        }
+
         $clinic = $this->resolveActiveClinic($request);
 
         return view('mobile.auth.welcome', compact('clinic'));

@@ -9,7 +9,10 @@
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
-            backUrl="/mobile/home"
+            backUrl="/mobile/active-doctor"
+            actionIcon="qr_code_scanner"
+            actionUrl="/mobile/scan-qr"
+            :actionText="__('mobile.workspaces.scan_add_doctor')"
             :title="__('mobile.workspaces.header_title')"
             :subtitle="__('mobile.workspaces.header_subtitle')"
         />

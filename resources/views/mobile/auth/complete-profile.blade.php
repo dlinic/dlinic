@@ -19,8 +19,11 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/register"
-            title="{{ __('mobile.complete_profile.header_title') }}"
-            subtitle="{{ __('mobile.complete_profile.header_subtitle') }}"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 2. Scrollable Medical Profile Form Content (Natural Native Flow) -->
@@ -70,12 +73,12 @@
             buttonId="medical-profile-submit-btn"
             buttonTextId="medical-profile-submit-text"
             buttonIconId="medical-profile-submit-icon"
-            btnText="{{ __('mobile.complete_profile.btn_submit') }}"
-            btnIcon="check_circle"
-            switchText=""
-            switchActionText="{{ __('mobile.complete_profile.skip_action') }}"
+            :btnText="__('mobile.complete_profile.btn_submit')"
+            :btnIcon="null"
+            :switchText="'ترغب في استكمال البيانات لاحقاً؟'"
+            :switchActionText="'تخطي الآن'"
             switchActionUrl="/mobile/choose-doctor"
-            securityText="{{ __('mobile.common.privacy_guaranteed') }}"
+            :securityText="__('mobile.login.security_badge')"
         />
 
     </div>

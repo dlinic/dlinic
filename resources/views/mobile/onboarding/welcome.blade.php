@@ -24,13 +24,32 @@
 
     <x-slot:title>{{ $clinic ? __('mobile.onboarding.welcome_to', ['clinic' => $clinicTitle]) : __('mobile.onboarding.welcome_platform') }} - {{ __('mobile.onboarding.badge') }}</x-slot:title>
 
+    <script>
+        (function() {
+            try {
+                var token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token');
+                if (token) {
+                    window.location.replace('/mobile/active-doctor');
+                    return;
+                }
+                var hasSeen = localStorage.getItem('myclinic_has_seen_onboarding');
+                if (hasSeen === 'true' || hasSeen === '1') {
+                    document.cookie = 'myclinic_has_seen_onboarding=1; path=/; max-age=31536000; SameSite=Lax';
+                    window.location.replace('/mobile/auth-welcome');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="onboarding-page-root" data-clinic-id="{{ $clinicId }}">
 
-        <!-- 🔹 1. Unified Master Pre-Auth Header with Dynamic Clinic -->
+        <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
-            :avatarImage="$clinicLogo"
-            :title="$clinicTitle"
-            :subtitle="$doctorSubtitle"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 Optional Clinic Context Banner / State Notification -->
@@ -50,8 +69,8 @@
 
             <!-- Bottom Action Buttons -->
             <x-mobile.onboarding.action-buttons
-                :registerUrl="$clinicId ? '/mobile/register?clinic_id=' . $clinicId : '/mobile/register'"
-                :skipUrl="$clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login'"
+                :registerUrl="$clinicId ? '/mobile/auth-welcome?clinic_id=' . $clinicId : '/mobile/auth-welcome'"
+                :skipUrl="$clinicId ? '/mobile/auth-welcome?clinic_id=' . $clinicId : '/mobile/auth-welcome'"
             />
         </div>
 

@@ -6,8 +6,11 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/login"
-            title="{{ __('mobile.forgot_password.header_title') }}"
-            subtitle="{{ __('mobile.forgot_password.header_subtitle') }}"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 2. Scrollable Forgot Password Form Content (Centered Vertically) -->
@@ -50,11 +53,11 @@
             buttonTextId="forgot-submit-text"
             buttonIconId="forgot-submit-icon"
             btnText="{{ __('mobile.forgot_password.btn_submit') }}"
-            btnIcon="arrow_back"
+            :btnIcon="null"
             switchText="{{ __('mobile.forgot_password.remember_text') }}"
             switchActionText="{{ __('mobile.forgot_password.login_action') }}"
             switchActionUrl="/mobile/login"
-            securityText="{{ __('mobile.common.security_encrypted') }}"
+            :securityText="__('mobile.login.security_badge')"
         />
 
     </div>

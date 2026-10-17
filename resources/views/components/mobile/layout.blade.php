@@ -14,11 +14,17 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         $appMode = config('clinicapps.app_mode', 'aggregator');
-        $resolvedClinicId = request('clinic_id')
-            ?? request('doctor_id')
-            ?? session('active_clinic_id')
-            ?? request()->cookie('active_clinic_id')
-            ?? (auth()->guard('patient')->check() ? auth()->guard('patient')->user()?->clinic_id : null);
+        $isPreauthFlow = request()->routeIs('mobile.login*', 'mobile.register*', 'mobile.workspaces*', 'mobile.choose-doctor*', 'mobile.scan-qr*')
+            || request()->is('mobile/login*', 'mobile/register*', 'mobile/workspaces*', 'mobile/choose-doctor*', 'mobile/scan-qr*');
+        if ($isPreauthFlow && !request('clinic_id')) {
+            $resolvedClinicId = null;
+        } else {
+            $resolvedClinicId = request('clinic_id')
+                ?? request('doctor_id')
+                ?? session('active_clinic_id')
+                ?? request()->cookie('active_clinic_id')
+                ?? (auth()->guard('patient')->check() ? auth()->guard('patient')->user()?->clinic_id : null);
+        }
 
         // Only auto-resolve fallback clinic if the app is deployed in dedicated White-Label mode
         if (! $resolvedClinicId && $appMode === 'white_label') {
@@ -132,6 +138,35 @@
                 }, true);
             }
 
+            // 📱 Seamless Soft Keyboard Observer (Zero Delay & Instant Restoration)
+            (function setupKeyboardDetector() {
+                var baseHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+                function updateKeyboardState() {
+                    var currentH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+                    if (currentH > baseHeight) {
+                        baseHeight = currentH;
+                    }
+                    var isKeyboardVisible = (baseHeight - currentH) > 140;
+
+                    if (isKeyboardVisible) {
+                        document.body.setAttribute('data-keyboard-open', 'true');
+                    } else {
+                        document.body.removeAttribute('data-keyboard-open');
+                    }
+                }
+
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', updateKeyboardState);
+                } else {
+                    window.addEventListener('resize', updateKeyboardState);
+                }
+
+                document.addEventListener('focusout', function() {
+                    requestAnimationFrame(updateKeyboardState);
+                }, true);
+            })();
+
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', updateThemeIcons);
             } else {
@@ -174,6 +209,12 @@
             .pb-safe-action {
                 padding-bottom: 1rem !important;
             }
+        }
+
+        /* 📱 Seamless Virtual Keyboard Handling: Prevent squishing scrollable forms */
+        body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
+        body[data-keyboard-open="true"] .sticky.bottom-0 {
+            display: none !important;
         }
     </style>
 
@@ -225,6 +266,7 @@
             {{ $slot }}
         </main>
 
+        @if (isset($footer) || !($hideBottomNav ?? false))
         <!-- Bottom Navigation Bar or Custom Page Footer -->
         <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav">
             @if (isset($footer))
@@ -241,6 +283,7 @@
                 </div>
             @endif
         </div>
+        @endif
 
         <!-- Global Sliding Side Drawer (Only on authenticated app pages) -->
         <div id="mobile-drawer-container">

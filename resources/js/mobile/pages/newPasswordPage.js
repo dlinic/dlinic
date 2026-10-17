@@ -251,6 +251,8 @@ class NewPasswordPage {
                 if (submitText) submitText.textContent = t('new_password.updating_password', 'جاري تحديث كلمة المرور...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.remove('!hidden', 'hidden');
+                    submitIcon.style.display = 'inline-block';
                     submitIcon.classList.add('animate-spin');
                 }
 
@@ -279,17 +281,19 @@ class NewPasswordPage {
 
                 } catch (error) {
                     console.error('[NewPasswordPage] Error:', error);
-                    let errMessage = error.message;
+                    let errMessage = null;
                     if (error.status === 422 && error.errors) {
                         applyBackendErrors(form, error.errors, {
                             password: newInput,
                             password_confirmation: confirmInput,
                         });
                         errMessage = error.message || t('new_password.error_validation', 'يرجى مراجعة البيانات المدخلة.');
-                    } else if (error.status === 422 || error.status === 400) {
+                    } else if (error.status === 422 || error.status === 400 || error.status === 404 || error.status === 409) {
                         errMessage = error.message || t('new_password.invalid_otp_error', 'فشل تحديث كلمة المرور، يرجى التأكد من صحة كود التحقق.');
                     } else if (error.status === 429) {
                         errMessage = t('otp.too_many_attempts', 'تجاوزت الحد المسموح لمحاولات التحديث. يرجى الانتظار دقيقة والمحاولة لاحقاً.');
+                    } else {
+                        errMessage = t('new_password.generic_error', 'حدث خطأ أثناء تحديث كلمة المرور، يرجى المحاولة لاحقاً.');
                     }
                     showToast({
                         message: errMessage || t('new_password.invalid_otp_error', 'فشل تحديث كلمة المرور، يرجى التأكد من كود التحقق والمحاولة مجدداً.'),
@@ -300,8 +304,10 @@ class NewPasswordPage {
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('new_password.btn_submit', 'حفظ وتأكيد كلمة المرور');
                     if (submitIcon) {
-                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.textContent = '';
                         submitIcon.classList.remove('animate-spin');
+                        submitIcon.classList.add('!hidden', 'hidden');
+                        submitIcon.style.display = 'none';
                     }
                 }
             });

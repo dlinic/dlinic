@@ -114,8 +114,8 @@ class LoginPage {
                     setFieldError(phoneInput, t('login.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول.'));
                     phoneInput.focus();
                     hasClientError = true;
-                } else if (!isValidEgyptianPhone(normPhone)) {
-                    setFieldError(phoneInput, t('login.validation.phone_invalid', 'يرجى إدخال رقم هاتف صحيح مكون من 11 رقماً ويبدأ بـ 01.'));
+                } else if (normPhone.length !== 11 || !isValidEgyptianPhone(normPhone)) {
+                    setFieldError(phoneInput, t('login.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (010، 011، 012، 015).'));
                     phoneInput.focus();
                     hasClientError = true;
                 }
@@ -133,14 +133,14 @@ class LoginPage {
                 }
 
                 // 1. Resolve Active Clinic ID context
-                let clinicId = getClinicId();
-                if (!clinicId) {
+                let clinicId = null;
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.has('clinic_id')) {
+                    clinicId = urlParams.get('clinic_id');
+                } else if (window.__appMode === 'white_label') {
                     const metaClinic = document.querySelector('meta[name="clinic-id"]');
                     if (metaClinic && metaClinic.content) {
                         clinicId = metaClinic.content;
-                        setClinicId(clinicId);
-                    } else {
-                        clinicId = '1';
                     }
                 }
 
@@ -150,6 +150,8 @@ class LoginPage {
                 if (submitText) submitText.textContent = t('login.logging_in', 'جاري التحقق من بيانات الدخول...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.remove('!hidden', 'hidden');
+                    submitIcon.style.display = 'inline-block';
                     submitIcon.classList.add('animate-spin');
                 }
 
@@ -203,7 +205,7 @@ class LoginPage {
                         } catch (_) {}
                     }
 
-                    const activeClinicId = loginRes?.clinic_id || loginRes?.user?.clinic_id || clinicId;
+                    const activeClinicId = loginRes?.clinic_id || loginRes?.user?.clinic_id || null;
                     if (activeClinicId) {
                         setClinicId(activeClinicId);
                     }
@@ -214,14 +216,11 @@ class LoginPage {
                     });
 
                     setTimeout(() => {
-                        const targetClinic = activeClinicId || clinicId;
                         if (userType === 'staff') {
-                            window.location.href = targetClinic ? `/mobile/doctor-admin/dashboard?clinic_id=${targetClinic}` : '/mobile/doctor-admin/dashboard';
+                            window.location.href = activeClinicId ? `/mobile/doctor-admin/dashboard?clinic_id=${activeClinicId}` : '/mobile/doctor-admin/dashboard';
                         } else {
-                            // If user arrived with an explicit clinic query param in URL, go to that clinic, otherwise go to workspaces list
-                            const urlParams = new URLSearchParams(window.location.search);
-                            if (urlParams.has('clinic_id')) {
-                                window.location.href = targetClinic ? `/mobile/active-doctor?clinic_id=${targetClinic}` : '/mobile/active-doctor';
+                            if (activeClinicId) {
+                                window.location.href = `/mobile/active-doctor?clinic_id=${activeClinicId}`;
                             } else {
                                 window.location.href = '/mobile/workspaces';
                             }
@@ -260,8 +259,10 @@ class LoginPage {
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('login.submit_btn', 'تسجيل الدخول');
                     if (submitIcon) {
-                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.textContent = '';
                         submitIcon.classList.remove('animate-spin');
+                        submitIcon.classList.add('!hidden', 'hidden');
+                        submitIcon.style.display = 'none';
                     }
                 }
             };

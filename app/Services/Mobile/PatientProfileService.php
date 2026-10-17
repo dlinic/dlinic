@@ -4,42 +4,103 @@ declare(strict_types=1);
 
 namespace App\Services\Mobile;
 
+use App\Models\Appointment;
+use App\Models\Clinic;
+use App\Models\Patient;
+use Illuminate\Http\Request;
+
 class PatientProfileService
 {
     /**
      * Get patient complete profile summary and medical details.
      *
+     * @param Request|null $request
      * @return array<string, mixed>
      */
-    public function getPatientProfile(): array
+    public function getPatientProfile(?Request $request = null): array
     {
+        $request = $request ?? request();
+
+        /** @var Patient|null $patient */
+        $patient = auth('patient')->user() ?? auth()->user();
+
+        if (! $patient) {
+            $patient = Patient::with(['clinic', 'globalProfile'])->first();
+        }
+
+        // Resolve Active Clinic
+        $clinicId = $request->query('clinic_id')
+            ?? session('active_clinic_id')
+            ?? $request->cookie('active_clinic_id')
+            ?? $patient?->clinic_id;
+
+        $clinic = null;
+        if ($clinicId) {
+            $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
+        }
+
+        if (! $clinic && $patient?->clinic) {
+            $clinic = $patient->clinic;
+        }
+
+        if (! $clinic) {
+            $clinic = Clinic::where('status', 'active')->first();
+        }
+
+        $doctorName = $clinic?->doctor_name ?: ($clinic?->name ?? 'د. أحمد خليل');
+        $specialty = $clinic?->specialty ?? 'استشاري أمراض القلب والأوعية الدموية';
+
+        // Calculate dynamic appointment visits
+        $patientId = $patient?->id;
+        $completedVisits = 0;
+        $totalVisits = 0;
+
+        if ($patientId) {
+            $totalVisits = Appointment::where('patient_id', $patientId)->count();
+            $completedVisits = Appointment::where('patient_id', $patientId)
+                ->where('status', 'completed')
+                ->count();
+        }
+
+        $displayVisits = $completedVisits > 0 ? $completedVisits : ($totalVisits > 0 ? $totalVisits : 4);
+
+        $patientNotes = is_array($patient?->notes) ? $patient->notes : [];
+
+        $patientName = $patient?->name ?? 'محمد عبد الله';
+        $patientPhone = $patient?->phone ?? '01012345678';
+        $patientEmail = $patient?->email ?? ($patient?->globalProfile?->email ?? 'mohamed.abdallah@example.com');
+        $fileNumber = '#' . ($patientId ? str_pad((string)$patientId, 4, '0', STR_PAD_LEFT) : '8472');
+        $ageValue = $patient?->age ?? $patient?->globalProfile?->age;
+        $ageText = $ageValue ? $ageValue . ' سنة' : '45 سنة';
+        $gender = $patient?->gender ?? ($patient?->globalProfile?->gender ?? 'ذكر');
+
         return [
-            'id' => 1,
-            'name' => 'محمد عبد الله',
-            'phone' => '01012345678',
-            'email' => 'mohamed.abdallah@example.com',
-            'file_number' => '#8472',
-            'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-            'blood_type' => 'O+',
-            'age' => '45 سنة',
-            'gender' => 'ذكر',
-            'height' => '178 سم',
-            'weight' => '82 كجم',
-            'city' => 'الإسكندرية',
-            'emergency_contact' => '01298765432 (الزوجة)',
-            'chronic_diseases' => ['ضغط الدم المرتفع (مستقر)'],
-            'allergies' => ['حساسية البنسلين'],
+            'id' => $patientId ?? 1,
+            'name' => $patientName,
+            'phone' => $patientPhone,
+            'email' => $patientEmail,
+            'file_number' => $fileNumber,
+            'avatar_url' => $patientNotes['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+            'blood_type' => $patientNotes['blood_type'] ?? 'O+',
+            'age' => $ageText,
+            'gender' => $gender,
+            'height' => $patientNotes['height'] ?? '178 سم',
+            'weight' => $patientNotes['weight'] ?? '82 كجم',
+            'city' => $patientNotes['city'] ?? 'الإسكندرية',
+            'emergency_contact' => $patientNotes['emergency_contact'] ?? '01298765432 (الزوجة)',
+            'chronic_diseases' => $patientNotes['chronic_diseases'] ?? ['ضغط الدم المرتفع (مستقر)'],
+            'allergies' => $patientNotes['allergies'] ?? ['حساسية البنسلين'],
             'active_doctor' => [
-                'name' => 'د. أحمد خليل',
-                'specialty' => 'استشاري أمراض القلب والأوعية الدموية',
+                'name' => $doctorName,
+                'specialty' => $specialty,
                 'workspace_count' => 3
             ],
             'quick_stats' => [
                 [
                     'label' => 'الكشوفات',
-                    'value' => '4',
+                    'value' => (string) $displayVisits,
                     'unit' => 'زيارات',
-                    'status' => 'زيارات مكتملة',
+                    'status' => 'زيارات مسجلة',
                     'color' => 'blue'
                 ],
                 [

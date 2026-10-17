@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>حسابي والملف الطبي - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>حسابي والملف الطبي - عيادة {{ $profile['active_doctor']['name'] ?? 'العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
 
@@ -9,7 +9,7 @@
                 :showBack="true"
                 backUrl="/mobile/home"
                 title="حسابي والملف الطبي"
-                subtitle="الملف الموحد • رقم #8472"
+                :subtitle="'الملف الموحد • رقم ' . ($profile['file_number'] ?? '#8472')"
                 :showMenu="true"
                 :showThemeToggle="true"
             />

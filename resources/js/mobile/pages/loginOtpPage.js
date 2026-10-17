@@ -6,7 +6,7 @@
 import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
-import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
+import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, isPositiveInteger, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
 import { t } from '../services/i18n.js';
 
 class LoginOtpPage {
@@ -304,6 +304,8 @@ class LoginOtpPage {
                 if (submitText) submitText.textContent = t('otp.verifying', 'جاري التحقق من الرمز...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.remove('!hidden', 'hidden');
+                    submitIcon.style.display = 'inline-block';
                     submitIcon.classList.add('animate-spin');
                 }
 
@@ -351,9 +353,15 @@ class LoginOtpPage {
 
                         setTimeout(() => {
                             if (this.flow === 'register') {
-                                window.location.href = `/mobile/complete-profile?clinic_id=${clinicId}`;
+                                const targetUrl = (clinicId && isPositiveInteger(clinicId))
+                                    ? `/mobile/complete-profile?clinic_id=${clinicId}`
+                                    : '/mobile/complete-profile';
+                                window.location.href = targetUrl;
                             } else {
-                                window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
+                                const targetUrl = (clinicId && isPositiveInteger(clinicId))
+                                    ? `/mobile/active-doctor?clinic_id=${clinicId}`
+                                    : '/mobile/scan-qr';
+                                window.location.href = targetUrl;
                             }
                         }, 600);
                     }
@@ -375,8 +383,10 @@ class LoginOtpPage {
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('otp.btn_submit', 'تأكيد الدخول والمتابعة');
                     if (submitIcon) {
-                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.textContent = '';
                         submitIcon.classList.remove('animate-spin');
+                        submitIcon.classList.add('!hidden', 'hidden');
+                        submitIcon.style.display = 'none';
                     }
                 }
             });

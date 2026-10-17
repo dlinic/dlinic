@@ -144,7 +144,9 @@ function setupGlobalMobileBehaviors() {
                     localStorage.removeItem('active_doctor_id');
                     localStorage.removeItem('myclinic_selected_doctor_id');
                 } catch (_) {}
-                window.location.replace('/mobile/logout');
+                const clinicId = getClinicId ? getClinicId() : null;
+                const logoutUrl = clinicId ? `/mobile/logout?clinic_id=${clinicId}` : '/mobile/logout';
+                window.location.replace(logoutUrl);
             }
         });
     }

@@ -6,8 +6,11 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/login-otp"
-            title="{{ __('mobile.new_password.header_title') }}"
-            subtitle="{{ __('mobile.new_password.header_subtitle') }}"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 2. Scrollable New Password Form Content (Centered Vertically) -->
@@ -65,11 +68,11 @@
             buttonTextId="new-password-submit-text"
             buttonIconId="new-password-submit-icon"
             btnText="{{ __('mobile.new_password.btn_submit') }}"
-            btnIcon="arrow_back"
+            :btnIcon="null"
             switchText="{{ __('mobile.new_password.remember_text') }}"
             switchActionText="{{ __('mobile.new_password.login_action') }}"
             switchActionUrl="/mobile/login"
-            securityText="{{ __('mobile.common.security_encrypted') }}"
+            :securityText="__('mobile.login.security_badge')"
         />
 
     </div>

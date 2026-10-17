@@ -81,8 +81,8 @@ class ForgotPasswordPage {
                     setFieldError(phoneInput, t('login.validation.phone_required', 'يرجى إدخال رقم الهاتف المحمول.'));
                     phoneInput.focus();
                     return;
-                } else if (!isValidEgyptianPhone(normPhone)) {
-                    setFieldError(phoneInput, t('login.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01.'));
+                } else if (normPhone.length !== 11 || !isValidEgyptianPhone(normPhone)) {
+                    setFieldError(phoneInput, t('login.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (010، 011، 012، 015).'));
                     phoneInput.focus();
                     return;
                 }
@@ -103,6 +103,8 @@ class ForgotPasswordPage {
                 if (submitText) submitText.textContent = t('forgot_password.sending_code', 'جاري إرسال الكود...');
                 if (submitIcon) {
                     submitIcon.textContent = 'progress_activity';
+                    submitIcon.classList.remove('!hidden', 'hidden');
+                    submitIcon.style.display = 'inline-block';
                     submitIcon.classList.add('animate-spin');
                 }
 
@@ -152,8 +154,10 @@ class ForgotPasswordPage {
                     submitBtn.disabled = false;
                     if (submitText) submitText.textContent = t('forgot_password.btn_submit', 'إرسال كود التحقق');
                     if (submitIcon) {
-                        submitIcon.textContent = 'arrow_back';
+                        submitIcon.textContent = '';
                         submitIcon.classList.remove('animate-spin');
+                        submitIcon.classList.add('!hidden', 'hidden');
+                        submitIcon.style.display = 'none';
                     }
                 }
             });

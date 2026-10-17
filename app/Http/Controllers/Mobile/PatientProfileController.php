@@ -19,9 +19,9 @@ class PatientProfileController extends Controller
      *
      * @return View
      */
-    public function index(): View
+    public function index(\Illuminate\Http\Request $request): View
     {
-        $profile = $this->profileService->getPatientProfile();
+        $profile = $this->profileService->getPatientProfile($request);
 
         return view('mobile.profile.index', compact('profile'));
     }

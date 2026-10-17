@@ -7,13 +7,13 @@
                 var isConfigured = localStorage.getItem('myclinic_preferences_configured');
                 if (isConfigured === 'true' || isConfigured === '1') {
                     document.cookie = 'myclinic_preferences_configured=1; path=/; max-age=31536000; SameSite=Lax';
-                    var token = localStorage.getItem('myclinic_auth_token');
+                    var token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token');
                     if (token) {
                         window.location.replace('/mobile/active-doctor');
                     } else {
                         var hasSeenOnboarding = localStorage.getItem('myclinic_has_seen_onboarding');
                         if (hasSeenOnboarding === '1' || hasSeenOnboarding === 'true') {
-                            window.location.replace('/mobile/login');
+                            window.location.replace('/mobile/auth-welcome');
                         } else {
                             window.location.replace('/mobile/onboarding');
                         }

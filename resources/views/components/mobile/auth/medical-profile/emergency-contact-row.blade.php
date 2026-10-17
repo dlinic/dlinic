@@ -17,29 +17,20 @@
     </label>
 
     <div class="grid grid-cols-2 gap-2">
-        <div>
-            <div id="emergency-relation-wrapper" class="flex items-center gap-1.5 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus-within:border-clinic-primary focus-within:ring-3 focus-within:ring-clinic-primary-ring shadow-2xs transition-all">
-                <input type="text"
-                       id="emergency-relation-input"
-                       name="{{ $relName }}"
-                       placeholder="{{ __('mobile.complete_profile.emergency_relation_placeholder') }}"
-                       value="{{ $defaultRel }}"
-                       class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start" />
-            </div>
-            <p id="emergency-relation-error" class="hidden text-[11px] text-rose-500 font-bold mt-1 text-start" role="alert"></p>
-        </div>
+        <x-mobile.auth.input-field
+            type="text"
+            id="emergency-relation-input"
+            name="{{ $relName }}"
+            placeholder="{{ __('mobile.complete_profile.emergency_relation_placeholder') }}"
+            value="{{ $defaultRel }}"
+        />
 
-        <div>
-            <div id="emergency-phone-wrapper" class="flex items-center gap-1.5 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3 focus-within:border-clinic-primary focus-within:ring-2 focus-within:ring-clinic-primary/20 shadow-2xs transition-all">
-                <input type="tel"
-                       id="emergency-phone-input"
-                       name="{{ $phoneName }}"
-                       placeholder="01012345678"
-                       value="{{ $defaultPhone }}"
-                       class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-none focus:ring-0 p-0 font-mono text-start placeholder:text-start"
-                       dir="ltr" />
-            </div>
-            <p id="emergency-phone-error" class="hidden text-[11px] text-rose-500 font-bold mt-1 text-start" role="alert"></p>
-        </div>
+        <x-mobile.auth.phone-field
+            id="emergency-phone-input"
+            name="{{ $phoneName }}"
+            placeholder="01xxxxxxxxx"
+            value="{{ $defaultPhone }}"
+            :hideLabel="true"
+        />
     </div>
 </div>

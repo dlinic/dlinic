@@ -2,26 +2,75 @@
 
 namespace App\Services\Mobile;
 
+use App\Models\Clinic;
+use App\Models\Patient;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+
 class PatientSubScreensService
 {
     /**
+     * Resolve active authenticated patient, clinic, and doctor context.
+     *
+     * @return array{0: ?Patient, 1: ?Clinic, 2: string, 3: string, 4: string}
+     */
+    protected function resolveContext(?Request $request = null): array
+    {
+        $request = $request ?? request();
+
+        /** @var Patient|null $patient */
+        $patient = auth('patient')->user() ?? auth()->user();
+
+        if (! $patient) {
+            $patient = Patient::with(['clinic', 'globalProfile'])->first();
+        }
+
+        $clinicId = $request->query('clinic_id')
+            ?? session('active_clinic_id')
+            ?? $request->cookie('active_clinic_id')
+            ?? $patient?->clinic_id;
+
+        $clinic = null;
+        if ($clinicId) {
+            $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
+        }
+
+        if (! $clinic && $patient?->clinic) {
+            $clinic = $patient->clinic;
+        }
+
+        if (! $clinic) {
+            $clinic = Clinic::where('status', 'active')->first();
+        }
+
+        $doctorName = $clinic?->doctor_name ?: ($clinic?->name ?? 'د. أحمد خليل');
+        $specialty = $clinic?->specialty ?? 'استشاري أمراض القلب والأوعية الدموية';
+        $clinicName = $clinic?->name ?? 'عيادة القلب التخصصية';
+
+        return [$patient, $clinic, $doctorName, $specialty, $clinicName];
+    }
+
+    /**
      * Get patient profile edit form data
      */
-    public function getEditProfileData(): array
+    public function getEditProfileData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+        $patientNotes = is_array($patient?->notes) ? $patient->notes : [];
+
         return [
-            'name' => 'محمد عبد الله',
-            'phone' => '01012345678',
-            'email' => 'mohamed.abdullah@example.com',
-            'blood_type' => 'O+',
-            'birth_date' => '1981-05-14',
-            'gender' => 'ذكر',
-            'national_id' => '28105140102345',
-            'address' => 'القاهرة، التجمع الخامس، النرجس',
-            'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+            'name' => $patient?->name ?? 'محمد عبد الله',
+            'phone' => $patient?->phone ?? '01012345678',
+            'email' => $patient?->email ?? ($patient?->globalProfile?->email ?? 'mohamed.abdullah@example.com'),
+            'blood_type' => $patientNotes['blood_type'] ?? 'O+',
+            'birth_date' => $patient?->birth_date?->format('Y-m-d') ?? '1981-05-14',
+            'gender' => $patient?->gender ?? ($patient?->globalProfile?->gender ?? 'ذكر'),
+            'national_id' => $patientNotes['national_id'] ?? '28105140102345',
+            'address' => $patientNotes['address'] ?? 'القاهرة، التجمع الخامس، النرجس',
+            'avatar_url' => $patientNotes['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
             'emergency_contact' => [
-                'name' => 'فاطمة أحمد (الزوجة)',
-                'phone' => '01123456789'
+                'name' => $patientNotes['emergency_contact_name'] ?? 'فاطمة أحمد (الزوجة)',
+                'phone' => $patientNotes['emergency_contact_phone'] ?? '01123456789'
             ]
         ];
     }
@@ -29,15 +78,21 @@ class PatientSubScreensService
     /**
      * Get comprehensive medical history data
      */
-    public function getMedicalHistoryData(): array
+    public function getMedicalHistoryData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+        $patientId = $patient?->id;
+        $fileNumber = '#' . ($patientId ? str_pad((string)$patientId, 4, '0', STR_PAD_LEFT) : '8472');
+        $ageValue = $patient?->age ?? $patient?->globalProfile?->age;
+        $ageText = $ageValue ? $ageValue . ' سنة' : '42 سنة';
+
         return [
             'patient' => [
-                'name' => 'محمد عبد الله',
-                'file_number' => '#8472',
-                'blood_type' => 'A+',
-                'age' => '42 سنة',
-                'last_updated' => '15 أكتوبر 2026',
+                'name' => $patient?->name ?? 'محمد عبد الله',
+                'file_number' => $fileNumber,
+                'blood_type' => $patient?->notes['blood_type'] ?? 'A+',
+                'age' => $ageText,
+                'last_updated' => Carbon::now()->translatedFormat('d F Y'),
                 'status' => 'معتمد وموثق'
             ],
             'categories' => ['الكل (6)', 'الحساسية (2)', 'الأمراض المزمنة (2)', 'العمليات (2)', 'التاريخ العائلي'],
@@ -121,9 +176,13 @@ class PatientSubScreensService
     /**
      * Get prescriptions and active medications archive
      */
-    public function getPrescriptionsData(): array
+    public function getPrescriptionsData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+
         return [
+            'doctor_name' => $doctorName,
+            'specialty' => $specialty,
             'active_count' => 3,
             'total_count' => 8,
             'categories' => ['الكل (8)', 'النشطة حالياً (3)', 'روشتات إلكترونية (5)', 'روشتات ورقية مصورة (3)'],
@@ -132,9 +191,9 @@ class PatientSubScreensService
                     'id' => 'RX-2026-894',
                     'type' => 'digital', // digital | scanned | patient_upload
                     'source_label' => 'روشتة إلكترونية معتمدة',
-                    'doctor_name' => 'د. أحمد خليل',
-                    'doctor_specialty' => 'استشاري أمراض القلب والأوعية الدموية',
-                    'date' => '28 أكتوبر 2026',
+                    'doctor_name' => $doctorName,
+                    'doctor_specialty' => $specialty,
+                    'date' => Carbon::now()->translatedFormat('d F Y'),
                     'status' => 'نشطة',
                     'diagnosis' => 'متابعة ضغط الدم الدوري وضبط الدهون',
                     'medications' => [
@@ -167,9 +226,9 @@ class PatientSubScreensService
                     'id' => 'RX-PAPER-2026-519',
                     'type' => 'scanned', // Scanned paper prescription from clinic doctor
                     'source_label' => 'روشتة ورقية مصورة من العيادة',
-                    'doctor_name' => 'د. أحمد خليل',
-                    'doctor_specialty' => 'استشاري أمراض القلب والأوعية الدموية',
-                    'date' => '10 أكتوبر 2026',
+                    'doctor_name' => $doctorName,
+                    'doctor_specialty' => $specialty,
+                    'date' => Carbon::now()->subDays(5)->translatedFormat('d F Y'),
                     'status' => 'نشطة',
                     'diagnosis' => 'علاج التهاب الشعب الهوائية وكحة جافة حادة',
                     'image_url' => 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&auto=format&fit=crop&q=80',
@@ -184,7 +243,7 @@ class PatientSubScreensService
                     'source_label' => 'روشتة خارجية مرفوعة من المريض',
                     'doctor_name' => 'د. سامح عبد العزيز',
                     'doctor_specialty' => 'استشاري جراحة العظام والمفاصل (خارجي)',
-                    'date' => '12 أغسطس 2026',
+                    'date' => Carbon::now()->subMonths(2)->translatedFormat('d F Y'),
                     'status' => 'منتهية',
                     'diagnosis' => 'مسكنات ومضادات التهاب بعد التواء الكاحل',
                     'image_url' => 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&auto=format&fit=crop&q=80',
@@ -197,9 +256,9 @@ class PatientSubScreensService
                     'id' => 'RX-2026-712',
                     'type' => 'digital',
                     'source_label' => 'روشتة إلكترونية منتهية',
-                    'doctor_name' => 'د. أحمد خليل',
-                    'doctor_specialty' => 'استشاري أمراض القلب والأوعية الدموية',
-                    'date' => '15 سبتمبر 2026',
+                    'doctor_name' => $doctorName,
+                    'doctor_specialty' => $specialty,
+                    'date' => Carbon::now()->subMonth()->translatedFormat('d F Y'),
                     'status' => 'منتهية',
                     'diagnosis' => 'كشف دوري وموجات صوتية على القلب',
                     'medications' => [
@@ -220,9 +279,12 @@ class PatientSubScreensService
     /**
      * Get lab tests & radiology reports data
      */
-    public function getLabReportsData(): array
+    public function getLabReportsData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+
         return [
+            'doctor_name' => $doctorName,
             'total_files' => 5,
             'categories' => ['الكل', 'تحاليل دم', 'أشعة وموجات', 'رسم قلب'],
             'reports' => [
@@ -230,7 +292,7 @@ class PatientSubScreensService
                     'id' => 'LAB-8812',
                     'title' => 'تحليل دهون الدم الشامل (Lipid Profile)',
                     'lab_name' => 'معامل البرج - فرع التجمع',
-                    'date' => '20 أكتوبر 2026',
+                    'date' => Carbon::now()->subDays(3)->translatedFormat('d F Y'),
                     'type' => 'تحليل دم',
                     'icon' => 'science',
                     'color' => 'purple',
@@ -244,7 +306,7 @@ class PatientSubScreensService
                     'id' => 'RAD-5501',
                     'title' => 'موجات صوتية على القلب (Echocardiogram - إيكو)',
                     'lab_name' => 'مركز كايرو سكان للأشعة',
-                    'date' => '15 سبتمبر 2026',
+                    'date' => Carbon::now()->subMonths(1)->translatedFormat('d F Y'),
                     'type' => 'أشعة وموجات',
                     'icon' => 'ecg_heart',
                     'color' => 'blue',
@@ -257,8 +319,8 @@ class PatientSubScreensService
                 [
                     'id' => 'ECG-3390',
                     'title' => 'تخطيط كهربية القلب (Resting 12-Lead ECG)',
-                    'lab_name' => 'عيادة د. أحمد خليل',
-                    'date' => '15 سبتمبر 2026',
+                    'lab_name' => 'عيادة ' . $doctorName,
+                    'date' => Carbon::now()->subMonths(1)->translatedFormat('d F Y'),
                     'type' => 'رسم قلب',
                     'icon' => 'vital_signs',
                     'color' => 'emerald',
@@ -303,15 +365,17 @@ class PatientSubScreensService
     /**
      * Get care instructions and diet guides data
      */
-    public function getDietInstructionsData(): array
+    public function getDietInstructionsData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+
         return [
             'doctor' => [
-                'name' => 'د. أحمد خليل',
-                'specialty' => 'استشاري أمراض القلب والأوعية الدموية',
+                'name' => $doctorName,
+                'specialty' => $specialty,
                 'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
-                'clinic_name' => 'عيادة القلب التخصصية',
-                'last_updated' => '20 سبتمبر 2026',
+                'clinic_name' => $clinicName,
+                'last_updated' => Carbon::now()->subDays(10)->translatedFormat('d F Y'),
             ],
             'categories' => ['الكل', 'الحمية والتغذية', 'النشاط البدني', 'الأدوية'],
             'instructions' => [
@@ -442,12 +506,14 @@ class PatientSubScreensService
     /**
      * Get medication refill request data
      */
-    public function getMedicationRefillData(): array
+    public function getMedicationRefillData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+
         return [
             'prescription_id' => 'RX-2026-894',
-            'doctor_name' => 'د. أحمد خليل',
-            'clinic_branch' => 'فرع التجمع الخامس - القاهرة',
+            'doctor_name' => $doctorName,
+            'clinic_branch' => 'فرع العيادة الرئيسي',
             'allowed_refills' => 2,
             'refills_used' => 0,
             'medications' => [
@@ -604,8 +670,10 @@ class PatientSubScreensService
     /**
      * Get Blood Pressure & Vitals Tracker Data
      */
-    public function getBloodPressureData(): array
+    public function getBloodPressureData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+
         return [
             'summary_stats' => [
                 'average_bp' => '121/80',
@@ -700,8 +768,8 @@ class PatientSubScreensService
                 ['label' => 'ارتفاع مرحلة ثانية', 'range' => '140 فأكثر / 90 فأكثر', 'color' => 'rose', 'desc' => 'يتطلب التواصل العاجل مع عيادة القلب'],
             ],
             'doctor_advice' => [
-                'doctor_name' => 'د. أحمد خليل',
-                'doctor_specialty' => 'استشاري أمراض القلب والأوعية الدموية',
+                'doctor_name' => $doctorName,
+                'doctor_specialty' => $specialty,
                 'advice_summary' => 'معدلات ضغطك مستقرة وممتازة هذا الأسبوع، استمر على نفس الجرعة الدوائية الصباحية والمشي 30 دقيقة يومياً.',
                 'rules' => [
                     'الجلوس باسترخاء والهدوء لمدة 5 دقائق قبل بدء أخذ القياس.',
@@ -716,13 +784,15 @@ class PatientSubScreensService
     /**
      * Get Emergency SOS & Cardiac Triage Data
      */
-    public function getEmergencySosData(): array
+    public function getEmergencySosData(?Request $request = null): array
     {
+        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+
         return [
-            'doctor_name' => 'د. أحمد خليل',
+            'doctor_name' => $doctorName,
             'emergency_hotline' => '123',
-            'clinic_emergency_phone' => '01099998888',
-            'doctor_emergency_line' => '01234567890',
+            'clinic_emergency_phone' => $clinic?->phone ?? '01099998888',
+            'doctor_emergency_line' => $clinic?->phone ?? '01234567890',
             'immediate_guidelines' => [
                 'التزام الهدوء والجلوس في وضع مائل بزاوية 45 درجة',
                 'تناول قرص أسبرين أطفال (مضغ) إذا لم يكن لديك حساسية',

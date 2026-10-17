@@ -72,7 +72,12 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
             \Illuminate\Support\Facades\Log::warning('[MobileLogout] Handled logout exception: '.$e->getMessage());
         }
 
-        return redirect()->route('mobile.auth-welcome');
+        $clinicId = $request->query('clinic_id');
+        $params = ($clinicId && is_scalar($clinicId) && preg_match('/^[1-9][0-9]*$/', (string) $clinicId))
+            ? ['clinic_id' => $clinicId]
+            : [];
+
+        return redirect()->route('mobile.login', $params);
     })->name('logout');
 
     // 06_LoginScreen (Direct Login)
@@ -142,12 +147,25 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/video-waiting-room', function () {
         return redirect()->route('mobile.telehealth.video-call');
     })->name('video-waiting-room');
+    Route::get('/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('chat');
     Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
     Route::get('/telehealth/video-call/room/{roomId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call.room');
     Route::get('/telehealth/video-call/{roomId?}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');
     Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');
     Route::get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])->name('telehealth.qa');
     Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
+
+    // Section 4.5: Mobile Notifications Center
+    Route::get('/notifications', [\App\Http\Controllers\Mobile\NotificationsController::class, 'index'])->name('notifications');
+
+    // Navigation Shortcuts & Aliases (Prevents any 404 from deep links or drawer actions)
+    Route::get('/waitlist', fn() => redirect()->route('mobile.booking.waitlist'))->name('waitlist');
+    Route::get('/reports', fn() => redirect()->route('mobile.profile.lab-reports'))->name('reports');
+    Route::get('/tracker', fn() => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
+    Route::get('/nutrition', fn() => redirect()->route('mobile.profile.diet-instructions'))->name('nutrition');
+    Route::get('/emergency', fn() => redirect()->route('mobile.profile.emergency-sos'))->name('emergency');
+    Route::get('/branches', fn() => redirect()->route('mobile.doctor-profile'))->name('branches');
+    Route::get('/referral', fn() => redirect()->route('mobile.profile.referral'))->name('referral');
 
     // Section 5: Clinic Store & Medical Supplies Flow
     Route::get('/store', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'index'])->name('store');

@@ -35,7 +35,7 @@ class UnifiedAuthService
      *
      * @throws ValidationException
      */
-    public function resolveCurrentClinicId(?Request $request = null): int
+    public function resolveCurrentClinicId(?Request $request = null): ?int
     {
         $request = $request ?? request();
 
@@ -43,32 +43,33 @@ class UnifiedAuthService
             ?? $request->route('clinic_id')
             ?? $request->header('X-Clinic-ID');
 
-        if (! $clinicId) {
-            // في تطبيقات White-label المستقلة، العيادة الافتراضية هي أول عيادة نشطة من نوع white_label
-            $whiteLabelClinic = Clinic::where('app_type', 'white_label')->where('status', 'active')->first();
+        if ($clinicId) {
+            $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
+            if ($clinic) {
+                return (int) $clinic->id;
+            }
+
+            $fallback = Clinic::where('status', 'active')->first();
+            if ($fallback) {
+                return (int) $fallback->id;
+            }
+
+            throw ValidationException::withMessages([
+                'clinic_id' => [self::isEnglish()
+                    ? 'The selected clinic does not exist or is inactive.'
+                    : 'العيادة المحددة غير موجودة أو غير نشطة.'],
+            ]);
+        }
+
+        // Only fall back to a default clinic if the app is in dedicated White-Label mode
+        $appMode = config('clinicapps.app_mode', 'aggregator');
+        if ($appMode === 'white_label') {
+            $whiteLabelClinic = Clinic::where('app_type', 'white_label')->where('status', 'active')->first()
+                ?? Clinic::where('status', 'active')->first();
             if ($whiteLabelClinic) {
                 return (int) $whiteLabelClinic->id;
             }
 
-            $phone = $request->input('phone');
-            if ($phone) {
-                $normPhone = self::normalizePhone($phone);
-                $staff = ClinicStaff::where('phone', $normPhone)->first();
-                if ($staff && $staff->clinic_id) {
-                    return (int) $staff->clinic_id;
-                }
-                $patient = Patient::where('phone', $normPhone)->first();
-                if ($patient && $patient->clinic_id) {
-                    return (int) $patient->clinic_id;
-                }
-            }
-
-            $anyActiveClinic = Clinic::where('status', 'active')->first();
-            if ($anyActiveClinic) {
-                return (int) $anyActiveClinic->id;
-            }
-
-            // إنشاء العيادة الافتراضية فورياً إذا كانت قاعدة البيانات فارغة بالكامل
             $defaultClinic = Clinic::firstOrCreate(
                 ['slug' => 'dlinic-default'],
                 [
@@ -83,22 +84,21 @@ class UnifiedAuthService
             return (int) $defaultClinic->id;
         }
 
-        $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
-
-        if (! $clinic) {
-            $fallback = Clinic::where('status', 'active')->first();
-            if ($fallback) {
-                return (int) $fallback->id;
+        // In workspace/aggregator mode, check if phone belongs to staff or patient with single clinic
+        $phone = $request->input('phone');
+        if ($phone) {
+            $normPhone = self::normalizePhone($phone);
+            $staff = ClinicStaff::where('phone', $normPhone)->first();
+            if ($staff && $staff->clinic_id) {
+                return (int) $staff->clinic_id;
             }
-
-            throw ValidationException::withMessages([
-                'clinic_id' => [self::isEnglish()
-                    ? 'The selected clinic does not exist or is inactive.'
-                    : 'العيادة المحددة غير موجودة أو غير نشطة.'],
-            ]);
+            $joinedClinics = Patient::where('phone', $normPhone)->pluck('clinic_id')->filter()->unique()->all();
+            if (count($joinedClinics) === 1) {
+                return (int) reset($joinedClinics);
+            }
         }
 
-        return (int) $clinic->id;
+        return null;
     }
 
     /**
@@ -243,7 +243,7 @@ class UnifiedAuthService
      *
      * @return array<string, mixed>
      */
-    public function checkPhone(string $phone, int $clinicId): array
+    public function checkPhone(string $phone, ?int $clinicId = null): array
     {
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
@@ -251,9 +251,11 @@ class UnifiedAuthService
         }
 
         // 1. Staff flow
-        $staff = ClinicStaff::where('phone', $phone)
-            ->where('clinic_id', $clinicId)
-            ->first();
+        $staffQuery = ClinicStaff::where('phone', $phone);
+        if ($clinicId) {
+            $staffQuery->where('clinic_id', $clinicId);
+        }
+        $staff = $staffQuery->first();
 
         if ($staff) {
             if (! $staff->is_active) {
@@ -277,15 +279,16 @@ class UnifiedAuthService
         }
 
         // 2. Patient flow
-        $clinic = Clinic::find($clinicId);
-        $isWorkspace = $clinic && $clinic->app_type === 'workspace';
+        $appMode = config('clinicapps.app_mode', 'aggregator');
+        $clinic = $clinicId ? Clinic::find($clinicId) : null;
+        $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
 
         $patientExists = false;
         if ($isWorkspace) {
             $patientExists = PatientGlobalProfile::where('phone', $phone)->exists();
         } else {
             $patientExists = Patient::where('phone', $phone)
-                ->where('clinic_id', $clinicId)
+                ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->exists();
         }
 
@@ -614,15 +617,16 @@ class UnifiedAuthService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function patientRegisterStep1(array $data, int $clinicId): array
+    public function patientRegisterStep1(array $data, ?int $clinicId = null): array
     {
         $phone = self::normalizePhone((string) ($data['phone'] ?? ''));
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
         }
         $data['phone'] = $phone;
-        $clinic = Clinic::find($clinicId);
-        $isWorkspace = $clinic && $clinic->app_type === 'workspace';
+        $appMode = config('clinicapps.app_mode', 'aggregator');
+        $clinic = $clinicId ? Clinic::find($clinicId) : null;
+        $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
 
         // Check if phone already exists
         if ($isWorkspace) {
@@ -636,7 +640,9 @@ class UnifiedAuthService
                 );
             }
         } else {
-            $exists = Patient::where('clinic_id', $clinicId)->where('phone', $phone)->exists();
+            $exists = Patient::where('phone', $phone)
+                ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+                ->exists();
             if ($exists) {
                 return $this->errorResponse(
                     'PHONE_ALREADY_REGISTERED',
@@ -652,7 +658,7 @@ class UnifiedAuthService
         $calculatedAge = $birthDate ? \Carbon\Carbon::parse($birthDate)->age : ($data['age'] ?? null);
 
         // Cache registration data with clinic context and normalized phone
-        $cacheKey = "register_temp_{$clinicId}_{$phone}";
+        $cacheKey = $clinicId ? "register_temp_{$clinicId}_{$phone}" : "register_temp_{$phone}";
         $cachePayload = [
             'name' => trim((string) $data['name']),
             'email' => ! empty($data['email']) ? trim((string) $data['email']) : null,
@@ -664,8 +670,11 @@ class UnifiedAuthService
             'phone' => $phone,
         ];
         Cache::put($cacheKey, $cachePayload, 600); // 10 minutes
+        if ($clinicId) {
+            Cache::put("register_temp_{$phone}", $cachePayload, 600);
+        }
 
-        // Send OTP bound to this clinic
+        // Send OTP bound to this clinic (or null for workspace)
         return $this->generateAndSendOtp($phone, 'registration', null, $clinicId);
     }
 
@@ -677,7 +686,7 @@ class UnifiedAuthService
     public function patientRegisterStep2(
         string $phone,
         string $otpCode,
-        int $clinicId,
+        ?int $clinicId = null,
         ?string $deviceToken = null,
         ?string $platform = null,
         bool $rememberMe = false
@@ -688,29 +697,10 @@ class UnifiedAuthService
         }
         $otpCode = trim($otpCode);
 
-        $cacheKey = "register_temp_{$clinicId}_{$phone}";
-        $tempData = Cache::get($cacheKey);
+        $cacheKey = $clinicId ? "register_temp_{$clinicId}_{$phone}" : "register_temp_{$phone}";
+        $tempData = Cache::get($cacheKey) ?? Cache::get("register_temp_{$phone}");
 
         if (! $tempData) {
-            // Check if an active registration OTP exists for another clinic for this phone
-            $otherClinicOtp = PatientOtp::where('phone', $phone)
-                ->where('purpose', 'registration')
-                ->where('expires_at', '>', now())
-                ->where('is_used', false)
-                ->whereNotNull('clinic_id')
-                ->where('clinic_id', '!=', $clinicId)
-                ->latest()
-                ->first();
-
-            if ($otherClinicOtp) {
-                return $this->errorResponse(
-                    'CLINIC_CONTEXT_MISMATCH',
-                    'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
-                    'Registration data does not match the current clinic context.',
-                    403
-                );
-            }
-
             return $this->errorResponse(
                 'REGISTRATION_EXPIRED',
                 'بيانات التسجيل غير موجودة أو انتهت صلاحيتها (صلاحية النموذج 10 دقائق).',
@@ -719,8 +709,8 @@ class UnifiedAuthService
             );
         }
 
-        // Strict clinic verification: clinic_id in request must match clinic_id in cache
-        if (! empty($tempData['clinic_id']) && (int) $tempData['clinic_id'] !== (int) $clinicId) {
+        // Strict clinic verification if clinic_id was explicitly provided in both
+        if ($clinicId && ! empty($tempData['clinic_id']) && (int) $tempData['clinic_id'] !== (int) $clinicId) {
             return $this->errorResponse(
                 'CLINIC_CONTEXT_MISMATCH',
                 'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
@@ -729,32 +719,19 @@ class UnifiedAuthService
             );
         }
 
-        // Verify OTP with strict clinic isolation & max attempts limit
-        $activeOtp = PatientOtp::where('clinic_id', $clinicId)
-            ->where('phone', $phone)
+        // Verify OTP with rate limiting & security rules
+        $activeOtpQuery = PatientOtp::where('phone', $phone)
             ->where('purpose', 'registration')
             ->where('expires_at', '>', now())
-            ->where('is_used', false)
-            ->latest()
-            ->first();
+            ->where('is_used', false);
+
+        if ($clinicId) {
+            $activeOtp = (clone $activeOtpQuery)->where('clinic_id', $clinicId)->latest()->first();
+        } else {
+            $activeOtp = (clone $activeOtpQuery)->latest()->first();
+        }
 
         if (! $activeOtp) {
-            $otherOtp = PatientOtp::where('phone', $phone)
-                ->where('purpose', 'registration')
-                ->where('expires_at', '>', now())
-                ->where('is_used', false)
-                ->latest()
-                ->first();
-
-            if ($otherOtp) {
-                return $this->errorResponse(
-                    'OTP_CLINIC_MISMATCH',
-                    'كود التحقق غير مخصص لهذه العيادة.',
-                    'Verification code is not intended for this clinic.',
-                    403
-                );
-            }
-
             return $this->errorResponse(
                 'INVALID_OTP',
                 'كود التحقق غير صحيح أو منتهي الصلاحية.',
@@ -809,8 +786,9 @@ class UnifiedAuthService
         Cache::forget($attemptsKey);
 
         $resolvedClinicId = $tempData['clinic_id'] ?? $clinicId;
-        $clinic = Clinic::find($resolvedClinicId);
-        $isWorkspace = $clinic && $clinic->app_type === 'workspace';
+        $appMode = config('clinicapps.app_mode', 'aggregator');
+        $clinic = $resolvedClinicId ? Clinic::find($resolvedClinicId) : null;
+        $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
 
         // Safe resolution of password hash preventing double-hashing
         $hashedPassword = $tempData['password_hash']
@@ -854,23 +832,30 @@ class UnifiedAuthService
                     'phone_verified_at' => now(),
                 ]);
 
-                // Create patient record for the clinic
-                $patient = Patient::create([
-                    'clinic_id' => $resolvedClinicId,
-                    'phone' => $phone,
-                    'name' => $tempData['name'],
-                    'email' => $tempData['email'] ?? null,
-                    'password' => $globalProfile->password,
-                    'birth_date' => $tempData['birth_date'] ?? null,
-                    'age' => $tempData['age'] ?? null,
-                    'gender' => $tempData['gender'] ?? null,
-                    'global_profile_id' => $globalProfile->id,
-                    'phone_verified_at' => now(),
-                ]);
+                if ($resolvedClinicId) {
+                    // Create patient record for the specific joined clinic
+                    $patient = Patient::create([
+                        'clinic_id' => $resolvedClinicId,
+                        'phone' => $phone,
+                        'name' => $tempData['name'],
+                        'email' => $tempData['email'] ?? null,
+                        'password' => $globalProfile->password,
+                        'birth_date' => $tempData['birth_date'] ?? null,
+                        'age' => $tempData['age'] ?? null,
+                        'gender' => $tempData['gender'] ?? null,
+                        'global_profile_id' => $globalProfile->id,
+                        'phone_verified_at' => now(),
+                    ]);
 
-                $abilities[] = "clinic:{$resolvedClinicId}";
+                    $abilities[] = "clinic:{$resolvedClinicId}";
+                    $tokenSubject = $patient;
+                    $tokenName = 'patient_token_'.$patient->id;
+                } else {
+                    $tokenSubject = $globalProfile;
+                    $tokenName = 'patient_global_token_'.$globalProfile->id;
+                }
             } else {
-                // White-label mode
+                // Dedicated White-label mode
                 $patient = Patient::create([
                     'clinic_id' => $resolvedClinicId,
                     'phone' => $phone,
@@ -883,16 +868,17 @@ class UnifiedAuthService
                     'global_profile_id' => null,
                     'phone_verified_at' => now(),
                 ]);
+                $tokenSubject = $patient;
+                $tokenName = 'patient_token_'.$patient->id;
             }
 
             // Issue Sanctum token
-            $tokenName = 'patient_token_'.$patient->id;
             $expiresAt = $rememberMe ? now()->addYear() : now()->addDays(30);
-            $token = $patient->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
+            $token = $tokenSubject->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
 
             // Register FCM device token
             if ($deviceToken) {
-                $this->storeDeviceToken($patient, $deviceToken, $platform);
+                $this->storeDeviceToken($tokenSubject, $deviceToken, $platform);
             }
 
             return [
@@ -901,8 +887,9 @@ class UnifiedAuthService
                 'message' => self::isEnglish() ? 'Account registered and activated successfully.' : 'تم التسجيل وتفعيل الحساب بنجاح.',
                 'guard' => 'patient',
                 'is_new_patient' => true,
+                'clinic_id' => $resolvedClinicId,
                 'token' => $token,
-                'user' => $patient,
+                'user' => $tokenSubject,
             ];
         });
 
@@ -924,7 +911,7 @@ class UnifiedAuthService
     public function patientLogin(
         string $phone,
         string $password,
-        int $clinicId,
+        ?int $clinicId = null,
         ?string $deviceToken = null,
         ?string $platform = null,
         bool $rememberMe = false,
@@ -935,10 +922,12 @@ class UnifiedAuthService
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
         }
-        $clinic = Clinic::find($clinicId);
-        $isWorkspace = $clinic && $clinic->app_type === 'workspace';
+        $appMode = config('clinicapps.app_mode', 'aggregator');
+        $clinic = $clinicId ? Clinic::find($clinicId) : null;
+        $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
 
         $patient = null;
+        $globalProfile = null;
         $abilities = ['guard:patient'];
 
         if ($isWorkspace) {
@@ -957,24 +946,30 @@ class UnifiedAuthService
             // Get all clinics this patient has joined
             $joinedClinics = Patient::where('global_profile_id', $globalProfile->id)
                 ->pluck('clinic_id')
+                ->filter()
+                ->unique()
                 ->toArray();
 
             foreach ($joinedClinics as $cId) {
                 $abilities[] = "clinic:{$cId}";
             }
 
-            // Pick active patient record based on requested clinic_id
-            $targetClinicId = in_array((int) $clinicId, $joinedClinics, true) ? (int) $clinicId : (reset($joinedClinics) ?: $clinicId);
-            $patient = Patient::where('global_profile_id', $globalProfile->id)
-                ->where('clinic_id', $targetClinicId)
-                ->first();
+            if (! empty($joinedClinics)) {
+                // Pick active patient record based on requested clinic_id
+                $targetClinicId = ($clinicId && in_array((int) $clinicId, $joinedClinics, true))
+                    ? (int) $clinicId
+                    : (reset($joinedClinics) ?: $clinicId);
 
-            if (! $patient) {
-                $patient = Patient::where('global_profile_id', $globalProfile->id)->first();
+                $patient = Patient::where('global_profile_id', $globalProfile->id)
+                    ->where('clinic_id', $targetClinicId)
+                    ->first()
+                    ?? Patient::where('global_profile_id', $globalProfile->id)->first();
+            } else {
+                $patient = null;
             }
         } else {
             // White-label login
-            $patient = Patient::where('clinic_id', $clinicId)
+            $patient = Patient::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->where('phone', $phone)
                 ->first();
 
@@ -988,7 +983,9 @@ class UnifiedAuthService
             }
         }
 
-        if (! $patient) {
+        $tokenSubject = $patient ?? $globalProfile;
+
+        if (! $tokenSubject) {
             return $this->errorResponse(
                 'ACCOUNT_NOT_FOUND',
                 'الحساب غير موجود.',
@@ -998,9 +995,9 @@ class UnifiedAuthService
         }
 
         // Issue Sanctum token
-        $tokenName = 'patient_token_'.$patient->id;
+        $tokenName = $patient ? ('patient_token_'.$patient->id) : ('patient_global_token_'.$globalProfile->id);
         $expiresAt = $rememberMe ? now()->addYear() : now()->addDays(30);
-        $token = $patient->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
+        $token = $tokenSubject->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
 
         // Save user preferences if provided
         $prefUpdates = [];
@@ -1011,7 +1008,9 @@ class UnifiedAuthService
             $prefUpdates['theme_mode'] = $themeMode;
         }
         if (! empty($prefUpdates)) {
-            $patient->update($prefUpdates);
+            if ($patient) {
+                $patient->update($prefUpdates);
+            }
             if (isset($globalProfile) && $globalProfile) {
                 $globalProfile->update($prefUpdates);
             }
@@ -1019,7 +1018,7 @@ class UnifiedAuthService
 
         // Register FCM device token
         if ($deviceToken) {
-            $this->storeDeviceToken($patient, $deviceToken, $platform);
+            $this->storeDeviceToken($tokenSubject, $deviceToken, $platform);
         }
 
         return [
@@ -1028,7 +1027,8 @@ class UnifiedAuthService
             'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
             'guard' => 'patient',
             'token' => $token,
-            'user' => $patient->fresh(),
+            'clinic_id' => $patient?->clinic_id,
+            'user' => $tokenSubject->fresh(),
         ];
     }
 
@@ -1542,7 +1542,10 @@ class UnifiedAuthService
     public function joinWorkspaceClinic($user, ?string $token, ?string $shortCode): array
     {
         // Ensure user is a patient with a global profile
-        if (! $user instanceof Patient || ! $user->global_profile_id) {
+        $isPatient = $user instanceof Patient;
+        $isGlobal = ($user instanceof PatientGlobalProfile) || ($user instanceof \App\Models\PatientGlobalProfile);
+
+        if (! $isPatient && ! $isGlobal) {
             return $this->errorResponse(
                 'PATIENT_ONLY_ACTION',
                 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة.',
@@ -1566,7 +1569,7 @@ class UnifiedAuthService
             );
         }
 
-        $globalProfile = PatientGlobalProfile::find($user->global_profile_id);
+        $globalProfile = $isGlobal ? $user : PatientGlobalProfile::find($user->global_profile_id);
         if (! $globalProfile) {
             return $this->errorResponse(
                 'PROFILE_NOT_FOUND',
