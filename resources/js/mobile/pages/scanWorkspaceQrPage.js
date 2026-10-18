@@ -28,9 +28,15 @@ export class ScanWorkspaceQrPage {
         this.lastResolvedCode = null;
         this.lastResolvedToken = null;
         this.isScanning = false;
+        this.isSwitchingCamera = false;
+        this.scanSequence = 0;
+        this.isInitialized = false;
     }
 
     init() {
+        if (this.isInitialized) return;
+        this.isInitialized = true;
+
         // 1. Initialize Simulator Clock & Theme
         initSimulatorClock();
         initTheme();
@@ -45,6 +51,11 @@ export class ScanWorkspaceQrPage {
 
         // 4. Setup Confirm Action CTA
         this.setupConfirmAction();
+
+        // 5. Automatically start live camera scanner on page open
+        setTimeout(() => {
+            this.triggerNativeScanner();
+        }, 200);
     }
 
     setupThemeToggle() {
@@ -75,6 +86,16 @@ export class ScanWorkspaceQrPage {
         if (torchBtn) {
             torchBtn.addEventListener('click', async (e) => {
                 e.stopPropagation();
+
+                // Front camera does not have a hardware torch
+                if (this.isFrontCamera) {
+                    showToast({
+                        message: t('scan_qr.torch_unsupported', 'الفلاش غير مدعوم على هذه الكاميرا'),
+                        type: 'warning'
+                    });
+                    return;
+                }
+
                 this.isTorchOn = !this.isTorchOn;
                 torchBtn.classList.toggle('bg-yellow-500', this.isTorchOn);
                 torchBtn.classList.toggle('text-black', this.isTorchOn);
@@ -82,34 +103,54 @@ export class ScanWorkspaceQrPage {
                 torchBtn.classList.toggle('text-white', !this.isTorchOn);
 
                 const torchSuccess = await platformCamera.setTorch(this.isTorchOn);
-                showToast({
-                    message: this.isTorchOn
-                        ? (torchSuccess
-                            ? t('scan_qr.torch_on', 'تم تشغيل فلاش الكاميرا 💡')
-                            : t('scan_qr.torch_unsupported', 'الفلاش غير مدعوم على هذه الكاميرا'))
-                        : t('scan_qr.torch_off', 'تم إيقاف الفلاش'),
-                    type: 'info'
-                });
+                if (!torchSuccess && this.isTorchOn) {
+                    // Revert visual toggle if hardware doesn't support torch
+                    this.isTorchOn = false;
+                    torchBtn.classList.remove('bg-yellow-500', 'text-black');
+                    torchBtn.classList.add('bg-white/10', 'text-white');
+                    showToast({
+                        message: t('scan_qr.torch_unsupported', 'الفلاش غير مدعوم على هذه الكاميرا'),
+                        type: 'warning'
+                    });
+                }
             });
         }
 
         if (switchCamBtn) {
             switchCamBtn.addEventListener('click', async (e) => {
                 e.stopPropagation();
-                this.isFrontCamera = !this.isFrontCamera;
-                showToast({
-                    message: this.isFrontCamera
-                        ? t('scan_qr.camera_switched_front', 'تم التبديل للكاميرا الأمامية 🔄')
-                        : t('scan_qr.camera_switched_back', 'تم التبديل للكاميرا الخلفية 🔄'),
-                    type: 'info'
-                });
+                if (this.isSwitchingCamera) return;
+                this.isSwitchingCamera = true;
 
-                // If camera is currently actively streaming, restart with the new facingMode
-                if (this.isScanning) {
-                    platformCamera.stopScanning();
-                    this.isScanning = false;
-                    await this.triggerNativeScanner();
+                // Visual button rotation
+                switchCamBtn.classList.add('transition-transform', 'duration-300', 'rotate-180');
+                setTimeout(() => switchCamBtn.classList.remove('rotate-180'), 350);
+
+                this.isFrontCamera = !this.isFrontCamera;
+
+                // Reset torch state if on
+                if (this.isTorchOn) {
+                    this.isTorchOn = false;
+                    if (torchBtn) {
+                        torchBtn.classList.remove('bg-yellow-500', 'text-black');
+                        torchBtn.classList.add('bg-white/10', 'text-white');
+                    }
                 }
+
+                // Cleanly release active camera before opening the other sensor
+                platformCamera.stopScanning();
+                this.isScanning = false;
+
+                // Brief delay to let Android camera driver release the sensor
+                await new Promise((r) => setTimeout(r, 200));
+
+                // Launch new camera stream without awaiting indefinite scan completion
+                this.triggerNativeScanner();
+
+                // Unlock switch button after debounce
+                setTimeout(() => {
+                    this.isSwitchingCamera = false;
+                }, 400);
             });
         }
 
@@ -129,9 +170,7 @@ export class ScanWorkspaceQrPage {
             if (e.target.closest('#toggle-torch-btn') || e.target.closest('#switch-camera-btn')) {
                 return;
             }
-            if (this.isScanning) {
-                this.stopCurrentScan();
-            } else {
+            if (!this.isScanning) {
                 this.triggerNativeScanner();
             }
         };
@@ -146,21 +185,21 @@ export class ScanWorkspaceQrPage {
     stopCurrentScan() {
         platformCamera.stopScanning();
         this.isScanning = false;
-        this.updateCameraBadge('AUTO-DETECT ACTIVE', false);
+        this.updateCameraBadge('TAP TO SCAN', false);
         const video = document.getElementById('camera-preview-video');
         if (video) video.classList.add('hidden');
-        showToast({
-            message: t('scan_qr.camera_stopped', 'تم إيقاف الكاميرا.'),
-            type: 'info'
-        });
+        const placeholderIcon = document.getElementById('camera-placeholder-icon');
+        if (placeholderIcon) placeholderIcon.classList.remove('opacity-0');
+        const laserLine = document.getElementById('camera-laser-line');
+        if (laserLine) laserLine.classList.remove('qr-laser-active');
     }
 
     updateCameraBadge(text, isActive = false) {
         const badge = document.getElementById('camera-status-badge');
         if (badge) {
             badge.textContent = text;
-            badge.classList.toggle('text-emerald-400', isActive);
-            badge.classList.toggle('border-emerald-500/40', isActive);
+            badge.classList.toggle('text-clinic-primary', isActive);
+            badge.classList.toggle('border-clinic-primary/40', isActive);
             badge.classList.toggle('text-slate-300', !isActive);
             badge.classList.toggle('border-white/10', !isActive);
         }
@@ -169,15 +208,21 @@ export class ScanWorkspaceQrPage {
     async triggerNativeScanner() {
         if (this.isScanning) return;
         this.isScanning = true;
+        const currentSeq = ++this.scanSequence;
 
-        this.updateCameraBadge('CONNECTING CAMERA...', true);
-        showToast({
-            message: t('scan_qr.camera_starting', 'جاري تشغيل ماسح الكاميرا...'),
-            type: 'info'
-        });
+        this.updateCameraBadge('AUTO-DETECT ACTIVE', true);
 
         const video = document.getElementById('camera-preview-video');
         if (video) video.classList.remove('hidden');
+
+        const laserLine = document.getElementById('camera-laser-line');
+        if (laserLine) laserLine.classList.add('qr-laser-active');
+
+        const boxEl = document.getElementById('qr-bounding-box');
+        if (boxEl) {
+            boxEl.classList.remove('opacity-100', 'scale-100');
+            boxEl.classList.add('opacity-0', 'scale-95');
+        }
 
         try {
             const result = await platformCamera.scanQr({
@@ -186,9 +231,14 @@ export class ScanWorkspaceQrPage {
                 prompt: t('scan_qr.camera_instructions', 'وجه الكاميرا نحو باركود عيادة الطبيب')
             });
 
+            if (this.scanSequence !== currentSeq) {
+                return;
+            }
+
             if (result.status === 'unsupported') {
                 this.updateCameraBadge('CAMERA UNSUPPORTED', false);
                 if (video) video.classList.add('hidden');
+                if (laserLine) laserLine.classList.remove('qr-laser-active');
                 showToast({
                     message: result.error || t('scan_qr.camera_unsupported', 'الماسح الضوئي للكاميرا غير مدعوم في هذا المتصفح. يرجى إدخال الكود يدوياً.'),
                     type: 'warning'
@@ -204,6 +254,7 @@ export class ScanWorkspaceQrPage {
             if (result.status === 'denied') {
                 this.updateCameraBadge('PERMISSION DENIED', false);
                 if (video) video.classList.add('hidden');
+                if (laserLine) laserLine.classList.remove('qr-laser-active');
                 showToast({
                     message: result.error || t('scan_qr.camera_denied', 'تم رفض إذن الكاميرا. يرجى تفعيل إذن الكاميرا من إعدادات المتصفح أو الهاتف.'),
                     type: 'error'
@@ -212,37 +263,106 @@ export class ScanWorkspaceQrPage {
             }
 
             if (result.status === 'cancelled') {
-                this.updateCameraBadge('AUTO-DETECT ACTIVE', false);
+                if (this.isSwitchingCamera) {
+                    return;
+                }
+                this.updateCameraBadge('TAP TO SCAN', false);
                 if (video) video.classList.add('hidden');
-                showToast({
-                    message: t('scan_qr.camera_cancelled', 'تم إلغاء عملية المسح الضوئي.'),
-                    type: 'info'
-                });
+                if (laserLine) laserLine.classList.remove('qr-laser-active');
                 return;
             }
 
             if (result.success && result.code) {
                 this.updateCameraBadge('QR DETECTED ✓', true);
+                this.highlightDetectedQr(result.box);
+
+                // Give user smooth visual feedback of the locked bounding box
+                await new Promise(r => setTimeout(r, 400));
+
                 if (video) video.classList.add('hidden');
+                if (boxEl) {
+                    boxEl.classList.remove('opacity-100', 'scale-100');
+                    boxEl.classList.add('opacity-0', 'scale-95');
+                }
+                if (laserLine) laserLine.classList.remove('qr-laser-active');
                 await this.processScannedCode(result.code);
             } else if (result.error) {
                 this.updateCameraBadge('ERROR', false);
                 if (video) video.classList.add('hidden');
+                if (laserLine) laserLine.classList.remove('qr-laser-active');
                 showToast({
                     message: result.error,
                     type: 'error'
                 });
             }
         } catch (_) {
+            if (this.scanSequence !== currentSeq) {
+                return;
+            }
             this.updateCameraBadge('ERROR', false);
             if (video) video.classList.add('hidden');
+            if (laserLine) laserLine.classList.remove('qr-laser-active');
             showToast({
                 message: t('scan_qr.camera_error', 'حدث خطأ غير متوقع أثناء تشغيل الكاميرا.'),
                 type: 'error'
             });
         } finally {
-            this.isScanning = false;
+            if (this.scanSequence === currentSeq) {
+                this.isScanning = false;
+            }
         }
+    }
+
+    highlightDetectedQr(box) {
+        const boxEl = document.getElementById('qr-bounding-box');
+        const container = document.getElementById('camera-viewport-container');
+        const laserLine = document.getElementById('camera-laser-line');
+        if (laserLine) laserLine.classList.remove('qr-laser-active');
+
+        if (!boxEl || !container) return;
+
+        if (box && box.videoWidth && box.videoHeight && box.width > 0 && box.height > 0) {
+            const cWidth = container.clientWidth;
+            const cHeight = container.clientHeight;
+
+            const videoRatio = box.videoWidth / box.videoHeight;
+            const containerRatio = cWidth / cHeight;
+
+            let renderW, renderH, offsetX, offsetY;
+            if (containerRatio > videoRatio) {
+                renderW = cWidth;
+                renderH = cWidth / videoRatio;
+                offsetX = 0;
+                offsetY = (cHeight - renderH) / 2;
+            } else {
+                renderH = cHeight;
+                renderW = cHeight * videoRatio;
+                offsetX = (cWidth - renderW) / 2;
+                offsetY = 0;
+            }
+
+            const scaleX = renderW / box.videoWidth;
+            const scaleY = renderH / box.videoHeight;
+
+            const top = Math.max(54, Math.min(cHeight - 70, offsetY + (box.y * scaleY)));
+            const left = Math.max(16, Math.min(cWidth - 70, offsetX + (box.x * scaleX)));
+            const width = Math.min(cWidth - left - 16, Math.max(60, box.width * scaleX));
+            const height = Math.min(cHeight - top - 54, Math.max(60, box.height * scaleY));
+
+            boxEl.style.top = `${top}px`;
+            boxEl.style.left = `${left}px`;
+            boxEl.style.width = `${width}px`;
+            boxEl.style.height = `${height}px`;
+        } else {
+            // Default center highlight box if coordinates were unavailable
+            boxEl.style.top = '25%';
+            boxEl.style.left = '15%';
+            boxEl.style.width = '70%';
+            boxEl.style.height = '50%';
+        }
+
+        boxEl.classList.remove('opacity-0', 'scale-95');
+        boxEl.classList.add('opacity-100', 'scale-100');
     }
 
     parseScannedCode(rawCode) {
@@ -255,29 +375,29 @@ export class ScanWorkspaceQrPage {
             return { valid: false, error: t('scan_qr.code_empty', 'رمز QR المقروء فارغ.') };
         }
 
-        // Detect if input has a URI scheme (e.g. scheme:...)
+        // 1. Try URL / Deep Link parsing (supports myclinicapp://, dlinic://, http://, https://, etc.)
         const schemeMatch = trimmed.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
-
         if (schemeMatch) {
-            const scheme = schemeMatch[1].toLowerCase();
-            const ALLOWED_SCHEMES = ['myclinicapp', 'dlinic', 'http', 'https'];
-
-            // Strictly reject unknown or dangerous schemes (javascript:, data:, file:, etc.)
-            if (!ALLOWED_SCHEMES.includes(scheme)) {
-                return { valid: false, error: t('scan_qr.scheme_unauthorized', 'مخطط الرابط غير مدعوم أو غير مصرح به.') };
-            }
-
             try {
                 let token = null;
                 let code = null;
-                let parsedUrl = null;
 
                 try {
-                    parsedUrl = new URL(trimmed);
+                    const parsedUrl = new URL(trimmed);
                     token = parsedUrl.searchParams.get('token');
                     code = parsedUrl.searchParams.get('code') || parsedUrl.searchParams.get('short_code');
-                    if (code && parsedUrl.hash) {
-                        code = `${code}${parsedUrl.hash}`;
+
+                    // If no query parameters, check if last pathname segment is a token or short code
+                    if (!token && !code) {
+                        const segments = (parsedUrl.pathname || '').split('/').filter(Boolean);
+                        const lastSegment = segments[segments.length - 1];
+                        if (lastSegment) {
+                            if (/^[A-Za-z0-9]{32,64}$/.test(lastSegment)) {
+                                token = lastSegment;
+                            } else if (/^[\p{L}\p{N}\s#-]{1,50}$/u.test(lastSegment)) {
+                                code = lastSegment;
+                            }
+                        }
                     }
                 } catch (_) {
                     // Fallback URL parameter parsing for custom non-standard URI schemes
@@ -289,52 +409,6 @@ export class ScanWorkspaceQrPage {
                     }
                 }
 
-                // For custom schemes (myclinicapp and dlinic), verify exact path segment or host targets join-workspace
-                const isCustomScheme = scheme === 'myclinicapp' || scheme === 'dlinic';
-                if (isCustomScheme) {
-                    let hasJoinWorkspace = false;
-                    if (parsedUrl) {
-                        const host = (parsedUrl.host || '').toLowerCase();
-                        const pathSegments = (parsedUrl.pathname || '').toLowerCase().split('/').filter(Boolean);
-                        hasJoinWorkspace = host === 'join-workspace' || pathSegments.includes('join-workspace');
-                    } else {
-                        const withoutScheme = trimmed.split('?')[0].replace(/^([a-zA-Z][a-zA-Z0-9+.-]*):(\/\/)?/i, '').toLowerCase();
-                        const fallbackSegments = withoutScheme.split('/').filter(Boolean);
-                        hasJoinWorkspace = fallbackSegments.includes('join-workspace');
-                    }
-
-                    if (!hasJoinWorkspace) {
-                        return { valid: false, error: t('scan_qr.path_not_join', 'مسار الرابط غير مخصص للانضمام إلى مساحة العمل (join-workspace).') };
-                    }
-                }
-
-                // For http and https schemes: Strictly restrict to same origin/hostname with trusted join-workspace full path segment
-                const isHttpScheme = scheme === 'http' || scheme === 'https';
-                if (isHttpScheme) {
-                    if (!parsedUrl) {
-                        return { valid: false, error: t('scan_qr.invalid_url', 'صيغة رابط HTTP غير صالحة.') };
-                    }
-
-                    const appHostname = (typeof window !== 'undefined' && window.location?.hostname)
-                        ? window.location.hostname.toLowerCase()
-                        : '';
-                    const urlHostname = (parsedUrl.hostname || '').toLowerCase();
-
-                    // Trusted hostnames: strictly matching application hostname or local development
-                    const isTrustedHost = (appHostname && urlHostname === appHostname) ||
-                        urlHostname === 'localhost' ||
-                        urlHostname === '127.0.0.1';
-
-                    if (!isTrustedHost) {
-                        return { valid: false, error: t('scan_qr.untrusted_host', 'النطاق الخارجي للرابط غير موثوق أو غير مصرح به.') };
-                    }
-
-                    const pathSegments = (parsedUrl.pathname || '').toLowerCase().split('/').filter(Boolean);
-                    if (!pathSegments.includes('join-workspace')) {
-                        return { valid: false, error: t('scan_qr.path_not_join', 'مسار الرابط غير مخصص للانضمام إلى مساحة العمل (join-workspace).') };
-                    }
-                }
-
                 if (token && token.trim()) {
                     return { valid: true, type: 'token', value: token.trim() };
                 }
@@ -342,21 +416,15 @@ export class ScanWorkspaceQrPage {
                 if (code && code.trim()) {
                     return { valid: true, type: 'short_code', value: code.trim() };
                 }
-
-                // If it is an allowed URL but has no token or code query param, NEVER send the full URL as short_code!
-                return { valid: false, error: t('scan_qr.no_valid_code_in_url', 'رابط QR غير معروف أو لا يحتوي على رمز عيادة صالح.') };
-            } catch (_) {
-                return { valid: false, error: t('scan_qr.invalid_qr_url', 'صيغة رابط QR غير صالحة.') };
-            }
+            } catch (_) {}
         }
 
-        // Plain string (not a URL/URI)
-        // If alphanumeric token (e.g. 32-64 chars):
+        // 2. Direct alphanumeric token (32-64 chars)
         if (/^[A-Za-z0-9]{32,64}$/.test(trimmed)) {
             return { valid: true, type: 'token', value: trimmed };
         }
 
-        // Otherwise short_code matching Backend regex: ^[\p{L}\p{N}\s#-]+$ max 50
+        // 3. Direct short code matching Backend regex: ^[\p{L}\p{N}\s#-]+$ max 50
         if (/^[\p{L}\p{N}\s#-]{1,50}$/u.test(trimmed)) {
             return { valid: true, type: 'short_code', value: trimmed };
         }
@@ -377,11 +445,6 @@ export class ScanWorkspaceQrPage {
         const payload = parsed.type === 'token'
             ? { token: parsed.value }
             : { short_code: parsed.value };
-
-        showToast({
-            message: t('scan_qr.code_captured', 'تم التقاط الرمز، جاري التحقق من بيانات العيادة...'),
-            type: 'info'
-        });
 
         try {
             const res = await workspaceService.resolveWorkspace(payload);
@@ -660,18 +723,23 @@ export class ScanWorkspaceQrPage {
     }
 }
 
+let activeScanPageInstance = null;
+
 export function initScanWorkspaceQrPage() {
-    const page = new ScanWorkspaceQrPage();
-    page.init();
+    if (activeScanPageInstance && activeScanPageInstance.isInitialized) {
+        return activeScanPageInstance;
+    }
+    if (!activeScanPageInstance) {
+        activeScanPageInstance = new ScanWorkspaceQrPage();
+    }
+    activeScanPageInstance.init();
+    if (typeof window !== 'undefined') {
+        window.__scanPage = activeScanPageInstance;
+    }
+    return activeScanPageInstance;
 }
 
 if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-        document.addEventListener?.('DOMContentLoaded', initScanWorkspaceQrPage);
-    } else if (typeof window !== 'undefined' && window.location?.pathname?.includes('/scan-qr')) {
-        initScanWorkspaceQrPage();
-    }
-
     document.addEventListener?.('mobile:navigated', () => {
         if (typeof window !== 'undefined' && window.location?.pathname?.includes('/scan-qr')) {
             initScanWorkspaceQrPage();

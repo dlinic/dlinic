@@ -207,26 +207,34 @@ class ClinicFeatureService
         $cacheKey = "clinic_{$clinic->id}_active_features";
 
         return Cache::remember($cacheKey, 600, function () use ($clinic) {
-            $clinicFeatures = ClinicFeature::where('clinic_id', $clinic->id)
-                ->where('is_enabled', true)
-                ->whereHas('feature', function ($q) {
-                    $q->where('is_active', true);
-                })
-                ->with('feature')
-                ->get();
-
-            $configMap = [];
-            foreach ($clinicFeatures as $cf) {
-                if ($cf->feature) {
-                    $configMap[$cf->feature->key] = [
-                        'enabled' => true,
-                        'name' => $cf->feature->name,
-                        'price_type' => $cf->feature->price_type,
-                    ];
-                }
+            if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_features') || ! \Illuminate\Support\Facades\Schema::hasTable('features')) {
+                return [];
             }
 
-            return $configMap;
+            try {
+                $clinicFeatures = ClinicFeature::where('clinic_id', $clinic->id)
+                    ->where('is_enabled', true)
+                    ->whereHas('feature', function ($q) {
+                        $q->where('is_active', true);
+                    })
+                    ->with('feature')
+                    ->get();
+
+                $configMap = [];
+                foreach ($clinicFeatures as $cf) {
+                    if ($cf->feature) {
+                        $configMap[$cf->feature->key] = [
+                            'enabled' => true,
+                            'name' => $cf->feature->name,
+                            'price_type' => $cf->feature->price_type,
+                        ];
+                    }
+                }
+
+                return $configMap;
+            } catch (\Throwable $e) {
+                return [];
+            }
         });
     }
 
@@ -247,7 +255,14 @@ class ClinicFeatureService
 
         return Cache::remember($cacheKey, 600, function () use ($clinic, $multiLanguageEnabled) {
             $activeFeatures = $this->getActiveFeaturesForAppConfig($clinic);
-            $appConfig = $clinic->app;
+            $appConfig = null;
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+                    $appConfig = $clinic->app;
+                }
+            } catch (\Throwable $e) {
+                $appConfig = null;
+            }
 
             return [
                 'success' => true,
@@ -289,7 +304,11 @@ class ClinicFeatureService
      */
     public function findActiveClinic(?int $clinicId, ?string $slug = null): ?Clinic
     {
-        $query = Clinic::with('app')->where('status', 'active');
+        $query = Clinic::query()->where('status', 'active');
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+            $query->with('app');
+        }
 
         if ($clinicId !== null) {
             return $query->where('id', $clinicId)->first();

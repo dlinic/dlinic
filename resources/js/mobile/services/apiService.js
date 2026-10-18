@@ -311,6 +311,10 @@ export function clearAuthData({ keepClinic = true } = {}) {
     localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.AUTH_USER);
     localStorage.removeItem(STORAGE_KEYS.AUTH_GUARD);
+    localStorage.removeItem(STORAGE_KEYS.SAVED_PHONE);
+    if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(STORAGE_KEYS.SAVED_PHONE);
+    }
     if (!keepClinic) {
         clearClinicContext();
     }
@@ -522,14 +526,14 @@ export const authService = {
         }
 
         const cId = clinicId || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
+        const payload = {
+            phone: normPhone,
+        };
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
         }
 
-        return await api.post('/v1/auth/check-phone', {
-            phone: normPhone,
-            clinic_id: parseInt(cId, 10),
-        });
+        return await api.post('/v1/auth/check-phone', payload);
     },
 
     /**
@@ -543,30 +547,32 @@ export const authService = {
         }
 
         const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
-        }
 
         const currentLocale = localStorage.getItem('myclinic_locale') || 'ar';
         const currentTheme = localStorage.getItem('myclinic_theme_mode') || 'light';
 
-        const res = await api.post('/v1/auth/patient-login', {
+        const payload = {
             phone: normPhone,
             password,
-            clinic_id: parseInt(cId, 10),
             remember_me,
             device_token,
             platform,
             locale: currentLocale,
             theme_mode: currentTheme,
-        });
+        };
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
+        }
+
+        const res = await api.post('/v1/auth/patient-login', payload);
 
         if (res && res.token) {
             storeAuthData({
                 token: res.token,
-                user: res.user,
-                clinic_id: cId,
+                user: res.user || res.patient,
+                clinic_id: res.clinic_id || cId || null,
                 guard: 'patient',
+                remember: remember_me,
             });
         }
 
@@ -706,20 +712,21 @@ export const authService = {
     async resendOtp({ phone, purpose = 'registration', clinic_id = null }) {
         const normPhone = normalizePhone(phone);
         const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
-        }
 
         // CRITICAL CONTRACT RULE: If resending for password reset, use forgotPassword!
         if (purpose === 'password_reset' || purpose === 'reset_password') {
             return await this.forgotPassword({ phone: normPhone, clinic_id: cId });
         }
 
-        return await api.post('/v1/auth/resend-otp', {
+        const payload = {
             phone: normPhone,
             purpose: 'registration',
-            clinic_id: parseInt(cId, 10),
-        });
+        };
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
+        }
+
+        return await api.post('/v1/auth/resend-otp', payload);
     },
 
     /**
@@ -733,14 +740,14 @@ export const authService = {
         }
 
         const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
+        const payload = {
+            phone: normPhone,
+        };
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
         }
 
-        return await api.post('/v1/auth/forgot-password', {
-            phone: normPhone,
-            clinic_id: parseInt(cId, 10),
-        });
+        return await api.post('/v1/auth/forgot-password', payload);
     },
 
     /**
@@ -754,15 +761,15 @@ export const authService = {
         }
 
         const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
-        }
-
-        return await api.post('/v1/auth/verify-reset-otp', {
+        const payload = {
             phone: normPhone,
             otp_code: String(otp_code).trim(),
-            clinic_id: parseInt(cId, 10),
-        });
+        };
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
+        }
+
+        return await api.post('/v1/auth/verify-reset-otp', payload);
     },
 
     /**
@@ -776,16 +783,14 @@ export const authService = {
         }
 
         const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
-        }
-
         const payload = {
             phone: normPhone,
             password,
             password_confirmation: password_confirmation || password,
-            clinic_id: parseInt(cId, 10),
         };
+        if (cId && isPositiveInteger(cId)) {
+            payload.clinic_id = parseInt(cId, 10);
+        }
 
         if (otp_code) {
             payload.otp_code = String(otp_code).trim();

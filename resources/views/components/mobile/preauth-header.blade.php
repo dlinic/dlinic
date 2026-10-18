@@ -42,9 +42,7 @@
                class="w-8 h-8 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text hover:text-clinic-primary flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0">
                 <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_forward</span>
             </a>
-        @endif
-
-        @if($displayAvatar)
+        @elseif($displayAvatar)
             <!-- Circular Avatar with Brand Ring -->
             <div class="relative shrink-0">
                 <div class="w-9 h-9 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-card flex items-center justify-center">
@@ -71,7 +69,15 @@
 
     <!-- End Controls (Language Switcher + Theme Toggle + Action Buttons) -->
     <div class="flex items-center gap-1.5 shrink-0">
-        @if($actionText && $actionUrl)
+        @if($actionIcon && $actionUrl)
+            <!-- Circular Icon Action (e.g. Scan QR) -->
+            <a href="{{ $actionUrl }}"
+               title="{{ $actionText ?? __('mobile.common.actions') }}"
+               aria-label="{{ $actionText ?? __('mobile.common.actions') }}"
+               class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">{{ $actionIcon }}</span>
+            </a>
+        @elseif($actionText && $actionUrl)
             <!-- Text Button Action (e.g. Skip Pill) -->
             <a href="{{ $actionUrl }}"
                id="onboarding-skip-btn"
@@ -79,14 +85,6 @@
                class="text-[11px] font-bold text-clinic-muted hover:text-clinic-primary transition-all py-1 px-2.5 rounded-xl bg-clinic-bg-subtle/90 hover:bg-clinic-primary-light border border-clinic-border hover:border-clinic-primary/30 shadow-2xs cursor-pointer inline-flex items-center gap-0.5 shrink-0">
                 <span>{{ $actionText }}</span>
                 <span class="material-symbols-outlined text-[13px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
-            </a>
-        @elseif($actionIcon && $actionUrl)
-            <!-- Circular Icon Action (e.g. Scan QR) -->
-            <a href="{{ $actionUrl }}"
-               title="{{ $actionText ?? __('mobile.common.actions') }}"
-               aria-label="{{ $actionText ?? __('mobile.common.actions') }}"
-               class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer shrink-0">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ $actionIcon }}</span>
             </a>
         @endif
 

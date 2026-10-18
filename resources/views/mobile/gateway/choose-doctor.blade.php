@@ -10,9 +10,8 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header 
             backUrl="/mobile/active-doctor"
-            actionIcon="qr_code_scanner"
-            actionUrl="/mobile/scan-qr"
-            :actionText="__('mobile.choose_doctor.scan_add_doctor')"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="__('mobile.choose_doctor.header_title')"
             :subtitle="__('mobile.choose_doctor.header_subtitle')"

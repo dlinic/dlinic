@@ -10,11 +10,11 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/active-doctor"
-            actionIcon="qr_code_scanner"
-            actionUrl="/mobile/scan-qr"
-            :actionText="__('mobile.workspaces.scan_add_doctor')"
-            :title="__('mobile.workspaces.header_title')"
-            :subtitle="__('mobile.workspaces.header_subtitle')"
+            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
+            :title="'Dlinic'"
+            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
         />
 
         <!-- 🔹 2. Workspaces List Scrollable Content -->
@@ -92,19 +92,13 @@
             <div class="space-y-2.5 pt-1 hidden" id="gateway-doctors-list">
             </div>
 
-            <!-- QR Scanner Quick Card -->
-            <x-mobile.gateway.scan-card 
-                scanUrl="/mobile/scan-qr"
-                :label="__('mobile.workspaces.scan_add_doctor')"
-            />
-
         </div>
 
         <!-- 🔹 3. Sticky Action Bottom Bar -->
         <x-mobile.gateway.bottom-action 
-            targetUrl="/mobile/home"
-            :btnText="__('mobile.workspaces.btn_enter_clinic')"
-            :caption="__('mobile.workspaces.switch_anytime')"
+            targetUrl="/mobile/scan-qr"
+            :btnText="__('mobile.workspaces.scan_new_clinic')"
+            :caption="__('mobile.workspaces.scan_hint')"
         />
 
     </div>

@@ -95,11 +95,6 @@ async function loadWorkspaceClinics() {
             continueBtn.setAttribute('href', '/mobile/login');
             const textSpan = document.getElementById('gateway-continue-text') || continueBtn.querySelector('span:first-child');
             if (textSpan) textSpan.textContent = t('workspaces.login_to_continue', 'تسجيل الدخول للمتابعة');
-            const iconSpan = document.getElementById('gateway-continue-icon') || continueBtn.querySelector('.material-symbols-outlined');
-            if (iconSpan) {
-                iconSpan.textContent = 'login';
-                iconSpan.className = 'material-symbols-outlined text-[18px] transition-transform';
-            }
             const captionEl = document.getElementById('gateway-continue-caption');
             if (captionEl) captionEl.textContent = t('workspaces.login_required_caption', 'يرجى تسجيل الدخول لعرض أطبائك وعياداتك');
         }
@@ -124,13 +119,8 @@ async function loadWorkspaceClinics() {
                 continueBtn.setAttribute('href', '/mobile/scan-qr');
                 const textSpan = document.getElementById('gateway-continue-text') || continueBtn.querySelector('span:first-child');
                 if (textSpan) textSpan.textContent = t('workspaces.scan_new_clinic', 'مسح كود عيادة جديدة');
-                const iconSpan = document.getElementById('gateway-continue-icon') || continueBtn.querySelector('.material-symbols-outlined');
-                if (iconSpan) {
-                    iconSpan.textContent = 'qr_code_scanner';
-                    iconSpan.className = 'material-symbols-outlined text-[18px] transition-transform';
-                }
                 const captionEl = document.getElementById('gateway-continue-caption');
-                if (captionEl) captionEl.textContent = t('workspaces.scan_qr_to_add', 'امسح رمز QR الخاص بالعيادة لإضافتها');
+                if (captionEl) captionEl.textContent = t('workspaces.scan_hint', 'امسح رمز QR الخاص بالعيادة لإضافتها');
             }
             return;
         }
@@ -164,7 +154,10 @@ function updateWelcomeBanner(count) {
     if (!bannerWrapper) return;
 
     const user = getAuthUser();
-    const userName = user?.name ? user.name.split(' ')[0] : t('workspace.patient_default', t('workspaces.patient', 'المريض'));
+    const rawName = user?.name ? user.name.trim() : '';
+    const welcomeGreeting = rawName
+        ? t('workspaces.welcome_user', `أهلاً بك يا ${rawName}`, {name: rawName})
+        : t('workspaces.welcome_default', 'أهلاً بك');
     const isEn = (window.__locale || document.documentElement.lang) === 'en';
     const descText = isEn
         ? t('workspaces.banner_desc', 'Choose the doctor you want to follow up with, or scan a QR code to add a new doctor.')
@@ -174,7 +167,7 @@ function updateWelcomeBanner(count) {
         <div class="bg-gradient-to-l from-clinic-primary-light/70 via-clinic-card to-clinic-card p-3.5 rounded-2xl border border-clinic-primary/20 space-y-1.5 shadow-2xs">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-black text-clinic-text flex items-center gap-1">
-                    <span>${escapeHtml(t('workspaces.welcome_user', `أهلاً بك يا ${userName}`, {name: userName}))}</span>
+                    <span>${escapeHtml(welcomeGreeting)}</span>
                     <span>👋</span>
                 </span>
                 <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white shadow-2xs">
@@ -380,11 +373,6 @@ function updateContinueButtonState() {
         continueBtn.setAttribute('href', `/mobile/home?clinic_id=${selectedClinicId}`);
         const textSpan = document.getElementById('gateway-continue-text') || continueBtn.querySelector('span:first-child');
         if (textSpan) textSpan.textContent = t('workspaces.btn_enter_clinic', 'دخول للعيادة');
-        const iconSpan = document.getElementById('gateway-continue-icon') || continueBtn.querySelector('.material-symbols-outlined');
-        if (iconSpan) {
-            iconSpan.textContent = 'arrow_back';
-            iconSpan.className = 'material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180 transition-transform';
-        }
         const captionEl = document.getElementById('gateway-continue-caption');
         if (captionEl) captionEl.textContent = t('workspaces.switch_anytime', 'يمكنك التبديل بين العيادات في أي وقت');
     }

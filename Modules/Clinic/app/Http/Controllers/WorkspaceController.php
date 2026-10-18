@@ -5,7 +5,6 @@ namespace Modules\Clinic\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Services\Admin\WorkspaceService;
-use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\Clinic\Http\Requests\ResolveWorkspaceQrRequest;
 use Modules\Clinic\Http\Requests\StaffCheckPhoneRequest;
@@ -173,6 +172,15 @@ class WorkspaceController extends Controller
                 'message' => collect($e->errors())->flatten()->first(),
                 'errors' => $e->errors(),
             ], 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('[WorkspaceController] Failed to get current patient workspace: '.$e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'تعذر تحميل بيانات العيادة الحالية. يرجى المحاولة لاحقاً.',
+            ], 500);
         }
 
         return response()->json([

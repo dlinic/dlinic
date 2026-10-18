@@ -1,11 +1,11 @@
 @php
     $scannedDoctor = [
-        'id' => null,
-        'code' => '',
-        'name' => '',
-        'specialty' => '',
-        'branches' => '',
-        'image' => null,
+        'id' => 2,
+        'code' => 'DR-QR-88219',
+        'name' => __('mobile.scan_qr.sample_doctor_name'),
+        'specialty' => __('mobile.scan_qr.sample_doctor_specialty'),
+        'branches' => __('mobile.scan_qr.sample_doctor_branches'),
+        'image' => 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
     ];
 @endphp
 
@@ -17,6 +17,8 @@
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
             backUrl="/mobile/workspaces"
+            :showThemeToggle="false"
+            :showLanguageSwitcher="false"
             :title="__('mobile.scan_qr.header_title')"
             :subtitle="__('mobile.scan_qr.header_subtitle')"
         />
@@ -53,8 +55,4 @@
         </div>
 
     </div>
-
-    @push('scripts')
-    @vite(['resources/js/mobile/pages/scanWorkspaceQrPage.js'])
-    @endpush
 </x-mobile.layout>

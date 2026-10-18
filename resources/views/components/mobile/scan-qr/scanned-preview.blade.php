@@ -10,9 +10,11 @@
 ])
 
 @php
-    $displayDoctorName = $doctorName ?? __('mobile.scan_qr.sample_doctor_name');
-    $displayDoctorSpecialty = $doctorSpecialty ?? __('mobile.scan_qr.sample_doctor_specialty');
-    $displayDoctorBranches = $doctorBranches ?? __('mobile.scan_qr.sample_doctor_branches');
+    $displayDoctorCode = !empty($doctorCode) ? $doctorCode : 'DR-QR-88219';
+    $displayDoctorName = !empty($doctorName) ? $doctorName : __('mobile.scan_qr.sample_doctor_name');
+    $displayDoctorSpecialty = !empty($doctorSpecialty) ? $doctorSpecialty : __('mobile.scan_qr.sample_doctor_specialty');
+    $displayDoctorBranches = !empty($doctorBranches) ? $doctorBranches : __('mobile.scan_qr.sample_doctor_branches');
+    $displayDoctorImage = !empty($doctorImage) ? $doctorImage : 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80';
 @endphp
 
 {{--
@@ -32,7 +34,7 @@
             <span>{{ __('mobile.scan_qr.doctor_recognized') }}</span>
         </span>
         <span id="scanned-doctor-code" class="text-[9px] text-clinic-muted font-mono font-bold bg-clinic-bg-subtle px-2 py-0.5 rounded-md border border-clinic-border/60">
-            {{ $doctorCode }}
+            {{ $displayDoctorCode }}
         </span>
     </div>
 
@@ -41,15 +43,13 @@
         <!-- Clean Circular Avatar -->
         <div class="relative shrink-0">
             <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs bg-clinic-bg">
-                <img id="scanned-doctor-avatar" src="{{ $doctorImage }}" alt="{{ $displayDoctorName }}" class="w-full h-full object-cover rounded-full"/>
+                <img id="scanned-doctor-avatar" src="{{ $displayDoctorImage }}" alt="{{ $displayDoctorName }}" class="w-full h-full object-cover rounded-full"/>
             </div>
-            <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="{{ __('mobile.common.available_now') }}"></span>
         </div>
 
         <div class="text-start min-w-0 flex-1 space-y-0.5">
             <div class="flex items-center gap-1.5">
                 <h3 id="scanned-doctor-name" class="text-xs font-black text-clinic-text truncate">{{ $displayDoctorName }}</h3>
-                <span class="material-symbols-outlined text-[15px] text-clinic-primary fill shrink-0" aria-hidden="true">verified</span>
             </div>
             <p id="scanned-doctor-specialty" class="text-[10px] text-clinic-primary font-bold truncate">{{ $displayDoctorSpecialty }}</p>
             <div class="pt-0.5">
@@ -80,8 +80,7 @@
            id="confirm-add-doctor-btn"
            data-doctor-id="{{ $doctorId }}"
            data-clinic-id="{{ $doctorId }}"
-           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
+           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black shadow-md shadow-clinic-primary/25 flex items-center justify-center transition-all cursor-pointer">
             <span>{{ __('mobile.scan_qr.btn_confirm_add') }}</span>
         </a>
     </div>
