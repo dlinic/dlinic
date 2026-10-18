@@ -338,8 +338,14 @@ class WorkspaceService
             }
         }
 
+        $hasBranchesTable = \Illuminate\Support\Facades\Schema::hasTable('branches');
+        $withRelations = ['specialty:id,name'];
+        if ($hasBranchesTable) {
+            $withRelations[] = 'branches:id,clinic_id,name,address,phone';
+        }
+
         $clinic = Clinic::withoutGlobalScope(\App\Scopes\TenantScope::class)
-            ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+            ->with($withRelations)
             ->where('id', $targetClinicId)
             ->where('app_type', 'workspace')
             ->where('status', 'active')
@@ -352,15 +358,26 @@ class WorkspaceService
         }
 
         // Upcoming appointment for this patient in this clinic
-        $upcomingAppointment = \App\Models\Appointment::withoutGlobalScope(\App\Scopes\TenantScope::class)
-            ->where('clinic_id', $clinic->id)
-            ->where('patient_id', $targetPatientRecord->id)
-            ->whereDate('appointment_date', '>=', now()->toDateString())
-            ->whereNotIn('status', ['cancelled', 'rejected', 'completed'])
-            ->orderBy('appointment_date')
-            ->orderBy('start_time')
-            ->with('branch:id,name')
-            ->first();
+        $upcomingAppointment = null;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+                $upcomingAppointment = \App\Models\Appointment::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                    ->where('clinic_id', $clinic->id)
+                    ->where('patient_id', $targetPatientRecord->id)
+                    ->whereDate('appointment_date', '>=', now()->toDateString())
+                    ->whereNotIn('status', ['cancelled', 'rejected', 'completed'])
+                    ->orderBy('appointment_date')
+                    ->orderBy('start_time');
+
+                if ($hasBranchesTable) {
+                    $upcomingAppointment->with('branch:id,name');
+                }
+
+                $upcomingAppointment = $upcomingAppointment->first();
+            }
+        } catch (\Throwable $e) {
+            $upcomingAppointment = null;
+        }
 
         $appointmentData = null;
         if ($upcomingAppointment) {
@@ -370,17 +387,38 @@ class WorkspaceService
                 'date' => $upcomingAppointment->appointment_date?->format('Y-m-d'),
                 'start_time' => $upcomingAppointment->start_time,
                 'status' => $upcomingAppointment->status,
-                'branch_name' => $upcomingAppointment->branch?->name,
+                'branch_name' => $hasBranchesTable ? $upcomingAppointment->branch?->name : null,
             ];
         }
 
+        // Resolve branches collection safely
+        $branches = collect();
+        try {
+            if ($hasBranchesTable && $clinic->relationLoaded('branches')) {
+                $branches = $clinic->branches ?? collect();
+            } elseif ($hasBranchesTable) {
+                $branches = $clinic->branches()->get();
+            }
+        } catch (\Throwable $e) {
+            $branches = collect();
+        }
+
         // Check real doctor/clinic availability today across branches
-        $todayName = strtolower(now()->format('l'));
-        $branchIds = $clinic->branches->pluck('id');
-        $hasScheduleToday = \App\Models\Schedule::whereIn('branch_id', $branchIds)
-            ->where('day_of_week', $todayName)
-            ->where('is_active', true)
-            ->exists();
+        $hasScheduleToday = false;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('schedules')) {
+                $todayName = strtolower(now()->format('l'));
+                $branchIds = $branches->pluck('id');
+                if ($branchIds->isNotEmpty()) {
+                    $hasScheduleToday = \App\Models\Schedule::whereIn('branch_id', $branchIds)
+                        ->where('day_of_week', $todayName)
+                        ->where('is_active', true)
+                        ->exists();
+                }
+            }
+        } catch (\Throwable $e) {
+            $hasScheduleToday = false;
+        }
 
         return [
             'clinic' => [
@@ -394,8 +432,8 @@ class WorkspaceService
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color,
                 'is_available_today' => $hasScheduleToday,
-                'branches_count' => $clinic->branches->count(),
-                'branches' => $clinic->branches->map(fn ($b) => [
+                'branches_count' => $branches->count(),
+                'branches' => $branches->map(fn ($b) => [
                     'id' => $b->id,
                     'name' => $b->name,
                     'address' => $b->address,

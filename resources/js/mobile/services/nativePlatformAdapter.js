@@ -53,6 +53,9 @@ export const platformStorage = {
  */
 let activeControls = null;
 let activeReader = null;
+let activeMediaStream = null;
+let knownBackCameraId = null;
+let knownFrontCameraId = null;
 let isCurrentlyScanning = false;
 let currentVideoElement = null;
 let currentSessionId = 0;
@@ -107,6 +110,16 @@ export const platformCamera = {
             } catch (_) {}
         }
 
+        if (activeMediaStream) {
+            try {
+                activeMediaStream.getTracks().forEach((track) => {
+                    track.enabled = false;
+                    track.stop();
+                });
+            } catch (_) {}
+            activeMediaStream = null;
+        }
+
         if (activeControls) {
             try {
                 activeControls.stop();
@@ -118,7 +131,10 @@ export const platformCamera = {
             try {
                 const stream = currentVideoElement.srcObject;
                 if (stream.getTracks) {
-                    stream.getTracks().forEach((track) => track.stop());
+                    stream.getTracks().forEach((track) => {
+                        track.enabled = false;
+                        track.stop();
+                    });
                 }
                 currentVideoElement.srcObject = null;
             } catch (_) {}
@@ -162,13 +178,6 @@ export const platformCamera = {
         }
 
         const facingMode = options.facingMode || 'environment';
-        const constraints = {
-            video: {
-                facingMode: { ideal: facingMode },
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-            }
-        };
 
         const sessionId = ++currentSessionId;
         isCurrentlyScanning = true;
@@ -190,51 +199,167 @@ export const platformCamera = {
                 const reader = new BrowserQRCodeReader();
                 activeReader = reader;
 
-                // decodeFromConstraints prompts for user camera permission on demand
-                const controls = await reader.decodeFromConstraints(
-                    constraints,
-                    video,
-                    (result, error, ctrls) => {
-                        // Session guard: discard frame results if session was stopped or superseded
-                        if (sessionId !== currentSessionId) {
-                            try { ctrls?.stop(); } catch (_) {}
-                            return;
+                const handleScanResult = (result, error, ctrls) => {
+                    // Session guard: discard frame results if session was stopped or superseded
+                    if (sessionId !== currentSessionId) {
+                        try { ctrls?.stop(); } catch (_) {}
+                        return;
+                    }
+
+                    if (result && !hasDeliveredResult) {
+                        hasDeliveredResult = true;
+                        const text = result.getText();
+
+                        let detectedBox = null;
+                        try {
+                            const points = typeof result.getResultPoints === 'function' ? result.getResultPoints() : null;
+                            if (Array.isArray(points) && points.length > 0) {
+                                const xs = points.map(p => (typeof p.getX === 'function' ? p.getX() : p.x));
+                                const ys = points.map(p => (typeof p.getY === 'function' ? p.getY() : p.y));
+                                const minX = Math.min(...xs);
+                                const maxX = Math.max(...xs);
+                                const minY = Math.min(...ys);
+                                const maxY = Math.max(...ys);
+                                const spanX = Math.max(50, maxX - minX);
+                                const spanY = Math.max(50, maxY - minY);
+                                const padX = spanX * 0.25;
+                                const padY = spanY * 0.25;
+                                detectedBox = {
+                                    x: Math.max(0, minX - padX),
+                                    y: Math.max(0, minY - padY),
+                                    width: spanX + (padX * 2),
+                                    height: spanY + (padY * 2),
+                                    videoWidth: video?.videoWidth || 480,
+                                    videoHeight: video?.videoHeight || 640
+                                };
+                            }
+                        } catch (_) {}
+
+                        // Immediately stop camera controls and release video stream
+                        try { ctrls?.stop(); } catch (_) {}
+
+                        const currentResolve = pendingResolve;
+                        pendingResolve = null;
+
+                        this.stopScanning();
+
+                        if (currentResolve) {
+                            currentResolve({
+                                success: true,
+                                status: 'success',
+                                code: text,
+                                box: detectedBox
+                            });
                         }
+                    }
+                };
 
-                        if (result && !hasDeliveredResult) {
-                            hasDeliveredResult = true;
-                            const text = result.getText();
+                let stream = null;
+                const requestedMode = facingMode === 'user' ? 'user' : 'environment';
 
-                            // Immediately stop camera controls and release video stream
-                            try {
-                                ctrls?.stop();
-                            } catch (_) {}
+                // Resolve target camera device ID deterministically
+                let targetDeviceId = null;
+                try {
+                    if (navigator.mediaDevices?.enumerateDevices) {
+                        const devices = await navigator.mediaDevices.enumerateDevices();
+                        const videoDevices = devices.filter((d) => d.kind === 'videoinput');
 
-                            const currentResolve = pendingResolve;
-                            pendingResolve = null;
+                        if (videoDevices.length > 1) {
+                            const frontMatch = videoDevices.find((d) => {
+                                const l = (d.label || '').toLowerCase();
+                                return /front|user|selfie/i.test(l) || l.includes('facing front') || l.includes('1');
+                            });
+                            const backMatch = videoDevices.find((d) => {
+                                const l = (d.label || '').toLowerCase();
+                                return /back|rear|environment/i.test(l) || l.includes('facing back') || l.includes('0');
+                            });
 
-                            this.stopScanning();
-
-                            if (currentResolve) {
-                                currentResolve({
-                                    success: true,
-                                    status: 'success',
-                                    code: text
-                                });
+                            if (requestedMode === 'user') {
+                                targetDeviceId = frontMatch?.deviceId || (backMatch ? videoDevices.find(d => d.deviceId !== backMatch.deviceId)?.deviceId : null);
+                            } else {
+                                targetDeviceId = backMatch?.deviceId || (frontMatch ? videoDevices.find(d => d.deviceId !== frontMatch.deviceId)?.deviceId : null);
                             }
                         }
                     }
+                } catch (_) {}
+
+                // Build flexible constraints that Chromium Android accepts without OverconstrainedError
+                const videoConstraints = {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                };
+
+                if (targetDeviceId) {
+                    videoConstraints.deviceId = { ideal: targetDeviceId };
+                }
+                videoConstraints.facingMode = { ideal: requestedMode };
+
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: videoConstraints,
+                        audio: false
+                    });
+                } catch (e1) {
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: requestedMode },
+                            audio: false
+                        });
+                    } catch (e2) {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            video: true,
+                            audio: false
+                        });
+                    }
+                }
+
+                // Record active track's deviceId to lock in knownBackCameraId / knownFrontCameraId
+                try {
+                    const activeTrack = stream?.getVideoTracks ? stream.getVideoTracks()[0] : null;
+                    if (activeTrack && typeof activeTrack.getSettings === 'function') {
+                        const s = activeTrack.getSettings();
+                        if (s?.deviceId) {
+                            if (requestedMode === 'user') {
+                                knownFrontCameraId = s.deviceId;
+                            } else {
+                                knownBackCameraId = s.deviceId;
+                            }
+                        }
+                    }
+                } catch (_) {}
+
+                if (sessionId !== currentSessionId) {
+                    if (stream) {
+                        stream.getTracks().forEach((track) => {
+                            track.enabled = false;
+                            track.stop();
+                        });
+                    }
+                    return;
+                }
+
+                activeMediaStream = stream;
+
+                const controls = await reader.decodeFromStream(
+                    stream,
+                    video,
+                    handleScanResult
                 );
 
-                // Race condition check: If user stopped scanning while waiting for permission or decode
+                // Race condition check: If user stopped scanning while waiting for decode
                 if (sessionId !== currentSessionId) {
                     try { controls?.stop(); } catch (_) {}
-                    if (video && video.srcObject) {
+                    if (activeMediaStream) {
                         try {
-                            const stream = video.srcObject;
-                            if (stream.getTracks) stream.getTracks().forEach((track) => track.stop());
-                            video.srcObject = null;
+                            activeMediaStream.getTracks().forEach((track) => {
+                                track.enabled = false;
+                                track.stop();
+                            });
                         } catch (_) {}
+                        activeMediaStream = null;
+                    }
+                    if (video && video.srcObject) {
+                        video.srcObject = null;
                     }
                     return;
                 }
@@ -245,10 +370,24 @@ export const platformCamera = {
                     return; // Already resolved / cancelled by stopScanning
                 }
 
+                // Clean up hardware & controls without falsely settling as cancelled
+                if (activeControls) {
+                    try { activeControls.stop(); } catch (_) {}
+                    activeControls = null;
+                }
+                if (currentVideoElement && currentVideoElement.srcObject) {
+                    try {
+                        const stream = currentVideoElement.srcObject;
+                        if (stream.getTracks) stream.getTracks().forEach((track) => track.stop());
+                        currentVideoElement.srcObject = null;
+                    } catch (_) {}
+                }
+                activeReader = null;
+                isCurrentlyScanning = false;
+                currentVideoElement = null;
+
                 const currentResolve = pendingResolve;
                 pendingResolve = null;
-
-                this.stopScanning();
 
                 const errName = err?.name || '';
                 const errMsg = err?.message || '';
@@ -297,26 +436,25 @@ export const platformCamera = {
      * @returns {Promise<boolean>}
      */
     async setTorch(enable = true) {
-        if (!currentVideoElement || !currentVideoElement.srcObject) {
+        const stream = activeMediaStream || (currentVideoElement && currentVideoElement.srcObject);
+        if (!stream) {
             return false;
         }
 
         try {
-            const stream = currentVideoElement.srcObject;
-            const track = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-            if (track && typeof track.applyConstraints === 'function') {
-                const capabilities = track.getCapabilities ? track.getCapabilities() : {};
-                if (capabilities.torch) {
-                    await track.applyConstraints({
-                        advanced: [{ torch: enable }]
-                    });
-                    return true;
-                }
+            const tracks = stream.getVideoTracks ? stream.getVideoTracks() : [];
+            const track = tracks[0];
+            if (!track || typeof track.applyConstraints !== 'function') {
+                return false;
             }
+
+            await track.applyConstraints({
+                advanced: [{ torch: Boolean(enable) }]
+            });
+            return true;
         } catch (_) {
             // Torch constraint unsupported or failed
+            return false;
         }
-
-        return false;
     }
 };

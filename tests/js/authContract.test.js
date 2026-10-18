@@ -166,9 +166,9 @@ describe('Mobile Auth Contracts & apiService Verification', () => {
             });
         });
 
-        test('checkPhone rejects when no clinic context is set', async () => {
+        test('staffLogin rejects when no clinic context is set', async () => {
             await assert.rejects(async () => {
-                await authService.checkPhone('01012345678', null);
+                await authService.staffLogin({ phone: '01012345678', password: 'secret', clinic_id: null });
             }, (err) => {
                 return err.code === 'NO_CLINIC_CONTEXT';
             });

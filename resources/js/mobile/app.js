@@ -31,7 +31,7 @@ import { initLoginPage } from './pages/loginPage.js';
 import { initRegisterPage } from './pages/registerPage.js';
 import { initGatewayPage } from './pages/gatewayPage.js';
 import { initWorkspaceSelectorPage } from './pages/workspaceSelectorPage.js';
-import { ScanWorkspaceQrPage } from './pages/scanWorkspaceQrPage.js';
+import { initScanWorkspaceQrPage } from './pages/scanWorkspaceQrPage.js';
 
 function routeCurrentPage() {
     const path = window.location.pathname;
@@ -44,7 +44,7 @@ function routeCurrentPage() {
     } else if (path.includes('/workspaces')) {
         initWorkspaceSelectorPage();
     } else if (path.includes('/scan-qr')) {
-        new ScanWorkspaceQrPage().init();
+        initScanWorkspaceQrPage();
     }
 }
 
