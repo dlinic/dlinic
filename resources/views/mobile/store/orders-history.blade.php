@@ -9,7 +9,7 @@
             title="سجل طلباتي ومشترياتي" 
             :subtitle="$clinicName" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 Content -->

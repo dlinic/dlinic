@@ -10,7 +10,7 @@
                 title="تعديل أو إلغاء الموعد" 
                 subtitle="إدارة وتغيير تفاصيل الحجز" 
                 :showMenu="true" 
-                :showThemeToggle="true" 
+                :showThemeToggle="false" 
             />
         </div>
 

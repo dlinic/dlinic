@@ -5,7 +5,7 @@
     <x-mobile.header 
         title="عيادة د. أحمد خليل"
         subtitle="دليل الأساسيات والمكونات المشتركة"
-        :showThemeToggle="true"
+        :showThemeToggle="false"
         :showNotifications="true"
         :showMenu="true"
     />

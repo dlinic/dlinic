@@ -9,7 +9,7 @@
             title="برنامج المكافآت ونقاط الولاء" 
             subtitle="دعوة أصدقاء واكسب خصومات على الكشف" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 2. Scrollable Body -->

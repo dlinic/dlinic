@@ -2,7 +2,7 @@
     <x-slot:title>تخصيص هوية العيادة - عيادة د. أحمد خليل</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تخصيص الهوية والبراند" subtitle="ألوان العيادة والشعار الرسمي" :showMenu="true" :showThemeToggle="true" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تخصيص الهوية والبراند" subtitle="ألوان العيادة والشعار الرسمي" :showMenu="true" :showThemeToggle="false" />
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
             <a href="{{ route('mobile.doctor-admin.clinic-profile') }}" class="bg-clinic-primary/10 border border-clinic-primary/30 rounded-2xl p-3 flex items-center justify-between text-clinic-primary hover:bg-clinic-primary/15 transition-colors">

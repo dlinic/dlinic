@@ -9,7 +9,7 @@
                 title="تأكيد الحجز"
                 subtitle="تم اعتماد موعدك الطبي بنجاح"
                 :showMenu="false"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

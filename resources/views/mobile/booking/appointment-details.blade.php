@@ -10,7 +10,7 @@
                 title="تذكرة الكشف والباركود"
                 subtitle="بيانات الحجز ورمز تسجيل الحضور"
                 :showMenu="true"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

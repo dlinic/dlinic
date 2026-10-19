@@ -5,7 +5,7 @@
     <x-mobile.header 
         title="عيادة د. أحمد خليل"
         subtitle="مكتبة المكونات الموحدة (UI Kit)"
-        :showThemeToggle="true"
+        :showThemeToggle="false"
         :showNotifications="true"
         :showMenu="true"
     />

@@ -9,7 +9,7 @@
             title="طلب تكرار وصرف الروشتة"
             subtitle="إعادة صرف أدويتك الدورية من صيدلية العيادة"
             :showMenu="true"
-            :showThemeToggle="true"
+            :showThemeToggle="false"
         />
 
         <!-- 🔹 2. Scrollable Body -->

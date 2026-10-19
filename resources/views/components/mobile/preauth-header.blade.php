@@ -7,8 +7,8 @@
     'actionText' => null,
     'actionUrl' => null,
     'actionIcon' => null,
-    'showThemeToggle' => true,
-    'showLanguageSwitcher' => true,
+    'showThemeToggle' => false,
+    'showLanguageSwitcher' => false,
 ])
 
 @php

@@ -277,6 +277,7 @@ return [
         ],
         'submit_btn' => 'حفظ كلمة المرور الجديدة',
         'saving' => 'جاري حفظ كلمة المرور...',
+        'generic_error' => 'حدث خطأ أثناء تحديث كلمة المرور، يرجى المحاولة لاحقاً.',
         'validation' => [
             'password_required' => 'يرجى إدخال كلمة المرور الجديدة.',
             'password_min' => 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
@@ -402,6 +403,7 @@ return [
         'scan_add_doctor' => 'مسح كود QR لإضافة طبيب',
         'switch_anytime' => 'يمكنك التبديل بين العيادات في أي وقت',
         'scan_hint' => 'امسح رمز QR الخاص بالعيادة لإضافتها',
+        'login_required_caption' => 'يرجى تسجيل الدخول لعرض أطبائك وعياداتك',
         'welcome_default' => 'أهلاً بك',
     ],
     'workspace' => [
@@ -439,6 +441,8 @@ return [
         'branches_title' => 'الفروع المتاحة',
         'services_title' => 'الخدمات الطبية',
         'waiting_info' => 'مواعيد العمل المتاحة',
+        'available_today' => 'متاح اليوم',
+        'unavailable_today' => 'غير متاح اليوم',
         'welcome_patient' => 'مرحباً :name',
         'default_specialty' => 'استشاري أمراض الباطنة والقلب',
         'file_prefix' => 'ملف',

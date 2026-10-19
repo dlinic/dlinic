@@ -9,7 +9,7 @@
             title="فيديوهات واستوري الطبيب" 
             subtitle="نصائح طبية وإرشادات موثوقة" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 2. Scrollable Content Body -->

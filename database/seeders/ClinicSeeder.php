@@ -142,7 +142,7 @@ class ClinicSeeder extends Seeder
 
         $globalProfiles = [];
         foreach ($globalProfilesData as $gpData) {
-            $globalProfiles[] = PatientGlobalProfile::create($gpData);
+            $globalProfiles[] = PatientGlobalProfile::firstOrCreate(['phone' => $gpData['phone']], $gpData);
         }
 
         // ══════════════════════════════════════════════════════════════════════

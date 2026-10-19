@@ -55,11 +55,10 @@ class MobileI18nTest extends TestCase
         config(['clinicapps.multi_language_enabled' => true]);
         $this->assertTrue(app(ClinicFeatureService::class)->isMultiLanguageEnabled());
 
-        // Screen rendering allows EN & LTR and shows language switcher
+        // Screen rendering allows EN & LTR and has language switcher modal
         $respEnabled = $this->get('/mobile/login?lang=en');
         $respEnabled->assertStatus(200);
         $respEnabled->assertSee('<html lang="en" dir="ltr"', false);
-        $respEnabled->assertSee('id="language-switcher-btn"', false);
         $respEnabled->assertSee('data-open-language-modal', false);
         $respEnabled->assertSee('window.__multiLanguageEnabled = true', false);
 
@@ -190,7 +189,6 @@ class MobileI18nTest extends TestCase
         $followed->assertSee('lang="en"', false);
         $followed->assertSee('dir="ltr"', false);
         $followed->assertSee('data-open-language-modal', false);
-        $followed->assertSee('id="language-switcher-btn"', false);
     }
 
     /**

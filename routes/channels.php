@@ -4,6 +4,7 @@ use App\Models\ChatConversation;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use Illuminate\Support\Facades\Broadcast;
+use Modules\VideoCall\Services\VideoCallAuthorizationService;
 
 /*
 |--------------------------------------------------------------------------
@@ -88,7 +89,7 @@ Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
     }
 
     $clinicId = (int) (request()->header('X-Clinic-ID') ?: ($actingUser->clinic_id ?? 0));
-    $access = app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class)
+    $access = app(VideoCallAuthorizationService::class)
         ->resolve($videoCall, $actingUser, $clinicId);
 
     if (! $access) {
@@ -116,7 +117,7 @@ Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
     }
 
     $clinicId = (int) (request()->header('X-Clinic-ID') ?: ($actingUser->clinic_id ?? 0));
-    $access = app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class)
+    $access = app(VideoCallAuthorizationService::class)
         ->resolve($videoCall, $actingUser, $clinicId);
 
     if (! $access) {

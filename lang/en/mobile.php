@@ -277,6 +277,7 @@ return [
         ],
         'submit_btn' => 'Save New Password',
         'saving' => 'Saving password...',
+        'generic_error' => 'An error occurred while updating the password, please try again later.',
         'validation' => [
             'password_required' => 'Please enter your new password.',
             'password_min' => 'Password must be at least 6 characters.',
@@ -401,6 +402,9 @@ return [
         'empty_desc' => 'You haven’t joined any clinics yet. Scan a doctor code to join instantly.',
         'scan_add_doctor' => 'Scan QR code to add doctor',
         'switch_anytime' => 'You can switch between clinics anytime',
+        'scan_hint' => 'Scan your clinic QR code to add it',
+        'login_required_caption' => 'Please sign in to view your doctors and clinics',
+        'welcome_default' => 'Welcome',
     ],
     'workspace' => [
         'patient_default' => 'Patient',
@@ -437,6 +441,8 @@ return [
         'branches_title' => 'Available Branches',
         'services_title' => 'Medical Services',
         'waiting_info' => 'Working Hours',
+        'available_today' => 'Available Today',
+        'unavailable_today' => 'Unavailable Today',
         'welcome_patient' => 'Welcome :name',
         'default_specialty' => 'Consultant of Internal Medicine & Cardiology',
         'file_prefix' => 'File',

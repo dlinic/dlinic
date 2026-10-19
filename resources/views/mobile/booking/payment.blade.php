@@ -10,7 +10,7 @@
                 title="سداد وحجز الموعد"
                 subtitle="اختر طريقة الدفع المناسبة"
                 :showMenu="false"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

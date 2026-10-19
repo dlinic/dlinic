@@ -10,7 +10,7 @@
                 title="قائمة الانتظار الذكية"
                 subtitle="احجز دورك في حال إلغاء أي موعد شاغر"
                 :showMenu="true"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

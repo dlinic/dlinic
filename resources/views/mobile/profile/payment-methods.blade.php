@@ -9,7 +9,7 @@
             title="طرق الدفع والمحافظ" 
             subtitle="إدارة البطاقات البنكية وفودافون كاش وإنستاباي" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 2. Scrollable Body -->

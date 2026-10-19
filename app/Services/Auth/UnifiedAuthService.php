@@ -285,7 +285,8 @@ class UnifiedAuthService
 
         $patientExists = false;
         if ($isWorkspace) {
-            $patientExists = PatientGlobalProfile::where('phone', $phone)->exists();
+            $patientExists = PatientGlobalProfile::where('phone', $phone)->exists()
+                || Patient::where('phone', $phone)->exists();
         } else {
             $patientExists = Patient::where('phone', $phone)
                 ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
@@ -933,6 +934,23 @@ class UnifiedAuthService
         if ($isWorkspace) {
             // Login via patient_global_profiles
             $globalProfile = PatientGlobalProfile::where('phone', $phone)->first();
+
+            if (! $globalProfile) {
+                // Auto-sync local patient record to global profile
+                $localPatient = Patient::where('phone', $phone)
+                    ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+                    ->first();
+                if ($localPatient && $localPatient->password && Hash::check($password, $localPatient->password)) {
+                    $globalProfile = PatientGlobalProfile::create([
+                        'phone' => $phone,
+                        'name' => $localPatient->name,
+                        'password' => $localPatient->password,
+                        'gender' => $localPatient->gender ?? 'male',
+                        'birth_date' => $localPatient->birth_date,
+                    ]);
+                    $localPatient->update(['global_profile_id' => $globalProfile->id]);
+                }
+            }
 
             if (! $globalProfile || ! Hash::check($password, $globalProfile->password)) {
                 return $this->errorResponse(

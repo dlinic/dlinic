@@ -10,7 +10,7 @@
                 title="التحاليل والأشعة الطبية" 
                 subtitle="أرشيف المختبرات والتقارير والفحوصات" 
                 :showMenu="true" 
-                :showThemeToggle="true" 
+                :showThemeToggle="false" 
             />
         </div>
 

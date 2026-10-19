@@ -9,7 +9,7 @@
             title="الاعتمادات والخبرات" 
             subtitle="السيرة الذاتية والدرجات العلمية" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 2. Scrollable Content Body -->

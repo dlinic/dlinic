@@ -10,7 +10,7 @@
                 title="فحص تجهيزات الاتصال" 
                 subtitle="التحقق من الكاميرا والمايك قبل المكالمة" 
                 :showMenu="false" 
-                :showThemeToggle="true" 
+                :showThemeToggle="false" 
             />
         </div>
 

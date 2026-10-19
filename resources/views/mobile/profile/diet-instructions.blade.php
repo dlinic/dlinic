@@ -9,7 +9,7 @@
             title="التعليمات والإرشادات الطبية"
             subtitle="خطة الرعاية والتوصيات الغذائية المخصصة"
             :showMenu="true"
-            :showThemeToggle="true"
+            :showThemeToggle="false"
         />
 
         <!-- 🔹 2. Scrollable Body -->

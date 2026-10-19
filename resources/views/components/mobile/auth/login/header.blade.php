@@ -25,12 +25,4 @@
         <span class="material-symbols-outlined text-[20px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_forward</span>
     </a>
 
-    <!-- Theme Toggle Button -->
-    <button id="theme-toggle-btn" 
-            type="button" 
-            title="{{ __('mobile.common.switch_theme') }}"
-            aria-label="{{ __('mobile.common.switch_theme') }}"
-            class="w-8 h-8 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
-        <span class="material-symbols-outlined text-[16px]" id="theme-icon">dark_mode</span>
-    </button>
 </div>

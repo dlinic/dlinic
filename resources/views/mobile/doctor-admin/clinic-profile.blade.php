@@ -2,7 +2,7 @@
     <x-slot:title>الملف الشخصي للعيادة - {{ $data['name'] ?? 'عيادة الطبيب' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الملف الشخصي للعيادة" subtitle="البيانات الأساسية، حالة الاشتراك والميزات" :showMenu="true" :showThemeToggle="true" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الملف الشخصي للعيادة" subtitle="البيانات الأساسية، حالة الاشتراك والميزات" :showMenu="true" :showThemeToggle="false" />
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-5 pb-28 text-right">
 

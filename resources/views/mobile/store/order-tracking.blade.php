@@ -9,7 +9,7 @@
             title="تتبع شحن وتوصيل الطلب" 
             :subtitle="$clinicName" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 Content -->
