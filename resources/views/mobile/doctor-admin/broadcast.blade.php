@@ -2,7 +2,7 @@
     <x-slot:title>إرسال إشعار جماعي للمرضى - عيادة د. أحمد خليل</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الإشعارات الجماعية (Broadcast)" subtitle="إرسال تنبيهات لجميع المرضى" :showMenu="true" :showThemeToggle="true" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الإشعارات الجماعية (Broadcast)" subtitle="إرسال تنبيهات لجميع المرضى" :showMenu="true" :showThemeToggle="false" />
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">

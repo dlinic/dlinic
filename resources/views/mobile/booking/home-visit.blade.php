@@ -9,7 +9,7 @@
             title="طلب الكشف المنزلي"
             subtitle="زيارة طبية متكاملة في راحة منزلك"
             :showMenu="true"
-            :showThemeToggle="true"
+            :showThemeToggle="false"
         />
 
         <!-- 🔹 2. Main Scrollable Content Body Component Tree -->

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DlinicHomeTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_dlinic_gateway_redirects_to_home(): void
     {
         $response = $this->get('/dlinic');
@@ -81,7 +84,15 @@ class DlinicHomeTest extends TestCase
 
     public function test_legacy_mobile_home_remains_intact(): void
     {
-        $response = $this->get('/mobile/home');
+        $specialty = \App\Models\Specialty::firstOrCreate(['name' => 'قلب'], ['is_active' => true]);
+        $clinic = \App\Models\Clinic::firstOrCreate(['name' => 'عيادة د. أحمد خليل التخصصية'], [
+            'specialty_id' => $specialty->id,
+            'doctor_name' => 'د. أحمد خليل',
+            'doctor_phone' => '01000000000',
+            'primary_color' => '#2563eb',
+            'status' => 'active',
+        ]);
+        $response = $this->withSession(['active_clinic_id' => $clinic->id])->get('/mobile/home');
         $response->assertStatus(200);
     }
 }

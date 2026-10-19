@@ -50,8 +50,8 @@ class AppServiceProvider extends ServiceProvider
         Package::observe(PackageObserver::class);
         Specialty::observe(SpecialtyObserver::class);
 
-        // Auto-ensure essential mobile tables exist in single-database / SQLite runtime
-        if (config('database.default') === 'sqlite' || ! app()->runningInConsole()) {
+        // Auto-ensure essential mobile tables exist in single-database / SQLite runtime (excluding test environment)
+        if (! app()->runningUnitTests() && (config('database.default') === 'sqlite' || ! app()->runningInConsole())) {
             try {
                 if (! \Illuminate\Support\Facades\Schema::hasTable('branches')) {
                     \Illuminate\Support\Facades\Schema::create('branches', function (\Illuminate\Database\Schema\Blueprint $table) {

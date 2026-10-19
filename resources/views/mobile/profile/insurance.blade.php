@@ -9,7 +9,7 @@
             title="بطاقة التأمين الطبي" 
             subtitle="بيانات التغطية والشركاء المعتمدين" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 2. Scrollable Body -->

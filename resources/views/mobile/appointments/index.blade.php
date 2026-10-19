@@ -10,7 +10,7 @@
                 title="مواعيدي وكشوفاتي"
                 subtitle="{{ $doctorName }} • {{ $clinicName }}"
                 :showMenu="true"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

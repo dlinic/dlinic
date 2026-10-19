@@ -11,7 +11,7 @@
                 title="حسابي والملف الطبي"
                 :subtitle="'الملف الموحد • رقم ' . ($profile['file_number'] ?? '#8472')"
                 :showMenu="true"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

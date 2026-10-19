@@ -10,7 +10,7 @@
                 title="طوارئ القلب والدعم العاجل"
                 subtitle="بروتوكول التعامل مع الحالات الطارئة"
                 :showMenu="true"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

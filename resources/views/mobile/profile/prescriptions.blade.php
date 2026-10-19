@@ -10,7 +10,7 @@
                 title="الروشتات وصرف الأدوية" 
                 subtitle="أرشيف الروشتات الطبية والجرعات النشطة" 
                 :showMenu="true" 
-                :showThemeToggle="true" 
+                :showThemeToggle="false" 
             />
         </div>
 

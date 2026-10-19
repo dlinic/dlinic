@@ -99,15 +99,6 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-            <!-- Dark / Light Mode Toggle Button -->
-            <button id="theme-toggle-btn"
-                    type="button"
-                    title="تبديل الوضع الليلي"
-                    aria-label="تبديل الوضع الليلي"
-                    class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs cursor-pointer">
-                <span class="material-symbols-outlined text-[19px] transition-transform duration-300" id="theme-icon">dark_mode</span>
-            </button>
-
             <!-- Side Drawer Toggle Button -->
             <button id="hamburger-menu-btn"
                     data-drawer-toggle

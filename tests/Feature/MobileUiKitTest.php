@@ -49,7 +49,17 @@ class MobileUiKitTest extends TestCase
 
     public function test_mobile_desktop_sidebar_includes_ui_kit_link(): void
     {
-        $response = $this->get('/mobile/home');
+        $specialty = \App\Models\Specialty::create(['name' => 'عام', 'is_active' => true]);
+        $clinic = \App\Models\Clinic::create([
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة الاختبار',
+            'doctor_name' => 'د. فحص',
+            'doctor_phone' => '01000000000',
+            'primary_color' => '#2563eb',
+            'status' => 'active',
+        ]);
+
+        $response = $this->withSession(['active_clinic_id' => $clinic->id])->get('/mobile/home');
 
         $response->assertStatus(200);
         $response->assertSee('/mobile/ui-kit');

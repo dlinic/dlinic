@@ -9,7 +9,7 @@
             title="تفاصيل المنتج" 
             :subtitle="$clinicName" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 Content -->

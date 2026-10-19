@@ -2,7 +2,7 @@
     <x-slot:title>تقرير المالية والأرباح - عيادة د. أحمد خليل</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التقارير المالية والأرباح" subtitle="تحليل الإيرادات والمصروفات" :showMenu="true" :showThemeToggle="true" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التقارير المالية والأرباح" subtitle="تحليل الإيرادات والمصروفات" :showMenu="true" :showThemeToggle="false" />
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
             <!-- كارت صافي الأرباح -->

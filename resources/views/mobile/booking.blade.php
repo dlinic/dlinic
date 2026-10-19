@@ -8,7 +8,7 @@
         title="حجز موعد كشف" 
         subtitle="{{ $doctorName }} • {{ $clinicName }}" 
         :showMenu="true"
-        :showThemeToggle="true"
+        :showThemeToggle="false"
     />
 
     <!-- 2. Main Booking Wizard Container (3 مراحل للحجز) -->

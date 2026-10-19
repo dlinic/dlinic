@@ -10,7 +10,7 @@
                 title="شاشة الطابور اللحظي"
                 subtitle="متابعة دورك الحي في استراحة العيادة"
                 :showMenu="true"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

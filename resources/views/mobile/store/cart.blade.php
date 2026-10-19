@@ -9,7 +9,7 @@
             title="سلة المشتريات" 
             :subtitle="$clinicName" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 Content -->

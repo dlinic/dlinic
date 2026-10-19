@@ -8,7 +8,7 @@
             title="مكالمات الفيديو"
             subtitle="الكشوفات الأونلاين المؤكدة"
             :showMenu="true"
-            :showThemeToggle="true"
+            :showThemeToggle="false"
         />
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">

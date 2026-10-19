@@ -9,7 +9,7 @@
             title="ملفات أفراد العائلة"
             subtitle="إدارة وحجز ملفات التابعين والأبناء"
             :showMenu="true"
-            :showThemeToggle="true"
+            :showThemeToggle="false"
         />
 
         <!-- 🔹 2. Scrollable Body -->

@@ -57,12 +57,18 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
                 if ($patient && method_exists($patient, 'currentAccessToken') && $patient->currentAccessToken()) {
                     $patient->currentAccessToken()->delete();
                 }
+                if (method_exists(auth()->guard('patient'), 'forgetUser')) {
+                    auth()->guard('patient')->forgetUser();
+                }
             }
 
             if (auth()->guard('staff')->check()) {
                 $staff = auth()->guard('staff')->user();
                 if ($staff && method_exists($staff, 'currentAccessToken') && $staff->currentAccessToken()) {
                     $staff->currentAccessToken()->delete();
+                }
+                if (method_exists(auth()->guard('staff'), 'forgetUser')) {
+                    auth()->guard('staff')->forgetUser();
                 }
             }
 

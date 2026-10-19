@@ -45,9 +45,11 @@
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
-            :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
-            :title="'Dlinic'"
-            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :avatarImage="$clinicLogo"
+            :title="$clinic ? $clinicTitle : 'Dlinic'"
+            :subtitle="$clinic ? $doctorSubtitle : 'منظومة الرعاية الصحية الذكية'"
+            :actionText="__('mobile.common.skip')"
+            :actionUrl="$clinicId ? '/mobile/auth-welcome?clinic_id=' . $clinicId : '/mobile/auth-welcome'"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />

@@ -10,7 +10,7 @@
                 title="متابعة ضغط الدم"
                 subtitle="سجل القياسات الحيوية والنبض"
                 :showMenu="true"
-                :showThemeToggle="true"
+                :showThemeToggle="false"
             />
         </div>
 

@@ -9,7 +9,7 @@
             title="السجل المرضي والتاريخ العلاجي"
             subtitle="التاريخ الصحي وملف المريض الموحد"
             :showMenu="true"
-            :showThemeToggle="true"
+            :showThemeToggle="false"
         />
 
         <!-- 🔹 2. Scrollable Body -->

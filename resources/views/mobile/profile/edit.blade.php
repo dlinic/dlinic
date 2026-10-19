@@ -9,7 +9,7 @@
             title="تعديل الملف الشخصي" 
             subtitle="تحديث بياناتك الطبية والشخصية" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 2. Scrollable Form Body -->

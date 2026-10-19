@@ -67,8 +67,7 @@ class MobileWelcomeFlowTest extends TestCase
         $response->assertSee('عيادة د. أحمد خليل');
         $response->assertSee('أمراض القلب والأوعية الدموية');
         $response->assertSee('تخطي');
-        $response->assertSee('/mobile/register?clinic_id='.$this->clinic->id);
-        $response->assertSee('/mobile/login?clinic_id='.$this->clinic->id);
+        $response->assertSee('/mobile/auth-welcome?clinic_id='.$this->clinic->id);
     }
 
     public function test_onboarding_welcome_screen_renders_neutral_state_when_no_clinic_id(): void
@@ -78,8 +77,7 @@ class MobileWelcomeFlowTest extends TestCase
         $response->assertOk();
         $response->assertSee('منصة العيادة الذكية');
         $response->assertDontSee('د. أحمد خليل');
-        $response->assertSee('/mobile/register');
-        $response->assertSee('/mobile/login');
+        $response->assertSee('/mobile/auth-welcome');
     }
 
     public function test_auth_welcome_screen_renders_successfully_with_clinic_and_actions(): void

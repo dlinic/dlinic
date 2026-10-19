@@ -10,7 +10,7 @@
                 title="بنك الأسئلة الطبية" 
                 subtitle="إجابات موثوقة من الطبيب الاستشاري" 
                 :showMenu="true" 
-                :showThemeToggle="true" 
+                :showThemeToggle="false" 
             />
         </div>
 

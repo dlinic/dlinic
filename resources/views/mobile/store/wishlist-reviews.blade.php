@@ -9,7 +9,7 @@
             title="المفضلات والتقييمات" 
             :subtitle="$clinicName" 
             :showMenu="true" 
-            :showThemeToggle="true" 
+            :showThemeToggle="false" 
         />
 
         <!-- 🔹 Content -->
