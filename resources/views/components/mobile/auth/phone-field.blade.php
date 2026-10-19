@@ -39,7 +39,7 @@
                inputmode="numeric"
                maxlength="11"
                pattern="01[0125][0-9]{8}"
-               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
+               oninput="let v=this.value; const ar=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩','۰','۱','۲','۳','۴','۵','۶','۷','۸','۹']; for(let i=0;i<ar.length;i++) v=v.split(ar[i]).join(i%10); this.value = v.replace(/[^0-9]/g, '').slice(0, 11);"
                class="w-full bg-transparent border-0 text-xs font-bold text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start placeholder:text-start rtl:text-right rtl:placeholder:text-right ltr:text-left ltr:placeholder:text-left font-mono"
                dir="ltr" />
     </div>

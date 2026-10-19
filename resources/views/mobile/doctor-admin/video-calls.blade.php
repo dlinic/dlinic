@@ -59,8 +59,8 @@
                 const token = () => localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token');
                 const clinicId = () => localStorage.getItem('myclinic_clinic_id');
                 const escapeHtml = (value) => String(value ?? '')
-                    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-                    .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
                 const formatTime = (time) => {
                     if (!time) return 'الوقت غير محدد';
                     const [hours, minutes] = String(time).split(':');

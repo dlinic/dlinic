@@ -51,11 +51,19 @@ export const MOCK_MODE = false;
  */
 export function normalizePhone(raw) {
     if (!raw) return '';
-    let digits = String(raw).replace(/[^0-9]/g, '');
+    const eastern = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+    const western = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    let str = String(raw).trim();
+    for (let i = 0; i < eastern.length; i++) {
+        str = str.split(eastern[i]).join(western[i]);
+    }
+    let digits = str.replace(/[^0-9]/g, '');
     if (digits.startsWith('0020') && digits.length === 14) {
         digits = '0' + digits.slice(4);
     } else if (digits.startsWith('20') && digits.length === 12) {
         digits = '0' + digits.slice(2);
+    } else if (digits.length === 10 && /^1[0125][0-9]{8}$/.test(digits)) {
+        digits = '0' + digits;
     }
     return digits;
 }
