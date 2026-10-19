@@ -135,7 +135,7 @@ return [
         'success' => 'Signed in successfully.',
         'error' => 'Unable to sign in. Please verify your credentials and try again.',
         'choose_doctor_warning' => 'Please select a clinic or scan a QR code first to continue 🏥',
-        'phone_not_registered' => 'Phone number is not registered in this clinic. Redirecting to create a new account...',
+        'phone_not_registered' => 'Phone number is not registered. Please check the number or tap "Create your account" below.',
         'error_401' => 'Invalid credentials. Please verify your password.',
         'error_403' => 'Sorry, this account is unauthorized or currently suspended by administration.',
         'error_429' => 'Too many login attempts. Please wait a minute and try again.',

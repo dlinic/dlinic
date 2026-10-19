@@ -7,7 +7,7 @@ import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
 import {t} from '../services/i18n.js';
-import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
+import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin, clearAuthData} from '../services/apiService.js';
 import {setFieldError, clearFieldError, clearAllErrors, applyBackendErrors} from '../services/formValidation.js';
 
 class LoginPage {
@@ -17,6 +17,9 @@ class LoginPage {
     }
 
     init() {
+        // Clear stale auth token so login session starts clean
+        clearAuthData({ keepClinic: true });
+
         // 1. Initialize Simulator Clock & Theme
         initSimulatorClock();
         initTheme();
@@ -169,16 +172,11 @@ class LoginPage {
                     }
 
                     if (requiresRegister) {
-                        showToast({
-                            message: t('login.phone_not_registered', 'رقم الهاتف غير مسجل، جاري توجيهك لإنشاء حساب جديد...'),
-                            type: 'info'
-                        });
-                        setTimeout(() => {
-                            const regUrl = clinicId
-                                ? `/mobile/register?phone=${encodeURIComponent(normPhone)}&clinic_id=${clinicId}`
-                                : `/mobile/register?phone=${encodeURIComponent(normPhone)}`;
-                            window.location.href = regUrl;
-                        }, 800);
+                        setFieldError(
+                            phoneInput,
+                            t('login.phone_not_registered', 'رقم الهاتف غير مسجل لدينا. يرجى التأكد من صحة الرقم أو الضغط على "أنشئ حسابك الآن" بالأسفل.')
+                        );
+                        phoneInput.focus();
                         return;
                     }
 
