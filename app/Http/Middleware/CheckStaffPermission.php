@@ -57,7 +57,7 @@ class CheckStaffPermission
             return $this->forbidden();
         }
 
-        $clinicId          = $user->clinic_id;
+        $clinicId = $user->clinic_id;
         $enabledFeatureIds = ClinicFeature::where('clinic_id', $clinicId)
             ->where('is_enabled', true)
             ->pluck('feature_id')
@@ -70,7 +70,7 @@ class CheckStaffPermission
             ->where('is_active', true)
             ->where(function ($q) use ($enabledFeatureIds) {
                 $q->whereNull('feature_id')
-                  ->orWhereIn('feature_id', $enabledFeatureIds);
+                    ->orWhereIn('feature_id', $enabledFeatureIds);
             })
             ->exists();
 
@@ -88,15 +88,16 @@ class CheckStaffPermission
     {
         $messages = [
             'manage_branch_schedule' => 'ليس لديك صلاحية لإدارة جداول الفروع والاستثناءات.',
-            'manage_appointments'    => 'ليس لديك صلاحية لحجز وإدارة المواعيد.',
+            'manage_appointments' => 'ليس لديك صلاحية لحجز وإدارة المواعيد.',
             'manage_clinic_settings' => 'ليس لديك صلاحية لإدارة إعدادات العيادة.',
-            'view_patients'          => 'ليس لديك صلاحية لعرض بيانات ومتابعة المرضى.',
-            'manage_patients'        => 'ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.',
-            'manage_chat'            => 'ليس لديك صلاحية للتواصل مع المرضى عبر الشات.',
-            'manage_media'           => 'ليس لديك صلاحية لإدارة ورفع وسائط وفيديوهات العيادة.',
-            'manage_services'        => 'ليس لديك صلاحية لإدارة خدمات وأسعار العيادة.',
+            'view_patients' => 'ليس لديك صلاحية لعرض بيانات ومتابعة المرضى.',
+            'manage_patients' => 'ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.',
+            'manage_chat' => 'ليس لديك صلاحية للتواصل مع المرضى عبر الشات.',
+            'manage_media' => 'ليس لديك صلاحية لإدارة ورفع وسائط وفيديوهات العيادة.',
+            'manage_services' => 'ليس لديك صلاحية لإدارة خدمات وأسعار العيادة.',
             'manage_terms_and_policies' => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام أو سياسة الخصوصية للعيادة.',
-            'view_payments'          => 'ليس لديك صلاحية للاطلاع على المدفوعات والتقارير المالية للعيادة.',
+            'manage_notifications' => 'ليس لديك صلاحية لإرسال الإشعارات الجماعية للمرضى.',
+            'view_payments' => 'ليس لديك صلاحية للاطلاع على المدفوعات والتقارير المالية للعيادة.',
         ];
 
         return response()->json([

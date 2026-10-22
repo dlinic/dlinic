@@ -1,8 +1,8 @@
 @props([
-    'branchName' => 'فرع المعادي الرئيسي',
-    'branchAddress' => 'شارع النصر، المعادي، القاهرة',
-    'branchPhone' => '19XXX',
-    'mapUrl' => 'https://maps.google.com/?q=شارع+النصر+المعادي+القاهرة',
+    'branchName' => 'فرع الدقي',
+    'branchAddress' => 'الجيزة - الدقي - شارع مصدق أمام البنك الأهلي المصري',
+    'branchPhone' => '0237612345',
+    'mapUrl' => 'https://maps.google.com/?q=30.0384,31.2112',
 ])
 
 {{--
@@ -31,8 +31,7 @@
         </div>
 
         <a href="{{ $mapUrl }}"
-           target="_blank"
-           rel="noopener noreferrer"
+           id="open-google-maps-btn"
            class="bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95">
             <span class="material-symbols-outlined text-[14px]">near_me</span>
             <span>فتح في خرائط Google</span>

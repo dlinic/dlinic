@@ -44,17 +44,25 @@ class PatientPaymentMethodController extends Controller
             ], 404);
         }
 
-        // 1. Available Payment Methods
-        $methods = $this->paymentManager->getAvailablePaymentMethods($clinic);
+        // 1. Available Payment Methods (Doctor-specific if doctor_id provided, fallback to clinic)
+        $doctorId = $request->input('doctor_id') ?? $request->input('clinic_staff_id');
+        $doctor = $doctorId ? \App\Models\ClinicStaff::find($doctorId) : null;
+
+        $methods = $this->paymentManager->getAvailablePaymentMethods($clinic, $doctor);
 
         // Add user-friendly descriptions and guidance to methods
         $enrichedMethods = array_map(function (array $method) {
             return array_merge($method, [
                 'description' => match ($method['id']) {
-                    'cash'   => 'الدفع نقداً عند الحضور لشباك الاستقبال في مقر العيادة.',
-                    'card'   => 'سداد فوري وآمن بالفيزا، الماستركارد، أو بطاقة ميزة.',
-                    'wallet' => 'سداد فوري عبر أي محفظة إلكترونية في مصر (فودافون كاش، أورنج، اتصالات، وي، إنستاباي).',
-                    default  => '',
+                    'cash'               => 'الدفع نقداً عند الحضور لشباك الاستقبال في مقر العيادة.',
+                    'card'               => 'سداد فوري وآمن بالفيزا، الماستركارد، أو بطاقة ميزة.',
+                    'wallet'             => 'سداد فوري عبر أي محفظة إلكترونية في مصر (فودافون كاش، أورنج، اتصالات، وي، إنستاباي).',
+                    'moyasar_mada'       => 'سداد فوري ومباشر عبر بطاقات مدى البنكية السعودية (Mada).',
+                    'moyasar_applepay'   => 'سداد بلمسة واحدة آمنة وسريعة عبر Apple Pay.',
+                    'moyasar_creditcard' => 'سداد بالبطاقات الائتمانية الدولية مع حماية مصرفية مشفرة (3D Secure).',
+                    'moyasar_stcpay'     => 'خصم فوري مباشر من محفظة STC Pay برقم الجوال.',
+                    'moyasar_sadad'      => 'سداد مباشر عبر نظام سداد للمدفوعات الوطنية.',
+                    default              => '',
                 },
             ]);
         }, $methods);

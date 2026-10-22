@@ -162,12 +162,12 @@ class AppServiceProvider extends ServiceProvider
             $ip = $request->ip() ?: '127.0.0.1';
             $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
 
-            $responseCallback = function () {
+            $responseCallback = function (Request $request, array $headers = []) {
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
                     'message' => 'تجاوزت الحد الأقصى لمحاولات فحص رقم الهاتف. يرجى الانتظار دقيقة ثم المحاولة مجدداً.',
-                ], 429);
+                ], 429, $headers);
             };
 
             $limits = [
@@ -185,12 +185,12 @@ class AppServiceProvider extends ServiceProvider
             $ip = $request->ip() ?: '127.0.0.1';
             $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
 
-            $responseCallback = function () {
+            $responseCallback = function (Request $request, array $headers = []) {
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
                     'message' => 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.',
-                ], 429);
+                ], 429, $headers);
             };
 
             $limits = [
@@ -208,12 +208,12 @@ class AppServiceProvider extends ServiceProvider
             $ip = $request->ip() ?: '127.0.0.1';
             $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
 
-            $responseCallback = function () {
+            $responseCallback = function (Request $request, array $headers = []) {
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
                     'message' => 'تجاوزت الحد المسموح لطلبات إنشاء الحساب. يرجى الانتظار دقيقة.',
-                ], 429);
+                ], 429, $headers);
             };
 
             $limits = [
@@ -231,12 +231,12 @@ class AppServiceProvider extends ServiceProvider
             $ip = $request->ip() ?: '127.0.0.1';
             $phone = PhoneNormalizer::normalize((string) $request->input('phone', ''));
 
-            $responseCallback = function () {
+            $responseCallback = function (Request $request, array $headers = []) {
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
                     'message' => 'تجاوزت الحد الأقصى لعمليات التحقق من الكود (OTP). يرجى الانتظار دقيقة والمحاولة لاحقاً.',
-                ], 429);
+                ], 429, $headers);
             };
 
             $limits = [

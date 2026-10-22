@@ -5,12 +5,11 @@ namespace Modules\Notification\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Auth\RegisterDeviceTokenRequest;
 use App\Http\Requests\Api\Auth\RemoveDeviceTokenRequest;
+use App\Models\Clinic;
+use Illuminate\Http\JsonResponse;
+use Modules\Notification\Http\Requests\BroadcastNotificationRequest;
 use Modules\Notification\Models\DeviceToken;
 use Modules\Notification\Services\PushNotificationService;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-
-use Modules\Notification\Http\Requests\BroadcastNotificationRequest;
 
 class NotificationController extends Controller
 {
@@ -27,7 +26,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مسجل الدخول.',
@@ -55,7 +54,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مسجل الدخول.',
@@ -81,12 +80,12 @@ class NotificationController extends Controller
     public function broadcast(BroadcastNotificationRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['success' => false, 'message' => 'غير مصرح.'], 401);
         }
 
-        $clinicId = $user->clinic_id ?? request()->header('X-Clinic-ID');
-        if (!$clinicId) {
+        $clinicId = $user->clinic_id;
+        if (! $clinicId || ! Clinic::whereKey($clinicId)->where('status', 'active')->exists()) {
             return response()->json(['success' => false, 'message' => 'معرف العيادة غير محدد.'], 422);
         }
 
@@ -106,9 +105,9 @@ class NotificationController extends Controller
         );
 
         return response()->json([
-            'success'      => $sent,
-            'recipients'   => count($tokens),
-            'message'      => $sent ? 'تم إرسال الإشعار الجماعي بنجاح.' : 'تعذر إرسال الإشعار.',
+            'success' => $sent,
+            'recipients' => count($tokens),
+            'message' => $sent ? 'تم إرسال الإشعار الجماعي بنجاح.' : 'تعذر إرسال الإشعار.',
         ], $sent ? 200 : 500);
     }
 }

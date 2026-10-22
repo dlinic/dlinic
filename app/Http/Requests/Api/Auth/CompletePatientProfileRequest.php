@@ -27,13 +27,14 @@ class CompletePatientProfileRequest extends FormRequest
                 new UniqueAcrossStaffAndPatients($clinicId, $patientId, \App\Models\Patient::class),
             ],
             'blood_type' => 'nullable|string|max:20',
-            'chronic_conditions' => 'nullable|array',
+            'chronic_conditions' => 'nullable|array|max:20',
             'chronic_conditions.*' => 'string|max:150',
             'allergies' => 'nullable',
             'emergency_contact' => 'nullable|array',
             'emergency_contact.relation' => 'nullable|string|max:100',
             'emergency_contact.phone' => ['nullable', 'string', new ValidPhoneNumber],
-            'notes' => 'nullable|array',
+            'notes' => 'nullable|array|max:50',
+            'notes.*' => 'nullable|string|max:1000',
         ];
     }
 

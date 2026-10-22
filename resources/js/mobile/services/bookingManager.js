@@ -1,41 +1,24 @@
 /**
  * ==============================================================================
- * 📅 bookingManager.js — Mobile 3-Step Booking Wizard Engine
+ * 🌟 bookingManager.js — Mobile Booking Wizard Controller
+ * Multi-Step Booking Engine with dynamic Branch/Service auto-detection,
+ * configurable Time Slot / FIFO mode, Egyptian Mobile validation, and Live Backend Sync.
  * ==============================================================================
- * Handles:
- * 1. Multi-step navigation (المرحلة 1: الخدمة والفرع -> المرحلة 2: الموعد والتاريخ -> المرحلة 3: مراجعة وتأكيد الحجز).
- * 2. Real-time selection of branches, services, calendar dates, time slots.
- * 3. Step 3 comprehensive pre-confirmation review screen.
- * 4. In-App Validation & Egyptian Phone Verification.
- * 5. Final Confirmation & Digital Boarding Pass Ticket presentation.
  */
 
+import { api, getAuthUser } from './apiService.js';
 import { showToast } from './toastManager.js';
-import { api, getAuthToken, getAuthUser, getClinicId } from './apiService.js';
 
-/**
- * Helper to convert localized time string to HH:MM 24-hour format
- * (e.g., "10:30 ص" -> "10:30", "05:30 م" -> "17:30", "17:00:00" -> "17:00")
- */
 function parseTimeTo24H(timeStr) {
     if (!timeStr) return '10:00';
     const trimmed = String(timeStr).trim();
-
-    // 1. Matches "09:00:00" or "17:30:00"
-    const matchFull = trimmed.match(/^(\d{1,2}):(\d{2}):\d{2}$/);
-    if (matchFull) {
-        return `${matchFull[1].padStart(2, '0')}:${matchFull[2]}`;
+    if (/^\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+        return trimmed.substring(0, 5);
     }
 
-    // 2. Matches "09:30" or "17:30" without Arabic/English markers
-    const matchSimple = trimmed.match(/^(\d{1,2}):(\d{2})$/);
-    if (matchSimple && !trimmed.includes('ص') && !trimmed.includes('م') && !trimmed.toLowerCase().includes('am') && !trimmed.toLowerCase().includes('pm')) {
-        return `${matchSimple[1].padStart(2, '0')}:${matchSimple[2]}`;
-    }
-
-    // 3. Matches with AM/PM or Arabic markers (e.g. "10:30 ص" or "04:30 م")
     const match = trimmed.match(/(\d{1,2}):(\d{2})/);
     if (!match) return '10:00';
+
     let hours = parseInt(match[1], 10);
     const minutes = match[2];
     const isPM = trimmed.includes('م') || trimmed.toLowerCase().includes('pm');
@@ -61,6 +44,9 @@ export function initBookingManager() {
     const stepView3 = document.getElementById('step-view-3');
     const doctorHeroWrapper = document.getElementById('doctor-hero-wrapper');
 
+    // Dynamic Step Mode (3-Step vs 2-Step if branch/service are single/auto-selected)
+    const hasStep1 = wizardWrapper.dataset.hasStep1 !== 'false' && !!stepView1;
+
     // Step Indicator Elements
     const stepCircle1 = document.getElementById('step-circle-1');
     const stepLabel1 = document.getElementById('step-label-1');
@@ -82,9 +68,9 @@ export function initBookingManager() {
     // Date elements
     const dateChips = document.querySelectorAll('.booking-date-chip');
     
-    // Time elements
-    const slotButtons = document.querySelectorAll('.booking-slot-btn');
-    
+    // Time slot container
+    const timeSlotsContainer = document.getElementById('time-slots-container');
+
     // Patient Form elements
     const patientNameInput = document.getElementById('booking-patient-name');
     const patientPhoneInput = document.getElementById('booking-patient-phone');
@@ -94,7 +80,6 @@ export function initBookingManager() {
     const summaryPriceEl = document.getElementById('summary-price-value');
     const confirmBtn = document.getElementById('confirm-booking-btn');
     const confirmBtnText = document.getElementById('confirm-booking-btn-text');
-    const confirmBtnIcon = document.getElementById('confirm-booking-icon');
     
     // Step 3 Review Elements
     const reviewBranchNameEl = document.getElementById('review-branch-name');
@@ -107,10 +92,9 @@ export function initBookingManager() {
     const reviewPriceValueEl = document.getElementById('review-price-value');
     const editBookingDetailsBtn = document.getElementById('edit-booking-details-btn');
 
-    // Confirmation Modal elements
-    const successModal = document.getElementById('booking-success-modal');
-    const successBackdrop = document.getElementById('booking-success-backdrop');
-    const successSheet = document.getElementById('booking-success-sheet');
+    // Step 3 Confirmation Sheet Elements
+    const successBackdrop = document.getElementById('booking-success-modal');
+    const successCloseBtn = document.getElementById('booking-success-close');
     const confirmedCodeEl = document.getElementById('confirmed-booking-code');
     const confirmedBranchNameEl = document.getElementById('confirmed-branch-name');
     const confirmedBranchAddressEl = document.getElementById('confirmed-branch-address');
@@ -122,10 +106,8 @@ export function initBookingManager() {
     // Header Back Link
     const headerBackBtn = document.querySelector('header a[title="الرجوع"]');
 
-    if (!confirmBtn) return;
-
     // --- State Initialization ---
-    let currentStep = 1;
+    let currentStep = hasStep1 ? 1 : 2;
 
     let state = {
         branchId: '',
@@ -151,25 +133,47 @@ export function initBookingManager() {
         isSubmitting: false
     };
 
-    // --- Initial Selection from DOM ---
-    const initialBranch = document.querySelector('.booking-branch-card[aria-checked="true"]');
-    if (initialBranch) {
-        state.branchId = initialBranch.dataset.branchId || '';
-        state.branchName = initialBranch.dataset.branchName || '';
-        state.branchAddress = initialBranch.dataset.branchAddress || '';
+    // --- 1. Auto-Detect Single Branch if branch section is omitted ---
+    const autoBranch = document.getElementById('selected-branch-auto');
+    if (autoBranch) {
+        state.branchId = autoBranch.dataset.branchId || '1';
+        state.branchName = autoBranch.dataset.branchName || '';
+        state.branchAddress = autoBranch.dataset.branchAddress || '';
+    } else {
+        const initialBranch = document.querySelector('.booking-branch-card[aria-checked="true"]') ||
+                              document.querySelector('.booking-branch-card');
+        if (initialBranch) {
+            state.branchId = initialBranch.dataset.branchId || '';
+            state.branchName = initialBranch.dataset.branchName || '';
+            state.branchAddress = initialBranch.dataset.branchAddress || '';
+            initialBranch.setAttribute('aria-checked', 'true');
+        }
     }
 
-    const initialService = document.querySelector('.booking-service-card[aria-checked="true"]');
-    if (initialService) {
-        state.serviceId = initialService.dataset.serviceId || '';
-        state.serviceTitle = initialService.dataset.serviceTitle || '';
-        state.servicePrice = parseInt(initialService.dataset.servicePrice, 10) || 0;
-        state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || '0 ج.م';
+    // --- 2. Auto-Detect Single Service if service section is omitted ---
+    const autoService = document.getElementById('selected-service-auto');
+    if (autoService) {
+        state.serviceId = autoService.dataset.serviceId || '1';
+        state.serviceTitle = autoService.dataset.serviceTitle || '';
+        state.servicePrice = parseInt(autoService.dataset.servicePrice, 10) || 0;
+        state.servicePriceFormatted = autoService.dataset.servicePriceFormatted || '0 ج.م';
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
     } else {
-        if (summaryPriceEl) summaryPriceEl.textContent = '--';
+        const initialService = document.querySelector('.booking-service-card[aria-checked="true"]') ||
+                               document.querySelector('.booking-service-card');
+        if (initialService) {
+            state.serviceId = initialService.dataset.serviceId || '';
+            state.serviceTitle = initialService.dataset.serviceTitle || '';
+            state.servicePrice = parseInt(initialService.dataset.servicePrice, 10) || 0;
+            state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || '0 ج.م';
+            initialService.setAttribute('aria-checked', 'true');
+            if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
+        } else {
+            if (summaryPriceEl) summaryPriceEl.textContent = '--';
+        }
     }
 
+    // --- 3. Initial Date Selection ---
     const initialDate = document.querySelector('.booking-date-chip[class*="from-clinic-primary"]') ||
                         document.querySelector('.booking-date-chip:not([disabled])');
     if (initialDate && initialDate.dataset.date) {
@@ -178,11 +182,21 @@ export function initBookingManager() {
         state.dateDayNumber = initialDate.dataset.dayNumber || '';
     }
 
-    const initialSlot = document.querySelector('.booking-slot-btn[class*="from-clinic-primary"]') ||
-                        document.querySelector('.booking-slot-btn:not([disabled])');
-    if (initialSlot) {
-        state.slotId = initialSlot.dataset.slotId || '';
-        state.time = initialSlot.dataset.time || '';
+    // --- 4. Initial Slot / FIFO Mode ---
+    const isInitialTimeSlotEnabled = timeSlotsContainer ? (timeSlotsContainer.dataset.isTimeSlotEnabled !== 'false') : true;
+    if (!isInitialTimeSlotEnabled) {
+        state.time = 'أسبقية الحضور';
+        state.slotId = 'fifo';
+    } else {
+        const initialSelectedSlot = document.querySelector('.booking-slot-btn[class*="from-clinic-primary"]') ||
+                                    document.querySelector('.booking-slot-btn[aria-checked="true"]');
+        if (initialSelectedSlot) {
+            state.slotId = initialSelectedSlot.dataset.slotId || '';
+            state.time = initialSelectedSlot.dataset.time || '';
+        } else {
+            state.slotId = '';
+            state.time = '';
+        }
     }
 
     // Auto-fill authenticated patient info if available
@@ -229,70 +243,91 @@ export function initBookingManager() {
         }
 
         // 3. Update Step Progress Indicator
-        // --- Continuous Track Line Fill ---
-        if (stepProgressLine) {
-            if (currentStep === 1) {
-                stepProgressLine.style.width = '0%';
-            } else if (currentStep === 2) {
-                stepProgressLine.style.width = '50%';
-            } else if (currentStep === 3) {
-                stepProgressLine.style.width = '100%';
+        if (hasStep1) {
+            // 3-Step Flow
+            if (stepProgressLine) {
+                if (currentStep === 1) stepProgressLine.style.width = '0%';
+                else if (currentStep === 2) stepProgressLine.style.width = '50%';
+                else if (currentStep === 3) stepProgressLine.style.width = '100%';
             }
-        }
 
-        // --- Step 1 Indicator ---
-        if (stepCircle1) {
-            if (currentStep === 1) {
-                stepCircle1.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
-                stepCircle1.innerHTML = '<span>1</span>';
-                if (stepLabel1) stepLabel1.className = 'text-[10px] font-black text-clinic-primary transition-colors';
-            } else {
-                stepCircle1.className = 'w-8 h-8 rounded-full bg-clinic-primary text-white font-bold text-xs flex items-center justify-center shadow-xs transition-all';
-                stepCircle1.innerHTML = '<span class="material-symbols-outlined text-[16px] font-black">check</span>';
-                if (stepLabel1) stepLabel1.className = 'text-[10px] font-bold text-clinic-text transition-colors';
+            if (stepCircle1) {
+                if (currentStep === 1) {
+                    stepCircle1.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
+                    stepCircle1.innerHTML = '<span>1</span>';
+                    if (stepLabel1) stepLabel1.className = 'text-[10px] font-black text-clinic-primary transition-colors';
+                } else {
+                    stepCircle1.className = 'w-8 h-8 rounded-full bg-clinic-primary text-white font-bold text-xs flex items-center justify-center shadow-xs transition-all';
+                    stepCircle1.innerHTML = '<span class="material-symbols-outlined text-[16px] font-black">check</span>';
+                    if (stepLabel1) stepLabel1.className = 'text-[10px] font-bold text-clinic-text transition-colors';
+                }
             }
-        }
 
-        // --- Step 2 Indicator ---
-        if (stepCircle2) {
-            if (currentStep === 2) {
-                stepCircle2.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
-                stepCircle2.innerHTML = '<span>2</span>';
-                if (stepLabel2) stepLabel2.className = 'text-[10px] font-black text-clinic-primary transition-colors';
-            } else if (currentStep > 2) {
-                stepCircle2.className = 'w-8 h-8 rounded-full bg-clinic-primary text-white font-bold text-xs flex items-center justify-center shadow-xs transition-all';
-                stepCircle2.innerHTML = '<span class="material-symbols-outlined text-[16px] font-black">check</span>';
-                if (stepLabel2) stepLabel2.className = 'text-[10px] font-bold text-clinic-text transition-colors';
-            } else {
-                stepCircle2.className = 'w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all shadow-2xs';
-                stepCircle2.innerHTML = '<span>2</span>';
-                if (stepLabel2) stepLabel2.className = 'text-[10px] font-bold text-clinic-muted transition-colors';
+            if (stepCircle2) {
+                if (currentStep === 2) {
+                    stepCircle2.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
+                    stepCircle2.innerHTML = '<span>2</span>';
+                    if (stepLabel2) stepLabel2.className = 'text-[10px] font-black text-clinic-primary transition-colors';
+                } else if (currentStep > 2) {
+                    stepCircle2.className = 'w-8 h-8 rounded-full bg-clinic-primary text-white font-bold text-xs flex items-center justify-center shadow-xs transition-all';
+                    stepCircle2.innerHTML = '<span class="material-symbols-outlined text-[16px] font-black">check</span>';
+                    if (stepLabel2) stepLabel2.className = 'text-[10px] font-bold text-clinic-text transition-colors';
+                } else {
+                    stepCircle2.className = 'w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all shadow-2xs';
+                    stepCircle2.innerHTML = '<span>2</span>';
+                    if (stepLabel2) stepLabel2.className = 'text-[10px] font-bold text-clinic-muted transition-colors';
+                }
             }
-        }
 
-        // --- Step 3 Indicator ---
-        if (stepCircle3) {
-            if (currentStep === 3) {
-                stepCircle3.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
-                stepCircle3.innerHTML = '<span>3</span>';
-                if (stepLabel3) stepLabel3.className = 'text-[10px] font-black text-clinic-primary transition-colors';
-            } else {
-                stepCircle3.className = 'w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all shadow-2xs';
-                stepCircle3.innerHTML = '<span>3</span>';
-                if (stepLabel3) stepLabel3.className = 'text-[10px] font-bold text-clinic-muted transition-colors';
+            if (stepCircle3) {
+                if (currentStep === 3) {
+                    stepCircle3.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
+                    stepCircle3.innerHTML = '<span>3</span>';
+                    if (stepLabel3) stepLabel3.className = 'text-[10px] font-black text-clinic-primary transition-colors';
+                } else {
+                    stepCircle3.className = 'w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all shadow-2xs';
+                    stepCircle3.innerHTML = '<span>3</span>';
+                    if (stepLabel3) stepLabel3.className = 'text-[10px] font-bold text-clinic-muted transition-colors';
+                }
+            }
+        } else {
+            // 2-Step Flow (Branch & Service auto-selected in background)
+            if (stepProgressLine) {
+                stepProgressLine.style.width = currentStep === 3 ? '100%' : '0%';
+            }
+
+            if (stepCircle2) {
+                if (currentStep === 2) {
+                    stepCircle2.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
+                    stepCircle2.innerHTML = '<span>1</span>';
+                    if (stepLabel2) stepLabel2.className = 'text-[10px] font-black text-clinic-primary transition-colors';
+                } else {
+                    stepCircle2.className = 'w-8 h-8 rounded-full bg-clinic-primary text-white font-bold text-xs flex items-center justify-center shadow-xs transition-all';
+                    stepCircle2.innerHTML = '<span class="material-symbols-outlined text-[16px] font-black">check</span>';
+                    if (stepLabel2) stepLabel2.className = 'text-[10px] font-bold text-clinic-text transition-colors';
+                }
+            }
+
+            if (stepCircle3) {
+                if (currentStep === 3) {
+                    stepCircle3.className = 'w-8 h-8 rounded-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white font-black text-xs flex items-center justify-center shadow-xs border-2 border-clinic-primary ring-4 ring-clinic-primary/15 transition-all';
+                    stepCircle3.innerHTML = '<span>2</span>';
+                    if (stepLabel3) stepLabel3.className = 'text-[10px] font-black text-clinic-primary transition-colors';
+                } else {
+                    stepCircle3.className = 'w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted font-bold text-xs flex items-center justify-center border-2 border-clinic-border transition-all shadow-2xs';
+                    stepCircle3.innerHTML = '<span>2</span>';
+                    if (stepLabel3) stepLabel3.className = 'text-[10px] font-bold text-clinic-muted transition-colors';
+                }
             }
         }
 
         // 4. Update Summary Bar CTA
         if (currentStep === 1) {
             if (confirmBtnText) confirmBtnText.textContent = 'المتابعة لاختيار الموعد';
-            if (confirmBtnIcon) confirmBtnIcon.textContent = 'arrow_back';
         } else if (currentStep === 2) {
             if (confirmBtnText) confirmBtnText.textContent = 'مراجعة وتأكيد الحجز';
-            if (confirmBtnIcon) confirmBtnIcon.textContent = 'arrow_back';
         } else if (currentStep === 3) {
             if (confirmBtnText) confirmBtnText.textContent = 'تأكيد حجز الموعد الآن';
-            if (confirmBtnIcon) confirmBtnIcon.textContent = 'verified';
             populateReviewCard();
         }
 
@@ -307,7 +342,7 @@ export function initBookingManager() {
         if (reviewBranchAddressEl) reviewBranchAddressEl.textContent = state.branchAddress;
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
         if (reviewDateEl) reviewDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
-        if (reviewTimeEl) reviewTimeEl.textContent = state.time;
+        if (reviewTimeEl) reviewTimeEl.textContent = state.time || 'بأسبقية الحضور';
         if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || 'المريض';
         if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || (patientPhoneInput ? patientPhoneInput.value.trim() : '') || '';
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
@@ -375,18 +410,24 @@ export function initBookingManager() {
 
         state.serviceId = card.dataset.serviceId || '';
         state.serviceTitle = card.dataset.serviceTitle || '';
-        state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 450;
-        state.servicePriceFormatted = card.dataset.servicePriceFormatted || '450 ج.م';
+        state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 350;
+        state.servicePriceFormatted = card.dataset.servicePriceFormatted || '350 ج.م';
 
-        const summaryPrice = document.getElementById('summary-price-value');
-        if (summaryPrice) summaryPrice.textContent = String(state.servicePrice);
+        if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
     }
 
-    // Delegated click listener on wizard wrapper to catch any clicks dynamically
-    const clickTarget = wizardWrapper || document.body;
-    clickTarget.addEventListener('click', (e) => {
+    // 1. Direct Click Listeners on Initial Branch & Service Cards
+    branchCards.forEach((c) => {
+        c.addEventListener('click', () => handleBranchSelect(c));
+    });
+    serviceCards.forEach((c) => {
+        c.addEventListener('click', () => handleServiceSelect(c));
+    });
+
+    // 2. Global Delegated Click Listener as universal fallback
+    document.addEventListener('click', (e) => {
         const serviceCard = e.target.closest('.booking-service-card');
         if (serviceCard) {
             handleServiceSelect(serviceCard);
@@ -446,6 +487,13 @@ export function initBookingManager() {
         state.dateDayName = chip.dataset.dayName || '';
         state.dateDayNumber = chip.dataset.dayNumber || '';
 
+        // Reset slot selection when date changes so user picks a slot for the selected date
+        state.slotId = '';
+        state.time = '';
+        if (reviewTimeEl) {
+            reviewTimeEl.textContent = '--';
+        }
+
         if (reviewDateEl) {
             reviewDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
         }
@@ -502,19 +550,109 @@ export function initBookingManager() {
     }
 
     function renderTimeSlots(data) {
-        const morningGrid = document.getElementById('morning-slots-grid');
-        const eveningGrid = document.getElementById('evening-slots-grid');
+        const container = document.getElementById('time-slots-container');
+        if (!container) return;
 
-        if (morningGrid && Array.isArray(data?.morning)) {
-            renderSlotGrid(morningGrid, data.morning, 'wb_sunny');
+        const isTimeSlotEnabled = data?.is_time_slot_enabled !== false;
+        container.dataset.isTimeSlotEnabled = isTimeSlotEnabled ? 'true' : 'false';
+
+        if (!isTimeSlotEnabled) {
+            state.time = 'أسبقية الحضور';
+            state.slotId = 'fifo';
+            const hours = data?.working_hours || '10:00 ص - 10:00 م';
+            container.innerHTML = `
+                <div class="p-4 rounded-2xl bg-clinic-card border border-clinic-border/80 shadow-xs space-y-3 select-none">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
+                                <span class="material-symbols-outlined text-[18px]">schedule</span>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-black text-clinic-text">مواعيد استقبال الكشف</h4>
+                                <span class="text-[10px] text-clinic-muted font-bold block">${hours}</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-black text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                            أسبقية الحضور
+                        </span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/50 text-[11px] text-clinic-muted leading-relaxed">
+                        <p class="font-medium">
+                            العيادة تعمل بنظام <strong class="text-clinic-text font-bold">أسبقية الحضور والتسجيل</strong>. يتم تأكيد حجز الموعد لليوم المحدد، وسيكون دورك حسب أسبقية حضورك للعيادة خلال ساعات العمل المقررة.
+                        </p>
+                    </div>
+                </div>
+            `;
+            return;
         }
-        if (eveningGrid && Array.isArray(data?.evening)) {
-            renderSlotGrid(eveningGrid, data.evening, 'nights_stay');
+
+        // Reset slot selection when new slots are rendered for dynamic date
+        state.slotId = '';
+        state.time = '';
+        if (reviewTimeEl) {
+            reviewTimeEl.textContent = '--';
         }
+
+        const morningSlots = Array.isArray(data?.morning) ? data.morning : [];
+        const eveningSlots = Array.isArray(data?.evening) ? data.evening : [];
+        const hasMorning = morningSlots.length > 0;
+        const hasEvening = eveningSlots.length > 0;
+
+        let html = '';
+
+        if (hasMorning) {
+            html += `
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-0.5">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
+                                <span class="material-symbols-outlined text-[16px]">wb_sunny</span>
+                            </div>
+                            <span class="text-xs font-black text-clinic-text">الفترة الصباحية</span>
+                        </div>
+                        <span class="text-[10px] text-clinic-muted font-bold">صباحاً</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2" id="morning-slots-grid">
+                        ${renderSlotGridHtml(morningSlots, 'wb_sunny')}
+                    </div>
+                </div>
+            `;
+        }
+
+        if (hasEvening) {
+            html += `
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-0.5">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
+                                <span class="material-symbols-outlined text-[16px]">nights_stay</span>
+                            </div>
+                            <span class="text-xs font-black text-clinic-text">الفترة المسائية</span>
+                        </div>
+                        <span class="text-[10px] text-clinic-muted font-bold">مساءً</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2" id="evening-slots-grid">
+                        ${renderSlotGridHtml(eveningSlots, 'nights_stay')}
+                    </div>
+                </div>
+            `;
+        }
+
+        if (!hasMorning && !hasEvening) {
+            html = `
+                <div class="p-4 rounded-2xl bg-clinic-card/60 border border-dashed border-clinic-border text-center space-y-1.5">
+                    <span class="material-symbols-outlined text-[24px] text-clinic-muted block mx-auto">event_busy</span>
+                    <p class="text-xs font-bold text-clinic-text">لا توجد أوقات كشف متاحة في هذا اليوم</p>
+                    <p class="text-[11px] text-clinic-muted">يرجى اختيار يوم آخر من شريط المواعيد أعلاه</p>
+                </div>
+            `;
+        }
+
+        container.innerHTML = html;
     }
 
-    function renderSlotGrid(container, slots, iconName) {
-        container.innerHTML = slots.map((slot, index) => {
+    function renderSlotGridHtml(slots, iconName) {
+        return slots.map((slot, index) => {
             const slotId = slot.id || slot.value || slot.time || `slot_${index}`;
             const slotTime = slot.time || '';
             const isAvailable = slot.is_available ?? true;
@@ -553,7 +691,6 @@ export function initBookingManager() {
         if (!element) return;
         element.scrollIntoView({ behavior: 'smooth', block: 'center' });
         element.classList.remove('validation-gentle-shake');
-        // Force DOM reflow to re-trigger animation if clicked multiple times
         void element.offsetWidth;
         element.classList.add('validation-gentle-shake');
         setTimeout(() => {
@@ -563,6 +700,7 @@ export function initBookingManager() {
 
     function validateStep(step) {
         if (step === 1) {
+            if (!hasStep1) return true;
             if (!state.branchId) {
                 showToast('يرجى اختيار فرع العيادة المناسب لك أولاً', 'warning');
                 const branchSection = document.getElementById('step-branch-container');
@@ -579,22 +717,43 @@ export function initBookingManager() {
         }
 
         if (step === 2) {
-            // Must satisfy Step 1 first
-            if (!validateStep(1)) {
+            // Must satisfy Step 1 first if step 1 exists
+            if (hasStep1 && !validateStep(1)) {
                 updateStepUI(1);
                 return false;
             }
 
             if (!state.date) {
-                showToast('يرجى اختيار تاريخ ويوم الموعد المناسب', 'warning');
+                showToast('يرجى تحديد تاريخ ويوم الكشف أولاً للمتابعة', 'warning');
+                const dateStrip = document.getElementById('booking-date-strip') || document.querySelector('.booking-date-chip')?.parentElement;
+                highlightError(dateStrip);
                 return false;
             }
 
-            if (!state.time && !state.slotId) {
-                showToast('يرجى اختيار توقيت الكشف من المواعيد المتاحة', 'warning');
-                const slotContainer = document.getElementById('morning-slots-grid')?.parentElement || document.querySelector('.booking-slot-btn')?.parentElement;
-                highlightError(slotContainer);
-                return false;
+            const container = document.getElementById('time-slots-container');
+            const isTimeSlotEnabled = container ? (container.dataset.isTimeSlotEnabled !== 'false') : true;
+
+            if (isTimeSlotEnabled) {
+                const availableSlotBtns = container ? container.querySelectorAll('.booking-slot-btn:not([disabled])') : [];
+                if (availableSlotBtns.length === 0) {
+                    showToast('عذراً، لا توجد مواعيد متاحة في هذا اليوم، يرجى اختيار يوم آخر من شريط المواعيد', 'warning');
+                    const dateStrip = document.getElementById('booking-date-strip') || document.querySelector('.booking-date-chip')?.parentElement;
+                    highlightError(dateStrip);
+                    return false;
+                }
+
+                if (!state.time || !state.slotId || state.time === 'أسبقية الحضور' || state.slotId === 'fifo') {
+                    showToast('يرجى تحديد ميعاد الكشف المناسب من الأوقات المتاحة للمتابعة', 'warning');
+                    const slotContainer = document.getElementById('time-slots-container') ||
+                                          document.getElementById('morning-slots-grid')?.parentElement ||
+                                          document.getElementById('evening-slots-grid')?.parentElement ||
+                                          document.querySelector('.booking-slot-btn')?.parentElement;
+                    highlightError(slotContainer);
+                    return false;
+                }
+            } else {
+                state.time = 'أسبقية الحضور';
+                state.slotId = 'fifo';
             }
 
             const nameVal = patientNameInput ? patientNameInput.value.trim() : '';
@@ -609,7 +768,7 @@ export function initBookingManager() {
             const egPhoneRegex = /^01[0125][0-9]{8}$/;
             if (!phoneVal || !egPhoneRegex.test(phoneVal)) {
                 if (patientPhoneInput) patientPhoneInput.focus();
-                showToast('يرجى إدخال رقم هاتف مصري صحيح (11 رقماً يبدأ بـ 01)', 'warning');
+                showToast('يرجى إدخال رقم هاتف مصري صحيح يتكون من 11 رقماً ويبدأ بـ 01', 'warning');
                 highlightError(patientPhoneInput);
                 return false;
             }
@@ -628,12 +787,14 @@ export function initBookingManager() {
     // --- 5. Step Indicator Clicks ---
     if (stepIndicator1) {
         stepIndicator1.addEventListener('click', () => {
-            updateStepUI(1);
+            if (hasStep1) {
+                updateStepUI(1);
+            }
         });
     }
     if (stepIndicator2) {
         stepIndicator2.addEventListener('click', () => {
-            if (validateStep(1)) {
+            if (!hasStep1 || validateStep(1)) {
                 updateStepUI(2);
             }
         });
@@ -647,130 +808,201 @@ export function initBookingManager() {
     }
     if (editBookingDetailsBtn) {
         editBookingDetailsBtn.addEventListener('click', () => {
-            updateStepUI(1);
+            updateStepUI(hasStep1 ? 1 : 2);
         });
     }
 
-    // --- 6. Confirm Booking CTA (Step Transition Handler) ---
-    confirmBtn.addEventListener('click', () => {
+    // --- 6. Confirm Booking CTA & Step Transitions ---
+    function handleFinalSubmit() {
+        if (state.isSubmitting) return;
+        if (!validateStep(1) || !validateStep(2)) return;
+
+        state.isSubmitting = true;
+        const step3ConfirmBtn = document.getElementById('step-3-confirm-btn');
+        if (confirmBtn) confirmBtn.disabled = true;
+        if (step3ConfirmBtn) step3ConfirmBtn.disabled = true;
+
+        const originalConfirmHtml = confirmBtn ? confirmBtn.innerHTML : '';
+        const originalStep3Html = step3ConfirmBtn ? step3ConfirmBtn.innerHTML : '';
+
+        const spinnerHtml = `
+            <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            <span>جاري تأكيد حجز الموعد...</span>
+        `;
+        if (confirmBtn) confirmBtn.innerHTML = spinnerHtml;
+        if (step3ConfirmBtn) step3ConfirmBtn.innerHTML = spinnerHtml;
+
+        // Resolve numeric branch ID to send
+        let branchIdToSend = parseInt(state.branchId, 10);
+        if (isNaN(branchIdToSend) || branchIdToSend <= 0) {
+            branchIdToSend = 1;
+        }
+
+        // Resolve numeric service ID to send
+        let serviceIdToSend = parseInt(state.serviceId, 10);
+        if (isNaN(serviceIdToSend) || serviceIdToSend <= 0) {
+            serviceIdToSend = 1;
+        }
+
+        const container = document.getElementById('time-slots-container');
+        const isTimeSlotEnabled = container ? (container.dataset.isTimeSlotEnabled !== 'false') : true;
+
+        const payload = {
+            branch_id: branchIdToSend,
+            appointment_date: state.date || new Date().toISOString().split('T')[0],
+            start_time: isTimeSlotEnabled ? parseTimeTo24H(state.time || state.slotId) : '10:00',
+            service_id: serviceIdToSend,
+            consultation_type: state.serviceId === 'telehealth' ? 'video_call' : 'in_clinic',
+            patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
+            patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
+            notes: state.notes || null,
+        };
+
+        api.post('/v1/appointments', payload)
+            .then((res) => {
+                const bookingCode = res?.booking_code || res?.data?.booking_code || 'APT-2026-0001';
+                const appointmentId = res?.data?.id || '';
+
+                try {
+                    sessionStorage.setItem('last_booked_appointment', JSON.stringify({
+                        booking_code: bookingCode,
+                        id: appointmentId,
+                        branch_name: state.branchName,
+                        branch_address: state.branchAddress,
+                        service_title: state.serviceTitle,
+                        service_price: state.servicePriceFormatted,
+                        date: `${state.dateDayName} ${state.dateDayNumber} أكتوبر`,
+                        time: state.time || 'بأسبقية الحضور',
+                        patient_name: state.patientName,
+                        patient_phone: state.patientPhone,
+                        timestamp: new Date().toISOString()
+                    }));
+                } catch (e) {
+                    console.warn('Could not save booked appointment to sessionStorage', e);
+                }
+
+                if (confirmedCodeEl) confirmedCodeEl.textContent = bookingCode;
+                if (confirmedBranchNameEl) confirmedBranchNameEl.textContent = state.branchName;
+                if (confirmedBranchAddressEl) confirmedBranchAddressEl.textContent = state.branchAddress;
+                if (confirmedDateEl) confirmedDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
+                if (confirmedTimeEl) confirmedTimeEl.textContent = state.time || 'بأسبقية الحضور';
+                if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
+                if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;
+
+                showToast('تم تأكيد حجز الموعد بنجاح دون أي تعارض!', 'success');
+
+                setTimeout(() => {
+                    window.location.href = `/mobile/booking/payment?booking_code=${encodeURIComponent(bookingCode)}&appointment_id=${encodeURIComponent(appointmentId)}`;
+                }, 500);
+            })
+            .catch((error) => {
+                console.error('Booking submission error:', error);
+                state.isSubmitting = false;
+                if (confirmBtn) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerHTML = originalConfirmHtml;
+                }
+                if (step3ConfirmBtn) {
+                    step3ConfirmBtn.disabled = false;
+                    step3ConfirmBtn.innerHTML = originalStep3Html;
+                }
+
+                // If validation failed on start_time or appointment_date, smoothly guide user back to step 2
+                const validationErrors = error?.errors || error?.data?.errors;
+                if (validationErrors?.start_time || validationErrors?.appointment_date) {
+                    const errorMsg = validationErrors?.start_time?.[0] || validationErrors?.appointment_date?.[0] || 'يرجى اختيار موعد متاح وصحيح للمتابعة.';
+                    showToast(errorMsg, 'warning');
+                    updateStepUI(2);
+                    return;
+                }
+
+                const message = error?.message || 'عذراً، حدث خطأ أثناء تأكيد الحجز. يرجى اختيار موعد آخر أو التحقق من البيانات.';
+                showToast(message, 'error');
+            });
+    }
+
+    function handleNextStep() {
         if (state.isSubmitting) return;
 
-        if (currentStep === 1) {
+        if (hasStep1 && currentStep === 1) {
             if (!validateStep(1)) return;
             updateStepUI(2);
         } else if (currentStep === 2) {
             if (!validateStep(2)) return;
             updateStepUI(3);
         } else if (currentStep === 3) {
-            if (!validateStep(1) || !validateStep(2)) return;
-            // Final Submission via Live Backend API
-            state.isSubmitting = true;
-            confirmBtn.disabled = true;
-            const originalHtml = confirmBtn.innerHTML;
-
-            confirmBtn.innerHTML = `
-                <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                <span>جاري تأكيد حجز الموعد...</span>
-            `;
-
-            // Resolve numeric branch ID to send
-            let branchIdToSend = parseInt(state.branchId, 10);
-            if (isNaN(branchIdToSend) || branchIdToSend <= 0) {
-                branchIdToSend = 1;
-            }
-
-            // Resolve numeric service ID to send
-            let serviceIdToSend = parseInt(state.serviceId, 10);
-            if (isNaN(serviceIdToSend) || serviceIdToSend <= 0) {
-                serviceIdToSend = 1;
-            }
-
-            const payload = {
-                branch_id: branchIdToSend,
-                appointment_date: state.date || new Date().toISOString().split('T')[0],
-                start_time: parseTimeTo24H(state.time || state.slotId),
-                service_id: serviceIdToSend,
-                consultation_type: state.serviceId === 'telehealth' ? 'video_call' : 'in_clinic',
-                patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
-                patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
-                notes: state.notes || null,
-            };
-
-            api.post('/v1/appointments', payload)
-                .then((res) => {
-                    const bookingCode = res?.booking_code || res?.data?.booking_code || 'APT-2026-0001';
-                    const appointmentId = res?.data?.id || '';
-
-                    // Cache in sessionStorage for fast client-side ticket access
-                    try {
-                        sessionStorage.setItem('last_booked_appointment', JSON.stringify({
-                            booking_code: bookingCode,
-                            appointment_id: appointmentId,
-                            branch_name: state.branchName,
-                            branch_address: state.branchAddress,
-                            date: state.date,
-                            date_formatted: `${state.dateDayName} ${state.dateDayNumber}`,
-                            time: state.time,
-                            service_title: state.serviceTitle,
-                            service_price: state.servicePriceFormatted,
-                            patient_name: state.patientName,
-                            patient_phone: state.patientPhone,
-                        }));
-                    } catch (e) {
-                        console.warn('Could not cache booked appointment to sessionStorage', e);
-                    }
-
-                    // Populate Confirmation Sheet if modal elements exist
-                    if (confirmedCodeEl) confirmedCodeEl.textContent = bookingCode;
-                    if (confirmedBranchNameEl) confirmedBranchNameEl.textContent = state.branchName;
-                    if (confirmedBranchAddressEl) confirmedBranchAddressEl.textContent = state.branchAddress;
-                    if (confirmedDateEl) confirmedDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
-                    if (confirmedTimeEl) confirmedTimeEl.textContent = state.time;
-                    if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
-                    if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;
-
-                    showToast('تم تأكيد حجز الموعد بنجاح دون أي تعارض!', 'success');
-
-                    // Auto-redirect to 08_BookingPaymentScreen with appointment query parameters
-                    setTimeout(() => {
-                        window.location.href = `/mobile/booking/payment?booking_code=${encodeURIComponent(bookingCode)}&appointment_id=${encodeURIComponent(appointmentId)}`;
-                    }, 500);
-                })
-                .catch((error) => {
-                    console.error('Booking submission error:', error);
-                    state.isSubmitting = false;
-                    confirmBtn.disabled = false;
-                    confirmBtn.innerHTML = originalHtml;
-
-                    const message = error?.message || 'عذراً، حدث خطأ أثناء تأكيد الحجز. يرجى اختيار موعد آخر أو التحقق من البيانات.';
-                    showToast(message, 'error');
-                });
+            handleFinalSubmit();
         }
-    });
+    }
+
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', handleNextStep);
+    }
+
+    const step1NextBtn = document.getElementById('step-1-next-btn');
+    if (step1NextBtn) {
+        step1NextBtn.addEventListener('click', () => {
+            if (!validateStep(1)) return;
+            updateStepUI(2);
+        });
+    }
+
+    const step2NextBtn = document.getElementById('step-2-next-btn');
+    if (step2NextBtn) {
+        step2NextBtn.addEventListener('click', () => {
+            if (!validateStep(2)) return;
+            updateStepUI(3);
+        });
+    }
+
+    const step2PrevBtn = document.getElementById('step-2-prev-btn');
+    if (step2PrevBtn) {
+        step2PrevBtn.addEventListener('click', () => {
+            if (hasStep1) {
+                updateStepUI(1);
+            }
+        });
+    }
+
+    const step3ConfirmBtn = document.getElementById('step-3-confirm-btn');
+    if (step3ConfirmBtn) {
+        step3ConfirmBtn.addEventListener('click', handleFinalSubmit);
+    }
+
+    const step3PrevBtn = document.getElementById('step-3-prev-btn');
+    if (step3PrevBtn) {
+        step3PrevBtn.addEventListener('click', () => {
+            updateStepUI(2);
+        });
+    }
 
     // --- Header Back Button Handler ---
     if (headerBackBtn) {
         headerBackBtn.addEventListener('click', (e) => {
-            if (currentStep > 1) {
+            if (hasStep1 && currentStep > 1) {
                 e.preventDefault();
                 updateStepUI(currentStep - 1);
+            } else if (!hasStep1 && currentStep === 3) {
+                e.preventDefault();
+                updateStepUI(2);
             }
         });
     }
 
     // Modal Close
     if (successBackdrop) {
-        successBackdrop.addEventListener('click', () => {
-            if (successSheet) {
-                successSheet.classList.remove('translate-y-0');
-                successSheet.classList.add('translate-y-full');
+        successBackdrop.addEventListener('click', (e) => {
+            if (e.target === successBackdrop) {
+                successBackdrop.classList.add('hidden');
             }
-            setTimeout(() => {
-                if (successModal) {
-                    successModal.classList.remove('opacity-100', 'pointer-events-auto');
-                    successModal.classList.add('opacity-0', 'pointer-events-none');
-                }
-            }, 300);
         });
     }
+    if (successCloseBtn) {
+        successCloseBtn.addEventListener('click', () => {
+            if (successBackdrop) successBackdrop.classList.add('hidden');
+        });
+    }
+
+    // Initial UI Setup
+    updateStepUI(currentStep);
 }

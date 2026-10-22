@@ -43,8 +43,14 @@
                 </p>
             </div>
 
-            <!-- Action Buttons -->
+            <!-- Action Buttons (Swapped: تراجع أولاً ثم نعم ألغِ الموعد) -->
             <div class="space-y-2 pt-1 text-xs font-black">
+                <button type="button"
+                        @click="showCancelModal = false"
+                        :disabled="isCancelling"
+                        class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border/70 py-2.5 px-4 rounded-xl transition-all cursor-pointer">
+                    تراجع والاحتفاظ بالموعد
+                </button>
                 <button type="button"
                         @click="handleCancel()"
                         :disabled="isCancelling"
@@ -52,12 +58,6 @@
                     <span x-show="!isCancelling" class="material-symbols-outlined text-[16px]">check</span>
                     <span x-show="isCancelling" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                     <span x-text="isCancelling ? 'جاري الإلغاء...' : 'نعم، ألغِ الموعد'"></span>
-                </button>
-                <button type="button"
-                        @click="showCancelModal = false"
-                        :disabled="isCancelling"
-                        class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border/70 py-2 px-4 rounded-xl transition-all cursor-pointer">
-                    تراجع والاحتفاظ بالموعد
                 </button>
             </div>
         </div>

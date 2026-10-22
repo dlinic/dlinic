@@ -1,48 +1,49 @@
 @props([
-    'bookingId' => 'APT-2026-908',
+    'bookingId' => 'APT-2026-0001',
     'status' => 'مؤكد ومعتمد',
     'statusKey' => 'confirmed',
-    'doctorName' => 'د. أحمد خليل',
-    'doctorSpecialty' => 'استشاري القلب والقسطرة التداخلية',
-    'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
-    'service' => 'كشف استشاري قلب وقسطرة',
-    'patientName' => 'محمد صابر إبراهيم',
-    'patientPhone' => '01012345678',
+    'doctorName' => 'د. سارة أحمد حسن',
+    'doctorSpecialty' => 'استشاري أول طب الأطفال والحديثي الولادة',
+    'avatar' => '',
+    'service' => 'كشف أطفال عام واستشارة',
+    'patientName' => 'محمد صابر',
+    'patientPhone' => '01099248764',
     'date' => 'الخميس 19 أكتوبر 2026',
-    'time' => '04:30 م',
-    'fee' => '450 ج.م',
-    'paidStatus' => 'مدفوع إلكترونياً (Visa ****4012)',
+    'time' => '10:00 ص',
+    'fee' => '350 ج.م',
+    'paidStatus' => 'الدفع عند الوصول (كاش)',
     'qrCode' => '',
 ])
 
 @php
+    $resolvedAvatar = $avatar ?: asset('images/doctors/dr_sara_portrait.png');
     $statusBadgeClass = match($statusKey) {
-        'confirmed' => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
-        'cancelled', 'rejected' => 'bg-rose-500/20 text-rose-300 border-rose-400/30',
-        'rescheduled', 'pending' => 'bg-amber-500/20 text-amber-300 border-amber-400/30',
-        default => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+        'confirmed' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        'cancelled', 'rejected' => 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+        'rescheduled', 'pending' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+        default => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
     };
 @endphp
 
 {{--
     ==============================================================================
-    🌟 Digital Boarding Pass Ticket Component (1px Border strictly)
+    🌟 Digital Boarding Pass Ticket Component (Clean Unified Style)
     ==============================================================================
 --}}
 <div class="bg-clinic-card rounded-3xl border border-clinic-border/80 overflow-hidden shadow-sm relative select-none text-right">
-    <!-- 1. Header Gradient with Ticket Accent -->
-    <div class="bg-gradient-to-r from-clinic-primary via-clinic-primary to-clinic-accent p-4 text-white flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center shrink-0 border border-white/20 shadow-2xs">
-                <span class="material-symbols-outlined text-[20px] text-white">confirmation_number</span>
+    <!-- 1. Ticket Header Row (Clean unified card style without gradient) -->
+    <div class="p-3.5 border-b border-clinic-border/60 flex items-center justify-between gap-2 bg-clinic-bg-subtle/40">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/15">
+                <span class="material-symbols-outlined text-[18px]">confirmation_number</span>
             </div>
             <div class="min-w-0">
-                <span class="text-[10px] text-white/80 font-bold block">رقم التذكرة الإلكترونية</span>
-                <span class="text-sm font-mono font-black tracking-wider text-white truncate block" id="ticket-booking-code">{{ $bookingId }}</span>
+                <span class="text-[10px] text-clinic-muted font-bold block">رقم التذكرة الإلكترونية</span>
+                <span class="text-xs font-mono font-black tracking-wider text-clinic-primary truncate block dir-ltr" id="ticket-booking-code">{{ $bookingId }}</span>
             </div>
         </div>
 
-        <span class="{{ $statusBadgeClass }} text-[11px] font-black px-3 py-1 rounded-full border shadow-2xs shrink-0 flex items-center gap-1.5" id="appointment-status-badge">
+        <span class="{{ $statusBadgeClass }} text-[11px] font-black px-2.5 py-1 rounded-xl border shadow-2xs shrink-0 flex items-center gap-1.5" id="appointment-status-badge">
             <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
             <span>{{ $status }}</span>
         </span>
@@ -52,12 +53,10 @@
     <div class="p-4 border-b border-clinic-border/60">
         <div class="flex items-center gap-3.5">
             <div class="relative shrink-0 w-14 h-14">
-                <img src="{{ $avatar }}"
+                <img src="{{ $resolvedAvatar }}"
                      alt="{{ $doctorName }}"
-                     class="w-14 h-14 rounded-2xl object-cover border border-clinic-border shadow-2xs"/>
-                <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-clinic-primary text-white flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[10px] fill">verified</span>
-                </div>
+                     class="w-14 h-14 rounded-2xl object-cover border border-clinic-border shadow-2xs"
+                     onerror="this.src='{{ asset('images/doctors/dr_sara_portrait.png') }}'"/>
             </div>
             <div class="min-w-0 flex-1">
                 <h4 class="text-sm font-black text-clinic-text truncate">{{ $doctorName }}</h4>
@@ -124,7 +123,7 @@
                         <span class="material-symbols-outlined text-[13px] text-emerald-500">check_circle</span>
                         <span>حالة السداد</span>
                     </span>
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400 text-[11px] block truncate leading-tight">{{ $paidStatus }}</span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400 text-[11px] block leading-tight">{{ $paidStatus }}</span>
                 </div>
             </div>
         </div>
@@ -138,7 +137,10 @@
                 <div class="absolute bottom-1 right-1 w-3 h-3 border-b-2 border-r-2 border-clinic-primary rounded-br-md"></div>
                 <div class="absolute bottom-1 left-1 w-3 h-3 border-b-2 border-l-2 border-clinic-primary rounded-bl-md"></div>
 
-                <img src="{{ $qrCode }}" alt="QR Code" class="w-36 h-36 object-contain"/>
+                <img src="{{ $qrCode ?: 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($bookingId) }}"
+                     alt="QR Code"
+                     class="w-36 h-36 object-contain"
+                     onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={{ urlencode($bookingId) }}'"/>
             </div>
             <span class="text-[10px] text-clinic-muted font-bold block leading-relaxed max-w-[270px]">
                 امسح الرمز في كشك الاستقبال بالعيادة لتسجيل الحضور فوراً

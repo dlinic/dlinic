@@ -163,7 +163,7 @@ class LoginPage {
 
                     // Step 1: Check phone to identify account type (staff or patient)
                     const checkRes = await authService.checkPhone(normPhone, clinicId || undefined);
-                    const userType = checkRes?.data?.user_type || checkRes?.user_type || 'patient';
+                    const detectedUserType = checkRes?.data?.user_type || checkRes?.user_type || 'patient';
                     const requiresRegister = checkRes?.data?.requires_register || checkRes?.requires_register;
                     const resolvedClinicId = checkRes?.clinic_id || checkRes?.data?.clinic_id || clinicId;
                     if (resolvedClinicId) {
@@ -180,16 +180,10 @@ class LoginPage {
                         return;
                     }
 
-                    // Step 2: Perform Login based on user type
+                    // Step 2: Try the patient and staff contracts without exposing account type.
                     let loginRes;
-                    if (userType === 'staff') {
-                        loginRes = await authService.staffLogin({
-                            phone: normPhone,
-                            password,
-                            clinic_id: clinicId || undefined,
-                            remember_me: rememberMe,
-                        });
-                    } else {
+                    let userType = "patient";
+                    try {
                         loginRes = await authService.patientLogin({
                             phone: normPhone,
                             password,
@@ -197,10 +191,19 @@ class LoginPage {
                             remember_me: rememberMe,
                         });
 
-                        // Automatically fulfill any pending workspace join from guest handoff
                         try {
                             await processPendingWorkspaceJoin();
                         } catch (_) {}
+                    } catch (patientError) {
+                        if (![401, 404].includes(patientError?.status)) throw patientError;
+
+                        loginRes = await authService.staffLogin({
+                            phone: normPhone,
+                            password,
+                            clinic_id: clinicId || undefined,
+                            remember_me: rememberMe,
+                        });
+                        userType = "staff";
                     }
 
                     const activeClinicId = loginRes?.clinic_id || loginRes?.user?.clinic_id || null;
@@ -234,11 +237,23 @@ class LoginPage {
                             phone: phoneInput,
                             password: passwordInput,
                         });
-                        errMessage = null; // Do NOT show toast: displayed directly under inputs with danger border
-                    } else if (error.status === 401) {
-                        setFieldError(passwordInput, t('login.error_401', 'بيانات الدخول غير صحيحة، يرجى التأكد من كلمة المرور.'));
+                        const firstErr = Object.values(error.errors).flat()[0];
+                        if (firstErr) {
+                            showToast({
+                                message: firstErr,
+                                type: 'error'
+                            });
+                        }
+                        errMessage = null;
+                    } else if (error.status === 401 || error.errorCode === 'INVALID_CREDENTIALS') {
+                        const msg = error.message || t('login.error_401', 'بيانات الدخول غير صحيحة، يرجى التأكد من كلمة المرور.');
+                        setFieldError(passwordInput, msg);
                         passwordInput.focus();
-                        errMessage = null; // Do NOT show toast: displayed directly under password input
+                        showToast({
+                            message: msg,
+                            type: 'error'
+                        });
+                        errMessage = null;
                     } else if (error.status === 403) {
                         errMessage = t('login.error_403', 'عذراً، هذا الحساب غير مصرح له أو معطل حالياً من قِبل الإدارة.');
                     } else if (error.status === 429) {

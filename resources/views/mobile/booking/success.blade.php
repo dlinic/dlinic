@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'appointments'" :hideBottomNav="false">
-    <x-slot:title>تم تأكيد الحجز بنجاح - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>تم تأكيد الحجز بنجاح - {{ $data['doctor_name'] ?? 'عيادة د. سارة أحمد حسن' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative bg-clinic-bg overflow-hidden" dir="rtl">
         <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع بروفايل الطبيب) -->
@@ -14,7 +14,7 @@
         </div>
 
         <!-- 🔹 2. Main Scrollable Content Body Component Tree -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-20 text-center">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 pt-2 space-y-3 pb-36 text-center">
             <!-- 🌟 2.1 شارة الاحتفال وتأكيد الحجز -->
             <x-mobile.booking.success.celebration-header
                 :bookingId="$data['booking_id']"

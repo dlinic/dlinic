@@ -48,8 +48,6 @@
             :avatarImage="$clinicLogo"
             :title="$clinic ? $clinicTitle : 'Dlinic'"
             :subtitle="$clinic ? $doctorSubtitle : 'منظومة الرعاية الصحية الذكية'"
-            :actionText="__('mobile.common.skip')"
-            :actionUrl="$clinicId ? '/mobile/auth-welcome?clinic_id=' . $clinicId : '/mobile/auth-welcome'"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />

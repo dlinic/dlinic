@@ -179,6 +179,34 @@
                         <span>إمكانية تقسيط الكشف الطبي والعمليات حتى 12 شهراً بدون فوائد عبر حسابك في فاليو أو البطاقات الائتمانية للبنوك المتعاقدة.</span>
                     </div>
                 @endif
+
+                <!-- Interactive Sub-Input: Moyasar STC Pay -->
+                @if ($method['id'] === 'moyasar_stcpay')
+                    <div id="stcpay-input-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-3 bg-clinic-card rounded-2xl border border-clinic-primary/30 space-y-2 shadow-xs">
+                        <label class="text-[11px] font-bold text-clinic-text flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[15px] text-clinic-primary">phone_iphone</span>
+                            <span>رقم جوال محفظة STC Pay:</span>
+                        </label>
+                        <input type="tel"
+                               id="stcpay-phone-number"
+                               placeholder="05XXXXXXXX"
+                               dir="ltr"
+                               value="{{ auth('patient')->user()?->phone ?? '' }}"
+                               class="w-full bg-clinic-bg border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold font-mono text-clinic-text focus:outline-hidden focus:border-clinic-primary transition-all text-center tracking-widest" />
+                        <p class="text-[9.5px] text-clinic-muted leading-relaxed">سيصلك رمز تأكيد (OTP) عبر رسالة نصية من STC Pay لإتمام السداد فوراً.</p>
+                    </div>
+                @endif
+
+                <!-- Interactive Note: Moyasar Apple Pay -->
+                @if ($method['id'] === 'moyasar_applepay')
+                    <div id="applepay-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-2.5 bg-slate-900 text-white rounded-2xl flex items-center justify-between text-xs font-bold shadow-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-slate-200">phone_iphone</span>
+                            <span class="text-[11px]">جاهز للسداد المباشر عبر Apple Pay</span>
+                        </div>
+                        <span class="text-[9.5px] text-emerald-400 font-mono">Face ID / Touch ID</span>
+                    </div>
+                @endif
             </div>
         @endforeach
     </div>
@@ -193,6 +221,8 @@
         const walletContainer = document.getElementById('wallet-input-container');
         const kioskContainer = document.getElementById('kiosk-info-container');
         const valuContainer = document.getElementById('valu-info-container');
+        const stcpayContainer = document.getElementById('stcpay-input-container');
+        const applepayContainer = document.getElementById('applepay-info-container');
 
         allCards.forEach(function (card) {
             card.addEventListener('click', function () {
@@ -248,6 +278,14 @@
                 if (valuContainer) {
                     valuContainer.classList.toggle('hidden', methodId !== 'paymob_valu');
                     valuContainer.classList.toggle('block', methodId === 'paymob_valu');
+                }
+                if (stcpayContainer) {
+                    stcpayContainer.classList.toggle('hidden', methodId !== 'moyasar_stcpay');
+                    stcpayContainer.classList.toggle('block', methodId === 'moyasar_stcpay');
+                }
+                if (applepayContainer) {
+                    applepayContainer.classList.toggle('hidden', methodId !== 'moyasar_applepay');
+                    applepayContainer.classList.toggle('block', methodId === 'moyasar_applepay');
                 }
 
                 // Dispatch event with rich detail

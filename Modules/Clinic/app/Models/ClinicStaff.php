@@ -208,4 +208,20 @@ class ClinicStaff extends Authenticatable
     {
         return $this->hasMany(\Modules\Patient\Models\Prescription::class, 'doctor_id');
     }
+
+    /**
+     * Relationship: ClinicStaff has many payment gateway configurations.
+     */
+    public function paymentGateways(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\Modules\Payment\Models\ClinicPaymentGateway::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Relationship: ClinicStaff active payment gateway.
+     */
+    public function activePaymentGateway(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\Modules\Payment\Models\ClinicPaymentGateway::class, 'clinic_staff_id')->where('is_active', true);
+    }
 }

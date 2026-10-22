@@ -132,7 +132,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
 
         globalThis.navigator = {
             mediaDevices: {
-                getUserMedia: async () => ({})
+                getUserMedia: async () => mockStream
             }
         };
 
@@ -155,8 +155,8 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
         };
 
         let capturedCallback = null;
-        const originalDecode = BrowserQRCodeReader.prototype.decodeFromConstraints;
-        BrowserQRCodeReader.prototype.decodeFromConstraints = async function (constraints, video, callback) {
+        const originalDecode = BrowserQRCodeReader.prototype.decodeFromStream;
+        BrowserQRCodeReader.prototype.decodeFromStream = async function (constraints, video, callback) {
             capturedCallback = callback;
             return mockControls;
         };
@@ -164,7 +164,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
         try {
             const scanPromise = platformCamera.scanQr({ videoElement: mockVideo });
 
-            // Allow promise microtasks to run so decodeFromConstraints is invoked
+            // Allow promise microtasks to run so decodeFromStream is invoked
             await new Promise((r) => setTimeout(r, 10));
 
             assert.equal(platformCamera.isScanning(), true);
@@ -192,7 +192,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
             assert.equal(mockVideo.srcObject, null, 'video.srcObject must be reset to null');
             assert.equal(platformCamera.isScanning(), false, 'isScanning must be false after completion');
         } finally {
-            BrowserQRCodeReader.prototype.decodeFromConstraints = originalDecode;
+            BrowserQRCodeReader.prototype.decodeFromStream = originalDecode;
             platformCamera.stopScanning();
         }
     });
@@ -202,7 +202,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
 
         globalThis.navigator = {
             mediaDevices: {
-                getUserMedia: async () => ({})
+                getUserMedia: async () => mockStream
             }
         };
 
@@ -219,8 +219,8 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
             stop: () => { controlsStopCount++; }
         };
 
-        const originalDecode = BrowserQRCodeReader.prototype.decodeFromConstraints;
-        BrowserQRCodeReader.prototype.decodeFromConstraints = async function () {
+        const originalDecode = BrowserQRCodeReader.prototype.decodeFromStream;
+        BrowserQRCodeReader.prototype.decodeFromStream = async function () {
             return mockControls;
         };
 
@@ -238,7 +238,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
             assert.equal(mockVideo.srcObject, null, 'video.srcObject must be cleared');
             assert.equal(platformCamera.isScanning(), false, 'isScanning must be reset to false');
         } finally {
-            BrowserQRCodeReader.prototype.decodeFromConstraints = originalDecode;
+            BrowserQRCodeReader.prototype.decodeFromStream = originalDecode;
         }
     });
 
@@ -247,13 +247,13 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
 
         globalThis.navigator = {
             mediaDevices: {
-                getUserMedia: async () => ({})
+                getUserMedia: async () => ({ getTracks: () => [] })
             }
         };
 
         let resolveDecode = null;
-        const originalDecode = BrowserQRCodeReader.prototype.decodeFromConstraints;
-        BrowserQRCodeReader.prototype.decodeFromConstraints = function () {
+        const originalDecode = BrowserQRCodeReader.prototype.decodeFromStream;
+        BrowserQRCodeReader.prototype.decodeFromStream = function () {
             return new Promise((resolve) => {
                 resolveDecode = resolve;
             });
@@ -275,7 +275,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
             assert.equal(outcome.code, 'CANCELLED');
             assert.equal(platformCamera.isScanning(), false);
         } finally {
-            BrowserQRCodeReader.prototype.decodeFromConstraints = originalDecode;
+            BrowserQRCodeReader.prototype.decodeFromStream = originalDecode;
             platformCamera.stopScanning();
         }
     });
@@ -285,7 +285,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
 
         globalThis.navigator = {
             mediaDevices: {
-                getUserMedia: async () => ({})
+                getUserMedia: async () => ({ getTracks: () => [{ stop: () => { lateTrackStopped = true; } }] })
             }
         };
 
@@ -302,8 +302,8 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
         };
 
         let resolveDecode = null;
-        const originalDecode = BrowserQRCodeReader.prototype.decodeFromConstraints;
-        BrowserQRCodeReader.prototype.decodeFromConstraints = function () {
+        const originalDecode = BrowserQRCodeReader.prototype.decodeFromStream;
+        BrowserQRCodeReader.prototype.decodeFromStream = function () {
             return new Promise((resolve) => {
                 resolveDecode = resolve;
             });
@@ -316,7 +316,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
             // User cancels / stops scanning BEFORE permission is granted
             platformCamera.stopScanning();
 
-            // Later, permission prompt finishes and decodeFromConstraints resolves
+            // Later, permission prompt finishes and decodeFromStream resolves
             resolveDecode(mockControls);
             await new Promise((r) => setTimeout(r, 10));
 
@@ -326,7 +326,7 @@ describe('NativePHP Mobile Platform Adapter (Truthful Zero-Network Contract)', (
             assert.equal(lateTrackStopped, true, 'Late video tracks must be immediately stopped');
             assert.equal(mockVideo.srcObject, null, 'Video srcObject must be cleared');
         } finally {
-            BrowserQRCodeReader.prototype.decodeFromConstraints = originalDecode;
+            BrowserQRCodeReader.prototype.decodeFromStream = originalDecode;
             platformCamera.stopScanning();
         }
     });

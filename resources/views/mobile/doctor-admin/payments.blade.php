@@ -2,7 +2,7 @@
     <x-slot:title>مدفوعات المواعيد - عيادة د. أحمد خليل</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="مدفوعات المواعيد" subtitle="حالة عمليات الدفع الإلكتروني (Paymob)" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="مدفوعات المواعيد" subtitle="حالة عمليات السداد الإلكتروني (Moyasar / Paymob)" :showMenu="true" :showThemeToggle="false" />
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
 
@@ -81,7 +81,7 @@
             {{-- ملاحظة: القراءة فقط --}}
             <p class="text-[9px] text-clinic-muted text-center px-4 leading-relaxed">
                 <span class="material-symbols-outlined text-[11px] align-middle">info</span>
-                حالة الدفع تُحدَّث تلقائياً عبر Webhook من Paymob. لا يمكن تعديلها يدوياً.
+                حالة الدفع تُحدَّث تلقائياً عبر إشعارات Webhook المباشرة من بوابات الدفع (Moyasar / Paymob).
             </p>
         </div>
     </div>

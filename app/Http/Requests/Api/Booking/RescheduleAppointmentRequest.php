@@ -13,6 +13,23 @@ class RescheduleAppointmentRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('start_time') && $this->input('start_time')) {
+            $rawTime = trim((string) $this->input('start_time'));
+            if (preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $rawTime, $m)) {
+                $this->merge(['start_time' => sprintf('%02d:%02d', (int) $m[1], (int) $m[2])]);
+            }
+        }
+
+        if ($this->has('end_time') && $this->input('end_time')) {
+            $rawEndTime = trim((string) $this->input('end_time'));
+            if (preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $rawEndTime, $m)) {
+                $this->merge(['end_time' => sprintf('%02d:%02d', (int) $m[1], (int) $m[2])]);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -32,8 +49,8 @@ class RescheduleAppointmentRequest extends FormRequest
         return [
             'appointment_date.required' => 'تاريخ الموعد الجديد مطلوب.',
             'appointment_date.date_format' => 'صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).',
-            'start_time.required' => 'وقت البدء الجديد مطلوب.',
-            'start_time.date_format' => 'صيغة وقت البدء غير صالحة (يجب أن تكون HH:MM).',
+            'start_time.required' => 'يرجى تحديد وقت البدء الجديد.',
+            'start_time.date_format' => 'يرجى اختيار وقت البدء الجديد بصيغة صحيحة (ساعة:دقيقة).',
             'end_time.date_format' => 'صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).',
             'end_time.after' => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
             'branch_id.exists' => 'فرع العيادة المحدد غير موجود.',

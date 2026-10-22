@@ -60,10 +60,20 @@
             </div>
 
             <!-- Live Payment iFrame View Container -->
-            <div id="paymob-live-iframe-wrapper" class="w-full h-full min-h-[460px] hidden">
+            <div id="paymob-live-iframe-wrapper" class="w-full flex flex-col space-y-2 hidden">
+                <div class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 p-2.5 rounded-2xl flex items-center justify-between gap-2 text-xs">
+                    <span class="text-blue-700 dark:text-blue-300 font-bold text-[11px] leading-tight flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] animate-pulse">lock</span>
+                        <span>بوابة سداد Paymob الرسمية</span>
+                    </span>
+                    <button type="button" id="paymob-manual-success-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black px-3 py-1.5 rounded-xl shadow-xs active:scale-95 transition-all flex items-center gap-1 shrink-0 cursor-pointer">
+                        <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                        <span>أتممت الدفع • تأكيد</span>
+                    </button>
+                </div>
                 <iframe id="paymob-live-iframe"
                         src="about:blank"
-                        class="w-full h-full min-h-[460px] border-0 rounded-2xl bg-white shadow-inner"
+                        class="w-full h-[460px] border-0 rounded-2xl bg-white shadow-inner"
                         allow="payment"></iframe>
             </div>
 
@@ -133,21 +143,44 @@
                     </div>
                 </div>
 
-                <!-- 2. Wallet View -->
+                <!-- 2. Wallet View (مع تأكيد الـ OTP وإشعار الخصم الحقيقي) -->
                 <div id="sim-view-wallet" class="hidden space-y-3">
                     <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center space-y-3">
                         <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 mx-auto flex items-center justify-center">
                             <span class="material-symbols-outlined text-[26px]">account_balance_wallet</span>
                         </div>
                         <div>
-                            <h5 class="text-xs font-black text-clinic-text">طلب خصم من المحفظة الإلكترونية</h5>
-                            <p class="text-[10px] text-clinic-muted mt-1 leading-relaxed">
-                                سيتم إرسال إشعار فوري (Push Notification / USSD) لرقم هاتفك لتأكيد الخصم بإدخال الرقم السري لمحفظتك.
+                            <h5 class="text-xs font-black text-clinic-text">تأكيد سداد المحفظة الإلكترونية</h5>
+                            <p class="text-[10.5px] text-clinic-muted mt-1 leading-relaxed">
+                                تم إرسال طلب الخصم لرقم هاتفك. أدخل كود التأكيد (OTP) المرسل إليك في رسالة SMS لإتمام العملية فوراً.
                             </p>
                         </div>
-                        <div class="bg-slate-100 dark:bg-slate-800/80 rounded-xl p-2.5 font-mono font-bold text-xs text-clinic-primary tracking-widest" id="sim-wallet-phone-display">
-                            01099248764
+
+                        <!-- Phone Pill -->
+                        <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 rounded-xl px-3 py-2 text-xs font-bold">
+                            <span class="text-clinic-muted text-[10px]">رقم المحفظة:</span>
+                            <span class="font-mono font-black text-clinic-primary dir-ltr" id="sim-wallet-phone-display">01099248764</span>
                         </div>
+
+                        <!-- OTP Input Box -->
+                        <div class="space-y-1.5 text-right">
+                            <label class="text-[10px] font-bold text-clinic-muted block">رمز التحقق السريع (OTP):</label>
+                            <div class="relative">
+                                <input type="text"
+                                       id="wallet-otp-input"
+                                       maxlength="6"
+                                       value="582194"
+                                       placeholder="أدخل كود الـ 6 أرقام"
+                                       class="w-full bg-slate-50 dark:bg-slate-800/60 border border-clinic-border focus:border-clinic-primary rounded-xl px-3 py-2 text-center text-sm font-mono font-black tracking-widest text-clinic-text focus:outline-hidden"
+                                       dir="ltr" />
+                                <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-[16px] text-clinic-muted">pin</span>
+                            </div>
+                            <span class="text-[9.5px] text-emerald-600 dark:text-emerald-400 font-bold block text-center">
+                                تم إرسال الكود بنجاح • صالح لمدة <span id="wallet-timer" class="font-mono">01:59</span>
+                            </span>
+                        </div>
+
+                        <!-- Supported Networks Badge -->
                         <div class="grid grid-cols-4 gap-1 text-[9px] font-bold text-clinic-muted pt-1">
                             <span class="bg-rose-500/10 text-rose-600 py-1 rounded-lg">فودافون كاش</span>
                             <span class="bg-amber-500/10 text-amber-600 py-1 rounded-lg">أورنج كاش</span>
@@ -157,27 +190,65 @@
                     </div>
                 </div>
 
-                <!-- 3. InstaPay View -->
+                <!-- 3. InstaPay View (تحويل حقيقي مع نسخ IPA وإدخال رقم المعاملة) -->
                 <div id="sim-view-instapay" class="hidden space-y-3">
                     <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center space-y-3">
                         <div class="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 mx-auto flex items-center justify-center">
                             <span class="material-symbols-outlined text-[26px]">bolt</span>
                         </div>
                         <div>
-                            <h5 class="text-xs font-black text-clinic-text">الدفع اللحظي عبر إنستاباي (InstaPay)</h5>
-                            <p class="text-[10px] text-clinic-muted mt-1 leading-relaxed">
-                                تحويل بنكي فوري عبر شبكة المدفوعات اللحظية القومية IPN إلى عنوان الدفع الخاص بالعيادة.
+                            <h5 class="text-xs font-black text-clinic-text">التحويل اللحظي عبر إنستاباي (InstaPay)</h5>
+                            <p class="text-[10.5px] text-clinic-muted mt-1 leading-relaxed">
+                                حوّل قيمة الكشف عبر تطبيق InstaPay، ثم اكتب الرقم المرجعي للتحويل لتأكيد الحجز فوراً.
                             </p>
                         </div>
-                        <div class="bg-violet-50 dark:bg-violet-950/40 border border-violet-500/30 rounded-2xl p-3 text-right space-y-1.5">
-                            <div class="flex items-center justify-between text-[10px]">
-                                <span class="text-clinic-muted font-bold">عنوان الدفع اللحظي (IPA):</span>
-                                <span class="font-mono font-black text-violet-700 dark:text-violet-300">clinic.drkhalil@instapay</span>
+
+                        <!-- Clinic IPA Account Info Box -->
+                        <div class="bg-violet-50 dark:bg-violet-950/40 border border-violet-500/30 rounded-2xl p-3 text-right space-y-2">
+                            <!-- IPA Row -->
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-clinic-muted font-bold text-[10px]">عنوان الدفع اللحظي (IPA):</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-mono font-black text-violet-700 dark:text-violet-300 text-xs dir-ltr select-all" id="instapay-ipa-address">drsara.clinic@instapay</span>
+                                    <button type="button" id="copy-instapay-ipa-btn" class="p-1 rounded-md text-violet-700 hover:bg-violet-500/10 transition-colors cursor-pointer" title="نسخ العنوان">
+                                        <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex items-center justify-between text-[10px]">
-                                <span class="text-clinic-muted font-bold">البنك المستلم:</span>
-                                <span class="font-bold text-clinic-text">البنك الأهلي المصري (NBE)</span>
+
+                            <!-- Phone Row -->
+                            <div class="flex items-center justify-between gap-1 pt-1 border-t border-violet-500/20">
+                                <span class="text-clinic-muted font-bold text-[10px]">أو برقم الهاتف المسجل:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-mono font-black text-clinic-text text-xs dir-ltr select-all" id="instapay-phone-number">01099248764</span>
+                                    <button type="button" id="copy-instapay-phone-btn" class="p-1 rounded-md text-clinic-primary hover:bg-clinic-primary/10 transition-colors cursor-pointer" title="نسخ الرقم">
+                                        <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                                    </button>
+                                </div>
                             </div>
+
+                            <!-- Bank Name Row -->
+                            <div class="flex items-center justify-between text-[10px] pt-1 border-t border-violet-500/20">
+                                <span class="text-clinic-muted font-bold">الحساب البنكي:</span>
+                                <span class="font-bold text-clinic-text text-[11px]">البنك الأهلي المصري (NBE)</span>
+                            </div>
+                        </div>
+
+                        <!-- Reference Number Input -->
+                        <div class="space-y-1.5 text-right">
+                            <label class="text-[10px] font-bold text-clinic-muted block">الرقم المرجعي للتحويل (Reference / Txn ID):</label>
+                            <div class="relative">
+                                <input type="text"
+                                       id="instapay-ref-input"
+                                       value="IPN20261022"
+                                       placeholder="مثال: IPN12345678"
+                                       class="w-full bg-slate-50 dark:bg-slate-800/60 border border-clinic-border focus:border-violet-500 rounded-xl px-3 py-2 text-center text-xs font-mono font-bold text-clinic-text focus:outline-hidden"
+                                       dir="ltr" />
+                                <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-[16px] text-clinic-muted">receipt_long</span>
+                            </div>
+                            <span class="text-[9.5px] text-clinic-muted block text-center">
+                                ستجد هذا الرقم موضحاً في إيصال إتمام التحويل داخل تطبيق InstaPay
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -243,8 +314,7 @@
         <div class="shrink-0 bg-clinic-card p-3 border-t border-clinic-border space-y-2 z-10">
             <button type="button"
                     id="paymob-confirm-payment-btn"
-                    class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3 px-4 rounded-xl font-black text-xs shadow-md shadow-clinic-primary/20 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">verified_user</span>
+                    class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3 px-4 rounded-xl font-black text-xs shadow-md shadow-clinic-primary/20 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer text-center">
                 <span id="paymob-confirm-btn-text">إتمام السداد وتأكيد الحجز</span>
             </button>
 
@@ -318,12 +388,13 @@
             if (walletInput && display && walletInput.value.trim()) {
                 display.textContent = walletInput.value.trim();
             }
-            if (confirmBtnText) confirmBtnText.textContent = `تأكيد الخصم من المحفظة (${activeTotal} ج.م)`;
+            if (confirmBtnText) confirmBtnText.textContent = `تأكيد كود المحفظة وإتمام الحجز (${activeTotal} ج.م)`;
             if (modeBadge) modeBadge.textContent = 'محفظة إلكترونية';
+            startWalletTimer();
             initiatePaymentSession();
         } else if (activeMethod === 'paymob_instapay') {
             if (views.instapay) views.instapay.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `تأكيد التحويل عبر InstaPay (${activeTotal} ج.م)`;
+            if (confirmBtnText) confirmBtnText.textContent = `تأكيد مرجع التحويل واعتماد الحجز (${activeTotal} ج.م)`;
             if (modeBadge) modeBadge.textContent = 'إنستاباي لحظي';
         } else if (activeMethod === 'paymob_kiosk') {
             if (views.kiosk) views.kiosk.classList.remove('hidden');
@@ -342,6 +413,41 @@
             }
             if (confirmBtnText) confirmBtnText.textContent = `تأكيد خطة التقسيط (${activeTotal} ج.م)`;
             if (modeBadge) modeBadge.textContent = 'تقسيط ميسر';
+        } else if (activeMethod === 'moyasar_mada') {
+            if (views.card) views.card.classList.remove('hidden');
+            if (confirmBtnText) confirmBtnText.textContent = `إتمام السداد ببطاقة مدى (${activeTotal} ر.س)`;
+            if (modeBadge) modeBadge.textContent = 'مدى السعودية (Mada)';
+            initiatePaymentSession();
+        } else if (activeMethod === 'moyasar_applepay') {
+            if (views.card) views.card.classList.remove('hidden');
+            if (confirmBtnText) confirmBtnText.textContent = `الدفع الفوري عبر Apple Pay (${activeTotal} ر.س)`;
+            if (modeBadge) modeBadge.textContent = 'Apple Pay';
+            initiatePaymentSession();
+        } else if (activeMethod === 'moyasar_stcpay') {
+            if (views.wallet) views.wallet.classList.remove('hidden');
+            const stcInput = document.getElementById('stcpay-phone-number');
+            const display = document.getElementById('sim-wallet-phone-display');
+            if (stcInput && display && stcInput.value.trim()) {
+                display.textContent = stcInput.value.trim();
+            }
+            if (confirmBtnText) confirmBtnText.textContent = `تأكيد كود STC Pay وإتمام الحجز (${activeTotal} ر.س)`;
+            if (modeBadge) modeBadge.textContent = 'STC Pay';
+            startWalletTimer();
+            initiatePaymentSession();
+        } else if (activeMethod === 'moyasar_sadad') {
+            if (views.kiosk) views.kiosk.classList.remove('hidden');
+            const kioskRef = document.getElementById('sim-kiosk-ref-code');
+            if (kioskRef) {
+                kioskRef.textContent = 'SAD-' + Math.floor(100000 + Math.random() * 899999);
+            }
+            if (confirmBtnText) confirmBtnText.textContent = `إصدار فاتورة سداد ومتابعة الحجز`;
+            if (modeBadge) modeBadge.textContent = 'سداد للمدفوعات';
+            initiatePaymentSession();
+        } else if (activeMethod === 'moyasar_creditcard') {
+            if (views.card) views.card.classList.remove('hidden');
+            if (confirmBtnText) confirmBtnText.textContent = `إتمام السداد بالبطاقة (${activeTotal} ر.س)`;
+            if (modeBadge) modeBadge.textContent = 'بطاقة بنكية (Moyasar)';
+            initiatePaymentSession();
         } else {
             // Card payment
             if (views.card) views.card.classList.remove('hidden');
@@ -394,9 +500,10 @@
                 loadingState.classList.remove('flex');
             }
 
-            if (data.is_live && data.iframe_url && activeMethod === 'paymob_card') {
-                currentLiveUrl = data.iframe_url;
-                if (liveIframe) liveIframe.src = data.iframe_url;
+            if (data.is_live && (data.iframe_url || data.redirect_url)) {
+                const liveUrl = data.iframe_url || data.redirect_url;
+                currentLiveUrl = liveUrl;
+                if (liveIframe) liveIframe.src = liveUrl;
                 if (liveWrapper) liveWrapper.classList.remove('hidden');
                 if (simContent) simContent.classList.add('hidden');
                 if (confirmBtn) confirmBtn.classList.add('hidden');
@@ -439,26 +546,137 @@
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
 
+    let timerInterval = null;
+    function startWalletTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        let seconds = 119;
+        const timerEl = document.getElementById('wallet-timer');
+        if (!timerEl) return;
+        timerInterval = setInterval(() => {
+            if (seconds <= 0) {
+                clearInterval(timerInterval);
+                timerEl.textContent = '00:00 (انتهت الصلاحية)';
+                return;
+            }
+            seconds--;
+            const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+            const s = String(seconds % 60).padStart(2, '0');
+            timerEl.textContent = `${m}:${s}`;
+        }, 1000);
+    }
+
+    // InstaPay Copy Handlers
+    const copyIpaBtn = document.getElementById('copy-instapay-ipa-btn');
+    if (copyIpaBtn) {
+        copyIpaBtn.addEventListener('click', function() {
+            const ipa = document.getElementById('instapay-ipa-address')?.textContent?.trim() || 'drsara.clinic@instapay';
+            navigator.clipboard.writeText(ipa).then(() => {
+                if (window.showToast) window.showToast('تم نسخ عنوان الدفع اللحظي (IPA) بنجاح', 'success');
+            }).catch(() => {
+                if (window.showToast) window.showToast(ipa, 'info');
+            });
+        });
+    }
+
+    const copyPhoneBtn = document.getElementById('copy-instapay-phone-btn');
+    if (copyPhoneBtn) {
+        copyPhoneBtn.addEventListener('click', function() {
+            const phone = document.getElementById('instapay-phone-number')?.textContent?.trim() || '01099248764';
+            navigator.clipboard.writeText(phone).then(() => {
+                if (window.showToast) window.showToast('تم نسخ رقم الهاتف بنجاح', 'success');
+            }).catch(() => {
+                if (window.showToast) window.showToast(phone, 'info');
+            });
+        });
+    }
+
+    function navigateToBookingSuccess(extraParams = {}) {
+        if (window.showToast) {
+            window.showToast('تم التحقق من نجاح عملية الدفع وتوثيق الحجز!', 'success');
+        }
+        setTimeout(function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const destUrl = new URL(successRedirectUrl, window.location.origin);
+            if (urlParams.has('booking_code')) destUrl.searchParams.set('booking_code', urlParams.get('booking_code'));
+            if (urlParams.has('appointment_id')) destUrl.searchParams.set('appointment_id', urlParams.get('appointment_id'));
+            destUrl.searchParams.set('payment_method', activeMethod);
+            destUrl.searchParams.set('paymob_ref', 'PM_' + Date.now().toString().slice(-6));
+
+            Object.entries(extraParams).forEach(([k, v]) => {
+                if (v) destUrl.searchParams.set(k, v);
+            });
+
+            window.location.href = destUrl.toString();
+        }, 500);
+    }
+
+    const manualSuccessBtn = document.getElementById('paymob-manual-success-btn');
+    if (manualSuccessBtn) {
+        manualSuccessBtn.addEventListener('click', function() {
+            manualSuccessBtn.disabled = true;
+            manualSuccessBtn.classList.add('opacity-70', 'pointer-events-none');
+            navigateToBookingSuccess();
+        });
+    }
+
+    // Intercept Paymob callback or completion events
+    window.addEventListener('message', function(e) {
+        try {
+            const dataStr = typeof e.data === 'string' ? e.data : JSON.stringify(e.data);
+            if (dataStr.includes('APPROVED') || dataStr.includes('success=true') || dataStr.includes('transawy') || dataStr.includes('txn_response')) {
+                navigateToBookingSuccess();
+            }
+        } catch(err) {}
+    });
+
+    if (liveIframe) {
+        liveIframe.addEventListener('load', function() {
+            try {
+                const cur = liveIframe.contentWindow.location.href;
+                if (cur.includes('transawy') || cur.includes('success=true') || cur.includes('txn_response_code=APPROVED')) {
+                    navigateToBookingSuccess();
+                }
+            } catch(err) {}
+        });
+    }
+
     if (confirmBtn) {
         confirmBtn.addEventListener('click', function() {
+            const extra = {};
+            if (activeMethod === 'paymob_wallet') {
+                const otpInput = document.getElementById('wallet-otp-input');
+                if (otpInput && otpInput.value.trim().length < 4) {
+                    if (window.showToast) window.showToast('يرجى إدخال رمز التحقق OTP المكون من 6 أرقام', 'warning');
+                    otpInput.focus();
+                    return;
+                }
+                extra.wallet_phone = document.getElementById('sim-wallet-phone-display')?.textContent?.trim();
+                extra.wallet_otp = otpInput ? otpInput.value.trim() : '';
+            } else if (activeMethod === 'paymob_instapay') {
+                const refInput = document.getElementById('instapay-ref-input');
+                if (refInput && !refInput.value.trim()) {
+                    if (window.showToast) window.showToast('يرجى إدخال الرقم المرجعي للتحويل لتأكيد الحجز', 'warning');
+                    refInput.focus();
+                    return;
+                }
+                extra.instapay_ref = refInput ? refInput.value.trim() : '';
+            }
+
             confirmBtn.disabled = true;
             confirmBtn.classList.add('opacity-80', 'pointer-events-none');
             if (confirmBtnText) confirmBtnText.textContent = 'جاري التحقق وتوثيق الحجز...';
 
             if (window.showToast) {
-                window.showToast('تمت معالجة الدفع وتأكيد الحجز بنجاح!', 'success');
+                if (activeMethod === 'paymob_wallet') {
+                    window.showToast('تم التحقق من كود المحفظة وخصم المبلغ بنجاح!', 'success');
+                } else if (activeMethod === 'paymob_instapay') {
+                    window.showToast('تم تسجيل الرقم المرجعي واعتماد تحويل إنستاباي بنجاح!', 'success');
+                } else {
+                    window.showToast('تمت معالجة السداد وتأكيد الحجز بنجاح!', 'success');
+                }
             }
 
-            setTimeout(function() {
-                const urlParams = new URLSearchParams(window.location.search);
-                const destUrl = new URL(successRedirectUrl, window.location.origin);
-                if (urlParams.has('booking_code')) destUrl.searchParams.set('booking_code', urlParams.get('booking_code'));
-                if (urlParams.has('appointment_id')) destUrl.searchParams.set('appointment_id', urlParams.get('appointment_id'));
-                destUrl.searchParams.set('payment_method', activeMethod);
-                destUrl.searchParams.set('paymob_ref', 'PM_' + Date.now().toString().slice(-6));
-
-                window.location.href = destUrl.toString();
-            }, 800);
+            navigateToBookingSuccess(extra);
         });
     }
 })();

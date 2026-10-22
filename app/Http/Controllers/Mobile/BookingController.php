@@ -39,17 +39,32 @@ class BookingController extends Controller
         $branches = $this->bookingService->getAvailableBranches($clinic?->id);
         $services = $this->bookingService->getAvailableServices($clinic?->id);
         $firstBranchId = ! empty($branches) ? (string) $branches[0]['id'] : '1';
+        $firstServiceId = ! empty($services) ? (string) $services[0]['id'] : '1';
 
-        $selectedBranchId = (string) $request->query('branch', $request->query('branch_id', ''));
-        $effectiveBranchId = $selectedBranchId !== '' ? $selectedBranchId : $firstBranchId;
+        $rawBranchId = (string) $request->query('branch', $request->query('branch_id', ''));
+        $selectedBranchId = $rawBranchId !== '' ? $rawBranchId : $firstBranchId;
+        $effectiveBranchId = $selectedBranchId;
 
-        $selectedServiceId = (string) $request->query('service', $request->query('service_id', ''));
-        $upcomingDates = $this->bookingService->getUpcomingDates(null, is_numeric($effectiveBranchId) ? (int) $effectiveBranchId : null);
+        $rawServiceId = (string) $request->query('service', $request->query('service_id', ''));
+        $selectedServiceId = $rawServiceId !== '' ? $rawServiceId : $firstServiceId;
+
+        $hasMultipleBranches = count($branches) > 1;
+        $hasMultipleServices = count($services) > 1;
+        $hasStep1 = $hasMultipleBranches || $hasMultipleServices;
+
+        $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
+        $effectiveDoctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
+
+        $upcomingDates = $this->bookingService->getUpcomingDates(
+            null,
+            is_numeric($effectiveBranchId) ? (int) $effectiveBranchId : null,
+            $effectiveDoctorId
+        );
 
         $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? ($upcomingDates[0]['date_string'] ?? \Carbon\Carbon::today()->toDateString());
         $selectedDate = (string) $request->query('date', $firstAvailableDate);
 
-        $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId);
+        $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId, $effectiveDoctorId);
 
         $patientUser = auth('patient')->user() ?? auth()->user();
         $defaultName = $patientUser?->name ?? '';
@@ -61,6 +76,9 @@ class BookingController extends Controller
             'clinicName' => $clinic?->name ?? 'عيادة تخصصية',
             'branches' => $branches,
             'services' => $services,
+            'hasMultipleBranches' => $hasMultipleBranches,
+            'hasMultipleServices' => $hasMultipleServices,
+            'hasStep1' => $hasStep1,
             'upcomingDates' => $upcomingDates,
             'timeSlots' => $timeSlots,
             'selectedBranchId' => $selectedBranchId,
@@ -93,8 +111,10 @@ class BookingController extends Controller
     {
         $date = $request->query('date');
         $branchId = $request->query('branch_id') ?? $request->query('branch');
+        $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
+        $doctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
 
-        $timeSlots = $this->bookingService->getTimeSlots($date, $branchId);
+        $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId);
 
         return response()->json([
             'status' => 'success',
@@ -109,7 +129,10 @@ class BookingController extends Controller
     {
         $branchId = $request->query('branch_id') ?? $request->query('branch');
         $numericBranchId = is_numeric($branchId) ? (int) $branchId : null;
-        $upcomingDates = $this->bookingService->getUpcomingDates(null, $numericBranchId);
+        $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
+        $doctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
+
+        $upcomingDates = $this->bookingService->getUpcomingDates(null, $numericBranchId, $doctorId);
 
         $clinicId = $numericBranchId ? \App\Models\Branch::where('id', $numericBranchId)->value('clinic_id') : null;
         $clinicId ??= \App\Models\Clinic::value('id');

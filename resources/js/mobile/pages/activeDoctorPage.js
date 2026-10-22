@@ -193,7 +193,10 @@ async function loadActiveDoctorData() {
         }
 
         // If patient is not joined to any clinic or workspace context is missing, route directly to scan-qr
-        if (status === 404 || (status === 422 && (err.message?.includes('غير منضم') || err.message?.includes('العيادة المطلوبة غير موجودة') || err.message?.includes('غير مرتبطة')))) {
+        const hasClinicContextValidationError = status === 422
+            && err.errors
+            && Object.prototype.hasOwnProperty.call(err.errors, 'clinic_id');
+        if (status === 404 || hasClinicContextValidationError) {
             window.location.replace('/mobile/scan-qr');
             return;
         }

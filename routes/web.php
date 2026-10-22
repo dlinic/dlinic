@@ -49,7 +49,7 @@ Route::group([
         ->group(function () {
             Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
             // auth
-            Route::get('/logout', [LoginController::class, 'logout'])->name('logout');
+            Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
             // profile
             Route::get('/profile', [AdminProfileController::class, 'edit'])->name('profile.edit');

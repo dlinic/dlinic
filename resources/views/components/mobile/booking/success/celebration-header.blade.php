@@ -10,10 +10,10 @@
     ==============================================================================
 --}}
 <div class="pt-1 flex flex-col items-center space-y-2 select-none">
-    <!-- Animated Checkmark Badge -->
+    <!-- Static Checkmark Badge -->
     <div
-        class="w-14 h-14 rounded-3xl bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 flex items-center justify-center shadow-sm shadow-emerald-500/10">
-        <span class="material-symbols-outlined text-[32px] animate-bounce">check_circle</span>
+        class="w-14 h-14 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 flex items-center justify-center shadow-xs">
+        <span class="material-symbols-outlined text-[30px]">check_circle</span>
     </div>
 
     <!-- Title & Subtitle -->

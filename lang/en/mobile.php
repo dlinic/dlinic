@@ -215,6 +215,7 @@ return [
         'new_code_sent' => 'A new verification code has been sent to your phone 📩',
         'resend_error' => 'Unable to resend verification code right now.',
         'enter_all_digits' => 'Please enter the complete verification code (4 digits).',
+        'debug_autofill' => 'Debug verification code filled automatically: :otp 🔑',
         'code_verified' => 'Code verified successfully! Please enter your new password 🔒',
         'verified_welcome' => 'Verified successfully! Welcome 🩺',
         'invalid_code' => 'Invalid or expired verification code.',

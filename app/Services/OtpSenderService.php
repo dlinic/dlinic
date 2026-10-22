@@ -9,23 +9,13 @@ class OtpSenderService
 {
     /**
      * Send OTP code via WhatsApp or SMS based on configuration.
-     *
-     * @param string $phone
-     * @param string $code
-     * @param string $channel
-     * @return bool
      */
     public function send(string $phone, string $code, string $channel = 'whatsapp'): bool
     {
-        $message = "رمز التحقق الخاص بك لتسجيل الدخول إلى تطبيق العيادة هو: {$code}. الرمز صالح لمدة 10 دقائق.";
+        $ttlMinutes = max(1, (int) config('auth.otp_ttl_minutes', 5));
+        $message = "رمز التحقق الخاص بك لتسجيل الدخول إلى تطبيق العيادة هو: {$code}. الرمز صالح لمدة {$ttlMinutes} دقائق.";
 
-        // Local development/testing fallback
-        if (config('app.env') === 'local' && !env('ULTRAMSG_TOKEN') && !env('TWILIO_AUTH_TOKEN')) {
-            Log::info("=== [OTP SIMULATION LOG] ===");
-            Log::info("To: {$phone} via {$channel}");
-            Log::info("Code: {$code}");
-            Log::info("Message: {$message}");
-            Log::info("============================");
+        if (app()->environment('testing') && ! env('ULTRAMSG_TOKEN') && ! env('TWILIO_AUTH_TOKEN')) {
             return true;
         }
 
@@ -35,10 +25,9 @@ class OtpSenderService
             } else {
                 return $this->sendViaSMS($phone, $message);
             }
-        } catch (\Exception $e) {
-            Log::error("Failed to send OTP via {$channel} to {$phone}: " . $e->getMessage());
-            // Fallback to log in case of API failure
-            Log::info("[OTP FALLBACK LOG due to error] Phone: {$phone}, Code: {$code}");
+        } catch (\Throwable $e) {
+            Log::error('OTP provider request failed.', ['channel' => $channel]);
+
             return false;
         }
     }
@@ -51,16 +40,17 @@ class OtpSenderService
         $instanceId = env('ULTRAMSG_INSTANCE_ID');
         $token = env('ULTRAMSG_TOKEN');
 
-        if (!$instanceId || !$token) {
-            Log::warning("Ultramsg credentials missing. Logged OTP: {$message}");
-            return true;
+        if (! $instanceId || ! $token) {
+            Log::error('OTP provider credentials are missing.', ['channel' => 'whatsapp']);
+
+            return false;
         }
 
         $response = Http::post("https://api.ultramsg.com/{$instanceId}/messages/chat", [
             'token' => $token,
             'to' => $phone,
             'body' => $message,
-            'priority' => 10
+            'priority' => 10,
         ]);
 
         return $response->successful();
@@ -75,9 +65,10 @@ class OtpSenderService
         $authToken = env('TWILIO_AUTH_TOKEN');
         $from = env('TWILIO_FROM_NUMBER');
 
-        if (!$sid || !$authToken || !$from) {
-            Log::warning("Twilio credentials missing. Logged OTP: {$message}");
-            return true;
+        if (! $sid || ! $authToken || ! $from) {
+            Log::error('OTP provider credentials are missing.', ['channel' => 'sms']);
+
+            return false;
         }
 
         $response = Http::withBasicAuth($sid, $authToken)

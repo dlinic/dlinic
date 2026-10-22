@@ -191,15 +191,36 @@
             animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
         }
 
+        @media (max-width: 639px) {
+            html, body {
+                height: 100% !important;
+                overflow: hidden !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100% !important;
+            }
+            #phone-simulator-shell {
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
+        }
+
         /* 📱 Bottom Safe-Area Insets for Android Gesture Line & 3-Button Navigation Bar */
         #mobile-footer-container,
         .pb-safe-nav {
-            padding-bottom: 6px;
-            padding-bottom: max(env(safe-area-inset-bottom, 6px), 6px);
+            padding-bottom: 16px;
+            padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px);
         }
         .pb-safe-action {
-            padding-bottom: calc(0.75rem + 6px) !important;
-            padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 6px), 6px)) !important;
+            padding-bottom: calc(0.75rem + 16px) !important;
+            padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 16px), 16px)) !important;
         }
         @media (min-width: 640px) {
             #mobile-footer-container,
@@ -227,17 +248,17 @@
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
-<body class="bg-[#EDF4FA] dark:bg-slate-950 min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex items-center justify-center">
+<body class="bg-[#EDF4FA] dark:bg-slate-950 h-screen sm:min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex flex-col sm:flex-row sm:items-center sm:justify-center overflow-hidden sm:overflow-auto">
 
 <!-- 🌟 Master Workspace Container: Side Navigator + Phone Simulator -->
-<div class="flex items-center justify-center gap-6 w-full max-w-7xl mx-auto px-0 sm:px-4">
+<div class="flex sm:items-center sm:justify-center gap-6 w-full max-w-7xl mx-auto px-0 sm:px-4 h-full sm:h-auto">
 
     <!-- 1. Desktop Sidebar Navigation (Beside Simulator on Blue Background) -->
     <x-mobile.desktop-screens-sidebar/>
 
     <!-- 2. Mobile Device Simulator Shell -->
     <div id="phone-simulator-shell"
-         class="relative w-full sm:w-[412px] h-screen sm:h-[880px] bg-clinic-bg sm:rounded-[48px] sm:shadow-[0_25px_70px_rgba(0,0,0,0.5)] sm:border-[10px] sm:border-slate-800 flex flex-col overflow-hidden flex-shrink-0">
+         class="fixed inset-0 sm:relative sm:inset-auto w-full sm:w-[412px] h-full sm:h-[880px] bg-clinic-bg sm:rounded-[48px] sm:shadow-[0_25px_70px_rgba(0,0,0,0.5)] sm:border-[10px] sm:border-slate-800 flex flex-col overflow-hidden flex-shrink-0 z-10">
 
         <!-- Simulator Status Bar & Dynamic Island (Desktop Preview Mode) -->
         <header
@@ -266,9 +287,8 @@
             {{ $slot }}
         </main>
 
-        @if (isset($footer) || !($hideBottomNav ?? false))
         <!-- Bottom Navigation Bar or Custom Page Footer -->
-        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav">
+        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav {{ (!isset($footer) && ($hideBottomNav ?? false)) ? 'hidden' : '' }}">
             @if (isset($footer))
                 {{ $footer }}
                 <!-- Mobile Home Indicator -->
@@ -283,7 +303,6 @@
                 </div>
             @endif
         </div>
-        @endif
 
         <!-- Global Sliding Side Drawer (Only on authenticated app pages) -->
         <div id="mobile-drawer-container">

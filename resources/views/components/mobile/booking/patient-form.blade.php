@@ -11,7 +11,7 @@
 --}}
 <section class="space-y-3" id="step-patient-container">
     <x-mobile.section-title 
-        title="5. بيانات المريض وتأكيد التواصل" 
+        title="بيانات المريض وتأكيد التواصل" 
         icon="person" 
     />
 
@@ -56,7 +56,7 @@
         <div class="space-y-1.5">
             <label for="booking-notes" class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">clinical_notes</span>
-                <span>سبب الزيارة أو ملاحظات طبية (اختياري)</span>
+                <span>سبب الزيارة أو ملاحظات طبية <span class="text-clinic-muted font-normal text-[11px]">(اختياري)</span></span>
             </label>
             <textarea id="booking-notes" 
                       name="notes" 

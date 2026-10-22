@@ -77,6 +77,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
             // 1. API or JSON requests: return clean, structured JSON without dumping stack traces
             if ($request->is('api/*') || $request->expectsJson()) {
+                if ($e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+                    return $e->getResponse();
+                }
                 if ($e instanceof \Illuminate\Validation\ValidationException) {
                     return null; // Laravel default validation handler is already properly formatted
                 }

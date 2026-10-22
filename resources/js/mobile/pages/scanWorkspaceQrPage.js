@@ -375,48 +375,80 @@ export class ScanWorkspaceQrPage {
             return { valid: false, error: t('scan_qr.code_empty', 'رمز QR المقروء فارغ.') };
         }
 
-        // 1. Try URL / Deep Link parsing (supports myclinicapp://, dlinic://, http://, https://, etc.)
+        const invalidScheme = () => ({
+            valid: false,
+            error: t('scan_qr.scheme_unauthorized', 'مخطط الرابط غير مدعوم أو غير مصرح به.')
+        });
+        const invalidPath = () => ({
+            valid: false,
+            error: t('scan_qr.path_not_join', 'مسار الرابط غير مخصص للانضمام إلى مساحة العمل (join-workspace).')
+        });
+        const invalidUrl = () => ({
+            valid: false,
+            error: t('scan_qr.no_valid_code_in_url', 'رابط QR غير معروف أو لا يحتوي على رمز عيادة صالح.')
+        });
+
+        // 1. Try URL / Deep Link parsing. Only the official app schemes and the
+        // trusted web host may carry workspace credentials.
         const schemeMatch = trimmed.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
         if (schemeMatch) {
+            const scheme = schemeMatch[1].toLowerCase();
+            if (!['myclinicapp', 'dlinic', 'http', 'https'].includes(scheme)) {
+                return invalidScheme();
+            }
+
+            let parsedUrl;
             try {
-                let token = null;
-                let code = null;
+                parsedUrl = new URL(trimmed);
+            } catch (_) {
+                return invalidUrl();
+            }
 
-                try {
-                    const parsedUrl = new URL(trimmed);
-                    token = parsedUrl.searchParams.get('token');
-                    code = parsedUrl.searchParams.get('code') || parsedUrl.searchParams.get('short_code');
+            let isTrustedWorkspaceUrl = false;
+            if (scheme === 'myclinicapp' || scheme === 'dlinic') {
+                // In custom app links, the authority is the action name:
+                // myclinicapp://join-workspace?... . Require an exact match.
+                isTrustedWorkspaceUrl = parsedUrl.hostname === 'join-workspace'
+                    && parsedUrl.pathname.replace(/^\/+|\/+$/g, '') === '';
+                if (!isTrustedWorkspaceUrl) return invalidPath();
+            } else {
+                const currentHost = typeof window !== 'undefined' && window.location
+                    ? String(window.location.hostname || '').toLowerCase()
+                    : '';
+                const allowedHosts = new Set(['localhost', '127.0.0.1', '::1']);
+                if (currentHost) allowedHosts.add(currentHost);
 
-                    // If no query parameters, check if last pathname segment is a token or short code
-                    if (!token && !code) {
-                        const segments = (parsedUrl.pathname || '').split('/').filter(Boolean);
-                        const lastSegment = segments[segments.length - 1];
-                        if (lastSegment) {
-                            if (/^[A-Za-z0-9]{32,64}$/.test(lastSegment)) {
-                                token = lastSegment;
-                            } else if (/^[\p{L}\p{N}\s#-]{1,50}$/u.test(lastSegment)) {
-                                code = lastSegment;
-                            }
-                        }
-                    }
-                } catch (_) {
-                    // Fallback URL parameter parsing for custom non-standard URI schemes
-                    const qIdx = trimmed.indexOf('?');
-                    if (qIdx !== -1) {
-                        const params = new URLSearchParams(trimmed.substring(qIdx));
-                        token = params.get('token');
-                        code = params.get('code') || params.get('short_code');
-                    }
+                const hostname = parsedUrl.hostname.toLowerCase();
+                const pathSegments = parsedUrl.pathname.split('/').filter(Boolean);
+                isTrustedWorkspaceUrl = allowedHosts.has(hostname)
+                    && pathSegments.length === 1
+                    && pathSegments[0] === 'join-workspace';
+
+                if (!allowedHosts.has(hostname)) {
+                    return {
+                        valid: false,
+                        error: t('scan_qr.untrusted_host', 'النطاق الخارجي للرابط غير موثوق أو غير مصرح به.')
+                    };
                 }
+                if (!isTrustedWorkspaceUrl) return invalidPath();
+            }
 
-                if (token && token.trim()) {
-                    return { valid: true, type: 'token', value: token.trim() };
+            const token = parsedUrl.searchParams.get('token');
+            let code = parsedUrl.searchParams.get('code') || parsedUrl.searchParams.get('short_code');
+            // QR payloads sometimes contain an unencoded # in the short code.
+            // URL treats that suffix as a fragment, so restore it only for the
+            // explicit code parameter (never for tokens).
+            const queryIndex = trimmed.indexOf('?');
+            const hashIndex = trimmed.indexOf('#', queryIndex + 1);
+            if (code && queryIndex !== -1 && hashIndex > queryIndex) {
+                const rawQuery = trimmed.slice(queryIndex + 1, hashIndex);
+                if (/(^|&)(code|short_code)=/i.test(rawQuery) && parsedUrl.hash) {
+                    code += parsedUrl.hash;
                 }
-
-                if (code && code.trim()) {
-                    return { valid: true, type: 'short_code', value: code.trim() };
-                }
-            } catch (_) {}
+            }
+            if (token && token.trim()) return { valid: true, type: 'token', value: token.trim() };
+            if (code && code.trim()) return { valid: true, type: 'short_code', value: code.trim() };
+            return invalidUrl();
         }
 
         // 2. Direct alphanumeric token (32-64 chars)

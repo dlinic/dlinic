@@ -17,6 +17,10 @@ Route::post('/v1/payments/paymob/webhook/{clinic_id}', [PaymentWebhookController
 Route::post('/v1/billing/paymob/webhook', [PaymentWebhookController::class, 'handlePaymobPlatformWebhook'])
     ->name('payments.paymob.platform-webhook');
 
+// Public Webhooks from Moyasar
+Route::post('/v1/payments/moyasar/webhook/{clinic_id}/{doctor_id?}', [PaymentWebhookController::class, 'handleMoyasarClinicWebhook'])
+    ->name('payments.moyasar.clinic-webhook');
+
 // Discovery: Get available payment methods for a clinic (by ID, slug, or query params)
 Route::get('/v1/clinics/{clinic}/payment-methods', [PatientPaymentMethodController::class, 'index'])
     ->name('clinics.payment-methods');
@@ -30,6 +34,11 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Patient: Get available payment methods & deposit/followup policies for active clinic
     Route::get('/v1/patient/payment-methods', [PatientPaymentMethodController::class, 'index'])
         ->name('patient.payment-methods');
+
+    // Doctor: Manage own payment gateways & toggle payment channels (Moyasar, Paymob, etc.)
+    Route::get('/v1/doctor/payment-gateways', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'getDoctorGateways']);
+    Route::post('/v1/doctor/payment-gateways', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'updateDoctorGateway']);
+    Route::post('/v1/doctor/payment-gateways/toggle-method', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'toggleDoctorMethod']);
 
     Route::middleware('staff.permission:view_payments')->group(function () {
         Route::get('/v1/payments', [PaymentReportController::class, 'index']);

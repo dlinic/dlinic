@@ -45,7 +45,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/auth-welcome', [\App\Http\Controllers\Mobile\WelcomeController::class, 'authWelcome'])->name('auth-welcome');
 
     // Mobile Logout Handler
-    Route::match(['get', 'post'], '/logout', function (\Illuminate\Http\Request $request) {
+    Route::post('/logout', function (\Illuminate\Http\Request $request) {
         try {
             if (auth()->guard('web')->check()) {
                 auth()->guard('web')->logout();
@@ -165,13 +165,13 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/notifications', [\App\Http\Controllers\Mobile\NotificationsController::class, 'index'])->name('notifications');
 
     // Navigation Shortcuts & Aliases (Prevents any 404 from deep links or drawer actions)
-    Route::get('/waitlist', fn() => redirect()->route('mobile.booking.waitlist'))->name('waitlist');
-    Route::get('/reports', fn() => redirect()->route('mobile.profile.lab-reports'))->name('reports');
-    Route::get('/tracker', fn() => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
-    Route::get('/nutrition', fn() => redirect()->route('mobile.profile.diet-instructions'))->name('nutrition');
-    Route::get('/emergency', fn() => redirect()->route('mobile.profile.emergency-sos'))->name('emergency');
-    Route::get('/branches', fn() => redirect()->route('mobile.doctor-profile'))->name('branches');
-    Route::get('/referral', fn() => redirect()->route('mobile.profile.referral'))->name('referral');
+    Route::get('/waitlist', fn () => redirect()->route('mobile.booking.waitlist'))->name('waitlist');
+    Route::get('/reports', fn () => redirect()->route('mobile.profile.lab-reports'))->name('reports');
+    Route::get('/tracker', fn () => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
+    Route::get('/nutrition', fn () => redirect()->route('mobile.profile.diet-instructions'))->name('nutrition');
+    Route::get('/emergency', fn () => redirect()->route('mobile.profile.emergency-sos'))->name('emergency');
+    Route::get('/branches', fn () => redirect()->route('mobile.doctor-profile'))->name('branches');
+    Route::get('/referral', fn () => redirect()->route('mobile.profile.referral'))->name('referral');
 
     // Section 5: Clinic Store & Medical Supplies Flow
     Route::get('/store', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'index'])->name('store');

@@ -52,19 +52,28 @@
             </div>
         </div>
 
-        <!-- Action Decision Buttons -->
+        <!-- Refund Policy Notice if paid -->
+        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-2.5 text-right flex items-start gap-2">
+            <span class="material-symbols-outlined text-[17px] text-amber-600 shrink-0 mt-0.5">account_balance_wallet</span>
+            <div class="text-[10.5px] text-amber-900 dark:text-amber-300 leading-relaxed">
+                <span class="font-black block text-[11px]">سياسة الاسترداد وإلغاء الموعد:</span>
+                <span>في حال تم سداد الموعد إلكترونياً، يتم رد المبلغ تلقائياً لوسيلة الدفع المستخدمة وفق مهلة الإلغاء المسموحة (حتى ساعتين قبل موعد الكشف).</span>
+            </div>
+        </div>
+
+        <!-- Action Decision Buttons (Swapped: تراجع أولاً ثم نعم ألغِ الموعد) -->
         <div class="grid grid-cols-2 gap-2 pt-2">
+            <button type="button"
+                    id="close-cancel-modal-btn"
+                    class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center cursor-pointer active:scale-[0.98]">
+                <span>تراجع</span>
+            </button>
+
             <button type="button"
                     id="confirm-cancel-api-btn"
                     class="w-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">check</span>
                 <span>نعم، ألغِ الموعد</span>
-            </button>
-
-            <button type="button"
-                    id="close-cancel-modal-btn"
-                    class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center cursor-pointer active:scale-[0.98]">
-                <span>تراجع</span>
             </button>
         </div>
     </div>
@@ -140,16 +149,27 @@
                         showToast(res.message || 'تم إلغاء الموعد بنجاح.', 'success');
                         closeModal();
 
-                        // Update Badge
+                        // Update Badge to cancelled
                         const badge = document.getElementById('appointment-status-badge');
                         if (badge) {
-                            badge.className = 'bg-rose-500/20 text-rose-300 border border-rose-400/30 text-[10px] font-black px-2.5 py-1 rounded-full shadow-2xs shrink-0';
-                            badge.textContent = 'ملغي';
+                            badge.className = 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[10px] font-black px-2.5 py-1 rounded-xl shadow-2xs shrink-0 flex items-center gap-1.5';
+                            badge.innerHTML = '<span>ملغي</span>';
                         }
 
-                        // Remove cancel/reschedule buttons
-                        const manageBtns = document.getElementById('manage-appointment-buttons');
-                        if (manageBtns) manageBtns.remove();
+                        // Replace actions footer with clean alert & book new appointment
+                        const actionsWrapper = document.getElementById('appointment-actions-wrapper');
+                        if (actionsWrapper) {
+                            actionsWrapper.innerHTML = `
+                                <div class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-3 text-center space-y-1">
+                                    <span class="text-xs font-black text-rose-600 dark:text-rose-400 block">تم إلغاء هذا الموعد بنجاح</span>
+                                    <p class="text-[11px] text-clinic-muted font-medium">تم تحرير الموعد ويمكنك في أي وقت حجز موعد جديد يناسبك.</p>
+                                </div>
+                                <a href="/mobile/booking"
+                                   class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer text-center">
+                                    <span>حجز موعد طبي جديد</span>
+                                </a>
+                            `;
+                        }
                     })
                     .catch((err) => {
                         confirmCancelBtn.disabled = false;

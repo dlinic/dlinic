@@ -48,17 +48,8 @@
             if (refreshText) refreshText.textContent = 'جاري التحديث اللحظي...';
 
             setTimeout(() => {
-                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
-                if (refreshText) refreshText.textContent = 'تم تحديث الدور بنجاح';
-
-                const toast = window.showToast || function (m) {
-                };
-                toast('تم تحديث بيانات طابور العيادة بالكامل.', 'success');
-
-                setTimeout(() => {
-                    if (refreshText) refreshText.textContent = 'تحديث شاشة الدور الآن';
-                }, 2000);
-            }, 600);
+                window.location.reload();
+            }, 300);
         });
     })();
 </script>
