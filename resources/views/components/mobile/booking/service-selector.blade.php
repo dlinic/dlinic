@@ -12,7 +12,7 @@
 <section class="space-y-3" id="step-service-container">
     <div class="flex items-center justify-between">
         <x-mobile.section-title 
-            title="2. نوع الكشف والخدمة المطلوبة" 
+            title="نوع الكشف والخدمة المطلوبة" 
             icon="medical_services" 
         />
         <span class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft/40 px-2 py-0.5 rounded-full border border-clinic-primary/20">

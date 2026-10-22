@@ -39,26 +39,29 @@ class UnifiedAuthService
     {
         $request = $request ?? request();
 
-        $clinicId = $request->input('clinic_id')
-            ?? $request->route('clinic_id')
-            ?? $request->header('X-Clinic-ID');
+        $clinicId = $request->input('clinic_id');
+        if ($clinicId === null) {
+            $clinicId = $request->route('clinic_id');
+        }
+        if ($clinicId === null) {
+            $clinicId = $request->header('X-Clinic-ID');
+        }
 
-        if ($clinicId) {
-            $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
-            if ($clinic) {
-                return (int) $clinic->id;
+        if ($clinicId !== null) {
+            if (! is_scalar($clinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $clinicId)) {
+                throw ValidationException::withMessages([
+                    'clinic_id' => [self::isEnglish() ? 'The clinic ID must be a positive integer.' : 'معرف العيادة يجب أن يكون رقماً صحيحاً موجباً.'],
+                ]);
             }
 
-            $fallback = Clinic::where('status', 'active')->first();
-            if ($fallback) {
-                return (int) $fallback->id;
+            $clinic = Clinic::whereKey((int) $clinicId)->where('status', 'active')->first();
+            if (! $clinic) {
+                throw ValidationException::withMessages([
+                    'clinic_id' => [self::isEnglish() ? 'The selected clinic does not exist or is inactive.' : 'العيادة المحددة غير موجودة أو غير نشطة.'],
+                ]);
             }
 
-            throw ValidationException::withMessages([
-                'clinic_id' => [self::isEnglish()
-                    ? 'The selected clinic does not exist or is inactive.'
-                    : 'العيادة المحددة غير موجودة أو غير نشطة.'],
-            ]);
+            return (int) $clinic->id;
         }
 
         // Only fall back to a default clinic if the app is in dedicated White-Label mode
@@ -219,11 +222,6 @@ class UnifiedAuthService
      */
     protected function verifyOtpCode(string $rawCode, string $storedCode): bool
     {
-        // Debug override for local/testing development (never in production or staging)
-        if (($rawCode === '000000' || $rawCode === '123456') && ! app()->isProduction() && ! app()->environment('staging')) {
-            return true;
-        }
-
         $info = password_get_info($storedCode);
         if (! empty($info['algo']) || str_starts_with($storedCode, '$2') || str_starts_with($storedCode, '$argon')) {
             try {
@@ -250,71 +248,17 @@ class UnifiedAuthService
             return $phoneError;
         }
 
-        // 1. Staff flow
-        $staffQuery = ClinicStaff::where('phone', $phone);
-        if ($clinicId) {
-            $staffQuery->where('clinic_id', $clinicId);
-        }
-        $staff = $staffQuery->first();
-
-        if ($staff) {
-            if (! $staff->is_active) {
-                return $this->errorResponse(
-                    'ACCOUNT_DISABLED',
-                    'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
-                    'Sorry, this account is currently disabled by administration.',
-                    403
-                );
-            }
-
-            return [
-                'success' => true,
-                'status_code' => 200,
-                'user_type' => 'staff',
-                'requires_password' => true,
-                'phone' => $phone,
-                'clinic_id' => $staff->clinic_id,
-                'message' => self::isEnglish() ? 'Phone number belongs to clinic staff. Please enter your password.' : 'رقم الجوال تابع لطاقم العيادة. يرجى إدخال كلمة المرور.',
-            ];
-        }
-
-        // 2. Patient flow
-        $appMode = config('clinicapps.app_mode', 'aggregator');
-        $clinic = $clinicId ? Clinic::find($clinicId) : null;
-        $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
-
-        $patientExists = false;
-        if ($isWorkspace) {
-            $patientExists = PatientGlobalProfile::where('phone', $phone)->exists()
-                || Patient::where('phone', $phone)->exists();
-        } else {
-            $patientExists = Patient::where('phone', $phone)
-                ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
-                ->exists();
-        }
-
-        if ($patientExists) {
-            return [
-                'success' => true,
-                'status_code' => 200,
-                'user_type' => 'patient',
-                'requires_password' => true,
-                'phone' => $phone,
-                'clinic_id' => $clinicId,
-                'message' => self::isEnglish() ? 'Phone number registered as patient account. Please enter your password.' : 'رقم الجوال مسجل كحساب مريض. يرجى إدخال كلمة المرور.',
-            ];
-        }
-
-        // Patient does not exist, needs registration
+        // Deliberately return a uniform response; never reveal account type or state.
         return [
             'success' => true,
             'status_code' => 200,
-            'user_type' => 'patient',
-            'requires_register' => true,
+            'user_type' => 'unknown',
+            'requires_authentication' => true,
             'phone' => $phone,
             'clinic_id' => $clinicId,
-            'message' => self::isEnglish() ? 'Phone number is not registered. Please complete registration.' : 'رقم الجوال غير مسجل. يرجى إتمام عملية التسجيل.',
+            'message' => self::isEnglish() ? 'Continue with your credentials to sign in.' : 'أكمل بيانات الدخول للمتابعة.',
         ];
+
     }
 
     /**
@@ -404,7 +348,8 @@ class UnifiedAuthService
 
             // Generate 6-digit cryptographically secure code with 5 minutes validity
             $otpCode = (string) random_int(100000, 999999);
-            $expiresAt = now()->addMinutes(15);
+            $otpTtlMinutes = max(1, (int) config('auth.otp_ttl_minutes', 5));
+            $expiresAt = now()->addMinutes($otpTtlMinutes);
 
             // Store OTP code as cryptographic hash (never plaintext)
             $activeOtp = PatientOtp::create([
@@ -444,17 +389,19 @@ class UnifiedAuthService
                 }
             }
 
-            // Debug OTP: only for testing/local, NEVER in production or staging
-            $showDebugCode = ! app()->isProduction() && ! app()->environment('staging');
+            // Debug OTP: only in the automated testing environment; never expose it in local, staging, QA, demo, or production.
+            $showDebugCode = app()->environment('testing');
 
             return [
                 'success' => true,
                 'status_code' => 200,
-                'expires_in_seconds' => 300,
+                'expires_in_seconds' => $otpTtlMinutes * 60,
                 'resend_available_in_seconds' => 60,
                 'phone' => $phone,
                 'otp_debug_code' => $showDebugCode ? $otpCode : null,
-                'message' => self::isEnglish() ? 'Verification code sent successfully (valid for 5 minutes).' : 'تم إرسال كود التحقق بنجاح (صالح لمدة 5 دقائق).',
+                'message' => self::isEnglish()
+                    ? "Verification code sent successfully (valid for {$otpTtlMinutes} minutes)."
+                    : "تم إرسال كود التحقق بنجاح (صالح لمدة {$otpTtlMinutes} دقائق).",
             ];
         } finally {
             optional($lock)->release();
@@ -1074,16 +1021,10 @@ class UnifiedAuthService
         $patientId = null;
 
         if ($staff) {
-            if (! $staff->is_active) {
-                return $this->errorResponse(
-                    'ACCOUNT_DISABLED',
-                    'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
-                    'Sorry, this account is currently disabled by administration.',
-                    403
-                );
+            if ($staff->is_active) {
+                $userType = 'staff';
+                $staffId = $staff->id;
             }
-            $userType = 'staff';
-            $staffId = $staff->id;
         } else {
             // 2. Search in Patients
             if ($isWorkspace) {
@@ -1107,12 +1048,12 @@ class UnifiedAuthService
         }
 
         if (! $userType) {
-            return $this->errorResponse(
-                'PHONE_NOT_FOUND',
-                'رقم الجوال غير مسجل لدينا.',
-                'Phone number not registered.',
-                404
-            );
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'phone' => $phone,
+                'message' => self::isEnglish() ? 'If an account exists, a verification code will be sent.' : 'إذا كان الرقم مرتبطاً بحساب، فسيتم إرسال كود التحقق.',
+            ];
         }
 
         // 3. Send OTP bound to account context
@@ -1282,7 +1223,7 @@ class UnifiedAuthService
             'clinic_id' => $clinicId,
             'otp_id' => $activeOtp->id,
             'otp_code' => $otpCode,
-        ], now()->addMinutes(15));
+        ], now()->addMinutes(max(1, (int) config('auth.otp_ttl_minutes', 5))));
 
         return [
             'success' => true,
@@ -1318,6 +1259,30 @@ class UnifiedAuthService
                     $activeOtp = PatientOtp::find($tokenData['otp_id']);
                 }
             } elseif (! $otpCode) {
+                return $this->errorResponse(
+                    'INVALID_RESET_TOKEN',
+                    'رمز استعادة الحساب غير صحيح أو منتهي الصلاحية، يرجى إعادة طلب كود التحقق.',
+                    'Invalid or expired password reset token. Please request a new verification code.',
+                    400
+                );
+            }
+        }
+
+
+        // A reset token is only valid while its bound OTP row still exists,
+        // belongs to the password-reset flow, is unexpired, and is unused.
+        // This prevents a stale cache token from bypassing OTP consumption.
+        if ($isPreVerified && (
+            ! isset($activeOtp)
+            || ! $activeOtp
+            || $activeOtp->purpose !== 'password_reset'
+            || $activeOtp->is_used
+            || ! $activeOtp->expires_at
+            || $activeOtp->expires_at->isPast()
+        )) {
+            $isPreVerified = false;
+            unset($activeOtp);
+            if (! $otpCode) {
                 return $this->errorResponse(
                     'INVALID_RESET_TOKEN',
                     'رمز استعادة الحساب غير صحيح أو منتهي الصلاحية، يرجى إعادة طلب كود التحقق.',
@@ -1481,7 +1446,7 @@ class UnifiedAuthService
             // Atomically invalidate OTP
             if ($activeOtp) {
                 $updated = PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);
-                if (! $updated && ! $isPreVerified) {
+                if ((int) $updated !== 1) {
                     return $this->errorResponse(
                         'OTP_ALREADY_USED',
                         'كود التحقق تم استخدامه بالفعل أو قيد المعالجة.',
@@ -1937,7 +1902,7 @@ class UnifiedAuthService
                 'phone' => $phone,
                 'code' => Hash::make($otpCode),
                 'purpose' => 'registration',
-                'expires_at' => now()->addMinutes(10),
+                'expires_at' => now()->addMinutes(max(1, (int) config('auth.otp_ttl_minutes', 5))),
                 'is_used' => false,
             ]);
 
@@ -1969,10 +1934,8 @@ class UnifiedAuthService
                 );
             }
 
-            // Debug OTP: only for testing or explicit feature flag, NEVER in production or staging
-            $isTestEnv = app()->environment('testing');
-            $isExplicitFeatureFlag = config('app.allow_otp_debug') === true && ! app()->isProduction() && ! app()->environment('staging');
-            $showDebugCode = $isTestEnv || $isExplicitFeatureFlag;
+            // Debug OTP: only in the automated testing environment; never expose it in local, staging, QA, demo, or production.
+            $showDebugCode = app()->environment('testing');
 
             return [
                 'success' => true,

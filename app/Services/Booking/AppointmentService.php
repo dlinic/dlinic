@@ -1792,9 +1792,9 @@ class AppointmentService
             'booking_code' => $appointment->booking_code,
             'patient_name' => $appointment->patient?->name,
             'patient_phone' => $appointment->patient?->phone,
-            'doctor_name' => $appointment->doctor?->name,
-            'doctor_specialty' => $appointment->branch?->clinic?->specialty?->name ?? '',
-            'avatar' => $appointment->doctor?->avatar_url ?: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
+            'doctor_name' => $appointment->doctor?->name ?? 'د. سارة أحمد حسن',
+            'doctor_specialty' => $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: ($appointment->branch?->clinic?->specialty?->name ?? 'استشاري أول طب الأطفال وحديثي الولادة')),
+            'avatar' => $appointment->doctor?->avatar_url ?: asset('images/doctors/dr_sara_portrait.png'),
             'branch_name' => $appointment->branch?->name,
             'service' => $appointment->service ? [
                 'id' => $appointment->service->id,

@@ -123,6 +123,12 @@ export async function navigateToUrl(url, pushState = true) {
         const newFooter = newDoc.getElementById('mobile-footer-container');
         if (currentFooter && newFooter) {
             currentFooter.innerHTML = newFooter.innerHTML;
+            currentFooter.className = newFooter.className;
+        } else if (newFooter && mainViewport) {
+            mainViewport.insertAdjacentElement('afterend', newFooter.cloneNode(true));
+        } else if (currentFooter && !newFooter) {
+            currentFooter.innerHTML = '';
+            currentFooter.classList.add('hidden');
         }
 
         // 3. Swap Drawer Container

@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>شاشة الطابور اللحظي - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>شاشة الطابور اللحظي - {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع زر الرجوع) -->
@@ -29,7 +29,7 @@
             <x-mobile.booking.queue-tracker.room-info-card
                 :clinicRoom="$data['clinic_room']"
                 :doctorStatus="$data['doctor_status']"
-                :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
+                :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'"
             />
 
             <!-- 🌟 2.3 بانر التنبيه الذكي والاهتزاز الصوتي -->

@@ -4,12 +4,12 @@
 
 @php
     $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
-    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-908';
+    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
     
     // Doctor Details & High-Res Avatar Fallback
-    $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : 'د. أحمد خليل';
-    $doctorSpecialty = !empty($apt['doctor_specialty']) ? $apt['doctor_specialty'] : 'استشاري القلب والقسطرة التداخلية';
-    $defaultAvatar = 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80';
+    $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : 'د. سارة أحمد حسن';
+    $doctorSpecialty = !empty($apt['doctor_specialty']) ? $apt['doctor_specialty'] : 'استشاري أول طب الأطفال والحديثي الولادة';
+    $defaultAvatar = asset('images/doctors/dr_sara_portrait.png');
     $rawAvatar = $apt['avatar'] ?? null;
     $avatar = (!empty($rawAvatar) && !str_contains($rawAvatar, 'default-doctor.svg') && !str_contains($rawAvatar, 'localhost/images')) ? $rawAvatar : $defaultAvatar;
 
@@ -48,11 +48,12 @@
     }
 
     // Time in Arabic
-    $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '04:30 م';
+    $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '10:00 ص';
     $time = str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime);
 
-    $branch = $apt['branch_name'] ?? $apt['branch'] ?? 'الفرع الرئيسي - المعادي';
-    $cost = $apt['cost'] ?? $apt['service_price'] ?? '450 ج.م';
+    $branch = $apt['branch_name'] ?? $apt['branch'] ?? 'فرع الدقي - شارع مصدق';
+    $serviceTitle = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? null) : null) ?? 'كشف أطفال عام';
+    $cost = $apt['cost'] ?? $apt['service_price'] ?? '350 ج.م';
     if (is_numeric($cost)) {
         $cost = number_format((float)$cost) . ' ج.م';
     }
@@ -78,7 +79,8 @@
             <div class="relative shrink-0">
                 <img src="{{ $avatar }}"
                      alt="{{ $doctorName }}"
-                     class="w-11 h-11 rounded-2xl object-cover border border-clinic-border shadow-2xs"/>
+                     class="w-12 h-12 rounded-2xl object-cover border border-clinic-border shadow-2xs"
+                     onerror="this.src='{{ asset('images/doctors/dr_sara_portrait.png') }}'"/>
                 @if ($isCheckedIn)
                     <span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-clinic-card animate-pulse"></span>
                 @endif
@@ -90,8 +92,8 @@
         </div>
 
         <span
-            class="inline-flex items-center gap-1 text-[9px] font-black px-2.5 py-1 rounded-full {{ $badgeClass }} border shrink-0 whitespace-nowrap shadow-2xs">
-            <span class="material-symbols-outlined text-[13px]">{{ $badgeIcon }}</span>
+            class="inline-flex items-center gap-1.5 text-[10px] font-black px-3 py-1 rounded-full {{ $badgeClass }} border shrink-0 whitespace-nowrap shadow-2xs">
+            <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
             <span>{{ $status }}</span>
         </span>
     </div>
@@ -128,18 +130,21 @@
                 <span class="truncate">{{ $date }}</span>
             </div>
             <span
-                class="font-mono font-black text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border/60 shadow-2xs shrink-0 dir-ltr">
+                class="font-mono font-black text-clinic-primary bg-clinic-card px-2.5 py-0.5 rounded-lg border border-clinic-border/60 shadow-2xs shrink-0 dir-ltr">
                 {{ $time }}
             </span>
         </div>
 
-        <!-- تفاصيل الفرع والخدمة -->
-        <div class="pt-1.5 border-t border-clinic-border/40 flex items-center justify-between text-[10px] text-clinic-muted font-bold">
+        <!-- تفاصيل الفرع والخدمة والسعر -->
+        <div class="pt-1.5 border-t border-clinic-border/40 flex items-center justify-between text-[11px] text-clinic-muted font-bold">
             <div class="flex items-center gap-1 min-w-0 truncate">
                 <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">near_me</span>
                 <span class="truncate">{{ $branch }}</span>
             </div>
-            <span class="font-mono font-black text-clinic-text shrink-0">{{ $cost }}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] bg-clinic-card px-2 py-0.5 rounded-md border border-clinic-border/50 text-clinic-text">{{ $serviceTitle }}</span>
+                <span class="font-mono font-black text-clinic-primary">{{ $cost }}</span>
+            </div>
         </div>
     </a>
 
@@ -150,24 +155,24 @@
         </a>
     @endif
 
-    <!-- أزرار الإجراءات المتناسقة -->
+    <!-- أزرار الإجراءات المتناسقة المحسنة -->
     <div class="flex items-center gap-2 pt-0.5">
         @if ($isCheckedIn)
             <a href="{{ route('mobile.booking.queue-tracker', ['appointment_id' => $appointmentId]) }}"
-               class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
-                <span class="material-symbols-outlined text-[17px]">hourglass_top</span>
+               class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 rounded-2xl shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">hourglass_top</span>
                 <span>متابعة شاشة الطابور اللحظي</span>
             </a>
         @else
             <a href="{{ route('mobile.booking.appointment-details', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode]) }}"
-               class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
-                <span class="material-symbols-outlined text-[17px]">confirmation_number</span>
+               class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 px-3 rounded-2xl shadow-sm hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">confirmation_number</span>
                 <span>عرض التذكرة والباركود</span>
             </a>
 
             <a href="{{ route('mobile.booking.reschedule-cancel', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode, 'action' => 'reschedule']) }}"
-               class="bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border text-xs font-bold py-2.5 px-3 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer shadow-2xs">
-                <span class="material-symbols-outlined text-[16px] text-clinic-primary">edit_calendar</span>
+               class="bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border text-xs font-bold py-3 px-4 rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs shrink-0">
+                <span class="material-symbols-outlined text-[17px] text-clinic-primary">edit_calendar</span>
                 <span>تعديل</span>
             </a>
         @endif

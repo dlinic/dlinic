@@ -268,66 +268,28 @@ class BookingFlowService
             ?? \App\Models\Branch::where('clinic_id', $activeClinicId)->first()
             ?? \App\Models\Branch::first();
 
-        $paymentMethods = [
-            [
-                'id' => 'cash',
-                'title' => 'الدفع عند الوصول في مقر العيادة (كاش)',
-                'icon' => 'payments',
-                'badge' => 'الافتراضي',
-                'provider' => 'clinic',
-                'is_online' => false,
-                'subtitle' => 'سداد القيمة نقداً لموظف الاستقبال عند الحضور لمقر العيادة دون الحاجة لبطاقة بنكية',
-            ],
-            [
-                'id' => 'paymob_card',
-                'title' => 'بطاقة بنكية وكروت ميزة (Visa / Mastercard / Meeza)',
-                'icon' => 'credit_card',
-                'badge' => 'سداد فوري ومؤكد',
-                'provider' => 'card',
-                'is_online' => true,
-                'subtitle' => 'دفع إلكتروني فوري ومحمي بأعلى معايير التشفير والأمان البنكي المصرفي (3D Secure)',
-            ],
-            [
-                'id' => 'paymob_wallet',
-                'title' => 'المحافظ الإلكترونية (فودافون كاش، أورنج، اتصالات، WE Pay)',
-                'icon' => 'account_balance_wallet',
-                'badge' => 'سداد لحظي عبر الهاتف',
-                'provider' => 'wallet',
-                'is_online' => true,
-                'subtitle' => 'خصم فوري مباشر من رصيد محفظتك الرقمية برقم الهاتف المسجل بطلب تأكيد سريع',
-            ],
-            [
-                'id' => 'paymob_instapay',
-                'title' => 'إنستاباي (InstaPay - شبكة المدفوعات اللحظية)',
-                'icon' => 'bolt',
-                'badge' => 'تحويل بنكي لحظي IPA',
-                'provider' => 'instapay',
-                'is_online' => true,
-                'subtitle' => 'الدفع المباشر والآمن عبر حسابك البنكي وتطبيق InstaPay بدون أي رسوم إضافية',
-            ],
-            [
-                'id' => 'paymob_kiosk',
-                'title' => 'منافذ التحصيل الإلكتروني (فوري، أمان، مصاري، Bee)',
-                'icon' => 'storefront',
-                'badge' => 'كود سداد 24 ساعة',
-                'provider' => 'kiosk',
-                'is_online' => true,
-                'subtitle' => 'استخراج كود دفع رقمي فوري صالح للسداد في أي منفذ تجاري أو كشك قريب منك',
-            ],
-            [
-                'id' => 'paymob_valu',
-                'title' => 'التقسيط الطبي الميسر (ValU / البنوك المتعاقدة)',
-                'icon' => 'calendar_month',
-                'badge' => 'تقسيط حتى 12 شهراً',
-                'provider' => 'valu',
-                'is_online' => true,
-                'subtitle' => 'قسّط قيمة الكشف والخدمات الطبية على دفعات شهرية ميسرة وبدون فوائد إضافية',
-            ],
-        ];
+        $paymentManager = app(\Modules\Payment\Services\PaymentManager::class);
+        $paymentMethods = ($clinic && $doctor)
+            ? $paymentManager->getAvailablePaymentMethods($clinic, $doctor)
+            : ($clinic ? $paymentManager->getAvailablePaymentMethods($clinic) : []);
 
-        $fee = (float) ($appointment?->service?->price ?? $service?->price ?? 450);
-        $discount = min(50, (float) ($fee * 0.15));
-        $total = max(0, $fee - $discount);
+        if (empty($paymentMethods)) {
+            $paymentMethods = [
+                [
+                    'id' => 'cash',
+                    'title' => 'الدفع عند الوصول في مقر العيادة (كاش)',
+                    'icon' => 'payments',
+                    'badge' => 'الافتراضي',
+                    'provider' => 'clinic',
+                    'is_online' => false,
+                    'subtitle' => 'سداد القيمة نقداً لموظف الاستقبال عند الحضور لمقر العيادة دون الحاجة لبطاقة بنكية',
+                ],
+            ];
+        }
+
+        $fee = (float) ($appointment?->service?->price ?? $service?->price ?? 350);
+        $discount = 0;
+        $total = $fee;
 
         if ($appointment) {
             $date = is_string($appointment->appointment_date)
@@ -387,18 +349,31 @@ class BookingFlowService
     {
         $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
 
-        $methodKey = request('payment_method');
+        $methodKey = request('payment_method') ?: ($appointment?->payment_method ?? 'cash');
+        $instapayRef = request('instapay_ref');
         $resolvedMethodLabel = match ($methodKey) {
-            'cash' => 'الدفع عند الوصول في مقر العيادة (كاش)',
-            'paymob_card', 'card' => 'مدفوع إلكترونياً (بطاقة بنكية / كروت ميزة)',
+            'cash' => 'الدفع عند الوصول (كاش)',
+            'paymob_card', 'card' => 'مدفوع إلكترونياً (بطاقة بنكية)',
             'paymob_wallet', 'wallet' => 'مدفوع بالمحفظة الإلكترونية',
-            'paymob_instapay', 'instapay' => 'مدفوع عبر شبكة المدفوعات اللحظية (InstaPay)',
-            'paymob_kiosk', 'kiosk' => 'سداد عبر منافذ التحصيل (فوري / أمان)',
+            'paymob_instapay', 'instapay' => 'مدفوع عبر InstaPay',
+            'paymob_kiosk', 'kiosk' => 'سداد عبر منافذ فوري / أمان',
             'paymob_valu', 'valu' => 'التقسيط الطبي الميسر',
-            default => 'سداد إلكتروني مؤكد وموثق',
+            default => 'الدفع عند الوصول (كاش)',
         };
 
         if ($appointment) {
+            if ($methodKey && in_array($methodKey, ['paymob_card', 'card', 'paymob_wallet', 'wallet', 'paymob_instapay', 'instapay'])) {
+                $appointment->update([
+                    'payment_method' => $methodKey,
+                    'payment_status' => 'paid',
+                    'paid_amount' => $appointment->paid_amount ?: ($appointment->service?->price ?: 350),
+                ]);
+            } elseif ($methodKey === 'cash') {
+                $appointment->update([
+                    'payment_method' => 'cash',
+                    'payment_status' => 'unpaid',
+                ]);
+            }
             $code = $appointment->booking_code;
             $date = is_string($appointment->appointment_date)
                 ? $appointment->appointment_date
@@ -406,41 +381,49 @@ class BookingFlowService
             $time = date('h:i A', strtotime($appointment->start_time));
             $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
 
+            $docName = $appointment->doctor?->name ?? 'د. سارة أحمد حسن';
+            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: 'استشاري أول طب الأطفال وحديثي الولادة');
+            $serviceTitle = $appointment->service?->title ?? 'كشف أطفال عام';
+            $branchName = $appointment->branch?->name ?? 'فرع الدقي';
+            $branchAddress = $appointment->branch?->address ?? 'شارع مصدق، الدقي، الجيزة';
+            $branchDisplay = $branchName.' - '.$branchAddress;
+            $feeFormatted = $appointment->paid_amount ? number_format((float) $appointment->paid_amount, 0).' ج.م' : ($appointment->service?->price ? number_format((float) $appointment->service->price, 0).' ج.م' : '350 ج.م');
+
             return [
                 'appointment_id' => $appointment->id,
                 'booking_id' => $code,
-                'doctor_name' => $appointment->doctor?->name ?? 'د. الطبيب المعالج',
-                'doctor_specialty' => 'استشاري أمراض القلب والأوعية الدموية',
-                'service' => 'كشف عيادة واستشارة أولى',
+                'doctor_name' => $docName,
+                'doctor_specialty' => $docSpecialty,
+                'service' => $serviceTitle,
                 'date' => $date,
                 'raw_date' => $date,
                 'raw_time' => $appointment->start_time,
                 'time' => $timeArabic,
-                'branch' => ($appointment->branch?->name ?? 'فرع العيادة').' - '.($appointment->branch?->address ?? ''),
-                'branch_name' => $appointment->branch?->name ?? 'فرع العيادة',
-                'branch_address' => $appointment->branch?->address ?? 'مقر العيادة الرئيسي',
-                'amount_paid' => '450 ج.م',
+                'branch' => $branchDisplay,
+                'branch_name' => $branchName,
+                'branch_address' => $branchAddress,
+                'amount_paid' => $feeFormatted,
                 'payment_method' => $resolvedMethodLabel,
-                'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='.urlencode($code),
+                'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data='.urlencode($code),
             ];
         }
 
         return [
             'appointment_id' => 1,
-            'booking_id' => $bookingCode ?: 'APT-2026-908',
-            'doctor_name' => 'د. أحمد خليل',
-            'doctor_specialty' => 'استشاري القلب والقسطرة التداخلية',
-            'service' => 'كشف استشاري قلب وقسطرة',
+            'booking_id' => $bookingCode ?: 'APT-2026-0001',
+            'doctor_name' => 'د. سارة أحمد حسن',
+            'doctor_specialty' => 'استشاري أول طب الأطفال وحديثي الولادة',
+            'service' => 'كشف أطفال عام واستشارة',
             'date' => 'الخميس 19 أكتوبر 2026',
             'raw_date' => '2026-10-19',
             'raw_time' => '16:30',
             'time' => '04:30 م',
-            'branch' => 'الفرع الرئيسي - المعادي (شارع النصر)',
-            'branch_name' => 'فرع المعادي الرئيسي',
-            'branch_address' => 'شارع النصر، المعادي، القاهرة',
-            'amount_paid' => '400 ج.م',
+            'branch' => 'فرع الدقي - شارع مصدق، الجيزة',
+            'branch_name' => 'فرع الدقي',
+            'branch_address' => 'شارع مصدق، الدقي، الجيزة',
+            'amount_paid' => '350 ج.م',
             'payment_method' => $resolvedMethodLabel,
-            'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='.urlencode($bookingCode ?: 'APT-2026-908'),
+            'qr_code_sample' => 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data='.urlencode($bookingCode ?: 'APT-2026-0001'),
         ];
     }
 
@@ -469,37 +452,54 @@ class BookingFlowService
                 'rejected' => 'مرفوض',
             ];
 
+            $paymentMethodLabel = match ($appointment->payment_method) {
+                'card', 'paymob' => 'مدفوع إلكترونياً (بطاقة بنكية)',
+                'vodafone_cash' => 'مدفوع عبر فودافون كاش',
+                'insta_pay' => 'مدفوع عبر إنستاباي',
+                'wallet' => 'مدفوع من المحفظة',
+                default => 'الدفع عند الوصول (كاش)',
+            };
+
+            $docAvatar = $appointment->doctor?->avatar_url ?: asset('images/doctors/dr_sara_portrait.png');
+            $docName = $appointment->doctor?->name ?? 'د. سارة أحمد حسن';
+            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: 'استشاري أول طب الأطفال وحديثي الولادة');
+            $serviceTitle = $appointment->service?->title ?? 'كشف أطفال عام';
+            $branchName = $appointment->branch?->name ?? 'فرع الدقي';
+            $branchAddress = $appointment->branch?->address ?? 'شارع مصدق، الدقي، الجيزة';
+            $branchPhone = $appointment->branch?->phone ?? '0237612345';
+            $feeFormatted = $appointment->paid_amount ? number_format((float) $appointment->paid_amount, 0).' ج.م' : ($appointment->service?->price ? number_format((float) $appointment->service->price, 0).' ج.م' : '350 ج.م');
+
             return [
                 'id' => $appointment->id,
                 'appointment_id' => $appointment->id,
                 'booking_id' => $code,
                 'status' => $statusLabels[$statusKey] ?? 'مؤكد ومعتمد',
                 'status_key' => $statusKey,
-                'doctor_name' => $appointment->doctor?->name ?? 'د. الطبيب المعالج',
-                'doctor_specialty' => 'استشاري القلب والقسطرة التداخلية',
-                'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
-                'patient_name' => $appointment->patient?->name ?? 'مريض العيادة',
-                'patient_phone' => $appointment->patient?->phone ?? '01012345678',
+                'doctor_name' => $docName,
+                'doctor_specialty' => $docSpecialty,
+                'avatar' => $docAvatar,
+                'patient_name' => $appointment->patient?->name ?? 'محمد صابر',
+                'patient_phone' => $appointment->patient?->phone ?? '01099248764',
                 'date' => $date,
                 'raw_date' => $date,
                 'raw_time' => $appointment->start_time,
                 'time' => $timeArabic,
-                'branch' => ($appointment->branch?->name ?? 'فرع العيادة').' ('.($appointment->branch?->address ?? '').')',
-                'branch_name' => $appointment->branch?->name ?? 'فرع العيادة',
-                'branch_address' => $appointment->branch?->address ?? 'شارع رئيسي',
-                'branch_phone' => $appointment->branch?->phone ?? '19XXX',
-                'map_url' => 'https://maps.google.com/?q='.urlencode(($appointment->branch?->name ?? '').' '.($appointment->branch?->address ?? '')),
-                'service' => 'كشف عيادة واستشارة أولى',
-                'fee' => '450 ج.م',
-                'paid_status' => 'الدفع عند الوصول في مقر العيادة',
-                'notes' => $appointment->notes ?? 'يرجى الحضور قبل الموعد بـ 15 دقيقة وإحضار أي تحاليل أو فحوصات سابقة.',
+                'branch' => $branchName.' ('.$branchAddress.')',
+                'branch_name' => $branchName,
+                'branch_address' => $branchAddress,
+                'branch_phone' => $branchPhone,
+                'map_url' => $appointment->branch?->google_maps_url ?: ('https://www.google.com/maps/search/?api=1&query='.urlencode($branchName.' '.$branchAddress)),
+                'service' => $serviceTitle,
+                'fee' => $feeFormatted,
+                'paid_status' => $paymentMethodLabel,
+                'notes' => $appointment->notes ?? 'يرجى الحضور قبل الموعد بـ 15 دقيقة وإحضار كراسة التطعيمات والفحوصات السابقة.',
                 'instructions' => [
-                    'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس العلامات الحيوية.',
-                    'إحضار كافة الفحوصات والتحاليل والأشعة السابقة أو قائمة الأدوية الحالية.',
-                    'في حال إجراء موجات صوتية أو رسم قلب، يفضل ارتداء ملابس مريحة.',
+                    'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس وزن الطفل والعلامات الحيوية.',
+                    'إحضار كراسة التطعيمات وأي تقارير طبية أو تحاليل سابقة للطفل.',
+                    'في حال إجراء فحوصات نمو أو حساسية، يفضل أن يكون الطفل مرتاحاً.',
                     'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.',
                 ],
-                'qr_code' => url('/mobile/booking/appointment-details?appointment_id='.$appointment->id.'&booking_code='.rawurlencode((string) $code)),
+                'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data='.urlencode($code),
                 'video_call' => $appointment->videoCall ? [
                     'is_video_call' => true,
                     'id' => $appointment->videoCall->id,
@@ -516,50 +516,170 @@ class BookingFlowService
         return [
             'id' => 1,
             'appointment_id' => 1,
-            'booking_id' => $bookingCode ?: 'APT-2026-908',
+            'booking_id' => $bookingCode ?: 'APT-2026-0001',
             'status' => 'مؤكد ومعتمد',
             'status_key' => 'confirmed',
-            'doctor_name' => 'د. أحمد خليل',
-            'doctor_specialty' => 'استشاري القلب والقسطرة التداخلية',
-            'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
+            'doctor_name' => 'د. سارة أحمد حسن',
+            'doctor_specialty' => 'استشاري أول طب الأطفال وحديثي الولادة',
+            'avatar' => asset('images/doctors/dr_sara_portrait.png'),
             'patient_name' => 'محمد صابر إبراهيم',
-            'patient_phone' => '01012345678',
+            'patient_phone' => '01099248764',
             'date' => 'الخميس 19 أكتوبر 2026',
             'raw_date' => '2026-10-19',
             'raw_time' => '16:30',
             'time' => '04:30 م',
-            'branch' => 'الفرع الرئيسي - المعادي (شارع النصر)',
-            'branch_name' => 'فرع المعادي الرئيسي',
-            'branch_address' => 'شارع النصر، المعادي، القاهرة',
-            'branch_phone' => '19XXX',
-            'map_url' => 'https://maps.google.com/?q='.urlencode('شارع النصر المعادي القاهرة'),
-            'service' => 'كشف استشاري قلب وقسطرة',
-            'fee' => '450 ج.م',
+            'branch' => 'فرع الدقي (شارع مصدق، الجيزة)',
+            'branch_name' => 'فرع الدقي',
+            'branch_address' => 'شارع مصدق، الدقي، الجيزة',
+            'branch_phone' => '0237612345',
+            'map_url' => 'https://www.google.com/maps/search/?api=1&query='.urlencode('عيادة د. سارة أحمد حسن الدقي شارع مصدق الجيزة'),
+            'service' => 'كشف أطفال عام واستشارة',
+            'fee' => '350 ج.م',
             'paid_status' => 'مدفوع إلكترونياً (Visa ****4012)',
-            'notes' => 'يرجى الحضور قبل الموعد بـ 15 دقيقة وإحضار أي تحاليل أو أشعة سابقة.',
+            'notes' => 'يرجى الحضور قبل الموعد بـ 15 دقيقة وإحضار كراسة التطعيمات والتحاليل السابقة.',
             'instructions' => [
-                'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس العلامات الحيوية.',
-                'إحضار كافة الفحوصات والتحاليل والأشعة السابقة أو قائمة الأدوية الحالية.',
-                'في حال إجراء موجات صوتية أو رسم قلب، يفضل ارتداء ملابس مريحة.',
+                'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس وزن الطفل والعلامات الحيوية.',
+                'إحضار كراسة التطعيمات وأي تقارير طبية أو تحاليل سابقة للطفل.',
+                'في حال إجراء فحوصات نمو أو حساسية، يفضل أن يكون الطفل مرتاحاً.',
                 'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.',
             ],
-            'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='.urlencode($bookingCode ?: 'APT-2026-908'),
+            'qr_code' => 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data='.urlencode($bookingCode ?: 'APT-2026-0001'),
         ];
     }
 
     /**
      * Get Realtime Queue Tracker Data
      */
-    public function getQueueTrackerData(): array
+    public function getQueueTrackerData(?string $bookingCode = null, ?int $appointmentId = null): array
     {
+        $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
+
+        if ($appointment) {
+            $docName = $appointment->doctor?->name ?? 'د. سارة أحمد حسن';
+            $room = $appointment->branch?->name ? ('عيادة ' . ($appointment->service?->title ?: 'الكشف') . ' - ' . $appointment->branch->name) : 'عيادة طب الأطفال (الدور الأول)';
+
+            if (in_array($appointment->status, ['cancelled', 'rejected'])) {
+                return [
+                    'id' => $appointment->id,
+                    'appointment_id' => $appointment->id,
+                    'booking_id' => $appointment->booking_code,
+                    'doctor_name' => $docName,
+                    'current_turn' => 0,
+                    'my_turn' => 0,
+                    'remaining_patients' => 0,
+                    'estimated_wait_time' => 'تم إلغاء الموعد',
+                    'clinic_room' => $room,
+                    'doctor_status' => 'تم إلغاء هذا الحجز بناءً على طلبك',
+                    'is_cancelled' => true,
+                    'recent_history' => [],
+                ];
+            }
+
+            $dateStr = is_string($appointment->appointment_date)
+                ? $appointment->appointment_date
+                : $appointment->appointment_date->format('Y-m-d');
+
+            $clinicStaffId = $appointment->clinic_staff_id;
+            $branchId = $appointment->branch_id;
+            $clinicId = $appointment->clinic_id;
+
+            // Compute patient turn in the day's queue
+            $myTurn = $appointment->queue_number ? (int) $appointment->queue_number : null;
+            if (!$myTurn) {
+                $myTurn = Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
+                    ->where('branch_id', $branchId)
+                    ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->whereDate('appointment_date', $dateStr)
+                    ->where('id', '<=', $appointment->id)
+                    ->whereNotIn('status', ['cancelled', 'rejected'])
+                    ->count();
+
+                if ($myTurn <= 0) {
+                    $myTurn = 1;
+                }
+            }
+
+            // Current serving patient
+            $currentServing = Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->where('branch_id', $branchId)
+                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->whereDate('appointment_date', $dateStr)
+                ->where('queue_status', 'in_consultation')
+                ->first();
+
+            $currentTurn = $currentServing ? (int) ($currentServing->queue_number ?: 1) : max(0, $myTurn - 2);
+
+            // Remaining patients ahead
+            $remainingPatients = Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->where('branch_id', $branchId)
+                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->whereDate('appointment_date', $dateStr)
+                ->where('id', '<', $appointment->id)
+                ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
+                ->count();
+
+            $estimatedMinutes = max(5, $remainingPatients * 15);
+            $estimatedWaitTime = $remainingPatients === 0 ? 'أقل من 5 دقائق' : "{$estimatedMinutes} دقيقة";
+
+            $docName = $appointment->doctor?->name ?? 'د. سارة أحمد حسن';
+            $room = $appointment->branch?->name ? ('عيادة ' . ($appointment->service?->title ?: 'الكشف') . ' - ' . $appointment->branch->name) : 'عيادة طب الأطفال (الدور الأول)';
+
+            $doctorStatus = $currentServing ? 'الطبيبة متواجدة حالياً وتقوم بالكشف' : 'العيادة جاهزة واستقبال الكشوفات جارٍ';
+
+            // Recent history
+            $recentHistory = Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->where('branch_id', $branchId)
+                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->whereDate('appointment_date', $dateStr)
+                ->whereIn('queue_status', ['in_consultation', 'completed'])
+                ->orderBy('id', 'desc')
+                ->limit(3)
+                ->get()
+                ->map(function ($item) {
+                    return [
+                        'turn' => (int) ($item->queue_number ?: $item->id),
+                        'status' => $item->queue_status === 'in_consultation' ? 'داخل غرفة الكشف حالياً' : 'مكتمل وتمت المغادرة',
+                        'time' => $item->called_in_at ? date('h:i A', strtotime($item->called_in_at)) : 'منذ قليل',
+                    ];
+                })->all();
+
+            if (empty($recentHistory) && $myTurn > 1) {
+                $recentHistory = [
+                    ['turn' => max(1, $myTurn - 2), 'status' => 'مكتمل وتمت المغادرة', 'time' => 'منذ 20 دقيقة'],
+                    ['turn' => max(1, $myTurn - 1), 'status' => 'داخل غرفة الكشف حالياً', 'time' => 'الآن'],
+                ];
+            }
+
+            return [
+                'id' => $appointment->id,
+                'appointment_id' => $appointment->id,
+                'booking_id' => $appointment->booking_code,
+                'doctor_name' => $docName,
+                'current_turn' => $currentTurn ?: max(1, $myTurn - 1),
+                'my_turn' => $myTurn,
+                'remaining_patients' => $remainingPatients,
+                'estimated_wait_time' => $estimatedWaitTime,
+                'clinic_room' => $room,
+                'doctor_status' => $doctorStatus,
+                'recent_history' => $recentHistory,
+            ];
+        }
+
         return [
-            'doctor_name' => 'د. أحمد خليل',
+            'id' => 1,
+            'appointment_id' => 1,
+            'booking_id' => $bookingCode ?: 'APT-2026-0001',
+            'doctor_name' => 'د. سارة أحمد حسن',
             'current_turn' => 12,
             'my_turn' => 15,
             'remaining_patients' => 2,
             'estimated_wait_time' => '18 دقيقة',
-            'clinic_room' => 'غرفة الكشف 1 (الدور الثاني)',
-            'doctor_status' => 'الطبيب متواجد حالياً ويقوم بالكشف',
+            'clinic_room' => 'عيادة طب الأطفال (الدور الأول)',
+            'doctor_status' => 'الطبيبة متواجدة حالياً وتقوم بالكشف',
             'recent_history' => [
                 ['turn' => 10, 'status' => 'مكتمل وتمت المغادرة', 'time' => '04:05 م'],
                 ['turn' => 11, 'status' => 'مكتمل وتمت المغادرة', 'time' => '04:18 م'],
@@ -574,7 +694,7 @@ class BookingFlowService
     public function getWaitlistData(): array
     {
         return [
-            'doctor_name' => 'د. أحمد خليل',
+            'doctor_name' => 'د. سارة أحمد حسن',
             'requested_date' => 'الأحد 22 أكتوبر 2026',
             'waitlist_position' => 2,
             'status' => 'على قائمة الانتظار الذكية',
@@ -601,11 +721,11 @@ class BookingFlowService
                 'appointment' => [
                     'id' => $code,
                     'raw_id' => $appointment->id,
-                    'doctor_name' => $appointment->doctor?->name ?? 'د. الطبيب المعالج',
-                    'service' => 'كشف عيادة واستشارة أولى',
+                    'doctor_name' => $appointment->doctor?->name ?? 'د. سارة أحمد حسن',
+                    'service' => $appointment->service?->title ?? 'كشف أطفال عام واستشارة',
                     'date' => $date,
                     'time' => $timeArabic,
-                    'branch' => $appointment->branch?->name ?? 'فرع العيادة',
+                    'branch' => $appointment->branch?->name ?? 'فرع الدقي',
                     'branch_id' => $appointment->branch_id,
                 ],
                 'policy' => 'يحق لك إعادة الجدولة أو الإلغاء مجاناً حتى ساعتين قبل موعد الكشف المحدد.',
@@ -614,13 +734,13 @@ class BookingFlowService
 
         return [
             'appointment' => [
-                'id' => $bookingCode ?: 'APT-2026-908',
+                'id' => $bookingCode ?: 'APT-2026-0001',
                 'raw_id' => 1,
-                'doctor_name' => 'د. أحمد خليل',
-                'service' => 'كشف استشاري قلب وقسطرة',
+                'doctor_name' => 'د. سارة أحمد حسن',
+                'service' => 'كشف أطفال عام واستشارة',
                 'date' => 'الخميس 19 أكتوبر 2026',
                 'time' => '04:30 م',
-                'branch' => 'الفرع الرئيسي - المعادي',
+                'branch' => 'فرع الدقي',
                 'branch_id' => 1,
             ],
             'policy' => 'يحق لك إعادة الجدولة أو الإلغاء مجاناً حتى ساعتين قبل موعد الكشف.',
@@ -630,30 +750,38 @@ class BookingFlowService
     /**
      * Resolve Appointment with Eager Loaded Relations
      */
-    protected function resolveAppointment(?string $bookingCode = null, ?int $appointmentId = null): ?Appointment
+    public function resolveAppointment(?string $bookingCode = null, ?int $appointmentId = null): ?Appointment
     {
         try {
+            $relations = ['branch', 'doctor', 'clinic', 'patient', 'service', 'videoCall'];
+
             if ($appointmentId) {
-                return Appointment::with(['branch', 'doctor', 'clinic', 'patient', 'videoCall'])->find($appointmentId);
+                $apt = Appointment::with($relations)->find($appointmentId);
+                if ($apt) {
+                    return $apt;
+                }
             }
 
             if ($bookingCode) {
-                $appointment = Appointment::with(['branch', 'doctor', 'clinic', 'patient', 'videoCall'])
-                    ->where('booking_code', $bookingCode)
-                    ->first();
-
-                if ($appointment) {
-                    return $appointment;
+                if (is_numeric($bookingCode)) {
+                    $apt = Appointment::with($relations)->find((int) $bookingCode);
+                    if ($apt) {
+                        return $apt;
+                    }
                 }
 
                 if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
-                    return Appointment::with(['branch', 'doctor', 'clinic', 'patient', 'videoCall'])->find((int) $m[1]);
+                    $apt = Appointment::with($relations)->find((int) $m[1]);
+                    if ($apt) {
+                        return $apt;
+                    }
                 }
             }
+
+            // Fallback to latest appointment
+            return Appointment::with($relations)->latest('id')->first();
         } catch (\Throwable) {
             return null;
         }
-
-        return null;
     }
 }

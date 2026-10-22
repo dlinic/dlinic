@@ -14,7 +14,7 @@ class RemoveDeviceTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'device_token' => 'required|string',
+            'device_token' => 'required|string|max:512',
         ];
     }
 

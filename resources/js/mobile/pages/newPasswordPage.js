@@ -40,15 +40,14 @@ class NewPasswordPage {
     }
 
     initParams() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const rawPhone = urlParams.get('phone') || sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
+        const rawPhone = sessionStorage.getItem(STORAGE_KEYS.SAVED_PHONE) || '';
         this.phone = normalizePhone(rawPhone);
-        this.otpCode = urlParams.get('otp_code') || sessionStorage.getItem('myclinic_reset_otp') || '';
-        this.resetToken = urlParams.get('reset_token') || sessionStorage.getItem('myclinic_reset_token') || '';
+        this.otpCode = sessionStorage.getItem('myclinic_reset_otp') || '';
+        this.resetToken = sessionStorage.getItem('myclinic_reset_token') || '';
 
-        const urlClinic = urlParams.get('clinic_id');
-        if (urlClinic) {
-            setClinicId(urlClinic);
+        const storedClinic = sessionStorage.getItem('myclinic_reset_clinic_id');
+        if (storedClinic) {
+            setClinicId(storedClinic);
         }
     }
 
@@ -268,6 +267,7 @@ class NewPasswordPage {
 
                     sessionStorage.removeItem('myclinic_reset_otp');
                     sessionStorage.removeItem('myclinic_reset_token');
+                    sessionStorage.removeItem('myclinic_reset_clinic_id');
                     sessionStorage.removeItem('myclinic_debug_otp');
 
                     showToast({

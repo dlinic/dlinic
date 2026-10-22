@@ -104,13 +104,13 @@ class UnifiedAuthLocalizationTest extends TestCase
                 'clinic_id' => $this->clinic->id,
             ]);
 
-        $response->assertStatus(404)
+        $response->assertOk()
             ->assertJson([
-                'success' => false,
-                'status_code' => 404,
-                'error_code' => 'PHONE_NOT_FOUND',
-                'message' => 'Phone number not registered.',
-            ]);
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'If an account exists, a verification code will be sent.',
+            ])
+            ->assertJsonMissing(['error_code' => 'PHONE_NOT_FOUND']);
 
         $this->assertDoesNotMatchRegularExpression('/[\x{0600}-\x{06FF}]/u', $response->getContent());
     }
@@ -124,13 +124,13 @@ class UnifiedAuthLocalizationTest extends TestCase
                 'clinic_id' => $this->clinic->id,
             ]);
 
-        $response->assertStatus(404)
+        $response->assertOk()
             ->assertJson([
-                'success' => false,
-                'status_code' => 404,
-                'error_code' => 'PHONE_NOT_FOUND',
-                'message' => 'رقم الجوال غير مسجل لدينا.',
-            ]);
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'إذا كان الرقم مرتبطاً بحساب، فسيتم إرسال كود التحقق.',
+            ])
+            ->assertJsonMissing(['error_code' => 'PHONE_NOT_FOUND']);
     }
 
     /** @test */
@@ -162,13 +162,13 @@ class UnifiedAuthLocalizationTest extends TestCase
                 'clinic_id' => $this->clinic->id,
             ]);
 
-        $response->assertStatus(404)
+        $response->assertOk()
             ->assertJson([
-                'success' => false,
-                'status_code' => 404,
-                'error_code' => 'PHONE_NOT_FOUND',
-                'message' => 'Phone number not registered.',
-            ]);
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'If an account exists, a verification code will be sent.',
+            ])
+            ->assertJsonMissing(['error_code' => 'PHONE_NOT_FOUND']);
 
         $this->assertDoesNotMatchRegularExpression('/[\x{0600}-\x{06FF}]/u', $response->getContent());
     }
@@ -184,13 +184,13 @@ class UnifiedAuthLocalizationTest extends TestCase
                 'clinic_id' => $this->clinic->id,
             ]);
 
-        $response->assertStatus(404)
+        $response->assertOk()
             ->assertJson([
-                'success' => false,
-                'status_code' => 404,
-                'error_code' => 'PHONE_NOT_FOUND',
-                'message' => 'رقم الجوال غير مسجل لدينا.',
-            ]);
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'إذا كان الرقم مرتبطاً بحساب، فسيتم إرسال كود التحقق.',
+            ])
+            ->assertJsonMissing(['error_code' => 'PHONE_NOT_FOUND']);
     }
 
     protected function tearDown(): void

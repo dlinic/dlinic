@@ -442,4 +442,124 @@ class PaymentWebhookController extends Controller
 
         return response()->json(['status' => 'success'], 200);
     }
+
+    /**
+     * Handle Moyasar webhook for a specific clinic and optional doctor (Patient Appointment Payment).
+     * Route: POST /api/v1/payments/moyasar/webhook/{clinic_id}/{doctor_id?}
+     */
+    public function handleMoyasarClinicWebhook(Request $request, int $clinicId, ?int $doctorId = null): JsonResponse
+    {
+        $rawPayload = $request->all();
+        $ip = $request->ip();
+
+        Log::info("Moyasar Clinic Webhook Received for Clinic [{$clinicId}], Doctor [{$doctorId}]", [
+            'payload' => PaymentWebhookLog::sanitizePayload($rawPayload),
+            'ip'      => $ip,
+        ]);
+
+        $clinic = Clinic::find($clinicId);
+        if (!$clinic) {
+            return response()->json(['message' => 'العيادة غير موجودة'], 404);
+        }
+
+        $doctor = $doctorId ? \App\Models\ClinicStaff::find($doctorId) : null;
+        $gateway = $doctor 
+            ? $this->paymentManager->forDoctor($doctor, 'moyasar')
+            : $this->paymentManager->forClinic($clinic, 'moyasar');
+
+        // 1. Verify Webhook
+        $signature = $request->header('X-Moyasar-Signature') ?? $request->header('Authorization');
+        if (!$gateway->verifyWebhook($rawPayload, $signature)) {
+            Log::warning("Moyasar Webhook Verification Failed for Clinic [{$clinicId}]");
+            return response()->json(['message' => 'فشل التحقق من Webhook'], 403);
+        }
+
+        // 2. Parse Webhook Result
+        $result = $gateway->parseWebhookPayload($rawPayload);
+
+        // 3. Idempotency Check
+        if (!empty($result->transactionId)) {
+            $alreadyProcessed = Payment::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->where('transaction_id', $result->transactionId)
+                ->where('status', PaymentStateMachine::STATUS_PAID)
+                ->exists();
+
+            if ($alreadyProcessed) {
+                return response()->json([
+                    'status'         => 'duplicate_ignored',
+                    'transaction_id' => $result->transactionId,
+                    'message'        => 'تمت معالجة هذه العملية مسبقاً بنجاح.',
+                ], 200);
+            }
+        }
+
+        // 4. Handle Failed / Cancelled Transaction
+        if (!$result->isSuccess) {
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'moyasar',
+                eventType: 'TRANSACTION',
+                status: 'handled_failure',
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                amount: $result->amount,
+                currency: $result->currency,
+                payload: $rawPayload,
+                errorMessage: $result->errorMessage,
+                ipAddress: $ip
+            );
+            return response()->json(['status' => 'handled_failure'], 200);
+        }
+
+        // 5. Locate Associated Payment and Appointment Records
+        $payment = Payment::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->where(function ($q) use ($result) {
+                if (!empty($result->gatewayOrderId)) {
+                    $q->where('transaction_id', $result->transactionId)
+                      ->orWhere('id', $result->gatewayOrderId);
+                }
+            })
+            ->first();
+
+        $appointmentId = $rawPayload['metadata']['appointment_id'] ?? null;
+        $appointment = $appointmentId ? Appointment::find($appointmentId) : null;
+
+        DB::transaction(function () use ($payment, $appointment, $result, $clinicId, $rawPayload) {
+            if ($payment) {
+                $payment->update([
+                    'status'           => PaymentStateMachine::STATUS_PAID,
+                    'transaction_id'   => $result->transactionId,
+                    'payment_method'   => $result->paymentMethod,
+                    'gateway_name'     => 'moyasar',
+                    'gateway_response' => $rawPayload,
+                    'paid_at'          => now(),
+                ]);
+            }
+
+            if ($appointment) {
+                $appointment->update([
+                    'payment_status' => 'paid',
+                    'payment_method' => 'moyasar_' . $result->paymentMethod,
+                    'paid_amount'    => $result->amount,
+                ]);
+            }
+        });
+
+        PaymentWebhookLog::record(
+            clinicId: $clinicId,
+            gatewayName: 'moyasar',
+            eventType: 'TRANSACTION',
+            status: 'processed',
+            transactionId: $result->transactionId,
+            orderId: $result->gatewayOrderId,
+            amount: $result->amount,
+            currency: $result->currency,
+            payload: $rawPayload,
+            ipAddress: $ip
+        );
+
+        return response()->json(['status' => 'success'], 200);
+    }
 }

@@ -1,5 +1,5 @@
 @props([
-    'total' => 400,
+    'total' => 350,
     'url' => null,
     'formId' => null,
     'buttonId' => 'submit-payment-btn',
@@ -18,8 +18,7 @@
 <div class="space-y-1.5">
     <button type="button"
             id="{{ $buttonId }}"
-            class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer select-none">
-        <span class="material-symbols-outlined text-[19px]" id="payment-btn-icon">verified_user</span>
+            class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer select-none text-center">
         <span id="payment-btn-text">تأكيد الحجز وسداد ({{ $total }} ج.م)</span>
     </button>
 
@@ -36,29 +35,32 @@
     let currentMethod = '{{ request("method", "cash") }}';
     const btn = document.getElementById('{{ $buttonId }}');
     const btnText = document.getElementById('payment-btn-text');
-    const btnIcon = document.getElementById('payment-btn-icon');
     const targetUrl = '{{ $actionUrl }}';
 
     function updateLabel() {
         if (!btnText) return;
         if (currentMethod === 'cash') {
             btnText.textContent = `تأكيد الحجز والدفع عند الوصول (${currentTotal} ج.م)`;
-            if (btnIcon) btnIcon.textContent = 'payments';
+        } else if (currentMethod === 'moyasar_mada') {
+            btnText.textContent = `متابعة السداد ببطاقة مدى (${currentTotal} ر.س)`;
+        } else if (currentMethod === 'moyasar_applepay') {
+            btnText.textContent = `السداد الفوري عبر Apple Pay (${currentTotal} ر.س)`;
+        } else if (currentMethod === 'moyasar_creditcard') {
+            btnText.textContent = `متابعة السداد بالبطاقة (${currentTotal} ر.س)`;
+        } else if (currentMethod === 'moyasar_stcpay') {
+            btnText.textContent = `متابعة السداد عبر STC Pay (${currentTotal} ر.س)`;
+        } else if (currentMethod === 'moyasar_sadad') {
+            btnText.textContent = `متابعة السداد عبر سداد (${currentTotal} ر.س)`;
         } else if (currentMethod === 'paymob_wallet' || currentMethod === 'wallet') {
             btnText.textContent = `سداد بالمحفظة الإلكترونية (${currentTotal} ج.م)`;
-            if (btnIcon) btnIcon.textContent = 'account_balance_wallet';
         } else if (currentMethod === 'paymob_instapay' || currentMethod === 'instapay') {
             btnText.textContent = `متابعة السداد عبر InstaPay (${currentTotal} ج.م)`;
-            if (btnIcon) btnIcon.textContent = 'bolt';
         } else if (currentMethod === 'paymob_kiosk' || currentMethod === 'kiosk') {
             btnText.textContent = `استخراج كود الدفع عبر فوري (${currentTotal} ج.م)`;
-            if (btnIcon) btnIcon.textContent = 'storefront';
         } else if (currentMethod === 'paymob_valu' || currentMethod === 'valu') {
             btnText.textContent = `متابعة طلب التقسيط مع ValU (${currentTotal} ج.م)`;
-            if (btnIcon) btnIcon.textContent = 'calendar_month';
         } else {
             btnText.textContent = `متابعة السداد بالبطاقة البنكية (${currentTotal} ج.م)`;
-            if (btnIcon) btnIcon.textContent = 'credit_card';
         }
     }
 
@@ -86,6 +88,18 @@
                         window.showToast('يرجى إدخال رقم هاتف محفظة صحيح (11 رقم)', 'warning');
                     }
                     walletInput.focus();
+                    return;
+                }
+            }
+
+            // Validation for STC Pay if selected
+            if (currentMethod === 'moyasar_stcpay') {
+                const stcInput = document.getElementById('stcpay-phone-number');
+                if (stcInput && stcInput.value.trim().length < 10) {
+                    if (window.showToast) {
+                        window.showToast('يرجى إدخال رقم جوال STC Pay صحيح (10 أرقام)', 'warning');
+                    }
+                    stcInput.focus();
                     return;
                 }
             }

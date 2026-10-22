@@ -147,7 +147,6 @@
                         id="save-preferences-btn"
                         class="w-full py-4 px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-base rounded-2xl flex items-center justify-center gap-2.5 shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer">
                     <span id="btn-text">تطبيق ومتابعة</span>
-                    <span class="material-symbols-outlined text-[20px]" id="btn-icon">arrow_back</span>
                 </button>
                 <x-mobile.app-version />
             </div>

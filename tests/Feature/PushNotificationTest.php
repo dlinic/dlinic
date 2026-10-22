@@ -640,4 +640,19 @@ class PushNotificationTest extends TestCase
                 $request['notification']['title'] === 'تنبيه صحي هام';
         });
     }
+    /** @test */
+    public function patient_cannot_broadcast_notification_to_patients()
+    {
+        Http::fake();
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/notifications/broadcast', [
+                'title' => 'Unauthorized attempt',
+                'body' => 'This request must be rejected.',
+            ]);
+
+        $response->assertStatus(403);
+        Http::assertNothingSent();
+    }
+
 }

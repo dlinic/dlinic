@@ -68,7 +68,7 @@ class LoginOtpPage {
                     });
                     inputs[5].focus();
                     showToast({
-                        message: `تم ملء رمز التحقق التجريبي تلقائياً: ${debugOtp} 🔑`,
+                        message: t('otp.debug_autofill', 'تم ملء رمز التحقق التجريبي تلقائياً: :otp 🔑', { otp: debugOtp }),
                         type: 'info',
                         duration: 5000
                     });
@@ -319,6 +319,7 @@ class LoginOtpPage {
                         });
 
                         sessionStorage.setItem('myclinic_reset_otp', code);
+                        sessionStorage.setItem('myclinic_reset_clinic_id', String(clinicId));
                         if (verifyRes?.reset_token) {
                             sessionStorage.setItem('myclinic_reset_token', verifyRes.reset_token);
                         }
@@ -327,11 +328,8 @@ class LoginOtpPage {
                             message: verifyRes?.message || t('otp.code_verified', 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة 🔒'),
                             type: 'success'
                         });
-
-                        const tokenQuery = verifyRes?.reset_token ? `&reset_token=${encodeURIComponent(verifyRes.reset_token)}` : '';
-
                         setTimeout(() => {
-                            window.location.href = `/mobile/new-password?phone=${encodeURIComponent(this.phone)}&otp_code=${encodeURIComponent(code)}${tokenQuery}&clinic_id=${clinicId}`;
+                            window.location.href = '/mobile/new-password';
                         }, 500);
                     } else {
                         // Register / Login OTP verification

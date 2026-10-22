@@ -21,11 +21,11 @@ class StoreAppointmentRequest extends FormRequest
                 $this->merge(['service_id' => (int) $service]);
             } elseif (is_string($service)) {
                 $map = [
-                    'clinical-checkup'     => 1,
+                    'clinical-checkup' => 1,
                     'cardiac-consultation' => 2,
-                    'ecg'                  => 3,
-                    'stress-test'          => 4,
-                    'telehealth'           => 1,
+                    'ecg' => 3,
+                    'stress-test' => 4,
+                    'telehealth' => 1,
                 ];
 
                 if (isset($map[$service])) {
@@ -42,22 +42,36 @@ class StoreAppointmentRequest extends FormRequest
         if ($this->has('branch_id') && is_numeric($this->input('branch_id'))) {
             $this->merge(['branch_id' => (int) $this->input('branch_id')]);
         }
+
+        if ($this->has('start_time') && $this->input('start_time')) {
+            $rawTime = trim((string) $this->input('start_time'));
+            if (preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $rawTime, $m)) {
+                $this->merge(['start_time' => sprintf('%02d:%02d', (int) $m[1], (int) $m[2])]);
+            }
+        }
+
+        if ($this->has('end_time') && $this->input('end_time')) {
+            $rawEndTime = trim((string) $this->input('end_time'));
+            if (preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $rawEndTime, $m)) {
+                $this->merge(['end_time' => sprintf('%02d:%02d', (int) $m[1], (int) $m[2])]);
+            }
+        }
     }
 
     public function rules(): array
     {
         return [
-            'branch_id'        => ['required', 'integer', 'exists:branches,id'],
-            'clinic_staff_id'  => ['nullable', 'integer', 'exists:clinic_staff,id'],
-            'patient_id'       => ['nullable', 'integer', 'exists:patients,id'],
-            'service_id'       => ['nullable', 'integer', 'exists:services,id'],
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'clinic_staff_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
+            'patient_id' => ['nullable', 'integer', 'exists:patients,id'],
+            'service_id' => ['nullable', 'integer', 'exists:services,id'],
             'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'start_time'       => ['required', 'date_format:H:i'],
-            'end_time'         => ['nullable', 'date_format:H:i', 'after:start_time'],
-            'notes'            => ['nullable', 'string', 'max:1000'],
-            'patient_name'     => ['nullable', 'string', 'max:255'],
-            'payment_method'   => ['nullable', 'string', 'in:cash,online_paymob,card,wallet'],
-            'is_followup'      => ['nullable', 'boolean'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'patient_name' => ['nullable', 'string', 'max:255'],
+            'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet'],
+            'is_followup' => ['nullable', 'boolean'],
             'consultation_type' => ['nullable', 'in:in_clinic,video_call'],
         ];
     }
@@ -71,8 +85,8 @@ class StoreAppointmentRequest extends FormRequest
             'patient_id.exists' => 'المريض المحدد غير مسجل لدينا.',
             'appointment_date.required' => 'تاريخ الموعد مطلوب.',
             'appointment_date.date_format' => 'صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).',
-            'start_time.required' => 'وقت بدء الموعد مطلوب.',
-            'start_time.date_format' => 'صيغة وقت البدء غير صالحة (يجب أن تكون HH:MM).',
+            'start_time.required' => 'يرجى تحديد وقت بدء الموعد.',
+            'start_time.date_format' => 'يرجى اختيار وقت بدء الموعد بصيغة صحيحة (ساعة:دقيقة).',
             'end_time.date_format' => 'صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).',
             'end_time.after' => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
             'notes.max' => 'الملاحظات يجب ألا تتجاوز 1000 حرف.',
@@ -82,16 +96,16 @@ class StoreAppointmentRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'branch_id'        => 'فرع العيادة',
-            'clinic_staff_id'  => 'الطبيب المعالج',
-            'patient_id'       => 'المريض',
-            'service_id'       => 'الخدمة الطبية',
+            'branch_id' => 'فرع العيادة',
+            'clinic_staff_id' => 'الطبيب المعالج',
+            'patient_id' => 'المريض',
+            'service_id' => 'الخدمة الطبية',
             'appointment_date' => 'تاريخ الموعد',
-            'start_time'       => 'وقت البدء',
-            'end_time'         => 'وقت الانتهاء',
-            'notes'            => 'الملاحظات',
-            'patient_name'     => 'اسم المريض',
-            'patient_phone'    => 'رقم هاتف المريض',
+            'start_time' => 'وقت البدء',
+            'end_time' => 'وقت الانتهاء',
+            'notes' => 'الملاحظات',
+            'patient_name' => 'اسم المريض',
+            'patient_phone' => 'رقم هاتف المريض',
         ];
     }
 }

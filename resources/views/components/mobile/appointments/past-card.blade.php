@@ -5,8 +5,8 @@
 @php
     $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
     $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
-    $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? 'كشف استشاري') : ($apt['service'] ?? 'كشف واستشارة طبية'));
-    $branchName = $apt['branch_name'] ?? $apt['branch'] ?? 'الفرع الرئيسي - المعادي';
+    $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? 'كشف أطفال عام') : ($apt['service'] ?? 'كشف أطفال عام واستشارة'));
+    $branchName = $apt['branch_name'] ?? $apt['branch'] ?? 'فرع الدقي - الجيزة';
     
     // Arabic Date Formatter
     $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-09-12';

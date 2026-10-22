@@ -79,6 +79,18 @@ return [
         'platform_hmac_secret'           => env('PAYMOB_PLATFORM_HMAC_SECRET', env('PAYMOB_HMAC_SECRET')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Moyasar Payment Gateway (Saudi Arabia & Gulf: Mada, Apple Pay, STC Pay)
+    |--------------------------------------------------------------------------
+    */
+    'moyasar' => [
+        'base_url'        => env('MOYASAR_BASE_URL', 'https://api.moyasar.com/v1'),
+        'api_key'         => env('MOYASAR_SECRET_KEY'),
+        'publishable_key' => env('MOYASAR_PUBLISHABLE_KEY'),
+        'currency'        => env('MOYASAR_CURRENCY', 'SAR'),
+    ],
+
     'webrtc' => [
         'stun_urls' => array_values(array_filter(array_map('trim', explode(',', env('WEBRTC_STUN_URLS', 'stun:stun.l.google.com:19302'))))),
         'turn_urls' => array_values(array_filter(array_map('trim', explode(',', env('WEBRTC_TURN_URLS', ''))))),

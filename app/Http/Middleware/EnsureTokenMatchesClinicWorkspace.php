@@ -29,8 +29,6 @@ class EnsureTokenMatchesClinicWorkspace
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
      * @return mixed
      *
      * @throws \Symfony\Component\HttpKernel\Exception\HttpException
@@ -39,7 +37,7 @@ class EnsureTokenMatchesClinicWorkspace
     {
         $user = $request->user();
 
-        if (!$user || !$user->currentAccessToken()) {
+        if (! $user || ! $user->currentAccessToken()) {
             abort(401, 'يجب تسجيل الدخول أولاً.');
         }
 
@@ -58,26 +56,33 @@ class EnsureTokenMatchesClinicWorkspace
             ?? tenant_id()
             ?? optional($user)->clinic_id;
 
-        if (!$targetClinicId) {
+        if (! is_scalar($targetClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $targetClinicId)) {
             throw new HttpException(400, 'لا يمكن تحديد العيادة المطلوب الوصول إليها في هذا الطلب.');
         }
 
+        $targetClinicId = (int) $targetClinicId;
+
         // استخراج أسماء الـ abilities الخاصة بالعيادة من التوكن (نتوقع صيغة "clinic:{id}")
         $clinicAbilities = collect($token->abilities ?? [])
-            ->filter(fn($ability) => str_starts_with($ability, 'clinic:'));
+            ->filter(fn ($ability) => preg_match('/^clinic:[1-9][0-9]*$/', (string) $ability));
 
         if ($clinicAbilities->isNotEmpty()) {
             $allowedClinicIds = $clinicAbilities
-                ->map(fn($ability) => (int) str_replace('clinic:', '', $ability))
+                ->map(fn ($ability) => (int) str_replace('clinic:', '', $ability))
                 ->all();
 
-            if (!in_array((int) $targetClinicId, $allowedClinicIds, true)) {
+            if (! in_array((int) $targetClinicId, $allowedClinicIds, true)) {
                 throw new HttpException(403, 'هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (Workspace مختلف).');
             }
         } else {
+            // Global tokens without an explicit clinic ability must have a concrete user membership.
+            if (! $user->clinic_id) {
+                throw new HttpException(403, 'هذا التوكن لا يملك عضوية صريحة في أي Workspace.');
+            }
+
             // توكن White-label أو توكن خاص بحساب مستخدم مسجل في عيادة محددة:
             // يجب التحقق من أن العيادة المطلوبة تتطابق تمامًا مع عيادة المستخدم
-            if ($user->clinic_id && (int) $targetClinicId !== (int) $user->clinic_id) {
+            if ((int) $targetClinicId !== (int) $user->clinic_id) {
                 throw new HttpException(403, 'هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (العيادة لا تتطابق مع حساب المستخدم).');
             }
         }

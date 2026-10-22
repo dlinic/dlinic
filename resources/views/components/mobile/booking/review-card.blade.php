@@ -12,7 +12,7 @@
 <section class="space-y-4" id="step-3-container">
     <div class="flex items-center justify-between">
         <x-mobile.section-title 
-            title="3. مراجعة وتأكيد الحجز" 
+            title="مراجعة وتأكيد الحجز" 
             icon="fact_check" 
         />
         <span class="text-[10px] font-black text-clinic-primary bg-clinic-primary-soft/50 px-2.5 py-1 rounded-xl border border-clinic-primary/25">

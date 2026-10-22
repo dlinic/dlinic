@@ -21,6 +21,7 @@ class CheckPhoneResource extends JsonResource
             'requires_password' => $this->resource['requires_password'] ?? false,
             'requires_otp' => $this->resource['requires_otp'] ?? false,
             'requires_register' => $this->resource['requires_register'] ?? false,
+            'requires_authentication' => $this->resource['requires_authentication'] ?? false,
             'phone' => $this->resource['phone'],
             'clinic_id' => $this->resource['clinic_id'] ?? null,
             'expires_in_seconds' => $this->resource['expires_in_seconds'] ?? null,

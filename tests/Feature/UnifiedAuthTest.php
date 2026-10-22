@@ -94,8 +94,8 @@ class UnifiedAuthTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'user_type' => 'staff',
-                'requires_password' => true,
+                'user_type' => 'unknown',
+                'requires_authentication' => true,
             ]);
     }
 
@@ -107,10 +107,11 @@ class UnifiedAuthTest extends TestCase
             'clinic_id' => $this->clinic->id,
         ]);
 
-        $response->assertStatus(403)
+        $response->assertStatus(200)
             ->assertJson([
-                'success' => false,
-                'message' => 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+                'success' => true,
+                'user_type' => 'unknown',
+                'requires_authentication' => true,
             ]);
     }
 
@@ -127,8 +128,8 @@ class UnifiedAuthTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'user_type' => 'patient',
-                'requires_register' => true,
+                'user_type' => 'unknown',
+                'requires_authentication' => true,
             ]);
     }
 
@@ -514,8 +515,8 @@ class UnifiedAuthTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'user_type' => 'staff',
-                'requires_password' => true,
+                'user_type' => 'unknown',
+                'requires_authentication' => true,
                 'clinic_id' => $workspaceClinic->id,
             ]);
 
@@ -527,8 +528,8 @@ class UnifiedAuthTest extends TestCase
         $response2->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'user_type' => 'patient',
-                'requires_register' => true,
+                'user_type' => 'unknown',
+                'requires_authentication' => true,
             ]);
     }
 

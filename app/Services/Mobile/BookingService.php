@@ -217,7 +217,7 @@ class BookingService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getUpcomingDates(?int $daysCount = null, ?int $branchId = null): array
+    public function getUpcomingDates(?int $daysCount = null, ?int $branchId = null, ?int $doctorId = null): array
     {
         $dates = [];
         $today = Carbon::today();
@@ -249,10 +249,19 @@ class BookingService
             6 => 'saturday',
         ];
 
-        // Fetch active days from schedules (bypass TenantScope because schedules table has branch_id, not clinic_id)
-        $activeDays = Schedule::withoutGlobalScopes()
+        // Fetch active days from schedules filtered by branch and doctor if provided
+        $scheduleQuery = Schedule::withoutGlobalScopes()
             ->where('is_active', true)
-            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
+
+        if ($doctorId) {
+            $doctorSchedulesCount = (clone $scheduleQuery)->where('clinic_staff_id', $doctorId)->count();
+            if ($doctorSchedulesCount > 0) {
+                $scheduleQuery->where('clinic_staff_id', $doctorId);
+            }
+        }
+
+        $activeDays = $scheduleQuery
             ->pluck('day_of_week')
             ->map(function ($d) use ($dayIntMap) {
                 if (is_numeric($d)) {
@@ -345,11 +354,11 @@ class BookingService
     }
 
     /**
-     * Get realistic time slots partitioned into Morning & Evening.
+     * Get realistic time slots partitioned into Morning & Evening, or working hours for FIFO.
      *
-     * @return array<string, array<int, array<string, mixed>>>
+     * @return array<string, mixed>
      */
-    public function getTimeSlots(?string $date = null, ?string $branchId = null): array
+    public function getTimeSlots(?string $date = null, string|int|null $branchId = null, ?int $doctorId = null): array
     {
         try {
             $targetDate = $date ?: Carbon::tomorrow()->toDateString();
@@ -365,39 +374,92 @@ class BookingService
 
             if ($branch) {
                 $clinicId = (int) $branch->clinic_id;
-                $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'doctor')->first()
-                    ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
-                $doctorId = $doctor ? (int) $doctor->id : 1;
+                if (! $doctorId) {
+                    $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'doctor')->first()
+                        ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+                    $doctorId = $doctor ? (int) $doctor->id : 1;
+                }
+
+                $setting = null;
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+                    $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
+                }
+
+                // Check whether time slot booking is enabled:
+                // 1) From ClinicAppointmentSetting if specified.
+                // 2) Otherwise check if schedules have a valid slot_duration > 0.
+                $hasSlotDuration = Schedule::withoutGlobalScopes()
+                    ->where('branch_id', $branch->id)
+                    ->where('is_active', true)
+                    ->where('slot_duration', '>', 0)
+                    ->exists();
+
+                $isTimeSlotEnabled = ($setting && $setting->is_time_slot_enabled !== null)
+                    ? (bool) $setting->is_time_slot_enabled
+                    : $hasSlotDuration;
+
+                // Compute working hours text from schedule for this specific day
+                $dayName = strtolower(date('l', strtotime($targetDate)));
+                $daySchedules = Schedule::withoutGlobalScopes()
+                    ->where('branch_id', $branch->id)
+                    ->where('is_active', true)
+                    ->where('day_of_week', $dayName)
+                    ->get();
+
+                $workingHoursText = '10:00 ص - 10:00 م';
+                if ($daySchedules->isNotEmpty()) {
+                    $minStart = $daySchedules->min('start_time');
+                    $maxEnd = $daySchedules->max('end_time');
+                    if ($minStart && $maxEnd) {
+                        $startFormatted = date('h:i A', strtotime($minStart));
+                        $endFormatted = date('h:i A', strtotime($maxEnd));
+                        $workingHoursText = 'من '.$startFormatted.' إلى '.$endFormatted;
+                        $workingHoursText = str_replace(['AM', 'PM'], ['ص', 'م'], $workingHoursText);
+                    }
+                }
 
                 $slotService = app(\App\Services\Schedule\SlotGenerationService::class);
                 $res = $slotService->generateSlots((int) $branch->id, $doctorId, $targetDate, $clinicId);
 
-                if (! empty($res['success']) && ! empty($res['data'])) {
-                    $morning = collect($res['data']['morning'] ?? [])->map(fn ($s) => [
-                        'time' => $s['time'] ?? $s['start_time'],
-                        'value' => $s['start_time'],
-                        'is_available' => (bool) ($s['is_available'] ?? true),
-                    ])->values()->all();
-
-                    $evening = collect($res['data']['evening'] ?? [])->map(fn ($s) => [
-                        'time' => $s['time'] ?? $s['start_time'],
-                        'value' => $s['start_time'],
-                        'is_available' => (bool) ($s['is_available'] ?? true),
-                    ])->values()->all();
-
-                    if (! empty($morning) || ! empty($evening)) {
-                        return [
-                            'morning' => $morning,
-                            'evening' => $evening,
-                        ];
-                    }
+                if (! $isTimeSlotEnabled) {
+                    return [
+                        'is_time_slot_enabled' => false,
+                        'booking_mode' => 'fifo',
+                        'working_hours' => $workingHoursText,
+                        'morning' => [],
+                        'evening' => [],
+                        'shifts' => $res['data']['shifts'] ?? [],
+                    ];
                 }
+
+                $morning = collect($res['data']['morning'] ?? [])->map(fn ($s) => [
+                    'time' => $s['time'] ?? $s['start_time'],
+                    'value' => $s['start_time'],
+                    'is_available' => (bool) ($s['is_available'] ?? true),
+                ])->values()->all();
+
+                $evening = collect($res['data']['evening'] ?? [])->map(fn ($s) => [
+                    'time' => $s['time'] ?? $s['start_time'],
+                    'value' => $s['start_time'],
+                    'is_available' => (bool) ($s['is_available'] ?? true),
+                ])->values()->all();
+
+                return [
+                    'is_time_slot_enabled' => true,
+                    'booking_mode' => 'time_slots',
+                    'working_hours' => $workingHoursText,
+                    'morning' => $morning,
+                    'evening' => $evening,
+                ];
             }
         } catch (\Throwable) {
             // fallback
         }
 
         return [
+            'is_time_slot_enabled' => true,
+            'booking_mode' => 'time_slots',
+            'working_hours' => '04:00 م - 10:00 م',
             'morning' => [],
             'evening' => [
                 ['time' => '04:00 م', 'value' => '16:00:00', 'is_available' => true],

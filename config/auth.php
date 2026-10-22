@@ -125,6 +125,8 @@ return [
     */
     'otp_generation_lock_seconds' => (int) env('AUTH_OTP_GENERATION_LOCK_SECONDS', 30),
 
+    'otp_ttl_minutes' => (int) env('AUTH_OTP_TTL_MINUTES', 5),
+
     /*
     |--------------------------------------------------------------------------
     | Password Confirmation Timeout

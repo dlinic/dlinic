@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Api\Auth;
 
+use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 use App\Rules\ValidPhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
-use App\Http\Requests\Api\Auth\Concerns\HasClinicIdRule;
 
 class ResetPasswordRequest extends FormRequest
 {
     use HasClinicIdRule;
+
     public function authorize(): bool
     {
         return true;
@@ -18,8 +19,8 @@ class ResetPasswordRequest extends FormRequest
     {
         return [
             'phone' => ['required', 'string', new ValidPhoneNumber],
-            'otp_code' => ['nullable', 'string', 'required_without:reset_token'],
-            'reset_token' => ['nullable', 'string', 'required_without:otp_code'],
+            'otp_code' => ['nullable', 'string', 'regex:/^[0-9]{6}$/', 'required_without:reset_token'],
+            'reset_token' => ['nullable', 'string', 'max:128', 'required_without:otp_code'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'clinic_id' => $this->clinicIdRule(),
         ];
@@ -34,6 +35,7 @@ class ResetPasswordRequest extends FormRequest
             'phone.string' => $isEn ? 'Phone number must be a string.' : 'رقم الهاتف يجب أن يكون نصاً.',
             'otp_code.required' => $isEn ? 'Verification code is required.' : 'كود التحقق مطلوب.',
             'otp_code.size' => $isEn ? 'Verification code must be 6 digits.' : 'كود التحقق يجب أن يتكون من 6 أرقام.',
+            'otp_code.regex' => 'كود التحقق يجب أن يتكون من 6 أرقام.',
             'otp_code.string' => $isEn ? 'Verification code must be a string.' : 'كود التحقق يجب أن يكون نصاً.',
             'password.required' => $isEn ? 'New password is required.' : 'كلمة المرور الجديدة مطلوبة.',
             'password.min' => $isEn ? 'Password must be at least 6 characters.' : 'يجب ألا تقل كلمة المرور عن 6 أحرف.',

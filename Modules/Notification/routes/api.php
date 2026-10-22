@@ -9,5 +9,6 @@ Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
     Route::delete('/notifications/device-token', [NotificationController::class, 'removeDeviceToken']);
 
     // Broadcast notifications to patients
-    Route::post('/notifications/broadcast', [NotificationController::class, 'broadcast']);
+    Route::post('/notifications/broadcast', [NotificationController::class, 'broadcast'])
+        ->middleware(['ensure.clinic.token', 'staff.permission:manage_notifications']);
 });

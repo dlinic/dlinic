@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Payment\Services;
 
 use App\Models\Clinic;
+use App\Models\ClinicStaff;
 use Modules\Payment\Contracts\PaymentGatewayInterface;
 use Modules\Payment\Gateways\CashGateway;
+use Modules\Payment\Gateways\MoyasarGateway;
 use Modules\Payment\Gateways\PaymobGateway;
 use Modules\Payment\Models\ClinicPaymentGateway;
 
@@ -18,10 +20,41 @@ class PaymentManager
     public function gateway(string $name = 'paymob'): PaymentGatewayInterface
     {
         return match (strtolower($name)) {
-            'paymob' => app(PaymobGateway::class),
-            'cash'   => app(CashGateway::class),
-            default  => throw new \InvalidArgumentException("بوابة الدفع [{$name}] غير مدعومة حالياً."),
+            'paymob'  => app(PaymobGateway::class),
+            'moyasar' => app(MoyasarGateway::class),
+            'cash'    => app(CashGateway::class),
+            default   => throw new \InvalidArgumentException("بوابة الدفع [{$name}] غير مدعومة حالياً."),
         };
+    }
+
+    /**
+     * Get gateway configured for a specific doctor (ClinicStaff).
+     * Falls back to clinic gateway, and ultimately to cash.
+     */
+    public function forDoctor(ClinicStaff $staff, ?string $gatewayName = null): PaymentGatewayInterface
+    {
+        if ($gatewayName && strtolower($gatewayName) === 'cash') {
+            return $this->gateway('cash');
+        }
+
+        // 1. Check doctor-specific active gateway configuration
+        $query = ClinicPaymentGateway::where('clinic_staff_id', $staff->id)
+            ->where('is_active', true);
+
+        if ($gatewayName) {
+            $query->where('gateway_name', $gatewayName);
+        }
+
+        /** @var ClinicPaymentGateway|null $config */
+        $config = $query->first();
+
+        // 2. If doctor has active gateway, initialize and return it
+        if ($config && $config->isConfigured()) {
+            return $this->buildConfiguredGateway($config);
+        }
+
+        // 3. Fallback to clinic-level gateway
+        return $this->forClinic($staff->clinic, $gatewayName);
     }
 
     /**
@@ -35,15 +68,49 @@ class PaymentManager
             return $this->gateway('cash');
         }
 
-        /** @var ClinicPaymentGateway|null $config */
-        $config = $clinic->paymentGateway;
+        // Find clinic-level gateway (where clinic_staff_id is null)
+        $query = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+            ->whereNull('clinic_staff_id')
+            ->where('is_active', true);
 
-        if (!$config || !$config->is_active) {
-            // Fallback to cash if online gateway is not active
+        if ($gatewayName) {
+            $query->where('gateway_name', $gatewayName);
+        }
+
+        /** @var ClinicPaymentGateway|null $config */
+        $config = $query->first();
+
+        if (!$config || !$config->is_active || !$config->isConfigured()) {
+            // Check any active gateway for clinic if default not found
+            $config = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+                ->whereNull('clinic_staff_id')
+                ->where('is_active', true)
+                ->first();
+        }
+
+        if (!$config || !$config->is_active || !$config->isConfigured()) {
             return $this->gateway('cash');
         }
 
+        return $this->buildConfiguredGateway($config);
+    }
+
+    /**
+     * Build and configure gateway driver instance from model record.
+     */
+    protected function buildConfiguredGateway(ClinicPaymentGateway $config): PaymentGatewayInterface
+    {
         $driver = $this->gateway($config->gateway_name ?: 'paymob');
+
+        if ($config->gateway_name === 'moyasar') {
+            return $driver->setCredentials([
+                'api_key'         => $config->api_key,
+                'publishable_key' => $config->publishable_key,
+                'currency'        => $config->currency ?: 'SAR',
+                'hmac_secret'     => $config->hmac_secret,
+                'extra_settings'  => $config->extra_settings ?? [],
+            ]);
+        }
 
         return $driver->setCredentials([
             'api_key'               => $config->api_key,
@@ -52,6 +119,7 @@ class PaymentManager
             'iframe_id'             => $config->iframe_id,
             'hmac_secret'           => $config->hmac_secret,
             'currency'              => $config->currency ?: 'EGP',
+            'extra_settings'        => $config->extra_settings ?? [],
         ]);
     }
 
@@ -92,10 +160,12 @@ class PaymentManager
     }
 
     /**
-     * Get list of available payment methods for a given clinic.
+     * Get list of available payment methods for a given clinic and optional doctor (ClinicStaff).
      * Cash is ALWAYS the default first item.
+     * Dynamic payment channels for Moyasar (Mada, Apple Pay, STC Pay, Credit Card, Sadad)
+     * and Paymob are configured per-doctor or per-clinic.
      */
-    public function getAvailablePaymentMethods(Clinic $clinic): array
+    public function getAvailablePaymentMethods(Clinic $clinic, ?ClinicStaff $staff = null): array
     {
         $methods = [
             [
@@ -103,35 +173,156 @@ class PaymentManager
                 'title'    => 'الدفع عند الوصول في مقر العيادة (كاش)',
                 'icon'     => 'payments',
                 'badge'    => 'الافتراضي',
+                'provider' => 'clinic',
                 'is_online'=> false,
+                'subtitle' => 'سداد القيمة نقداً لموظف الاستقبال عند الحضور لمقر العيادة دون الحاجة لبطاقة بنكية',
             ],
         ];
 
-        // Check if clinic package includes online-payments and gateway is active
         try {
-            if ($clinic->hasOnlinePaymentsEnabled()) {
-                $gateway = $clinic->paymentGateway;
+            // 1. Resolve active gateways: Check Doctor-specific gateways first, then clinic-level gateways
+            /** @var \Illuminate\Support\Collection<int, ClinicPaymentGateway> $gateways */
+            $gateways = collect();
 
-                if (!empty($gateway?->integration_id_card)) {
-                    $methods[] = [
-                        'id'       => 'card',
-                        'title'    => 'بطاقة بنكية (فيزا / ماستركارد / ميزة)',
-                        'icon'     => 'credit_card',
-                        'badge'    => 'سريع وآمن',
-                        'is_online'=> true,
-                    ];
-                }
-
-                if (!empty($gateway?->integration_id_wallet)) {
-                    $methods[] = [
-                        'id'       => 'wallet',
-                        'title'    => 'محافظ إلكترونية (فودافون كاش / إنستاباي)',
-                        'icon'     => 'account_balance_wallet',
-                        'badge'    => 'لحظي',
-                        'is_online'=> true,
-                    ];
-                }
+            if ($staff) {
+                $gateways = ClinicPaymentGateway::where('clinic_staff_id', $staff->id)
+                    ->where('is_active', true)
+                    ->get();
             }
+
+            // Fallback to clinic-level gateways if no doctor-specific active gateways exist
+            if ($gateways->isEmpty()) {
+                $gateways = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+                    ->whereNull('clinic_staff_id')
+                    ->where('is_active', true)
+                    ->get();
+            }
+
+            if ($gateways->isEmpty()) {
+                return $methods;
+            }
+
+            // 2. Populate methods based on all active and configured gateway drivers
+            foreach ($gateways as $gateway) {
+                if (!$gateway->isConfigured()) {
+                    continue;
+                }
+
+            // 3. Populate methods based on gateway driver
+            if ($gateway->gateway_name === 'moyasar') {
+                $enabled = $gateway->enabled_methods;
+
+                // Mada (مدى)
+                if (in_array('mada', $enabled, true)) {
+                    $methods[] = [
+                        'id'       => 'moyasar_mada',
+                        'title'    => 'بطاقة مدى البنكية (Mada)',
+                        'icon'     => 'credit_card',
+                        'badge'    => 'مدى السعودية',
+                        'provider' => 'moyasar',
+                        'is_online'=> true,
+                        'subtitle' => 'دفع فوري وآمن عبر بطاقات مدى الصادرة من البنوك السعودية',
+                    ];
+                }
+
+                // Apple Pay (أبل باي)
+                if (in_array('applepay', $enabled, true)) {
+                    $methods[] = [
+                        'id'       => 'moyasar_applepay',
+                        'title'    => 'أبل باي (Apple Pay)',
+                        'icon'     => 'phone_iphone',
+                        'badge'    => 'سريع بنقرة واحدة',
+                        'provider' => 'moyasar',
+                        'is_online'=> true,
+                        'subtitle' => 'السداد الفوري المباشر بلمسة واحدة أو Face ID عبر Apple Pay',
+                    ];
+                }
+
+                // Credit Card (فيزا وماستركارد)
+                if (in_array('creditcard', $enabled, true)) {
+                    $methods[] = [
+                        'id'       => 'moyasar_creditcard',
+                        'title'    => 'بطاقة ائتمانية (Visa / Mastercard)',
+                        'icon'     => 'credit_card',
+                        'badge'    => '3D Secure آمن',
+                        'provider' => 'moyasar',
+                        'is_online'=> true,
+                        'subtitle' => 'الدفع المباشر بالبطاقات الائتمانية الدولية مع حماية مصرفية مشفرة',
+                    ];
+                }
+
+                // STC Pay (إس تي سي باي)
+                if (in_array('stcpay', $enabled, true)) {
+                    $methods[] = [
+                        'id'       => 'moyasar_stcpay',
+                        'title'    => 'إس تي سي باي (STC Pay)',
+                        'icon'     => 'account_balance_wallet',
+                        'badge'    => 'سداد لحظي عبر الجوال',
+                        'provider' => 'moyasar',
+                        'is_online'=> true,
+                        'subtitle' => 'الخصم اللحظي المباشر من محفظة STC Pay برقم هاتفك المسجل',
+                    ];
+                }
+
+                // SADAD (سداد)
+                if (in_array('sadad', $enabled, true)) {
+                    $methods[] = [
+                        'id'       => 'moyasar_sadad',
+                        'title'    => 'سداد للمدفوعات (SADAD)',
+                        'icon'     => 'receipt_long',
+                        'badge'    => 'نظام سداد الوطني',
+                        'provider' => 'moyasar',
+                        'is_online'=> true,
+                        'subtitle' => 'الدفع عبر الحساب البنكي المباشر بنظام سداد للمدفوعات',
+                    ];
+                }
+            } else {
+                // Paymob Gateways
+                if (!empty($gateway->integration_id_card)) {
+                    $methods[] = [
+                        'id'       => 'paymob_card',
+                        'title'    => 'بطاقة بنكية وكروت ميزة (Visa / Mastercard / Meeza)',
+                        'icon'     => 'credit_card',
+                        'badge'    => 'سداد فوري ومؤكد',
+                        'provider' => 'paymob',
+                        'is_online'=> true,
+                        'subtitle' => 'دفع إلكتروني فوري ومحمي بأعلى معايير التشفير والأمان البنكي المصرفي (3D Secure)',
+                    ];
+                }
+
+                if (!empty($gateway->integration_id_wallet)) {
+                    $methods[] = [
+                        'id'       => 'paymob_wallet',
+                        'title'    => 'المحافظ الإلكترونية (فودافون كاش، أورنج، اتصالات، WE Pay)',
+                        'icon'     => 'account_balance_wallet',
+                        'badge'    => 'سداد لحظي عبر الهاتف',
+                        'provider' => 'paymob',
+                        'is_online'=> true,
+                        'subtitle' => 'خصم فوري مباشر من رصيد محفظتك الرقمية برقم الهاتف المسجل بطلب تأكيد سريع',
+                    ];
+                }
+
+                $methods[] = [
+                    'id'       => 'paymob_instapay',
+                    'title'    => 'إنستاباي (InstaPay - شبكة المدفوعات اللحظية)',
+                    'icon'     => 'bolt',
+                    'badge'    => 'تحويل بنكي لحظي IPA',
+                    'provider' => 'paymob',
+                    'is_online'=> true,
+                    'subtitle' => 'الدفع المباشر والآمن عبر حسابك البنكي وتطبيق InstaPay بدون أي رسوم إضافية',
+                ];
+
+                $methods[] = [
+                    'id'       => 'paymob_kiosk',
+                    'title'    => 'منافذ التحصيل الإلكتروني (فوري، أمان، مصاري، Bee)',
+                    'icon'     => 'storefront',
+                    'badge'    => 'كود سداد 24 ساعة',
+                    'provider' => 'paymob',
+                    'is_online'=> true,
+                    'subtitle' => 'استخراج كود دفع رقمي فوري صالح للسداد في أي منفذ تجاري أو كشك قريب منك',
+                ];
+            }
+        } // end foreach gateways
         } catch (\Throwable) {}
 
         return $methods;

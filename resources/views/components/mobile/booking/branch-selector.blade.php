@@ -12,7 +12,7 @@
 <section class="space-y-3" id="step-branch-container">
     <div class="flex items-center justify-between">
         <x-mobile.section-title 
-            title="1. اختر فرع العيادة" 
+            title="اختر فرع العيادة" 
             icon="domain" 
         />
         <span class="text-[10px] font-bold text-clinic-muted bg-clinic-bg-subtle px-2 py-0.5 rounded-full border border-clinic-border">
@@ -23,7 +23,7 @@
     <div class="grid grid-cols-1 gap-3" id="branches-selector-list">
         @foreach ($branches as $branch)
             @php
-                $isSelected = ($branch['id'] === $selectedBranchId);
+                $isSelected = ((string) $branch['id'] === (string) $selectedBranchId);
                 $glowClass = $isSelected ? 'clinic-glow-primary ring-2 ring-clinic-primary/30' : 'hover:border-clinic-primary/40';
                 $iconBg = 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/20';
                 $badgeBg = $isSelected ? 'bg-clinic-primary text-white' : 'bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20';
