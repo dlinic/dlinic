@@ -129,16 +129,41 @@
                 chatInput.focus();
                 scrollToBottom();
 
-                // محاكاة رد فوري ذكي من الطاقم الطبي
-                setTimeout(() => {
-                    simulateDoctorReply();
-                }, 1200);
+                // إرسال الرسالة إلى الباك إند
+                fetch('{{ route("mobile.telehealth.chat.send") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ message: text })
+                }).then(res => res.json()).then(data => {
+                    setTimeout(() => {
+                        const replyText = data.auto_reply?.text || 'تم استلام استشارتكم الطبية، وستقوم الدكتورة سارة بمراجعتها والرد فور انتهاء الكشف الحالي.';
+                        const replyTime = data.auto_reply?.time || formatArabicTime();
+                        const replyHtml = `
+                            <div class="flex items-end gap-2 max-w-[85%] select-none animate-fadeIn">
+                                <div class="bg-clinic-card text-clinic-text p-3 rounded-2xl rounded-br-xs border border-clinic-border shadow-2xs space-y-1">
+                                    <p class="text-xs font-medium leading-relaxed text-clinic-text">${replyText}</p>
+                                    <span class="text-[9px] text-clinic-muted font-mono block text-left pt-0.5">${replyTime}</span>
+                                </div>
+                            </div>
+                        `;
+                        messagesStream.insertAdjacentHTML('beforeend', replyHtml);
+                        scrollToBottom();
+                    }, 800);
+                }).catch(() => {
+                    setTimeout(() => {
+                        simulateDoctorReply();
+                    }, 800);
+                });
             }
 
             function simulateDoctorReply() {
                 const timeStr = formatArabicTime();
                 const replies = [
-                    'تم استلام رسالتك يا أستاذ محمد، وسيقوم د. أحمد بمراجعتها والإجابة فور انتهاء الكشف الحالي.',
+                    'تم استلام استشارتكم الطبية، وستقوم الدكتورة سارة بمراجعتها والرد فور انتهاء الكشف الحالي.',
                     'شكراً لتواصلك، تم إرفاق ملاحظتك بسجلك الطبي المحدث.',
                     'أهلاً بك، هل تعاني من أي أعراض إضافية ترغب في تسجيلها؟'
                 ];

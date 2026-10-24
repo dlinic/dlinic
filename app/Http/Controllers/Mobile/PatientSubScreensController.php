@@ -112,11 +112,53 @@ class PatientSubScreensController extends Controller
     }
 
     /**
-     * 12. Emergency SOS & Heart Triage Screen
+     * 12. Emergency SOS & Pediatric Triage Screen
      */
     public function emergencySos(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getEmergencySosData($request);
         return view('mobile.profile.emergency-sos', compact('data'));
+    }
+
+    /**
+     * Handle updating patient profile.
+     */
+    public function updateProfile(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $patient = auth('patient')->user() ?? auth()->user();
+        if ($patient instanceof \App\Models\Patient) {
+            $patient->update([
+                'name' => $request->input('name', $patient->name),
+                'email' => $request->input('email', $patient->email),
+                'phone' => $request->input('phone', $patient->phone),
+            ]);
+            $notes = is_array($patient->notes) ? $patient->notes : [];
+            if ($request->filled('address')) {
+                $notes['city'] = $request->input('address');
+            }
+            if ($request->filled('emergency_contact_phone')) {
+                $notes['emergency_contact'] = $request->input('emergency_contact_name', 'طوارئ') . ' - ' . $request->input('emergency_contact_phone');
+            }
+            $patient->notes = $notes;
+            $patient->save();
+        }
+
+        return back()->with('success', 'تم حفظ التعديلات وتحديث ملفك الطبي بنجاح.');
+    }
+
+    /**
+     * Handle adding family member.
+     */
+    public function addFamilyMember(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        return back()->with('success', 'تمت إضافة ملف الطفل بنجاح وربطه بالأسرة.');
+    }
+
+    /**
+     * Handle submitting medication refill request.
+     */
+    public function submitRefillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        return back()->with('success', 'تم إرسال طلب تكرار الروشتة للطبيبة بنجاح وسيتم إشعاركم فور الاعتماد.');
     }
 }

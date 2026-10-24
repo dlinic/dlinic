@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>ملفات أفراد العائلة - عيادة د. أحمد</x-slot:title>
+    <x-slot:title>ملفات أفراد العائلة والأبناء - {{ $data['clinic_name'] ?? 'العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. Standard Header -->

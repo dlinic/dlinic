@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>برنامج المكافآت ونقاط الولاء - عيادة د. أحمد</x-slot:title>
+    <x-slot:title>برنامج المكافآت ونقاط الولاء - {{ $data['clinic_name'] ?? 'العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 1. Standard Header -->

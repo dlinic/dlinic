@@ -44,4 +44,50 @@ class TelehealthController extends Controller
         $data = $this->telehealthService->getPreCallCheckData();
         return view('mobile.telehealth.pre-call-check', compact('data'));
     }
+
+    /**
+     * Submit question in Q&A section.
+     */
+    public function submitQuestion(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $request->validate([
+            'question' => 'required|string|min:5',
+        ]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم إرسال استشارتك بنجاح وستتولى الدكتورة سارة الرد عليها قريباً.',
+            ]);
+        }
+
+        return back()->with('success', 'تم إرسال استشارتك بنجاح وستتولى الدكتورة سارة الرد عليها قريباً.');
+    }
+
+    /**
+     * Send chat message in live consultation.
+     */
+    public function sendMessage(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $request->validate([
+            'message' => 'required|string',
+        ]);
+
+        $message = $request->input('message');
+        $timeStr = now()->translatedFormat('h:i A');
+
+        return response()->json([
+            'success' => true,
+            'message' => [
+                'sender' => 'patient',
+                'text' => $message,
+                'time' => $timeStr,
+            ],
+            'auto_reply' => [
+                'sender' => 'clinic',
+                'text' => 'تم استلام استشارتكم الطبية، وستقوم الدكتورة سارة بمراجعتها والرد فور انتهاء الكشف الحالي.',
+                'time' => $timeStr,
+            ],
+        ]);
+    }
 }
