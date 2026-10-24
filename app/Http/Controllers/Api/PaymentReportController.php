@@ -52,7 +52,7 @@ class PaymentReportController extends Controller
 
         $result = $this->paymentService->listPayments($staff, $filters, $perPage);
 
-        return response()->json($result, 200);
+        return response()->json($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -88,6 +88,6 @@ class PaymentReportController extends Controller
 
         $result = $this->paymentService->getRevenueReport($staff, $filters);
 
-        return response()->json($result, 200);
+        return response()->json($result, $result['status_code'] ?? 200);
     }
 }

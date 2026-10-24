@@ -8,6 +8,7 @@
             :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
             :specialty="$data['specialty'] ?? 'الاستشارات الطبية المتخصصة'"
             :doctorAvatar="$data['doctor_avatar'] ?? asset('images/default-doctor.svg')"
+            :initialStatusText="$data['status'] ?? 'لا توجد مكالمة فيديو مرتبطة بهذا الموعد.'"
         />
 
         <!-- 🔹 2. الهيدر العلوي ونافذة الكاميرا المصغرة (PiP) -->
@@ -24,9 +25,15 @@
         </div>
 
         <!-- 🔹 4. لوحة أزرار التحكم السفلية العائمة -->
-        <x-mobile.telehealth.video.call-controls 
-            :chatUrl="route('mobile.telehealth.chat')"
-        />
+        @if(($data['authorized'] ?? false) && !empty($data['room_id']))
+            <x-mobile.telehealth.video.call-controls
+                :chatUrl="route('mobile.telehealth.chat')"
+            />
+        @else
+            <div class="relative z-20 p-5 pb-6 text-center text-xs text-slate-300">
+                لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.
+            </div>
+        @endif
 
         <!-- 🔹 5. نافذة تأكيد إنهاء المكالمة السفلية المحتواة داخل إطار الهاتف -->
         <x-mobile.telehealth.video.end-call-modal />
@@ -549,7 +556,13 @@
             });
         }
 
-        // البدء: تشغيل الكاميرا المحلية وعداد الاتصال فوراً
+        // لا نطلب أذونات الكاميرا ولا نشغل أي stream قبل التحقق من موعد وغرفة حقيقية.
+        if (!config.authorized || !config.roomId) {
+            showAccessError('لا توجد مكالمة فيديو مرتبطة بموعد مؤكد.');
+            return;
+        }
+
+        // البدء: تشغيل الكاميرا المحلية وعداد الاتصال بعد التحقق من الموعد
         startCallTimer();
         startLocalStream().then(() => {
             bootstrapCall().then(ready => {

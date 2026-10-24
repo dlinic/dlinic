@@ -17,25 +17,26 @@ class VideoConsultationScreenTest extends TestCase
 
         $response->assertOk();
 
-        // 1. Title and Doctor info
+        // The screen must render a neutral state when no authenticated clinic
+        // context or real video appointment exists; it must not invent a doctor
+        // or start a fake call room.
         $response->assertSee('استشارة فيديو مباشرة');
-        $response->assertSee('د. أحمد خليل');
-        $response->assertSee('استشاري أمراض القلب والقسطرة');
+        $response->assertSee('طبيب العيادة');
+        $response->assertSee('الاستشارات الطبية المتخصصة');
 
-        // 2. Waiting canvas & connection state
-        $response->assertSee('بانتظار انضمام الطرف الآخر للمكالمة...');
+        // 2. Neutral connection state
+        $response->assertSee('لا توجد مكالمة فيديو مرتبطة بموعد مؤكد.');
         $response->assertSee('اتصال مشفر (P2P)');
 
         // 3. Header & PiP
         $response->assertSee('أنت');
         $response->assertSee(route('mobile.telehealth.chat'));
 
-        // 4. Call controls dock
-        $response->assertSee('toggleMicBtn');
-        $response->assertSee('toggleCamBtn');
-        $response->assertSee('endCallBtn');
-        $response->assertSee('flipCamBtn');
-        $response->assertSee('مكالمة استشارة طبية مباشرة ومشفرة بدون أي وسيط');
+        // No camera/microphone controls are rendered without an authorized room.
+        $response->assertDontSee('id="toggleMicBtn"');
+        $response->assertDontSee('id="toggleCamBtn"');
+        $response->assertDontSee('id="endCallBtn"');
+        $response->assertSee('لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.');
 
         // 5. End call modal
         $response->assertSee('إنهاء مكالمة الاستشارة المرئية');
@@ -53,5 +54,4 @@ class VideoConsultationScreenTest extends TestCase
         $response->assertSee('دخول الكشف');
         $response->assertSee('/api/v1/video-calls');
     }
-
 }

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DietInstructionsScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test diet and care instructions screen renders successfully with all components.
      */

@@ -108,7 +108,16 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/home', [\App\Http\Controllers\Mobile\HomeController::class, 'index'])->name('home');
 
     // Doctor Profile, Bio & Branches Screen
-    Route::view('/doctor-profile', 'mobile.doctor-profile')->name('doctor-profile');
+    Route::get('/doctor-profile', function (\Illuminate\Http\Request $request) {
+        $doctorId = $request->query('doctor_id');
+        $doctor = $doctorId 
+            ? \App\Models\ClinicStaff::where('staff_type', 'doctor')->find($doctorId)
+            : \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+
+        $clinic = $doctor?->clinic ?? \App\Models\Clinic::first();
+
+        return view('mobile.doctor-profile', compact('doctor', 'clinic'));
+    })->name('doctor-profile');
 
     // 02_ClinicServicesScreen (Services & Pricing Guide)
     Route::view('/services', 'mobile.services.index')->name('services');
@@ -118,14 +127,14 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
 
     // Appointment Booking Flow & Section 2 Screens
     Route::get('/booking', [BookingController::class, 'index'])->name('booking');
-    Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
+    Route::middleware(['auth:sanctum', 'throttle:booking-create'])->post('/booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('/booking/slots', [BookingController::class, 'getSlots'])->name('booking.slots');
     Route::get('/booking/calendar-days', [BookingController::class, 'getCalendarDays'])->name('booking.calendar-days');
     Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');
     Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
     Route::get('/booking/home-visit', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'homeVisit'])->name('booking.home-visit');
     Route::get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
-    Route::post('/booking/paymob/initiate', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'initiatePaymobPayment'])->name('booking.paymob.initiate');
+    Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'throttle:payment-init'])->post('/booking/paymob/initiate', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'initiatePaymobPayment'])->name('booking.paymob.initiate');
     Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
     Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
     Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');

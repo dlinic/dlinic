@@ -18,13 +18,9 @@ class RescheduleCancelScreenTest extends TestCase
         $response->assertOk();
         $response->assertSee('تعديل أو إلغاء الموعد');
         $response->assertSee('إدارة وتغيير تفاصيل الحجز');
-        $response->assertSee('د. أحمد خليل');
-        $response->assertSee('كشف استشاري قلب وقسطرة');
-        $response->assertSee('الخميس 19 أكتوبر 2026');
-        $response->assertSee('04:30 م');
-        $response->assertSee('يحق لك إعادة الجدولة أو الإلغاء مجاناً حتى ساعتين قبل موعد الكشف.');
-        $response->assertSee('اختيار موعد وتاريخ جديد (إعادة جدولة)');
-        $response->assertSee('تأكيد إلغاء الموعد نهائياً');
-        $response->assertSee('تأكيد إلغاء موعد الكشف');
+        $response->assertSee('لا يوجد موعد محدد');
+        $response->assertSee('لا يمكن تعديل أو إلغاء موعد قبل فتح موعد مرتبط بحسابك');
+        $response->assertDontSee('اختيار موعد وتاريخ جديد (إعادة جدولة)');
+        $response->assertDontSee('تأكيد إلغاء الموعد نهائياً');
     }
 }

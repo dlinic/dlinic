@@ -396,7 +396,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/booking/success?appointment_id='.$appointment->id);
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/success?appointment_id='.$appointment->id);
 
         $response->assertStatus(200);
         $response->assertSee('تم حجز موعدك بنجاح');
@@ -421,7 +422,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id);
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id);
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);
@@ -446,7 +448,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/booking/reschedule-cancel?appointment_id='.$appointment->id);
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/reschedule-cancel?appointment_id='.$appointment->id);
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);
@@ -469,7 +472,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $response = $this->get('/mobile/appointments?patient_id='.$this->patient1->id);
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/appointments?patient_id='.$this->patient1->id);
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);

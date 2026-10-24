@@ -1,15 +1,42 @@
+@php
+    $doctor = $doctor ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+    $clinic = $clinic ?? ($doctor?->clinic ?? \App\Models\Clinic::first());
+    $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
+    $doctorAvatar = $doctor?->avatar ?? '/images/doctors/dr_sara_portrait.png';
+    $doctorSpecialty = $doctor?->specialty ?? 'استشاري أول طب الأطفال وحديثي الولادة';
+    $doctorLicense = $doctor?->title ?? 'استشاري أول معتمد';
+    $doctorExperience = ($doctor?->experience_years ?? 16) . '+ سنة';
+    $clinicName = $clinic?->name ?? 'مجمع الأمل الطبي للأطفال';
+    $branchesCount = ($clinic?->branches()->count() ?? 2) . ' فروع';
+    $degree = $doctor?->featured_certificate ? 'زمالة بريطانية' : 'دكتوراه أطفال';
+@endphp
+
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
-    <x-slot:title>عيادة د. أحمد خليل - استشاري أمراض القلب والأوعية الدموية | MyClinic</x-slot:title>
+    <x-slot:title>عيادة {{ $doctorName }} - {{ $doctorSpecialty }} | MyClinic</x-slot:title>
 
     <div class="flex flex-col min-h-full bg-clinic-bg select-none relative">
         <!-- 1. Hero Doctor Portrait Showcase with Floating Nav -->
-        <x-dlinic.doctor.hero-portrait />
+        <x-dlinic.doctor.hero-portrait 
+            :name="$doctorName"
+            :avatar="$doctorAvatar"
+            :backUrl="route('mobile.home')"
+        />
 
         <!-- 2. Main Identity Sheet Card (No Public Rating) -->
-        <x-dlinic.doctor.profile-card />
+        <x-dlinic.doctor.profile-card 
+            :name="$doctorName"
+            :specialty="$doctorSpecialty"
+            :doctorCode="'#' . str_pad((string)($doctor?->id ?? 1), 4, '0', STR_PAD_LEFT)"
+            :license="$doctorLicense"
+            :clinicName="$clinicName"
+        />
 
         <!-- 3. Key Metrics & Stats Row (3 Squircles with Home Palette) -->
-        <x-dlinic.doctor.stats-row />
+        <x-dlinic.doctor.stats-row 
+            :experience="$doctorExperience"
+            :branchesCount="$branchesCount"
+            :degree="$degree"
+        />
 
         <!-- 4. Sticky Minimalist Tab Navigation (3 Clinical Tabs) -->
         <x-dlinic.doctor.tabs-nav />
@@ -17,7 +44,7 @@
         <!-- 5. Dynamic Tab Content Panels -->
         <div class="flex-1 pb-4 bg-clinic-bg">
             <!-- Tab 1: About & Specialties (Default) -->
-            <x-dlinic.doctor.tab-about />
+            <x-dlinic.doctor.tab-about :doctor="$doctor" />
 
             <!-- Tab 2: Services & Pricing -->
             <x-dlinic.doctor.tab-services />

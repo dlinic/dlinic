@@ -23,55 +23,6 @@
     ];
 
     $paymobMethods = $allMethods->filter(fn($m) => $m['id'] !== 'cash')->values();
-    if ($paymobMethods->isEmpty()) {
-        $paymobMethods = collect([
-            [
-                'id' => 'paymob_card',
-                'title' => 'بطاقة بنكية وكروت ميزة (Visa / Mastercard / Meeza)',
-                'icon' => 'credit_card',
-                'badge' => 'سداد فوري ومؤكد',
-                'provider' => 'card',
-                'is_online' => true,
-                'subtitle' => 'دفع إلكتروني مباشر ومحمي بأعلى معايير التشفير والأمان المصرفي (3D Secure)',
-            ],
-            [
-                'id' => 'paymob_wallet',
-                'title' => 'المحافظ الإلكترونية (فودافون، أورنج، اتصالات، WE)',
-                'icon' => 'account_balance_wallet',
-                'badge' => 'سداد لحظي عبر الهاتف',
-                'provider' => 'wallet',
-                'is_online' => true,
-                'subtitle' => 'خصم مباشر من رصيد محفظتك الرقمية برقم الهاتف',
-            ],
-            [
-                'id' => 'paymob_instapay',
-                'title' => 'إنستاباي (InstaPay - شبكة المدفوعات اللحظية)',
-                'icon' => 'bolt',
-                'badge' => 'تحويل بنكي لحظي IPA',
-                'provider' => 'instapay',
-                'is_online' => true,
-                'subtitle' => 'الدفع المباشر عبر حسابك البنكي وتطبيق InstaPay بدون رسوم إضافية',
-            ],
-            [
-                'id' => 'paymob_kiosk',
-                'title' => 'فوري وأمان ومنافذ التحصيل (Fawry / Aman Code)',
-                'icon' => 'storefront',
-                'badge' => 'كود سداد 24 ساعة',
-                'provider' => 'kiosk',
-                'is_online' => true,
-                'subtitle' => 'استخراج كود دفع رقمي صالح للسداد في أي منفذ تجاري أو كشك',
-            ],
-            [
-                'id' => 'paymob_valu',
-                'title' => 'التقسيط الطبي الميسر (ValU / البنوك المتعاقدة)',
-                'icon' => 'calendar_month',
-                'badge' => 'تقسيط حتى 12 شهراً',
-                'provider' => 'valu',
-                'is_online' => true,
-                'subtitle' => 'قسّط قيمة الكشف والخدمات الطبية على دفعات شهرية ميسرة',
-            ],
-        ]);
-    }
 @endphp
 
 <div class="space-y-3" id="payment-methods-group">

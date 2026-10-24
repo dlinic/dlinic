@@ -10,11 +10,13 @@ use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicAppointmentSetting;
+use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Modules\Payment\Services\PaymentManager;
 
 class PatientPaymentMethodController extends Controller
@@ -46,7 +48,26 @@ class PatientPaymentMethodController extends Controller
 
         // 1. Available Payment Methods (Doctor-specific if doctor_id provided, fallback to clinic)
         $doctorId = $request->input('doctor_id') ?? $request->input('clinic_staff_id');
-        $doctor = $doctorId ? \App\Models\ClinicStaff::find($doctorId) : null;
+        $doctor = null;
+        if ($doctorId !== null && $doctorId !== '') {
+            if (! is_scalar($doctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $doctorId)) {
+                throw ValidationException::withMessages([
+                    'doctor_id' => 'معرف الطبيب يجب أن يكون رقماً صحيحاً موجباً.',
+                ]);
+            }
+
+            $doctor = ClinicStaff::whereKey((int) $doctorId)
+                ->where('clinic_id', $clinic->id)
+                ->where('staff_type', 'doctor')
+                ->where('is_active', true)
+                ->first();
+
+            if (! $doctor) {
+                throw ValidationException::withMessages([
+                    'doctor_id' => 'الطبيب المحدد غير موجود أو لا يتبع للعيادة الحالية.',
+                ]);
+            }
+        }
 
         $methods = $this->paymentManager->getAvailablePaymentMethods($clinic, $doctor);
 
@@ -125,9 +146,21 @@ class PatientPaymentMethodController extends Controller
     {
         // 1. Direct route param
         if ($clinicIdentifier !== null) {
-            return is_numeric($clinicIdentifier)
-                ? Clinic::find((int) $clinicIdentifier)
-                : Clinic::where('slug', $clinicIdentifier)->first();
+            if (is_scalar($clinicIdentifier) && preg_match('/^[1-9][0-9]*$/', (string) $clinicIdentifier)) {
+                return Clinic::whereKey((int) $clinicIdentifier)
+                    ->where('status', 'active')
+                    ->first();
+            }
+
+            if (is_string($clinicIdentifier) && preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{1,119}$/', $clinicIdentifier)) {
+                return Clinic::where('slug', $clinicIdentifier)
+                    ->where('status', 'active')
+                    ->first();
+            }
+
+            throw ValidationException::withMessages([
+                'clinic_id' => 'معرف العيادة غير صالح.',
+            ]);
         }
 
         // 2. Authenticated user (Patient or Staff)
@@ -138,22 +171,40 @@ class PatientPaymentMethodController extends Controller
             }
             $clinicId = $this->resolveActingClinicId($request, $user);
             if ($clinicId > 0) {
-                return Clinic::find($clinicId);
+                return Clinic::whereKey($clinicId)->where('status', 'active')->first();
             }
         }
 
         // 3. Explicit clinic_id query/body param or header
         $targetClinicId = $request->input('clinic_id') ?? $request->header('X-Clinic-ID');
-        if ($targetClinicId) {
-            return Clinic::find((int) $targetClinicId);
+        if ($targetClinicId !== null && $targetClinicId !== '') {
+            if (! is_scalar($targetClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $targetClinicId)) {
+                throw ValidationException::withMessages([
+                    'clinic_id' => 'معرف العيادة يجب أن يكون رقماً صحيحاً موجباً.',
+                ]);
+            }
+
+            return Clinic::whereKey((int) $targetClinicId)
+                ->where('status', 'active')
+                ->first();
         }
 
         // 4. Branch context (?branch_id=X)
         $branchId = $request->input('branch_id');
-        if ($branchId) {
-            $branch = Branch::find($branchId);
+        if ($branchId !== null && $branchId !== '') {
+            if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'معرف الفرع يجب أن يكون رقماً صحيحاً موجباً.',
+                ]);
+            }
+
+            $branch = Branch::whereKey((int) $branchId)
+                ->where('status', 'active')
+                ->first();
             if ($branch && $branch->clinic_id) {
-                return Clinic::find($branch->clinic_id);
+                return Clinic::whereKey($branch->clinic_id)
+                    ->where('status', 'active')
+                    ->first();
             }
         }
 

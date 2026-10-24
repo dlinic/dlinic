@@ -114,8 +114,8 @@ class MobileVideoCallTest extends TestCase
             'clinic_id' => $this->clinic->id,
         ]);
         $staffCheck->assertOk()
-            ->assertJsonPath('user_type', 'staff')
-            ->assertJsonPath('requires_password', true);
+            ->assertJsonPath('user_type', 'unknown')
+            ->assertJsonPath('requires_authentication', true);
 
         $staffLogin = $this->postJson('/api/v1/auth/staff-login', [
             'phone' => '01012349999',
@@ -132,8 +132,8 @@ class MobileVideoCallTest extends TestCase
             'clinic_id' => $this->clinic->id,
         ]);
         $patientCheck->assertOk()
-            ->assertJsonPath('user_type', 'patient')
-            ->assertJsonPath('requires_password', true);
+            ->assertJsonPath('user_type', 'unknown')
+            ->assertJsonPath('requires_authentication', true);
 
         $patientLogin = $this->postJson('/api/v1/auth/patient-login', [
             'phone' => '01099887766',

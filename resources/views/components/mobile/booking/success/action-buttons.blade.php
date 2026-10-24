@@ -1,39 +1,36 @@
 @props([
     'appointmentId' => null,
-    'bookingId' => 'APT-2026-0001',
-    'doctorName' => 'د. سارة أحمد حسن',
-    'service' => 'كشف أطفال عام واستشارة',
-    'branch' => 'فرع الدقي - شارع مصدق',
-    'rawDate' => '2026-10-19',
-    'rawTime' => '10:00:00',
+    'bookingId' => '',
+    'doctorName' => 'غير محدد',
+    'service' => 'غير محدد',
+    'branch' => 'غير محدد',
+    'rawDate' => null,
+    'rawTime' => null,
 ])
 
 @php
-    $cleanDate = str_replace('-', '', $rawDate ?: date('Ymd'));
-    $timePart = preg_replace('/[^0-9]/', '', substr($rawTime ?: '10:00:00', 0, 5));
-    if (strlen($timePart) < 4) {
-        $timePart = '1000';
+    $cleanDate = $rawDate ? str_replace('-', '', $rawDate) : null;
+    $timePart = $rawTime ? preg_replace('/[^0-9]/', '', substr($rawTime, 0, 5)) : null;
+    $calendarUrl = '#';
+
+    if ($cleanDate && $timePart && strlen($timePart) >= 4) {
+        $startIso = $cleanDate . 'T' . str_pad($timePart, 4, '0', STR_PAD_RIGHT) . '00';
+        $hour = (int) substr($startIso, 9, 2);
+        $minute = (int) substr($startIso, 11, 2) + 30;
+        if ($minute >= 60) {
+            $hour = ($hour + 1) % 24;
+            $minute %= 60;
+        }
+        $endIso = $cleanDate . 'T' . str_pad((string) $hour, 2, '0', STR_PAD_LEFT) . str_pad((string) $minute, 2, '0', STR_PAD_LEFT) . '00';
+
+        $calTitle = 'موعد كشف: ' . $doctorName;
+        $calDetails = 'كشف بالعيادة: ' . $service . ' | كود الحجز: ' . $bookingId . ' | الفرع: ' . $branch;
+        $calendarUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+            . '&text=' . urlencode($calTitle)
+            . '&dates=' . $startIso . '/' . $endIso
+            . '&details=' . urlencode($calDetails)
+            . '&location=' . urlencode($branch);
     }
-    $startIso = $cleanDate . 'T' . str_pad($timePart, 4, '0', STR_PAD_RIGHT) . '00';
-
-    $hour = (int) substr($startIso, 9, 2);
-    $minute = (int) substr($startIso, 11, 2);
-    $minute += 30;
-    if ($minute >= 60) {
-        $hour = ($hour + 1) % 24;
-        $minute = $minute % 60;
-    }
-    $endIso = $cleanDate . 'T' . str_pad((string)$hour, 2, '0', STR_PAD_LEFT) . str_pad((string)$minute, 2, '0', STR_PAD_LEFT) . '00';
-
-    $calTitle = 'موعد كشف: ' . $doctorName;
-    $calDetails = 'كشف بالعيادة: ' . $service . ' | كود الحجز: ' . $bookingId . ' | الفرع: ' . $branch;
-    $calLocation = $branch;
-
-    $calendarUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
-        . '&text=' . urlencode($calTitle)
-        . '&dates=' . $startIso . '/' . $endIso
-        . '&details=' . urlencode($calDetails)
-        . '&location=' . urlencode($calLocation);
 @endphp
 
 {{--

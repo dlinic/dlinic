@@ -128,11 +128,13 @@ class ClinicPaymentGatewayController extends Controller
     public function getDoctorGateways(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user instanceof ClinicStaff) {
+        if (!$user instanceof ClinicStaff || strtolower((string) $user->staff_type) !== 'doctor') {
             return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
         }
 
-        $gateways = ClinicPaymentGateway::where('clinic_staff_id', $user->id)->get();
+        $gateways = ClinicPaymentGateway::where('clinic_id', $user->clinic_id)
+            ->where('clinic_staff_id', $user->id)
+            ->get();
 
         return response()->json([
             'success'  => true,
@@ -158,7 +160,7 @@ class ClinicPaymentGatewayController extends Controller
     public function updateDoctorGateway(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user instanceof ClinicStaff) {
+        if (!$user instanceof ClinicStaff || strtolower((string) $user->staff_type) !== 'doctor') {
             return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
         }
 
@@ -216,7 +218,7 @@ class ClinicPaymentGatewayController extends Controller
     public function toggleDoctorMethod(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user instanceof ClinicStaff) {
+        if (!$user instanceof ClinicStaff || strtolower((string) $user->staff_type) !== 'doctor') {
             return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
         }
 
@@ -224,7 +226,8 @@ class ClinicPaymentGatewayController extends Controller
         $enabled = $request->boolean('enabled');
         $gatewayName = strtolower($request->input('gateway_name', 'moyasar'));
 
-        $gateway = ClinicPaymentGateway::where('clinic_staff_id', $user->id)
+        $gateway = ClinicPaymentGateway::where('clinic_id', $user->clinic_id)
+            ->where('clinic_staff_id', $user->id)
             ->where('gateway_name', $gatewayName)
             ->first();
 

@@ -19,11 +19,11 @@ class BookingPaymentScreenTest extends TestCase
         $response->assertSee('سداد وحجز الموعد');
         $response->assertSee('اختر طريقة الدفع المناسبة');
         $response->assertSee('ملخص الموعد والخدمة');
-        $response->assertSee('الدفع النقدي المباشر');
-        $response->assertSee('الدفع عند الوصول في مقر العيادة (كاش)');
-        $response->assertSee('بطاقة بنكية وكروت ميزة');
-        $response->assertSee('المحافظ الإلكترونية');
+        $response->assertSee('لا يوجد موعد محدد');
+        $response->assertSee('لا توجد خدمة محددة');
+        $response->assertDontSee('بطاقة بنكية وكروت ميزة');
+        $response->assertDontSee('المحافظ الإلكترونية');
         $response->assertSee('submit-payment-btn');
-        $response->assertSee('400');
+        $response->assertSee('disabled');
     }
 }

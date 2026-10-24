@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class LabReportsScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test lab & radiology reports screen renders successfully with all components.
      */

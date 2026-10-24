@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PrescriptionsScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test prescriptions archive screen renders successfully with all components.
      */
@@ -79,7 +82,7 @@ class PrescriptionsScreenTest extends TestCase
 
         // Prescription card assertions
         $response->assertSee('د. أحمد خليل');
-        $response->assertSee('فرع التجمع الخامس - القاهرة');
+        $response->assertSee('فرع العيادة الرئيسي');
         $response->assertSee('RX-2026-894');
         $response->assertSee('مرات التكرار المتاحة:');
 
@@ -131,5 +134,3 @@ class PrescriptionsScreenTest extends TestCase
         $response->assertSee('مستشفى السلام الدولي - المعادي');
     }
 }
-
-

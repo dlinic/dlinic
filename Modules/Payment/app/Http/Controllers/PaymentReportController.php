@@ -9,7 +9,6 @@ use App\Models\ClinicStaff;
 use App\Services\Payment\PaymentReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
 use Modules\Payment\Http\Resources\PaymentResource;
 
 /**
@@ -50,11 +49,11 @@ class PaymentReportController extends Controller
             'search',
         ]);
 
-        $perPage = $request->integer('per_page', 15);
+        $perPage = max(1, min(100, $request->integer('per_page', 15)));
 
         $result = $this->paymentService->listPayments($staff, $filters, $perPage);
 
-        return response()->json($result, 200);
+        return response()->json($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -94,6 +93,6 @@ class PaymentReportController extends Controller
 
         $result = $this->paymentService->getRevenueReport($staff, $filters);
 
-        return response()->json($result, 200);
+        return response()->json($result, $result['status_code'] ?? 200);
     }
 }

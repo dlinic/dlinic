@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\VideoCall\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Http\Controllers\Controller;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use Illuminate\Http\JsonResponse;
@@ -25,10 +25,10 @@ use Modules\VideoCall\Http\Resources\VideoCallResource;
 use Modules\VideoCall\Http\Resources\VideoCallScheduleResource;
 use Modules\VideoCall\Models\VideoCall;
 use Modules\VideoCall\Services\ClinicVideoSettingsService;
+use Modules\VideoCall\Services\VideoCallAuthorizationService;
 use Modules\VideoCall\Services\VideoCallBookingService;
 use Modules\VideoCall\Services\VideoCallScheduleService;
 use Modules\VideoCall\Services\WebRtcSignalingService;
-use Modules\VideoCall\Services\VideoCallAuthorizationService;
 
 class VideoCallController extends Controller
 {
@@ -78,12 +78,12 @@ class VideoCallController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => VideoCallResource::collection($calls),
-            'meta'    => [
+            'data' => VideoCallResource::collection($calls),
+            'meta' => [
                 'current_page' => $calls->currentPage(),
-                'last_page'    => $calls->lastPage(),
-                'per_page'     => $calls->perPage(),
-                'total'        => $calls->total(),
+                'last_page' => $calls->lastPage(),
+                'per_page' => $calls->perPage(),
+                'total' => $calls->total(),
             ],
         ]);
     }
@@ -107,7 +107,7 @@ class VideoCallController extends Controller
 
         $videoCall = $query->first();
 
-        if (!$videoCall) {
+        if (! $videoCall) {
             return response()->json([
                 'success' => false,
                 'message' => 'تفاصيل مكالمة الفيديو غير موجودة.',
@@ -116,7 +116,7 @@ class VideoCallController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => new VideoCallResource($videoCall),
+            'data' => new VideoCallResource($videoCall),
         ]);
     }
 
@@ -130,7 +130,7 @@ class VideoCallController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => new ClinicVideoSettingResource($settings),
+            'data' => new ClinicVideoSettingResource($settings),
         ]);
     }
 
@@ -140,7 +140,7 @@ class VideoCallController extends Controller
     public function updateSettings(UpdateSettingsRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (!($user instanceof ClinicStaff)) {
+        if (! ($user instanceof ClinicStaff)) {
             return response()->json(['success' => false, 'message' => 'غير مصرح لك بتعديل إعدادات العيادة.'], 403);
         }
 
@@ -149,7 +149,7 @@ class VideoCallController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم تحديث إعدادات مكالمات الفيديو بنجاح.',
-            'data'    => new ClinicVideoSettingResource($settings),
+            'data' => new ClinicVideoSettingResource($settings),
         ]);
     }
 
@@ -165,7 +165,7 @@ class VideoCallController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => VideoCallScheduleResource::collection($schedules),
+            'data' => VideoCallScheduleResource::collection($schedules),
         ]);
     }
 
@@ -175,14 +175,14 @@ class VideoCallController extends Controller
     public function saveSchedules(SaveSchedulesRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (!($user instanceof ClinicStaff)) {
+        if (! ($user instanceof ClinicStaff)) {
             return response()->json(['success' => false, 'message' => 'غير مصرح لك بحفظ جدول المواعيد.'], 403);
         }
 
         $clinicId = (int) $user->clinic_id;
         $staffId = $request->validated('clinic_staff_id') ? (int) $request->validated('clinic_staff_id') : null;
 
-        if (!$staffId && $user->staff_type === 'doctor') {
+        if (! $staffId && $user->staff_type === 'doctor') {
             $staffId = (int) $user->id;
         }
 
@@ -191,7 +191,7 @@ class VideoCallController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم حفظ جدول مواعيد مكالمات الفيديو بنجاح.',
-            'data'    => VideoCallScheduleResource::collection($saved),
+            'data' => VideoCallScheduleResource::collection($saved),
         ]);
     }
 
@@ -207,7 +207,7 @@ class VideoCallController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $slots,
+            'data' => $slots,
         ]);
     }
 
@@ -227,14 +227,14 @@ class VideoCallController extends Controller
 
         $result = $this->bookingService->requestBooking($patient, $request->validated());
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 422);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => new VideoCallResource($result['data']),
+            'data' => new VideoCallResource($result['data']),
         ], $result['status_code'] ?? 201);
     }
 
@@ -244,20 +244,20 @@ class VideoCallController extends Controller
     public function bookByStaff(StaffBookVideoCallRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (!($user instanceof ClinicStaff)) {
+        if (! ($user instanceof ClinicStaff)) {
             return response()->json(['success' => false, 'message' => 'غير مصرح لك بحجز موعد نيابة عن العيادة.'], 403);
         }
 
         $result = $this->bookingService->bookByStaff($user, $request->validated());
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 422);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => new VideoCallResource($result['data']),
+            'data' => new VideoCallResource($result['data']),
         ], $result['status_code'] ?? 201);
     }
 
@@ -267,20 +267,20 @@ class VideoCallController extends Controller
     public function approve(int $id, Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!($user instanceof ClinicStaff)) {
+        if (! ($user instanceof ClinicStaff)) {
             return response()->json(['success' => false, 'message' => 'غير مصرح لك بالموافقة على الطلبات.'], 403);
         }
 
         $result = $this->bookingService->approveBooking($id, $user);
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 422);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => new VideoCallResource($result['data']),
+            'data' => new VideoCallResource($result['data']),
         ]);
     }
 
@@ -290,20 +290,20 @@ class VideoCallController extends Controller
     public function reject(int $id, RejectCallRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (!($user instanceof ClinicStaff)) {
+        if (! ($user instanceof ClinicStaff)) {
             return response()->json(['success' => false, 'message' => 'غير مصرح لك برفض الطلبات.'], 403);
         }
 
         $result = $this->bookingService->rejectBooking($id, $user, (string) $request->validated('reason'));
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 422);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => new VideoCallResource($result['data']),
+            'data' => new VideoCallResource($result['data']),
         ]);
     }
 
@@ -313,7 +313,7 @@ class VideoCallController extends Controller
     public function reschedule(int $id, RescheduleCallRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (!($user instanceof ClinicStaff)) {
+        if (! ($user instanceof ClinicStaff)) {
             return response()->json(['success' => false, 'message' => 'غير مصرح لك بتعديل المواعيد.'], 403);
         }
 
@@ -325,14 +325,14 @@ class VideoCallController extends Controller
             $request->validated('new_end_time')
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 422);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => new VideoCallResource($result['data']),
+            'data' => new VideoCallResource($result['data']),
         ]);
     }
 
@@ -342,21 +342,21 @@ class VideoCallController extends Controller
     public function respondReschedule(int $id, RespondRescheduleRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (!($user instanceof Patient)) {
+        if (! ($user instanceof Patient)) {
             return response()->json(['success' => false, 'message' => 'هذا الإجراء مخصص للمريض فقط.'], 403);
         }
 
         $patient = $this->resolveActingPatient($request, $user);
         $result = $this->bookingService->respondToReschedule($id, $patient, (string) $request->validated('action'));
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 422);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => new VideoCallResource($result['data']),
+            'data' => new VideoCallResource($result['data']),
         ]);
     }
 
@@ -370,14 +370,14 @@ class VideoCallController extends Controller
 
         $result = $this->bookingService->cancelBooking($id, $userType, (int) $user->id, (string) $request->validated('reason'));
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json($result, $result['status_code'] ?? 422);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => new VideoCallResource($result['data']),
+            'data' => new VideoCallResource($result['data']),
         ]);
     }
 
@@ -392,7 +392,7 @@ class VideoCallController extends Controller
             : null;
         $access = $videoCall ? $this->authorizedVideoCall($request, $videoCall) : null;
 
-        if (!$access) {
+        if (! $access) {
             return response()->json([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
@@ -412,9 +412,9 @@ class VideoCallController extends Controller
                 'offer_creator' => $access['offer_creator'],
                 'call_status' => $call->call_status,
                 'ice_servers' => $this->signalingService->getIceServers(),
-                'signal_url' => url('/api/v1/video-calls/' . $call->id . '/signal'),
-                'start_url' => url('/api/v1/video-calls/' . $call->id . '/start'),
-                'end_url' => url('/api/v1/video-calls/' . $call->id . '/end'),
+                'signal_url' => url('/api/v1/video-calls/'.$call->id.'/signal'),
+                'start_url' => url('/api/v1/video-calls/'.$call->id.'/start'),
+                'end_url' => url('/api/v1/video-calls/'.$call->id.'/end'),
             ],
         ]);
     }
@@ -436,7 +436,7 @@ class VideoCallController extends Controller
     public function signal(int $id, SignalRequest $request): JsonResponse
     {
         $access = $this->authorizedVideoCall($request, $id);
-        if (!$access) {
+        if (! $access) {
             return response()->json([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
@@ -459,7 +459,7 @@ class VideoCallController extends Controller
     public function startCall(int $id, Request $request): JsonResponse
     {
         $access = $this->authorizedVideoCall($request, $id);
-        if (!$access) {
+        if (! $access) {
             return response()->json([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
@@ -481,7 +481,7 @@ class VideoCallController extends Controller
     public function endCall(int $id, Request $request): JsonResponse
     {
         $access = $this->authorizedVideoCall($request, $id, true);
-        if (!$access) {
+        if (! $access) {
             return response()->json([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
@@ -500,7 +500,7 @@ class VideoCallController extends Controller
     private function authorizedVideoCall(Request $request, int|VideoCall $call, bool $allowTerminal = false): ?array
     {
         $user = $request->user();
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 

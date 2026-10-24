@@ -16,9 +16,9 @@ use App\Models\Role;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
-use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Tests\TestCase;
 
 class MultiTenantPaymentStrategyTest extends TestCase
@@ -26,10 +26,15 @@ class MultiTenantPaymentStrategyTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Feature $onlinePaymentFeature;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient;
+
     protected Service $service;
 
     protected function setUp(): void
@@ -45,9 +50,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         $this->branch = Branch::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'الفرع الرئيسي',
-            'address'   => 'القاهرة - شارع التحرير',
-            'phone'     => '0222748901',
+            'name' => 'الفرع الرئيسي',
+            'address' => 'القاهرة - شارع التحرير',
+            'phone' => '0222748901',
             'is_active' => true,
         ]);
 
@@ -57,40 +62,40 @@ class MultiTenantPaymentStrategyTest extends TestCase
         );
 
         $this->doctor = ClinicStaff::create([
-            'clinic_id'  => $this->clinic->id,
-            'role_id'    => $doctorRole->id,
-            'name'       => 'د. طارق الحكيم',
-            'phone'      => '01099887766',
-            'password'   => bcrypt('password123'),
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'name' => 'د. طارق الحكيم',
+            'phone' => '01099887766',
+            'password' => bcrypt('password123'),
             'staff_type' => 'doctor',
-            'is_active'  => true,
+            'is_active' => true,
         ]);
 
         $this->patient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'محمد علي',
-            'phone'     => '01122334455',
+            'name' => 'محمد علي',
+            'phone' => '01122334455',
             'is_active' => true,
         ]);
 
         $this->service = Service::create([
             'clinic_id' => $this->clinic->id,
             'branch_id' => $this->branch->id,
-            'title'     => 'كشف استشاري',
-            'price'     => 350.00,
+            'title' => 'كشف استشاري',
+            'price' => 350.00,
             'is_active' => true,
         ]);
 
         // Schedule for today
         Schedule::create([
-            'clinic_id'       => $this->clinic->id,
-            'branch_id'       => $this->branch->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
             'clinic_staff_id' => $this->doctor->id,
-            'day_of_week'     => strtolower(now()->format('l')),
-            'start_time'      => '08:00:00',
-            'end_time'        => '22:00:00',
-            'slot_duration'   => 30,
-            'is_active'       => true,
+            'day_of_week' => strtolower(now()->format('l')),
+            'start_time' => '08:00:00',
+            'end_time' => '22:00:00',
+            'slot_duration' => 30,
+            'is_active' => true,
         ]);
     }
 
@@ -123,11 +128,11 @@ class MultiTenantPaymentStrategyTest extends TestCase
         ClinicPaymentGateway::updateOrCreate(
             ['clinic_id' => $this->clinic->id, 'gateway_name' => 'paymob'],
             [
-                'is_active'             => true,
-                'api_key'               => 'test_api_key_123',
-                'integration_id_card'   => '1001',
+                'is_active' => true,
+                'api_key' => 'test_api_key_123',
+                'integration_id_card' => '1001',
                 'integration_id_wallet' => '1002',
-                'hmac_secret'           => 'test_hmac_secret_456',
+                'hmac_secret' => 'test_hmac_secret_456',
             ]
         );
 
@@ -146,18 +151,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
      */
     public function test_patient_can_book_appointment_with_default_cash_payment(): void
     {
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '10:00',
-                'end_time'         => '10:30',
-                'payment_method'   => 'cash',
+                'start_time' => '10:00',
+                'end_time' => '10:30',
+                'payment_method' => 'cash',
             ]);
 
         $response->assertStatus(201)
@@ -166,11 +171,11 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ->assertJsonPath('payment.method', 'cash');
 
         $this->assertDatabaseHas('appointments', [
-            'clinic_id'      => $this->clinic->id,
-            'patient_id'     => $this->patient->id,
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
             'payment_method' => 'cash',
             'payment_status' => 'unpaid',
-            'status'         => 'confirmed',
+            'status' => 'confirmed',
         ]);
     }
 
@@ -181,18 +186,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
     {
         ClinicFeature::where('clinic_id', $this->clinic->id)->delete();
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '11:00',
-                'end_time'         => '11:30',
-                'payment_method'   => 'card',
+                'start_time' => '11:00',
+                'end_time' => '11:30',
+                'payment_method' => 'card',
             ]);
 
         $response->assertStatus(422)
@@ -212,12 +217,12 @@ class MultiTenantPaymentStrategyTest extends TestCase
         ClinicPaymentGateway::updateOrCreate(
             ['clinic_id' => $this->clinic->id, 'gateway_name' => 'paymob'],
             [
-                'is_active'             => true,
-                'api_key'               => 'test_api_key_123',
-                'integration_id_card'   => '1001',
+                'is_active' => true,
+                'api_key' => 'test_api_key_123',
+                'integration_id_card' => '1001',
                 'integration_id_wallet' => '1002',
-                'iframe_id'             => '5555',
-                'hmac_secret'           => 'test_hmac_secret_456',
+                'iframe_id' => '5555',
+                'hmac_secret' => 'test_hmac_secret_456',
             ]
         );
 
@@ -228,18 +233,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
             '*/acceptance/payment_keys' => Http::response(['token' => 'mock_payment_key_abc'], 200),
         ]);
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '12:00',
-                'end_time'         => '12:30',
-                'payment_method'   => 'card',
+                'start_time' => '12:00',
+                'end_time' => '12:30',
+                'payment_method' => 'card',
             ]);
 
         $response->assertStatus(201)
@@ -248,16 +253,16 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ->assertJsonPath('payment.payment_token', 'mock_payment_key_abc');
 
         $this->assertDatabaseHas('appointments', [
-            'clinic_id'      => $this->clinic->id,
+            'clinic_id' => $this->clinic->id,
             'payment_method' => 'online_paymob',
             'payment_status' => 'pending',
-            'status'         => 'pending',
+            'status' => 'pending',
         ]);
 
         $this->assertDatabaseHas('payments', [
-            'clinic_id'       => $this->clinic->id,
+            'clinic_id' => $this->clinic->id,
             'paymob_order_id' => '987654',
-            'status'          => 'pending',
+            'status' => 'pending',
         ]);
     }
 
@@ -276,90 +281,90 @@ class MultiTenantPaymentStrategyTest extends TestCase
         ClinicPaymentGateway::updateOrCreate(
             ['clinic_id' => $this->clinic->id, 'gateway_name' => 'paymob'],
             [
-                'is_active'             => true,
-                'api_key'               => 'test_api_key_123',
-                'integration_id_card'   => '1001',
-                'hmac_secret'           => $hmacSecret,
+                'is_active' => true,
+                'api_key' => 'test_api_key_123',
+                'integration_id_card' => '1001',
+                'hmac_secret' => $hmacSecret,
             ]
         );
 
         $appointment = Appointment::create([
-            'clinic_id'           => $this->clinic->id,
-            'branch_id'           => $this->branch->id,
-            'patient_id'          => $this->patient->id,
-            'clinic_staff_id'     => $this->doctor->id,
-            'service_id'          => $this->service->id,
-            'appointment_date'    => now()->format('Y-m-d'),
-            'start_time'          => '14:00:00',
-            'end_time'            => '14:30:00',
-            'status'              => 'pending',
-            'payment_method'      => 'online_paymob',
-            'payment_status'      => 'pending',
-            'paid_amount'         => 350.00,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'pending',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'pending',
+            'paid_amount' => 350.00,
             'payment_deadline_at' => now()->addMinutes(15),
         ]);
 
         Payment::create([
-            'clinic_id'       => $this->clinic->id,
-            'appointment_id'  => $appointment->id,
-            'patient_id'      => $this->patient->id,
-            'amount'          => 350.00,
-            'currency'        => 'EGP',
-            'payment_method'  => 'card',
-            'gateway_name'    => 'paymob',
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 350.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
             'paymob_order_id' => 'PMB-ORD-777',
-            'status'          => 'pending',
+            'status' => 'pending',
         ]);
 
         // Build valid Paymob Webhook payload
         $data = [
-            'amount_cents'             => 35000,
-            'created_at'               => '2026-09-24T12:00:00.000000',
-            'currency'                 => 'EGP',
-            'error_occured'            => 'false',
-            'has_parent_transaction'   => 'false',
-            'id'                       => 888999,
-            'integration_id'           => 1001,
-            'is_3d_secure'             => 'true',
-            'is_auth'                  => 'false',
-            'is_capture'               => 'false',
-            'is_refunded'              => 'false',
-            'is_standalone_payment'    => 'true',
-            'is_voided'                => 'false',
-            'order'                    => ['id' => 'PMB-ORD-777'],
-            'owner'                    => 1,
-            'pending'                  => 'false',
-            'source_data_pan'          => '2345',
-            'source_data_sub_type'     => 'MasterCard',
-            'source_data_type'         => 'card',
-            'success'                  => 'true',
+            'amount_cents' => 35000,
+            'created_at' => '2026-09-24T12:00:00.000000',
+            'currency' => 'EGP',
+            'error_occured' => 'false',
+            'has_parent_transaction' => 'false',
+            'id' => 888999,
+            'integration_id' => 1001,
+            'is_3d_secure' => 'true',
+            'is_auth' => 'false',
+            'is_capture' => 'false',
+            'is_refunded' => 'false',
+            'is_standalone_payment' => 'true',
+            'is_voided' => 'false',
+            'order' => ['id' => 'PMB-ORD-777'],
+            'owner' => 1,
+            'pending' => 'false',
+            'source_data_pan' => '2345',
+            'source_data_sub_type' => 'MasterCard',
+            'source_data_type' => 'card',
+            'success' => 'true',
         ];
 
-        $string = $data['amount_cents'] .
-                  $data['created_at'] .
-                  $data['currency'] .
-                  $data['error_occured'] .
-                  $data['has_parent_transaction'] .
-                  $data['id'] .
-                  $data['integration_id'] .
-                  $data['is_3d_secure'] .
-                  $data['is_auth'] .
-                  $data['is_capture'] .
-                  $data['is_refunded'] .
-                  $data['is_standalone_payment'] .
-                  $data['is_voided'] .
-                  $data['order']['id'] .
-                  $data['owner'] .
-                  $data['pending'] .
-                  $data['source_data_pan'] .
-                  $data['source_data_sub_type'] .
-                  $data['source_data_type'] .
+        $string = $data['amount_cents'].
+                  $data['created_at'].
+                  $data['currency'].
+                  $data['error_occured'].
+                  $data['has_parent_transaction'].
+                  $data['id'].
+                  $data['integration_id'].
+                  $data['is_3d_secure'].
+                  $data['is_auth'].
+                  $data['is_capture'].
+                  $data['is_refunded'].
+                  $data['is_standalone_payment'].
+                  $data['is_voided'].
+                  $data['order']['id'].
+                  $data['owner'].
+                  $data['pending'].
+                  $data['source_data_pan'].
+                  $data['source_data_sub_type'].
+                  $data['source_data_type'].
                   $data['success'];
 
         $hmac = hash_hmac('sha512', $string, $hmacSecret);
 
         $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
-            'obj'  => $data,
+            'obj' => $data,
             'hmac' => $hmac,
         ]);
 
@@ -367,15 +372,15 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $this->assertDatabaseHas('appointments', [
-            'id'             => $appointment->id,
-            'status'         => 'confirmed',
+            'id' => $appointment->id,
+            'status' => 'confirmed',
             'payment_status' => 'paid',
         ]);
 
         $this->assertDatabaseHas('payments', [
             'paymob_order_id' => 'PMB-ORD-777',
-            'transaction_id'  => '888999',
-            'status'          => 'paid',
+            'transaction_id' => '888999',
+            'status' => 'paid',
         ]);
     }
 
@@ -390,38 +395,38 @@ class MultiTenantPaymentStrategyTest extends TestCase
         );
 
         $role = Role::create([
-            'clinic_id'  => $this->clinic->id,
-            'name'       => 'سكرتيرة الاستقبال',
+            'clinic_id' => $this->clinic->id,
+            'name' => 'سكرتيرة الاستقبال',
             'is_default' => false,
         ]);
         $role->permissions()->attach($managePerm->id);
 
         $secretary = ClinicStaff::create([
-            'clinic_id'  => $this->clinic->id,
-            'role_id'    => $role->id,
-            'name'       => 'سارة أحمد',
-            'phone'      => '01011223344',
-            'password'   => bcrypt('password123'),
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
+            'name' => 'سارة أحمد',
+            'phone' => '01011223344',
+            'password' => bcrypt('password123'),
             'staff_type' => 'secretary',
-            'is_active'  => true,
+            'is_active' => true,
         ]);
 
         $appointment = Appointment::create([
-            'clinic_id'           => $this->clinic->id,
-            'branch_id'           => $this->branch->id,
-            'patient_id'          => $this->patient->id,
-            'clinic_staff_id'     => $this->doctor->id,
-            'service_id'          => $this->service->id,
-            'appointment_date'    => now()->format('Y-m-d'),
-            'start_time'          => '15:00:00',
-            'end_time'            => '15:30:00',
-            'status'              => 'confirmed',
-            'payment_method'      => 'cash',
-            'payment_status'      => 'unpaid',
-            'paid_amount'         => 350.00,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '15:00:00',
+            'end_time' => '15:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'unpaid',
+            'paid_amount' => 350.00,
         ]);
 
-        $token = $secretary->createToken('staff-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $secretary->createToken('staff-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson("/api/v1/appointments/{$appointment->id}/mark-paid-cash");
@@ -430,7 +435,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ->assertJsonPath('success', true);
 
         $this->assertDatabaseHas('appointments', [
-            'id'             => $appointment->id,
+            'id' => $appointment->id,
             'payment_status' => 'paid',
             'payment_method' => 'cash',
         ]);
@@ -438,9 +443,16 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertDatabaseHas('payments', [
             'appointment_id' => $appointment->id,
             'payment_method' => 'cash',
-            'status'         => 'paid',
-            'collected_by'   => $secretary->id,
+            'status' => 'paid',
+            'collected_by' => $secretary->id,
         ]);
+
+        $duplicate = $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/mark-paid-cash", ['amount' => 1]);
+
+        $duplicate->assertOk();
+        $this->assertSame(1, Payment::where('appointment_id', $appointment->id)->where('gateway_name', 'cash')->count());
+        $this->assertSame(350.0, (float) Payment::where('appointment_id', $appointment->id)->where('gateway_name', 'cash')->value('amount'));
     }
 
     /**
@@ -457,12 +469,12 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         $response = $this->actingAs($admin)
             ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
-                'is_active'             => 1,
-                'api_key'               => 'live_sec_key_xyz987',
-                'integration_id_card'   => '765432',
+                'is_active' => 1,
+                'api_key' => 'live_sec_key_xyz987',
+                'integration_id_card' => '765432',
                 'integration_id_wallet' => '765433',
-                'iframe_id'             => '12345',
-                'hmac_secret'           => 'hmac_secret_super_999',
+                'iframe_id' => '12345',
+                'hmac_secret' => 'hmac_secret_super_999',
             ]);
 
         $response->assertRedirect();
@@ -490,16 +502,16 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $managerRole->permissions()->syncWithoutDetaching([$permSchedule->id, $permConfirm->id]);
 
         $manager = ClinicStaff::create([
-            'clinic_id'  => $this->clinic->id,
-            'role_id'    => $managerRole->id,
-            'name'       => 'مدير العيادة',
-            'phone'      => '01011223344',
-            'password'   => bcrypt('password123'),
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $managerRole->id,
+            'name' => 'مدير العيادة',
+            'phone' => '01011223344',
+            'password' => bcrypt('password123'),
             'staff_type' => 'secretary',
-            'is_active'  => true,
+            'is_active' => true,
         ]);
 
-        $managerToken = $manager->createToken('manager-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $managerToken = $manager->createToken('manager-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $settingResponse = $this->withHeader('Authorization', "Bearer {$managerToken}")
             ->postJson('/api/v1/appointment-settings', [
@@ -511,18 +523,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         // 2. Patient books appointment with Cash
         app('auth')->forgetGuards();
-        $patientToken = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $patientToken = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $bookResponse = $this->withHeader('Authorization', "Bearer {$patientToken}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '14:00',
-                'end_time'         => '14:30',
-                'payment_method'   => 'cash',
+                'start_time' => '14:00',
+                'end_time' => '14:30',
+                'payment_method' => 'cash',
             ]);
 
         $bookResponse->assertCreated()
@@ -558,13 +570,13 @@ class MultiTenantPaymentStrategyTest extends TestCase
         ClinicPaymentGateway::updateOrCreate(
             ['clinic_id' => $this->clinic->id],
             [
-                'gateway_name'          => 'paymob',
-                'is_active'             => true,
-                'api_key'               => 'test_api_key_12345',
-                'integration_id_card'   => '111222',
+                'gateway_name' => 'paymob',
+                'is_active' => true,
+                'api_key' => 'test_api_key_12345',
+                'integration_id_card' => '111222',
                 'integration_id_wallet' => '333444',
-                'iframe_id'             => '555666',
-                'hmac_secret'           => 'test_hmac_secret_abc',
+                'iframe_id' => '555666',
+                'hmac_secret' => 'test_hmac_secret_abc',
             ]
         );
 
@@ -583,18 +595,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         // 2. Patient books appointment with online payment
         app('auth')->forgetGuards();
-        $patientToken = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $patientToken = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $bookResponse = $this->withHeader('Authorization', "Bearer {$patientToken}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '16:00',
-                'end_time'         => '16:30',
-                'payment_method'   => 'online_paymob',
+                'start_time' => '16:00',
+                'end_time' => '16:30',
+                'payment_method' => 'online_paymob',
             ]);
 
         $bookResponse->assertCreated()
@@ -615,7 +627,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         // 4. Staff approves the appointment
         app('auth')->forgetGuards();
-        $doctorToken = $this->doctor->createToken('doctor-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $doctorToken = $this->doctor->createToken('doctor-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $confirmResponse = $this->withHeader('Authorization', "Bearer {$doctorToken}")
             ->postJson("/api/v1/appointments/{$appointmentId}/confirm");
@@ -639,47 +651,47 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         // 6. Paymob webhook confirms payment
         $objData = [
-            'amount_cents'             => 35000,
-            'created_at'               => '2026-09-24T18:00:00Z',
-            'currency'                 => 'EGP',
-            'error_occured'            => 'false',
-            'has_parent_transaction'   => 'false',
-            'id'                       => 777888999,
-            'integration_id'           => 111222,
-            'is_3d_secure'             => 'true',
-            'is_auth'                  => 'false',
-            'is_capture'               => 'false',
-            'is_refunded'              => 'false',
-            'is_standalone_payment'    => 'true',
-            'is_voided'                => 'false',
-            'order'                    => ['id' => 999888],
-            'owner'                    => 1,
-            'pending'                  => 'false',
-            'source_data_pan'          => '2345',
-            'source_data_sub_type'     => 'MasterCard',
-            'source_data_type'         => 'card',
-            'success'                  => 'true',
+            'amount_cents' => 35000,
+            'created_at' => '2026-09-24T18:00:00Z',
+            'currency' => 'EGP',
+            'error_occured' => 'false',
+            'has_parent_transaction' => 'false',
+            'id' => 777888999,
+            'integration_id' => 111222,
+            'is_3d_secure' => 'true',
+            'is_auth' => 'false',
+            'is_capture' => 'false',
+            'is_refunded' => 'false',
+            'is_standalone_payment' => 'true',
+            'is_voided' => 'false',
+            'order' => ['id' => 999888],
+            'owner' => 1,
+            'pending' => 'false',
+            'source_data_pan' => '2345',
+            'source_data_sub_type' => 'MasterCard',
+            'source_data_type' => 'card',
+            'success' => 'true',
         ];
 
-        $string = $objData['amount_cents'] .
-                  $objData['created_at'] .
-                  $objData['currency'] .
-                  $objData['error_occured'] .
-                  $objData['has_parent_transaction'] .
-                  $objData['id'] .
-                  $objData['integration_id'] .
-                  $objData['is_3d_secure'] .
-                  $objData['is_auth'] .
-                  $objData['is_capture'] .
-                  $objData['is_refunded'] .
-                  $objData['is_standalone_payment'] .
-                  $objData['is_voided'] .
-                  $objData['order']['id'] .
-                  $objData['owner'] .
-                  $objData['pending'] .
-                  $objData['source_data_pan'] .
-                  $objData['source_data_sub_type'] .
-                  $objData['source_data_type'] .
+        $string = $objData['amount_cents'].
+                  $objData['created_at'].
+                  $objData['currency'].
+                  $objData['error_occured'].
+                  $objData['has_parent_transaction'].
+                  $objData['id'].
+                  $objData['integration_id'].
+                  $objData['is_3d_secure'].
+                  $objData['is_auth'].
+                  $objData['is_capture'].
+                  $objData['is_refunded'].
+                  $objData['is_standalone_payment'].
+                  $objData['is_voided'].
+                  $objData['order']['id'].
+                  $objData['owner'].
+                  $objData['pending'].
+                  $objData['source_data_pan'].
+                  $objData['source_data_sub_type'].
+                  $objData['source_data_type'].
                   $objData['success'];
 
         $hmac = hash_hmac('sha512', $string, 'test_hmac_secret_abc');
@@ -687,7 +699,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $webhookResponse = $this->postJson(
             "/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}",
             [
-                'obj'  => $objData,
+                'obj' => $objData,
                 'hmac' => $hmac,
             ]
         );
@@ -698,7 +710,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $appointment->refresh();
         $this->assertEquals('confirmed', $appointment->status);
         $this->assertEquals('paid', $appointment->payment_status);
-        $this->assertEquals(350.00, (float)$appointment->paid_amount);
+        $this->assertEquals(350.00, (float) $appointment->paid_amount);
     }
 
     /**
@@ -711,20 +723,20 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $managerRole->permissions()->syncWithoutDetaching([$permSchedule->id]);
 
         $manager = ClinicStaff::create([
-            'clinic_id'  => $this->clinic->id,
-            'role_id'    => $managerRole->id,
-            'name'       => 'مدير العيادة 3',
-            'phone'      => '01099112233',
-            'password'   => bcrypt('password123'),
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $managerRole->id,
+            'name' => 'مدير العيادة 3',
+            'phone' => '01099112233',
+            'password' => bcrypt('password123'),
             'staff_type' => 'secretary',
-            'is_active'  => true,
+            'is_active' => true,
         ]);
 
-        $managerToken = $manager->createToken('manager-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $managerToken = $manager->createToken('manager-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$managerToken}")
             ->postJson('/api/v1/appointment-settings', [
-                'requires_approval'     => true,
+                'requires_approval' => true,
                 'payment_timeout_hours' => 12,
             ]);
 
@@ -749,21 +761,21 @@ class MultiTenantPaymentStrategyTest extends TestCase
         ClinicPaymentGateway::updateOrCreate(
             ['clinic_id' => $this->clinic->id],
             [
-                'gateway_name'          => 'paymob',
-                'is_active'             => true,
-                'api_key'               => 'test_api_key_12345',
-                'integration_id_card'   => '111222',
+                'gateway_name' => 'paymob',
+                'is_active' => true,
+                'api_key' => 'test_api_key_12345',
+                'integration_id_card' => '111222',
                 'integration_id_wallet' => '333444',
-                'iframe_id'             => '555666',
-                'hmac_secret'           => 'test_hmac_secret_abc',
+                'iframe_id' => '555666',
+                'hmac_secret' => 'test_hmac_secret_abc',
             ]
         );
 
         \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(
             ['clinic_id' => $this->clinic->id],
             [
-                'is_time_slot_enabled'  => true,
-                'requires_approval'     => true,
+                'is_time_slot_enabled' => true,
+                'requires_approval' => true,
                 'payment_timeout_hours' => 10,
             ]
         );
@@ -776,18 +788,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         // 1. Patient 1 books 15:00
         app('auth')->forgetGuards();
-        $patientToken = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $patientToken = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $bookResponse = $this->withHeader('Authorization', "Bearer {$patientToken}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '15:00',
-                'end_time'         => '15:30',
-                'payment_method'   => 'online_paymob',
+                'start_time' => '15:00',
+                'end_time' => '15:30',
+                'payment_method' => 'online_paymob',
             ]);
 
         $bookResponse->assertCreated();
@@ -796,7 +808,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         // 2. Doctor confirms -> sets 10 hours deadline
         app('auth')->forgetGuards();
-        $doctorToken = $this->doctor->createToken('doctor-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $doctorToken = $this->doctor->createToken('doctor-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $confirmResponse = $this->withHeader('Authorization', "Bearer {$doctorToken}")
             ->postJson("/api/v1/appointments/{$appointmentId}/confirm");
@@ -814,23 +826,23 @@ class MultiTenantPaymentStrategyTest extends TestCase
         // 4. Patient 2 checks slots / tries to book the exact same slot at 15:00
         $patient2 = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'أحمد محمود',
-            'phone'     => '01223344556',
+            'name' => 'أحمد محمود',
+            'phone' => '01223344556',
             'is_active' => true,
         ]);
-        $patient2Token = $patient2->createToken('p2-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $patient2Token = $patient2->createToken('p2-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         app('auth')->forgetGuards();
         $book2Response = $this->withHeader('Authorization', "Bearer {$patient2Token}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $patient2->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $patient2->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '15:00',
-                'end_time'         => '15:30',
-                'payment_method'   => 'cash',
+                'start_time' => '15:00',
+                'end_time' => '15:30',
+                'payment_method' => 'cash',
             ]);
 
         // Booking 2 succeeds because the expired appointment was cancelled and the slot was freed!
@@ -852,40 +864,40 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['clinic_id' => $this->clinic->id],
             [
                 'followup_window_days' => 14,
-                'followup_fee'         => 0.00,
-                'requires_approval'    => false,
+                'followup_fee' => 0.00,
+                'requires_approval' => false,
             ]
         );
 
         // 2. Patient had a completed visit 5 days ago
         Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient->id,
-            'clinic_staff_id'  => $this->doctor->id,
-            'service_id'       => $this->service->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
             'appointment_date' => now()->subDays(5)->format('Y-m-d'),
-            'start_time'       => '11:00:00',
-            'end_time'         => '11:30:00',
-            'status'           => 'completed',
-            'payment_method'   => 'cash',
-            'payment_status'   => 'paid',
-            'paid_amount'      => 350.00,
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'completed',
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
         ]);
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         // 3. Patient books follow-up appointment
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '10:00',
-                'end_time'         => '10:30',
-                'payment_method'   => 'online_paymob',
+                'start_time' => '10:00',
+                'end_time' => '10:30',
+                'payment_method' => 'online_paymob',
             ]);
 
         $response->assertCreated()
@@ -900,8 +912,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertEquals('confirmed', $appointment->status);
         $this->assertEquals('paid', $appointment->payment_status);
         $this->assertEquals('free_followup', $appointment->payment_method);
-        $this->assertTrue((bool)$appointment->is_followup);
-        $this->assertEquals(0.00, (float)$appointment->paid_amount);
+        $this->assertTrue((bool) $appointment->is_followup);
+        $this->assertEquals(0.00, (float) $appointment->paid_amount);
     }
 
     /**
@@ -911,20 +923,20 @@ class MultiTenantPaymentStrategyTest extends TestCase
     {
         // 1. Enable online payments feature & configure active gateway
         ClinicFeature::firstOrCreate([
-            'clinic_id'  => $this->clinic->id,
+            'clinic_id' => $this->clinic->id,
             'feature_id' => $this->onlinePaymentFeature->id,
         ], ['is_active' => true, 'price' => 0.00]);
 
         ClinicPaymentGateway::create([
-            'clinic_id'             => $this->clinic->id,
-            'gateway_name'          => 'paymob',
-            'api_key'               => 'test_api_key_dep',
-            'integration_id_card'   => '2001',
+            'clinic_id' => $this->clinic->id,
+            'gateway_name' => 'paymob',
+            'api_key' => 'test_api_key_dep',
+            'integration_id_card' => '2001',
             'integration_id_wallet' => '2002',
-            'iframe_id'             => '3001',
-            'hmac_secret'           => 'mock_hmac_secret',
-            'currency'              => 'EGP',
-            'is_active'             => true,
+            'iframe_id' => '3001',
+            'hmac_secret' => 'test_hmac_deposit_123',
+            'currency' => 'EGP',
+            'is_active' => true,
         ]);
 
         // 2. Configure 20% deposit policy
@@ -932,8 +944,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['clinic_id' => $this->clinic->id],
             [
                 'requires_approval' => false,
-                'deposit_type'      => 'percentage',
-                'deposit_amount'    => 20.00, // 20%
+                'deposit_type' => 'percentage',
+                'deposit_amount' => 20.00, // 20%
             ]
         );
 
@@ -944,19 +956,19 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'mock_dep_key'], 200),
         ]);
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         // 3. Book appointment (Service is 350.00 -> 20% is 70.00)
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '12:00',
-                'end_time'         => '12:30',
-                'payment_method'   => 'card',
+                'start_time' => '12:00',
+                'end_time' => '12:30',
+                'payment_method' => 'card',
             ]);
 
         $response->assertCreated()
@@ -969,35 +981,39 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $appointmentId = $response->json('data.id');
         $appointment = Appointment::find($appointmentId);
 
-        $this->assertEquals(70.00, (float)$appointment->deposit_amount);
-        $this->assertEquals(280.00, (float)$appointment->remaining_amount);
+        $this->assertEquals(70.00, (float) $appointment->deposit_amount);
+        $this->assertEquals(280.00, (float) $appointment->remaining_amount);
 
         // 4. Simulate Paymob Webhook confirming 70.00 deposit
         $data = [
-            'amount_cents'              => 7000,
-            'created_at'                => now()->toIso8601String(),
-            'currency'                  => 'EGP',
-            'error_occured'             => 'false',
-            'has_parent_transaction'    => 'false',
-            'id'                        => 998877,
-            'integration_id'            => 2001,
-            'is_3d_secure'              => 'true',
-            'is_auth'                   => 'false',
-            'is_capture'                => 'false',
-            'is_refunded'               => 'false',
-            'is_standalone_payment'     => 'true',
-            'is_voided'                 => 'false',
-            'order'                     => ['id' => 'PMB-DEP-100'],
-            'owner'                     => 1,
-            'pending'                   => 'false',
-            'source_data_pan'           => '2345',
-            'source_data_sub_type'      => 'MasterCard',
-            'source_data_type'          => 'card',
-            'success'                   => 'true',
+            'amount_cents' => 7000,
+            'created_at' => now()->toIso8601String(),
+            'currency' => 'EGP',
+            'error_occured' => 'false',
+            'has_parent_transaction' => 'false',
+            'id' => 998877,
+            'integration_id' => 2001,
+            'is_3d_secure' => 'true',
+            'is_auth' => 'false',
+            'is_capture' => 'false',
+            'is_refunded' => 'false',
+            'is_standalone_payment' => 'true',
+            'is_voided' => 'false',
+            'order' => ['id' => 'PMB-DEP-100'],
+            'owner' => 1,
+            'pending' => 'false',
+            'source_data_pan' => '2345',
+            'source_data_sub_type' => 'MasterCard',
+            'source_data_type' => 'card',
+            'success' => 'true',
         ];
 
-        $webhookResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}", [
+        $hmacString = $data['amount_cents'].$data['created_at'].$data['currency'].$data['error_occured'].$data['has_parent_transaction'].$data['id'].$data['integration_id'].$data['is_3d_secure'].$data['is_auth'].$data['is_capture'].$data['is_refunded'].$data['is_standalone_payment'].$data['is_voided'].$data['order']['id'].$data['owner'].$data['pending'].$data['source_data_pan'].$data['source_data_sub_type'].$data['source_data_type'].$data['success'];
+        $hmac = hash_hmac('sha512', $hmacString, 'test_hmac_deposit_123');
+
+        $webhookResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
             'obj' => $data,
+            'hmac' => $hmac,
         ]);
 
         $webhookResponse->assertOk();
@@ -1006,31 +1022,31 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $appointment->refresh();
         $this->assertEquals('confirmed', $appointment->status);
         $this->assertEquals('partial_paid', $appointment->payment_status);
-        $this->assertEquals(70.00, (float)$appointment->paid_amount);
-        $this->assertEquals(280.00, (float)$appointment->remaining_amount);
+        $this->assertEquals(70.00, (float) $appointment->paid_amount);
+        $this->assertEquals(280.00, (float) $appointment->remaining_amount);
     }
 
     /**
-     * 15. Test: Cash appointment cancellation marks payment refunded for in-clinic handling.
+     * 15. Test: Cash cancellation keeps the paid state until cash is actually returned.
      */
-    public function test_cash_appointment_cancellation_marks_refunded(): void
+    public function test_cash_appointment_cancellation_keeps_refund_pending_until_cash_is_returned(): void
     {
         $appointment = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient->id,
-            'clinic_staff_id'  => $this->doctor->id,
-            'service_id'       => $this->service->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
             'appointment_date' => now()->format('Y-m-d'),
-            'start_time'       => '14:00:00',
-            'end_time'         => '14:30:00',
-            'status'           => 'confirmed',
-            'payment_method'   => 'cash',
-            'payment_status'   => 'paid',
-            'paid_amount'      => 350.00,
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
         ]);
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
@@ -1042,7 +1058,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         $appointment->refresh();
         $this->assertEquals('cancelled', $appointment->status);
-        $this->assertEquals('refunded', $appointment->payment_status);
+        $this->assertEquals('paid', $appointment->payment_status);
+        $response->assertJsonPath('message', 'تم إلغاء الموعد بنجاح. تم إلغاء الموعد، ويجب رد المبلغ نقداً من استقبال العيادة.');
     }
 
     /**
@@ -1051,47 +1068,47 @@ class MultiTenantPaymentStrategyTest extends TestCase
     public function test_online_cancellation_refunds_directly_to_card_via_gateway(): void
     {
         ClinicFeature::firstOrCreate([
-            'clinic_id'  => $this->clinic->id,
+            'clinic_id' => $this->clinic->id,
             'feature_id' => $this->onlinePaymentFeature->id,
         ], ['is_active' => true, 'price' => 0.00]);
 
         ClinicPaymentGateway::create([
-            'clinic_id'             => $this->clinic->id,
-            'gateway_name'          => 'paymob',
-            'api_key'               => 'test_api_key_cancel',
-            'integration_id_card'   => '2001',
+            'clinic_id' => $this->clinic->id,
+            'gateway_name' => 'paymob',
+            'api_key' => 'test_api_key_cancel',
+            'integration_id_card' => '2001',
             'integration_id_wallet' => '2002',
-            'iframe_id'             => '3001',
-            'hmac_secret'           => 'mock_hmac_secret',
-            'currency'              => 'EGP',
-            'is_active'             => true,
+            'iframe_id' => '3001',
+            'hmac_secret' => 'mock_hmac_secret',
+            'currency' => 'EGP',
+            'is_active' => true,
         ]);
 
         $appointment = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient->id,
-            'clinic_staff_id'  => $this->doctor->id,
-            'service_id'       => $this->service->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
             'appointment_date' => now()->format('Y-m-d'),
-            'start_time'       => '16:00:00',
-            'end_time'         => '16:30:00',
-            'status'           => 'confirmed',
-            'payment_method'   => 'online_paymob',
-            'payment_status'   => 'paid',
-            'paid_amount'      => 350.00,
+            'start_time' => '16:00:00',
+            'end_time' => '16:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
         ]);
 
         $payment = Payment::create([
-            'clinic_id'        => $this->clinic->id,
-            'appointment_id'   => $appointment->id,
-            'patient_id'       => $this->patient->id,
-            'amount'           => 350.00,
-            'currency'         => 'EGP',
-            'payment_method'   => 'card',
-            'gateway_name'     => 'paymob',
-            'transaction_id'   => 'TXN-CANCEL-123',
-            'status'           => 'paid',
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 350.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'transaction_id' => 'TXN-CANCEL-123',
+            'status' => 'paid',
         ]);
 
         Http::fake([
@@ -1099,7 +1116,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'https://accept.paymob.com/api/acceptance/void_refund/refund' => Http::response(['success' => true, 'id' => 'REF-999'], 200),
         ]);
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
@@ -1128,64 +1145,64 @@ class MultiTenantPaymentStrategyTest extends TestCase
         );
 
         $role = Role::create([
-            'clinic_id'  => $this->clinic->id,
-            'name'       => 'سكرتيرة الاستقبال',
+            'clinic_id' => $this->clinic->id,
+            'name' => 'سكرتيرة الاستقبال',
             'is_default' => false,
         ]);
         $role->permissions()->attach($managePerm->id);
 
         $secretary = ClinicStaff::create([
-            'clinic_id'  => $this->clinic->id,
-            'role_id'    => $role->id,
-            'name'       => 'منى أحمد',
-            'phone'      => '01012348888',
-            'password'   => bcrypt('secret'),
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
+            'name' => 'منى أحمد',
+            'phone' => '01012348888',
+            'password' => bcrypt('secret'),
             'staff_type' => 'secretary',
-            'is_active'  => true,
+            'is_active' => true,
         ]);
 
         ClinicFeature::firstOrCreate([
-            'clinic_id'  => $this->clinic->id,
+            'clinic_id' => $this->clinic->id,
             'feature_id' => $this->onlinePaymentFeature->id,
         ], ['is_active' => true, 'price' => 0.00]);
 
         ClinicPaymentGateway::create([
-            'clinic_id'             => $this->clinic->id,
-            'gateway_name'          => 'paymob',
-            'api_key'               => 'test_api_key_ref',
-            'integration_id_card'   => '2001',
+            'clinic_id' => $this->clinic->id,
+            'gateway_name' => 'paymob',
+            'api_key' => 'test_api_key_ref',
+            'integration_id_card' => '2001',
             'integration_id_wallet' => '2002',
-            'iframe_id'             => '3001',
-            'hmac_secret'           => 'mock_hmac_secret',
-            'currency'              => 'EGP',
-            'is_active'             => true,
+            'iframe_id' => '3001',
+            'hmac_secret' => 'mock_hmac_secret',
+            'currency' => 'EGP',
+            'is_active' => true,
         ]);
 
         $appointment = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient->id,
-            'clinic_staff_id'  => $this->doctor->id,
-            'service_id'       => $this->service->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
             'appointment_date' => now()->format('Y-m-d'),
-            'start_time'       => '11:00:00',
-            'end_time'         => '11:30:00',
-            'status'           => 'confirmed',
-            'payment_method'   => 'online_paymob',
-            'payment_status'   => 'paid',
-            'paid_amount'      => 350.00,
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
         ]);
 
         Payment::create([
-            'clinic_id'        => $this->clinic->id,
-            'appointment_id'   => $appointment->id,
-            'patient_id'       => $this->patient->id,
-            'amount'           => 350.00,
-            'currency'         => 'EGP',
-            'payment_method'   => 'card',
-            'gateway_name'     => 'paymob',
-            'transaction_id'   => 'TXN-999000',
-            'status'           => 'paid',
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 350.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'transaction_id' => 'TXN-999000',
+            'status' => 'paid',
         ]);
 
         // Mock Paymob refund endpoints
@@ -1194,12 +1211,12 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'https://accept.paymob.com/api/acceptance/void_refund/refund' => Http::response(['success' => true, 'id' => 'REF-12345'], 200),
         ]);
 
-        $token = $secretary->createToken('staff-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $secretary->createToken('staff-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson("/api/v1/appointments/{$appointment->id}/refund", [
                 'refund_type' => 'gateway',
-                'reason'      => 'طلب استرداد إلى الحساب البنكي',
+                'reason' => 'طلب استرداد إلى الحساب البنكي',
             ]);
 
         $response->assertOk()
@@ -1218,47 +1235,47 @@ class MultiTenantPaymentStrategyTest extends TestCase
     public function test_rescheduling_paid_appointment_preserves_payment_and_handles_difference(): void
     {
         $appointment = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient->id,
-            'clinic_staff_id'  => $this->doctor->id,
-            'service_id'       => $this->service->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
             'appointment_date' => now()->format('Y-m-d'),
-            'start_time'       => '12:00:00',
-            'end_time'         => '12:30:00',
-            'status'           => 'confirmed',
-            'payment_method'   => 'online_paymob',
-            'payment_status'   => 'paid',
-            'paid_amount'      => 350.00,
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
         ]);
 
         // Higher price service (500.00)
         $expensiveService = Service::create([
             'clinic_id' => $this->clinic->id,
-            'title'     => 'جلسة علاجية مكثفة',
-            'price'     => 500.00,
+            'title' => 'جلسة علاجية مكثفة',
+            'price' => 500.00,
             'is_active' => true,
         ]);
 
         Schedule::create([
-            'clinic_id'       => $this->clinic->id,
-            'branch_id'       => $this->branch->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
             'clinic_staff_id' => $this->doctor->id,
-            'day_of_week'     => strtolower(now()->addDay()->format('l')),
-            'start_time'      => '08:00:00',
-            'end_time'        => '22:00:00',
-            'slot_duration'   => 30,
-            'is_active'       => true,
+            'day_of_week' => strtolower(now()->addDay()->format('l')),
+            'start_time' => '08:00:00',
+            'end_time' => '22:00:00',
+            'slot_duration' => 30,
+            'is_active' => true,
         ]);
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
                 'appointment_date' => now()->addDay()->format('Y-m-d'),
-                'start_time'       => '12:00',
-                'end_time'         => '12:30',
-                'service_id'       => $expensiveService->id,
+                'start_time' => '12:00',
+                'end_time' => '12:30',
+                'service_id' => $expensiveService->id,
             ]);
 
         $response->assertOk()
@@ -1267,8 +1284,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $appointment->refresh();
         $this->assertEquals('rescheduled', $appointment->status);
         $this->assertEquals('partial_paid', $appointment->payment_status);
-        $this->assertEquals(350.00, (float)$appointment->paid_amount);
-        $this->assertEquals(150.00, (float)$appointment->remaining_amount);
+        $this->assertEquals(350.00, (float) $appointment->paid_amount);
+        $this->assertEquals(150.00, (float) $appointment->remaining_amount);
     }
 
     /**
@@ -1279,60 +1296,60 @@ class MultiTenantPaymentStrategyTest extends TestCase
         // Second branch for same clinic
         $branch2 = Branch::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'فرع المعادي',
-            'phone'     => '01000000099',
-            'address'   => 'شارع 9 المعادي',
+            'name' => 'فرع المعادي',
+            'phone' => '01000000099',
+            'address' => 'شارع 9 المعادي',
             'is_active' => true,
         ]);
 
         // Branch 2 schedule for doctor
         Schedule::create([
-            'clinic_id'       => $this->clinic->id,
-            'branch_id'       => $branch2->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $branch2->id,
             'clinic_staff_id' => $this->doctor->id,
-            'day_of_week'     => strtolower(now()->addDay()->format('l')),
-            'start_time'      => '08:00:00',
-            'end_time'        => '22:00:00',
-            'slot_duration'   => 30,
-            'is_active'       => true,
+            'day_of_week' => strtolower(now()->addDay()->format('l')),
+            'start_time' => '08:00:00',
+            'end_time' => '22:00:00',
+            'slot_duration' => 30,
+            'is_active' => true,
         ]);
 
         // Branch 2 specific service with different price (e.g. 200 instead of 350)
         $branch2Service = Service::create([
             'clinic_id' => $this->clinic->id,
             'branch_id' => $branch2->id,
-            'title'     => 'كشف استشاري فرع المعادي',
-            'price'     => 200.00,
+            'title' => 'كشف استشاري فرع المعادي',
+            'price' => 200.00,
             'is_active' => true,
         ]);
 
         // Existing paid cash appointment in branch 1 (350 EGP)
         $appointment = Appointment::create([
-            'clinic_id'           => $this->clinic->id,
-            'branch_id'           => $this->branch->id,
-            'patient_id'          => $this->patient->id,
-            'clinic_staff_id'     => $this->doctor->id,
-            'service_id'          => $this->service->id,
-            'appointment_date'    => now()->format('Y-m-d'),
-            'start_time'          => '10:00:00',
-            'end_time'            => '10:30:00',
-            'status'              => 'confirmed',
-            'payment_method'      => 'cash',
-            'payment_status'      => 'paid',
-            'paid_amount'         => 350.00,
-            'remaining_amount'    => 0.00,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
+            'remaining_amount' => 0.00,
         ]);
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         // Reschedule to branch 2 with branch 2 service (price 200) -> 150 EGP refund due in cash
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
-                'branch_id'        => $branch2->id,
-                'service_id'       => $branch2Service->id,
+                'branch_id' => $branch2->id,
+                'service_id' => $branch2Service->id,
                 'appointment_date' => now()->addDay()->format('Y-m-d'),
-                'start_time'       => '14:00',
-                'end_time'         => '14:30',
+                'start_time' => '14:00',
+                'end_time' => '14:30',
             ]);
 
         $response->assertOk()
@@ -1345,8 +1362,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertEquals($branch2Service->id, $appointment->service_id);
         $this->assertEquals('rescheduled', $appointment->status);
         $this->assertEquals('paid', $appointment->payment_status);
-        $this->assertEquals(200.00, (float)$appointment->paid_amount);
-        $this->assertEquals(0.00, (float)$appointment->remaining_amount);
+        $this->assertEquals(200.00, (float) $appointment->paid_amount);
+        $this->assertEquals(0.00, (float) $appointment->remaining_amount);
         $this->assertStringContainsString('مستحق استرداد نقدي للمريض: 150 ج.م', $appointment->notes);
     }
 
@@ -1357,18 +1374,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
     {
         // Create pending payment appointment expiring in 1.5 hours
         $appointment = Appointment::create([
-            'clinic_id'           => $this->clinic->id,
-            'branch_id'           => $this->branch->id,
-            'patient_id'          => $this->patient->id,
-            'clinic_staff_id'     => $this->doctor->id,
-            'service_id'          => $this->service->id,
-            'appointment_date'    => now()->format('Y-m-d'),
-            'start_time'          => '14:00:00',
-            'end_time'            => '14:30:00',
-            'status'              => 'pending',
-            'payment_method'      => 'online_paymob',
-            'payment_status'      => 'pending',
-            'paid_amount'         => 350.00,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'pending',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'pending',
+            'paid_amount' => 350.00,
             'payment_deadline_at' => now()->addMinutes(90),
         ]);
 
@@ -1389,19 +1406,19 @@ class MultiTenantPaymentStrategyTest extends TestCase
         // 1. Create 3 past appointments cancelled due to payment timeout
         for ($i = 0; $i < 3; $i++) {
             Appointment::create([
-                'clinic_id'        => $this->clinic->id,
-                'branch_id'        => $this->branch->id,
-                'patient_id'       => $this->patient->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'service_id'       => $this->service->id,
+                'clinic_id' => $this->clinic->id,
+                'branch_id' => $this->branch->id,
+                'patient_id' => $this->patient->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->subDays($i + 1)->format('Y-m-d'),
-                'start_time'       => '10:00:00',
-                'end_time'         => '10:30:00',
-                'status'           => 'rejected',
-                'payment_method'   => 'online_paymob',
-                'payment_status'   => 'unpaid',
+                'start_time' => '10:00:00',
+                'end_time' => '10:30:00',
+                'status' => 'rejected',
+                'payment_method' => 'online_paymob',
+                'payment_status' => 'unpaid',
                 'rejection_reason' => 'تم إلغاء الحجز لتجاوز مهلة السداد المحددة دون إتمام عملية الدفع.',
-                'created_at'       => now()->subDays($i + 1),
+                'created_at' => now()->subDays($i + 1),
             ]);
         }
 
@@ -1411,19 +1428,19 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['requires_approval' => false]
         );
 
-        $token = $this->patient->createToken('patient-token', ['clinic_id:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
         // 2. Patient attempts 4th booking
         $response = $this->withHeader('Authorization', "Bearer {$token}")
             ->postJson('/api/v1/appointments', [
-                'branch_id'        => $this->branch->id,
-                'clinic_staff_id'  => $this->doctor->id,
-                'patient_id'       => $this->patient->id,
-                'service_id'       => $this->service->id,
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'patient_id' => $this->patient->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => now()->format('Y-m-d'),
-                'start_time'       => '16:00',
-                'end_time'         => '16:30',
-                'payment_method'   => 'cash',
+                'start_time' => '16:00',
+                'end_time' => '16:30',
+                'payment_method' => 'cash',
             ]);
 
         $response->assertCreated()
@@ -1436,4 +1453,3 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertStringContainsString('تنبيه نظام', $appointment->notes);
     }
 }
-

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class MedicalHistoryScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test medical history & allergies screen renders successfully with all components.
      */

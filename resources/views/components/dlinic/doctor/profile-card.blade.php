@@ -1,8 +1,9 @@
 @props([
-    'name' => 'د. أحمد خليل',
-    'specialty' => 'استشاري أمراض القلب والأوعية الدموية والقسطرة التداخلية',
+    'name' => 'د. سارة أحمد حسن',
+    'specialty' => 'استشاري أول طب الأطفال وحديثي الولادة',
     'doctorCode' => '#8472',
     'license' => 'استشاري أول معتمد',
+    'clinicName' => 'مجمع الأمل الطبي للأطفال',
 ])
 
 <div class="relative -mt-6 z-20 bg-clinic-card rounded-t-[32px] px-5 pt-4 pb-2 shadow-[0_-8px_30px_rgba(0,0,0,0.05)] border-t border-clinic-border">
@@ -35,7 +36,7 @@
 
             <span class="inline-flex items-center gap-1 text-[10px] font-bold text-clinic-muted bg-clinic-bg-subtle px-2.5 py-1 rounded-full border border-clinic-border">
                 <span class="material-symbols-outlined text-[13px] text-clinic-accent">domain</span>
-                <span>عيادة القلب التخصصية</span>
+                <span>{{ $clinicName }}</span>
             </span>
         </div>
     </div>

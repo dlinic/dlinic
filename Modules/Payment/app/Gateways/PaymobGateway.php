@@ -14,6 +14,7 @@ use Modules\Payment\DTO\WebhookResult;
 class PaymobGateway implements PaymentGatewayInterface
 {
     protected array $credentials = [];
+
     protected string $baseUrl;
 
     public function __construct()
@@ -29,9 +30,10 @@ class PaymobGateway implements PaymentGatewayInterface
     public function setCredentials(array $credentials): self
     {
         $this->credentials = $credentials;
-        if (!empty($credentials['base_url'])) {
+        if (! empty($credentials['base_url'])) {
             $this->baseUrl = $credentials['base_url'];
         }
+
         return $this;
     }
 
@@ -49,28 +51,32 @@ class PaymobGateway implements PaymentGatewayInterface
 
         try {
             // 1. Authenticate with Paymob
-            $authResponse = Http::post("{$this->baseUrl}/auth/tokens", [
+            $http = Http::timeout(15)->connectTimeout(5);
+
+            $authResponse = $http->post("{$this->baseUrl}/auth/tokens", [
                 'api_key' => $apiKey,
             ]);
 
-            if (!$authResponse->successful()) {
-                Log::error('Paymob Auth Request Failed', ['response' => $authResponse->body()]);
+            if (! $authResponse->successful()) {
+                Log::error('Paymob Auth Request Failed', ['status' => $authResponse->status()]);
+
                 return PaymentResponse::failed('فشل التحقق من مفتاح API مع بوابة Paymob.');
             }
 
             $authToken = $authResponse->json('token');
 
             // 2. Create Order on Paymob
-            $orderResponse = Http::post("{$this->baseUrl}/ecommerce/orders", [
-                'auth_token'        => $authToken,
-                'delivery_needed'   => false,
-                'amount_cents'      => $payload->getAmountInCents(),
-                'currency'          => $payload->currency,
+            $orderResponse = $http->post("{$this->baseUrl}/ecommerce/orders", [
+                'auth_token' => $authToken,
+                'delivery_needed' => false,
+                'amount_cents' => $payload->getAmountInCents(),
+                'currency' => $payload->currency,
                 'merchant_order_id' => $payload->orderId,
             ]);
 
-            if (!$orderResponse->successful()) {
-                Log::error('Paymob Order Creation Failed', ['response' => $orderResponse->body()]);
+            if (! $orderResponse->successful()) {
+                Log::error('Paymob Order Creation Failed', ['status' => $orderResponse->status()]);
+
                 return PaymentResponse::failed('فشل تسجيل طلب الدفع لدى Paymob.');
             }
 
@@ -79,40 +85,41 @@ class PaymobGateway implements PaymentGatewayInterface
             // 3. Generate Payment Key
             $nameParts = explode(' ', trim($payload->customerName), 2);
             $firstName = $nameParts[0] ?: 'Patient';
-            $lastName  = $nameParts[1] ?? 'User';
+            $lastName = $nameParts[1] ?? 'User';
 
-            $keyResponse = Http::post("{$this->baseUrl}/acceptance/payment_keys", [
-                'auth_token'     => $authToken,
-                'amount_cents'   => $payload->getAmountInCents(),
-                'expiration'     => 3600,
-                'order_id'       => (int) $paymobOrderId,
-                'billing_data'   => [
-                    'first_name'   => $firstName,
-                    'last_name'    => $lastName,
-                    'email'        => !empty($payload->customerEmail) ? $payload->customerEmail : 'patient@myclinic.com',
-                    'phone_number' => !empty($payload->customerPhone) ? $payload->customerPhone : '+201000000000',
-                    'apartment'    => 'NA',
-                    'floor'        => 'NA',
-                    'street'       => 'NA',
-                    'building'     => 'NA',
-                    'postal_code'  => 'NA',
-                    'city'         => 'Cairo',
-                    'country'      => 'EG',
-                    'state'        => 'Cairo',
+            $keyResponse = $http->post("{$this->baseUrl}/acceptance/payment_keys", [
+                'auth_token' => $authToken,
+                'amount_cents' => $payload->getAmountInCents(),
+                'expiration' => 3600,
+                'order_id' => (int) $paymobOrderId,
+                'billing_data' => [
+                    'first_name' => $firstName,
+                    'last_name' => $lastName,
+                    'email' => ! empty($payload->customerEmail) ? $payload->customerEmail : 'patient@myclinic.com',
+                    'phone_number' => ! empty($payload->customerPhone) ? $payload->customerPhone : '+201000000000',
+                    'apartment' => 'NA',
+                    'floor' => 'NA',
+                    'street' => 'NA',
+                    'building' => 'NA',
+                    'postal_code' => 'NA',
+                    'city' => 'Cairo',
+                    'country' => 'EG',
+                    'state' => 'Cairo',
                 ],
-                'currency'       => $payload->currency,
+                'currency' => $payload->currency,
                 'integration_id' => (int) $integrationId,
             ]);
 
-            if (!$keyResponse->successful()) {
-                Log::error('Paymob Payment Key Generation Failed', ['response' => $keyResponse->body()]);
+            if (! $keyResponse->successful()) {
+                Log::error('Paymob Payment Key Generation Failed', ['status' => $keyResponse->status()]);
+
                 return PaymentResponse::failed('فشل استخراج مفتاح السداد من Paymob.');
             }
 
             $paymentKey = (string) $keyResponse->json('token');
 
             // 4. Build Redirect or iFrame URL
-            $redirectUrl = !empty($iframeId)
+            $redirectUrl = ! empty($iframeId)
                 ? "https://accept.paymob.com/api/acceptance/iframes/{$iframeId}?payment_token={$paymentKey}"
                 : "https://accept.paymob.com/standalone?payment_token={$paymentKey}";
 
@@ -122,13 +129,16 @@ class PaymobGateway implements PaymentGatewayInterface
                 gatewayOrderId: $paymobOrderId,
                 message: 'تم تجهيز رابط الدفع بنجاح',
                 rawData: [
-                    'order_id'      => $paymobOrderId,
+                    'order_id' => $paymobOrderId,
                     'payment_token' => $paymentKey,
                 ]
             );
         } catch (\Throwable $e) {
-            Log::error('Paymob Exception: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return PaymentResponse::failed('حدث خطأ غير متوقع أثناء معالجة طلب الدفع: ' . $e->getMessage());
+            Log::error('Paymob payment initiation exception', [
+                'exception' => get_class($e),
+            ]);
+
+            return PaymentResponse::failed('حدث خطأ غير متوقع أثناء معالجة طلب الدفع. يرجى المحاولة مرة أخرى لاحقاً.');
         }
     }
 
@@ -136,35 +146,34 @@ class PaymobGateway implements PaymentGatewayInterface
     {
         $hmacSecret = $this->credentials['hmac_secret'] ?? config('services.paymob.hmac_secret', '');
 
-        if (empty($hmacSecret) || $hmacSecret === 'mock_hmac_secret') {
-            return true;
-        }
-
-        if (empty($signature)) {
+        // A webhook must never be accepted without a real shared secret and
+        // a provider signature. Tests should configure an explicit test
+        // secret instead of relying on a fail-open bypass.
+        if (empty($hmacSecret) || $hmacSecret === 'mock_hmac_secret' || empty($signature)) {
             return false;
         }
 
         $data = $payload['obj'] ?? $payload;
 
-        $string = ($data['amount_cents'] ?? '') .
-                  ($data['created_at'] ?? '') .
-                  ($data['currency'] ?? '') .
-                  ($data['error_occured'] ?? '') .
-                  ($data['has_parent_transaction'] ?? '') .
-                  ($data['id'] ?? '') .
-                  ($data['integration_id'] ?? '') .
-                  ($data['is_3d_secure'] ?? '') .
-                  ($data['is_auth'] ?? '') .
-                  ($data['is_capture'] ?? '') .
-                  ($data['is_refunded'] ?? '') .
-                  ($data['is_standalone_payment'] ?? '') .
-                  ($data['is_voided'] ?? '') .
-                  (is_array($data['order'] ?? null) ? ($data['order']['id'] ?? '') : ($data['order'] ?? '')) .
-                  ($data['owner'] ?? '') .
-                  ($data['pending'] ?? '') .
-                  ($data['source_data_pan'] ?? ($data['source_data']['pan'] ?? '')) .
-                  ($data['source_data_sub_type'] ?? ($data['source_data']['sub_type'] ?? '')) .
-                  ($data['source_data_type'] ?? ($data['source_data']['type'] ?? '')) .
+        $string = ($data['amount_cents'] ?? '').
+                  ($data['created_at'] ?? '').
+                  ($data['currency'] ?? '').
+                  ($data['error_occured'] ?? '').
+                  ($data['has_parent_transaction'] ?? '').
+                  ($data['id'] ?? '').
+                  ($data['integration_id'] ?? '').
+                  ($data['is_3d_secure'] ?? '').
+                  ($data['is_auth'] ?? '').
+                  ($data['is_capture'] ?? '').
+                  ($data['is_refunded'] ?? '').
+                  ($data['is_standalone_payment'] ?? '').
+                  ($data['is_voided'] ?? '').
+                  (is_array($data['order'] ?? null) ? ($data['order']['id'] ?? '') : ($data['order'] ?? '')).
+                  ($data['owner'] ?? '').
+                  ($data['pending'] ?? '').
+                  ($data['source_data_pan'] ?? ($data['source_data']['pan'] ?? '')).
+                  ($data['source_data_sub_type'] ?? ($data['source_data']['sub_type'] ?? '')).
+                  ($data['source_data_type'] ?? ($data['source_data']['type'] ?? '')).
                   ($data['success'] ?? '');
 
         $calculated = hash_hmac('sha512', $string, $hmacSecret);
@@ -185,10 +194,11 @@ class PaymobGateway implements PaymentGatewayInterface
         $currency = (string) ($data['currency'] ?? 'EGP');
 
         $sourceType = $data['source_data']['type'] ?? $data['source_data_type'] ?? 'card';
-        $paymentMethod = str_contains(strtolower((string)$sourceType), 'wallet') ? 'wallet' : 'card';
+        $paymentMethod = str_contains(strtolower((string) $sourceType), 'wallet') ? 'wallet' : 'card';
 
-        if (!$isSuccess) {
+        if (! $isSuccess) {
             $errorMessage = $data['data']['message'] ?? 'فشلت عملية السداد لدى Paymob.';
+
             return WebhookResult::failure($errorMessage, $payload);
         }
 
@@ -214,7 +224,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 'api_key' => $apiKey,
             ]);
 
-            if ($response->successful() && !empty($response->json('token'))) {
+            if ($response->successful() && ! empty($response->json('token'))) {
                 return [
                     'success' => true,
                     'message' => 'تم الاتصال بسيرفرات Paymob بنجاح! المفتاح صالح ومؤكد.',
@@ -223,12 +233,12 @@ class PaymobGateway implements PaymentGatewayInterface
 
             return [
                 'success' => false,
-                'message' => 'فشل التحقق من المفتاح. رد سيرفر Paymob: ' . ($response->json('message') ?? $response->body()),
+                'message' => 'فشل التحقق من مفتاح Paymob لدى مزود الخدمة.',
             ];
         } catch (\Throwable $e) {
             return [
                 'success' => false,
-                'message' => 'تعذر الوصول لسيرفرات Paymob: ' . $e->getMessage(),
+                'message' => 'تعذر الوصول لسيرفرات Paymob. يرجى المحاولة مرة أخرى لاحقاً.',
             ];
         }
     }
@@ -245,34 +255,36 @@ class PaymobGateway implements PaymentGatewayInterface
                 'api_key' => $apiKey,
             ]);
 
-            if (!$authResponse->successful()) {
+            if (! $authResponse->successful()) {
                 return ['success' => false, 'message' => 'فشل التوثيق لدى Paymob أثناء طلب الاسترداد.'];
             }
 
             $token = $authResponse->json('token');
 
             $refundResponse = Http::timeout(10)->post("{$this->baseUrl}/acceptance/void_refund/refund", [
-                'auth_token'     => $token,
+                'auth_token' => $token,
                 'transaction_id' => $transactionId,
-                'amount_cents'   => (int) round($amount * 100),
+                'amount_cents' => (int) round($amount * 100),
             ]);
 
-            if ($refundResponse->successful() && ($refundResponse->json('success') === true || !empty($refundResponse->json('id')))) {
+            if ($refundResponse->successful() && ($refundResponse->json('success') === true || ! empty($refundResponse->json('id')))) {
                 return [
-                    'success'        => true,
+                    'success' => true,
                     'transaction_id' => (string) ($refundResponse->json('id') ?? $transactionId),
-                    'message'        => 'تم استرداد المبلغ بنجاح عبر Paymob.',
-                    'raw_data'       => $refundResponse->json(),
+                    'message' => 'تم استرداد المبلغ بنجاح عبر Paymob.',
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => 'فشل استرداد المبلغ: ' . ($refundResponse->json('message') ?? 'خطأ في معالجة طلب الاسترداد.'),
+                'message' => 'فشل استرداد المبلغ عبر بوابة الدفع.',
             ];
         } catch (\Throwable $e) {
-            Log::error('Paymob Refund Exception: ' . $e->getMessage());
-            return ['success' => false, 'message' => 'حدث خطأ أثناء الاتصال ببوابة الدفع: ' . $e->getMessage()];
+            Log::error('Paymob refund exception', [
+                'exception' => get_class($e),
+            ]);
+
+            return ['success' => false, 'message' => 'حدث خطأ أثناء الاتصال ببوابة الدفع.'];
         }
     }
 
@@ -288,7 +300,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 'api_key' => $apiKey,
             ]);
 
-            if (!$authResponse->successful()) {
+            if (! $authResponse->successful()) {
                 return null;
             }
 
@@ -304,7 +316,10 @@ class PaymobGateway implements PaymentGatewayInterface
 
             return null;
         } catch (\Throwable $e) {
-            Log::warning("Paymob Inquire Transaction Error [{$transactionId}]: " . $e->getMessage());
+            Log::warning('Paymob transaction inquiry exception', [
+                'exception' => get_class($e),
+            ]);
+
             return null;
         }
     }

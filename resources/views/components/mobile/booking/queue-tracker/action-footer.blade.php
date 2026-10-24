@@ -1,6 +1,6 @@
 @props([
-    'appointmentId' => 1,
-    'bookingCode' => 'APT-2026-908',
+    'appointmentId' => null,
+    'bookingCode' => '',
 ])
 
 {{--
