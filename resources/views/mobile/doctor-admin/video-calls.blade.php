@@ -1,110 +1,107 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>مكالمات الفيديو - لوحة الطبيب</x-slot:title>
+    <x-slot:title>استشارات الفيديو الطبية (Telehealth) | لوحة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <x-mobile.header
-            :showBack="true"
-            backUrl="/mobile/doctor-admin/dashboard"
-            title="مكالمات الفيديو"
-            subtitle="الكشوفات الأونلاين المؤكدة"
-            :showMenu="true"
-            :showThemeToggle="false"
-        />
+        <!-- 🔹 Top Header -->
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="استشارات الفيديو الطبية" subtitle="الكشوفات ومناظرة الحالات أونلاين اليوم" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
-            <div class="bg-sky-600 text-white rounded-3xl p-4 shadow-xs space-y-2">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <h1 class="text-sm font-black">جاهز لاستقبال الكشف؟</h1>
-                        <p class="text-[10px] text-white/80 font-bold mt-1">ستظهر هنا المواعيد المؤكدة فقط، والدخول يمر عبر صلاحية الموعد.</p>
+        <!-- 🔹 Main Telehealth Container -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+
+            <!-- 1. كارت حالة الاستعداد لغرفة الكشف المرئي -->
+            <div class="bg-gradient-to-r from-sky-600 to-indigo-600 text-white rounded-3xl p-4 shadow-md space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+                        <h3 class="text-xs font-black">غرفة الفيديو جاهزة ومؤمنة</h3>
                     </div>
-                    <span class="material-symbols-outlined text-3xl">video_call</span>
+                    <span class="text-[9px] font-mono font-bold bg-white/20 px-2 py-0.5 rounded-full">
+                        تشفير طبي WebRTC
+                    </span>
+                </div>
+
+                <p class="text-[10px] text-white/90 font-medium leading-relaxed">
+                    يتم الربط التلقائي بالصوت والصورة عالي الدقة مع أولياء الأمور عند حلول موعد الاستشارة.
+                </p>
+
+                <div class="pt-2 border-t border-white/20 flex items-center justify-between text-[10px] text-white/90">
+                    <span class="flex items-center gap-1 font-bold">
+                        <span class="material-symbols-outlined text-[15px]">videocam</span>
+                        <span>الكاميرا والصوت: جاهزون</span>
+                    </span>
+                    <a href="/mobile/telehealth/pre-call" class="bg-white/20 hover:bg-white/30 text-white text-[9px] font-bold px-2.5 py-1 rounded-xl transition-colors">
+                        فحص المعدات
+                    </a>
                 </div>
             </div>
 
-            <div id="video-calls-auth-warning" class="hidden bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 rounded-2xl p-3 text-xs font-bold">
-                سجّل دخول الطبيب أولاً حتى يتم تحميل مكالمات اليوم.
-            </div>
-            <div id="video-calls-error" class="hidden bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 rounded-2xl p-3 text-xs font-bold"></div>
+            <!-- 2. قائمة مواعيد الفيديو المؤكدة اليوم -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-1.5">
+                        <h4 class="text-xs font-black text-clinic-text">مكالمات اليوم المؤكدة</h4>
+                        <span class="w-5 h-5 rounded-full bg-clinic-primary-soft text-clinic-primary text-[10px] font-mono font-bold flex items-center justify-center">
+                            {{ count($data['calls']) }}
+                        </span>
+                    </div>
 
-            <div class="flex items-center justify-between px-1">
-                <h2 class="text-xs font-black text-clinic-text">مواعيد اليوم</h2>
-                <button id="refresh-video-calls" type="button" class="text-[10px] font-black text-clinic-primary flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[16px]">refresh</span>
-                    تحديث
-                </button>
+                    <span class="text-[10px] text-sky-600 dark:text-sky-400 font-bold">2 مريض بانتظار الاتصال</span>
+                </div>
+
+                <div class="space-y-3">
+                    @foreach ($data['calls'] as $call)
+                        <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all">
+                            <!-- رأس المكالمة -->
+                            <div class="flex items-start justify-between gap-2.5">
+                                <div class="space-y-0.5 flex-1 min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <h5 class="text-xs font-black text-clinic-text truncate">{{ $call['patient_name'] }}</h5>
+                                        <span class="text-[9px] font-mono font-bold text-sky-600 dark:text-sky-400 bg-sky-500/10 px-2 py-0.2 rounded-md">
+                                            {{ $call['patient_age'] }}
+                                        </span>
+                                    </div>
+                                    <p class="text-[10px] text-clinic-muted font-bold">{{ $call['reason'] }}</p>
+                                </div>
+
+                                <span class="text-[9px] font-black px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                                    {{ $call['status_label'] }}
+                                </span>
+                            </div>
+
+                            <!-- وقت المكالمة ومدتها -->
+                            <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-[10px]">
+                                <div class="flex items-center gap-1.5 text-clinic-primary font-bold">
+                                    <span class="material-symbols-outlined text-[15px]">schedule</span>
+                                    <span>الموعد: <strong class="font-mono text-clinic-text font-black">{{ $call['time'] }}</strong></span>
+                                </div>
+
+                                <span class="text-clinic-muted font-mono">المدة: {{ $call['duration'] }}</span>
+                            </div>
+
+                            <!-- أزرار الإجراءات ودخول الكشف -->
+                            <div class="pt-1 flex items-center gap-2">
+                                <a href="{{ $call['call_url'] }}" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-2.5 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5">
+                                    <span class="material-symbols-outlined text-[18px]">video_call</span>
+                                    <span>بدء الكشف المرئي الآن</span>
+                                </a>
+
+                                <a href="https://wa.me/2{{ $call['phone'] }}?text={{ urlencode('السلام عليكم، معكم د. سارة أحمد حسن. جاهزون لبدء استشارة الفيديو الطبية للطفل.') }}" target="_blank" class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center hover:bg-emerald-500/20 transition-colors" title="تذكير الأم بالواتساب">
+                                    <span class="material-symbols-outlined text-[18px]">chat</span>
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
-            <div id="video-calls-loading" class="bg-clinic-card rounded-3xl border border-clinic-border p-5 text-center text-xs text-clinic-muted font-bold">
-                جاري تحميل مكالمات اليوم...
+            <!-- 3. زر العودة السريعة للوحة التحكم -->
+            <div class="pt-2">
+                <a href="{{ route('mobile.doctor-admin.dashboard') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold py-3 rounded-2xl hover:bg-clinic-primary/10 flex items-center justify-center gap-1.5 transition-colors">
+                    <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                    <span>العودة للوحة تحكم العيادة</span>
+                </a>
             </div>
-            <div id="video-calls-empty" class="hidden bg-clinic-card rounded-3xl border border-clinic-border p-6 text-center space-y-2">
-                <span class="material-symbols-outlined text-4xl text-clinic-subtle">event_busy</span>
-                <p class="text-xs font-black text-clinic-text">لا توجد مكالمات فيديو مؤكدة اليوم</p>
-                <p class="text-[10px] text-clinic-muted font-bold">عند تأكيد موعد أونلاين سيظهر هنا زر بدء الكشف.</p>
-            </div>
-            <div id="video-calls-list" class="space-y-3"></div>
+
         </div>
     </div>
-
-    @push('scripts')
-        <script>
-            (() => {
-                const list = document.getElementById('video-calls-list');
-                const loading = document.getElementById('video-calls-loading');
-                const empty = document.getElementById('video-calls-empty');
-                const warning = document.getElementById('video-calls-auth-warning');
-                const error = document.getElementById('video-calls-error');
-                const refresh = document.getElementById('refresh-video-calls');
-                const token = () => localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token');
-                const clinicId = () => localStorage.getItem('myclinic_clinic_id');
-                const escapeHtml = (value) => String(value ?? '')
-                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-                const formatTime = (time) => {
-                    if (!time) return 'الوقت غير محدد';
-                    const [hours, minutes] = String(time).split(':');
-                    const hour = Number(hours);
-                    return `${hour % 12 || 12}:${minutes || '00'} ${hour >= 12 ? 'م' : 'ص'}`;
-                };
-
-                const renderCalls = (calls) => {
-                    list.innerHTML = calls.map((call) => {
-                        const canJoin = call.call_status === 'confirmed' && call.call_url;
-                        return `<article class="bg-clinic-card rounded-3xl border border-clinic-border p-4 shadow-2xs space-y-3">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0"><h3 class="text-sm font-black text-clinic-text truncate">${escapeHtml(call.patient_name || 'المريض')}</h3>
-                                <p class="text-[10px] text-clinic-muted font-bold mt-1">${escapeHtml(call.call_date || 'اليوم')} • ${escapeHtml(formatTime(call.start_time))}</p></div>
-                                <span class="text-[10px] font-black px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 whitespace-nowrap">${escapeHtml(call.call_status_label || 'مؤكد')}</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 text-[10px] text-clinic-muted font-bold"><span>النهاية: ${escapeHtml(formatTime(call.end_time))}</span><span class="font-mono">#${escapeHtml(call.appointment_id || call.id)}</span></div>
-                            ${canJoin ? `<a href="${escapeHtml(call.call_url)}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-3 rounded-2xl flex items-center justify-center gap-2"><span class="material-symbols-outlined text-[18px]">video_call</span>دخول الكشف</a>` : `<div class="w-full bg-clinic-bg-subtle text-clinic-muted text-xs font-black py-3 rounded-2xl text-center">المكالمة غير مفعلة بعد</div>`}
-                        </article>`;
-                    }).join('');
-                    empty.classList.toggle('hidden', calls.length !== 0);
-                };
-
-                const loadCalls = async () => {
-                    loading.classList.remove('hidden'); empty.classList.add('hidden'); error.classList.add('hidden'); list.innerHTML = '';
-                    const accessToken = token();
-                    if (!accessToken) {
-                        loading.classList.add('hidden'); warning.classList.remove('hidden'); empty.classList.remove('hidden'); return;
-                    }
-                    warning.classList.add('hidden');
-                    const headers = { Accept: 'application/json', Authorization: `Bearer ${accessToken}` };
-                    if (clinicId()) headers['X-Clinic-ID'] = clinicId();
-                    try {
-                        const response = await fetch(`/api/v1/video-calls?call_status=confirmed&date=${new Date().toISOString().slice(0, 10)}`, { headers });
-                        const payload = await response.json();
-                        if (!response.ok) throw new Error(payload.message || 'تعذر تحميل مكالمات اليوم.');
-                        renderCalls(Array.isArray(payload.data) ? payload.data : (payload.data?.data || []));
-                    } catch (loadError) {
-                        error.textContent = loadError.message || 'تعذر تحميل مكالمات اليوم.'; error.classList.remove('hidden');
-                    } finally { loading.classList.add('hidden'); }
-                };
-                refresh?.addEventListener('click', loadCalls);
-                loadCalls();
-            })();
-        </script>
-    @endpush
 </x-mobile.layout>

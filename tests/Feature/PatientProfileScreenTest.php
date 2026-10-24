@@ -33,7 +33,7 @@ class PatientProfileScreenTest extends TestCase
         $response->assertSee('82 كجم');
 
         // 3. Active Clinic
-        $response->assertSee('العيادة النشطة: د. أحمد خليل');
+        $response->assertSee('العيادة النشطة: طبيب العيادة');
         $response->assertSee('تغيير');
 
         // 4. Quick Stats Cards
@@ -67,7 +67,7 @@ class PatientProfileScreenTest extends TestCase
 
         // 7. Clinic & Support
         $response->assertSee('عن العيادة والدعم الطبي');
-        $response->assertSee('عن عيادة د. أحمد وفروع العمل');
+        $response->assertSee('عن العيادة وفروع العمل');
         $response->assertSee('مركز المساعدة والأسئلة الشائعة');
 
         // 8. Logout

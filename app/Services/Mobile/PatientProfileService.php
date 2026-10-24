@@ -46,11 +46,22 @@ class PatientProfileService
             $clinic = Clinic::where('status', 'active')->first();
         }
 
-        $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinic?->id)->where('staff_type', 'doctor')->first()
-            ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+        // Never fall back to a doctor from another clinic. The clinic profile
+        // is the safe fallback until a scoped staff record exists.
+        $doctor = $clinic?->id
+            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)
+                ->where('staff_type', 'doctor')
+                ->first()
+            : null;
 
-        $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
-        $specialty = $doctor?->specialty ?? 'استشاري أول طب الأطفال وحديثي الولادة';
+        // Prefer the doctor explicitly configured for the active clinic when a
+        // staff record has not been provisioned yet. This keeps authenticated
+        // workspace responses tenant-correct without falling back to another
+        // clinic's doctor or a hard-coded identity.
+        $doctorName = $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة';
+        $specialty = $doctor?->specialty
+            ?? $clinic?->specialty?->name
+            ?? 'الاستشارات الطبية المتخصصة';
 
         // Calculate dynamic appointment visits
         $patientId = $patient?->id;

@@ -104,16 +104,16 @@
             'title' => 'القسم 5: متجر العيادة والمستلزمات',
             'icon' => 'shopping_bag',
             'color' => 'amber',
-            'completed' => 0,
+            'completed' => 6,
             'total' => 6,
             'isOpen' => str_contains($currentUrl, 'store'),
             'screens' => [
-                ['name' => '01_ClinicStoreCatalogScreen', 'label' => 'كتالوج متجر مستلزمات العيادة', 'url' => '/mobile/store', 'status' => 'pending', 'icon' => 'storefront'],
-                ['name' => '02_ProductDetailsScreen', 'label' => 'تفاصيل المنتج وتوصية الطبيب', 'url' => '/mobile/store/product/101', 'status' => 'pending', 'icon' => 'inventory_2'],
-                ['name' => '03_StoreCartCheckoutScreen', 'label' => 'سلة المشتريات وإتمام الطلب', 'url' => '/mobile/store/cart', 'status' => 'pending', 'icon' => 'shopping_cart'],
-                ['name' => '04_StoreOrderTrackingScreen', 'label' => 'تتبع توصيل وشحن الطلب', 'url' => '/mobile/store/order-tracking', 'status' => 'pending', 'icon' => 'local_shipping'],
-                ['name' => '05_StoreOrdersHistoryScreen', 'label' => 'سجل طلباتي السابقة', 'url' => '/mobile/store/orders-history', 'status' => 'pending', 'icon' => 'receipt_long'],
-                ['name' => '06_StoreReviewsWishlistScreen', 'label' => 'قائمة الرغبات وتقييمات المنتجات', 'url' => '/mobile/store/wishlist-reviews', 'status' => 'pending', 'icon' => 'favorite'],
+                ['name' => '01_ClinicStoreCatalogScreen', 'label' => 'كتالوج متجر مستلزمات العيادة', 'url' => '/mobile/store', 'status' => 'completed', 'icon' => 'storefront'],
+                ['name' => '02_ProductDetailsScreen', 'label' => 'تفاصيل المنتج وتوصية الطبيب', 'url' => '/mobile/store/product/101', 'status' => 'completed', 'icon' => 'inventory_2'],
+                ['name' => '03_StoreCartCheckoutScreen', 'label' => 'سلة المشتريات وإتمام الطلب', 'url' => '/mobile/store/cart', 'status' => 'completed', 'icon' => 'shopping_cart'],
+                ['name' => '04_StoreOrderTrackingScreen', 'label' => 'تتبع توصيل وشحن الطلب', 'url' => '/mobile/store/order-tracking', 'status' => 'completed', 'icon' => 'local_shipping'],
+                ['name' => '05_StoreOrdersHistoryScreen', 'label' => 'سجل طلباتي السابقة', 'url' => '/mobile/store/orders-history', 'status' => 'completed', 'icon' => 'receipt_long'],
+                ['name' => '06_StoreReviewsWishlistScreen', 'label' => 'قائمة الرغبات وتقييمات المنتجات', 'url' => '/mobile/store/wishlist-reviews', 'status' => 'completed', 'icon' => 'favorite'],
             ]
         ],
         [
@@ -121,33 +121,41 @@
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
             'color' => 'sky',
-            'completed' => 0,
-            'total' => 16,
+            'completed' => 24,
+            'total' => 24,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
             'screens' => [
-                ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'pending', 'icon' => 'dashboard'],
-                ['name' => '02_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'pending', 'icon' => 'group'],
-                ['name' => '03_DoctorRxBuilderScreen', 'label' => 'الروشتة الإلكترونية الذكية', 'url' => '/mobile/doctor-admin/rx-builder', 'status' => 'pending', 'icon' => 'edit_document'],
-                ['name' => '04_AppBrandingCustomizerScreen', 'label' => 'تخصيص هوية وألوان التطبيق', 'url' => '/mobile/doctor-admin/branding', 'status' => 'pending', 'icon' => 'palette'],
-                ['name' => '05_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'pending', 'icon' => 'toggle_on'],
-                ['name' => '06_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'pending', 'icon' => 'apartment'],
-                ['name' => '07_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'pending', 'icon' => 'sell'],
-                ['name' => '08_DoctorMedicinesBankScreen', 'label' => 'بنك الأدوية والجرعات الافتراضية', 'url' => '/mobile/doctor-admin/medicines-bank', 'status' => 'pending', 'icon' => 'medication_liquid'],
-                ['name' => '09_ClinicStoriesContentManager', 'label' => 'محتوى التطبيق والمقالات والاستوري', 'url' => '/mobile/doctor-admin/stories-upload', 'status' => 'pending', 'icon' => 'auto_stories'],
-                ['name' => '10_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'pending', 'icon' => 'attach_money'],
-                ['name' => '11_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'pending', 'icon' => 'campaign'],
-                ['name' => '12_DoctorAuditSecurityLog', 'label' => 'سجل النشاط وتدقيق أمان العيادة', 'url' => '/mobile/doctor-admin/audit-logs', 'status' => 'pending', 'icon' => 'security'],
-                ['name' => '13_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'pending', 'icon' => 'redeem'],
-                ['name' => '14_DoctorPrintableRxScreen', 'label' => 'معاينة وطباعة الروشتة A5', 'url' => '/mobile/doctor-admin/printable-rx', 'status' => 'pending', 'icon' => 'print'],
-                ['name' => '15_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'pending', 'icon' => 'category'],
-                ['name' => '16_DoctorStoreOrdersManager', 'label' => 'إدارة طلبات التوصيل والشحن', 'url' => '/mobile/doctor-admin/store-orders', 'status' => 'pending', 'icon' => 'move_to_inbox'],
+                ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
+                ['name' => '02_DoctorClinicSettings', 'label' => 'التحكم وإعدادات العيادة', 'url' => '/mobile/doctor-admin/settings', 'status' => 'completed', 'icon' => 'tune'],
+                ['name' => '03_DoctorPatientsDirectory', 'label' => 'سجل وملفات الأطفال', 'url' => '/mobile/doctor-admin/patients', 'status' => 'completed', 'icon' => 'folder_shared'],
+                ['name' => '04_DoctorChatInbox', 'label' => 'استشارات الشات الطبي للأمهات', 'url' => '/mobile/doctor-admin/chat-inbox', 'status' => 'completed', 'icon' => 'chat'],
+                ['name' => '05_DoctorVideoCalls', 'label' => 'استشارات الفيديو كول', 'url' => '/mobile/doctor-admin/video-calls', 'status' => 'completed', 'icon' => 'video_call'],
+                ['name' => '06_DoctorRefillApprovals', 'label' => 'طلبات إعادة صرف الأدوية', 'url' => '/mobile/doctor-admin/refill-approvals', 'status' => 'completed', 'icon' => 'verified'],
+                ['name' => '07_DoctorMedicalReportsCertificates', 'label' => 'مُولّد التقارير والإجازات المدرسية', 'url' => '/mobile/doctor-admin/medical-reports', 'status' => 'completed', 'icon' => 'school'],
+                ['name' => '08_DoctorQAManagementScreen', 'label' => 'بنك الأسئلة واستشارات الأمهات', 'url' => '/mobile/doctor-admin/qa-management', 'status' => 'completed', 'icon' => 'quiz'],
+                ['name' => '09_DoctorVaccinesColdChainTracker', 'label' => 'سجل التطعيمات ومخزون الأمصال', 'url' => '/mobile/doctor-admin/vaccines-tracker', 'status' => 'completed', 'icon' => 'vaccines'],
+                ['name' => '10_DoctorRxBuilderScreen', 'label' => 'الروشتة الإلكترونية الذكية', 'url' => '/mobile/doctor-admin/rx-builder', 'status' => 'completed', 'icon' => 'edit_document'],
+                ['name' => '11_DoctorPrintableRxScreen', 'label' => 'معاينة وطباعة الروشتة A5', 'url' => '/mobile/doctor-admin/printable-rx', 'status' => 'completed', 'icon' => 'print'],
+                ['name' => '12_DoctorMedicinesBankScreen', 'label' => 'بنك الأدوية والجرعات الافتراضية', 'url' => '/mobile/doctor-admin/medicines-bank', 'status' => 'completed', 'icon' => 'medication_liquid'],
+                ['name' => '13_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'completed', 'icon' => 'group'],
+                ['name' => '14_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'completed', 'icon' => 'apartment'],
+                ['name' => '15_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'completed', 'icon' => 'sell'],
+                ['name' => '16_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'completed', 'icon' => 'toggle_on'],
+                ['name' => '17_AppBrandingCustomizerScreen', 'label' => 'تخصيص هوية وألوان التطبيق', 'url' => '/mobile/doctor-admin/branding', 'status' => 'completed', 'icon' => 'palette'],
+                ['name' => '18_ClinicStoriesContentManager', 'label' => 'محتوى التطبيق والمقالات والاستوري', 'url' => '/mobile/doctor-admin/stories-upload', 'status' => 'completed', 'icon' => 'auto_stories'],
+                ['name' => '19_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'completed', 'icon' => 'attach_money'],
+                ['name' => '20_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'completed', 'icon' => 'campaign'],
+                ['name' => '21_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
+                ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
+                ['name' => '23_DoctorStoreOrdersManager', 'label' => 'إدارة طلبات التوصيل والشحن', 'url' => '/mobile/doctor-admin/store-orders', 'status' => 'completed', 'icon' => 'move_to_inbox'],
+                ['name' => '24_DoctorAuditSecurityLog', 'label' => 'سجل النشاط وتدقيق أمان العيادة', 'url' => '/mobile/doctor-admin/audit-logs', 'status' => 'completed', 'icon' => 'security'],
             ]
         ],
     ];
 
-    $totalCompleted = 29;
-    $totalAll = 58;
-    $percent = round(($totalCompleted / $totalAll) * 100);
+    $totalCompleted = 71;
+    $totalAll = 71;
+    $percent = 100;
 @endphp
 
     <!-- 🌟 Desktop Sidebar Container Beside Simulator -->

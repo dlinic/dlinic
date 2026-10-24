@@ -24,7 +24,7 @@ class DoctorQAScreenTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('بنك الأسئلة الطبية');
-        $response->assertSee('د. أحمد خليل');
+        $response->assertSee('د. سارة أحمد حسن');
         $response->assertSee('إجابة معتمدة');
         $response->assertSee('اطرح سؤالك على الطبيب');
         $response->assertSee('ضغط الدم');

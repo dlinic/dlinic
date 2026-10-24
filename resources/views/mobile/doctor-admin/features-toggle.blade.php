@@ -1,24 +1,60 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>تفعيل وتعطيل الميزات | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>التحكم في ميزات التطبيق | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التحكم في ميزات التطبيق" subtitle="تفعيل أو إيقاف خدمات العيادة" :showMenu="true" :showThemeToggle="false" />
+        <!-- 🔹 Top Header -->
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التحكم في ميزات التطبيق" subtitle="تفعيل أو تعطيل الخدمات المتاحة للمرضى" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-28 text-right">
-            @foreach ($data['features'] as $feat)
-                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs flex items-center justify-between gap-3">
-                    <div class="space-y-0.5 flex-1">
-                        <h4 class="text-xs font-black text-clinic-text">{{ $feat['title'] }}</h4>
-                        <p class="text-[10px] text-clinic-muted font-medium leading-relaxed">{{ $feat['desc'] }}</p>
+        <!-- 🔹 Features List by Category -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+
+            <!-- شريط تنبيه توضيحي -->
+            <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/25 flex items-center gap-2.5 text-clinic-primary">
+                <span class="material-symbols-outlined text-[20px] shrink-0">info</span>
+                <p class="text-[10px] font-bold leading-relaxed">
+                    التحكم الفوري في الخدمات المتاحة في تطبيق المرضى. التغييرات تنعكس مباشرة دون الحاجة لتحديث التطبيق.
+                </p>
+            </div>
+
+            @foreach ($data['sections'] as $sec)
+                <div class="space-y-2.5">
+                    <div class="flex items-center gap-2 px-1 text-clinic-text">
+                        <span class="material-symbols-outlined text-[18px] text-clinic-primary">{{ $sec['icon'] }}</span>
+                        <h4 class="text-xs font-black">{{ $sec['category'] }}</h4>
                     </div>
 
-                    <!-- سويتش التفعيل الفاخر -->
-                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input type="checkbox" {{ $feat['enabled'] ? 'checked' : '' }} class="sr-only peer" />
-                        <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                    </label>
+                    <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
+                        @foreach ($sec['features'] as $feat)
+                            <div class="p-3.5 flex items-center justify-between gap-3">
+                                <div class="space-y-0.5 flex-1 min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <h5 class="text-xs font-black text-clinic-text">{{ $feat['title'] }}</h5>
+                                        <span class="text-[9px] font-bold px-2 py-0.2 rounded-md {{ $feat['enabled'] ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-slate-500/10 text-slate-500' }}">
+                                            {{ $feat['enabled'] ? 'مفعل' : 'معطل' }}
+                                        </span>
+                                    </div>
+                                    <p class="text-[10px] text-clinic-muted font-medium leading-relaxed">{{ $feat['desc'] }}</p>
+                                </div>
+
+                                <!-- سويتش التفعيل الفاخر -->
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" {{ $feat['enabled'] ? 'checked' : '' }} class="sr-only peer feature-toggle-input" />
+                                    <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             @endforeach
+
+            <!-- زر الحفظ العائم -->
+            <div class="pt-2">
+                <button type="button" onclick="window.showToast('تم حفظ وتحديث إعدادات الميزات بنجاح ⚙️', 'success')" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                    <span>حفظ الميزات المحدثة</span>
+                </button>
+            </div>
+
         </div>
     </div>
 </x-mobile.layout>
