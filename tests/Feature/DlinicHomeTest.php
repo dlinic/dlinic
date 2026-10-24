@@ -21,7 +21,7 @@ class DlinicHomeTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Dlinic');
-        
+
         // 1. Greeting & Patient Data
         $response->assertSee('صباح الخير');
         $response->assertSee('محمد عبد الله');
@@ -48,7 +48,7 @@ class DlinicHomeTest extends TestCase
         $response->assertSee('المزيد');
 
         // 4. Clinical Services Grid & Features
-        $response->assertSee('خدمات عيادة د. أحمد خليل');
+        $response->assertSee('خدمات عيادة د. سارة أحمد حسن');
         $response->assertSee('حجز كشف عيادة');
         $response->assertSee('استشارة فيديو أونلاين');
         $response->assertSee('روشتاتي الطبية');
@@ -61,18 +61,18 @@ class DlinicHomeTest extends TestCase
         $response->assertSee('في أي وقت، ومن أي مكان');
 
         // 6. Upcoming Appointment Spotlight
-        $response->assertSee('موعدك القادم مع د. أحمد خليل');
+        $response->assertSee('موعدك القادم مع د. سارة أحمد حسن');
         $response->assertSee('أكتوبر');
         $response->assertSee('19');
         $response->assertSee('الفرع الرئيسي - المعادي');
         $response->assertSee('عرض تذكرة الكشف');
 
         // 7. Daily Tip
-        $response->assertSee('نصيحة د. أحمد خليل لليوم');
+        $response->assertSee('نصيحة د. سارة أحمد حسن لليوم');
         $response->assertSee('أهمية قياس الضغط في أوقات الراحة');
 
         // 8. Clinic Branches
-        $response->assertSee('فروع ومواعيد عيادة د. أحمد خليل');
+        $response->assertSee('فروع ومواعيد عيادة د. سارة أحمد حسن');
         $response->assertSee('فرع التجمع الخامس');
 
         // 9. 4 Bottom Navigation Tabs

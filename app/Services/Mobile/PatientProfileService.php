@@ -14,7 +14,6 @@ class PatientProfileService
     /**
      * Get patient complete profile summary and medical details.
      *
-     * @param Request|null $request
      * @return array<string, mixed>
      */
     public function getPatientProfile(?Request $request = null): array
@@ -47,8 +46,22 @@ class PatientProfileService
             $clinic = Clinic::where('status', 'active')->first();
         }
 
-        $doctorName = $clinic?->doctor_name ?: ($clinic?->name ?? 'د. أحمد خليل');
-        $specialty = $clinic?->specialty ?? 'استشاري أمراض القلب والأوعية الدموية';
+        // Never fall back to a doctor from another clinic. The clinic profile
+        // is the safe fallback until a scoped staff record exists.
+        $doctor = $clinic?->id
+            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)
+                ->where('staff_type', 'doctor')
+                ->first()
+            : null;
+
+        // Prefer the doctor explicitly configured for the active clinic when a
+        // staff record has not been provisioned yet. This keeps authenticated
+        // workspace responses tenant-correct without falling back to another
+        // clinic's doctor or a hard-coded identity.
+        $doctorName = $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة';
+        $specialty = $doctor?->specialty
+            ?? $clinic?->specialty?->name
+            ?? 'الاستشارات الطبية المتخصصة';
 
         // Calculate dynamic appointment visits
         $patientId = $patient?->id;
@@ -69,9 +82,9 @@ class PatientProfileService
         $patientName = $patient?->name ?? 'محمد عبد الله';
         $patientPhone = $patient?->phone ?? '01012345678';
         $patientEmail = $patient?->email ?? ($patient?->globalProfile?->email ?? 'mohamed.abdallah@example.com');
-        $fileNumber = '#' . ($patientId ? str_pad((string)$patientId, 4, '0', STR_PAD_LEFT) : '8472');
+        $fileNumber = '#'.($patientId ? str_pad((string) $patientId, 4, '0', STR_PAD_LEFT) : '8472');
         $ageValue = $patient?->age ?? $patient?->globalProfile?->age;
-        $ageText = $ageValue ? $ageValue . ' سنة' : '45 سنة';
+        $ageText = $ageValue ? $ageValue.' سنة' : '45 سنة';
         $gender = $patient?->gender ?? ($patient?->globalProfile?->gender ?? 'ذكر');
 
         return [
@@ -93,7 +106,7 @@ class PatientProfileService
             'active_doctor' => [
                 'name' => $doctorName,
                 'specialty' => $specialty,
-                'workspace_count' => 3
+                'workspace_count' => 3,
             ],
             'quick_stats' => [
                 [
@@ -101,30 +114,30 @@ class PatientProfileService
                     'value' => (string) $displayVisits,
                     'unit' => 'زيارات',
                     'status' => 'زيارات مسجلة',
-                    'color' => 'blue'
+                    'color' => 'blue',
                 ],
                 [
                     'label' => 'الروشتات',
                     'value' => '3',
                     'unit' => 'روشتات',
                     'status' => 'أدوية نشطة',
-                    'color' => 'emerald'
+                    'color' => 'emerald',
                 ],
                 [
                     'label' => 'التقارير',
                     'value' => '5',
                     'unit' => 'ملفات',
                     'status' => 'ملفات وأشعة',
-                    'color' => 'purple'
-                ]
+                    'color' => 'purple',
+                ],
             ],
             'stats' => [
                 'active_prescriptions' => 3,
                 'lab_reports' => 5,
                 'family_members' => 2,
                 'loyalty_points' => 350,
-                'insurance_provider' => 'بوبا مصر (Bupa Gold)'
-            ]
+                'insurance_provider' => 'بوبا مصر (Bupa Gold)',
+            ],
         ];
     }
 }

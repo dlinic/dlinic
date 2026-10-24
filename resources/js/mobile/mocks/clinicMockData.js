@@ -17,10 +17,10 @@ export const mockClinicConfig = {
         // Clinic branding & identity metadata
         clinic: {
             id: 1,
-            name: "عيادة د. أحمد",
-            doctor_name: "د. أحمد خليل",
-            title: "استشاري أمراض القلب والأوعية الدموية - القصر العيني",
-            avatar_url: "/images/doctor_avatar.png",
+            name: "مجمع الأمل الطبي للأطفال",
+            doctor_name: "د. سارة أحمد حسن",
+            title: "استشاري أول طب الأطفال وحديثي الولادة",
+            avatar_url: "/images/doctors/dr_sara_portrait.png",
             rating: 4.9,
             reviews_count: 142,
             experience_years: 15
@@ -59,7 +59,7 @@ export const mockPatientHomeData = {
         upcoming_appointment: {
             id: "BK-9482",
             type: "استشارة طب عام ومتابعة",
-            doctor: "د. أحمد خليل",
+            doctor: "د. سارة أحمد حسن",
             status: "confirmed", // Allowed values: 'confirmed', 'pending', 'completed'
             status_text: "مؤكد",
             date: "2026-10-19",

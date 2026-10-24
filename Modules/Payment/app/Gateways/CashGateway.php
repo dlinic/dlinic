@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Payment\Gateways;
 
+use Illuminate\Support\Str;
 use Modules\Payment\Contracts\PaymentGatewayInterface;
 use Modules\Payment\DTO\PaymentPayload;
 use Modules\Payment\DTO\PaymentResponse;
@@ -21,6 +22,7 @@ class CashGateway implements PaymentGatewayInterface
     public function setCredentials(array $credentials): self
     {
         $this->credentials = $credentials;
+
         return $this;
     }
 
@@ -37,18 +39,16 @@ class CashGateway implements PaymentGatewayInterface
 
     public function verifyWebhook(array $payload, ?string $signature): bool
     {
-        return true;
+        // Cash is confirmed by the authenticated staff collection endpoint;
+        // it has no external webhook that can be trusted here.
+        return false;
     }
 
     public function parseWebhookPayload(array $payload): WebhookResult
     {
-        return WebhookResult::success(
-            transactionId: 'CASH-' . uniqid(),
-            gatewayOrderId: (string) ($payload['order_id'] ?? ''),
-            amount: (float) ($payload['amount'] ?? 0.0),
-            currency: 'EGP',
-            paymentMethod: 'cash',
-            rawPayload: $payload,
+        return WebhookResult::failure(
+            'بوابة الدفع النقدي لا تدعم تأكيد الدفع عبر Webhook.',
+            $payload,
         );
     }
 
@@ -63,18 +63,16 @@ class CashGateway implements PaymentGatewayInterface
     public function refundPayment(string $transactionId, float $amount, ?string $reason = null): array
     {
         return [
-            'success'        => true,
-            'transaction_id' => 'CASH-REFUND-' . uniqid(),
-            'message'        => 'تم تسجيل استرداد المبلغ نقداً بنجاح.',
+            'success' => true,
+            'transaction_id' => 'CASH-REFUND-'.Str::upper((string) Str::uuid()),
+            'message' => 'تم تسجيل استرداد المبلغ نقداً بنجاح.',
         ];
     }
 
     public function inquireTransaction(string $transactionId): ?array
     {
-        return [
-            'success'        => true,
-            'transaction_id' => $transactionId,
-            'status'         => 'paid',
-        ];
+        // Cash status is recorded by the staff collection flow and cannot be
+        // verified by an external gateway inquiry.
+        return null;
     }
 }

@@ -14,8 +14,8 @@ class DlinicDoctorProfileTest extends TestCase
         $response = $this->get(route('dlinic.doctor-profile'));
 
         $response->assertStatus(200);
-        $response->assertSee('د. أحمد خليل');
-        $response->assertSee('استشاري أمراض القلب والأوعية الدموية');
+        $response->assertSee('د. سارة أحمد حسن');
+        $response->assertSee('استشاري أول طب الأطفال');
         $response->assertSee('#8472');
     }
 

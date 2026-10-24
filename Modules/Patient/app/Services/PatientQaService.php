@@ -18,11 +18,12 @@ class PatientQaService
     public function getOverview(?int $patientId = null, ?string $deviceUuid = null): array
     {
         $clinic = function_exists('tenant') && tenant() ? tenant() : Clinic::first();
-        $doctorName = $clinic?->doctor_name ?? 'د. أحمد خليل';
-        $specialty = $clinic?->description ?? 'استشاري أمراض القلب والقسطرة التداخلية';
-        $avatar = $clinic?->logo
-            ? asset('storage/'.$clinic->logo)
-            : 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80';
+        $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinic?->id)->where('staff_type', 'doctor')->first()
+            ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+
+        $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
+        $specialty = $doctor?->specialty ?? 'استشاري أول طب الأطفال وحديثي الولادة';
+        $avatar = $doctor?->avatar ?? ($clinic?->logo ? asset('storage/'.$clinic->logo) : '/images/doctors/dr_sara_portrait.png');
 
         $categories = $this->getCategoriesWithCounts();
         $totalPublishedCount = QaQuestion::published()->count();

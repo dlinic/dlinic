@@ -146,12 +146,15 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
 
     // Profile Sub-Screens & Flow Routes
     Route::get('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'editProfile'])->name('profile.edit');
+    Route::post('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'updateProfile'])->name('profile.update');
     Route::get('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'medicalHistory'])->name('profile.medical-history');
     Route::get('/profile/prescriptions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'prescriptions'])->name('profile.prescriptions');
     Route::get('/profile/lab-reports', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'labReports'])->name('profile.lab-reports');
     Route::get('/profile/diet-instructions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'dietInstructions'])->name('profile.diet-instructions');
     Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'familyMembers'])->name('profile.family-members');
+    Route::post('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addFamilyMember'])->name('profile.family-members.store');
     Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
+    Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
     Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
     Route::get('/profile/insurance', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'insurance'])->name('profile.insurance');
     Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
@@ -164,10 +167,12 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     })->name('video-waiting-room');
     Route::get('/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('chat');
     Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
+    Route::post('/telehealth/chat/send', [\App\Http\Controllers\Mobile\TelehealthController::class, 'sendMessage'])->name('telehealth.chat.send');
     Route::get('/telehealth/video-call/room/{roomId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call.room');
     Route::get('/telehealth/video-call/{roomId?}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');
     Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');
     Route::get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])->name('telehealth.qa');
+    Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
     Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
 
     // Section 4.5: Mobile Notifications Center
@@ -193,6 +198,8 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
 
     // Section 6: Doctor Admin Hub (16 Management Screens)
     Route::get('/doctor-admin/dashboard', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'dashboard'])->name('doctor-admin.dashboard');
+    Route::get('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'settings'])->name('doctor-admin.settings');
+    Route::post('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateSettings'])->name('doctor-admin.settings.update');
     Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');
     Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
     Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
@@ -210,12 +217,19 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storiesUpload'])->name('doctor-admin.stories-upload');
     Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
     Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
+    Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.finance');
     Route::get('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'broadcast'])->name('doctor-admin.broadcast');
     Route::get('/doctor-admin/audit-logs', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'auditLogs'])->name('doctor-admin.audit-logs');
     Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
     Route::get('/doctor-admin/printable-rx', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'printableRx'])->name('doctor-admin.printable-rx');
     Route::get('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProducts'])->name('doctor-admin.store-products');
     Route::get('/doctor-admin/store-orders', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeOrders'])->name('doctor-admin.store-orders');
+    Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
+    Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
+    Route::get('/doctor-admin/refill-approvals', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refillApprovals'])->name('doctor-admin.refill-approvals');
+    Route::get('/doctor-admin/medical-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicalReports'])->name('doctor-admin.medical-reports');
+    Route::get('/doctor-admin/qa-management', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'qaManagement'])->name('doctor-admin.qa-management');
+    Route::get('/doctor-admin/vaccines-tracker', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'vaccinesTracker'])->name('doctor-admin.vaccines-tracker');
 
     // Phase 0: Design System & Foundation Showcase
     Route::view('/foundation', 'mobile.foundation')->name('foundation');

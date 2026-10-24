@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>قائمة الانتظار الذكية - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>قائمة الانتظار الذكية - عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع زر الرجوع) -->
@@ -19,7 +19,7 @@
 
             <!-- 🌟 2.1 كارت حالة الانتظار وترتيب المريض -->
             <x-mobile.booking.waitlist.status-card
-                :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
+                :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'"
                 :requestedDate="$data['requested_date'] ?? 'الأحد 22 أكتوبر 2026'"
                 :waitlistPosition="$data['waitlist_position'] ?? 2"
                 :status="$data['status'] ?? 'على قائمة الانتظار الذكية'"

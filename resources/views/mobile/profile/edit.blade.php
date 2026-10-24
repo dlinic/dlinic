@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>تعديل الملف الشخصي - عيادة د. أحمد</x-slot:title>
+    <x-slot:title>تعديل الملف الشخصي - {{ $data['clinic_name'] ?? 'العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 1. Standard Header -->
@@ -13,7 +13,15 @@
         />
 
         <!-- 🔹 2. Scrollable Form Body -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
+        <form action="{{ route('mobile.profile.update') }}" method="POST" class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
+            @csrf
+
+            @if(session('success'))
+                <div class="bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 rounded-2xl p-3 text-xs font-bold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
             <!-- صورة الملف الشخصي وتغييرها -->
             <div class="flex flex-col items-center justify-center pt-2 space-y-2">
                 <div class="relative">
@@ -36,22 +44,22 @@
 
                 <div class="space-y-1">
                     <label class="text-[11px] font-bold text-clinic-muted block">الاسم بالكامل</label>
-                    <input type="text" value="{{ $data['name'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
+                    <input type="text" name="name" required value="{{ $data['name'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
                 </div>
 
                 <div class="space-y-1">
                     <label class="text-[11px] font-bold text-clinic-muted block">رقم الهاتف المحمول</label>
-                    <input type="tel" value="{{ $data['phone'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                    <input type="tel" name="phone" required value="{{ $data['phone'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
                 </div>
 
                 <div class="space-y-1">
                     <label class="text-[11px] font-bold text-clinic-muted block">البريد الإلكتروني</label>
-                    <input type="email" value="{{ $data['email'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                    <input type="email" name="email" value="{{ $data['email'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
                 </div>
 
                 <div class="space-y-1">
                     <label class="text-[11px] font-bold text-clinic-muted block">العنوان السكني</label>
-                    <input type="text" value="{{ $data['address'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
+                    <input type="text" name="address" value="{{ $data['address'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
                 </div>
             </div>
 
@@ -106,23 +114,23 @@
                 <div class="grid grid-cols-2 gap-2.5">
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-muted block">اسم المرافق / الصلة</label>
-                        <input type="text" value="{{ $data['emergency_contact']['name'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
+                        <input type="text" name="emergency_contact_name" value="{{ $data['emergency_contact']['name'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors" />
                     </div>
 
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-muted block">رقم هاتف الطوارئ</label>
-                        <input type="tel" value="{{ $data['emergency_contact']['phone'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                        <input type="tel" name="emergency_contact_phone" value="{{ $data['emergency_contact']['phone'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
                     </div>
                 </div>
             </div>
 
             <!-- زر حفظ التعديلات -->
             <div class="pt-2 pb-6">
-                <button type="button" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs py-3.5 rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs py-3.5 rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">save</span>
                     <span>حفظ التعديلات وتحديث الملف</span>
                 </button>
             </div>
-        </div>
+        </form>
     </div>
 </x-mobile.layout>

@@ -3,7 +3,7 @@
     'patientFileNo' => '#8472',
     'patientPhone' => '01012345678',
     'patientAvatar' => 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-    'doctorName' => 'د. أحمد خليل',
+    'doctorName' => 'د. سارة أحمد حسن',
     'activeTab' => 'home',
 ])
 
@@ -109,46 +109,46 @@
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
-            <!-- 5. رسم القلب والتحاليل -->
+            <!-- 5. التحاليل والفحوصات المخبرية -->
             <a href="/mobile/reports" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">ecg_heart</span>
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">science</span>
                     </div>
-                    <span class="text-xs truncate">رسم القلب والتحاليل</span>
+                    <span class="text-xs truncate">التحاليل والفحوصات المخبرية</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
-            <!-- 6. متابعة ضغط الدم والنبض -->
+            <!-- 6. متابعة نمو وحرارة الطفل -->
             <a href="/mobile/tracker" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">vital_signs</span>
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">child_care</span>
                     </div>
-                    <span class="text-xs truncate">متابعة ضغط الدم والنبض</span>
+                    <span class="text-xs truncate">متابعة نمو وحرارة الطفل</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
-            <!-- 7. إرشادات التغذية لمرضى القلب -->
+            <!-- 7. إرشادات تغذية الرضع والأطفال -->
             <a href="/mobile/nutrition" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">nutrition</span>
                     </div>
-                    <span class="text-xs truncate">إرشادات التغذية لمرضى القلب</span>
+                    <span class="text-xs truncate">إرشادات تغذية الرضع والأطفال</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
-            <!-- 8. طوارئ القلب SOS (Highlight) -->
+            <!-- 8. طوارئ الأطفال SOS (Highlight) -->
             <a href="/mobile/emergency" class="group flex items-center justify-between p-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">e911_emergency</span>
                     </div>
-                    <span class="text-xs font-black truncate">طوارئ القلب والدعم العاجل</span>
+                    <span class="text-xs font-black truncate">طوارئ الأطفال والدعم العاجل</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-rose-500 shrink-0" aria-hidden="true">chevron_left</span>
             </a>
@@ -170,7 +170,7 @@
                     <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
                     </div>
-                    <span class="text-xs truncate">عن {{ $doctorName }} وسيرته المهنية</span>
+                    <span class="text-xs truncate">عن {{ $doctorName }} وسيرتها المهنية</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>

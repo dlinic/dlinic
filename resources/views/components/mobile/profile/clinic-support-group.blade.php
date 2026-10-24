@@ -17,7 +17,7 @@
                     <span class="material-symbols-outlined text-[18px]">info</span>
                 </div>
                 <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">عن عيادة د. أحمد وفروع العمل</span>
+                    <span class="text-xs font-black text-clinic-text block truncate">عن العيادة وفروع العمل</span>
                     <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">مواعيد الفروع، أرقام التواصل، واللوكيشن</span>
                 </div>
             </div>

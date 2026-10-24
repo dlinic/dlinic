@@ -1,5 +1,5 @@
 @props([
-    'doctorName' => 'د. أحمد خليل',
+    'doctorName' => 'د. سارة أحمد حسن',
     'upcomingMonth' => 'أكتوبر',
     'upcomingDate' => '19',
     'upcomingType' => 'كشف استشاري ومتابعة القلب',

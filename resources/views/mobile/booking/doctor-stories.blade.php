@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="false">
-    <x-slot:title>استوري وفيديوهات الطبيب - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>استوري وفيديوهات الطبيب - {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. In-App Header with Back Action -->
@@ -40,10 +40,10 @@
                             <span>محتوى طبي معتمد • استشاري أول</span>
                         </div>
                         <h2 class="text-sm font-black text-white tracking-tight truncate">
-                            {{ $data['doctor_name'] ?? 'د. أحمد خليل' }}
+                            {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}
                         </h2>
                         <p class="text-[10px] text-white/80 font-medium leading-tight line-clamp-1">
-                            {{ $data['doctor_title'] ?? 'استشاري أمراض القلب والقسطرة التداخلية' }}
+                            {{ $data['doctor_title'] ?? 'استشاري أول طب الأطفال وحديثي الولادة' }}
                         </p>
                     </div>
                 </div>
@@ -174,7 +174,7 @@
                             <!-- Doctor Mini Tag & Timestamp -->
                             <div class="flex items-center justify-between text-[10px] text-clinic-muted font-medium pt-1">
                                 <div class="flex items-center gap-1.5">
-                                    <img src="{{ $data['doctor_avatar'] }}" alt="د. أحمد خليل" class="w-4 h-4 rounded-full object-cover" />
+                                    <img src="{{ $data['doctor_avatar'] }}" alt="{{ $data['doctor_name'] ?? 'الطبيب' }}" class="w-4 h-4 rounded-full object-cover" />
                                     <span class="font-bold text-clinic-text">{{ $data['doctor_name'] }}</span>
                                     <span class="material-symbols-outlined text-[12px] text-clinic-primary fill">verified</span>
                                 </div>
@@ -255,7 +255,7 @@
                     <div class="flex-1 min-w-0 space-y-0.5 text-right">
                         <h4 class="text-xs font-black text-clinic-text">هل لديك أعراض أو استفسار طبي؟</h4>
                         <p class="text-[10px] text-clinic-muted leading-relaxed">
-                            يمكنك حجز كشف فوري بالعيادة مع د. أحمد خليل أو بدء استشارة طبية مباشرة.
+                            يمكنك حجز كشف فوري بالعيادة مع {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }} أو بدء استشارة طبية مباشرة.
                         </p>
                     </div>
                 </div>
@@ -305,7 +305,7 @@
                 <!-- Top Doctor Bar & Close Action -->
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2.5 bg-black/40 backdrop-blur-md py-1 px-3 rounded-full border border-white/20">
-                        <img src="{{ $data['doctor_avatar'] }}" alt="د. أحمد خليل" class="w-7 h-7 rounded-full object-cover border border-white/40" />
+                        <img src="{{ $data['doctor_avatar'] }}" alt="{{ $data['doctor_name'] ?? 'الطبيب' }}" class="w-7 h-7 rounded-full object-cover border border-white/40" />
                         <div class="text-right">
                             <span class="text-xs font-bold text-white flex items-center gap-1">
                                 {{ $data['doctor_name'] }}
@@ -345,11 +345,11 @@
                 <!-- Caption & Booking CTA -->
                 <div class="flex-1 max-w-[78%] text-right space-y-2.5">
                     <h3 id="modal-video-title" class="text-sm font-black text-white leading-relaxed drop-shadow-md">
-                        أهم 5 علامات لسلامة عضلة القلب وضغط الدم
+                        أهم 5 علامات لسلامة نمو الطفل ومتابعة منحنيات الوزن والطول
                     </h3>
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-[10px] text-blue-100">#صحة_القلب</span>
-                        <span class="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-[10px] text-blue-100">#ضغط_الدم</span>
+                        <span class="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-[10px] text-blue-100">#صحة_الطفل</span>
+                        <span class="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-md text-[10px] text-blue-100">#منحنيات_النمو</span>
                     </div>
                     <a href="/mobile/booking" 
                        class="w-full py-2.5 px-3 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-lg shadow-clinic-primary/40 transition-all cursor-pointer">
@@ -374,7 +374,7 @@
                         <span class="text-[9px] font-mono font-bold text-white/90">استفسار</span>
                     </a>
 
-                    <button type="button" onclick="shareVideo('فيديو د. أحمد خليل')" class="flex flex-col items-center gap-0.5 cursor-pointer">
+                    <button type="button" onclick="shareVideo('فيديو {{ $data['doctor_name'] ?? 'العيادة' }}')" class="flex flex-col items-center gap-0.5 cursor-pointer">
                         <div class="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/25 flex items-center justify-center text-white">
                             <span class="material-symbols-outlined text-[20px]">share</span>
                         </div>
@@ -458,7 +458,7 @@
             if (navigator.share) {
                 navigator.share({
                     title: title,
-                    text: 'شاهد هذا المحتوى الطبي الهام من عيادة د. أحمد خليل',
+                    text: 'شاهد هذا المحتوى الطبي الهام من عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}',
                     url: window.location.href,
                 }).catch(() => {});
             } else {
@@ -495,7 +495,7 @@
             if (!reel) return;
 
             document.getElementById('modal-video-bg').src = reel.image;
-            document.getElementById('modal-video-title').textContent = reel.title + ' - نصيحة مباشرة من د. أحمد خليل';
+            document.getElementById('modal-video-title').textContent = reel.title + ' - نصيحة طبية مباشرة من العيادة';
             document.getElementById('modal-story-category').textContent = reel.category;
             document.getElementById('story-player-modal').classList.remove('hidden');
         }

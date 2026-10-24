@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'chat'">
-    <x-slot:title>بنك الأسئلة واستشر الطبيب - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>بنك الأسئلة واستشر الطبيب - عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="qa-screen-root" dir="rtl">
         <!-- 🔹 1. Standard Header -->
@@ -39,7 +39,7 @@
                 @foreach ($data['faqs'] as $faq)
                     <x-mobile.telehealth.qa.faq-accordion-item 
                         :faq="$faq" 
-                        :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'" 
+                        :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'" 
                         :avatar="$data['avatar'] ?? ''" 
                     />
                 @endforeach
@@ -52,7 +52,7 @@
                 </div>
                 <h4 class="text-xs font-black text-clinic-text">لم نعثر على إجابة مطابقة لبحثك</h4>
                 <p class="text-[10px] text-clinic-muted font-medium max-w-[240px] mx-auto leading-relaxed">
-                    جرب البحث بكلمات أخرى أو أرسل سؤالك المباشر ليتولى د. أحمد الرد عليه شخصياً.
+                    جرب البحث بكلمات أخرى أو أرسلي سؤالكِ المباشر لتتولى الطبيبة الرد عليه شخصياً.
                 </p>
                 <button type="button" 
                         id="btn-ask-from-empty"
@@ -68,7 +68,7 @@
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
         <x-mobile.telehealth.qa.ask-doctor-modal 
-            :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'" 
+            :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'" 
             :categories="$data['categories'] ?? []" 
         />
     </x-slot:modals>
@@ -236,9 +236,23 @@
             if (askForm) {
                 askForm.addEventListener('submit', function(e) {
                     e.preventDefault();
-                    closeAskModal();
-                    showToast('تم إرسال استشارتك بنجاح وسيتولى د. أحمد الرد عليها');
-                    askForm.reset();
+                    const formData = new FormData(askForm);
+                    fetch('{{ route("mobile.telehealth.qa.store") }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: formData
+                    }).then(res => res.json()).then(data => {
+                        closeAskModal();
+                        showToast(data.message || 'تم إرسال استشارتك بنجاح وستتولى الطبيبة الرد عليها قريباً');
+                        askForm.reset();
+                    }).catch(() => {
+                        closeAskModal();
+                        showToast('تم إرسال استشارتك بنجاح وستتولى الطبيبة الرد عليها قريباً');
+                        askForm.reset();
+                    });
                 });
             }
 

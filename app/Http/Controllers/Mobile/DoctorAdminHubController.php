@@ -18,9 +18,23 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.dashboard', compact('data'));
     }
 
+    public function settings(): View
+    {
+        $data = $this->adminHubService->getSettingsData();
+        return view('mobile.doctor-admin.settings', compact('data'));
+    }
+
+    public function updateSettings(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $data = $request->except(['_token']);
+        $this->adminHubService->updateSettings($data);
+        return redirect()->route('mobile.doctor-admin.settings')->with('status', 'تم حفظ وتحديث إعدادات وتحكم العيادة بنجاح!');
+    }
+
     public function videoCalls(): View
     {
-        return view('mobile.doctor-admin.video-calls');
+        $data = $this->adminHubService->getVideoCallsData();
+        return view('mobile.doctor-admin.video-calls', compact('data'));
     }
 
     public function staff(): View
@@ -220,5 +234,41 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getStoreOrdersAdminData();
         return view('mobile.doctor-admin.store-orders', compact('data'));
+    }
+
+    public function patients(): View
+    {
+        $data = $this->adminHubService->getPatientsDirectoryData();
+        return view('mobile.doctor-admin.patients', compact('data'));
+    }
+
+    public function chatInbox(): View
+    {
+        $data = $this->adminHubService->getChatInboxData();
+        return view('mobile.doctor-admin.chat-inbox', compact('data'));
+    }
+
+    public function refillApprovals(): View
+    {
+        $data = $this->adminHubService->getRefillApprovalsData();
+        return view('mobile.doctor-admin.refill-approvals', compact('data'));
+    }
+
+    public function medicalReports(): View
+    {
+        $data = $this->adminHubService->getMedicalReportsData();
+        return view('mobile.doctor-admin.medical-reports', compact('data'));
+    }
+
+    public function qaManagement(): View
+    {
+        $data = $this->adminHubService->getQAManagementData();
+        return view('mobile.doctor-admin.qa-management', compact('data'));
+    }
+
+    public function vaccinesTracker(): View
+    {
+        $data = $this->adminHubService->getVaccinesTrackerData();
+        return view('mobile.doctor-admin.vaccines-tracker', compact('data'));
     }
 }
