@@ -1,5 +1,5 @@
 <x-dlinic.layout :activeTab="'home'" :hideBottomNav="true">
-    <x-slot:title>عيادة د. أحمد خليل - استشاري أمراض القلب والأوعية الدموية | Dlinic</x-slot:title>
+    <x-slot:title>عيادة د. سارة أحمد حسن - استشاري أول طب الأطفال | Dlinic</x-slot:title>
 
     <div class="flex flex-col min-h-full bg-white select-none relative">
         <!-- 1. Hero Doctor Portrait Showcase with Floating Nav -->

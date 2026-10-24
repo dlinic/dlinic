@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>سجل الأمان والعمليات (Audit Logs) - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>سجل الأمان والعمليات (Audit Logs) | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="سجل الأنشطة والأمان" subtitle="سجل العمليات والوصول للنظام" :showMenu="true" :showThemeToggle="false" />

@@ -13,7 +13,7 @@
             <div>
                 <h3 class="text-xs font-black text-clinic-text">بنك الأسئلة والاستشارات</h3>
                 <p class="text-[10px] text-clinic-muted font-medium mt-0.5">
-                    إجابات معتمدة من <span class="font-bold text-clinic-primary">د. أحمد خليل</span> لمساعدة المرضى
+                    إجابات معتمدة من <span class="font-bold text-clinic-primary">{{ $doctorName ?? 'د. سارة أحمد حسن' }}</span> لمساعدة المرضى
                 </p>
             </div>
         </div>

@@ -1,5 +1,5 @@
 @props([
-    'name' => 'د. أحمد خليل',
+    'name' => 'د. سارة أحمد حسن',
     'specialty' => 'استشاري أمراض القلب والأوعية الدموية والقسطرة',
     'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
     'experience' => '15+ سنة',

@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="false">
-    <x-slot:title>الاعتمادات والخبرات الطبية - د. أحمد خليل</x-slot:title>
+    <x-slot:title>الاعتمادات والخبرات الطبية - {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 1. Standard In-App Header with Back Action -->
@@ -40,10 +40,10 @@
                             <span>استشاري أول معتمد • قصر العيني</span>
                         </div>
                         <h2 class="text-base font-black text-white tracking-tight truncate">
-                            {{ $data['doctor_name'] ?? 'د. أحمد خليل' }}
+                            {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}
                         </h2>
                         <p class="text-[11px] text-white/80 font-medium leading-tight line-clamp-2">
-                            {{ $data['doctor_title'] ?? 'استشاري أمراض القلب والقسطرة التداخلية' }}
+                            {{ $data['doctor_title'] ?? 'استشاري أول طب الأطفال وحديثي الولادة' }}
                         </p>
                     </div>
                 </div>

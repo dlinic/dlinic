@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>قالب الروشتة القابلة للطباعة - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>قالب الروشتة القابلة للطباعة | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="معاينة الروشتة للطباعة" subtitle="نموذج الروشتة الورقية والرقمية" :showMenu="true" :showThemeToggle="false" />

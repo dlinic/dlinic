@@ -1,5 +1,5 @@
 @props([
-    'doctorName' => 'د. أحمد خليل',
+    'doctorName' => 'د. سارة أحمد حسن',
     'requestedDate' => 'الأحد 22 أكتوبر 2026',
     'waitlistPosition' => 2,
     'status' => 'على قائمة الانتظار الذكية',

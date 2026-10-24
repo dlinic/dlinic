@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>بنك الأدوية والجرعات - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>بنك الأدوية والجرعات | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="بنك الأدوية المعتمدة" subtitle="إدارة الأدوية والجرعات الدوائية" :showMenu="true" :showThemeToggle="false" />

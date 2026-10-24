@@ -9,11 +9,13 @@ use App\Services\FileUploadService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ClinicAppService
 {
     protected FileUploadService $fileUploadService;
+
     protected ClinicFeatureService $clinicFeatureService;
 
     public function __construct(FileUploadService $fileUploadService, ClinicFeatureService $clinicFeatureService)
@@ -24,33 +26,29 @@ class ClinicAppService
 
     /**
      * Get paginated clinic white-label apps list with filters.
-     *
-     * @param array $filters
-     * @param int $perPage
-     * @return LengthAwarePaginator
      */
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = ClinicApp::query()->with(['clinic']);
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('app_name', 'like', "%{$search}%")
-                  ->orWhere('android_package_name', 'like', "%{$search}%")
-                  ->orWhere('ios_bundle_id', 'like', "%{$search}%")
-                  ->orWhereHas('clinic', function ($cq) use ($search) {
-                      $cq->where('name', 'like', "%{$search}%")
-                         ->orWhere('doctor_name', 'like', "%{$search}%");
-                  });
+                    ->orWhere('android_package_name', 'like', "%{$search}%")
+                    ->orWhere('ios_bundle_id', 'like', "%{$search}%")
+                    ->orWhereHas('clinic', function ($cq) use ($search) {
+                        $cq->where('name', 'like', "%{$search}%")
+                            ->orWhere('doctor_name', 'like', "%{$search}%");
+                    });
             });
         }
 
-        if (!empty($filters['clinic_id'])) {
+        if (! empty($filters['clinic_id'])) {
             $query->where('clinic_id', $filters['clinic_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
@@ -59,11 +57,6 @@ class ClinicAppService
 
     /**
      * Store a new Clinic App Config or update existing one for a clinic.
-     *
-     * @param array $data
-     * @param UploadedFile|null $iconFile
-     * @param UploadedFile|null $splashFile
-     * @return ClinicApp
      */
     public function storeOrUpdate(array $data, ?UploadedFile $iconFile = null, ?UploadedFile $splashFile = null): ClinicApp
     {
@@ -111,7 +104,7 @@ class ClinicAppService
 
             // Sync visual branding with main Clinic model if provided
             $clinic->update([
-                'primary_color'   => $data['primary_color'] ?? $clinic->primary_color,
+                'primary_color' => $data['primary_color'] ?? $clinic->primary_color,
                 'secondary_color' => $data['secondary_color'] ?? $clinic->secondary_color,
             ]);
 
@@ -125,13 +118,13 @@ class ClinicAppService
             // بالعملية (بدون عمود user_id منفصل)، تجنبًا لوجود مصدرين مختلفين
             // لنفس المعلومة — راجع القرار النهائي في ملحق مراجعة الـ Migrations.
             ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
+                'clinic_id' => $clinic->id,
+                'causer_type' => auth()->check() ? get_class(auth()->user()) : null,
+                'causer_id' => auth()->id(),
                 'subject_type' => ClinicApp::class,
-                'subject_id'   => $app->id,
-                'action'       => 'save_app_config',
-                'description'  => "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
+                'subject_id' => $app->id,
+                'action' => 'save_app_config',
+                'description' => "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
             ]);
 
             return $app;
@@ -140,10 +133,6 @@ class ClinicAppService
 
     /**
      * Trigger a new automated build for Android & iOS (Build Factory).
-     *
-     * @param ClinicApp $app
-     * @param string $targetPlatform
-     * @return ClinicApp
      */
     public function triggerBuild(ClinicApp $app, string $targetPlatform = 'both'): ClinicApp
     {
@@ -155,7 +144,7 @@ class ClinicAppService
 
             // Mark status as Building
             $app->update([
-                'status'       => 'building',
+                'status' => 'building',
                 'build_number' => $newBuildNumber,
             ]);
 
@@ -164,23 +153,23 @@ class ClinicAppService
 
             // Generate App Build Config JSON Payload
             $configJsonPayload = [
-                'app_name'             => $app->app_name,
-                'clinic_id'            => $clinic->id,
-                'clinic_slug'          => $clinic->slug,
-                'version'              => $app->version ?? '1.0.0',
-                'build_number'         => $newBuildNumber,
+                'app_name' => $app->app_name,
+                'clinic_id' => $clinic->id,
+                'clinic_slug' => $clinic->slug,
+                'version' => $app->version ?? '1.0.0',
+                'build_number' => $newBuildNumber,
                 'android_package_name' => $app->android_package_name,
-                'ios_bundle_id'        => $app->ios_bundle_id,
-                'primary_color'        => $app->primary_color,
-                'secondary_color'      => $app->secondary_color,
-                'icon_url'             => $app->icon ? asset('storage/' . $app->icon) : null,
-                'splash_url'           => $app->splash_screen ? asset('storage/' . $app->splash_screen) : null,
-                'active_features'      => array_keys($activeFeatures),
+                'ios_bundle_id' => $app->ios_bundle_id,
+                'primary_color' => $app->primary_color,
+                'secondary_color' => $app->secondary_color,
+                'icon_url' => $app->icon ? asset('storage/'.$app->icon) : null,
+                'splash_url' => $app->splash_screen ? asset('storage/'.$app->splash_screen) : null,
+                'active_features' => array_keys($activeFeatures),
                 'multi_language_enabled' => $this->clinicFeatureService->isMultiLanguageEnabled($clinic),
-                'generated_at'         => $timestamp,
+                'generated_at' => $timestamp,
             ];
 
-            $existingLogs = $app->build_logs ? $app->build_logs . "\n\n" : '';
+            $existingLogs = $app->build_logs ? $app->build_logs."\n\n" : '';
 
             // 🔀 التبديل بين وضع المحاكاة والبناء الحقيقي عبر إعداد واحد فقط:
             // config/clinicapps.php -> 'simulate_build' => true (الافتراضي حاليًا)
@@ -196,58 +185,58 @@ class ClinicAppService
                 $newLog .= "[{$timestamp}] [SIMULATED] Target Platform: {$targetPlatform}\n";
                 $newLog .= "[{$timestamp}] [SIMULATED] Validating Android Package: {$app->android_package_name}\n";
                 $newLog .= "[{$timestamp}] [SIMULATED] Validating iOS Bundle ID: {$app->ios_bundle_id}\n";
-                $newLog .= "[{$timestamp}] [SIMULATED] Injected " . count($activeFeatures) . " active Feature Flags into Core Codebase.\n";
+                $newLog .= "[{$timestamp}] [SIMULATED] Injected ".count($activeFeatures)." active Feature Flags into Core Codebase.\n";
                 $newLog .= "[{$timestamp}] [SIMULATED] Compiling White-Label Assets & Colors ({$app->primary_color})...\n";
                 $newLog .= "[{$timestamp}] [SIMULATED] Gradle Build Android AAB: SUCCESS (no real Gradle process executed).\n";
                 $newLog .= "[{$timestamp}] [SIMULATED] Xcode Build iOS IPA: SUCCESS (no real Xcode process executed).\n";
                 $newLog .= "[{$timestamp}] [SIMULATED] Build #{$newBuildNumber} Completed (simulation only, not a real artifact)!\n";
 
-                $updatedLogs = $existingLogs . $newLog;
+                $updatedLogs = $existingLogs.$newLog;
 
                 // Write physical placeholder files to the private storage disk
                 $artifacts = $this->generatePhysicalBuildArtifacts($app, $newBuildNumber, $configJsonPayload, $targetPlatform);
 
                 $app->update([
-                    'status'          => 'ready',
-                    'build_logs'      => $updatedLogs,
+                    'status' => 'ready',
+                    'build_logs' => $updatedLogs,
                     'build_artifacts' => $artifacts,
                 ]);
             } else {
                 // 🚀 REAL BUILD: تشغيل Fastlane/Gradle/Xcode فعليًا
                 $result = $this->runRealBuild($app, $newBuildNumber, $targetPlatform);
-                $updatedLogs = $existingLogs . $result['log'];
+                $updatedLogs = $existingLogs.$result['log'];
 
                 if ($result['success']) {
                     $app->update([
-                        'status'          => 'ready',
-                        'build_logs'      => $updatedLogs,
+                        'status' => 'ready',
+                        'build_logs' => $updatedLogs,
                         'build_artifacts' => $result['artifacts'],
                     ]);
                 } else {
                     // فشل البناء الحقيقي: ترجع الحالة لمسودة مع تسجيل سبب الفشل في الـ Log،
                     // ولا يُترك الوضع على "building" للأبد ولا يُوهَم الأدمن بنجاح لم يحدث.
                     $app->update([
-                        'status'     => 'draft',
+                        'status' => 'draft',
                         'build_logs' => $updatedLogs,
                     ]);
                 }
             }
 
             ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
+                'clinic_id' => $clinic->id,
+                'causer_type' => auth()->check() ? get_class(auth()->user()) : null,
+                'causer_id' => auth()->id(),
                 'subject_type' => ClinicApp::class,
-                'subject_id'   => $app->id,
-                'action'       => 'trigger_app_build',
-                'description'  => "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$app->app_name}' وتوليد الملفات جاهزة للنشر.",
+                'subject_id' => $app->id,
+                'action' => 'trigger_app_build',
+                'description' => "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$app->app_name}' وتوليد الملفات جاهزة للنشر.",
             ]);
 
             // Notify Admins
             try {
                 app(\App\Services\Admin\AdminNotificationService::class)->notifyAppStatusChanged($app, $app->status);
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify app build: ' . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify app build: '.$e->getMessage());
             }
 
             return $app;
@@ -274,19 +263,16 @@ class ClinicAppService
      * وبيئة macOS متاحة فعليًا (لـ iOS)، بالإضافة إلى Fastlane Lanes معرّفة مسبقًا
      * داخل مشروع NativePHP (ملف Fastfile) باسم "android build" و"ios build".
      *
-     * @param ClinicApp $app
-     * @param int $buildNumber
-     * @param string $targetPlatform
      * @return array{success: bool, log: string, artifacts: array}
      */
     protected function runRealBuild(ClinicApp $app, int $buildNumber, string $targetPlatform): array
     {
         $clinic = $app->clinic;
-        $slug = $clinic ? $clinic->slug : 'clinic_' . $app->clinic_id;
+        $slug = $clinic ? $clinic->slug : 'clinic_'.$app->clinic_id;
         $version = $app->version ?: '1.0.0';
 
         // 1) مجلد عمل مؤقت فريد لهذه الجلسة
-        $workspace = storage_path("app/tmp/build_sessions/{$app->clinic_id}_{$buildNumber}_" . uniqid());
+        $workspace = storage_path("app/tmp/build_sessions/{$app->clinic_id}_{$buildNumber}_".Str::uuid());
         \Illuminate\Support\Facades\File::makeDirectory($workspace, 0755, true, true);
 
         $log = '';
@@ -295,13 +281,13 @@ class ClinicAppService
 
         try {
             // 2) توليد ملف إعدادات NativePHP الخاص بهذه العيادة داخل الـ Workspace
-            $configPath = $workspace . '/nativephp.php';
+            $configPath = $workspace.'/nativephp.php';
             $configContent = "<?php\n\nreturn [\n"
-                . "    'app_id' => '" . addslashes($app->android_package_name) . "',\n"
-                . "    'app_name' => '" . addslashes($app->app_name) . "',\n"
-                . "    'version' => '" . addslashes($version) . "',\n"
-                . "    'build_number' => {$buildNumber},\n"
-                . "];\n";
+                ."    'app_id' => '".addslashes($app->android_package_name)."',\n"
+                ."    'app_name' => '".addslashes($app->app_name)."',\n"
+                ."    'version' => '".addslashes($version)."',\n"
+                ."    'build_number' => {$buildNumber},\n"
+                ."];\n";
             file_put_contents($configPath, $configContent);
             $log .= "[{$ts}] Generated nativephp.php config at: {$configPath}\n";
 
@@ -311,10 +297,10 @@ class ClinicAppService
                     ->timeout(1800) // 30 دقيقة كحد أقصى - البناء الحقيقي بياخد وقت طويل، عكس المحاكاة
                     ->run("fastlane android build clinic_config_path={$configPath}");
 
-                $log .= "[{$ts}] Fastlane Android Output:\n" . $result->output() . "\n";
+                $log .= "[{$ts}] Fastlane Android Output:\n".$result->output()."\n";
 
-                if (!$result->successful()) {
-                    throw new \RuntimeException('فشل بناء Android: ' . $result->errorOutput());
+                if (! $result->successful()) {
+                    throw new \RuntimeException('فشل بناء Android: '.$result->errorOutput());
                 }
             }
 
@@ -324,10 +310,10 @@ class ClinicAppService
                     ->timeout(1800)
                     ->run("fastlane ios build clinic_config_path={$configPath}");
 
-                $log .= "[{$ts}] Fastlane iOS Output:\n" . $result->output() . "\n";
+                $log .= "[{$ts}] Fastlane iOS Output:\n".$result->output()."\n";
 
-                if (!$result->successful()) {
-                    throw new \RuntimeException('فشل بناء iOS: ' . $result->errorOutput());
+                if (! $result->successful()) {
+                    throw new \RuntimeException('فشل بناء iOS: '.$result->errorOutput());
                 }
             }
 
@@ -341,7 +327,7 @@ class ClinicAppService
             $gradleOutput = base_path('android/app/build/outputs/bundle/release/app-release.aab');
             if (in_array($targetPlatform, ['android', 'both']) && file_exists($gradleOutput)) {
                 $destRelative = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.aab";
-                \Illuminate\Support\Facades\File::copy($gradleOutput, storage_path('app/' . $destRelative));
+                \Illuminate\Support\Facades\File::copy($gradleOutput, storage_path('app/'.$destRelative));
                 $artifacts['aab_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab']);
                 $log .= "[{$ts}] Copied real AAB to permanent private storage: {$destRelative}\n";
             }
@@ -349,7 +335,7 @@ class ClinicAppService
             $xcodeOutput = base_path('ios/build/App.ipa');
             if (in_array($targetPlatform, ['ios', 'both']) && file_exists($xcodeOutput)) {
                 $destRelative = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.ipa";
-                \Illuminate\Support\Facades\File::copy($xcodeOutput, storage_path('app/' . $destRelative));
+                \Illuminate\Support\Facades\File::copy($xcodeOutput, storage_path('app/'.$destRelative));
                 $artifacts['ipa_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa']);
                 $log .= "[{$ts}] Copied real IPA to permanent private storage: {$destRelative}\n";
             }
@@ -357,11 +343,11 @@ class ClinicAppService
             $artifacts['config_json_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json']);
             $artifacts['completed_at'] = now()->format('Y-m-d H:i:s');
 
-            $log .= '[' . now()->format('Y-m-d H:i:s') . "] Build #{$buildNumber} completed successfully (REAL BUILD).\n";
+            $log .= '['.now()->format('Y-m-d H:i:s')."] Build #{$buildNumber} completed successfully (REAL BUILD).\n";
 
             return ['success' => true, 'log' => $log, 'artifacts' => $artifacts];
         } catch (\Throwable $e) {
-            $log .= '[' . now()->format('Y-m-d H:i:s') . '] BUILD FAILED: ' . $e->getMessage() . "\n";
+            $log .= '['.now()->format('Y-m-d H:i:s').'] BUILD FAILED: '.$e->getMessage()."\n";
 
             return ['success' => false, 'log' => $log, 'artifacts' => []];
         } finally {
@@ -374,17 +360,11 @@ class ClinicAppService
 
     /**
      * Generate physical build files on disk and return artifact metadata.
-     *
-     * @param ClinicApp $app
-     * @param int $buildNumber
-     * @param array $configJsonPayload
-     * @param string $targetPlatform
-     * @return array
      */
     public function generatePhysicalBuildArtifacts(ClinicApp $app, int $buildNumber, array $configJsonPayload, string $targetPlatform = 'both'): array
     {
         $clinic = $app->clinic;
-        $slug = $clinic ? $clinic->slug : 'clinic_' . $app->clinic_id;
+        $slug = $clinic ? $clinic->slug : 'clinic_'.$app->clinic_id;
         $version = $app->version ?: '1.0.0';
 
         // مسار تخزين خاص (private/local) وليس public — الملفات هنا موقّعة/حساسة
@@ -402,12 +382,12 @@ class ClinicAppService
         $aabContent .= "[SIMULATED FILE - NOT A REAL, INSTALLABLE OR STORE-READY AAB]\n";
         $aabContent .= "====================================================\n";
         $aabContent .= "App Name: {$app->app_name}\n";
-        $aabContent .= "Clinic: " . ($clinic ? $clinic->name : '') . "\n";
+        $aabContent .= 'Clinic: '.($clinic ? $clinic->name : '')."\n";
         $aabContent .= "Package Name: {$app->android_package_name}\n";
         $aabContent .= "Version Name: {$version}\n";
         $aabContent .= "Build Code: {$buildNumber}\n";
         $aabContent .= "Primary Color: {$app->primary_color}\n";
-        $aabContent .= "Generated At: " . now()->toIso8601String() . "\n";
+        $aabContent .= 'Generated At: '.now()->toIso8601String()."\n";
         $aabContent .= "====================================================\n";
 
         $ipaContent = "====================================================\n";
@@ -415,12 +395,12 @@ class ClinicAppService
         $ipaContent .= "[SIMULATED FILE - NOT A REAL, INSTALLABLE OR STORE-READY IPA]\n";
         $ipaContent .= "====================================================\n";
         $ipaContent .= "App Name: {$app->app_name}\n";
-        $ipaContent .= "Clinic: " . ($clinic ? $clinic->name : '') . "\n";
+        $ipaContent .= 'Clinic: '.($clinic ? $clinic->name : '')."\n";
         $ipaContent .= "Bundle Identifier: {$app->ios_bundle_id}\n";
         $ipaContent .= "Version Name: {$version}\n";
         $ipaContent .= "Build Code: {$buildNumber}\n";
         $ipaContent .= "Primary Color: {$app->primary_color}\n";
-        $ipaContent .= "Generated At: " . now()->toIso8601String() . "\n";
+        $ipaContent .= 'Generated At: '.now()->toIso8601String()."\n";
         $ipaContent .= "====================================================\n";
 
         \Illuminate\Support\Facades\Storage::disk('local')->put($aabFileName, $aabContent);
@@ -428,31 +408,29 @@ class ClinicAppService
         \Illuminate\Support\Facades\Storage::disk('local')->put($jsonFileName, json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
         return [
-            'build_number'     => $buildNumber,
-            'platform'         => $targetPlatform,
-            'android_aab_url'  => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab']),
-            'ios_ipa_url'      => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa']),
-            'config_json_url'  => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json']),
-            'config_payload'   => $configJsonPayload,
-            'completed_at'     => now()->format('Y-m-d H:i:s'),
+            'build_number' => $buildNumber,
+            'platform' => $targetPlatform,
+            'android_aab_url' => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab']),
+            'ios_ipa_url' => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa']),
+            'config_json_url' => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json']),
+            'config_payload' => $configJsonPayload,
+            'completed_at' => now()->format('Y-m-d H:i:s'),
         ];
     }
 
     /**
      * Download physical build artifact file.
      *
-     * @param ClinicApp $app
-     * @param string $type
      * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
      */
     public function downloadArtifact(ClinicApp $app, string $type)
     {
         $clinic = $app->clinic;
-        if (!$clinic && $app->clinic_id) {
+        if (! $clinic && $app->clinic_id) {
             $clinic = Clinic::find($app->clinic_id);
         }
 
-        $slug = $clinic ? $clinic->slug : 'clinic_' . $app->clinic_id;
+        $slug = $clinic ? $clinic->slug : 'clinic_'.$app->clinic_id;
         $version = $app->version ?: '1.0.0';
         $buildNumber = $app->build_number ?: 1;
 
@@ -463,15 +441,15 @@ class ClinicAppService
 
         if ($type === 'aab') {
             $relativePath = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.aab";
-            $fullPath = storage_path('app/' . $relativePath);
+            $fullPath = storage_path('app/'.$relativePath);
 
-            if (!file_exists($fullPath)) {
+            if (! file_exists($fullPath)) {
                 $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
                 $this->generatePhysicalBuildArtifacts($app, $buildNumber, [
-                    'app_name'        => $app->app_name,
-                    'clinic_id'       => $app->clinic_id,
-                    'version'         => $version,
-                    'build_number'    => $buildNumber,
+                    'app_name' => $app->app_name,
+                    'clinic_id' => $app->clinic_id,
+                    'version' => $version,
+                    'build_number' => $buildNumber,
                     'active_features' => array_keys($activeFeatures),
                 ]);
             }
@@ -481,15 +459,15 @@ class ClinicAppService
             ]);
         } elseif ($type === 'ipa') {
             $relativePath = "{$buildsDir}/{$slug}_v{$version}_b{$buildNumber}.ipa";
-            $fullPath = storage_path('app/' . $relativePath);
+            $fullPath = storage_path('app/'.$relativePath);
 
-            if (!file_exists($fullPath)) {
+            if (! file_exists($fullPath)) {
                 $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
                 $this->generatePhysicalBuildArtifacts($app, $buildNumber, [
-                    'app_name'        => $app->app_name,
-                    'clinic_id'       => $app->clinic_id,
-                    'version'         => $version,
-                    'build_number'    => $buildNumber,
+                    'app_name' => $app->app_name,
+                    'clinic_id' => $app->clinic_id,
+                    'version' => $version,
+                    'build_number' => $buildNumber,
                     'active_features' => array_keys($activeFeatures),
                 ]);
             }
@@ -499,15 +477,15 @@ class ClinicAppService
             ]);
         } else {
             $relativePath = "{$buildsDir}/{$slug}_config.json";
-            $fullPath = storage_path('app/' . $relativePath);
+            $fullPath = storage_path('app/'.$relativePath);
 
-            if (!file_exists($fullPath)) {
+            if (! file_exists($fullPath)) {
                 $activeFeatures = $clinic ? $this->clinicFeatureService->getActiveFeaturesForAppConfig($clinic) : [];
                 $this->generatePhysicalBuildArtifacts($app, $buildNumber, [
-                    'app_name'        => $app->app_name,
-                    'clinic_id'       => $app->clinic_id,
-                    'version'         => $version,
-                    'build_number'    => $buildNumber,
+                    'app_name' => $app->app_name,
+                    'clinic_id' => $app->clinic_id,
+                    'version' => $version,
+                    'build_number' => $buildNumber,
                     'active_features' => array_keys($activeFeatures),
                 ]);
             }
@@ -520,10 +498,6 @@ class ClinicAppService
 
     /**
      * Update the App Store / Google Play publishing status and links.
-     *
-     * @param ClinicApp $app
-     * @param array $data
-     * @return ClinicApp
      */
     public function updatePublishingStatus(ClinicApp $app, array $data): ClinicApp
     {
@@ -532,9 +506,9 @@ class ClinicAppService
 
             $status = $data['status'];
             $updateData = [
-                'status'           => $status,
-                'google_play_url'  => $data['google_play_url'] ?? $app->google_play_url,
-                'app_store_url'    => $data['app_store_url'] ?? $app->app_store_url,
+                'status' => $status,
+                'google_play_url' => $data['google_play_url'] ?? $app->google_play_url,
+                'app_store_url' => $data['app_store_url'] ?? $app->app_store_url,
                 'rejection_reason' => ($status === 'rejected') ? ($data['rejection_reason'] ?? $app->rejection_reason) : null,
             ];
 
@@ -543,24 +517,24 @@ class ClinicAppService
             // If Published, sync status to Clinic model
             if ($status === 'published') {
                 $clinic->update([
-                    'app_store_status'   => 'published',
+                    'app_store_status' => 'published',
                     'google_play_status' => 'published',
                 ]);
-            } else if ($status === 'in_review' || $status === 'submitted') {
+            } elseif ($status === 'in_review' || $status === 'submitted') {
                 $clinic->update([
-                    'app_store_status'   => 'under_review',
+                    'app_store_status' => 'under_review',
                     'google_play_status' => 'under_review',
                 ]);
             }
 
             ActivityLog::create([
-                'clinic_id'    => $clinic->id,
-                'causer_type'  => auth()->check() ? get_class(auth()->user()) : null,
-                'causer_id'    => auth()->id(),
+                'clinic_id' => $clinic->id,
+                'causer_type' => auth()->check() ? get_class(auth()->user()) : null,
+                'causer_id' => auth()->id(),
                 'subject_type' => ClinicApp::class,
-                'subject_id'   => $app->id,
-                'action'       => 'update_app_status',
-                'description'  => "تم تغيير حالة نشر تطبيق العيادة '{$app->app_name}' إلى '{$status}'." . ($status === 'rejected' ? " (سبب الرفض: {$app->rejection_reason})" : ""),
+                'subject_id' => $app->id,
+                'action' => 'update_app_status',
+                'description' => "تم تغيير حالة نشر تطبيق العيادة '{$app->app_name}' إلى '{$status}'.".($status === 'rejected' ? " (سبب الرفض: {$app->rejection_reason})" : ''),
             ]);
 
             // Notify Admins
@@ -571,7 +545,7 @@ class ClinicAppService
                     $data['rejection_reason'] ?? null
                 );
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify app status update: ' . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify app status update: '.$e->getMessage());
             }
 
             return $app;
@@ -588,15 +562,15 @@ class ClinicAppService
     {
         $pattern = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i';
 
-        if (!empty($data['android_package_name']) && !preg_match($pattern, $data['android_package_name'])) {
+        if (! empty($data['android_package_name']) && ! preg_match($pattern, $data['android_package_name'])) {
             throw ValidationException::withMessages([
-                'android_package_name' => "صيغة اسم حزمة أندرويد غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).",
+                'android_package_name' => 'صيغة اسم حزمة أندرويد غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).',
             ]);
         }
 
-        if (!empty($data['ios_bundle_id']) && !preg_match($pattern, $data['ios_bundle_id'])) {
+        if (! empty($data['ios_bundle_id']) && ! preg_match($pattern, $data['ios_bundle_id'])) {
             throw ValidationException::withMessages([
-                'ios_bundle_id' => "صيغة معرّف حزمة iOS غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).",
+                'ios_bundle_id' => 'صيغة معرّف حزمة iOS غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).',
             ]);
         }
     }
@@ -609,7 +583,7 @@ class ClinicAppService
         // تحقق من صحة الصيغة أولاً، قبل التحقق من التكرار.
         $this->validatePackageAndBundleFormat($data);
 
-        if (!empty($data['android_package_name'])) {
+        if (! empty($data['android_package_name'])) {
             $exists = ClinicApp::where('android_package_name', $data['android_package_name'])
                 ->when($ignoreAppId, function ($q) use ($ignoreAppId) {
                     $q->where('id', '!=', $ignoreAppId);
@@ -622,7 +596,7 @@ class ClinicAppService
             }
         }
 
-        if (!empty($data['ios_bundle_id'])) {
+        if (! empty($data['ios_bundle_id'])) {
             $exists = ClinicApp::where('ios_bundle_id', $data['ios_bundle_id'])
                 ->when($ignoreAppId, function ($q) use ($ignoreAppId) {
                     $q->where('id', '!=', $ignoreAppId);
@@ -642,7 +616,7 @@ class ClinicAppService
      */
     protected function validateUniqueAppName(array $data, ?int $ignoreAppId = null): void
     {
-        if (!empty($data['app_name'])) {
+        if (! empty($data['app_name'])) {
             $exists = ClinicApp::where('app_name', $data['app_name'])
                 ->when($ignoreAppId, function ($q) use ($ignoreAppId) {
                     $q->where('id', '!=', $ignoreAppId);

@@ -1,6 +1,6 @@
 @props([
     'avatar' => '',
-    'doctorName' => 'د. أحمد خليل',
+    'doctorName' => 'د. سارة أحمد حسن',
     'specialty' => 'استشاري أمراض القلب والقسطرة',
     'initialDuration' => '12:45',
     'statusText' => 'جاري المحادثة الصوتية مع الطبيب',

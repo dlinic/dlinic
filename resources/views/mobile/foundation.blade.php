@@ -3,7 +3,7 @@
 
     <!-- 1. Header with all features enabled -->
     <x-mobile.header 
-        title="عيادة د. أحمد خليل"
+        title="مجمع الأمل الطبي للأطفال"
         subtitle="دليل الأساسيات والمكونات المشتركة"
         :showThemeToggle="false"
         :showNotifications="true"
