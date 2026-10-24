@@ -177,8 +177,8 @@ class MobileFullJourneyTest extends TestCase
             'clinic_id' => $this->clinic->id,
         ]);
         $check->assertOk()
-            ->assertJsonPath('user_type', 'patient')
-            ->assertJsonPath('requires_password', true);
+            ->assertJsonPath('user_type', 'unknown')
+            ->assertJsonPath('requires_authentication', true);
 
         $login = $this->postJson('/api/v1/auth/patient-login', [
             'phone' => '01099887766',
@@ -403,7 +403,7 @@ class MobileFullJourneyTest extends TestCase
     {
         $response = $this->actingAs($this->patient, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic->id])
-            ->get('/mobile/logout');
+            ->post('/mobile/logout');
 
         $response->assertRedirect('/mobile/login');
         $response->assertSessionMissing('active_clinic_id');

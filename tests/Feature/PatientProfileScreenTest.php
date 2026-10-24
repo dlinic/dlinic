@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PatientProfileScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test Patient Profile Screen Renders Successfully with complete data.
      */
@@ -35,7 +38,7 @@ class PatientProfileScreenTest extends TestCase
 
         // 4. Quick Stats Cards
         $response->assertSee('الكشوفات');
-        $response->assertSee('زيارات مكتملة');
+        $response->assertSee('زيارات مسجلة');
         $response->assertSee('الروشتات');
         $response->assertSee('أدوية نشطة');
         $response->assertSee('التقارير');

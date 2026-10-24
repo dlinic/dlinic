@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Booking\CancelAppointmentRequest;
 use App\Http\Requests\Api\Booking\RescheduleAppointmentRequest;
 use App\Http\Requests\Api\Booking\StoreAppointmentRequest;
 use App\Models\Patient;
 use App\Services\Booking\AppointmentService;
-use Modules\Appointment\Http\Requests\CancelDayAppointmentRequest;
-use Modules\Appointment\Http\Requests\RejectAppointmentRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Appointment\Http\Requests\CancelDayAppointmentRequest;
+use Modules\Appointment\Http\Requests\RejectAppointmentRequest;
 
 /**
  * Thin controller — all business logic lives in AppointmentService.
@@ -39,11 +39,13 @@ class AppointmentController extends Controller
      */
     public function store(StoreAppointmentRequest $request): JsonResponse
     {
-        $user        = $request->user();
+        $user = $request->user();
         $bookingData = $request->validated();
+        $bookingData['idempotency_key'] = $bookingData['idempotency_key']
+            ?? $request->header('Idempotency-Key');
 
         if ($user instanceof Patient) {
-            $user                   = $this->resolveActingPatient($request, $user);
+            $user = $this->resolveActingPatient($request, $user);
             $bookingData['clinic_id'] = $user->clinic_id;
         }
 
@@ -82,7 +84,7 @@ class AppointmentController extends Controller
         $result = $this->appointmentService->listAppointments(
             $user,
             $filters,
-            $request->integer('per_page', 15)
+            max(1, min(100, $request->integer('per_page', 15)))
         );
 
         return response()->json($result, $result['status_code'] ?? 200);
@@ -115,13 +117,13 @@ class AppointmentController extends Controller
     {
         $user = $request->user();
 
-        if (!$user instanceof Patient) {
+        if (! $user instanceof Patient) {
             return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح للمرضى فقط.'], 403);
         }
 
         $patient = $this->resolveActingPatient($request, $user);
         $clinicId = $this->resolveActingClinicId($request, $patient);
-        $result  = $this->appointmentService->getPatientAppointments($patient, $clinicId);
+        $result = $this->appointmentService->getPatientAppointments($patient, $clinicId);
 
         return response()->json(['success' => true, 'data' => $result]);
     }
@@ -244,8 +246,20 @@ class AppointmentController extends Controller
      */
     public function pay(Request $request, int $id): JsonResponse
     {
-        $channel = $request->input('channel', 'card');
-        $result = $this->appointmentService->initiatePatientPayment($id, $request->user(), $channel);
+        $user = $request->user();
+        if ($user instanceof Patient) {
+            $user = $this->resolveActingPatient($request, $user);
+        }
+
+        $channel = (string) $request->input('channel', 'card');
+        if (! in_array($channel, ['card', 'wallet', 'moyasar_mada', 'moyasar_applepay', 'moyasar_creditcard', 'moyasar_stcpay', 'moyasar_sadad'], true)) {
+            return response()->json([
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'وسيلة الدفع المحددة غير مدعومة.',
+            ], 422);
+        }
+        $result = $this->appointmentService->initiatePatientPayment($id, $user, $channel);
 
         return response()->json($result, $result['status_code'] ?? 200);
     }
@@ -271,34 +285,50 @@ class AppointmentController extends Controller
      */
     public function paymentStatus(Request $request, int $id): JsonResponse
     {
-        $appointment = \App\Models\Appointment::with(['service', 'patient', 'clinic'])->find($id);
-        if (!$appointment) {
+        $user = $request->user();
+        if ($user instanceof Patient) {
+            $user = $this->resolveActingPatient($request, $user);
+        }
+
+        $appointment = \App\Models\Appointment::withoutGlobalScopes()->with(['service', 'patient', 'clinic'])->find($id);
+        if (! $appointment) {
             return response()->json(['message' => 'الموعد غير موجود'], 404);
         }
 
+        $allowed = match (true) {
+            $user instanceof \App\Models\ClinicStaff => (int) $appointment->clinic_id === (int) $user->clinic_id,
+            $user instanceof Patient => $this->appointmentService->canViewAppointment($appointment, $user),
+            default => false,
+        };
+
+        if (! $allowed) {
+            return response()->json(['message' => 'غير مصرح لك بعرض حالة دفع هذا الموعد.'], 403);
+        }
+
         $payment = \App\Models\Payment::withoutGlobalScopes()
+            ->where('clinic_id', $appointment->clinic_id)
             ->where('appointment_id', $id)
             ->latest()
             ->first();
 
         return response()->json([
-            'success'             => true,
-            'appointment_id'      => $appointment->id,
-            'booking_code'        => $appointment->booking_code,
-            'appointment_status'  => $appointment->status,
-            'payment_status'      => $appointment->payment_status,
-            'is_paid'             => in_array($appointment->payment_status, ['paid', 'partial_paid'], true),
-            'paid_amount'         => (float) ($appointment->paid_amount ?? 0.0),
-            'remaining_amount'    => (float) ($appointment->remaining_amount ?? 0.0),
+            'success' => true,
+            'appointment_id' => $appointment->id,
+            'booking_code' => $appointment->booking_code,
+            'appointment_status' => $appointment->status,
+            'payment_status' => $appointment->payment_status,
+            'is_paid' => in_array($appointment->payment_status, ['paid', 'partial_paid'], true),
+            'paid_amount' => (float) ($appointment->paid_amount ?? 0.0),
+            'remaining_amount' => (float) ($appointment->remaining_amount ?? 0.0),
             'payment_deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
-            'payment'             => $payment ? [
-                'id'             => $payment->id,
-                'status'         => $payment->status,
-                'amount'         => (float) $payment->amount,
-                'currency'       => $payment->currency,
-                'gateway_name'   => $payment->gateway_name,
+            'payment' => $payment ? [
+                'id' => $payment->id,
+                'status' => $payment->status,
+                'amount' => (float) $payment->amount,
+                'currency' => $payment->currency,
+                'gateway_name' => $payment->gateway_name,
                 'transaction_id' => $payment->transaction_id,
-                'paid_at'        => $payment->paid_at?->toIso8601String(),
+                'paid_at' => $payment->paid_at?->toIso8601String(),
             ] : null,
         ], 200);
     }

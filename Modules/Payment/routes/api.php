@@ -1,14 +1,11 @@
 <?php
 
+use App\Models\Clinic;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Modules\Payment\Http\Controllers\PatientPaymentMethodController;
 use Modules\Payment\Http\Controllers\PaymentReportController;
 use Modules\Payment\Http\Controllers\PaymentWebhookController;
-use Modules\Payment\Http\Controllers\PatientPaymentMethodController;
-use Modules\Payment\Services\PaymentManager;
-use App\Models\Clinic;
-use App\Models\Appointment;
-use App\Models\Payment;
-use Illuminate\Http\Request;
 
 // Public Webhooks from Paymob (Stateless, HMAC verified)
 Route::post('/v1/payments/paymob/webhook/{clinic_id}', [PaymentWebhookController::class, 'handlePaymobClinicWebhook'])
@@ -36,9 +33,11 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         ->name('patient.payment-methods');
 
     // Doctor: Manage own payment gateways & toggle payment channels (Moyasar, Paymob, etc.)
-    Route::get('/v1/doctor/payment-gateways', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'getDoctorGateways']);
-    Route::post('/v1/doctor/payment-gateways', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'updateDoctorGateway']);
-    Route::post('/v1/doctor/payment-gateways/toggle-method', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'toggleDoctorMethod']);
+    Route::middleware('ensure.doctor')->group(function () {
+        Route::get('/v1/doctor/payment-gateways', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'getDoctorGateways']);
+        Route::post('/v1/doctor/payment-gateways', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'updateDoctorGateway']);
+        Route::post('/v1/doctor/payment-gateways/toggle-method', [\Modules\Payment\Http\Controllers\ClinicPaymentGatewayController::class, 'toggleDoctorMethod']);
+    });
 
     Route::middleware('staff.permission:view_payments')->group(function () {
         Route::get('/v1/payments', [PaymentReportController::class, 'index']);
@@ -49,36 +48,10 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Staff: Mark an appointment as Paid Cash at clinic reception
     Route::middleware('staff.permission:manage_appointments')->group(function () {
         Route::post('/v1/appointments/{id}/mark-paid-cash', function (Request $request, int $id) {
-            $appointment = Appointment::where('id', $id)
-                ->where('clinic_id', $request->user()->clinic_id)
-                ->firstOrFail();
+            $result = app(\App\Services\Booking\AppointmentService::class)
+                ->markPaidCash($id, $request->user());
 
-            $fee = $appointment->service ? $appointment->service->price : ($request->input('amount') ?? $appointment->paid_amount ?? 0);
-
-            $appointment->update([
-                'payment_status' => 'paid',
-                'payment_method' => 'cash',
-                'paid_amount'    => $fee,
-            ]);
-
-            Payment::create([
-                'clinic_id'      => $appointment->clinic_id,
-                'appointment_id' => $appointment->id,
-                'patient_id'     => $appointment->patient_id,
-                'amount'         => $fee,
-                'currency'       => 'EGP',
-                'payment_method' => 'cash',
-                'gateway_name'   => 'cash',
-                'status'         => 'paid',
-                'paid_at'        => now(),
-                'collected_by'   => $request->user()->id,
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'تم تسجيل التحصيل نقداً بنجاح.',
-                'data'    => $appointment->fresh(),
-            ]);
+            return response()->json($result, $result['status_code'] ?? 200);
         });
     });
 });

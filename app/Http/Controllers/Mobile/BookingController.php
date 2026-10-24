@@ -6,10 +6,15 @@ namespace App\Http\Controllers\Mobile;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Mobile\StoreBookingRequest;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\PatientGlobalProfile;
 use App\Services\Mobile\BookingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -22,30 +27,37 @@ class BookingController extends Controller
      */
     public function index(Request $request): View
     {
-        $activeClinicId = $request->query('clinic_id')
-            ?? $request->query('doctor_id')
+        $rawClinicId = $request->query('clinic_id')
+            ?? $request->header('X-Clinic-ID')
             ?? session('active_clinic_id')
             ?? $request->cookie('active_clinic_id')
             ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
+        if ($rawClinicId !== null && ! preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId)) {
+            throw ValidationException::withMessages(['clinic_id' => 'معرف العيادة غير صالح.']);
+        }
+
+        $activeClinicId = $rawClinicId;
 
         $clinic = null;
         if ($activeClinicId) {
-            $clinic = \App\Models\Clinic::where('id', (int) $activeClinicId)->where('status', 'active')->first();
+            $clinic = Clinic::whereKey((int) $activeClinicId)->where('status', 'active')->first();
         }
-        if (! $clinic) {
-            $clinic = \App\Models\Clinic::where('status', 'active')->first();
-        }
-
         $branches = $this->bookingService->getAvailableBranches($clinic?->id);
         $services = $this->bookingService->getAvailableServices($clinic?->id);
-        $firstBranchId = ! empty($branches) ? (string) $branches[0]['id'] : '1';
-        $firstServiceId = ! empty($services) ? (string) $services[0]['id'] : '1';
+        $firstBranchId = ! empty($branches) ? (string) $branches[0]['id'] : null;
+        $firstServiceId = ! empty($services) ? (string) $services[0]['id'] : null;
 
         $rawBranchId = (string) $request->query('branch', $request->query('branch_id', ''));
+        if ($rawBranchId !== '' && ! preg_match('/^[1-9][0-9]*$/', $rawBranchId)) {
+            throw ValidationException::withMessages(['branch_id' => 'معرف الفرع غير صالح.']);
+        }
         $selectedBranchId = $rawBranchId !== '' ? $rawBranchId : $firstBranchId;
         $effectiveBranchId = $selectedBranchId;
 
         $rawServiceId = (string) $request->query('service', $request->query('service_id', ''));
+        if ($rawServiceId !== '' && ! preg_match('/^[1-9][0-9]*$/', $rawServiceId)) {
+            throw ValidationException::withMessages(['service_id' => 'معرف الخدمة غير صالح.']);
+        }
         $selectedServiceId = $rawServiceId !== '' ? $rawServiceId : $firstServiceId;
 
         $hasMultipleBranches = count($branches) > 1;
@@ -53,6 +65,9 @@ class BookingController extends Controller
         $hasStep1 = $hasMultipleBranches || $hasMultipleServices;
 
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
+        if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
+            throw ValidationException::withMessages(['doctor_id' => 'معرف الطبيب غير صالح.']);
+        }
         $effectiveDoctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
 
         $upcomingDates = $this->bookingService->getUpcomingDates(
@@ -61,8 +76,8 @@ class BookingController extends Controller
             $effectiveDoctorId
         );
 
-        $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? ($upcomingDates[0]['date_string'] ?? \Carbon\Carbon::today()->toDateString());
-        $selectedDate = (string) $request->query('date', $firstAvailableDate);
+        $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? null;
+        $selectedDate = $request->query('date') ?: $firstAvailableDate;
 
         $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId, $effectiveDoctorId);
 
@@ -94,8 +109,23 @@ class BookingController extends Controller
      */
     public function store(StoreBookingRequest $request): JsonResponse
     {
+        $actingUser = $request->user() ?? auth('patient')->user() ?? auth('staff')->user();
+        if (! $actingUser instanceof Patient && ! $actingUser instanceof PatientGlobalProfile && ! $actingUser instanceof ClinicStaff) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'يجب تسجيل الدخول قبل إنشاء الحجز.',
+            ], 401);
+        }
+
         $validatedData = $request->validated();
         $bookingResult = $this->bookingService->processBooking($validatedData);
+
+        if (($bookingResult['success'] ?? false) !== true) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $bookingResult['message'] ?? 'تعذر إتمام الحجز.',
+            ], $bookingResult['status_code'] ?? 422);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -111,8 +141,19 @@ class BookingController extends Controller
     {
         $date = $request->query('date');
         $branchId = $request->query('branch_id') ?? $request->query('branch');
+        if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
+            return response()->json(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
+        }
+
+        if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return response()->json(['status' => 'error', 'message' => 'تاريخ الموعد غير صالح.'], 422);
+        }
+
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
-        $doctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
+        if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
+            return response()->json(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
+        }
+        $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 
         $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId);
 
@@ -128,22 +169,27 @@ class BookingController extends Controller
     public function getCalendarDays(Request $request): JsonResponse
     {
         $branchId = $request->query('branch_id') ?? $request->query('branch');
-        $numericBranchId = is_numeric($branchId) ? (int) $branchId : null;
+        if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
+            return response()->json(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
+        }
+        $numericBranchId = (int) $branchId;
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
-        $doctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
+        if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
+            return response()->json(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
+        }
+        $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 
         $upcomingDates = $this->bookingService->getUpcomingDates(null, $numericBranchId, $doctorId);
 
-        $clinicId = $numericBranchId ? \App\Models\Branch::where('id', $numericBranchId)->value('clinic_id') : null;
-        $clinicId ??= \App\Models\Clinic::value('id');
+        $clinicId = \App\Models\Branch::whereKey($numericBranchId)->value('clinic_id');
 
         $setting = $clinicId ? \App\Models\ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'booking_window_days' => $setting ? $setting->booking_window_days : 7,
-                'is_time_slot_enabled' => $setting ? (bool) $setting->is_time_slot_enabled : true,
+                'booking_window_days' => $setting?->booking_window_days,
+                'is_time_slot_enabled' => $setting ? (bool) $setting->is_time_slot_enabled : false,
                 'days' => $upcomingDates,
             ],
         ]);

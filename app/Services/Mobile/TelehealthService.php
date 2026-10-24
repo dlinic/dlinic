@@ -3,7 +3,7 @@
 namespace App\Services\Mobile;
 
 use App\Models\Clinic;
-use Illuminate\Support\Str;
+use Modules\Patient\Services\PatientQaService;
 use Modules\VideoCall\Models\VideoCall;
 use Modules\VideoCall\Services\VideoCallAuthorizationService;
 
@@ -12,7 +12,7 @@ class TelehealthService
     /**
      * Resolve active clinic context for telehealth operations.
      */
-    protected function resolveClinic(): Clinic
+    protected function resolveClinic(): ?Clinic
     {
         $sessionClinicId = session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->query('clinic_id');
         if ($sessionClinicId) {
@@ -30,22 +30,20 @@ class TelehealthService
             }
         }
 
-        return Clinic::where('status', 'active')->first() ?? new Clinic([
-            'id' => 1,
-            'name' => 'مركز الشفاء التخصصي للطب النفسي والأسري',
-            'doctor_name' => 'أ.د. أحمد عبد الرحمن الشريف',
-        ]);
+        // Public telehealth pages must not select an arbitrary clinic or expose
+        // placeholder doctor data. A real clinic context is required.
+        return null;
     }
 
     /**
      * Resolve doctor name for the clinic.
      */
-    protected function resolveDoctorName(Clinic $clinic): string
+    protected function resolveDoctorName(?Clinic $clinic): string
     {
-        return $clinic->doctor_name
-            ?? $clinic->doctorOwner()?->user?->name
-            ?? $clinic->user?->name
-            ?? ('د. '.$clinic->name);
+        return $clinic?->doctor_name
+            ?? $clinic?->doctorOwner()?->user?->name
+            ?? $clinic?->user?->name
+            ?? 'طبيب العيادة';
     }
 
     /**
@@ -55,6 +53,17 @@ class TelehealthService
     {
         $clinic = $this->resolveClinic();
         $doctorName = $this->resolveDoctorName($clinic);
+
+        if (! $clinic) {
+            return [
+                'doctor_name' => $doctorName,
+                'clinic_name' => 'العيادة',
+                'avatar' => asset('images/default-doctor.svg'),
+                'status_text' => 'لا توجد عيادة محددة',
+                'context_notice' => 'اختر مساحة عمل لبدء المحادثة.',
+                'messages' => [],
+            ];
+        }
 
         return [
             'doctor_name' => $doctorName,
@@ -117,7 +126,7 @@ class TelehealthService
             : null;
 
         $doctorName = $this->resolveDoctorName($clinic);
-        $specialty = $clinic->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
+        $specialty = $clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
         $patientName = $user?->name ?? 'المريض';
 
         if ($videoCall) {
@@ -151,26 +160,23 @@ class TelehealthService
             ];
         }
 
-        // Demo / Preview active room fallback so UI controls (cam, mic, end call) work smoothly
-        $generatedRoomId = $roomId ?: ('room_'.Str::lower(Str::random(12)));
-
         return [
-            'authorized' => true,
-            'access_denied' => false,
-            'call_id' => 0,
-            'room_id' => $generatedRoomId,
+            'authorized' => false,
+            'access_denied' => true,
+            'call_id' => null,
+            'room_id' => null,
             'doctor_name' => $doctorName,
             'patient_name' => $patientName,
-            'session_id' => 'VCON-LIVE',
+            'session_id' => null,
             'specialty' => $specialty,
-            'duration' => '30 دقيقة',
-            'status' => 'بانتظار انضمام الطرف الآخر للمكالمة...',
+            'duration' => null,
+            'status' => 'لا توجد مكالمة فيديو مرتبطة بموعد.',
             'doctor_avatar' => asset('images/default-doctor.svg'),
             'patient_avatar' => asset('images/default-avatar.svg'),
-            'user_role' => 'patient',
+            'user_role' => null,
             'offer_creator' => false,
-            'call_status' => 'confirmed',
-            'bootstrap_url' => url('/api/v1/video-calls/bootstrap?room_id='.rawurlencode((string) $generatedRoomId)),
+            'call_status' => null,
+            'bootstrap_url' => null,
         ];
     }
 
@@ -181,7 +187,7 @@ class TelehealthService
     {
         $clinic = $this->resolveClinic();
         $doctorName = $this->resolveDoctorName($clinic);
-        $specialty = $clinic->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
+        $specialty = $clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
 
         return [
             'doctor_name' => $doctorName,

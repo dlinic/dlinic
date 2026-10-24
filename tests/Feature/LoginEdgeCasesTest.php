@@ -2,9 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Clinic;
 use App\Models\Patient;
-use App\Models\PatientGlobalProfile;
 use App\Services\Auth\UnifiedAuthService;
 use App\Support\PhoneNormalizer;
 use Database\Seeders\MoSaberE2ESeeder;
@@ -71,7 +69,7 @@ class LoginEdgeCasesTest extends TestCase
     }
 
     /**
-     * Test check-phone with 10 digits resolves to registered patient (requires_password: true, requires_register: false).
+     * Check-phone remains neutral even for a registered patient.
      */
     public function test_check_phone_with_ten_digits_recognizes_registered_user(): void
     {
@@ -81,13 +79,15 @@ class LoginEdgeCasesTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertTrue($response->json('success'));
-        $this->assertTrue($response->json('requires_password'));
+        $this->assertSame('unknown', $response->json('user_type'));
+        $this->assertTrue($response->json('requires_authentication'));
+        $this->assertFalse($response->json('requires_password'));
         $this->assertFalse($response->json('requires_register'));
         $this->assertEquals('01099248764', $response->json('phone'));
     }
 
     /**
-     * Test check-phone with Arabic digits recognizes registered user.
+     * Check-phone remains neutral for Arabic-digit input as well.
      */
     public function test_check_phone_with_arabic_digits_recognizes_registered_user(): void
     {
@@ -97,7 +97,9 @@ class LoginEdgeCasesTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertTrue($response->json('success'));
-        $this->assertTrue($response->json('requires_password'));
+        $this->assertSame('unknown', $response->json('user_type'));
+        $this->assertTrue($response->json('requires_authentication'));
+        $this->assertFalse($response->json('requires_password'));
         $this->assertFalse($response->json('requires_register'));
         $this->assertEquals('01099248764', $response->json('phone'));
     }

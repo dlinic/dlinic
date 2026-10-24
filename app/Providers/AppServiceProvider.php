@@ -250,6 +250,25 @@ class AppServiceProvider extends ServiceProvider
             return $limits;
         });
 
+        RateLimiter::for('booking-create', function (Request $request) {
+            $user = $request->user();
+            $actor = $user?->getAuthIdentifier() ?? ($request->ip() ?: 'unknown');
+            $clinic = $request->header('X-Clinic-ID')
+                ?? $request->input('clinic_id')
+                ?? $user?->clinic_id
+                ?? 'unknown';
+
+            return Limit::perMinute(10)->by('booking-create:'.$clinic.':'.$actor.':'.($request->ip() ?: 'unknown'));
+        });
+
+        RateLimiter::for('payment-init', function (Request $request) {
+            $user = $request->user();
+            $actor = $user?->getAuthIdentifier() ?? ($request->ip() ?: 'unknown');
+            $appointment = $request->route('id') ?? $request->input('appointment_id', 'unknown');
+
+            return Limit::perMinute(5)->by('payment-init:'.$actor.':'.$appointment.':'.($request->ip() ?: 'unknown'));
+        });
+
         // ── NativePHP Android Configuration Sync Hooks ──
         Event::listen(CommandStarting::class, function (CommandStarting $event) {
             if (in_array($event->command, ['native:run', 'native:build'], true)) {

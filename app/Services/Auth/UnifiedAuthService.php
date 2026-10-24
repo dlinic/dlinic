@@ -255,7 +255,6 @@ class UnifiedAuthService
             'user_type' => 'unknown',
             'requires_authentication' => true,
             'phone' => $phone,
-            'clinic_id' => $clinicId,
             'message' => self::isEnglish() ? 'Continue with your credentials to sign in.' : 'أكمل بيانات الدخول للمتابعة.',
         ];
 
@@ -618,9 +617,6 @@ class UnifiedAuthService
             'phone' => $phone,
         ];
         Cache::put($cacheKey, $cachePayload, 600); // 10 minutes
-        if ($clinicId) {
-            Cache::put("register_temp_{$phone}", $cachePayload, 600);
-        }
 
         // Send OTP bound to this clinic (or null for workspace)
         return $this->generateAndSendOtp($phone, 'registration', null, $clinicId);
@@ -646,7 +642,7 @@ class UnifiedAuthService
         $otpCode = trim($otpCode);
 
         $cacheKey = $clinicId ? "register_temp_{$clinicId}_{$phone}" : "register_temp_{$phone}";
-        $tempData = Cache::get($cacheKey) ?? Cache::get("register_temp_{$phone}");
+        $tempData = Cache::get($cacheKey);
 
         if (! $tempData) {
             return $this->errorResponse(
@@ -658,7 +654,7 @@ class UnifiedAuthService
         }
 
         // Strict clinic verification if clinic_id was explicitly provided in both
-        if ($clinicId && ! empty($tempData['clinic_id']) && (int) $tempData['clinic_id'] !== (int) $clinicId) {
+        if ($clinicId !== null && (int) ($tempData['clinic_id'] ?? 0) !== (int) $clinicId) {
             return $this->errorResponse(
                 'CLINIC_CONTEXT_MISMATCH',
                 'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
@@ -1056,8 +1052,29 @@ class UnifiedAuthService
             ];
         }
 
-        // 3. Send OTP bound to account context
-        return $this->generateAndSendOtp($phone, 'password_reset', $staffId, $clinicId, $patientId);
+        // 3. Send OTP bound to account context, but keep the public response
+        // indistinguishable from the unknown-account response. This prevents
+        // delivery failures, cooldowns, and account state from becoming a
+        // phone-enumeration oracle.
+        $delivery = $this->generateAndSendOtp($phone, 'password_reset', $staffId, $clinicId, $patientId);
+
+        $response = [
+            'success' => true,
+            'status_code' => 200,
+            'phone' => $phone,
+            'message' => self::isEnglish()
+                ? 'If an account exists, a verification code will be sent.'
+                : 'إذا كان الرقم مرتبطاً بحساب، فسيتم إرسال كود التحقق.',
+        ];
+
+        // Keep test-only diagnostics available without exposing internal
+        // delivery details or OTP values in non-testing environments.
+        if (app()->environment('testing') && ($delivery['success'] ?? false)) {
+            $response['otp_debug_code'] = $delivery['otp_debug_code'] ?? null;
+            $response['expires_in_seconds'] = $delivery['expires_in_seconds'] ?? null;
+        }
+
+        return $response;
     }
 
     /**
@@ -1222,7 +1239,6 @@ class UnifiedAuthService
             'phone' => $phone,
             'clinic_id' => $clinicId,
             'otp_id' => $activeOtp->id,
-            'otp_code' => $otpCode,
         ], now()->addMinutes(max(1, (int) config('auth.otp_ttl_minutes', 5))));
 
         return [
@@ -1267,7 +1283,6 @@ class UnifiedAuthService
                 );
             }
         }
-
 
         // A reset token is only valid while its bound OTP row still exists,
         // belongs to the password-reset flow, is unexpired, and is unused.
@@ -1442,7 +1457,7 @@ class UnifiedAuthService
             Cache::forget($attemptsKey);
         }
 
-        return DB::transaction(function () use ($activeOtp, $password, $targetType, $targetStaff, $targetGlobalProfile, $targetPatient, $isWorkspace, $tokenKey, $isPreVerified) {
+        return DB::transaction(function () use ($activeOtp, $password, $targetType, $targetStaff, $targetGlobalProfile, $targetPatient, $isWorkspace, $tokenKey) {
             // Atomically invalidate OTP
             if ($activeOtp) {
                 $updated = PatientOtp::where('id', $activeOtp->id)->where('is_used', false)->update(['is_used' => true]);

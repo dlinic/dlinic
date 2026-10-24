@@ -18,16 +18,8 @@ class QueueTrackerScreenTest extends TestCase
         $response->assertOk();
         $response->assertSee('شاشة الطابور اللحظي');
         $response->assertSee('متابعة دورك الحي في استراحة العيادة');
-        $response->assertSee('طابور الكشف نشط ومباشر');
-        $response->assertSee('الدور الحالي بالكشف');
-        $response->assertSee('رقم دورك أنت');
-        $response->assertSee('الوقت المتوقع لدخولك');
-        $response->assertSee('مكان الكشف');
-        $response->assertSee('حالة الطبيب');
-        $response->assertSee('تنبيه ذكي واهتزاز صوتي');
-        $response->assertSee('سجل الطابور المباشر اليوم');
-        $response->assertSee('تحديث شاشة الدور الآن');
-        $response->assertSee('عرض تذكرتي');
-        $response->assertSee('مساعدة الاستقبال');
+        $response->assertSee('لا يوجد موعد مرتبط بهذا الحساب');
+        $response->assertSee('سجّل الدخول وافتح موعداً مؤكداً لعرض حالة الطابور');
+        $response->assertDontSee('رقم دورك أنت');
     }
 }

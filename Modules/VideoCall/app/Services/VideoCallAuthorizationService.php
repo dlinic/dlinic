@@ -24,7 +24,7 @@ class VideoCallAuthorizationService
         ?int $clinicId = null,
         bool $allowTerminal = false,
     ): ?array {
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 
@@ -32,7 +32,7 @@ class VideoCallAuthorizationService
             ? $call->loadMissing('appointment')
             : VideoCall::with('appointment')->find($call);
 
-        if (!$videoCall || !$videoCall->appointment_id || !$videoCall->appointment) {
+        if (! $videoCall || ! $videoCall->appointment_id || ! $videoCall->appointment) {
             return null;
         }
 
@@ -50,12 +50,12 @@ class VideoCallAuthorizationService
             return null;
         }
 
-        if ($isTerminal && !$allowTerminal) {
+        if ($isTerminal && ! $allowTerminal) {
             return null;
         }
 
-        if (!$isTerminal && (
-            !in_array((string) $appointment->status, ['confirmed', 'rescheduled'], true)
+        if (! $isTerminal && (
+            ! in_array((string) $appointment->status, ['confirmed', 'rescheduled'], true)
             || (string) $videoCall->call_status !== 'confirmed'
             || ($videoCall->access_expires_at && now()->greaterThan($videoCall->access_expires_at))
             || $this->outsideJoinWindow($videoCall, $appointment)
@@ -95,13 +95,24 @@ class VideoCallAuthorizationService
         $start = $appointment->start_time ?: $videoCall->start_time;
         $end = $appointment->end_time ?: $videoCall->end_time;
 
-        if (!$date || !$start || !$end) {
+        if (! $date || ! $start || ! $end) {
             return true;
         }
 
-        $dateValue = $date instanceof Carbon ? $date->format('Y-m-d') : (string) $date;
-        $opensAt = Carbon::parse("{$dateValue} {$start}")->subMinutes(15);
-        $closesAt = Carbon::parse("{$dateValue} {$end}")->addMinutes(30);
+        $applicationTimezone = config('app.timezone', 'UTC');
+        $dateValue = $date instanceof Carbon
+            ? $date->copy()->setTimezone($applicationTimezone)->format('Y-m-d')
+            : (string) $date;
+        $opensAt = Carbon::parse("{$dateValue} {$start}", $applicationTimezone)->subMinutes(15);
+        $closesAt = Carbon::parse("{$dateValue} {$end}", $applicationTimezone);
+
+        // A consultation may cross midnight (for example 23:45–00:15).
+        // Interpret an end time earlier than the start as the following day.
+        if ($closesAt->lessThanOrEqualTo($opensAt->copy()->addMinutes(15))) {
+            $closesAt->addDay();
+        }
+
+        $closesAt->addMinutes(30);
 
         return now()->lt($opensAt) || now()->gt($closesAt);
     }

@@ -20,15 +20,25 @@ class StaffPatientManagementTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected Branch $branch1;
+
     protected Branch $branch2;
+
     protected ClinicStaff $doctor;
+
     protected ClinicStaff $nurseViewOnly;
+
     protected ClinicStaff $secretaryManage;
+
     protected ClinicStaff $staffNoPerms;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Patient $otherClinicPatient;
 
     protected function setUp(): void
@@ -231,7 +241,7 @@ class StaffPatientManagementTest extends TestCase
         $token = $this->doctor->createToken('doc_token', ['guard:staff'])->plainTextToken;
 
         // 1. List all patients of clinic 1
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/staff/patients');
 
         $response->assertStatus(200)
@@ -240,7 +250,7 @@ class StaffPatientManagementTest extends TestCase
             ->assertJsonPath('data.pagination.total', 2);
 
         // 2. Search by name
-        $searchNameResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $searchNameResponse = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/staff/patients?search=مريم');
 
         $searchNameResponse->assertStatus(200)
@@ -248,7 +258,7 @@ class StaffPatientManagementTest extends TestCase
             ->assertJsonPath('data.patients.0.name', 'مريم طارق الشامي');
 
         // 3. Search by phone
-        $searchPhoneResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $searchPhoneResponse = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/staff/patients?search=01055556666');
 
         $searchPhoneResponse->assertStatus(200)
@@ -263,7 +273,7 @@ class StaffPatientManagementTest extends TestCase
     {
         $token = $this->doctor->createToken('doc_token', ['guard:staff'])->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson("/api/v1/staff/patients/{$this->patient1->id}");
 
         $response->assertStatus(200)
@@ -285,19 +295,19 @@ class StaffPatientManagementTest extends TestCase
         $nurseToken = $this->nurseViewOnly->createToken('nurse_token', ['guard:staff'])->plainTextToken;
 
         // Can list patients
-        $listResponse = $this->withHeader('Authorization', 'Bearer ' . $nurseToken)
+        $listResponse = $this->withHeader('Authorization', 'Bearer '.$nurseToken)
             ->getJson('/api/v1/staff/patients');
         $listResponse->assertStatus(200)
             ->assertJsonPath('success', true);
 
         // Can view patient file
-        $showResponse = $this->withHeader('Authorization', 'Bearer ' . $nurseToken)
+        $showResponse = $this->withHeader('Authorization', 'Bearer '.$nurseToken)
             ->getJson("/api/v1/staff/patients/{$this->patient1->id}");
         $showResponse->assertStatus(200)
             ->assertJsonPath('success', true);
 
         // CANNOT update patient contact / notes
-        $updateResponse = $this->withHeader('Authorization', 'Bearer ' . $nurseToken)
+        $updateResponse = $this->withHeader('Authorization', 'Bearer '.$nurseToken)
             ->putJson("/api/v1/staff/patients/{$this->patient1->id}", [
                 'name' => 'اسم معدل',
                 'phone' => '01055556666',
@@ -313,7 +323,7 @@ class StaffPatientManagementTest extends TestCase
     {
         $secToken = $this->secretaryManage->createToken('sec_token', ['guard:staff'])->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $secToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$secToken)
             ->putJson("/api/v1/staff/patients/{$this->patient1->id}", [
                 'name' => 'محمود مصطفى السيد المعدل',
                 'phone' => '01055559999',
@@ -333,8 +343,11 @@ class StaffPatientManagementTest extends TestCase
             'id' => $this->patient1->id,
             'name' => 'محمود مصطفى السيد المعدل',
             'phone' => '01055559999',
-            'notes' => 'تم تحديث الملاحظات التشغيلية: يحتاج نظارة قراءة بعد فحص اليوم.',
         ]);
+        $this->assertSame(
+            'تم تحديث الملاحظات التشغيلية: يحتاج نظارة قراءة بعد فحص اليوم.',
+            $this->patient1->fresh()->notes
+        );
     }
 
     /** @test */
@@ -342,7 +355,7 @@ class StaffPatientManagementTest extends TestCase
     {
         $token = $this->staffNoPerms->createToken('no_perm_token', ['guard:staff'])->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/staff/patients');
 
         $response->assertStatus(403)
@@ -355,7 +368,7 @@ class StaffPatientManagementTest extends TestCase
     {
         $patientToken = $this->patient1->createToken('pat_token', ['guard:patient'])->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $patientToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$patientToken)
             ->getJson('/api/v1/staff/patients');
 
         $response->assertStatus(403)
@@ -369,7 +382,7 @@ class StaffPatientManagementTest extends TestCase
         $doctorToken = $this->doctor->createToken('doc_token', ['guard:staff'])->plainTextToken;
 
         // Doctor of clinic 1 tries to view patient belonging to clinic 2
-        $response = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
             ->getJson("/api/v1/staff/patients/{$this->otherClinicPatient->id}");
 
         $response->assertStatus(404)
@@ -377,7 +390,7 @@ class StaffPatientManagementTest extends TestCase
             ->assertJsonPath('message', 'المريض غير موجود في هذه العيادة.');
 
         // Doctor of clinic 1 tries to update patient belonging to clinic 2
-        $updateResponse = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+        $updateResponse = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
             ->putJson("/api/v1/staff/patients/{$this->otherClinicPatient->id}", [
                 'name' => 'محاولة اختراق عيادة أخرى',
                 'phone' => '01099990000',
@@ -394,7 +407,7 @@ class StaffPatientManagementTest extends TestCase
         $doctorToken = $this->doctor->createToken('doc_token', ['guard:staff'])->plainTextToken;
 
         // Trying to update patient1 with patient2's phone number
-        $response = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
             ->putJson("/api/v1/staff/patients/{$this->patient1->id}", [
                 'name' => 'محمود',
                 'phone' => $this->patient2->phone, // duplicate

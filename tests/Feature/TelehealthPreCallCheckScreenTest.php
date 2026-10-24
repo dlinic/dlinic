@@ -15,7 +15,7 @@ class TelehealthPreCallCheckScreenTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('فحص تجهيزات الاتصال');
         $response->assertSee('التحقق من الكاميرا والمايك قبل المكالمة');
-        $response->assertSee('د. أحمد خليل');
+        $response->assertSee('طبيب العيادة');
         $response->assertSee('الكاميرا وجودة الصورة');
         $response->assertSee('الميكروفون ونقاء الصوت');
         $response->assertSee('سرعة واستقرار الإنترنت');

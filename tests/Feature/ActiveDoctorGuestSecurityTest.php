@@ -62,6 +62,6 @@ class ActiveDoctorGuestSecurityTest extends TestCase
         // 4. Assert placeholder and security containers exist
         $this->assertStringContainsString('id="active-doctor-skeleton"', $content);
         $this->assertStringContainsString('id="active-doctor-unauth"', $content);
-        $this->assertStringContainsString('stethoscope', $content);
+        $this->assertStringContainsString('lock', $content);
     }
 }

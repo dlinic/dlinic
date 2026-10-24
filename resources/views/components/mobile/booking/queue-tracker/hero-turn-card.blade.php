@@ -1,8 +1,8 @@
 @props([
-    'currentTurn' => 12,
-    'myTurn' => 15,
-    'remainingPatients' => 2,
-    'estimatedWaitTime' => '18 دقيقة',
+    'currentTurn' => 0,
+    'myTurn' => 0,
+    'remainingPatients' => 0,
+    'estimatedWaitTime' => 'غير متاح',
 ])
 
 {{--

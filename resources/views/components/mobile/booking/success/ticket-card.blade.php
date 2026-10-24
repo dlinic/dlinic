@@ -1,10 +1,10 @@
 @props([
-    'doctorName' => 'د. سارة أحمد حسن',
-    'service' => 'كشف أطفال عام واستشارة',
-    'date' => 'الخميس 19 أكتوبر 2026',
-    'time' => '10:00 ص',
-    'branch' => 'فرع الدقي - شارع مصدق، الجيزة',
-    'paymentMethod' => 'سداد إلكتروني مؤكد وموثق',
+    'doctorName' => 'غير محدد',
+    'service' => 'غير محدد',
+    'date' => 'غير محدد',
+    'time' => '--',
+    'branch' => 'غير محدد',
+    'paymentMethod' => 'غير متاح',
     'qrCode' => '',
 ])
 
@@ -66,7 +66,7 @@
                 <span class="font-bold">حالة الدفع</span>
             </div>
             <span class="font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl border border-emerald-500/20 text-xs whitespace-nowrap">
-                {{ $paymentMethod ?: 'الدفع عند الوصول (كاش)' }}
+                {{ $paymentMethod ?: 'غير متاح' }}
             </span>
         </div>
     </div>
@@ -74,7 +74,11 @@
     <!-- QR Code Section with Dotted Ticket Separator -->
     <div class="pt-2.5 border-t border-dashed border-clinic-border/70 flex flex-col items-center space-y-1.5 text-center">
         <div class="p-2 bg-white dark:bg-white rounded-2xl shadow-xs border border-slate-200">
-            <img src="{{ $qrCode ?: 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=APT-SUCCESS' }}" alt="QR Code" class="w-28 h-28 object-contain" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=APT-SUCCESS'"/>
+            @if($qrCode)
+                <img src="{{ $qrCode }}" alt="QR Code" class="w-28 h-28 object-contain" />
+            @else
+                <div class="w-28 h-28 flex items-center justify-center text-center text-[10px] text-slate-500 font-bold">كود الحجز متاح في التذكرة</div>
+            @endif
         </div>
         <span class="text-[10px] text-clinic-muted font-bold block leading-relaxed max-w-[260px]">
             أظهر هذا الرمز لموظف الاستقبال عند الوصول لتسجيل حضورك فوراً

@@ -1,5 +1,6 @@
 @props([
     'total' => 350,
+    'appointmentId' => null,
     'url' => null,
     'formId' => null,
     'buttonId' => 'submit-payment-btn',
@@ -18,6 +19,8 @@
 <div class="space-y-1.5">
     <button type="button"
             id="{{ $buttonId }}"
+            @disabled(empty($appointmentId))
+            data-appointment-id="{{ $appointmentId ?? '' }}"
             class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer select-none text-center">
         <span id="payment-btn-text">تأكيد الحجز وسداد ({{ $total }} ج.م)</span>
     </button>
@@ -79,6 +82,12 @@
     if (btn) {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
+
+            const appointmentId = Number.parseInt(btn.dataset.appointmentId || '', 10);
+            if (!Number.isInteger(appointmentId) || appointmentId < 1) {
+                if (window.showToast) window.showToast('لا يوجد موعد صالح لإتمام السداد.', 'warning');
+                return;
+            }
 
             // Validation for wallet if selected
             if (currentMethod === 'paymob_wallet') {

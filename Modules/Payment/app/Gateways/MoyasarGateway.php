@@ -14,6 +14,7 @@ use Modules\Payment\DTO\WebhookResult;
 class MoyasarGateway implements PaymentGatewayInterface
 {
     protected array $credentials = [];
+
     protected string $baseUrl;
 
     public function __construct()
@@ -29,9 +30,10 @@ class MoyasarGateway implements PaymentGatewayInterface
     public function setCredentials(array $credentials): self
     {
         $this->credentials = $credentials;
-        if (!empty($credentials['base_url'])) {
+        if (! empty($credentials['base_url'])) {
             $this->baseUrl = $credentials['base_url'];
         }
+
         return $this;
     }
 
@@ -55,17 +57,17 @@ class MoyasarGateway implements PaymentGatewayInterface
             $response = Http::withBasicAuth($apiKey, '')
                 ->timeout(15)
                 ->post("{$this->baseUrl}/invoices", [
-                    'amount'      => $amountHalalas,
-                    'currency'    => $currency,
+                    'amount' => $amountHalalas,
+                    'currency' => $currency,
                     'description' => "حجز موعد #{$payload->orderId} - عيادة طبيب",
-                    'callback_url'=> $payload->redirectUrl ?? url('/api/v1/payments/moyasar/callback'),
-                    'back_url'    => $payload->redirectUrl ?? url('/mobile/booking/payment'),
-                    'metadata'    => array_merge([
-                        'order_id'       => $payload->orderId,
-                        'clinic_id'      => $payload->clinicId,
-                        'patient_id'     => $payload->patientId,
+                    'callback_url' => $payload->redirectUrl ?? url('/api/v1/payments/moyasar/callback'),
+                    'back_url' => $payload->redirectUrl ?? url('/mobile/booking/payment'),
+                    'metadata' => array_merge([
+                        'order_id' => $payload->orderId,
+                        'clinic_id' => $payload->clinicId,
+                        'patient_id' => $payload->patientId,
                         'appointment_id' => $payload->appointmentId,
-                        'customer_name'  => $payload->customerName,
+                        'customer_name' => $payload->customerName,
                         'customer_phone' => $payload->customerPhone,
                     ], $payload->extra),
                 ]);
@@ -73,7 +75,7 @@ class MoyasarGateway implements PaymentGatewayInterface
             if ($response->successful()) {
                 $data = $response->json();
                 $invoiceUrl = $data['url'] ?? null;
-                $invoiceId  = (string) ($data['id'] ?? '');
+                $invoiceId = (string) ($data['id'] ?? '');
 
                 return PaymentResponse::success(
                     redirectUrl: $invoiceUrl,
@@ -85,15 +87,16 @@ class MoyasarGateway implements PaymentGatewayInterface
             }
 
             Log::error('Moyasar Invoice Creation Failed', [
-                'status'   => $response->status(),
-                'response' => $response->body(),
+                'status' => $response->status(),
             ]);
 
-            $errMsg = $response->json('message') ?? 'فشل إنشاء جلسة الدفع لدى بوابة Moyasar.';
-            return PaymentResponse::failed($errMsg, $response->json() ?? []);
+            return PaymentResponse::failed('فشل إنشاء جلسة الدفع لدى بوابة Moyasar.');
         } catch (\Throwable $e) {
-            Log::error('Moyasar Initiate Payment Exception: ' . $e->getMessage());
-            return PaymentResponse::failed('تعذر الاتصال ببوابة Moyasar: ' . $e->getMessage());
+            Log::error('Moyasar payment initiation exception', [
+                'exception' => get_class($e),
+            ]);
+
+            return PaymentResponse::failed('تعذر الاتصال ببوابة Moyasar. يرجى المحاولة مرة أخرى لاحقاً.');
         }
     }
 
@@ -102,14 +105,12 @@ class MoyasarGateway implements PaymentGatewayInterface
      */
     public function verifyWebhook(array $payload, ?string $signature): bool
     {
-        // If a secret token is configured in credentials, verify it
         $secret = $this->credentials['hmac_secret'] ?? null;
-        if (!empty($secret) && !empty($signature)) {
-            return hash_equals($secret, $signature);
+        if (empty($secret) || empty($signature)) {
+            return false;
         }
 
-        // If no secret configured or payload contains valid ID and status, accept standard authenticated webhook
-        return !empty($payload['id']) && !empty($payload['status']);
+        return hash_equals((string) $secret, (string) $signature);
     }
 
     /**
@@ -129,11 +130,11 @@ class MoyasarGateway implements PaymentGatewayInterface
         $sourceType = $payload['source']['type'] ?? 'creditcard';
         $company = strtolower((string) ($payload['source']['company'] ?? ''));
         $paymentMethod = match (true) {
-            $sourceType === 'applepay'  => 'applepay',
-            $sourceType === 'stcpay'    => 'stcpay',
-            $sourceType === 'sadad'     => 'sadad',
-            $company === 'mada'         => 'mada',
-            default                     => 'creditcard',
+            $sourceType === 'applepay' => 'applepay',
+            $sourceType === 'stcpay' => 'stcpay',
+            $sourceType === 'sadad' => 'sadad',
+            $company === 'mada' => 'mada',
+            default => 'creditcard',
         };
 
         if ($isSuccess) {
@@ -148,6 +149,7 @@ class MoyasarGateway implements PaymentGatewayInterface
         }
 
         $errMsg = $payload['source']['message'] ?? $payload['message'] ?? 'فشلت عملية الدفع لدى Moyasar';
+
         return WebhookResult::failure($errMsg, $payload);
     }
 
@@ -173,15 +175,14 @@ class MoyasarGateway implements PaymentGatewayInterface
                 ];
             }
 
-            $errMsg = $response->json('message') ?? 'فشل التحقق من صحة المفتاح (رمز الاستجابة: ' . $response->status() . ')';
             return [
                 'success' => false,
-                'message' => 'فشل التحقق من مفتاح Moyasar: ' . $errMsg,
+                'message' => 'فشل التحقق من مفتاح Moyasar.',
             ];
         } catch (\Throwable $e) {
             return [
                 'success' => false,
-                'message' => 'تعذر الاتصال بسيرفرات Moyasar: ' . $e->getMessage(),
+                'message' => 'تعذر الاتصال بسيرفرات Moyasar. يرجى المحاولة مرة أخرى لاحقاً.',
             ];
         }
     }
@@ -207,20 +208,23 @@ class MoyasarGateway implements PaymentGatewayInterface
 
             if ($response->successful() && in_array($response->json('status'), ['refunded', 'paid', 'initiated'], true)) {
                 return [
-                    'success'        => true,
+                    'success' => true,
                     'transaction_id' => (string) ($response->json('id') ?? $transactionId),
-                    'message'        => 'تم استرداد المبلغ بنجاح عبر Moyasar.',
-                    'raw_data'       => $response->json(),
+                    'message' => 'تم استرداد المبلغ بنجاح عبر Moyasar.',
+                    'raw_data' => $response->json(),
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => 'فشل استرداد المبلغ من Moyasar: ' . ($response->json('message') ?? $response->body()),
+                'message' => 'فشل استرداد المبلغ من Moyasar.',
             ];
         } catch (\Throwable $e) {
-            Log::error('Moyasar Refund Exception: ' . $e->getMessage());
-            return ['success' => false, 'message' => 'حدث خطأ أثناء طلب الاسترداد من Moyasar: ' . $e->getMessage()];
+            Log::error('Moyasar refund exception', [
+                'exception' => get_class($e),
+            ]);
+
+            return ['success' => false, 'message' => 'حدث خطأ أثناء طلب الاسترداد من Moyasar.'];
         }
     }
 
@@ -241,7 +245,10 @@ class MoyasarGateway implements PaymentGatewayInterface
 
             return $response->successful() ? $response->json() : null;
         } catch (\Throwable $e) {
-            Log::warning("Moyasar Inquire Transaction Error [{$transactionId}]: " . $e->getMessage());
+            Log::warning('Moyasar transaction inquiry exception', [
+                'exception' => get_class($e),
+            ]);
+
             return null;
         }
     }

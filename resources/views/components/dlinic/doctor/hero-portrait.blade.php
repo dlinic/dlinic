@@ -1,6 +1,6 @@
 @props([
-    'name' => 'د. أحمد خليل',
-    'avatar' => '/images/dlinic/doctor_clean_hero.png',
+    'name' => 'د. سارة أحمد حسن',
+    'avatar' => '/images/doctors/dr_sara_portrait.png',
     'backUrl' => '/mobile/home',
 ])
 
@@ -23,7 +23,7 @@
             </button>
 
             <button type="button"
-                    onclick="if (navigator.share) { navigator.share({ title: 'عيادة د. أحمد خليل', url: window.location.href }); } else { alert('تم نسخ رابط بروفايل الطبيب بنجاح'); }"
+                    onclick="if (navigator.share) { navigator.share({ title: 'عيادة {{ $name }}', url: window.location.href }); } else { alert('تم نسخ رابط بروفايل الطبيب بنجاح'); }"
                     class="w-10 h-10 rounded-full bg-clinic-card/90 backdrop-blur-md shadow-xs border border-clinic-border flex items-center justify-center text-clinic-text hover:text-clinic-primary active:scale-95 transition-all">
                 <span class="material-symbols-outlined text-[20px]">share</span>
             </button>

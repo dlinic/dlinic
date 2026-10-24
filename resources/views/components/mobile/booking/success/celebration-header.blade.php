@@ -1,5 +1,5 @@
 @props([
-    'bookingId' => 'APT-2026-908',
+    'bookingId' => '',
     'title' => 'تم حجز موعدك بنجاح!',
 ])
 

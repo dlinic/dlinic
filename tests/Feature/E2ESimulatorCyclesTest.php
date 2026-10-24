@@ -157,8 +157,8 @@ class E2ESimulatorCyclesTest extends TestCase
 
         $checkResponse->assertStatus(200);
         $this->assertTrue($checkResponse->json('success'));
-        $this->assertEquals('patient', $checkResponse->json('user_type'));
-        $this->assertTrue($checkResponse->json('requires_register'), 'Must require registration');
+        $this->assertEquals('unknown', $checkResponse->json('user_type'));
+        $this->assertTrue($checkResponse->json('requires_authentication'), 'Phone lookup must stay privacy-preserving');
 
         // 2. Register Step 1 (Demographics & Password)
         $step1Response = $this->postJson('/api/v1/auth/patient-register-step1', [

@@ -23,8 +23,8 @@ class AudioConsultationScreenTest extends TestCase
         $response->assertSee(route('mobile.telehealth.chat'));
 
         // 2. Doctor avatar and waves
-        $response->assertSee('د. أحمد خليل');
-        $response->assertSee('استشاري أمراض القلب والقسطرة');
+        $response->assertSee('طبيب العيادة');
+        $response->assertSee('الاستشارات الطبية المتخصصة');
         $response->assertSee('audioCallTimer');
         $response->assertSee('audioEqualizerBars');
         $response->assertSee('جاري المحادثة الصوتية مع الطبيب');

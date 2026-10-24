@@ -1,7 +1,7 @@
 @props([
-    'clinicRoom' => 'غرفة الكشف 1 (الدور الثاني)',
-    'doctorStatus' => 'الطبيب متواجد حالياً ويقوم بالكشف',
-    'doctorName' => 'د. سارة أحمد حسن',
+    'clinicRoom' => 'غير محدد',
+    'doctorStatus' => 'غير متاح',
+    'doctorName' => 'غير محدد',
 ])
 
 {{--

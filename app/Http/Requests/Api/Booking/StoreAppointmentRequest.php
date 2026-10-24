@@ -20,18 +20,19 @@ class StoreAppointmentRequest extends FormRequest
             if (is_numeric($service)) {
                 $this->merge(['service_id' => (int) $service]);
             } elseif (is_string($service)) {
-                $map = [
-                    'clinical-checkup' => 1,
-                    'cardiac-consultation' => 2,
-                    'ecg' => 3,
-                    'stress-test' => 4,
-                    'telehealth' => 1,
-                ];
+                $clinicId = $this->input('clinic_id') ?: $this->header('X-Clinic-ID');
+                $user = $this->user();
+                if ($user instanceof \App\Models\Patient) {
+                    $clinicId = $clinicId ?: $user->clinic_id;
+                } elseif ($user instanceof \App\Models\ClinicStaff) {
+                    $clinicId = $clinicId ?: $user->clinic_id;
+                }
 
-                if (isset($map[$service])) {
-                    $this->merge(['service_id' => (int) $map[$service]]);
-                } else {
-                    $resolved = \App\Models\Service::where('title', 'like', "%{$service}%")->value('id');
+                if ($clinicId && preg_match('/^[1-9][0-9]*$/', (string) $clinicId)) {
+                    $resolved = \App\Models\Service::where('clinic_id', (int) $clinicId)
+                        ->where('is_active', true)
+                        ->where('title', 'like', "%{$service}%")
+                        ->value('id');
                     if ($resolved) {
                         $this->merge(['service_id' => (int) $resolved]);
                     }
@@ -70,9 +71,10 @@ class StoreAppointmentRequest extends FormRequest
             'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'patient_name' => ['nullable', 'string', 'max:255'],
-            'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet'],
+            'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet,moyasar_mada,moyasar_applepay,moyasar_creditcard,moyasar_stcpay,moyasar_sadad'],
             'is_followup' => ['nullable', 'boolean'],
             'consultation_type' => ['nullable', 'in:in_clinic,video_call'],
+            'idempotency_key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9._:-]{8,100}$/'],
         ];
     }
 
@@ -106,6 +108,7 @@ class StoreAppointmentRequest extends FormRequest
             'notes' => 'الملاحظات',
             'patient_name' => 'اسم المريض',
             'patient_phone' => 'رقم هاتف المريض',
+            'idempotency_key' => 'مفتاح منع تكرار الحجز',
         ];
     }
 }

@@ -62,13 +62,13 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     });
 
     // Patient & Staff shared: book, list, cancel, reschedule, pay
-    Route::post('/v1/appointments',                    [AppointmentController::class, 'store']);
+    Route::post('/v1/appointments',                    [AppointmentController::class, 'store'])->middleware('throttle:booking-create');
     Route::get('/v1/appointments',                     [AppointmentController::class, 'index']);
     Route::get('/v1/appointments/{id}',                [AppointmentController::class, 'show']);
     Route::get('/v1/patient/appointments',             [AppointmentController::class, 'patientAppointments']);
     Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
     Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
-    Route::post('/v1/appointments/{id}/pay',           [AppointmentController::class, 'pay']);
+    Route::post('/v1/appointments/{id}/pay',           [AppointmentController::class, 'pay'])->middleware('throttle:payment-init');
     Route::get('/v1/appointments/{id}/payment-status',  [AppointmentController::class, 'paymentStatus']);
 
     // Patient Real-time Queue Tracking (Live from home)
@@ -100,5 +100,4 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:mana
     Route::delete('/v1/services/{id}',                  [ServiceController::class, 'destroy']);
     Route::patch('/v1/services/{id}/toggle-status',      [ServiceController::class, 'toggleStatus']);
 });
-
 

@@ -1,22 +1,22 @@
 @props([
-    'bookingId' => 'APT-2026-0001',
-    'status' => 'مؤكد ومعتمد',
-    'statusKey' => 'confirmed',
-    'doctorName' => 'د. سارة أحمد حسن',
-    'doctorSpecialty' => 'استشاري أول طب الأطفال والحديثي الولادة',
+    'bookingId' => '',
+    'status' => 'غير محدد',
+    'statusKey' => 'unknown',
+    'doctorName' => 'غير محدد',
+    'doctorSpecialty' => 'غير محدد',
     'avatar' => '',
-    'service' => 'كشف أطفال عام واستشارة',
-    'patientName' => 'محمد صابر',
-    'patientPhone' => '01099248764',
-    'date' => 'الخميس 19 أكتوبر 2026',
-    'time' => '10:00 ص',
-    'fee' => '350 ج.م',
-    'paidStatus' => 'الدفع عند الوصول (كاش)',
+    'service' => 'غير محدد',
+    'patientName' => 'غير محدد',
+    'patientPhone' => '',
+    'date' => 'غير محدد',
+    'time' => '--',
+    'fee' => 'غير متاح',
+    'paidStatus' => 'غير محدد',
     'qrCode' => '',
 ])
 
 @php
-    $resolvedAvatar = $avatar ?: asset('images/doctors/dr_sara_portrait.png');
+    $resolvedAvatar = $avatar ?: null;
     $statusBadgeClass = match($statusKey) {
         'confirmed' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
         'cancelled', 'rejected' => 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
@@ -53,10 +53,15 @@
     <div class="p-4 border-b border-clinic-border/60">
         <div class="flex items-center gap-3.5">
             <div class="relative shrink-0 w-14 h-14">
-                <img src="{{ $resolvedAvatar }}"
-                     alt="{{ $doctorName }}"
-                     class="w-14 h-14 rounded-2xl object-cover border border-clinic-border shadow-2xs"
-                     onerror="this.src='{{ asset('images/doctors/dr_sara_portrait.png') }}'"/>
+                @if ($resolvedAvatar)
+                    <img src="{{ $resolvedAvatar }}"
+                         alt="{{ $doctorName }}"
+                         class="w-14 h-14 rounded-2xl object-cover border border-clinic-border shadow-2xs"/>
+                @else
+                    <div class="w-14 h-14 rounded-2xl bg-clinic-primary/10 text-clinic-primary border border-clinic-border flex items-center justify-center">
+                        <span class="material-symbols-outlined text-[24px]">medical_services</span>
+                    </div>
+                @endif
             </div>
             <div class="min-w-0 flex-1">
                 <h4 class="text-sm font-black text-clinic-text truncate">{{ $doctorName }}</h4>
@@ -137,10 +142,11 @@
                 <div class="absolute bottom-1 right-1 w-3 h-3 border-b-2 border-r-2 border-clinic-primary rounded-br-md"></div>
                 <div class="absolute bottom-1 left-1 w-3 h-3 border-b-2 border-l-2 border-clinic-primary rounded-bl-md"></div>
 
-                <img src="{{ $qrCode ?: 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($bookingId) }}"
-                     alt="QR Code"
-                     class="w-36 h-36 object-contain"
-                     onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={{ urlencode($bookingId) }}'"/>
+                @if($qrCode)
+                    <img src="{{ $qrCode }}" alt="QR Code" class="w-36 h-36 object-contain" />
+                @else
+                    <div class="w-36 h-36 flex items-center justify-center text-center text-[10px] text-slate-500 font-bold">{{ $bookingId ?: 'كود الحجز' }}</div>
+                @endif
             </div>
             <span class="text-[10px] text-clinic-muted font-bold block leading-relaxed max-w-[270px]">
                 امسح الرمز في كشك الاستقبال بالعيادة لتسجيل الحضور فوراً

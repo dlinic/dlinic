@@ -17,9 +17,13 @@ class DoctorStaffManagementTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected ClinicStaff $doctor;
+
     protected ClinicStaff $secretary;
+
     protected Role $secretaryRole;
+
     protected Branch $branch;
 
     protected function setUp(): void
@@ -108,20 +112,20 @@ class DoctorStaffManagementTest extends TestCase
         $token = $this->secretary->createToken('test_token', ['guard:staff'])->plainTextToken;
 
         // Try listing roles
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/doctor/roles');
 
         $response->assertStatus(403)
             ->assertJson([
                 'success' => false,
-                'message' => 'غير مصرح بهذا الإجراء. هذا الإجراء مخصص للطبيب مالك العيادة فقط.'
+                'message' => 'غير مصرح بهذا الإجراء. هذا الإجراء مخصص للطبيب مالك العيادة فقط.',
             ]);
 
         // Try creating a role
-        $response2 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response2 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/roles', [
                 'name' => 'تمريض جديد',
-                'permissions' => ['appointments.read']
+                'permissions' => ['appointments.read'],
             ]);
 
         $response2->assertStatus(403);
@@ -133,17 +137,17 @@ class DoctorStaffManagementTest extends TestCase
         $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
 
         // List Permissions
-        $response1 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response1 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/doctor/permissions');
         $response1->assertStatus(200)->assertJsonCount(2, 'data');
 
         // List Roles
-        $response2 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response2 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/doctor/roles');
         $response2->assertStatus(200)->assertJsonCount(2, 'data');
 
         // List Staff (Only secretary, doctor owner is excluded)
-        $response3 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response3 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/doctor/staff');
         $response3->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -157,10 +161,10 @@ class DoctorStaffManagementTest extends TestCase
         $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
 
         // Create new role (Success)
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/roles', [
                 'name' => 'مساعد طبي',
-                'permissions' => ['appointments.read']
+                'permissions' => ['appointments.read'],
             ]);
 
         $response->assertStatus(201);
@@ -170,10 +174,10 @@ class DoctorStaffManagementTest extends TestCase
         ]);
 
         // Create same role again (Should fail with clean 422, not 500)
-        $response2 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response2 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/roles', [
                 'name' => 'مساعد طبي',
-                'permissions' => ['appointments.read']
+                'permissions' => ['appointments.read'],
             ]);
 
         $response2->assertStatus(422)
@@ -194,7 +198,7 @@ class DoctorStaffManagementTest extends TestCase
         ]);
 
         // 1. Try to create staff with the patient's phone
-        $response1 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response1 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/staff', [
                 'name' => 'ممرضة جديدة',
                 'phone' => '0555555555',
@@ -209,7 +213,7 @@ class DoctorStaffManagementTest extends TestCase
             ->assertJsonValidationErrors('phone');
 
         // 2. Try to create staff with the patient's email
-        $response2 = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response2 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/staff', [
                 'name' => 'ممرضة جديدة',
                 'phone' => '0503334445',
@@ -234,7 +238,7 @@ class DoctorStaffManagementTest extends TestCase
         $this->assertCount(1, $this->secretary->tokens);
 
         // Deactivate secretary
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->patchJson("/api/v1/doctor/staff/{$this->secretary->id}/toggle-status", [
                 'is_active' => false,
             ]);
@@ -294,10 +298,10 @@ class DoctorStaffManagementTest extends TestCase
         $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
 
         // Create nurse staff with alias 'nursing'
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/staff', [
                 'name' => 'نورا خالد',
-                'phone' => '0509998877',
+                'phone' => '01099988770',
                 'email' => 'nora@clinic.com',
                 'password' => 'secret12345',
                 'staff_type' => 'nursing',
@@ -319,7 +323,7 @@ class DoctorStaffManagementTest extends TestCase
                     'is_active',
                     'branches',
                     'created_at',
-                ]
+                ],
             ])
             ->assertJson([
                 'success' => true,
@@ -331,15 +335,15 @@ class DoctorStaffManagementTest extends TestCase
                         [
                             'id' => $this->branch->id,
                             'name' => $this->branch->name,
-                        ]
-                    ]
-                ]
+                        ],
+                    ],
+                ],
             ]);
 
         // Attempt login via staff login endpoint to prove password is NOT double-hashed
         $loginResponse = $this->postJson('/api/v1/auth/staff-login', [
             'clinic_id' => $this->clinic->id,
-            'phone' => '0509998877',
+            'phone' => '01099988770',
             'password' => 'secret12345',
         ]);
 
@@ -350,7 +354,7 @@ class DoctorStaffManagementTest extends TestCase
 
         // Test showStaff endpoint
         $staffId = $response->json('data.id');
-        $showResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $showResponse = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson("/api/v1/doctor/staff/{$staffId}");
 
         $showResponse->assertStatus(200)
@@ -360,7 +364,7 @@ class DoctorStaffManagementTest extends TestCase
                     'id' => $staffId,
                     'name' => 'نورا خالد',
                     'staff_type' => 'nurse',
-                ]
+                ],
             ]);
     }
 
@@ -386,17 +390,17 @@ class DoctorStaffManagementTest extends TestCase
         ]);
 
         // Attempt to create role with payments.manage (feature not enabled)
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/roles', [
                 'name' => 'أمين الصندوق',
-                'permissions' => ['payments.manage']
+                'permissions' => ['payments.manage'],
             ]);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors('permissions.0');
 
         // Test showRole endpoint for existing role
-        $showRoleResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $showRoleResponse = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson("/api/v1/doctor/roles/{$this->secretaryRole->id}");
 
         $showRoleResponse->assertStatus(200)
@@ -405,7 +409,7 @@ class DoctorStaffManagementTest extends TestCase
                 'data' => [
                     'id' => $this->secretaryRole->id,
                     'name' => 'سكرتيرة',
-                ]
+                ],
             ]);
     }
 
@@ -415,16 +419,16 @@ class DoctorStaffManagementTest extends TestCase
         $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
         $doctorRole = Role::where('clinic_id', $this->clinic->id)->where('is_default', true)->first();
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->putJson("/api/v1/doctor/roles/{$doctorRole->id}", [
                 'name' => 'تعديل الدور',
-                'permissions' => ['appointments.read']
+                'permissions' => ['appointments.read'],
             ]);
 
         $response->assertStatus(422)
             ->assertJson([
                 'success' => false,
-                'message' => 'لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).'
+                'message' => 'لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
             ]);
     }
 
@@ -435,7 +439,7 @@ class DoctorStaffManagementTest extends TestCase
         $doctorRole = Role::where('clinic_id', $this->clinic->id)->where('is_default', true)->first();
 
         // Attempt store staff with doctor's default role
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/doctor/staff', [
                 'name' => 'ممرضة جديدة',
                 'phone' => '0508887766',
@@ -458,7 +462,7 @@ class DoctorStaffManagementTest extends TestCase
         $this->assertCount(1, $this->secretary->tokens);
 
         // Doctor updates secretary password
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->putJson("/api/v1/doctor/staff/{$this->secretary->id}", [
                 'name' => $this->secretary->name,
                 'phone' => $this->secretary->phone,
@@ -505,7 +509,7 @@ class DoctorStaffManagementTest extends TestCase
         $otherDoctorToken = $otherDoctor->createToken('other_doc_token', ['guard:staff'])->plainTextToken;
 
         // 2. Doctor of second clinic can register a nurse using the SAME phone as secretary in first clinic
-        $response = $this->withHeader('Authorization', 'Bearer ' . $otherDoctorToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$otherDoctorToken)
             ->postJson('/api/v1/doctor/staff', [
                 'name' => 'ممرضة العيادة الثانية',
                 'phone' => $this->secretary->phone, // same phone as first clinic's secretary!

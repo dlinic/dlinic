@@ -17,7 +17,7 @@ class MyAppointmentsScreenTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('مواعيدي وكشوفاتي');
-        $response->assertSee('سجل الزيارات والمواعيد الطبية');
+        $response->assertSee('لا توجد مواعيد قادمة');
         $response->assertSee('القادمة');
         $response->assertSee('السابقة');
         $response->assertSee('الملغاة');

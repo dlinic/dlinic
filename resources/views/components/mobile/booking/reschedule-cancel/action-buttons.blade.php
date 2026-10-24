@@ -1,7 +1,7 @@
 @props([
-    'rescheduleUrl' => '/mobile/booking',
-    'bookingCode' => 'APT-2026-908',
-    'appointmentId' => 1,
+    'rescheduleUrl' => '#',
+    'bookingCode' => '',
+    'appointmentId' => null,
 ])
 
 {{--

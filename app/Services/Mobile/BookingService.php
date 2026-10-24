@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Mobile;
 
 use App\Models\Branch;
-use App\Models\Clinic;
 use App\Models\ClinicAppointmentSetting;
 use App\Models\Schedule;
 use App\Models\ScheduleException;
@@ -20,15 +19,15 @@ class BookingService
      */
     public function getAvailableBranches(?int $clinicId = null): array
     {
+        if (! $clinicId) {
+            return [];
+        }
+
         try {
-            $query = Branch::where('status', 'active');
-            if ($clinicId) {
-                $query->where('clinic_id', $clinicId);
-            }
+            $query = Branch::where('status', 'active')
+                ->whereHas('clinic', fn ($q) => $q->where('status', 'active'));
+            $query->where('clinic_id', $clinicId);
             $dbBranches = $query->get();
-            if ($dbBranches->isEmpty() && $clinicId) {
-                $dbBranches = Branch::where('status', 'active')->get();
-            }
             if ($dbBranches->isNotEmpty()) {
                 return $dbBranches->map(function ($b, $index) {
                     $city = str_contains($b->address ?? '', 'الجيزة') ? 'الجيزة' : (str_contains($b->address ?? '', 'الإسكندرية') ? 'الإسكندرية' : 'القاهرة');
@@ -38,77 +37,26 @@ class BookingService
                         'name' => $b->name,
                         'city' => $city,
                         'tag' => $b->name,
-                        'address' => $b->address ?? 'شارع رئيسي',
+                        'address' => $b->address,
                         'icon' => $index === 0 ? 'apartment' : ($index === 1 ? 'domain' : 'location_city'),
-                        'phone' => $b->phone ?? '19XXX',
-                        'landline' => $b->phone ?? '+20 2 2500 0000',
-                        'whatsapp' => $b->phone ?? '+20 100 000 0000',
-                        'lat' => 30.0444,
-                        'lng' => 31.2357,
+                        'phone' => $b->phone,
+                        'landline' => $b->phone,
+                        'whatsapp' => $b->phone,
+                        'lat' => null,
+                        'lng' => null,
                         'type' => $index === 0 ? 'primary' : 'secondary',
                         'is_available' => true,
-                        'working_days' => 'يومياً (السبت إلى الخميس)',
-                        'working_hours' => '10:00 ص - 10:00 م',
+                        'working_days' => null,
+                        'working_hours' => null,
                     ];
                 })->toArray();
             }
         } catch (\Throwable) {
-            // Fallback to static if table not accessible
+            // Fail closed when the clinic catalog cannot be read.
         }
 
-        return [
-            [
-                'id' => '1',
-                'name' => 'فرع مدينة نصر',
-                'city' => 'القاهرة',
-                'tag' => 'الفرع الرئيسي • القاهرة',
-                'address' => 'شارع الطيران بجوار مستشفى الجولف، مدينة نصر، القاهرة',
-                'icon' => 'apartment',
-                'phone' => '19XXX',
-                'landline' => '+20 2 2260 0000',
-                'whatsapp' => '+20 100 000 0000',
-                'lat' => 30.0561,
-                'lng' => 31.3301,
-                'type' => 'primary',
-                'is_available' => true,
-                'working_days' => 'السبت إلى الخميس',
-                'working_hours' => '10:00 ص - 10:00 م',
-            ],
-            [
-                'id' => 'lauran',
-                'name' => 'فرع لوران',
-                'city' => 'الإسكندرية',
-                'tag' => 'فرع الإسكندرية 2',
-                'address' => 'طريق الحرية، لوران، الإسكندرية',
-                'icon' => 'domain',
-                'phone' => null,
-                'landline' => '+20 3 580 0000',
-                'whatsapp' => '+20 101 000 0000',
-                'lat' => 31.2483,
-                'lng' => 29.9774,
-                'type' => 'primary',
-                'is_available' => true,
-                'working_days' => 'الأحد، الأربعاء، الجمعة',
-                'working_hours' => '10:00 ص - 10:00 م',
-            ],
-            [
-                'id' => 'maadi',
-                'name' => 'فرع المعادي',
-                'city' => 'القاهرة',
-                'tag' => 'فرع القاهرة',
-                'address' => 'شارع النصر، المعادي، القاهرة',
-                'icon' => 'location_city',
-                'phone' => '19XXX',
-                'landline' => '+20 2 2500 0000',
-                'whatsapp' => '+20 102 000 0000',
-                'lat' => 29.9602,
-                'lng' => 31.2569,
-                'type' => 'primary',
-                'is_available' => true,
-                'working_days' => 'السبت إلى الأربعاء',
-                'working_hours' => '04:00 م - 09:00 م',
-            ],
-        ];
+        return [];
+
     }
 
     /**
@@ -118,28 +66,27 @@ class BookingService
      */
     public function getAvailableServices(?int $clinicId = null): array
     {
+        if (! $clinicId) {
+            return [];
+        }
+
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('services')) {
                 $query = \Illuminate\Support\Facades\DB::table('services')->where('is_active', 1);
-                if ($clinicId) {
-                    $query->where('clinic_id', $clinicId);
-                }
+                $query->where('clinic_id', $clinicId);
                 $dbServices = $query->get();
-                if ($dbServices->isEmpty() && $clinicId) {
-                    $dbServices = \Illuminate\Support\Facades\DB::table('services')->where('is_active', 1)->get();
-                }
                 if ($dbServices->isNotEmpty()) {
                     return $dbServices->map(function ($s, $index) {
                         return [
                             'id' => (string) $s->id,
                             'slug' => 'service-'.$s->id,
                             'title' => $s->title,
-                            'description' => $s->title.' - تشخيص دقيق وفحص سريري معتمد',
-                            'duration' => '25 دقيقة',
+                            'description' => $s->description,
+                            'duration' => $s->estimated_duration,
                             'price' => (float) $s->price,
                             'price_formatted' => number_format((float) $s->price).' ج.م',
                             'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'medical_services'),
-                            'badge' => $index === 0 ? 'الأكثر طلباً' : null,
+                            'badge' => null,
                             'type' => 'primary',
                         ];
                     })->toArray();
@@ -148,68 +95,8 @@ class BookingService
         } catch (\Throwable) {
         }
 
-        return [
-            [
-                'id' => '1',
-                'slug' => 'clinical-checkup',
-                'title' => 'كشف عيادة واستشارة أولى',
-                'description' => 'تشخيص سريري شامل وفحص نبض وضغط وتخطيط مبدئي',
-                'duration' => '20 دقيقة',
-                'price' => 450,
-                'price_formatted' => '450 ج.م',
-                'icon' => 'stethoscope',
-                'badge' => 'الأكثر طلباً',
-                'type' => 'primary',
-            ],
-            [
-                'id' => '2',
-                'slug' => 'cardiac-consultation',
-                'title' => 'استشارة قلبية شاملة',
-                'description' => 'مراجعة التاريخ المرضي والتحاليل وبناء خطة علاجية مخصصة',
-                'duration' => '25 دقيقة',
-                'price' => 500,
-                'price_formatted' => '500 ج.م',
-                'icon' => 'cardiology',
-                'badge' => null,
-                'type' => 'primary',
-            ],
-            [
-                'id' => '3',
-                'slug' => 'ecg',
-                'title' => 'تخطيط القلب (ECG)',
-                'description' => 'فحص دقيق لكهرباء ونبضات القلب بالأجهزة المتطورة',
-                'duration' => '15 دقيقة',
-                'price' => 350,
-                'price_formatted' => '350 ج.م',
-                'icon' => 'monitor_heart',
-                'badge' => 'فحص دقيق',
-                'type' => 'primary',
-            ],
-            [
-                'id' => '4',
-                'slug' => 'stress-test',
-                'title' => 'اختبار المجهود للقلب',
-                'description' => 'تقييم كفاءة القلب والشرايين التاجية أثناء الجهد البدني',
-                'duration' => '30 دقيقة',
-                'price' => 750,
-                'price_formatted' => '750 ج.م',
-                'icon' => 'directions_run',
-                'badge' => 'فحص متقدم',
-                'type' => 'primary',
-            ],
-            [
-                'id' => '5',
-                'slug' => 'telehealth',
-                'title' => 'استشارة عن بُعد (فيديو كول)',
-                'description' => 'جلسة استشارة ومتابعة مباشرة عبر الفيديو كول من المنزل',
-                'duration' => '20 دقيقة',
-                'price' => 350,
-                'price_formatted' => '350 ج.م',
-                'icon' => 'videocam',
-                'badge' => 'أونلاين',
-                'type' => 'accent',
-            ],
-        ];
+        return [];
+
     }
 
     /**
@@ -226,7 +113,9 @@ class BookingService
         if ($branchId) {
             $clinicId = Branch::where('id', $branchId)->value('clinic_id');
         }
-        $clinicId ??= Clinic::value('id');
+        if (! $clinicId) {
+            return [];
+        }
 
         $setting = null;
         try {
@@ -274,9 +163,8 @@ class BookingService
             ->values()
             ->toArray();
 
-        // Resilient fallback: If schedules are not configured or empty, default to standard clinic working days (Saturday to Thursday)
         if (empty($activeDays)) {
-            $activeDays = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'];
+            return [];
         }
 
         $arabicDays = [
@@ -366,18 +254,44 @@ class BookingService
 
             $branch = null;
             if ($numericBranchId) {
-                $branch = Branch::find($numericBranchId);
+                $branch = Branch::whereKey($numericBranchId)
+                    ->where('status', 'active')
+                    ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
+                    ->first();
             }
             if (! $branch) {
-                $branch = Branch::first();
+                return [
+                    'is_time_slot_enabled' => true,
+                    'booking_mode' => 'time_slots',
+                    'working_hours' => null,
+                    'morning' => [],
+                    'evening' => [],
+                ];
             }
 
             if ($branch) {
                 $clinicId = (int) $branch->clinic_id;
                 if (! $doctorId) {
-                    $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'doctor')->first()
-                        ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
-                    $doctorId = $doctor ? (int) $doctor->id : 1;
+                    $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                        ->where('staff_type', 'doctor')
+                        ->where('is_active', true)
+                        ->first();
+                    $doctorId = $doctor ? (int) $doctor->id : null;
+                } else {
+                    $doctorExists = \App\Models\ClinicStaff::whereKey($doctorId)
+                        ->where('clinic_id', $clinicId)
+                        ->where('staff_type', 'doctor')
+                        ->where('is_active', true)
+                        ->exists();
+                    if (! $doctorExists) {
+                        return [
+                            'is_time_slot_enabled' => true,
+                            'booking_mode' => 'time_slots',
+                            'working_hours' => null,
+                            'morning' => [],
+                            'evening' => [],
+                        ];
+                    }
                 }
 
                 $setting = null;
@@ -406,7 +320,7 @@ class BookingService
                     ->where('day_of_week', $dayName)
                     ->get();
 
-                $workingHoursText = '10:00 ص - 10:00 م';
+                $workingHoursText = null;
                 if ($daySchedules->isNotEmpty()) {
                     $minStart = $daySchedules->min('start_time');
                     $maxEnd = $daySchedules->max('end_time');
@@ -453,28 +367,15 @@ class BookingService
                 ];
             }
         } catch (\Throwable) {
-            // fallback
+            // Fail closed: an unavailable schedule must not fabricate bookable slots.
         }
 
         return [
             'is_time_slot_enabled' => true,
             'booking_mode' => 'time_slots',
-            'working_hours' => '04:00 م - 10:00 م',
+            'working_hours' => null,
             'morning' => [],
-            'evening' => [
-                ['time' => '04:00 م', 'value' => '16:00:00', 'is_available' => true],
-                ['time' => '04:30 م', 'value' => '16:30:00', 'is_available' => true],
-                ['time' => '05:00 م', 'value' => '17:00:00', 'is_available' => true],
-                ['time' => '05:30 م', 'value' => '17:30:00', 'is_available' => true],
-                ['time' => '06:00 م', 'value' => '18:00:00', 'is_available' => true],
-                ['time' => '06:30 م', 'value' => '18:30:00', 'is_available' => true],
-                ['time' => '07:00 م', 'value' => '19:00:00', 'is_available' => true],
-                ['time' => '07:30 م', 'value' => '19:30:00', 'is_available' => true],
-                ['time' => '08:00 م', 'value' => '20:00:00', 'is_available' => true],
-                ['time' => '08:30 م', 'value' => '20:30:00', 'is_available' => true],
-                ['time' => '09:00 م', 'value' => '21:00:00', 'is_available' => true],
-                ['time' => '09:30 م', 'value' => '21:30:00', 'is_available' => true],
-            ],
+            'evening' => [],
         ];
     }
 
@@ -486,27 +387,47 @@ class BookingService
      */
     public function processBooking(array $data): array
     {
-        // Find service details
-        $services = collect($this->getAvailableServices());
-        $selectedService = $services->firstWhere('id', $data['service_id'] ?? '') ?? $services->first();
-
-        // Find branch details
-        $branches = collect($this->getAvailableBranches());
-        $selectedBranch = $branches->firstWhere('id', $data['branch_id'] ?? '') ?? $branches->first();
-
-        // Resolve numeric branch ID from database
-        $branch = null;
-        if (! empty($data['branch_id']) && is_numeric($data['branch_id'])) {
-            $branch = Branch::find((int) $data['branch_id']);
-        } else {
-            $branch = Branch::where('name', 'like', '%'.($selectedBranch['name'] ?? 'مدينة نصر').'%')->first()
-                ?? Branch::first();
+        $branchId = filter_var($data['branch_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (! $branchId) {
+            return ['success' => false, 'status_code' => 422, 'message' => 'فرع العيادة المحدد غير صالح.'];
         }
-        $branchId = $branch ? (int) $branch->id : 1;
+
+        $branch = Branch::whereKey($branchId)
+            ->where('status', 'active')
+            ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
+            ->first();
+        if (! $branch) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'الفرع المحدد غير موجود أو غير متاح.'];
+        }
+
+        $clinicId = (int) $branch->clinic_id;
+        $branches = collect($this->getAvailableBranches($clinicId));
+        $selectedBranch = $branches->firstWhere('id', (string) $branchId);
+        if (! $selectedBranch) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'الفرع المحدد غير تابع لعيادة نشطة.'];
+        }
+
+        $rawServiceId = trim((string) ($data['service_id'] ?? ''));
+        $isTelehealth = $rawServiceId === 'telehealth';
+        $serviceId = $isTelehealth
+            ? null
+            : filter_var($rawServiceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (! $isTelehealth && ! $serviceId) {
+            return ['success' => false, 'status_code' => 422, 'message' => 'الخدمة الطبية المحددة غير صالحة.'];
+        }
+
+        $selectedService = null;
+        if ($serviceId) {
+            $services = collect($this->getAvailableServices($clinicId));
+            $selectedService = $services->firstWhere('id', (string) $serviceId);
+            if (! $selectedService) {
+                return ['success' => false, 'status_code' => 403, 'message' => 'الخدمة الطبية المحددة غير متاحة في هذه العيادة.'];
+            }
+        }
 
         // Parse time to H:i
-        $timeRaw = $data['appointment_time'] ?? '10:00';
-        $startTime = '10:00';
+        $timeRaw = $data['appointment_time'] ?? null;
+        $startTime = null;
         if (preg_match('/(\d{1,2}):(\d{2})/', (string) $timeRaw, $matches)) {
             $h = (int) $matches[1];
             $m = $matches[2];
@@ -521,41 +442,46 @@ class BookingService
             }
             $startTime = sprintf('%02d:%s', $h, $m);
         }
+        if ($startTime === null) {
+            return ['success' => false, 'status_code' => 422, 'message' => 'التوقيت المحدد غير صالح.'];
+        }
 
         $appointmentService = app(\App\Services\Booking\AppointmentService::class);
         $user = auth('patient')->user() ?? request()->user();
 
         $result = $appointmentService->bookAppointment([
             'branch_id' => $branchId,
-            'appointment_date' => $data['appointment_date'] ?? Carbon::tomorrow()->format('Y-m-d'),
+            'appointment_date' => $data['appointment_date'],
             'start_time' => $startTime,
-            'service_id' => $data['service_id'] ?? 'clinical-checkup',
-            'consultation_type' => ($data['service_id'] ?? null) === 'telehealth' ? 'video_call' : 'in_clinic',
-            'patient_name' => $data['patient_name'] ?? 'مريض العيادة',
-            'patient_phone' => $data['patient_phone'] ?? '01000000000',
+            'clinic_id' => $clinicId,
+            'service_id' => $serviceId,
+            'consultation_type' => $isTelehealth ? 'video_call' : 'in_clinic',
+            'patient_name' => $data['patient_name'] ?? null,
+            'patient_phone' => $data['patient_phone'] ?? null,
             'notes' => $data['notes'] ?? null,
+            'idempotency_key' => $data['idempotency_key'] ?? request()->header('Idempotency-Key'),
         ], $user);
 
         if (isset($result['success']) && $result['success'] === false) {
-            abort(response()->json([
-                'status' => 'error',
-                'message' => $result['message'] ?? 'فشل تأكيد الحجز',
-            ], 422));
+            return $result;
         }
 
-        $bookingCode = $result['booking_code'] ?? ($result['data']['booking_code'] ?? ('APT-'.random_int(10000, 99999)));
+        $bookingCode = $result['booking_code'] ?? ($result['data']['booking_code'] ?? null);
         $appointmentId = isset($result['data']['id']) ? $result['data']['id'] : (isset($result['data']->id) ? $result['data']->id : null);
+        if (! $bookingCode || ! $appointmentId) {
+            return ['success' => false, 'status_code' => 500, 'message' => 'تعذر استلام بيانات الحجز من الخادم.'];
+        }
 
         return [
             'success' => true,
             'booking_code' => $bookingCode,
             'appointment_id' => $appointmentId,
-            'patient_name' => $data['patient_name'] ?? 'مريض العيادة',
-            'patient_phone' => $data['patient_phone'] ?? '',
+            'patient_name' => $data['patient_name'] ?? null,
+            'patient_phone' => $data['patient_phone'] ?? null,
             'branch' => $selectedBranch,
             'service' => $selectedService,
-            'appointment_date' => $data['appointment_date'] ?? Carbon::tomorrow()->format('Y-m-d'),
-            'appointment_time' => $data['appointment_time'] ?? '05:00 م',
+            'appointment_date' => $data['appointment_date'],
+            'appointment_time' => $data['appointment_time'],
             'notes' => $data['notes'] ?? null,
             'status' => 'confirmed',
             'created_at' => Carbon::now()->toDateTimeString(),
