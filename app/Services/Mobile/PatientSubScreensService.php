@@ -43,9 +43,12 @@ class PatientSubScreensService
             $clinic = Clinic::where('status', 'active')->first();
         }
 
-        $doctorName = $clinic?->doctor_name ?: ($clinic?->name ?? 'د. أحمد خليل');
-        $specialty = $clinic?->specialty ?? 'استشاري أمراض القلب والأوعية الدموية';
-        $clinicName = $clinic?->name ?? 'عيادة القلب التخصصية';
+        $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinic?->id)->where('staff_type', 'doctor')->first()
+            ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+
+        $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
+        $specialty = $doctor?->specialty ?? 'استشاري أول طب الأطفال وحديثي الولادة';
+        $clinicName = $clinic?->name ?? 'مجمع الأمل الطبي للأطفال';
 
         return [$patient, $clinic, $doctorName, $specialty, $clinicName];
     }
@@ -70,8 +73,8 @@ class PatientSubScreensService
             'avatar_url' => $patientNotes['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
             'emergency_contact' => [
                 'name' => $patientNotes['emergency_contact_name'] ?? 'فاطمة أحمد (الزوجة)',
-                'phone' => $patientNotes['emergency_contact_phone'] ?? '01123456789'
-            ]
+                'phone' => $patientNotes['emergency_contact_phone'] ?? '01123456789',
+            ],
         ];
     }
 
@@ -82,9 +85,9 @@ class PatientSubScreensService
     {
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
         $patientId = $patient?->id;
-        $fileNumber = '#' . ($patientId ? str_pad((string)$patientId, 4, '0', STR_PAD_LEFT) : '8472');
+        $fileNumber = '#'.($patientId ? str_pad((string) $patientId, 4, '0', STR_PAD_LEFT) : '8472');
         $ageValue = $patient?->age ?? $patient?->globalProfile?->age;
-        $ageText = $ageValue ? $ageValue . ' سنة' : '42 سنة';
+        $ageText = $ageValue ? $ageValue.' سنة' : '42 سنة';
 
         return [
             'patient' => [
@@ -93,7 +96,7 @@ class PatientSubScreensService
                 'blood_type' => $patient?->notes['blood_type'] ?? 'A+',
                 'age' => $ageText,
                 'last_updated' => Carbon::now()->translatedFormat('d F Y'),
-                'status' => 'معتمد وموثق'
+                'status' => 'معتمد وموثق',
             ],
             'categories' => ['الكل (6)', 'الحساسية (2)', 'الأمراض المزمنة (2)', 'العمليات (2)', 'التاريخ العائلي'],
             'allergies' => [
@@ -104,7 +107,7 @@ class PatientSubScreensService
                     'severity' => 'شديدة الخطورة (حرجة)',
                     'severity_level' => 'critical',
                     'icon' => 'medication',
-                    'notes' => 'تسبب طفحاً جلدياً حاداً وضيقاً في التنفس - يمنع منعاً باتاً إعطاء البنسلين أو الأموكسيسيلين'
+                    'notes' => 'تسبب طفحاً جلدياً حاداً وضيقاً في التنفس - يمنع منعاً باتاً إعطاء البنسلين أو الأموكسيسيلين',
                 ],
                 [
                     'id' => 'alg-2',
@@ -113,8 +116,8 @@ class PatientSubScreensService
                     'severity' => 'متوسطة الخطورة',
                     'severity_level' => 'medium',
                     'icon' => 'vaccines',
-                    'notes' => 'تجنب أي مشتقات للسلفا ومدرات البول الثيازيدية'
-                ]
+                    'notes' => 'تجنب أي مشتقات للسلفا ومدرات البول الثيازيدية',
+                ],
             ],
             'chronic_diseases' => [
                 [
@@ -126,7 +129,7 @@ class PatientSubScreensService
                     'color' => 'blue',
                     'treatment' => 'منتظم على كونكور 5 مجم ومتابعة قراءات الضغط أسبوعياً',
                     'tracker_url' => '/mobile/profile/blood-pressure',
-                    'tracker_label' => 'عرض سجل القياسات'
+                    'tracker_label' => 'عرض سجل القياسات',
                 ],
                 [
                     'id' => 'dis-2',
@@ -137,8 +140,8 @@ class PatientSubScreensService
                     'color' => 'purple',
                     'treatment' => 'نظام DASH قليل الدهون + أتورفاستاتين 20 مجم يومياً',
                     'tracker_url' => '/mobile/profile/lab-reports',
-                    'tracker_label' => 'عرض تحليل الدهون'
-                ]
+                    'tracker_label' => 'عرض تحليل الدهون',
+                ],
             ],
             'surgeries' => [
                 [
@@ -147,29 +150,29 @@ class PatientSubScreensService
                     'year' => '2018',
                     'hospital' => 'مستشفى دار الفؤاد',
                     'doctor' => 'د. خالد توفيق',
-                    'icon' => 'medical_services'
+                    'icon' => 'medical_services',
                 ],
                 [
                     'id' => 'surg-2',
                     'title' => 'قسطرة تشخيصية لشرايين القلب (Coronary Angio)',
                     'year' => '2022',
                     'hospital' => 'مركز القلب التخصصي',
-                    'doctor' => 'د. أحمد خليل',
-                    'icon' => 'ecg_heart'
-                ]
+                    'doctor' => $doctorName,
+                    'icon' => 'ecg_heart',
+                ],
             ],
             'family_history' => [
                 [
                     'condition' => 'أمراض القلب وارتفاع الضغط',
                     'relation' => 'الوالد',
-                    'icon' => 'cardiology'
+                    'icon' => 'cardiology',
                 ],
                 [
                     'condition' => 'داء السكري (النوع الثاني)',
                     'relation' => 'الوالدة',
-                    'icon' => 'water_drop'
-                ]
-            ]
+                    'icon' => 'water_drop',
+                ],
+            ],
         ];
     }
 
@@ -202,25 +205,25 @@ class PatientSubScreensService
                             'dose' => 'قرص واحد يومياً',
                             'timing' => 'صباحاً بعد الإفطار',
                             'duration' => 'مستمر لمدة شهر',
-                            'remaining_days' => 14
+                            'remaining_days' => 14,
                         ],
                         [
                             'name' => 'أسبوسيد 75 مجم (Aspocid 75mg)',
                             'dose' => 'قرص واحد يومياً',
                             'timing' => 'بعد الغداء',
                             'duration' => 'مستمر',
-                            'remaining_days' => 20
+                            'remaining_days' => 20,
                         ],
                         [
                             'name' => 'أتور 20 مجم (Ator 20mg)',
                             'dose' => 'قرص واحد يومياً',
                             'timing' => 'مساءً قبل النوم',
                             'duration' => 'لمدة 3 شهور',
-                            'remaining_days' => 45
-                        ]
+                            'remaining_days' => 45,
+                        ],
                     ],
                     'can_refill' => true,
-                    'is_pdf_available' => true
+                    'is_pdf_available' => true,
                 ],
                 [
                     'id' => 'RX-PAPER-2026-519',
@@ -235,7 +238,7 @@ class PatientSubScreensService
                     'summary_notes' => 'روشتة ورقية بخط يد الطبيب - تم تصويرها وأرشفتها في ملف المريض بواسطة العيادة.',
                     'medications_count' => '3 أصناف مدونة بالروشتة',
                     'can_refill' => true,
-                    'is_pdf_available' => false
+                    'is_pdf_available' => false,
                 ],
                 [
                     'id' => 'RX-PATIENT-2026-104',
@@ -250,7 +253,7 @@ class PatientSubScreensService
                     'summary_notes' => 'قام المريض بتصويرها ورفعها لتوثيق تاريخه العلاجي مع أطباء العظام.',
                     'medications_count' => 'صنفين مسكن وباسط عضلات',
                     'can_refill' => false,
-                    'is_pdf_available' => false
+                    'is_pdf_available' => false,
                 ],
                 [
                     'id' => 'RX-2026-712',
@@ -267,12 +270,12 @@ class PatientSubScreensService
                             'dose' => 'قرص عند اللزوم',
                             'timing' => 'في حالة ارتفاع الضغط فوق 140/90',
                             'duration' => 'عند اللزوم',
-                            'remaining_days' => 0
-                        ]
+                            'remaining_days' => 0,
+                        ],
                     ],
-                    'can_refill' => false
-                ]
-            ]
+                    'can_refill' => false,
+                ],
+            ],
         ];
     }
 
@@ -300,7 +303,7 @@ class PatientSubScreensService
                     'file_size' => '1.8 MB',
                     'file_type' => 'PDF',
                     'preview_image_url' => 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#'
+                    'download_url' => '#',
                 ],
                 [
                     'id' => 'RAD-5501',
@@ -314,12 +317,12 @@ class PatientSubScreensService
                     'file_size' => '4.2 MB',
                     'file_type' => 'PDF',
                     'preview_image_url' => 'https://images.unsplash.com/photo-1516549655169-df83a0774514?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#'
+                    'download_url' => '#',
                 ],
                 [
                     'id' => 'ECG-3390',
                     'title' => 'تخطيط كهربية القلب (Resting 12-Lead ECG)',
-                    'lab_name' => 'عيادة ' . $doctorName,
+                    'lab_name' => 'عيادة '.$doctorName,
                     'date' => Carbon::now()->subMonths(1)->translatedFormat('d F Y'),
                     'type' => 'رسم قلب',
                     'icon' => 'vital_signs',
@@ -328,7 +331,7 @@ class PatientSubScreensService
                     'file_size' => '950 KB',
                     'file_type' => 'PDF',
                     'preview_image_url' => 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#'
+                    'download_url' => '#',
                 ],
                 [
                     'id' => 'LAB-7740',
@@ -342,7 +345,7 @@ class PatientSubScreensService
                     'file_size' => '1.2 MB',
                     'file_type' => 'PDF',
                     'preview_image_url' => 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#'
+                    'download_url' => '#',
                 ],
                 [
                     'id' => 'LAB-6210',
@@ -356,9 +359,9 @@ class PatientSubScreensService
                     'file_size' => '1.1 MB',
                     'file_type' => 'PDF',
                     'preview_image_url' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#'
-                ]
-            ]
+                    'download_url' => '#',
+                ],
+            ],
         ];
     }
 
@@ -380,55 +383,55 @@ class PatientSubScreensService
             'categories' => ['الكل', 'الحمية والتغذية', 'النشاط البدني', 'الأدوية'],
             'instructions' => [
                 [
-                    'id' => 'diet-dash',
-                    'title' => 'نظام DASH الغذائي لصحة القلب والشرايين',
+                    'id' => 'diet-pediatric',
+                    'title' => 'دليل التغذية السليمة والفطام الصحي للطفل',
                     'category' => 'الحمية والتغذية',
                     'icon' => 'restaurant',
                     'color' => 'emerald',
                     'goal_label' => 'الهدف اليومي الموصى به',
-                    'summary' => 'تقليل ملح الصوديوم لأقل من 2 جرام يومياً، والإكثار من الخضروات الورقية وزيت الزيتون.',
+                    'summary' => 'تقديم وجبات متوازنة غنية بالحديد والبروتين والخضار المهروس وتجنب السكر والملح قبل العام الأول.',
                     'tips' => [
-                        'الامتناع التام عن الأطعمة المصنعة والوجبات السريعة عالية الصوديوم.',
-                        'استبدال ملح الطعام بالأعشاب والليمون والبهارات الطبيعية.',
-                        'تناول حفنة من المكسرات النيئة (جوز أو لوز) يومياً.',
-                        'شرب 2 إلى 3 لتر من الماء المفلتر على مدار اليوم.'
+                        'الاعتماد على الرضاعة الطبيعية المطلقة في أول 6 أشهر من عمر الطفل.',
+                        'إدخال نوع واحد من الخضار المسلوق ومراقبته 3 أيام لاستبعاد أي حساسية طعام.',
+                        'الامتناع التام عن إعطاء عسل النحل أو حليب الأبقار قبل إتمام السنة الأولى.',
+                        'تقديم الماء بانتظام مع بدء إدخال الطعام التكميلي.',
                     ],
                     'completed_today' => 3,
                     'total_today' => 4,
                 ],
                 [
-                    'id' => 'activity-walk',
-                    'title' => 'برنامج النشاط البدني والمشي اليومي',
+                    'id' => 'activity-play',
+                    'title' => 'النشاط الحركي والنوم الصحي لتطور الدماغ',
                     'category' => 'النشاط البدني',
-                    'icon' => 'directions_walk',
+                    'icon' => 'child_care',
                     'color' => 'blue',
-                    'goal_label' => 'المعدل الأسبوعي المستهدف',
-                    'summary' => 'المشي السريع لمدة 30 دقيقة يومياً بمعدل 5 أيام في الأسبوع لتحفيز عضلة القلب.',
+                    'goal_label' => 'المعدل اليومي المستهدف',
+                    'summary' => 'تنظيم 10-12 ساعة نوم ليلاً للطفل مع وقت يومي للعب التفاعلي الحركي (Tummy Time للرضع).',
                     'tips' => [
-                        'المشي في أوقات الطقس المعتدل (الصباح الباكر أو بعد الغروب).',
-                        'شرب كميات كافية من الماء قبل وبعد النشاط.',
-                        'التوقف فوراً عند الشعور بأي نهجان زائد أو ألم في الصدر.'
+                        'وضع الرضيع على بطنه أثناء الاستيقاظ (Tummy Time) لتقوية عضلات الرقبة والظهر.',
+                        'منع الشاشات والهواتف تماماً للأطفال دون سن العامين لحماية تطور النطق والتركيز.',
+                        'تثبيت روتين نوم هادئ ومظلم ومريح في نفس الموعد يومياً.',
                     ],
                     'completed_today' => 2,
                     'total_today' => 3,
                 ],
                 [
                     'id' => 'meds-routine',
-                    'title' => 'مواعيد تناول الأدوية والانتظام اليومي',
+                    'title' => 'فيتامينات الأطفال وجدول الجرعات اليومية',
                     'category' => 'الأدوية',
                     'icon' => 'medication',
                     'color' => 'purple',
-                    'goal_label' => 'الالتزام التام بالمواعيد',
-                    'summary' => 'تثبيت مواعيد حبوب الضغط والسيولة وتجنب تفويت أي جرعة للحفاظ على استقرار الضغط.',
+                    'goal_label' => 'الالتزام التام بالجرعات',
+                    'summary' => 'الانتظام في نقط فيتامين د اليومية ومكملات الحديد حسب وزن الطفل وتوصية الطبيبة.',
                     'tips' => [
-                        'أخذ دواء كونكور 5 مجم يومياً في نفس الساعة صباحاً.',
-                        'أخذ الأسبرين الوقائي بعد وجبة الغداء مباشرة.',
-                        'عدم إيقاف أي علاج دون استشارة الطبيب مسبقاً.'
+                        'إعطاء 4 نقاط فيتامين د3 (400 وحدة دولية) يومياً للرضع من عمر يوم.',
+                        'إعطاء مكملات الحديد بجرعة دقيقة مناسبة لوزن الطفل بعد وجبة رضاعة.',
+                        'استخدام قطارة أو سرنجة معيارية مدرجة لتحديد الجرعة بدقة تامة.',
                     ],
                     'completed_today' => 2,
                     'total_today' => 3,
-                ]
-            ]
+                ],
+            ],
         ];
     }
 
@@ -498,8 +501,8 @@ class PatientSubScreensService
                     'upcoming_appointments' => 0,
                     'has_insurance' => true,
                     'insurance_provider' => 'بوبا للتأمين الطبي (Bupa)',
-                ]
-            ]
+                ],
+            ],
         ];
     }
 
@@ -522,22 +525,22 @@ class PatientSubScreensService
                     'name' => 'كونكور 5 مجم (Concor 5mg)',
                     'current_package' => 'شريطين (30 قرص)',
                     'price' => '85 ج.م',
-                    'selected' => true
+                    'selected' => true,
                 ],
                 [
                     'id' => 2,
                     'name' => 'أسبوسيد 75 مجم (Aspocid 75mg)',
                     'current_package' => 'شريطين (30 قرص)',
                     'price' => '25 ج.م',
-                    'selected' => true
+                    'selected' => true,
                 ],
                 [
                     'id' => 3,
                     'name' => 'أتور 20 مجم (Ator 20mg)',
                     'current_package' => 'علبة كاملة (30 قرص)',
                     'price' => '110 ج.م',
-                    'selected' => false
-                ]
+                    'selected' => false,
+                ],
             ],
             'delivery_options' => [
                 [
@@ -545,16 +548,16 @@ class PatientSubScreensService
                     'title' => 'استلام من صيدلية العيادة',
                     'subtitle' => 'جاهز للاستلام خلال ساعتين مجاناً',
                     'icon' => 'storefront',
-                    'cost' => 'مجاناً'
+                    'cost' => 'مجاناً',
                 ],
                 [
                     'id' => 'home_delivery',
                     'title' => 'توصيل للمنزل عبر الصيدلية الشريكة',
                     'subtitle' => 'يصلك خلال 3 ساعات لمنزلك',
                     'icon' => 'local_shipping',
-                    'cost' => '30 ج.م'
-                ]
-            ]
+                    'cost' => '30 ج.م',
+                ],
+            ],
         ];
     }
 
@@ -572,7 +575,7 @@ class PatientSubScreensService
                     'last_four' => '4128',
                     'expiry' => '08/28',
                     'is_default' => true,
-                    'brand_color' => 'from-blue-600 to-indigo-800'
+                    'brand_color' => 'from-blue-600 to-indigo-800',
                 ],
                 [
                     'id' => 'pm_2',
@@ -581,8 +584,8 @@ class PatientSubScreensService
                     'last_four' => '8921',
                     'expiry' => '12/27',
                     'is_default' => false,
-                    'brand_color' => 'from-slate-800 to-slate-950'
-                ]
+                    'brand_color' => 'from-slate-800 to-slate-950',
+                ],
             ],
             'wallets' => [
                 [
@@ -590,16 +593,16 @@ class PatientSubScreensService
                     'title' => 'محفظة فودافون كاش',
                     'phone' => '01012345678',
                     'icon' => 'account_balance_wallet',
-                    'color' => 'red'
+                    'color' => 'red',
                 ],
                 [
                     'id' => 'instapay',
                     'title' => 'إنستاباي (InstaPay IPA)',
                     'account' => 'mohamed@instapay',
                     'icon' => 'bolt',
-                    'color' => 'purple'
-                ]
-            ]
+                    'color' => 'purple',
+                ],
+            ],
         ];
     }
 
@@ -618,7 +621,7 @@ class PatientSubScreensService
             'copay_amount' => '15% من قيمة الكشف والعلاج',
             'expiry_date' => '31 ديسمبر 2026',
             'status' => 'ساري ونشط',
-            'approvals_needed' => 'الكشف بدون موافقة مسبقة • العمليات والأشعة تتطلب موافقة العيادة'
+            'approvals_needed' => 'الكشف بدون موافقة مسبقة • العمليات والأشعة تتطلب موافقة العيادة',
         ];
     }
 
@@ -637,33 +640,33 @@ class PatientSubScreensService
                     'title' => 'خصم 50 ج.م على الكشف القادم',
                     'points_required' => 100,
                     'can_redeem' => true,
-                    'icon' => 'redeem'
+                    'icon' => 'redeem',
                 ],
                 [
                     'title' => 'كشف استشاري مجاني كامل',
                     'points_required' => 400,
                     'can_redeem' => false,
-                    'icon' => 'stars'
+                    'icon' => 'stars',
                 ],
                 [
                     'title' => 'خصم 20% على التحاليل في المعامل الشريكة',
                     'points_required' => 150,
                     'can_redeem' => true,
-                    'icon' => 'local_offer'
-                ]
+                    'icon' => 'local_offer',
+                ],
             ],
             'history' => [
                 [
                     'description' => 'دعوة صديق: أحمد علي (حجز كشف)',
                     'date' => '25 أكتوبر 2026',
-                    'points' => '+50 نقطة'
+                    'points' => '+50 نقطة',
                 ],
                 [
                     'description' => 'إتمام كشف بالعيادة والتقييم',
                     'date' => '15 أكتوبر 2026',
-                    'points' => '+25 نقطة'
-                ]
-            ]
+                    'points' => '+25 نقطة',
+                ],
+            ],
         ];
     }
 
@@ -714,7 +717,7 @@ class PatientSubScreensService
                     'status' => 'طبيعي ومثالي',
                     'category' => 'optimal',
                     'color' => 'emerald',
-                    'note' => 'بعد الاستيقاظ مباشرة وقبل الإفطار'
+                    'note' => 'بعد الاستيقاظ مباشرة وقبل الإفطار',
                 ],
                 [
                     'date' => 'أمس 09:15 م',
@@ -725,7 +728,7 @@ class PatientSubScreensService
                     'status' => 'طبيعي',
                     'category' => 'normal',
                     'color' => 'emerald',
-                    'note' => 'قبل النوم وبعد الاسترخاء'
+                    'note' => 'قبل النوم وبعد الاسترخاء',
                 ],
                 [
                     'date' => '27 أكتوبر 08:00 ص',
@@ -736,7 +739,7 @@ class PatientSubScreensService
                     'status' => 'مرتفع طفيفاً',
                     'category' => 'elevated',
                     'color' => 'amber',
-                    'note' => 'بعد مجهود صعود الدرج'
+                    'note' => 'بعد مجهود صعود الدرج',
                 ],
                 [
                     'date' => '26 أكتوبر 07:45 ص',
@@ -747,7 +750,7 @@ class PatientSubScreensService
                     'status' => 'مثالي',
                     'category' => 'optimal',
                     'color' => 'emerald',
-                    'note' => 'قياس الصباح الاعتيادي'
+                    'note' => 'قياس الصباح الاعتيادي',
                 ],
                 [
                     'date' => '25 أكتوبر 09:00 م',
@@ -758,7 +761,7 @@ class PatientSubScreensService
                     'status' => 'طبيعي',
                     'category' => 'normal',
                     'color' => 'emerald',
-                    'note' => 'بعد العشاء بساعتين'
+                    'note' => 'بعد العشاء بساعتين',
                 ],
             ],
             'categories_guide' => [
@@ -775,14 +778,14 @@ class PatientSubScreensService
                     'الجلوس باسترخاء والهدوء لمدة 5 دقائق قبل بدء أخذ القياس.',
                     'وضع كفة الجهاز على الذراع مباشرة وفي نفس مستوى القلب تماماً.',
                     'الامتناع عن الكافيين (القهوة والشاي) والتدخين قبل القياس بـ 30 دقيقة.',
-                    'أخذ القياس مرتين متتاليتين يفصل بينهما دقيقة واعتماد المتوسط.'
-                ]
-            ]
+                    'أخذ القياس مرتين متتاليتين يفصل بينهما دقيقة واعتماد المتوسط.',
+                ],
+            ],
         ];
     }
 
     /**
-     * Get Emergency SOS & Cardiac Triage Data
+     * Get Emergency SOS & Pediatric Triage Data
      */
     public function getEmergencySosData(?Request $request = null): array
     {
@@ -794,14 +797,14 @@ class PatientSubScreensService
             'clinic_emergency_phone' => $clinic?->phone ?? '01099998888',
             'doctor_emergency_line' => $clinic?->phone ?? '01234567890',
             'immediate_guidelines' => [
-                'التزام الهدوء والجلوس في وضع مائل بزاوية 45 درجة',
-                'تناول قرص أسبرين أطفال (مضغ) إذا لم يكن لديك حساسية',
-                'فك أي ملابس ضيقة حول العنق والصدر فوراً',
-                'عدم قيادة السيارة بنفسك تحت أي ظرف',
+                'عند ارتفاع الحرارة المفاجئ: استخدام كمادات ماء فاتر فوراً وإعطاء خافض حرارة مناسب لوزن الطفل',
+                'في حالات ضيق التنفس أو سرعة النهجان: إبقاء الطفل في وضع الجلوس الرأسي وتجنب الاستلقاء',
+                'في حالات التشنج الحراري: وضع الطفل على جانبه الأيسر برفق وتأمين مجرى الهواء دون وضع أي شيء بالفم',
+                'في حالات الإسهال والقيء الشديد: البدء فوراً بتقديم محلول الجفاف بالملعقة تدريجياً لتعويض السوائل',
             ],
             'nearest_hospitals' => [
-                ['name' => 'مستشفى دار الفؤاد - مصر الجديدة', 'distance' => '4.2 كم', 'phone' => '16555'],
-                ['name' => 'مستشفى السلام الدولي - المعادي', 'distance' => '2.8 كم', 'phone' => '19097'],
+                ['name' => 'مستشفى الأطفال التخصصي (أبو الريش)', 'distance' => '3.5 كم', 'phone' => '0223654060'],
+                ['name' => 'طوارئ مستشفى أطفال مصر', 'distance' => '4.8 كم', 'phone' => '16555'],
             ],
         ];
     }

@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>إنشاء روشتة ذكية - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>إنشاء روشتة ذكية | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الروشتة الذكية السريعة" subtitle="إصدار وإرسال الروشتة للمريض" :showMenu="true" :showThemeToggle="false" />

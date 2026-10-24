@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>طوارئ القلب والدعم العاجل - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>طوارئ العيادة والدعم العاجل - {{ $data['clinic_name'] ?? 'مجمع الأمل الطبي للأطفال' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
@@ -7,8 +7,8 @@
             <x-mobile.header
                 :showBack="true"
                 :backUrl="route('mobile.profile')"
-                title="طوارئ القلب والدعم العاجل"
-                subtitle="بروتوكول التعامل مع الحالات الطارئة"
+                title="طوارئ الأطفال والدعم العاجل"
+                subtitle="بروتوكول التعامل مع الحالات الطارئة للأطفال"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
@@ -30,7 +30,7 @@
             <!-- 3. Direct Doctor Emergency Hotline -->
             @if(!empty($data['doctor_emergency_line']))
                 <x-mobile.profile.emergency-sos.doctor-emergency-card
-                    :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'"
+                    :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'"
                     :phone="$data['doctor_emergency_line']"
                 />
             @endif

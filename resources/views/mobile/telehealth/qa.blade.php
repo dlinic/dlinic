@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'chat'">
-    <x-slot:title>بنك الأسئلة واستشر الطبيب - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>بنك الأسئلة واستشر الطبيب - عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="qa-screen-root" dir="rtl">
         <!-- 🔹 1. Standard Header -->
@@ -39,7 +39,7 @@
                 @foreach ($data['faqs'] as $faq)
                     <x-mobile.telehealth.qa.faq-accordion-item 
                         :faq="$faq" 
-                        :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'" 
+                        :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'" 
                         :avatar="$data['avatar'] ?? ''" 
                     />
                 @endforeach
@@ -68,7 +68,7 @@
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
         <x-mobile.telehealth.qa.ask-doctor-modal 
-            :doctorName="$data['doctor_name'] ?? 'د. أحمد خليل'" 
+            :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'" 
             :categories="$data['categories'] ?? []" 
         />
     </x-slot:modals>

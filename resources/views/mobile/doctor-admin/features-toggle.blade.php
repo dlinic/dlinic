@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>تفعيل وتعطيل الميزات - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>تفعيل وتعطيل الميزات | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التحكم في ميزات التطبيق" subtitle="تفعيل أو إيقاف خدمات العيادة" :showMenu="true" :showThemeToggle="false" />

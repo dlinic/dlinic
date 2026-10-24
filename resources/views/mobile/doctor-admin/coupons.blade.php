@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>كوبونات الخصم والعروض - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>كوبونات الخصم والعروض | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="كوبونات الخصم والعروض" subtitle="إدارة العروض الترويجية والخصومات" :showMenu="true" :showThemeToggle="false" />

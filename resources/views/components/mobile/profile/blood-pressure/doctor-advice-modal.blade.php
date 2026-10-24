@@ -3,7 +3,7 @@
 ])
 
 @php
-    $doctorName = $advice['doctor_name'] ?? 'د. أحمد خليل';
+    $doctorName = $advice['doctor_name'] ?? 'د. سارة أحمد حسن';
     $specialty = $advice['doctor_specialty'] ?? 'استشاري أمراض القلب والأوعية الدموية';
     $summary = $advice['advice_summary'] ?? 'معدلات ضغطك مستقرة وممتازة هذا الأسبوع، استمر على نفس الجرعة الدوائية الصباحية والمشي 30 دقيقة يومياً.';
     $rules = $advice['rules'] ?? [

@@ -22,7 +22,7 @@
                     <span class="material-symbols-outlined text-[20px]">location_on</span>
                 </div>
                 <span id="modal-map-pin-name" class="px-3 py-1 rounded-full bg-clinic-card/95 backdrop-blur-md shadow-xs text-clinic-text text-[11px] font-black border border-clinic-border">
-                    عيادة د. أحمد خليل
+                    مجمع الأمل الطبي للأطفال
                 </span>
             </div>
         </div>
@@ -48,12 +48,12 @@
         if (branchKey === 'tagamoa') {
             titleEl.innerText = 'فرع التجمع الخامس';
             addrEl.innerText = 'ميديكال بارك بريميير، شارع التسعين الشمالي، التجمع الخامس';
-            pinEl.innerText = 'عيادة د. أحمد خليل - التجمع';
+            pinEl.innerText = 'مجمع الأمل الطبي للأطفال - التجمع';
             extBtn.href = 'https://maps.google.com/?q=New+Cairo+Medical+Park';
         } else {
             titleEl.innerText = 'فرع المعادي (الرئيسي)';
             addrEl.innerText = 'أبراج النيل، شارع النصر، المعادي، القاهرة';
-            pinEl.innerText = 'عيادة د. أحمد خليل - المعادي';
+            pinEl.innerText = 'مجمع الأمل الطبي للأطفال - المعادي';
             extBtn.href = 'https://maps.google.com/?q=Maadi+Cairo';
         }
 

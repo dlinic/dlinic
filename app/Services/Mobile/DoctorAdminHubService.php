@@ -11,10 +11,35 @@ use Illuminate\Support\Facades\Cache;
 
 class DoctorAdminHubService
 {
+    protected function getActiveDoctor(): ?\App\Models\ClinicStaff
+    {
+        return \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+    }
+
+    protected function getActiveClinic(): ?Clinic
+    {
+        return $this->getActiveDoctor()?->clinic ?? Clinic::first();
+    }
+
+    protected function getActiveDoctorName(): string
+    {
+        return $this->getActiveDoctor()?->name ?? 'د. سارة أحمد حسن';
+    }
+
+    protected function getActiveDoctorTitle(): string
+    {
+        return $this->getActiveDoctor()?->title ?? 'استشاري أول طب الأطفال وحديثي الولادة';
+    }
+
+    protected function getActiveClinicName(): string
+    {
+        return $this->getActiveClinic()?->name ?? 'مجمع الأمل الطبي للأطفال';
+    }
+
     public function getDashboardData(): array
     {
         return [
-            'doctor_name' => 'د. أحمد خليل',
+            'doctor_name' => $this->getActiveDoctorName(),
             'clinic_status' => 'العيادة مفتوحة وتستقبل الكشوفات',
             'kpis' => [
                 ['label' => 'كشوفات اليوم', 'value' => '18', 'unit' => 'كشف', 'icon' => 'medical_services', 'trend' => '+12%'],
@@ -37,8 +62,8 @@ class DoctorAdminHubService
         return [
             'staff' => [
                 ['name' => 'أ/ سارة محمود', 'role' => 'سكرتيرة الاستقبال والمواعيد', 'phone' => '01011122233', 'status' => 'نشط الآن', 'avatar' => 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'],
-                ['name' => 'د/ هاني فوزي', 'role' => 'طبيب مقيم ومساعد جراحة', 'phone' => '01122233344', 'status' => 'نشط الآن', 'avatar' => 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=100&auto=format&fit=crop&q=80'],
-                ['name' => 'أ/ مروة يوسف', 'role' => 'تمريض العيادة ورسم القلب', 'phone' => '01233344455', 'status' => 'إجازة اليوم', 'avatar' => 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&auto=format&fit=crop&q=80'],
+                ['name' => 'د/ هاني فوزي', 'role' => 'طبيب مقيم مساعد', 'phone' => '01122233344', 'status' => 'نشط الآن', 'avatar' => 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=100&auto=format&fit=crop&q=80'],
+                ['name' => 'أ/ مروة يوسف', 'role' => 'تمريض العيادة ورعاية حديثي الولادة', 'phone' => '01233344455', 'status' => 'إجازة اليوم', 'avatar' => 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&auto=format&fit=crop&q=80'],
             ],
         ];
     }
@@ -46,13 +71,13 @@ class DoctorAdminHubService
     public function getRxBuilderData(): array
     {
         return [
-            'patient_name' => 'محمد صابر إبراهيم',
-            'patient_age' => '45 سنة',
-            'diagnosis_suggestions' => ['ارتفاع ضغط الدم الشرياني (Hypertension)', 'قصور بسيط بالشريان التاجي', 'اضطراب دهون الدم (Dyslipidemia)'],
+            'patient_name' => 'يوسف محمد صابر (طفل)',
+            'patient_age' => '4 سنوات',
+            'diagnosis_suggestions' => ['التهاب الشعب الهوائية الحاد', 'حساسية الصدر وسعال ليلي', 'نزلة معوية حادة مع جفاف خفيف', 'التهاب الأذن الوسطى الحاد'],
             'popular_medicines' => [
-                ['name' => 'Concor 5mg', 'dose' => 'قرص واحد يومياً صباحاً', 'type' => 'حبوب'],
-                ['name' => 'Lipitor 20mg', 'dose' => 'قرص واحد يومياً مساءً قبل النوم', 'type' => 'حبوب'],
-                ['name' => 'Aspocid 75mg', 'dose' => 'قرص للمضغ بعد الغداء', 'type' => 'مضغ'],
+                ['name' => 'Cetal 250mg/5ml Suspension', 'dose' => '5 مل كل 6 ساعات عند ارتفاع الحرارة', 'type' => 'شراب'],
+                ['name' => 'Augmentin 312mg Suspension', 'dose' => '5 مل كل 12 ساعة لمدة 7 أيام', 'type' => 'شراب'],
+                ['name' => 'Ventolin Syrup 2mg/5ml', 'dose' => '2.5 مل ثلاث مرات يومياً للنهجان والسعال', 'type' => 'شراب'],
             ],
         ];
     }
@@ -60,8 +85,8 @@ class DoctorAdminHubService
     public function getBrandingData(): array
     {
         return [
-            'clinic_name' => 'عيادة د. أحمد خليل لأمراض القلب والقسطرة',
-            'tagline' => 'رعاية قلبية تخصصية متكاملة بأحدث المعايير الدولية',
+            'clinic_name' => $this->getActiveClinicName(),
+            'tagline' => 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
             'primary_color' => '#0d9488',
             'branches_count' => 2,
         ];
@@ -69,7 +94,7 @@ class DoctorAdminHubService
 
     public function getClinicProfileData(?Clinic $clinic = null): array
     {
-        if (!$clinic) {
+        if (! $clinic) {
             $clinic = Clinic::with(['activeSubscription.package', 'clinicFeatures.feature'])->first();
         }
 
@@ -104,70 +129,70 @@ class DoctorAdminHubService
 
             $enabledFeatures = $clinic->clinicFeatures()
                 ->where('is_enabled', true)
-                ->whereHas('feature', fn($q) => $q->where('is_active', true))
+                ->whereHas('feature', fn ($q) => $q->where('is_active', true))
                 ->with('feature')
                 ->get()
-                ->map(fn($cf) => [
-                    'id'          => $cf->feature->id,
-                    'key'         => $cf->feature->key,
-                    'name'        => $cf->feature->name,
+                ->map(fn ($cf) => [
+                    'id' => $cf->feature->id,
+                    'key' => $cf->feature->key,
+                    'name' => $cf->feature->name,
                     'description' => $cf->feature->description,
-                    'price_type'  => $cf->feature->price_type,
-                    'is_read_only'=> true,
+                    'price_type' => $cf->feature->price_type,
+                    'is_read_only' => true,
                 ])
                 ->values()
                 ->all();
 
             return [
-                'clinic_id'       => $clinic->id,
-                'name'            => $clinic->name,
-                'description'     => $clinic->description,
-                'logo'            => $clinic->logo,
-                'logo_url'        => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
-                'primary_color'   => $clinic->primary_color,
+                'clinic_id' => $clinic->id,
+                'name' => $clinic->name,
+                'description' => $clinic->description,
+                'logo' => $clinic->logo,
+                'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color ?? '#f0fdfa',
-                'doctor_name'     => $clinic->doctor_name,
-                'status'          => $clinic->status,
-                'can_edit'        => true,
-                'subscription'    => [
-                    'package_name'   => $package ? $package->name : 'الباقة المتقدمة',
-                    'billing_cycle'  => ($activeSub?->billing_cycle === 'yearly') ? 'سنوي' : 'شهري',
-                    'amount'         => (float) ($activeSub?->net_amount ?: ($activeSub?->amount ?: 1500)),
-                    'starts_at'      => $startsAt ? Carbon::parse($startsAt)->format('Y-m-d') : '2026-01-01',
-                    'ends_at'        => $endsAt ? Carbon::parse($endsAt)->format('Y-m-d') : '2026-12-31',
+                'doctor_name' => $clinic->doctor_name,
+                'status' => $clinic->status,
+                'can_edit' => true,
+                'subscription' => [
+                    'package_name' => $package ? $package->name : 'الباقة المتقدمة',
+                    'billing_cycle' => ($activeSub?->billing_cycle === 'yearly') ? 'سنوي' : 'شهري',
+                    'amount' => (float) ($activeSub?->net_amount ?: ($activeSub?->amount ?: 1500)),
+                    'starts_at' => $startsAt ? Carbon::parse($startsAt)->format('Y-m-d') : '2026-01-01',
+                    'ends_at' => $endsAt ? Carbon::parse($endsAt)->format('Y-m-d') : '2026-12-31',
                     'days_remaining' => $daysRemaining ?? 115,
-                    'status'         => $statusKey,
-                    'status_label'   => $statusLabel,
-                    'auto_renew'     => (bool) ($activeSub?->auto_renew ?? true),
-                    'is_read_only'   => true,
+                    'status' => $statusKey,
+                    'status_label' => $statusLabel,
+                    'auto_renew' => (bool) ($activeSub?->auto_renew ?? true),
+                    'is_read_only' => true,
                 ],
-                'features' => !empty($enabledFeatures) ? $enabledFeatures : $this->getDefaultFeaturesMock(),
+                'features' => ! empty($enabledFeatures) ? $enabledFeatures : $this->getDefaultFeaturesMock(),
             ];
         }
 
         // Fallback mock data when DB has no clinic records
         return [
-            'clinic_id'       => 1,
-            'name'            => 'عيادة د. أحمد خليل لأمراض القلب والقسطرة',
-            'description'     => 'رعاية قلبية تخصصية متكاملة بأحدث المعايير الدولية وقسطرة القلب التداخلية.',
-            'logo'            => null,
-            'logo_url'        => null,
-            'primary_color'   => '#0d9488',
+            'clinic_id' => 1,
+            'name' => $this->getActiveClinicName(),
+            'description' => 'رعاية طبية تخصصية متكاملة لحديثي الولادة والأطفال وفق أعلى المعايير الإكلينيكية.',
+            'logo' => null,
+            'logo_url' => null,
+            'primary_color' => '#0d9488',
             'secondary_color' => '#f0fdfa',
-            'doctor_name'     => 'د. أحمد خليل',
-            'status'          => 'active',
-            'can_edit'        => true,
-            'subscription'    => [
-                'package_name'   => 'باقة النخبة (Enterprise Clinic)',
-                'billing_cycle'  => 'سنوي',
-                'amount'         => 12000,
-                'starts_at'      => '2026-01-01',
-                'ends_at'        => '2026-12-31',
+            'doctor_name' => $this->getActiveDoctorName(),
+            'status' => 'active',
+            'can_edit' => true,
+            'subscription' => [
+                'package_name' => 'باقة النخبة (Enterprise Clinic)',
+                'billing_cycle' => 'سنوي',
+                'amount' => 12000,
+                'starts_at' => '2026-01-01',
+                'ends_at' => '2026-12-31',
                 'days_remaining' => 115,
-                'status'         => 'active',
-                'status_label'   => 'نشط',
-                'auto_renew'     => true,
-                'is_read_only'   => true,
+                'status' => 'active',
+                'status_label' => 'نشط',
+                'auto_renew' => true,
+                'is_read_only' => true,
             ],
             'features' => $this->getDefaultFeaturesMock(),
         ];
@@ -214,8 +239,8 @@ class DoctorAdminHubService
             $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
             if ($clinicApp) {
                 $clinicApp->update([
-                    'app_name'        => $clinic->name,
-                    'primary_color'   => $clinic->primary_color,
+                    'app_name' => $clinic->name,
+                    'primary_color' => $clinic->primary_color,
                     'secondary_color' => $clinic->secondary_color,
                 ]);
             }
@@ -240,6 +265,7 @@ class DoctorAdminHubService
         }
 
         $clinic->save();
+
         return $clinic;
     }
 
@@ -275,13 +301,13 @@ class DoctorAdminHubService
 
     public function getServicesPricingData(?Clinic $clinic = null): array
     {
-        if (!$clinic) {
+        if (! $clinic) {
             $clinic = Clinic::first();
         }
 
-        if (!$clinic) {
+        if (! $clinic) {
             return [
-                'clinic'   => null,
+                'clinic' => null,
                 'services' => collect(),
                 'branches' => collect(),
             ];
@@ -290,18 +316,18 @@ class DoctorAdminHubService
         // إذا لم توجد أي خدمات بعد، نقوم بتهيئة خدمات أساسية للعيادة
         if (\App\Models\Service::where('clinic_id', $clinic->id)->count() === 0) {
             $initialServices = [
-                ['title' => 'كشف استشاري قلب وقسطرة', 'price' => 450.00, 'branch_id' => null, 'is_active' => true],
-                ['title' => 'رسم قلب رقمي مجهد (Stress ECG)', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
-                ['title' => 'موجات صوتية على القلب (إيكو - Echo)', 'price' => 600.00, 'branch_id' => null, 'is_active' => true],
-                ['title' => 'استشارة وزيارة منزلية خاصة', 'price' => 1200.00, 'branch_id' => null, 'is_active' => true],
+                ['title' => 'كشف استشاري أطفال وحديثي الولادة', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
+                ['title' => 'متابعة نمو وفحص حديثي الولادة والمبتسرين', 'price' => 300.00, 'branch_id' => null, 'is_active' => true],
+                ['title' => 'جلسة استنشاق ورعاية حساسية الصدر', 'price' => 200.00, 'branch_id' => null, 'is_active' => true],
+                ['title' => 'كشف وزيارة منزلية لرعاية الطفل', 'price' => 800.00, 'branch_id' => null, 'is_active' => true],
             ];
 
             foreach ($initialServices as $srv) {
                 \App\Models\Service::create([
                     'clinic_id' => $clinic->id,
                     'branch_id' => $srv['branch_id'],
-                    'title'     => $srv['title'],
-                    'price'     => $srv['price'],
+                    'title' => $srv['title'],
+                    'price' => $srv['price'],
                     'is_active' => $srv['is_active'],
                 ]);
             }
@@ -317,7 +343,7 @@ class DoctorAdminHubService
             ->get(['id', 'name']);
 
         return [
-            'clinic'   => $clinic,
+            'clinic' => $clinic,
             'services' => $services,
             'branches' => $branches,
         ];
@@ -328,10 +354,10 @@ class DoctorAdminHubService
         return [
             'total_medicines' => 142,
             'medicines' => [
-                ['name' => 'Concor (Bisoprolol)', 'category' => 'أدوية الضغط والنبض', 'forms' => '2.5mg, 5mg, 10mg'],
-                ['name' => 'Lipitor (Atorvastatin)', 'category' => 'مخفضات الكوليسترول والدهون', 'forms' => '10mg, 20mg, 40mg'],
-                ['name' => 'Plavix (Clopidogrel)', 'category' => 'مضادات التجلط وصفائح الدم', 'forms' => '75mg'],
-                ['name' => 'Natrilix SR (Indapamide)', 'category' => 'مدرات البول والضغط', 'forms' => '1.5mg'],
+                ['name' => 'Cetal (Paracetamol Suspension)', 'category' => 'خافض حرارة ومسكن للأطفال', 'forms' => '120mg/5ml, 250mg/5ml, Drops'],
+                ['name' => 'Augmentin (Amoxicillin/Clavulanate)', 'category' => 'مضادات حيوية شراب للرضع والأطفال', 'forms' => '156mg, 312mg, 457mg'],
+                ['name' => 'Ventolin (Salbutamol Syrup / Inhaler)', 'category' => 'موسعات الشعب وجلسات الاستنشاق', 'forms' => '2mg/5ml, Nebules, Inhaler'],
+                ['name' => 'Zyrtec (Cetirizine Drops)', 'category' => 'مضادات الحساسية والرشح', 'forms' => 'Drops 10mg/ml, Syrup'],
             ],
         ];
     }
@@ -344,14 +370,14 @@ class DoctorAdminHubService
         $recentCount = $clinic ? $clinic->videos()->where('uploaded_at', '>=', now()->subDays(7))->count() : 0;
 
         return [
-            'clinic'            => $clinic,
-            'branches'          => $branches,
-            'active_videos'     => $activeVideos,
-            'recent_count'      => $recentCount,
-            'max_allowed'       => 3,
+            'clinic' => $clinic,
+            'branches' => $branches,
+            'active_videos' => $activeVideos,
+            'recent_count' => $recentCount,
+            'max_allowed' => 3,
             'published_stories' => [
-                ['title' => 'نصائح لمرضى الضغط في فصل الصيف', 'views' => '4.8K', 'date' => '25 أغسطس 2026'],
-                ['title' => 'كيفية التعامل مع خفقان القلب المفاجئ', 'views' => '9.3K', 'date' => '18 أغسطس 2026'],
+                ['title' => 'نصائح رعاية حديثي الولادة والمغص في الشهور الأولى', 'views' => '5.8K', 'date' => '25 أغسطس 2026'],
+                ['title' => 'كيفية التعامل الصحيح مع ارتفاع حرارة الطفل المفاجئ', 'views' => '11.4K', 'date' => '18 أغسطس 2026'],
             ],
         ];
     }
@@ -367,54 +393,54 @@ class DoctorAdminHubService
             ],
             'payments' => [
                 [
-                    'ref'         => 'PAY-2026-0182',
-                    'patient'     => 'محمد صابر إبراهيم',
-                    'service'     => 'كشف استشاري قلب',
-                    'amount'      => '450 ج.م',
-                    'status'      => 'paid',
-                    'status_ar'   => 'مدفوع',
-                    'date'        => 'اليوم 03:15 م',
-                    'branch'      => 'فرع المعادي',
+                    'ref' => 'PAY-2026-0182',
+                    'patient' => 'الطفل آدم أحمد (الأم: ندى)',
+                    'service' => 'كشف استشاري أطفال',
+                    'amount' => '350 ج.م',
+                    'status' => 'paid',
+                    'status_ar' => 'مدفوع',
+                    'date' => 'اليوم 03:15 م',
+                    'branch' => 'الفرع الرئيسي',
                 ],
                 [
-                    'ref'         => 'PAY-2026-0181',
-                    'patient'     => 'خالد عبد الرحمن',
-                    'service'     => 'إيكو على القلب (Echo)',
-                    'amount'      => '600 ج.م',
-                    'status'      => 'pending',
-                    'status_ar'   => 'قيد الانتظار',
-                    'date'        => 'اليوم 02:40 م',
-                    'branch'      => 'فرع التجمع الخامس',
+                    'ref' => 'PAY-2026-0181',
+                    'patient' => 'الطفلة مريم كريم',
+                    'service' => 'متابعة مبتسرين وصفراء',
+                    'amount' => '400 ج.م',
+                    'status' => 'pending',
+                    'status_ar' => 'قيد الانتظار',
+                    'date' => 'اليوم 02:40 م',
+                    'branch' => 'الفرع الرئيسي',
                 ],
                 [
-                    'ref'         => 'PAY-2026-0180',
-                    'patient'     => 'نورهان سامي',
-                    'service'     => 'رسم قلب مجهد (Stress ECG)',
-                    'amount'      => '350 ج.م',
-                    'status'      => 'paid',
-                    'status_ar'   => 'مدفوع',
-                    'date'        => 'اليوم 01:55 م',
-                    'branch'      => 'فرع المعادي',
+                    'ref' => 'PAY-2026-0180',
+                    'patient' => 'الطفل عمر طارق',
+                    'service' => 'جلسة استنشاق نيبولايزر',
+                    'amount' => '200 ج.م',
+                    'status' => 'paid',
+                    'status_ar' => 'مدفوع',
+                    'date' => 'اليوم 01:55 م',
+                    'branch' => 'الفرع الرئيسي',
                 ],
                 [
-                    'ref'         => 'PAY-2026-0178',
-                    'patient'     => 'أشرف كمال',
-                    'service'     => 'زيارة منزلية',
-                    'amount'      => '1,200 ج.م',
-                    'status'      => 'refunded',
-                    'status_ar'   => 'مسترد',
-                    'date'        => 'أمس 11:00 ص',
-                    'branch'      => 'فرع المعادي',
+                    'ref' => 'PAY-2026-0178',
+                    'patient' => 'الطفل حمزة وائل',
+                    'service' => 'زيارة منزلية لرعاية الطفل',
+                    'amount' => '800 ج.م',
+                    'status' => 'refunded',
+                    'status_ar' => 'مسترد',
+                    'date' => 'أمس 11:00 ص',
+                    'branch' => 'الفرع الرئيسي',
                 ],
                 [
-                    'ref'         => 'PAY-2026-0177',
-                    'patient'     => 'داليا فؤاد',
-                    'service'     => 'كشف استشاري قلب',
-                    'amount'      => '450 ج.م',
-                    'status'      => 'failed',
-                    'status_ar'   => 'فشل الدفع',
-                    'date'        => 'أمس 09:30 ص',
-                    'branch'      => 'فرع التجمع الخامس',
+                    'ref' => 'PAY-2026-0177',
+                    'patient' => 'الطفلة ليلى حسام',
+                    'service' => 'كشف استشاري أطفال',
+                    'amount' => '350 ج.م',
+                    'status' => 'failed',
+                    'status_ar' => 'فشل الدفع',
+                    'date' => 'أمس 09:30 ص',
+                    'branch' => 'الفرع الرئيسي',
                 ],
             ],
         ];
@@ -423,25 +449,25 @@ class DoctorAdminHubService
     public function getRevenueReportData(): array
     {
         return [
-            'period'    => 'سبتمبر 2026',
-            'branches'  => ['الكل', 'فرع المعادي', 'فرع التجمع الخامس'],
-            'totals'    => [
-                'revenue'      => '148,500 ج.م',
-                'paid'         => '112,350 ج.م',
-                'pending'      => '14,200 ج.م',
-                'refunded'     => '2,100 ج.م',
-                'failed'       => '850 ج.م',
-                'appointments' => 312,
+            'period' => 'سبتمبر 2026',
+            'branches' => ['الكل', 'الفرع الرئيسي', 'فرع المهندسين'],
+            'totals' => [
+                'revenue' => '132,300 ج.م',
+                'paid' => '112,350 ج.م',
+                'pending' => '14,200 ج.م',
+                'refunded' => '2,100 ج.م',
+                'failed' => '850 ج.م',
+                'appointments' => 375,
             ],
             'by_service' => [
-                ['service' => 'كشف استشاري قلب وقسطرة', 'count' => 142, 'revenue' => '63,900 ج.م'],
-                ['service' => 'إيكو على القلب (Echo)',     'count' => 88,  'revenue' => '52,800 ج.م'],
-                ['service' => 'رسم قلب مجهد (Stress ECG)','count' => 60,  'revenue' => '21,000 ج.م'],
-                ['service' => 'زيارة منزلية خاصة',        'count' => 22,  'revenue' => '26,400 ج.م'],
+                ['service' => 'كشف استشاري أطفال وحديثي الولادة', 'count' => 174, 'revenue' => '60,900 ج.م'],
+                ['service' => 'فحص وتقييم حديثي الولادة والمبتسرين', 'count' => 96,  'revenue' => '38,400 ج.م'],
+                ['service' => 'جلسة استنشاق ورعاية حساسية الصدر', 'count' => 85,  'revenue' => '17,000 ج.م'],
+                ['service' => 'زيارة منزلية خاصة لرعاية الطفل',   'count' => 20,  'revenue' => '16,000 ج.م'],
             ],
             'by_branch' => [
-                ['branch' => 'فرع المعادي الرئيسي',    'revenue' => '89,100 ج.م', 'pct' => 60],
-                ['branch' => 'فرع التجمع الخامس',       'revenue' => '59,400 ج.م', 'pct' => 40],
+                ['branch' => 'الفرع الرئيسي - مجمع الأمل',    'revenue' => '85,400 ج.م', 'pct' => 65],
+                ['branch' => 'فرع المهندسين',                 'revenue' => '46,900 ج.م', 'pct' => 35],
             ],
         ];
     }
@@ -452,7 +478,7 @@ class DoctorAdminHubService
             'audience_count' => '3,420 مريض نشط',
             'recent_broadcasts' => [
                 ['title' => 'تنبيه: إجازة العيادة يوم الأحد القادم', 'sent_to' => 'جميع المرضى', 'date' => '28 أغسطس 2026'],
-                ['title' => 'حملة قياس الضغط والكشف المبكر للقلب', 'sent_to' => 'مرضى الضغط المزمن', 'date' => '15 أغسطس 2026'],
+                ['title' => 'حملة قياس منحنيات النمو ومكافحة أنيميا الأطفال', 'sent_to' => 'أولياء أمور الأطفال تحت سن 5 سنوات', 'date' => '15 أغسطس 2026'],
             ],
         ];
     }
@@ -462,7 +488,7 @@ class DoctorAdminHubService
         return [
             'logs' => [
                 ['user' => 'أ/ سارة محمود', 'action' => 'تأكيد حجز كشف للمريض محمد صابر', 'ip' => '192.168.1.104', 'time' => 'اليوم 04:15 م'],
-                ['user' => 'د. أحمد خليل', 'action' => 'إصدار روشتة إلكترونية رقم RX-712', 'ip' => '192.168.1.101', 'time' => 'اليوم 03:40 م'],
+                ['user' => $this->getActiveDoctorName(), 'action' => 'إصدار روشتة إلكترونية رقم RX-712', 'ip' => '192.168.1.101', 'time' => 'اليوم 03:40 م'],
                 ['user' => 'النظام التلقائي', 'action' => 'تحديث حالة طابور الانتظار للرقم 12', 'ip' => '127.0.0.1', 'time' => 'اليوم 03:30 م'],
             ],
         ];
@@ -481,9 +507,9 @@ class DoctorAdminHubService
     public function getPrintableRxData(): array
     {
         return [
-            'doctor_name' => 'د. أحمد خليل',
-            'doctor_title' => 'استشاري أمراض القلب والقسطرة التداخلية',
-            'clinic_header' => 'مجمع عيادات النصر التخصصية',
+            'doctor_name' => $this->getActiveDoctorName(),
+            'doctor_title' => $this->getActiveDoctorTitle(),
+            'clinic_header' => $this->getActiveClinicName(),
             'clinic_phone' => '01012345678',
             'rx_code' => 'RX-2026-908',
             'patient_name' => 'محمد صابر إبراهيم',

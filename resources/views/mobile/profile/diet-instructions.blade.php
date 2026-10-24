@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>التعليمات والإرشادات الطبية - عيادة د. أحمد</x-slot:title>
+    <x-slot:title>التعليمات والإرشادات الطبية - {{ $data['doctor']['clinic_name'] ?? 'العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. Standard Mobile Header -->
@@ -159,7 +159,7 @@
                         return;
                     }
                     window.closeAskDoctorModal();
-                    alert('تم إرسال استفسارك بنجاح إلى د. أحمد خليل وسيتم الرد خلال ساعات!');
+                    alert('تم إرسال استفسارك بنجاح إلى الطبيب المعالج وسيتم الرد خلال ساعات!');
                     if (textEl) textEl.value = '';
                 };
 
@@ -171,8 +171,8 @@
                 window.sharePlanInstructions = function () {
                     if (navigator.share) {
                         navigator.share({
-                            title: 'خطة الرعاية والتغذية - د. أحمد خليل',
-                            text: 'إرشادات الخطة العلاجية والغذائية المعتمدة للمريض من عيادة د. أحمد خليل',
+                            title: 'خطة الرعاية والتغذية - {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}',
+                            text: 'إرشادات الخطة العلاجية والغذائية المعتمدة للمريض من عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}',
                             url: window.location.href,
                         }).catch(() => {
                         });

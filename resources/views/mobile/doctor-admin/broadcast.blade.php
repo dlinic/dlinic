@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>إرسال إشعار جماعي للمرضى - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>إرسال إشعار جماعي للمرضى | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الإشعارات الجماعية (Broadcast)" subtitle="إرسال تنبيهات لجميع المرضى" :showMenu="true" :showThemeToggle="false" />

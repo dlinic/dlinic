@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>تخصيص هوية العيادة - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>تخصيص هوية العيادة | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تخصيص الهوية والبراند" subtitle="ألوان العيادة والشعار الرسمي" :showMenu="true" :showThemeToggle="false" />

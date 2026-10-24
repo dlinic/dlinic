@@ -166,7 +166,7 @@
                     @csrf
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
-                        <input type="text" name="title" required placeholder="مثال: كشف استشاري قلب / رسم قلب مجهد" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        <input type="text" name="title" required placeholder="مثال: كشف استشاري أطفال / جلسة استنشاق نيبولايزر" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
 
                     <div>

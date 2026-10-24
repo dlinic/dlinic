@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>إدارة طلبات المتجر - عيادة د. أحمد خليل</x-slot:title>
+    <x-slot:title>إدارة طلبات المتجر | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="إدارة وشحن الطلبات" subtitle="طلبات المستلزمات الطبية الواردة" :showMenu="true" :showThemeToggle="false" />
