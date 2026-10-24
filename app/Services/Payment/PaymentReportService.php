@@ -52,9 +52,7 @@ class PaymentReportService
     /**
      * List payments for clinic with filters, summary cards, and pagination.
      *
-     * @param  ClinicStaff  $staff
      * @param  array<string, mixed>  $filters
-     * @param  int  $perPage
      * @return array<string, mixed>
      */
     public function listPayments(ClinicStaff $staff, array $filters = [], int $perPage = 15): array
@@ -80,8 +78,8 @@ class PaymentReportService
             'appointment.service:id,title,price',
             'patient:id,name,phone',
         ])
-        ->orderBy('id', 'desc')
-        ->paginate($perPage);
+            ->orderBy('id', 'desc')
+            ->paginate($perPage);
 
         $paymentsData = collect($paginated->items())->map(function (Payment $p) {
             $meta = self::STATUS_META[$p->status] ?? [
@@ -91,49 +89,49 @@ class PaymentReportService
             ];
 
             return [
-                'id'              => $p->id,
-                'payment_ref'     => sprintf('PAY-%s-%04d', $p->created_at ? $p->created_at->format('Y') : date('Y'), $p->id),
-                'amount'          => (float) $p->amount,
-                'currency'        => $p->currency ?? 'EGP',
-                'amount_formatted'=> number_format((float) $p->amount, 2) . ' ' . ($p->currency ?? 'ج.م'),
-                'status'          => $p->status,
-                'status_label'    => $meta['label'],
-                'status_badge'    => $meta['badge'],
-                'status_color'    => $meta['color'],
+                'id' => $p->id,
+                'payment_ref' => sprintf('PAY-%s-%04d', $p->created_at ? $p->created_at->format('Y') : date('Y'), $p->id),
+                'amount' => (float) $p->amount,
+                'currency' => $p->currency ?? 'EGP',
+                'amount_formatted' => number_format((float) $p->amount, 2).' '.($p->currency ?? 'ج.م'),
+                'status' => $p->status,
+                'status_label' => $meta['label'],
+                'status_badge' => $meta['badge'],
+                'status_color' => $meta['color'],
                 'paymob_order_id' => $p->paymob_order_id,
-                'transaction_id'  => $p->transaction_id,
-                'paid_at'         => $p->paid_at ? $p->paid_at->toDateTimeString() : null,
-                'created_at'      => $p->created_at?->toDateTimeString(),
-                'appointment'     => $p->appointment ? [
-                    'id'               => $p->appointment->id,
-                    'booking_code'     => $p->appointment->booking_code,
+                'transaction_id' => $p->transaction_id,
+                'paid_at' => $p->paid_at ? $p->paid_at->toDateTimeString() : null,
+                'created_at' => $p->created_at?->toDateTimeString(),
+                'appointment' => $p->appointment ? [
+                    'id' => $p->appointment->id,
+                    'booking_code' => $p->appointment->booking_code,
                     'appointment_date' => $p->appointment->appointment_date ? Carbon::parse($p->appointment->appointment_date)->format('Y-m-d') : null,
-                    'branch_id'        => $p->appointment->branch_id,
-                    'branch_name'      => $p->appointment->branch?->name,
-                    'doctor_name'      => $p->appointment->doctor?->name,
-                    'service_name'     => $p->appointment->service?->title ?? 'كشف واستشارة طبية',
+                    'branch_id' => $p->appointment->branch_id,
+                    'branch_name' => $p->appointment->branch?->name,
+                    'doctor_name' => $p->appointment->doctor?->name,
+                    'service_name' => $p->appointment->service?->title ?? 'كشف واستشارة طبية',
                 ] : null,
-                'patient'         => $p->patient ? [
-                    'id'    => $p->patient->id,
-                    'name'  => $p->patient->name,
+                'patient' => $p->patient ? [
+                    'id' => $p->patient->id,
+                    'name' => $p->patient->name,
                     'phone' => $p->patient->phone,
                 ] : null,
-                'is_read_only'    => true,
+                'is_read_only' => true,
             ];
         })->all();
 
         return [
             'success' => true,
-            'data'    => [
-                'summary'    => $summary,
-                'payments'   => $paymentsData,
+            'data' => [
+                'summary' => $summary,
+                'payments' => $paymentsData,
                 'pagination' => [
                     'current_page' => $paginated->currentPage(),
-                    'last_page'    => $paginated->lastPage(),
-                    'per_page'     => $paginated->perPage(),
-                    'total'        => $paginated->total(),
+                    'last_page' => $paginated->lastPage(),
+                    'per_page' => $paginated->perPage(),
+                    'total' => $paginated->total(),
                 ],
-                'note'       => 'حالة الدفع للقراءة فقط ويتم تحديثها تلقائياً عبر Webhook بوابة الدفع الإلكتروني Paymob.',
+                'note' => 'حالة الدفع للقراءة فقط ويتم تحديثها تلقائياً عبر Webhook بوابة الدفع الإلكتروني Paymob.',
             ],
         ];
     }
@@ -148,19 +146,19 @@ class PaymentReportService
         $payment = Payment::whereHas('appointment', function (Builder $q) use ($clinicId) {
             $q->where('clinic_id', $clinicId);
         })
-        ->with([
-            'appointment.branch',
-            'appointment.doctor',
-            'appointment.service',
-            'patient',
-        ])
-        ->find($id);
+            ->with([
+                'appointment.branch',
+                'appointment.doctor',
+                'appointment.service',
+                'patient',
+            ])
+            ->find($id);
 
-        if (!$payment) {
+        if (! $payment) {
             return [
-                'success'     => false,
+                'success' => false,
                 'status_code' => 404,
-                'message'     => 'عملية الدفع غير موجودة أو لا تنتمي لعيادتك.',
+                'message' => 'عملية الدفع غير موجودة أو لا تنتمي لعيادتك.',
             ];
         }
 
@@ -172,47 +170,47 @@ class PaymentReportService
 
         return [
             'success' => true,
-            'data'    => [
-                'id'              => $payment->id,
-                'payment_ref'     => sprintf('PAY-%s-%04d', $payment->created_at ? $payment->created_at->format('Y') : date('Y'), $payment->id),
-                'amount'          => (float) $payment->amount,
-                'currency'        => $payment->currency ?? 'EGP',
-                'amount_formatted'=> number_format((float) $payment->amount, 2) . ' ' . ($payment->currency ?? 'ج.م'),
-                'status'          => $payment->status,
-                'status_label'    => $meta['label'],
-                'status_badge'    => $meta['badge'],
+            'data' => [
+                'id' => $payment->id,
+                'payment_ref' => sprintf('PAY-%s-%04d', $payment->created_at ? $payment->created_at->format('Y') : date('Y'), $payment->id),
+                'amount' => (float) $payment->amount,
+                'currency' => $payment->currency ?? 'EGP',
+                'amount_formatted' => number_format((float) $payment->amount, 2).' '.($payment->currency ?? 'ج.م'),
+                'status' => $payment->status,
+                'status_label' => $meta['label'],
+                'status_badge' => $meta['badge'],
                 'paymob_order_id' => $payment->paymob_order_id,
-                'transaction_id'  => $payment->transaction_id,
-                'paid_at'         => $payment->paid_at ? $payment->paid_at->toDateTimeString() : null,
-                'created_at'      => $payment->created_at?->toDateTimeString(),
-                'appointment'     => $payment->appointment ? [
-                    'id'               => $payment->appointment->id,
-                    'booking_code'     => $payment->appointment->booking_code,
+                'transaction_id' => $payment->transaction_id,
+                'paid_at' => $payment->paid_at ? $payment->paid_at->toDateTimeString() : null,
+                'created_at' => $payment->created_at?->toDateTimeString(),
+                'appointment' => $payment->appointment ? [
+                    'id' => $payment->appointment->id,
+                    'booking_code' => $payment->appointment->booking_code,
                     'appointment_date' => $payment->appointment->appointment_date ? Carbon::parse($payment->appointment->appointment_date)->format('Y-m-d') : null,
-                    'start_time'       => $payment->appointment->start_time,
-                    'status'           => $payment->appointment->status,
-                    'branch'           => $payment->appointment->branch ? [
-                        'id'   => $payment->appointment->branch->id,
+                    'start_time' => $payment->appointment->start_time,
+                    'status' => $payment->appointment->status,
+                    'branch' => $payment->appointment->branch ? [
+                        'id' => $payment->appointment->branch->id,
                         'name' => $payment->appointment->branch->name,
                     ] : null,
-                    'doctor'           => $payment->appointment->doctor ? [
-                        'id'   => $payment->appointment->doctor->id,
+                    'doctor' => $payment->appointment->doctor ? [
+                        'id' => $payment->appointment->doctor->id,
                         'name' => $payment->appointment->doctor->name,
                     ] : null,
-                    'service'          => $payment->appointment->service ? [
-                        'id'    => $payment->appointment->service->id,
+                    'service' => $payment->appointment->service ? [
+                        'id' => $payment->appointment->service->id,
                         'title' => $payment->appointment->service->title,
                         'price' => $payment->appointment->service->price,
                     ] : null,
                 ] : null,
-                'patient'         => $payment->patient ? [
-                    'id'    => $payment->patient->id,
-                    'name'  => $payment->patient->name,
+                'patient' => $payment->patient ? [
+                    'id' => $payment->patient->id,
+                    'name' => $payment->patient->name,
                     'phone' => $payment->patient->phone,
                     'email' => $payment->patient->email,
                 ] : null,
                 'verification_source' => 'Backend Webhook (Paymob)',
-                'is_read_only'        => true,
+                'is_read_only' => true,
             ],
         ];
     }
@@ -220,7 +218,6 @@ class PaymentReportService
     /**
      * Generate revenue report by period and branch.
      *
-     * @param  ClinicStaff  $staff
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
@@ -285,7 +282,7 @@ class PaymentReportService
                 $q->where('branch_id', $branchId);
             }
         })
-        ->whereBetween('created_at', [$startDate, $endDate]);
+            ->whereBetween('payments.created_at', [$startDate, $endDate]);
 
         // Aggregate in SQL; never load an unbounded payment collection into PHP.
         $statusRows = (clone $basePayments)
@@ -321,15 +318,15 @@ class PaymentReportService
         foreach ($clinicBranches as $br) {
             $branchRow = $branchRows->get($br->id);
             $brRevenue = (float) ($branchRow?->total_amount ?? 0);
-            $pct        = $totalRevenue > 0 ? round(($brRevenue / $totalRevenue) * 100, 1) : 0;
+            $pct = $totalRevenue > 0 ? round(($brRevenue / $totalRevenue) * 100, 1) : 0;
 
             $byBranch[] = [
-                'branch_id'         => $br->id,
-                'branch_name'       => $br->name,
-                'paid_count'        => (int) ($branchRow?->row_count ?? 0),
-                'revenue'           => $brRevenue,
-                'revenue_formatted' => number_format($brRevenue, 2) . ' ج.م',
-                'percentage'        => $pct,
+                'branch_id' => $br->id,
+                'branch_name' => $br->name,
+                'paid_count' => (int) ($branchRow?->row_count ?? 0),
+                'revenue' => $brRevenue,
+                'revenue_formatted' => number_format($brRevenue, 2).' ج.م',
+                'percentage' => $pct,
             ];
         }
 
@@ -346,42 +343,42 @@ class PaymentReportService
             $serviceTitle = (string) $serviceRow->service_title;
             $srvRevenue = (float) $serviceRow->total_amount;
             $byService[] = [
-                'service'           => $serviceTitle,
-                'appointments_count'=> (int) $serviceRow->row_count,
-                'revenue'           => $srvRevenue,
-                'revenue_formatted' => number_format($srvRevenue, 2) . ' ج.م',
+                'service' => $serviceTitle,
+                'appointments_count' => (int) $serviceRow->row_count,
+                'revenue' => $srvRevenue,
+                'revenue_formatted' => number_format($srvRevenue, 2).' ج.م',
             ];
         }
 
         return [
             'success' => true,
-            'data'    => [
+            'data' => [
                 'period' => [
-                    'start_date'     => $startDate->toDateString(),
-                    'end_date'       => $endDate->toDateString(),
-                    'formatted_label'=> $startDate->translatedFormat('F Y'),
+                    'start_date' => $startDate->toDateString(),
+                    'end_date' => $endDate->toDateString(),
+                    'formatted_label' => $startDate->translatedFormat('F Y'),
                 ],
                 'filter' => [
-                    'branch_id'   => $branchId,
+                    'branch_id' => $branchId,
                     'branch_name' => $branchId ? ($clinicBranches->firstWhere('id', $branchId)?->name ?? 'غير محدد') : 'جميع الفروع',
                 ],
                 'totals' => [
-                    'total_revenue'           => $totalRevenue,
-                    'total_revenue_formatted' => number_format($totalRevenue, 2) . ' ج.م',
-                    'paid_amount'             => $totalRevenue,
-                    'paid_amount_formatted'   => number_format($totalRevenue, 2) . ' ج.م',
-                    'pending_amount'          => $totalPending,
-                    'pending_amount_formatted'=> number_format($totalPending, 2) . ' ج.م',
-                    'refunded_amount'         => $totalRefunded,
-                    'refunded_amount_formatted'=> number_format($totalRefunded, 2) . ' ج.م',
-                    'failed_amount'           => $totalFailed,
-                    'failed_amount_formatted' => number_format($totalFailed, 2) . ' ج.م',
-                    'partial_paid_amount'     => $partialPaid,
-                    'partial_paid_formatted'  => number_format($partialPaid, 2) . ' ج.م',
+                    'total_revenue' => $totalRevenue,
+                    'total_revenue_formatted' => number_format($totalRevenue, 2).' ج.م',
+                    'paid_amount' => $totalRevenue,
+                    'paid_amount_formatted' => number_format($totalRevenue, 2).' ج.م',
+                    'pending_amount' => $totalPending,
+                    'pending_amount_formatted' => number_format($totalPending, 2).' ج.م',
+                    'refunded_amount' => $totalRefunded,
+                    'refunded_amount_formatted' => number_format($totalRefunded, 2).' ج.م',
+                    'failed_amount' => $totalFailed,
+                    'failed_amount_formatted' => number_format($totalFailed, 2).' ج.م',
+                    'partial_paid_amount' => $partialPaid,
+                    'partial_paid_formatted' => number_format($partialPaid, 2).' ج.م',
                     'paid_appointments_count' => $countFor('paid'),
-                    'total_transactions'      => (int) $statusRows->sum('row_count'),
+                    'total_transactions' => (int) $statusRows->sum('row_count'),
                 ],
-                'by_branch'  => $byBranch,
+                'by_branch' => $byBranch,
                 'by_service' => $byService,
             ],
         ];
@@ -392,34 +389,34 @@ class PaymentReportService
      */
     protected function applyFilters(Builder $query, array $filters): void
     {
-        if (!empty($filters['status']) && in_array($filters['status'], ['pending', 'paid', 'partial_paid', 'refunded', 'partially_refunded', 'failed'], true)) {
+        if (! empty($filters['status']) && in_array($filters['status'], ['pending', 'paid', 'partial_paid', 'refunded', 'partially_refunded', 'failed'], true)) {
             $query->where('status', $filters['status']);
         }
 
-        if (!empty($filters['branch_id'])) {
+        if (! empty($filters['branch_id'])) {
             $branchId = (int) $filters['branch_id'];
-            $query->whereHas('appointment', fn(Builder $q) => $q->where('branch_id', $branchId));
+            $query->whereHas('appointment', fn (Builder $q) => $q->where('branch_id', $branchId));
         }
 
-        if (!empty($filters['date'])) {
+        if (! empty($filters['date'])) {
             $query->whereDate('created_at', $filters['date']);
         }
 
-        if (!empty($filters['start_date'])) {
+        if (! empty($filters['start_date'])) {
             $query->whereDate('created_at', '>=', $filters['start_date']);
         }
 
-        if (!empty($filters['end_date'])) {
+        if (! empty($filters['end_date'])) {
             $query->whereDate('created_at', '<=', $filters['end_date']);
         }
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
             $query->where(function (Builder $q) use ($search) {
                 $q->where('transaction_id', 'like', "%{$search}%")
-                  ->orWhere('paymob_order_id', 'like', "%{$search}%")
-                  ->orWhereHas('patient', fn($pq) => $pq->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
-                  ->orWhereHas('appointment', fn($aq) => $aq->where('id', 'like', "%{$search}%"));
+                    ->orWhere('paymob_order_id', 'like', "%{$search}%")
+                    ->orWhereHas('patient', fn ($pq) => $pq->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
+                    ->orWhereHas('appointment', fn ($aq) => $aq->where('id', 'like', "%{$search}%"));
             });
         }
     }
@@ -430,14 +427,14 @@ class PaymentReportService
     protected function calculateSummary(Builder $query, array $filters): array
     {
         // If branch filter is present in filters, apply it to summary as well
-        if (!empty($filters['branch_id'])) {
+        if (! empty($filters['branch_id'])) {
             $branchId = (int) $filters['branch_id'];
-            $query->whereHas('appointment', fn(Builder $q) => $q->where('branch_id', $branchId));
+            $query->whereHas('appointment', fn (Builder $q) => $q->where('branch_id', $branchId));
         }
-        if (!empty($filters['start_date'])) {
+        if (! empty($filters['start_date'])) {
             $query->whereDate('created_at', '>=', $filters['start_date']);
         }
-        if (!empty($filters['end_date'])) {
+        if (! empty($filters['end_date'])) {
             $query->whereDate('created_at', '<=', $filters['end_date']);
         }
 
@@ -461,13 +458,13 @@ class PaymentReportService
             ];
 
             $result[] = [
-                'status'          => $st,
-                'label'           => $meta['label'],
-                'color'           => $meta['color'],
-                'badge'           => $meta['badge'],
-                'count'           => $count,
-                'total_amount'    => $sum,
-                'formatted_value' => number_format($sum, 2) . ' ج.م',
+                'status' => $st,
+                'label' => $meta['label'],
+                'color' => $meta['color'],
+                'badge' => $meta['badge'],
+                'count' => $count,
+                'total_amount' => $sum,
+                'formatted_value' => number_format($sum, 2).' ج.م',
             ];
         }
 

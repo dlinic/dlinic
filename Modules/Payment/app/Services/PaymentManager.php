@@ -63,19 +63,26 @@ class PaymentManager
      */
     public function currencyFor(Clinic $clinic, ?ClinicStaff $staff, string $gatewayName): string
     {
-        $query = ClinicPaymentGateway::where('clinic_id', $clinic->id)
-            ->where('gateway_name', strtolower($gatewayName))
-            ->where('is_active', true);
+        $normalizedGateway = strtolower($gatewayName);
+        $currency = null;
 
         if ($staff) {
-            $query->where('clinic_staff_id', $staff->id);
-        } else {
-            $query->whereNull('clinic_staff_id');
+            $currency = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+                ->where('clinic_staff_id', $staff->id)
+                ->where('gateway_name', $normalizedGateway)
+                ->where('is_active', true)
+                ->value('currency');
         }
 
-        $currency = $query->value('currency');
+        if (! $currency) {
+            $currency = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+                ->whereNull('clinic_staff_id')
+                ->where('gateway_name', $normalizedGateway)
+                ->where('is_active', true)
+                ->value('currency');
+        }
 
-        return strtoupper((string) ($currency ?: (strtolower($gatewayName) === 'moyasar' ? 'SAR' : 'EGP')));
+        return strtoupper((string) ($currency ?: ($normalizedGateway === 'moyasar' ? 'SAR' : 'EGP')));
     }
 
     /**

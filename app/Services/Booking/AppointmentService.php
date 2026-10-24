@@ -238,7 +238,7 @@ class AppointmentService
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment,
                 $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval,
-                $consultationType, $bookedByType, $bookedById, $requestedMethod
+                $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName
             ) {
                 $setting = $this->getClinicAppointmentSetting($clinicId);
                 $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
@@ -284,7 +284,9 @@ class AppointmentService
 
                 $initialMethod = $isFreeFollowup
                     ? 'free_followup'
-                    : ($isOnlinePayment ? $requestedMethod : 'cash');
+                    : ($isOnlinePayment
+                        ? ($requestedGatewayName === 'paymob' ? 'online_paymob' : $requestedMethod)
+                        : 'cash');
 
                 $initialDeadline = (! $needsClinicApproval && $isOnlinePayment && ! $isFreeFollowup)
                     ? Carbon::now()->addMinutes(15)
@@ -2237,6 +2239,20 @@ class AppointmentService
             return $this->error(403, 'الدفع الإلكتروني متاح للمريض صاحب الموعد فقط.');
         }
 
+        $allowedChannels = [
+            'card',
+            'wallet',
+            'moyasar_mada',
+            'moyasar_applepay',
+            'moyasar_creditcard',
+            'moyasar_stcpay',
+            'moyasar_sadad',
+        ];
+
+        if (! in_array($channel, $allowedChannels, true)) {
+            return $this->error(422, 'وسيلة الدفع المحددة غير مدعومة.');
+        }
+
         $appointment = Appointment::with(['clinic', 'patient', 'service'])->find($appointmentId);
         if (! $appointment) {
             return $this->error(404, 'الموعد غير موجود.');
@@ -2305,6 +2321,10 @@ class AppointmentService
                 ->first();
 
             if ($existingPayment && $appointment->payment_deadline_at && Carbon::now()->lessThan($appointment->payment_deadline_at)) {
+                $existingChannel = $existingPayment->payment_method === 'online_paymob'
+                    ? $channel
+                    : ($existingPayment->payment_method ?? $channel);
+
                 return [
                     'success' => true,
                     'status_code' => 200,
@@ -2314,7 +2334,7 @@ class AppointmentService
                         'booking_code' => $appointment->booking_code,
                         'amount' => (float) $existingPayment->amount,
                         'currency' => $existingPayment->currency ?? 'EGP',
-                        'channel' => $existingPayment->payment_method ?? $channel,
+                        'channel' => $existingChannel,
                         'redirect_url' => $existingPayment->checkout_url,
                         'payment_token' => $existingPayment->payment_token,
                         'deadline_at' => $appointment->payment_deadline_at->toIso8601String(),
@@ -2358,9 +2378,17 @@ class AppointmentService
             $deadline = $appointment->payment_deadline_at ?? Carbon::now()->addHours($timeoutHours);
 
             try {
-                DB::transaction(function () use ($appointment, $deadline, $amount, $paymentMethodType, $paymentResponse) {
+                DB::transaction(function () use (
+                    $appointment,
+                    $deadline,
+                    $amount,
+                    $channel,
+                    $paymentCurrency,
+                    $paymentGatewayName,
+                    $paymentResponse
+                ) {
                     $appointment->update([
-                        'payment_method' => $channel,
+                        'payment_method' => $paymentGatewayName === 'paymob' ? 'online_paymob' : $channel,
                         'payment_status' => 'pending',
                         'paid_amount' => (float) ($appointment->paid_amount ?? 0.0),
                         'payment_deadline_at' => $deadline,

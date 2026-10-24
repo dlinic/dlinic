@@ -46,7 +46,7 @@ class OtpSenderService
             return false;
         }
 
-        $response = Http::post("https://api.ultramsg.com/{$instanceId}/messages/chat", [
+        $response = Http::timeout(10)->connectTimeout(3)->post("https://api.ultramsg.com/{$instanceId}/messages/chat", [
             'token' => $token,
             'to' => $phone,
             'body' => $message,
@@ -72,6 +72,8 @@ class OtpSenderService
         }
 
         $response = Http::withBasicAuth($sid, $authToken)
+            ->timeout(10)
+            ->connectTimeout(3)
             ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
                 'To' => $phone,
                 'From' => $from,

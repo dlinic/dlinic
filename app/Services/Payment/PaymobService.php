@@ -21,10 +21,10 @@ class PaymobService
 
     public function __construct()
     {
-        $this->apiKey = (string) (config('services.paymob.api_key') ?: env('PAYMOB_API_KEY') ?: 'mock_api_key');
-        $this->integrationId = (string) (config('services.paymob.integration_id') ?: env('PAYMOB_INTEGRATION_ID') ?: 'mock_integration_id');
-        $this->iframeId = (string) (config('services.paymob.iframe_id') ?: env('PAYMOB_IFRAME_ID') ?: '776304');
-        $this->hmacSecret = (string) (config('services.paymob.hmac_secret') ?: env('PAYMOB_HMAC_SECRET') ?: 'mock_hmac_secret');
+        $this->apiKey = (string) (config('services.paymob.api_key') ?: env('PAYMOB_API_KEY') ?: '');
+        $this->integrationId = (string) (config('services.paymob.integration_id') ?: env('PAYMOB_INTEGRATION_ID') ?: '');
+        $this->iframeId = (string) (config('services.paymob.iframe_id') ?: env('PAYMOB_IFRAME_ID') ?: '');
+        $this->hmacSecret = (string) (config('services.paymob.hmac_secret') ?: env('PAYMOB_HMAC_SECRET') ?: '');
         $this->baseUrl = (string) (config('services.paymob.base_url') ?: 'https://accept.paymob.com/api');
     }
 
@@ -33,19 +33,27 @@ class PaymobService
      */
     public function authenticate(): ?string
     {
+        if ($this->apiKey === '') {
+            Log::error('Paymob authentication skipped because API credentials are missing.');
+
+            return null;
+        }
+
         try {
-            $response = Http::withoutVerifying()->timeout(10)->post("{$this->baseUrl}/auth/tokens", [
+            $response = Http::timeout(10)->connectTimeout(3)->post("{$this->baseUrl}/auth/tokens", [
                 'api_key' => $this->apiKey,
             ]);
 
             if ($response->successful()) {
-                return $response->json('token');
+                $token = $response->json('token');
+
+                return is_string($token) && $token !== '' ? $token : null;
             }
         } catch (\Throwable $e) {
-            Log::warning('Paymob Auth failed: '.$e->getMessage());
+            Log::warning('Paymob authentication request failed.', ['exception' => get_class($e)]);
         }
 
-        return 'mock_token_'.uniqid();
+        return null;
     }
 
     /**
@@ -53,8 +61,12 @@ class PaymobService
      */
     public function createOrder(string $authToken, float $amountCents, string $merchantOrderId): ?int
     {
+        if ($authToken === '' || $this->baseUrl === '') {
+            return null;
+        }
+
         try {
-            $response = Http::withoutVerifying()->timeout(10)->post("{$this->baseUrl}/ecommerce/orders", [
+            $response = Http::timeout(10)->connectTimeout(3)->post("{$this->baseUrl}/ecommerce/orders", [
                 'auth_token' => $authToken,
                 'delivery_needed' => false,
                 'amount_cents' => (int) ($amountCents * 100),
@@ -66,20 +78,20 @@ class PaymobService
                 return (int) $response->json('id');
             }
         } catch (\Throwable $e) {
-            Log::warning('Paymob Order creation failed: '.$e->getMessage());
+            Log::warning('Paymob order creation request failed.', ['exception' => get_class($e)]);
         }
 
-        return rand(100000, 999999);
+        return null;
     }
 
     public function getIntegrationIdForMethod(string $method): string
     {
         return match ($method) {
-            'paymob_card', 'card' => (string) (config('services.paymob.integration_id_card') ?: config('services.paymob.integration_id') ?: 'mock_card_integration'),
-            'paymob_wallet', 'wallet' => (string) (config('services.paymob.integration_id_wallet') ?: config('services.paymob.integration_id') ?: 'mock_wallet_integration'),
-            'paymob_kiosk', 'kiosk' => (string) (config('services.paymob.integration_id_kiosk') ?: config('services.paymob.integration_id') ?: 'mock_kiosk_integration'),
-            'paymob_valu', 'valu' => (string) (config('services.paymob.integration_id_valu') ?: config('services.paymob.integration_id') ?: 'mock_valu_integration'),
-            default => (string) (config('services.paymob.integration_id') ?: 'mock_integration_id'),
+            'paymob_card', 'card' => (string) (config('services.paymob.integration_id_card') ?: config('services.paymob.integration_id') ?: ''),
+            'paymob_wallet', 'wallet' => (string) (config('services.paymob.integration_id_wallet') ?: config('services.paymob.integration_id') ?: ''),
+            'paymob_kiosk', 'kiosk' => (string) (config('services.paymob.integration_id_kiosk') ?: config('services.paymob.integration_id') ?: ''),
+            'paymob_valu', 'valu' => (string) (config('services.paymob.integration_id_valu') ?: config('services.paymob.integration_id') ?: ''),
+            default => (string) (config('services.paymob.integration_id') ?: ''),
         };
     }
 
@@ -95,8 +107,12 @@ class PaymobService
     {
         $targetIntegration = $integrationId ?: $this->integrationId;
 
+        if ($authToken === '' || $orderId <= 0 || $targetIntegration === '') {
+            return '';
+        }
+
         try {
-            $response = Http::withoutVerifying()->timeout(10)->post("{$this->baseUrl}/acceptance/payment_keys", [
+            $response = Http::timeout(10)->connectTimeout(3)->post("{$this->baseUrl}/acceptance/payment_keys", [
                 'auth_token' => $authToken,
                 'amount_cents' => (int) ($amount * 100),
                 'expiration' => 3600,
@@ -120,13 +136,15 @@ class PaymobService
             ]);
 
             if ($response->successful()) {
-                return (string) $response->json('token');
+                $token = $response->json('token');
+
+                return is_string($token) ? $token : '';
             }
         } catch (\Throwable $e) {
-            Log::warning('Paymob Payment Key failed: '.$e->getMessage());
+            Log::warning('Paymob payment key request failed.', ['exception' => get_class($e)]);
         }
 
-        return 'mock_payment_key_'.uniqid();
+        return '';
     }
 
     /**
@@ -135,7 +153,7 @@ class PaymobService
     public function payWithWallet(string $paymentToken, string $phone): ?string
     {
         try {
-            $response = Http::withoutVerifying()->timeout(10)->post("{$this->baseUrl}/acceptance/payments/pay", [
+            $response = Http::timeout(10)->connectTimeout(3)->post("{$this->baseUrl}/acceptance/payments/pay", [
                 'source' => [
                     'identifier' => $phone,
                     'subtype' => 'WALLET',
@@ -149,7 +167,7 @@ class PaymobService
                 return $data['redirect_url'] ?? $data['iframe_redirection_url'] ?? null;
             }
         } catch (\Throwable $e) {
-            Log::warning('Paymob Wallet Pay failed: '.$e->getMessage());
+            Log::warning('Paymob wallet payment request failed.', ['exception' => get_class($e)]);
         }
 
         return null;
@@ -161,7 +179,7 @@ class PaymobService
     public function payWithKiosk(string $paymentToken): ?array
     {
         try {
-            $response = Http::withoutVerifying()->timeout(10)->post("{$this->baseUrl}/acceptance/payments/pay", [
+            $response = Http::timeout(10)->connectTimeout(3)->post("{$this->baseUrl}/acceptance/payments/pay", [
                 'source' => [
                     'identifier' => 'AGGREGATOR',
                     'subtype' => 'AGGREGATOR',
@@ -178,7 +196,7 @@ class PaymobService
                 ];
             }
         } catch (\Throwable $e) {
-            Log::warning('Paymob Kiosk Pay failed: '.$e->getMessage());
+            Log::warning('Paymob kiosk payment request failed.', ['exception' => get_class($e)]);
         }
 
         return null;
@@ -189,8 +207,8 @@ class PaymobService
      */
     public function verifyHmac(array $data, string $hmac): bool
     {
-        if (empty($this->hmacSecret) || $this->hmacSecret === 'mock_hmac_secret') {
-            return true;
+        if ($this->hmacSecret === '' || $hmac === '') {
+            return false;
         }
 
         $string = ($data['amount_cents'] ?? '').

@@ -255,6 +255,9 @@ class UnifiedAuthService
             'user_type' => 'unknown',
             'requires_authentication' => true,
             'phone' => $phone,
+            // Echo only the explicitly supplied context; never infer or expose
+            // account existence, staff type, or clinic metadata from the phone.
+            'clinic_id' => $clinicId,
             'message' => self::isEnglish() ? 'Continue with your credentials to sign in.' : 'أكمل بيانات الدخول للمتابعة.',
         ];
 
@@ -645,6 +648,26 @@ class UnifiedAuthService
         $tempData = Cache::get($cacheKey);
 
         if (! $tempData) {
+            if ($clinicId !== null) {
+                $hasRegistrationInAnotherClinic = PatientOtp::where('phone', $phone)
+                    ->where('purpose', 'registration')
+                    ->where('expires_at', '>', now())
+                    ->where('is_used', false)
+                    ->where(function ($query) use ($clinicId) {
+                        $query->whereNull('clinic_id')->orWhere('clinic_id', '!=', $clinicId);
+                    })
+                    ->exists();
+
+                if ($hasRegistrationInAnotherClinic) {
+                    return $this->errorResponse(
+                        'CLINIC_CONTEXT_MISMATCH',
+                        'بيانات التسجيل غير مطابقة لسياق العيادة الحالي.',
+                        'Registration data does not match the current clinic context.',
+                        403
+                    );
+                }
+            }
+
             return $this->errorResponse(
                 'REGISTRATION_EXPIRED',
                 'بيانات التسجيل غير موجودة أو انتهت صلاحيتها (صلاحية النموذج 10 دقائق).',
