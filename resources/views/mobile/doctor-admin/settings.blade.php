@@ -1,12 +1,12 @@
-<x-mobile.layout :activeTab="'home'">
-    <x-slot:title>إعدادات وتحكم العيادة | د. سارة أحمد حسن</x-slot:title>
+<x-mobile.layout :activeTab="'settings'">
+    <x-slot:title>إعدادات وتحكم العيادة | {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 1. Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التحكم وإعدادات العيادة" subtitle="إدارة حالة الكشف، التنبيهات، وقواعد العمل" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 2. Main Scrollable Container -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-right">
 
             <!-- رسالة نجاح الحفظ -->
             @if (session('status'))
@@ -16,6 +16,59 @@
                 </div>
             @endif
 
+            <!-- 🌟 0. Doctor Identity & Clinic Hero Card (Matching Section 2 Profile Hero Card) -->
+            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3.5 relative overflow-hidden transition-all text-right">
+                <div class="flex items-center gap-3.5">
+                    <!-- صورة الطبيب مع شارة التعديل -->
+                    <div class="relative shrink-0">
+                        <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-clinic-primary/25 shadow-xs bg-clinic-bg">
+                            <img src="{{ $data['doctor_avatar'] ?? '/images/default-doctor.svg' }}"
+                                 alt="{{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}"
+                                 class="w-full h-full object-cover"/>
+                        </div>
+                        <a href="{{ route('mobile.doctor-admin.clinic-profile') }}"
+                           title="الملف التعريفي للعيادة"
+                           class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-clinic-primary text-white flex items-center justify-center shadow-xs cursor-pointer active:scale-90 transition-transform">
+                            <span class="material-symbols-outlined text-[13px]">edit</span>
+                        </a>
+                    </div>
+
+                    <!-- بيانات الطبيب والعيادة -->
+                    <div class="flex-1 min-w-0">
+                        <div class="space-y-0.5 mb-0.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h2 class="text-sm font-black text-clinic-text">{{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}</h2>
+                                <span class="text-[9px] font-black px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                                    طبيب معتمد ✔
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-clinic-muted font-bold truncate">{{ $data['doctor_title'] ?? 'استشاري ورئيس قسم' }}</p>
+                        </div>
+
+                        <!-- الشارات الطبية (الخبرة، الفروع، الدرجة) -->
+                        <div class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
+                            <span class="text-clinic-primary font-black">16+ سنة خبرة</span>
+                            <span class="text-clinic-border">•</span>
+                            <span>فرعان نشطان</span>
+                            <span class="text-clinic-border">•</span>
+                            <span>زمالة بريطانية</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- التبديل السريع للملف التعريفي -->
+                <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
+                    <a href="{{ route('mobile.doctor-admin.clinic-profile') }}"
+                       class="w-full flex items-center justify-between p-2 rounded-xl bg-clinic-bg-subtle/70 hover:bg-clinic-primary-soft/40 active:scale-[0.99] border border-clinic-border/40 transition-all group cursor-pointer">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="material-symbols-outlined text-clinic-primary text-[18px]">verified_user</span>
+                            <span class="text-[11px] font-bold text-clinic-text group-hover:text-clinic-primary transition-colors">الملف التعريفي الشامل للعيادة والباقة السارية</span>
+                        </div>
+                        <span class="material-symbols-outlined text-clinic-muted group-hover:text-clinic-primary text-[16px] transition-colors">chevron_left</span>
+                    </a>
+                </div>
+            </div>
+
             <form action="{{ route('mobile.doctor-admin.settings.update') }}" method="POST" id="doctor-settings-form" class="space-y-4">
                 @csrf
 
@@ -23,7 +76,7 @@
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
                     <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2">
                         <div class="flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                            <span class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center">
                                 <span class="material-symbols-outlined text-[18px]">stethoscope</span>
                             </span>
                             <div>
@@ -73,8 +126,8 @@
 
                         <div class="flex items-center justify-between text-xs py-1">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">استقبال طوارئ وحالات الأطفال الحرجة</span>
-                                <span class="text-[9px] text-clinic-muted block">إعطاء تنبيه أولوية قصوى لحالات التشنج وضيق التنفس</span>
+                                <span class="font-bold text-clinic-text block">{{ !empty($data['is_pediatric']) ? 'استقبال طوارئ وحالات الأطفال الحرجة' : 'استقبال الحالات الطارئة والحرجة' }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'إعطاء تنبيه أولوية قصوى لحالات التشنج وضيق التنفس' : 'إعطاء تنبيه أولوية قصوى للحالات العاجلة وطوارئ العيادة' }}</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" name="emergency_sos" value="1" {{ $data['emergency_sos'] ? 'checked' : '' }} class="sr-only peer" />
@@ -97,7 +150,7 @@
                         </div>
 
                         <div id="vacation-box" class="{{ $data['vacation_mode'] ? '' : 'hidden' }} space-y-1 pt-1">
-                            <label class="text-[9px] font-black text-clinic-muted block">رسالة التنبيه التي تظهر لأولياء الأمور:</label>
+                            <label class="text-[9px] font-black text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'رسالة التنبيه التي تظهر لأولياء الأمور:' : 'رسالة التنبيه التي تظهر للمرضى والمراجعين:' }}</label>
                             <textarea name="vacation_message" rows="2" class="w-full bg-clinic-card border border-clinic-border rounded-xl p-2 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right leading-relaxed">{{ $data['vacation_message'] }}</textarea>
                         </div>
                     </div>
@@ -111,13 +164,13 @@
                         </span>
                         <div>
                             <h4 class="text-xs font-black text-clinic-text">قواعد الكشف وإدارة الطابور</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">ضبط وقت فحص الطفل وتنظيم أوقات الانتظار</span>
+                            <span class="text-[9px] text-clinic-muted font-bold block">ضبط وقت فحص {{ !empty($data['is_pediatric']) ? 'الطفل' : 'المريض' }} وتنظيم أوقات الانتظار</span>
                         </div>
                     </div>
 
-                    <!-- مدة الكشف للطفل -->
+                    <!-- مدة الكشف -->
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-black text-clinic-muted block">مدة الكشف الافتراضية لكل طفل:</label>
+                        <label class="text-[10px] font-black text-clinic-muted block">مدة الكشف الافتراضية لكل {{ !empty($data['is_pediatric']) ? 'طفل' : 'مريض / كشف' }}:</label>
                         <div class="grid grid-cols-3 gap-2 text-center">
                             <label class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer transition-colors text-xs font-bold text-clinic-text has-[:checked]:bg-clinic-primary has-[:checked]:text-white has-[:checked]:border-clinic-primary">
                                 <input type="radio" name="slot_duration" value="15" {{ $data['slot_duration'] === 15 ? 'checked' : '' }} class="sr-only" />
@@ -173,7 +226,7 @@
                         <div class="flex items-center justify-between text-xs py-1">
                             <div class="space-y-0.5">
                                 <span class="font-bold text-clinic-text block">تفعيل استشارات الفيديو الطبية</span>
-                                <span class="text-[9px] text-clinic-muted block">السماح للأمهات بطلب مكالمة فيديو لمناظرة الحالة</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'السماح للأمهات بطلب مكالمة فيديو لمناظرة الحالة' : 'السماح للمرضى بطلب مكالمة فيديو لمناظرة الحالة' }}</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" name="video_calls_enabled" value="1" {{ $data['video_calls_enabled'] ? 'checked' : '' }} class="sr-only peer" />
@@ -184,7 +237,7 @@
                         <div class="flex items-center justify-between text-xs py-1">
                             <div class="space-y-0.5">
                                 <span class="font-bold text-clinic-text block">تفعيل الشات الطبي ومراجعة التحاليل</span>
-                                <span class="text-[9px] text-clinic-muted block">استقبال الرسائل النصية وصور الطفح الجلدي والتحاليل</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'استقبال الرسائل النصية وصور الطفح الجلدي والتحاليل' : 'استقبال الرسائل النصية وصور التقارير والتحاليل الطبية' }}</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" name="chat_consultation_enabled" value="1" {{ $data['chat_consultation_enabled'] ? 'checked' : '' }} class="sr-only peer" />
@@ -233,7 +286,7 @@
                         <div class="flex items-center justify-between text-xs py-1">
                             <div class="space-y-0.5">
                                 <span class="font-bold text-clinic-text block">تسجيل الدخول بالبصمة / Face ID</span>
-                                <span class="text-[9px] text-clinic-muted block">تسجيل دخول سريع ومؤمّن للطبيبة لحماية ملفات المرضى</span>
+                                <span class="text-[9px] text-clinic-muted block">تسجيل دخول سريع ومؤمّن لحساب الطبيب لحماية ملفات المرضى</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" name="biometrics_enabled" value="1" {{ $data['biometrics_enabled'] ? 'checked' : '' }} class="sr-only peer" />
@@ -261,7 +314,7 @@
                     <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
                         <a href="{{ route('mobile.doctor-admin.branding') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px] text-sky-600 dark:text-sky-400">palette</span>
+                                <span class="material-symbols-outlined text-[18px] text-clinic-primary">palette</span>
                                 <span class="text-xs font-bold text-clinic-text">تخصيص هوية وألوان التطبيق والشعار</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>

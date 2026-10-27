@@ -1,10 +1,10 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>مدفوعات المواعيد | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="مدفوعات المواعيد" subtitle="حالة عمليات السداد الإلكتروني (Moyasar / Paymob)" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-right">
 
             {{-- ملخص الحالات الأربع --}}
             <div class="grid grid-cols-2 gap-2.5">

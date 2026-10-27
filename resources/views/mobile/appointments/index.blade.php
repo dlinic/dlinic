@@ -76,39 +76,51 @@
     @push('scripts')
         <script>
             (function () {
-                const buttons = document.querySelectorAll('.tab-btn');
-                const panes = document.querySelectorAll('.tab-pane');
+                function initAppointmentsTabs() {
+                    const root = document.getElementById('mobile-main-viewport') || document;
+                    const buttons = root.querySelectorAll('.tab-btn');
+                    const panes = root.querySelectorAll('.tab-pane');
 
-                buttons.forEach(btn => {
-                    btn.addEventListener('click', function () {
-                        const target = btn.getAttribute('data-tab-target');
+                    if (!buttons.length) return;
 
-                        // Hide all panes
-                        panes.forEach(pane => pane.classList.add('hidden'));
+                    buttons.forEach(btn => {
+                        btn.onclick = function () {
+                            const target = btn.getAttribute('data-tab-target');
 
-                        // Show selected pane
-                        const activePane = document.getElementById('tab-' + target);
-                        if (activePane) {
-                            activePane.classList.remove('hidden');
-                        }
+                            // Hide all panes
+                            panes.forEach(pane => pane.classList.add('hidden'));
 
-                        // Reset all button styles
-                        buttons.forEach(b => {
-                            b.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-blue-600 font-bold flex items-center justify-center gap-1.5';
-                            const countSpan = b.querySelector('.tab-count');
-                            if (countSpan) {
-                                countSpan.className = 'tab-count bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/50 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center';
+                            // Show selected pane
+                            const activePane = root.querySelector('#tab-' + target);
+                            if (activePane) {
+                                activePane.classList.remove('hidden');
                             }
-                        });
 
-                        // Set active button style (Vibrant Blue)
-                        btn.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-blue-600 text-white shadow-sm shadow-blue-500/25 font-black flex items-center justify-center gap-1.5';
-                        const activeCountSpan = btn.querySelector('.tab-count');
-                        if (activeCountSpan) {
-                            activeCountSpan.className = 'tab-count bg-white/20 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-full min-w-[20px] text-center';
-                        }
+                            // Reset all button styles
+                            buttons.forEach(b => {
+                                b.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-blue-600 font-bold flex items-center justify-center gap-1.5';
+                                const countSpan = b.querySelector('.tab-count');
+                                if (countSpan) {
+                                    countSpan.className = 'tab-count bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/50 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center';
+                                }
+                            });
+
+                            // Set active button style (Vibrant Blue)
+                            btn.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-blue-600 text-white shadow-sm shadow-blue-500/25 font-black flex items-center justify-center gap-1.5';
+                            const activeCountSpan = btn.querySelector('.tab-count');
+                            if (activeCountSpan) {
+                                activeCountSpan.className = 'tab-count bg-white/20 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-full min-w-[20px] text-center';
+                            }
+                        };
                     });
-                });
+                }
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', initAppointmentsTabs);
+                } else {
+                    initAppointmentsTabs();
+                }
+                document.addEventListener('mobile:navigated', initAppointmentsTabs);
             })();
         </script>
     @endpush

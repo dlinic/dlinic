@@ -1,10 +1,10 @@
 @props([
-    'name' => 'د. سارة أحمد حسن',
-    'specialty' => 'استشاري أمراض القلب والأوعية الدموية والقسطرة',
-    'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
-    'experience' => '15+ سنة',
+    'name' => 'طبيب العيادة المعالج',
+    'specialty' => 'استشاري التخصص والرعاية الطبية المتخصصة',
+    'avatar' => '/images/default-doctor.svg',
+    'experience' => '12+ سنة',
     'degree' => 'استشاري',
-    'branchesCount' => '2 فرع',
+    'branchesCount' => '1 فرع',
 ])
 
 <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden transition-all text-center">

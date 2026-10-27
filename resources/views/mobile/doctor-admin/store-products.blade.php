@@ -1,91 +1,129 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>إدارة منتجات ومخزون المتجر | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="منتجات ومخزون المتجر" subtitle="إدارة الأجهزة الطبية والمستلزمات والمخزون" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="منتجات ومخزون المتجر" subtitle="إدارة المستلزمات الطبية والأجهزة ومستويات المخزون" :showMenu="true" :showThemeToggle="false" />
 
-        <!-- 🔹 Category Filters -->
-        <div class="px-4 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
-            <button type="button" class="text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-primary text-white shadow-xs cursor-pointer">
-                الكل (18)
+        <!-- 🔹 Category Filters Bar -->
+        @php
+            $productCategories = collect($data['products'])->pluck('category')->unique()->filter()->values();
+        @endphp
+        <div class="px-4 pt-3 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right" id="product-category-tabs">
+            <button type="button" data-filter="all" class="product-tab-btn min-h-[36px] text-xs font-bold px-3.5 py-1.5 rounded-xl whitespace-nowrap bg-clinic-primary text-white shadow-xs cursor-pointer transition-all">
+                الكل ({{ count($data['products']) }})
             </button>
-            <button type="button" class="text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer">
-                أجهزة تنفسية
-            </button>
-            <button type="button" class="text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer">
-                فيتامينات ومكملات
-            </button>
-            <button type="button" class="text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer">
-                رعاية هضمية
-            </button>
+            @foreach ($productCategories as $pCat)
+                <button type="button" data-filter="{{ $pCat }}" class="product-tab-btn min-h-[36px] text-xs font-bold px-3.5 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer transition-all">
+                    {{ $pCat }}
+                </button>
+            @endforeach
         </div>
 
-        <!-- 🔹 Main Products List -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-right">
+        <!-- 🔹 Main Products Content (No nested scroll) -->
+        <div class="p-4 space-y-4 pb-28 text-right">
 
-            <!-- شريط تنبيه المخزون -->
-            <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
-                <span>إجمالي المنتجات: <strong>{{ count($data['products']) }}</strong> أصناف</span>
-                <span class="text-amber-600 dark:text-amber-400">1 صنف بحاجة لتجديد المخزون</span>
+            <!-- شريط ملخص المخزون وزر الإضافة السريع -->
+            <div class="flex items-center justify-between px-1 text-xs text-clinic-muted font-bold">
+                <span id="products-visible-summary">عرض <strong class="text-clinic-text font-black">{{ count($data['products']) }}</strong> أصناف</span>
+                <span class="text-amber-600 dark:text-amber-400 flex items-center gap-1 font-bold">
+                    <span class="material-symbols-outlined text-[16px]">warning</span>
+                    <span>1 صنف بحاجة لتجديد المخزون</span>
+                </span>
             </div>
 
             <!-- بطاقات المنتجات -->
-            <div class="space-y-3">
+            <div class="space-y-3" id="products-cards-container">
                 @foreach ($data['products'] as $prod)
-                    <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all">
+                    @php
+                        $cat = $prod['category'] ?? '';
+                        $icon = match(true) {
+                            str_contains($cat, 'تنفس') => 'air',
+                            str_contains($cat, 'فيتامين') => 'medication',
+                            str_contains($cat, 'هضم') => 'healing',
+                            str_contains($cat, 'حرارة') => 'device_thermostat',
+                            str_contains($cat, 'أسنان') || str_contains($cat, 'فم') => 'dentistry',
+                            str_contains($cat, 'فحص') || str_contains($cat, 'قياس') || str_contains($cat, 'ضغط') || str_contains($cat, 'سكر') => 'vital_signs',
+                            str_contains($cat, 'معجون') || str_contains($cat, 'غسول') => 'clean_hands',
+                            default => 'medical_services',
+                        };
+                        $isVisible = $prod['is_visible'] ?? true;
+                    @endphp
+                    <div class="product-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                         data-category="{{ $prod['category'] }}"
+                         data-id="{{ $prod['id'] ?? $loop->iteration }}"
+                         data-name="{{ $prod['name'] }}"
+                         data-price="{{ $prod['price'] }}"
+                         data-stock="{{ $prod['stock'] }}">
+
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-center gap-3">
                                 <div class="w-12 h-12 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20">
-                                    <span class="material-symbols-outlined text-[24px]">shopping_bag</span>
+                                    <span class="material-symbols-outlined text-[24px]">{{ $icon }}</span>
                                 </div>
-                                <div class="space-y-0.5 flex-1 min-w-0">
-                                    <h4 class="text-xs font-black text-clinic-text leading-tight">{{ $prod['name'] }}</h4>
-                                    <span class="text-[9px] text-clinic-muted font-bold block">{{ $prod['category'] }}</span>
+                                <div class="space-y-1 flex-1 min-w-0">
+                                    <h4 class="text-xs font-black text-clinic-text leading-snug">{{ $prod['name'] }}</h4>
+                                    <span class="text-[11px] text-clinic-muted font-bold block">{{ $prod['category'] }}</span>
                                 </div>
                             </div>
 
-                            <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl shrink-0">
+                            <span class="product-price-label text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl shrink-0">
                                 {{ $prod['price'] }}
                             </span>
                         </div>
 
                         <!-- شريط حالة المخزون والمبيعات -->
-                        <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-[10px]">
-                            <div class="flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[14px] text-clinic-muted">inventory_2</span>
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/40 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[16px] text-clinic-muted">inventory_2</span>
                                 <span>المخزون المتوفر:</span>
-                                <strong class="font-mono text-xs {{ $prod['stock'] <= 10 ? 'text-rose-600 dark:text-rose-400 font-black' : 'text-clinic-text font-black' }}">
+                                <strong class="product-stock-label font-mono text-xs {{ $prod['stock'] <= 10 ? 'text-rose-600 dark:text-rose-400 font-black' : 'text-clinic-text font-black' }}">
                                     {{ $prod['stock'] }} قطعة
                                     @if($prod['stock'] <= 10)
-                                        <small class="text-[8px] bg-rose-500/15 text-rose-600 px-1.5 py-0.2 rounded-md font-cairo">مخزون منخفض</small>
+                                        <span class="text-[10px] bg-rose-500/15 text-rose-600 px-2 py-0.5 rounded-md font-bold">مخزون منخفض</span>
                                     @endif
                                 </strong>
                             </div>
 
-                            <span class="text-clinic-muted font-mono">المبيعات: <strong class="text-emerald-600 dark:text-emerald-400 font-black">{{ $prod['sales'] }}</strong></span>
+                            <span class="text-clinic-muted font-mono text-[11px]">المبيعات: <strong class="text-emerald-600 dark:text-emerald-400 font-black">{{ $prod['sales'] ?? 0 }}</strong></span>
                         </div>
 
                         <!-- أزرار الإجراءات السريعة -->
-                        <div class="pt-1 flex items-center justify-between border-t border-clinic-border/50 text-[10px]">
-                            <button type="button" class="text-clinic-primary font-bold hover:underline flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[14px]">edit</span>
+                        <div class="pt-2 flex items-center justify-between border-t border-clinic-border/50 text-xs">
+                            <button type="button" onclick="openEditProductModal(this)" class="min-h-[36px] text-clinic-primary font-bold hover:underline flex items-center gap-1.5 cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">edit</span>
                                 <span>تعديل السعر والمخزون</span>
                             </button>
 
                             <div class="flex items-center gap-2">
-                                <span class="text-emerald-600 dark:text-emerald-400 font-bold">معروض بالمتجر</span>
+                                <span class="visibility-status-label {{ $isVisible ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400' }} font-bold text-[11px]">
+                                    {{ $isVisible ? 'معروض بالمتجر' : 'مخفي حالياً' }}
+                                </span>
                                 <span>•</span>
-                                <button type="button" class="text-rose-500 font-medium hover:underline">إخفاء</button>
+                                <button type="button" onclick="confirmToggleVisibility(this)" class="visibility-toggle-btn min-h-[36px] {{ $isVisible ? 'text-rose-500' : 'text-clinic-primary' }} font-bold hover:underline cursor-pointer">
+                                    {{ $isVisible ? 'إخفاء' : 'إظهار' }}
+                                </button>
                             </div>
                         </div>
                     </div>
                 @endforeach
             </div>
 
+            <!-- حالة عدم وجود نتائج عند الفلترة -->
+            <div id="no-products-found" class="hidden text-center py-10 space-y-3 bg-clinic-card rounded-3xl border border-dashed border-clinic-border p-6">
+                <div class="w-12 h-12 rounded-full bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-[26px]">category</span>
+                </div>
+                <h4 class="font-extrabold text-xs text-clinic-text">لا توجد منتجات في هذا التصنيف</h4>
+                <p class="text-[11px] text-clinic-muted">اختر تصنيفاً آخر أو اضغط "الكل" لعرض جميع المستلزمات الطبية.</p>
+                <button type="button" onclick="resetProductFilter()" class="min-h-[36px] text-xs font-bold text-clinic-primary bg-clinic-primary-soft px-4 py-1.5 rounded-xl cursor-pointer">
+                    عرض جميع المنتجات
+                </button>
+            </div>
+
             <!-- زر إضافة منتج جديد -->
             <div class="pt-2">
-                <button type="button" onclick="window.showToast('فتح نموذج إضافة منتج طبي جديد للمتجر 🛍️', 'info')" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" onclick="openAddProductModal()" class="w-full min-h-[44px] bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_circle</span>
                     <span>إضافة منتج طبي جديد للمتجر</span>
                 </button>
@@ -93,4 +131,407 @@
 
         </div>
     </div>
+
+    <!-- 🛍️ Modal: إضافة منتج جديد -->
+    <div id="add-product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+            <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
+                <h4 class="text-sm font-black text-clinic-text">إضافة منتج طبي للمتجر</h4>
+                <button type="button" onclick="closeAddProductModal()" aria-label="إغلاق النافذة" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label for="new-product-name" class="text-xs font-bold text-clinic-muted block mb-1">اسم المنتج الطبي <span class="text-rose-500">*</span></label>
+                    <input type="text" id="new-product-name" placeholder="مثال: جهاز قياس نسبة الأكسجين بالدم" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                </div>
+
+                <div>
+                    <label for="new-product-cat" class="text-xs font-bold text-clinic-muted block mb-1">التصنيف الطبي <span class="text-rose-500">*</span></label>
+                    <select id="new-product-cat" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
+                        @foreach ($productCategories as $pCat)
+                            <option value="{{ $pCat }}">{{ $pCat }}</option>
+                        @endforeach
+                        <option value="مستلزمات عامة">مستلزمات عامة</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="new-product-price" class="text-xs font-bold text-clinic-muted block mb-1">السعر (ج.م) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="new-product-price" placeholder="مثال: 450" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary font-mono" />
+                    </div>
+                    <div>
+                        <label for="new-product-stock" class="text-xs font-bold text-clinic-muted block mb-1">المخزون المتوفر <span class="text-rose-500">*</span></label>
+                        <input type="number" id="new-product-stock" placeholder="مثال: 20" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary font-mono" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2">
+                <button type="button" onclick="closeAddProductModal()" class="flex-1 min-h-[44px] py-2.5 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
+                    إلغاء
+                </button>
+                <button type="button" id="save-new-product-btn" onclick="executeCreateProduct()" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px]">save</span>
+                    <span>حفظ ونشر</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✏️ Modal: تعديل السعر والمخزون -->
+    <div id="edit-product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+            <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
+                <h4 class="text-sm font-black text-clinic-text">تعديل بيانات المنتج</h4>
+                <button type="button" onclick="closeEditProductModal()" aria-label="إغلاق النافذة" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-bold text-clinic-muted block mb-1">المنتج المستهدف</label>
+                    <div id="edit-target-name" class="w-full bg-clinic-bg-subtle/70 border border-clinic-border rounded-xl p-2.5 text-xs font-bold text-clinic-text truncate">
+                        --
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="edit-product-price" class="text-xs font-bold text-clinic-muted block mb-1">السعر (ج.م) <span class="text-rose-500">*</span></label>
+                        <input type="text" id="edit-product-price" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary font-mono" />
+                    </div>
+                    <div>
+                        <label for="edit-product-stock" class="text-xs font-bold text-clinic-muted block mb-1">المخزون المتوفر <span class="text-rose-500">*</span></label>
+                        <input type="number" id="edit-product-stock" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary font-mono" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2">
+                <button type="button" onclick="closeEditProductModal()" class="flex-1 min-h-[44px] py-2.5 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
+                    إلغاء
+                </button>
+                <button type="button" onclick="executeSaveEditProduct()" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px]">check</span>
+                    <span>حفظ التعديلات</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🛑 Modal: تأكيد إخفاء/إظهار المنتج -->
+    <div id="visibility-confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 mx-auto flex items-center justify-center">
+                <span class="material-symbols-outlined text-[26px]">visibility_off</span>
+            </div>
+
+            <div class="text-center space-y-1.5">
+                <h4 id="visibility-modal-title" class="text-sm font-black text-clinic-text">تغيير حالة عرض المنتج؟</h4>
+                <p id="visibility-modal-desc" class="text-xs text-clinic-muted leading-relaxed">
+                    هل أنت متأكد من تغيير حالة ظهور هذا المنتج في متجر {{ !empty($data['is_pediatric']) ? 'الأمهات' : 'العيادة' }}؟
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+                <button type="button" onclick="closeVisibilityModal()" class="flex-1 min-h-[44px] py-2.5 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
+                    تراجع
+                </button>
+                <button type="button" id="confirm-visibility-btn" onclick="executeToggleVisibility()" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px]">check</span>
+                    <span>تأكيد الإجراء</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔹 Client-Side JavaScript Logic -->
+    <script>
+        let currentTargetCard = null;
+        let currentToggleBtn = null;
+
+        function openAddProductModal() {
+            document.getElementById('new-product-name').value = '';
+            document.getElementById('new-product-price').value = '';
+            document.getElementById('new-product-stock').value = '';
+            document.getElementById('add-product-modal').classList.remove('hidden');
+        }
+
+        function closeAddProductModal() {
+            document.getElementById('add-product-modal').classList.add('hidden');
+        }
+
+        function executeCreateProduct() {
+            const name = document.getElementById('new-product-name')?.value.trim();
+            const category = document.getElementById('new-product-cat')?.value;
+            const price = document.getElementById('new-product-price')?.value.trim();
+            const stock = document.getElementById('new-product-stock')?.value.trim();
+            const btn = document.getElementById('save-new-product-btn');
+
+            if (!name || !price || stock === '') {
+                if (window.showToast) window.showToast('يرجى تعبئة جميع الحقول المطلوبة للمنتج', 'warning');
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span> جاري الحفظ...';
+            }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/store-products', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({
+                    name: name,
+                    category: category,
+                    price: price,
+                    stock: parseInt(stock, 10)
+                })
+            })
+            .then(async r => {
+                const res = await r.json();
+                if (!r.ok || !res.success) throw new Error(res.message || 'فشل حفظ المنتج.');
+                return res;
+            })
+            .then(res => {
+                closeAddProductModal();
+                if (window.showToast) window.showToast(res.message || 'تمت إضافة المنتج بنجاح 🛍️', 'success');
+                setTimeout(() => location.reload(), 700);
+            })
+            .catch(err => {
+                if (window.showToast) window.showToast(err.message || 'حدث خطأ أثناء حفظ المنتج', 'error');
+            })
+            .finally(() => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">save</span><span>حفظ ونشر</span>';
+                }
+            });
+        }
+
+        function openEditProductModal(btn) {
+            currentTargetCard = btn.closest('.product-card-item');
+            if (!currentTargetCard) return;
+
+            const name = currentTargetCard.getAttribute('data-name') || '';
+            const price = currentTargetCard.getAttribute('data-price') || '';
+            const stock = currentTargetCard.getAttribute('data-stock') || '';
+
+            document.getElementById('edit-target-name').textContent = name;
+            document.getElementById('edit-product-price').value = price;
+            document.getElementById('edit-product-stock').value = stock;
+
+            document.getElementById('edit-product-modal').classList.remove('hidden');
+        }
+
+        function closeEditProductModal() {
+            currentTargetCard = null;
+            document.getElementById('edit-product-modal').classList.add('hidden');
+        }
+
+        function executeSaveEditProduct() {
+            if (!currentTargetCard) return;
+
+            const card = currentTargetCard;
+            const productId = card.getAttribute('data-id');
+            const newPrice = document.getElementById('edit-product-price')?.value.trim();
+            const newStock = document.getElementById('edit-product-stock')?.value.trim();
+
+            if (!newPrice || newStock === '') {
+                if (window.showToast) window.showToast('يرجى كتابة السعر والمخزون بشكل صحيح', 'warning');
+                return;
+            }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/store-products/' + productId + '/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({
+                    price: newPrice,
+                    stock: parseInt(newStock, 10)
+                })
+            })
+            .then(async r => {
+                const res = await r.json();
+                if (!r.ok || !res.success) throw new Error(res.message || 'فشل تحديث بيانات المنتج.');
+                return res;
+            })
+            .then(res => {
+                const prod = res.product || {};
+                const displayPrice = prod.price || newPrice;
+                const displayStock = prod.stock ?? newStock;
+
+                card.setAttribute('data-price', displayPrice);
+                card.setAttribute('data-stock', displayStock);
+
+                const priceLabel = card.querySelector('.product-price-label');
+                if (priceLabel) priceLabel.textContent = displayPrice;
+
+                const stockLabel = card.querySelector('.product-stock-label');
+                if (stockLabel) {
+                    stockLabel.innerHTML = `${displayStock} قطعة ` + (parseInt(displayStock, 10) <= 10 ? '<span class="text-[10px] bg-rose-500/15 text-rose-600 px-2 py-0.5 rounded-md font-bold">مخزون منخفض</span>' : '');
+                }
+
+                closeEditProductModal();
+                if (window.showToast) window.showToast(res.message || 'تم تحديث بيانات المنتج ومخزونه بنجاح 📦', 'success');
+            })
+            .catch(err => {
+                if (window.showToast) window.showToast(err.message || 'تعذر تحديث بيانات المنتج', 'error');
+            });
+        }
+
+        function confirmToggleVisibility(btn) {
+            currentToggleBtn = btn;
+            const isCurrentlyHiding = btn.textContent.trim() === 'إخفاء';
+
+            document.getElementById('visibility-modal-title').textContent = isCurrentlyHiding ? 'إخفاء المنتج من المتجر؟' : 'إظهار المنتج في المتجر؟';
+            document.getElementById('visibility-modal-desc').textContent = isCurrentlyHiding
+                ? 'سيتم إخفاء المنتج ولن يتمكن المرضى من رؤيته أو طلبه مؤقتاً.'
+                : ({{ !empty($data['is_pediatric']) ? 'true' : 'false' }} ? 'سيصبح المنتج معروضاً ومتاحاً للطلب الفوري لأولياء الأمور.' : 'سيصبح المنتج معروضاً ومتاحاً للطلب الفوري للمرضى والمراجعين.');
+
+            document.getElementById('visibility-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeVisibilityModal() {
+            currentToggleBtn = null;
+            document.getElementById('visibility-confirm-modal').classList.add('hidden');
+        }
+
+        function executeToggleVisibility() {
+            if (!currentToggleBtn) return;
+            const btn = currentToggleBtn;
+            const card = btn.closest('.product-card-item');
+            const productId = card ? card.getAttribute('data-id') : null;
+            const confirmBtn = document.getElementById('confirm-visibility-btn');
+
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+                confirmBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span> جاري التحديث...';
+            }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/store-products/toggle-visibility', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ id: productId })
+            })
+            .then(async r => {
+                const res = await r.json();
+                if (!r.ok || !res.success) throw new Error(res.message || 'فشل تحديث حالة المنتج.');
+                return res;
+            })
+            .then(res => {
+                closeVisibilityModal();
+                const isNowVisible = res.is_visible;
+                const statusLabel = card.querySelector('.visibility-status-label');
+
+                if (isNowVisible) {
+                    btn.textContent = 'إخفاء';
+                    btn.className = 'visibility-toggle-btn min-h-[36px] text-rose-500 font-bold hover:underline cursor-pointer';
+                    if (statusLabel) {
+                        statusLabel.textContent = 'معروض بالمتجر';
+                        statusLabel.className = 'visibility-status-label text-emerald-600 dark:text-emerald-400 font-bold text-[11px]';
+                    }
+                } else {
+                    btn.textContent = 'إظهار';
+                    btn.className = 'visibility-toggle-btn min-h-[36px] text-clinic-primary font-bold hover:underline cursor-pointer';
+                    if (statusLabel) {
+                        statusLabel.textContent = 'مخفي حالياً';
+                        statusLabel.className = 'visibility-status-label text-slate-400 font-bold text-[11px]';
+                    }
+                }
+
+                if (window.showToast) window.showToast(res.message || 'تم تحديث حالة ظهور المنتج بنجاح', 'success');
+            })
+            .catch(err => {
+                closeVisibilityModal();
+                if (window.showToast) window.showToast(err.message || 'فشل تحديث حالة المنتج', 'error');
+            })
+            .finally(() => {
+                if (confirmBtn) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span><span>تأكيد الإجراء</span>';
+                }
+            });
+        }
+
+        (function () {
+            function initStoreProducts() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const tabs = root.querySelectorAll('.product-tab-btn');
+                const cards = root.querySelectorAll('.product-card-item');
+                const noFound = root.querySelector('#no-products-found');
+                const summaryText = root.querySelector('#products-visible-summary');
+
+                if (!tabs || tabs.length === 0) return;
+
+                tabs.forEach(tab => {
+                    tab.onclick = function () {
+                        tabs.forEach(t => {
+                            t.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
+                            t.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
+                        });
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
+                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
+
+                        const filter = this.getAttribute('data-filter');
+                        let visibleCount = 0;
+
+                        cards.forEach(card => {
+                            const category = card.getAttribute('data-category');
+                            if (filter === 'all' || category === filter) {
+                                card.classList.remove('hidden');
+                                visibleCount++;
+                            } else {
+                                card.classList.add('hidden');
+                            }
+                        });
+
+                        if (summaryText) {
+                            summaryText.innerHTML = 'عرض <strong class="text-clinic-text font-black">' + visibleCount + '</strong> أصناف';
+                        }
+
+                        if (noFound) {
+                            if (visibleCount === 0) {
+                                noFound.classList.remove('hidden');
+                            } else {
+                                noFound.classList.add('hidden');
+                            }
+                        }
+                    };
+                });
+
+                window.resetProductFilter = function () {
+                    if (tabs.length > 0) {
+                        tabs[0].click();
+                    }
+                };
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initStoreProducts);
+            } else {
+                initStoreProducts();
+            }
+            document.addEventListener('mobile:navigated', initStoreProducts);
+        })();
+    </script>
 </x-mobile.layout>

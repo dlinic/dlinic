@@ -223,6 +223,10 @@
             padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 16px), 16px)) !important;
         }
         @media (min-width: 640px) {
+            #phone-simulator-shell {
+                transform: translateZ(0);
+                contain: paint;
+            }
             #mobile-footer-container,
             .pb-safe-nav {
                 padding-bottom: 0px !important;
@@ -248,17 +252,60 @@
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
-<body class="bg-[#EDF4FA] dark:bg-slate-950 h-screen sm:min-h-screen py-0 sm:py-6 antialiased text-clinic-text select-none flex flex-col sm:flex-row sm:items-center sm:justify-center overflow-hidden sm:overflow-auto">
+<body class="bg-[#EDF4FA] dark:bg-slate-950 h-screen sm:min-h-screen py-0 sm:py-4 antialiased text-clinic-text select-none flex flex-col sm:flex-row sm:items-start sm:justify-center overflow-hidden sm:overflow-auto">
 
 <!-- 🌟 Master Workspace Container: Side Navigator + Phone Simulator -->
-<div class="flex sm:items-center sm:justify-center gap-6 w-full max-w-7xl mx-auto px-0 sm:px-4 h-full sm:h-auto">
+<div class="flex sm:items-start sm:justify-center gap-6 w-full max-w-7xl mx-auto px-0 sm:px-4 h-full sm:h-auto my-auto sm:my-4">
 
     <!-- 1. Desktop Sidebar Navigation (Beside Simulator on Blue Background) -->
     <x-mobile.desktop-screens-sidebar/>
 
-    <!-- 2. Mobile Device Simulator Shell -->
-    <div id="phone-simulator-shell"
-         class="fixed inset-0 sm:relative sm:inset-auto w-full sm:w-[412px] h-full sm:h-[880px] bg-clinic-bg sm:rounded-[48px] sm:shadow-[0_25px_70px_rgba(0,0,0,0.5)] sm:border-[10px] sm:border-slate-800 flex flex-col overflow-hidden flex-shrink-0 z-10">
+    <!-- 2. Mobile Device Simulator Wrapper (External Controls + Phone Shell) -->
+    <div class="flex flex-col items-center gap-3 flex-shrink-0 w-full sm:w-[412px] z-10">
+
+        <!-- 🌟 External Simulator Specialty Switcher Bar (فوق المحاكي بره الأبلكيشن) -->
+        @if (request()->is('mobile/doctor-admin*') || request()->has('specialty'))
+            @php
+                $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+                $currentSpecialtySlug = $hubService->getClinicSpecialtySlug();
+                $specialtiesList = [
+                    ['slug' => 'general', 'label' => 'الطب العام', 'icon' => '🩺'],
+                    ['slug' => 'internal', 'label' => 'الباطنة', 'icon' => '🩺'],
+                    ['slug' => 'gynecology', 'label' => 'نسا وتوليد', 'icon' => '🤰'],
+                    ['slug' => 'dentistry', 'label' => 'الأسنان', 'icon' => '🦷'],
+                    ['slug' => 'pediatrics', 'label' => 'الأطفال', 'icon' => '👶'],
+                    ['slug' => 'ophthalmology', 'label' => 'العيون', 'icon' => '👁️'],
+                    ['slug' => 'dermatology', 'label' => 'الجلدية', 'icon' => '🔬'],
+                    ['slug' => 'psychiatry', 'label' => 'النفسية', 'icon' => '🧠'],
+                ];
+            @endphp
+            <div id="simulator-specialty-bar" class="hidden sm:flex flex-col w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-2.5 shadow-sm border border-slate-200/90 dark:border-slate-800 text-right select-none gap-1.5 flex-shrink-0">
+                <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-[11px] font-black text-slate-800 dark:text-slate-100">معاينة تخصص الطبيب (محاكي المنصة)</span>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400 font-mono">Multi-Specialty Engine</span>
+                </div>
+                <div class="flex items-center gap-1 overflow-x-auto hide-scrollbar py-0.5">
+                    @foreach ($specialtiesList as $spec)
+                        @php
+                            $isActive = $currentSpecialtySlug === $spec['slug'];
+                        @endphp
+                        <a href="{{ request()->fullUrlWithQuery(['specialty' => $spec['slug']]) }}"
+                           title="{{ $spec['label'] }}"
+                           class="px-2.5 py-1 rounded-xl text-[11px] font-black whitespace-nowrap transition-all flex items-center gap-1 {{ $isActive ? 'bg-clinic-primary text-white shadow-xs ring-2 ring-clinic-primary/25' : 'bg-slate-100 hover:bg-slate-200/90 text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700' }}">
+                            <span>{{ $spec['icon'] }}</span>
+                            <span>{{ $spec['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <!-- Mobile Device Simulator Shell -->
+        <div id="phone-simulator-shell"
+             class="fixed inset-0 sm:relative sm:inset-auto w-full sm:w-[412px] h-full sm:h-[880px] bg-clinic-bg sm:rounded-[48px] sm:shadow-[0_25px_70px_rgba(0,0,0,0.5)] sm:border-[10px] sm:border-slate-800 flex flex-col overflow-hidden flex-shrink-0 z-10">
 
         <!-- Simulator Status Bar & Dynamic Island (Desktop Preview Mode) -->
         <header
@@ -319,6 +366,8 @@
         <!-- In-App Toast & Alerts Floating Container -->
         <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
 
+    </div>
+    <!-- End 2. Mobile Device Simulator Wrapper -->
     </div>
 
 </div>

@@ -18,7 +18,7 @@ return new class extends Migration
         Schema::create('clinics', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete(); // معرف Master Admin الذي أنشأ العيادة
-            $table->foreignId('specialty_id')->constrained(); // معرف التخصص الطبي
+            $table->foreignId('specialty_id')->nullable()->constrained()->nullOnDelete(); // معرف التخصص الطبي (اختياري / يدعم الطب العام)
             $table->string('doctor_name'); // اسم الطبيب
             $table->string('doctor_phone')->unique(); // رقم جوال الطبيب
             $table->string('doctor_email')->nullable(); // البريد الإلكتروني للطبيب

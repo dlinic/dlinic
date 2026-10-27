@@ -102,41 +102,52 @@
 
     @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            // Filter handling
-            const filterBtns = document.querySelectorAll('.notif-filter-btn');
-            const notifItems = document.querySelectorAll('.notif-item');
+        (function () {
+            function initNotificationFilters() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const filterBtns = root.querySelectorAll('.notif-filter-btn');
+                const notifItems = root.querySelectorAll('.notif-item');
 
-            filterBtns.forEach(btn => {
-                btn.addEventListener('click', function () {
-                    filterBtns.forEach(b => {
-                        b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
-                        b.classList.add('bg-clinic-card', 'text-clinic-muted');
-                    });
-                    this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
-                    this.classList.remove('bg-clinic-card', 'text-clinic-muted');
+                if (!filterBtns.length) return;
 
-                    const filter = this.getAttribute('data-filter');
-                    notifItems.forEach(item => {
-                        if (filter === 'all' || item.getAttribute('data-type') === filter) {
-                            item.style.display = 'block';
-                        } else {
-                            item.style.display = 'none';
-                        }
-                    });
+                filterBtns.forEach(btn => {
+                    btn.onclick = function () {
+                        filterBtns.forEach(b => {
+                            b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                            b.classList.add('bg-clinic-card', 'text-clinic-muted');
+                        });
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                        this.classList.remove('bg-clinic-card', 'text-clinic-muted');
+
+                        const filter = this.getAttribute('data-filter');
+                        notifItems.forEach(item => {
+                            if (filter === 'all' || item.getAttribute('data-type') === filter) {
+                                item.style.display = 'block';
+                            } else {
+                                item.style.display = 'none';
+                            }
+                        });
+                    };
                 });
-            });
 
-            // Mark all read
-            const markAllBtn = document.getElementById('mark-all-read-btn');
-            if (markAllBtn) {
-                markAllBtn.addEventListener('click', function () {
-                    document.querySelectorAll('.notif-item .animate-pulse').forEach(dot => dot.remove());
-                    this.style.opacity = '0.5';
-                    this.textContent = 'تم تحديد الكل كمقروء';
-                });
+                // Mark all read
+                const markAllBtn = root.querySelector('#mark-all-read-btn');
+                if (markAllBtn) {
+                    markAllBtn.onclick = function () {
+                        root.querySelectorAll('.notif-item .animate-pulse').forEach(dot => dot.remove());
+                        this.style.opacity = '0.5';
+                        this.textContent = 'تم تحديد الكل كمقروء';
+                    };
+                }
             }
-        });
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initNotificationFilters);
+            } else {
+                initNotificationFilters();
+            }
+            document.addEventListener('mobile:navigated', initNotificationFilters);
+        })();
     </script>
     @endpush
 </x-mobile.layout>

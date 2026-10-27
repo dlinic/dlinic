@@ -1,9 +1,9 @@
 @props([
-    'name' => 'د. سارة أحمد حسن',
-    'specialty' => 'استشاري أول طب الأطفال وحديثي الولادة',
+    'name' => 'طبيب العيادة المعالج',
+    'specialty' => 'الاستشارات والرعاية الطبية المتخصصة',
     'doctorCode' => '#8472',
-    'license' => 'استشاري أول معتمد',
-    'clinicName' => 'مجمع الأمل الطبي للأطفال',
+    'license' => 'طبيب استشاري معتمد',
+    'clinicName' => 'المركز الطبي التخصصي',
 ])
 
 <div class="relative -mt-6 z-20 bg-clinic-card rounded-t-[32px] px-5 pt-4 pb-2 shadow-[0_-8px_30px_rgba(0,0,0,0.05)] border-t border-clinic-border">

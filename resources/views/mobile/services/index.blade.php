@@ -83,7 +83,7 @@
 @endphp
 
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>خدمات وباقات العيادة - د. سارة</x-slot:title>
+    <x-slot:title>خدمات وباقات العيادة الطبية</x-slot:title>
 
     <!-- 1. Header Bar matching Storybook 1:1 -->
     <header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40 select-none">

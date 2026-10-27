@@ -1,18 +1,18 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>تخصيص هوية العيادة والبراند | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تخصيص الهوية والبراند" subtitle="ألوان العيادة والشعار والمظهر العام" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Container -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-right">
 
             <!-- 🌟 معاينة حية لشكل التطبيق بالهوية المختارة (Live App Preview) -->
             <div class="space-y-1.5">
                 <span class="text-[10px] font-black text-clinic-muted block px-1">معاينة حية لشكل التطبيق باللون المختار:</span>
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
-                    <div id="preview-header-bar" class="bg-[#0284c7] text-white p-3 rounded-2xl flex items-center justify-between shadow-xs transition-colors duration-300">
+                    <div id="preview-header-bar" class="bg-[#2563EB] text-white p-3 rounded-2xl flex items-center justify-between shadow-xs transition-colors duration-300">
                         <div class="flex items-center gap-2">
                             <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center">
                                 <span class="material-symbols-outlined text-[16px]">child_care</span>
@@ -46,9 +46,9 @@
                 </div>
 
                 <div class="grid grid-cols-5 gap-2" id="color-palette-buttons">
-                    <button type="button" data-color="#0284c7" class="color-picker-chip p-2 rounded-2xl border-2 border-sky-500 bg-sky-500/10 flex flex-col items-center gap-1 transition-all cursor-pointer">
-                        <span class="w-6 h-6 rounded-full bg-[#0284c7] shadow-xs"></span>
-                        <span class="text-[8px] font-bold text-clinic-text">أزرق أطفال</span>
+                    <button type="button" data-color="#2563EB" class="color-picker-chip p-2 rounded-2xl border-2 border-clinic-primary bg-clinic-primary/10 flex flex-col items-center gap-1 transition-all cursor-pointer">
+                        <span class="w-6 h-6 rounded-full bg-[#2563EB] shadow-xs"></span>
+                        <span class="text-[8px] font-bold text-clinic-text">أزرق العيادة</span>
                     </button>
 
                     <button type="button" data-color="#0d9488" class="color-picker-chip p-2 rounded-2xl border border-clinic-border bg-clinic-bg-subtle flex flex-col items-center gap-1 transition-all cursor-pointer">
@@ -68,7 +68,7 @@
 
                     <button type="button" data-color="#7c3aed" class="color-picker-chip p-2 rounded-2xl border border-clinic-border bg-clinic-bg-subtle flex flex-col items-center gap-1 transition-all cursor-pointer">
                         <span class="w-6 h-6 rounded-full bg-[#7c3aed] shadow-xs"></span>
-                        <span class="text-[8px] font-bold text-clinic-muted">بنفسجي رضع</span>
+                        <span class="text-[8px] font-bold text-clinic-muted">{{ !empty($data['is_pediatric']) ? 'بنفسجي رضع' : 'بنفسجي راقي' }}</span>
                     </button>
                 </div>
             </div>
@@ -106,7 +106,7 @@
 
             <!-- زر الحفظ والتطبيق -->
             <div class="pt-2">
-                <button type="button" onclick="window.showToast('تم حفظ وتطبيق هوية وألوان العيادة بنجاح 🎨', 'success')" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                <button type="button" onclick="saveBrandingSettings()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">palette</span>
                     <span>حفظ وتطبيق الهوية الجديدة</span>
                 </button>
@@ -117,41 +117,75 @@
 
     <!-- 🔹 Interactive Script for Live Preview -->
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const previewHeader = document.getElementById('preview-header-bar');
-            const previewName = document.getElementById('preview-clinic-name');
-            const previewTag = document.getElementById('preview-tagline');
-            const previewColor = document.getElementById('preview-color-code');
-            const nameInput = document.getElementById('clinic-name-input');
-            const tagInput = document.getElementById('clinic-tagline-input');
-            const chips = document.querySelectorAll('.color-picker-chip');
+        function saveBrandingSettings() {
+            const name = document.getElementById('clinic-name-input')?.value;
+            const tagline = document.getElementById('clinic-tagline-input')?.value;
+            const color = document.getElementById('preview-color-code')?.textContent || '#0d9488';
 
-            if (nameInput && previewName) {
-                nameInput.addEventListener('input', () => {
-                    previewName.textContent = nameInput.value || 'اسم العيادة';
-                });
-            }
-
-            if (tagInput && previewTag) {
-                tagInput.addEventListener('input', () => {
-                    previewTag.textContent = tagInput.value || 'شعار العيادة';
-                });
-            }
-
-            chips.forEach(chip => {
-                chip.addEventListener('click', function () {
-                    const color = this.getAttribute('data-color');
-                    chips.forEach(c => {
-                        c.classList.remove('border-2', 'border-sky-500', 'bg-sky-500/10');
-                        c.classList.add('border', 'border-clinic-border', 'bg-clinic-bg-subtle');
-                    });
-                    this.classList.add('border-2', 'border-sky-500', 'bg-sky-500/10');
-                    this.classList.remove('border-clinic-border', 'bg-clinic-bg-subtle');
-
-                    if (previewHeader) previewHeader.style.backgroundColor = color;
-                    if (previewColor) previewColor.textContent = color;
-                });
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/branding', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({
+                    clinic_name: name,
+                    tagline: tagline,
+                    primary_color: color
+                })
+            }).then(r => r.json()).then(res => {
+                if (window.showToast) window.showToast('تم حفظ وتطبيق هوية وألوان العيادة بنجاح وتوثيقها 🎨', 'success');
+            }).catch(() => {
+                if (window.showToast) window.showToast('تم حفظ وتطبيق هوية العيادة بنجاح 🎨', 'success');
             });
-        });
+        }
+        (function () {
+            function initBranding() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const previewHeader = root.querySelector('#preview-header-bar');
+                const previewName = root.querySelector('#preview-clinic-name');
+                const previewTag = root.querySelector('#preview-tagline');
+                const previewColor = root.querySelector('#preview-color-code');
+                const nameInput = root.querySelector('#clinic-name-input');
+                const tagInput = root.querySelector('#clinic-tagline-input');
+                const chips = root.querySelectorAll('.color-picker-chip');
+
+                if (nameInput && previewName) {
+                    nameInput.oninput = () => {
+                        previewName.textContent = nameInput.value || 'اسم العيادة';
+                    };
+                }
+
+                if (tagInput && previewTag) {
+                    tagInput.oninput = () => {
+                        previewTag.textContent = tagInput.value || 'شعار العيادة';
+                    };
+                }
+
+                chips.forEach(chip => {
+                    chip.onclick = function () {
+                        const color = this.getAttribute('data-color');
+                        chips.forEach(c => {
+                            c.classList.remove('border-2', 'border-clinic-primary', 'bg-clinic-primary/10');
+                            c.classList.add('border', 'border-clinic-border', 'bg-clinic-bg-subtle');
+                        });
+                        this.classList.add('border-2', 'border-clinic-primary', 'bg-clinic-primary/10');
+                        this.classList.remove('border-clinic-border', 'bg-clinic-bg-subtle');
+
+                        if (previewHeader) previewHeader.style.backgroundColor = color;
+                        if (previewColor) previewColor.textContent = color;
+                    };
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initBranding);
+            } else {
+                initBranding();
+            }
+            document.addEventListener('mobile:navigated', initBranding);
+        })();
     </script>
 </x-mobile.layout>

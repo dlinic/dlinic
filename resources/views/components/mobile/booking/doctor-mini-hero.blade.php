@@ -1,12 +1,12 @@
 @props([
-    'doctorName' => 'د. سارة أحمد حسن',
-    'title' => 'استشاري أمراض القلب والأوعية الدموية والقسطرة',
+    'doctorName' => 'طبيب العيادة المعالج',
+    'title' => 'استشاري التخصص والرعاية الطبية المعتمدة',
     'rating' => '4.9',
     'reviewsCount' => '142 تقييم',
     'experienceYears' => '15 سنة خبرة',
     'consultationFee' => '450 ج.م',
     'duration' => '30 دقيقة',
-    'avatarUrl' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80'
+    'avatarUrl' => '/images/default-doctor.svg'
 ])
 
 <div class="w-full bg-clinic-card rounded-3xl p-4 border border-clinic-border/70 shadow-xs relative overflow-hidden transition-all text-right group">

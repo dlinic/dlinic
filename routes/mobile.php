@@ -175,6 +175,12 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
     Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
 
+    // Telehealth Aliases & Fallback Redirects (Guarantees zero 404s)
+    Route::redirect('/telehealth/call', '/mobile/telehealth/video-call');
+    Route::redirect('/telehealth/pre-call', '/mobile/telehealth/pre-call-check');
+    Route::redirect('/doctor-admin/telehealth/call', '/mobile/telehealth/video-call');
+    Route::redirect('/doctor-admin/telehealth/pre-call', '/mobile/telehealth/pre-call-check');
+
     // Section 4.5: Mobile Notifications Center
     Route::get('/notifications', [\App\Http\Controllers\Mobile\NotificationsController::class, 'index'])->name('notifications');
 
@@ -196,40 +202,62 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
     Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
 
-    // Section 6: Doctor Admin Hub (16 Management Screens)
-    Route::get('/doctor-admin/dashboard', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'dashboard'])->name('doctor-admin.dashboard');
-    Route::get('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'settings'])->name('doctor-admin.settings');
-    Route::post('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateSettings'])->name('doctor-admin.settings.update');
-    Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');
-    Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
-    Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
-    Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
-    Route::get('/doctor-admin/rx-builder', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rxBuilder'])->name('doctor-admin.rx-builder');
-    Route::get('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'branding'])->name('doctor-admin.branding');
-    Route::get('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'featuresToggle'])->name('doctor-admin.features-toggle');
-    Route::get('/doctor-admin/schedules', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'schedules'])->name('doctor-admin.schedules');
-    Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
-    Route::post('/doctor-admin/services', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeService'])->name('doctor-admin.services.store');
-    Route::put('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateService'])->name('doctor-admin.services.update');
-    Route::delete('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteService'])->name('doctor-admin.services.delete');
-    Route::patch('/doctor-admin/services/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleServiceStatus'])->name('doctor-admin.services.toggle-status');
-    Route::get('/doctor-admin/medicines-bank', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicinesBank'])->name('doctor-admin.medicines-bank');
-    Route::get('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storiesUpload'])->name('doctor-admin.stories-upload');
-    Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
-    Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
-    Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.finance');
-    Route::get('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'broadcast'])->name('doctor-admin.broadcast');
-    Route::get('/doctor-admin/audit-logs', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'auditLogs'])->name('doctor-admin.audit-logs');
-    Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
-    Route::get('/doctor-admin/printable-rx', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'printableRx'])->name('doctor-admin.printable-rx');
-    Route::get('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProducts'])->name('doctor-admin.store-products');
-    Route::get('/doctor-admin/store-orders', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeOrders'])->name('doctor-admin.store-orders');
-    Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
-    Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
-    Route::get('/doctor-admin/refill-approvals', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refillApprovals'])->name('doctor-admin.refill-approvals');
-    Route::get('/doctor-admin/medical-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicalReports'])->name('doctor-admin.medical-reports');
-    Route::get('/doctor-admin/qa-management', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'qaManagement'])->name('doctor-admin.qa-management');
-    Route::get('/doctor-admin/vaccines-tracker', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'vaccinesTracker'])->name('doctor-admin.vaccines-tracker');
+    // Section 6: Doctor Admin Hub (24 Comprehensive Management Screens Protected by EnsureDoctorAdminAccess)
+    Route::middleware([\App\Http\Middleware\EnsureDoctorAdminAccess::class])->group(function () {
+        Route::get('/doctor-admin/dashboard', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'dashboard'])->name('doctor-admin.dashboard');
+        Route::get('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'settings'])->name('doctor-admin.settings');
+        Route::post('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateSettings'])->name('doctor-admin.settings.update');
+        Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');
+        Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
+        Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
+        Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
+        Route::get('/doctor-admin/rx-builder', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rxBuilder'])->name('doctor-admin.rx-builder');
+        Route::get('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'branding'])->name('doctor-admin.branding');
+        Route::post('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveBranding'])->name('doctor-admin.branding.save');
+        Route::get('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'featuresToggle'])->name('doctor-admin.features-toggle');
+        Route::post('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveFeaturesToggle'])->name('doctor-admin.features-toggle.save');
+        Route::get('/doctor-admin/schedules', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'schedules'])->name('doctor-admin.schedules');
+        Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
+        Route::post('/doctor-admin/services', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeService'])->name('doctor-admin.services.store');
+        Route::put('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateService'])->name('doctor-admin.services.update');
+        Route::delete('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteService'])->name('doctor-admin.services.delete');
+        Route::patch('/doctor-admin/services/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleServiceStatus'])->name('doctor-admin.services.toggle-status');
+        Route::get('/doctor-admin/medicines-bank', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicinesBank'])->name('doctor-admin.medicines-bank');
+        Route::post('/doctor-admin/medicines', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeMedicine'])->name('doctor-admin.medicines.store');
+        Route::get('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storiesUpload'])->name('doctor-admin.stories-upload');
+        Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories-upload.store');
+        Route::delete('/doctor-admin/stories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete');
+        Route::post('/doctor-admin/stories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete-post');
+        Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
+        Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
+        Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.finance');
+        Route::get('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'broadcast'])->name('doctor-admin.broadcast');
+        Route::post('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendBroadcast'])->name('doctor-admin.broadcast.send');
+        Route::get('/doctor-admin/audit-logs', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'auditLogs'])->name('doctor-admin.audit-logs');
+        Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
+        Route::post('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeCoupon'])->name('doctor-admin.coupons.store');
+        Route::get('/doctor-admin/printable-rx', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'printableRx'])->name('doctor-admin.printable-rx');
+        Route::get('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProducts'])->name('doctor-admin.store-products');
+        Route::post('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProduct'])->name('doctor-admin.store-products.store');
+        Route::post('/doctor-admin/store-products/toggle-visibility', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleProductVisibility'])->name('doctor-admin.store-products.toggle');
+        Route::post('/doctor-admin/store-products/{id}/update', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateProduct'])->name('doctor-admin.store-products.update');
+        Route::get('/doctor-admin/store-orders', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeOrders'])->name('doctor-admin.store-orders');
+        Route::post('/doctor-admin/store-orders/{id}/status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateOrderStatus'])->name('doctor-admin.store-orders.status');
+        Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
+        Route::post('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePatient'])->name('doctor-admin.patients.store');
+        Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
+        Route::post('/doctor-admin/chat/send', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendChatMessage'])->name('doctor-admin.chat.send');
+        Route::get('/doctor-admin/refill-approvals', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refillApprovals'])->name('doctor-admin.refill-approvals');
+        Route::post('/doctor-admin/refill-approvals/{id}/action', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'actionRefill'])->name('doctor-admin.refill-approvals.action');
+        Route::get('/doctor-admin/medical-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicalReports'])->name('doctor-admin.medical-reports');
+        Route::get('/doctor-admin/qa-management', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'qaManagement'])->name('doctor-admin.qa-management');
+        Route::post('/doctor-admin/qa/{id}/reply', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'replyQA'])->name('doctor-admin.qa.reply');
+        Route::post('/doctor-admin/qa', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeQA'])->name('doctor-admin.qa.store');
+        Route::get('/doctor-admin/vaccines-tracker', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'vaccinesTracker'])->name('doctor-admin.vaccines-tracker');
+        Route::post('/doctor-admin/vaccines/record-dose', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'recordVaccineDose'])->name('doctor-admin.vaccines.record-dose');
+        Route::post('/doctor-admin/vaccines/stock', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'addVaccineStock'])->name('doctor-admin.vaccines.stock');
+        Route::post('/doctor-admin/vaccines/reminders', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendVaccineReminders'])->name('doctor-admin.vaccines.reminders');
+    });
 
     // Phase 0: Design System & Foundation Showcase
     Route::view('/foundation', 'mobile.foundation')->name('foundation');

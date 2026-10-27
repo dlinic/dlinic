@@ -1,6 +1,6 @@
 @props([
     'avatar' => '',
-    'doctorName' => 'د. سارة أحمد حسن',
+    'doctorName' => 'طبيب العيادة المعالج',
     'statusText' => 'متصل الآن • متوسط الرد 5 دقائق',
     'audioCallUrl' => route('mobile.telehealth.audio-call'),
     'videoCallUrl' => route('mobile.telehealth.video-call'),

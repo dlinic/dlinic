@@ -1,5 +1,5 @@
 @props([
-    'doctorName' => 'د. سارة أحمد حسن',
+    'doctorName' => 'طبيب العيادة المعالج',
 ])
 
 <section class="space-y-2.5">

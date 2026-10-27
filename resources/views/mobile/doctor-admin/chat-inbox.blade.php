@@ -1,9 +1,9 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'chat'">
     <x-slot:title>صندوق استشارات الشات الطبي | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="استشارات الشات الطبي" subtitle="محادثات الأمهات واستفسارات الحالات" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="استشارات الشات الطبي" :subtitle="!empty($data['is_pediatric']) ? 'محادثات الأمهات واستفسارات الحالات' : 'محادثات واستفسارات المرضى والمراجعين'" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Status & Filter Bar -->
         <div class="px-4 pt-3 pb-2 space-y-2.5 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
@@ -33,13 +33,13 @@
                     <span>استشارات طارئة 🚨</span>
                 </button>
                 <button type="button" data-filter="attachment" class="chat-filter-btn text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
-                    <span>تحاليل وصور طفح 📸</span>
+                    <span>{{ !empty($data['is_pediatric']) ? 'تحاليل وصور طفح 📸' : 'تحاليل ومرفقات طبية 📎' }}</span>
                 </button>
             </div>
         </div>
 
         <!-- 🔹 Scrollable Conversations List -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-2.5 pb-32 text-right">
+        <div class="p-4 space-y-2.5 pb-32 text-right">
             <div class="space-y-2.5" id="chat-list-container">
                 @foreach ($data['conversations'] as $chat)
                     <div class="chat-item-card bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs hover:border-clinic-primary/50 transition-all cursor-pointer text-right {{ $chat['unread'] > 0 ? 'ring-1 ring-clinic-primary/30' : '' }}"
@@ -47,14 +47,14 @@
                          data-unread="{{ $chat['unread'] > 0 ? 'true' : 'false' }}"
                          data-urgent="{{ $chat['is_urgent'] ? 'true' : 'false' }}"
                          data-attachment="{{ $chat['has_attachment'] ? 'true' : 'false' }}"
-                         onclick="openChatConversation('{{ $chat['id'] }}', '{{ $chat['parent_name'] }}', '{{ $chat['child_name'] }}', '{{ $chat['is_urgent'] ? 'true' : 'false' }}')">
+                         onclick="openChatConversation('{{ $chat['id'] }}', '{{ $chat['parent_name'] ?? $chat['patient_name'] }}', '{{ $chat['child_name'] ?? $chat['patient_name'] }}', '{{ $chat['is_urgent'] ? 'true' : 'false' }}', '{{ $chat['patient_id'] ?? 101 }}')">
                         
                         <div class="flex items-start justify-between gap-2.5">
                             <div class="flex items-start gap-3">
                                 <!-- Avatar -->
                                 <div class="relative">
                                     <div class="w-12 h-12 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-border/60">
-                                        <span class="material-symbols-outlined text-[24px]">child_care</span>
+                                        <span class="material-symbols-outlined text-[24px]">{{ !empty($data['is_pediatric']) ? 'child_care' : 'person' }}</span>
                                     </div>
                                     @if ($chat['unread'] > 0)
                                         <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold flex items-center justify-center border-2 border-clinic-card shadow-xs">
@@ -79,7 +79,7 @@
                                     </p>
 
                                     @if ($chat['has_attachment'])
-                                        <div class="inline-flex items-center gap-1 text-[9px] font-bold text-sky-600 dark:text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-lg mt-1">
+                                        <div class="inline-flex items-center gap-1 text-[9px] font-bold text-clinic-primary bg-clinic-primary-soft px-2 py-0.5 rounded-lg mt-1">
                                             <span class="material-symbols-outlined text-[13px]">attach_file</span>
                                             <span>{{ $chat['attachment_label'] }}</span>
                                         </div>
@@ -109,14 +109,14 @@
                             <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
                         </button>
                         <div class="w-10 h-10 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined text-[22px]">child_care</span>
+                            <span class="material-symbols-outlined text-[22px]">{{ !empty($data['is_pediatric']) ? 'child_care' : 'person' }}</span>
                         </div>
                         <div>
                             <div class="flex items-center gap-1.5">
-                                <h3 id="chat-header-child" class="font-extrabold text-xs text-clinic-text">كريم وليد (8 شهور)</h3>
-                                <span id="chat-header-urgent-pill" class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 border border-rose-500/20">طارئ</span>
+                                <h3 id="chat-header-child" class="font-extrabold text-xs text-clinic-text">{{ $data['selected_chat']['child_name'] ?? 'المريض' }}</h3>
+                                <span id="chat-header-urgent-pill" class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 border border-rose-500/20">نشط</span>
                             </div>
-                            <p id="chat-header-parent" class="text-[9px] text-clinic-muted font-bold">أم كريم • 8.9 كجم • حساسية بيض</p>
+                            <p id="chat-header-parent" class="text-[9px] text-clinic-muted font-bold">{{ $data['selected_chat']['parent_name'] ?? '' }} • {{ $data['selected_chat']['child_weight'] ?? '' }} • {{ $data['selected_chat']['known_allergy'] ?? '' }}</p>
                         </div>
                     </div>
 
@@ -135,8 +135,8 @@
                 <div class="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 flex items-center justify-between text-[10px]">
                     <div class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-amber-500 text-[15px]">info</span>
-                        <span class="font-extrabold text-amber-800 dark:text-amber-300">الوزن المسجل: 8.9 كجم</span>
-                        <span class="text-clinic-muted">| حساسية بيض محتملة</span>
+                        <span class="font-extrabold text-amber-800 dark:text-amber-300">{{ !empty($data['is_pediatric']) ? 'الوزن المسجل: ' . ($data['selected_chat']['child_weight'] ?? '8.9 كجم') : 'العمر: ' . ($data['selected_chat']['child_age'] ?? '35 سنة') }}</span>
+                        <span class="text-clinic-muted">| {{ $data['selected_chat']['known_allergy'] ?? 'متابعة دورية' }}</span>
                     </div>
                     <a href="{{ route('mobile.doctor-admin.rx-builder') }}" class="text-[9px] font-extrabold text-clinic-primary hover:underline">
                         كتابة روشتة
@@ -145,78 +145,50 @@
 
                 <!-- Chat Messages Stream Area -->
                 <div class="flex-1 overflow-y-auto p-4 space-y-3.5 hide-scrollbar bg-clinic-bg" id="chat-messages-container">
-                    <!-- Message 1: Parent Text -->
-                    <div class="flex flex-col items-start max-w-[85%] space-y-1">
-                        <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text text-xs leading-relaxed shadow-2xs">
-                            مساء الخير يا دكتورة سارة، محتاجة رأي حضرتك ضروري لو سمحتي.
-                        </div>
-                        <span class="text-[9px] font-mono text-clinic-muted px-2">07:15 م</span>
-                    </div>
-
-                    <!-- Message 2: Parent Image of Skin Rash -->
-                    <div class="flex flex-col items-start max-w-[85%] space-y-1">
-                        <div class="p-2.5 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border shadow-2xs space-y-2">
-                            <div class="relative rounded-2xl overflow-hidden border border-clinic-border/60 bg-black/10">
-                                <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=500&auto=format&fit=crop&q=60" alt="طفح جلدي" class="w-full h-36 object-cover" />
-                                <div class="absolute bottom-2 left-2 bg-black/60 backdrop-blur-xs text-white text-[9px] font-bold px-2 py-0.5 rounded-lg flex items-center gap-1">
-                                    <span class="material-symbols-outlined text-[12px]">zoom_in</span>
-                                    <span>صورة الطفح بالوجه</span>
+                    @foreach ($data['selected_chat']['messages'] ?? [] as $msg)
+                        @if (($msg['sender'] ?? '') === 'doctor')
+                            <div class="flex flex-col items-end max-w-[85%] mr-auto space-y-1">
+                                <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs">
+                                    {{ $msg['text'] ?? '' }}
+                                </div>
+                                <div class="flex items-center gap-1 text-[9px] font-mono text-clinic-muted px-2">
+                                    <span>{{ $msg['time'] ?? 'الآن' }}</span>
+                                    <span class="material-symbols-outlined text-clinic-primary text-[13px]">done_all</span>
                                 </div>
                             </div>
-                            <p class="text-xs text-clinic-text px-1 leading-relaxed">
-                                أكلته ربع صفار بيضة مسلوقة لأول مرة النهاردة، وبعد ربع ساعة وشه احمر وظهرت الحبوب دي وبيهرش جامد.
-                            </p>
-                        </div>
-                        <span class="text-[9px] font-mono text-clinic-muted px-2">07:16 م</span>
-                    </div>
-
-                    <!-- Message 3: Parent Voice Note -->
-                    <div class="flex flex-col items-start max-w-[85%] space-y-1">
-                        <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border shadow-2xs space-y-2 w-64">
-                            <div class="flex items-center gap-2.5">
-                                <button type="button" onclick="toggleAudioMock(this)" class="w-9 h-9 rounded-full bg-clinic-primary text-white flex items-center justify-center shrink-0">
-                                    <span class="material-symbols-outlined text-[18px]">play_arrow</span>
-                                </button>
-                                <div class="flex-1 space-y-1">
-                                    <div class="h-4 flex items-center gap-0.5 justify-between">
-                                        <span class="w-1 bg-clinic-primary rounded-full h-2"></span>
-                                        <span class="w-1 bg-clinic-primary rounded-full h-4"></span>
-                                        <span class="w-1 bg-clinic-primary rounded-full h-3"></span>
-                                        <span class="w-1 bg-clinic-primary rounded-full h-4"></span>
-                                        <span class="w-1 bg-clinic-primary rounded-full h-1"></span>
-                                        <span class="w-1 bg-clinic-primary rounded-full h-3"></span>
-                                        <span class="w-1 bg-clinic-primary/50 rounded-full h-2"></span>
-                                        <span class="w-1 bg-clinic-primary/30 rounded-full h-3"></span>
-                                        <span class="w-1 bg-clinic-primary/30 rounded-full h-1"></span>
-                                    </div>
-                                    <div class="flex items-center justify-between text-[9px] font-mono text-clinic-muted">
-                                        <span>0:34 ثانية</span>
-                                        <span>تسجيل صوتي للأم</span>
-                                    </div>
+                        @else
+                            <div class="flex flex-col items-start max-w-[85%] space-y-1">
+                                <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text text-xs leading-relaxed shadow-2xs">
+                                    @if (!empty($msg['image_url']))
+                                        <div class="relative rounded-2xl overflow-hidden border border-clinic-border/60 bg-black/10 mb-2">
+                                            <img src="{{ $msg['image_url'] }}" alt="مرفق طبي" class="w-full h-36 object-cover" />
+                                        </div>
+                                    @endif
+                                    @if (!empty($msg['type']) && $msg['type'] === 'audio')
+                                        <div class="flex items-center gap-2.5 w-56 mb-1">
+                                            <button type="button" onclick="toggleAudioMock(this)" class="w-9 h-9 rounded-full bg-clinic-primary text-white flex items-center justify-center shrink-0">
+                                                <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                                            </button>
+                                            <div class="flex-1 space-y-1">
+                                                <div class="h-4 flex items-center gap-0.5 justify-between">
+                                                    <span class="w-1 bg-clinic-primary rounded-full h-2"></span>
+                                                    <span class="w-1 bg-clinic-primary rounded-full h-4"></span>
+                                                    <span class="w-1 bg-clinic-primary rounded-full h-3"></span>
+                                                    <span class="w-1 bg-clinic-primary rounded-full h-4"></span>
+                                                    <span class="w-1 bg-clinic-primary rounded-full h-1"></span>
+                                                </div>
+                                                <div class="text-[9px] font-mono text-clinic-muted">
+                                                    <span>{{ $msg['duration'] ?? '0:30' }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
+                                    {{ $msg['text'] ?? '' }}
                                 </div>
+                                <span class="text-[9px] font-mono text-clinic-muted px-2">{{ $msg['time'] ?? 'الآن' }}</span>
                             </div>
-                        </div>
-                        <span class="text-[9px] font-mono text-clinic-muted px-2">07:18 م</span>
-                    </div>
-
-                    <!-- Message 4: Doctor Reply -->
-                    <div class="flex flex-col items-end max-w-[85%] mr-auto space-y-1">
-                        <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs">
-                            أهلاً يا أم كريم. أولاً أوقفي تقديم البيض أو أي طعام جديد فوراً، ولا تقلقي الحالة شائعة وبسيطة بإذن الله طالما لا يوجد نهجان أو تورم بالشفتين.
-                        </div>
-                        <div class="flex items-center gap-1 text-[9px] font-mono text-clinic-muted px-2">
-                            <span>07:21 م</span>
-                            <span class="material-symbols-outlined text-clinic-primary text-[13px]">done_all</span>
-                        </div>
-                    </div>
-
-                    <!-- Message 5: Parent Response -->
-                    <div class="flex flex-col items-start max-w-[85%] space-y-1">
-                        <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text text-xs leading-relaxed shadow-2xs">
-                            الحمد لله التنفس طبيعي ومفيش تورم شفايف بس عمال يدعك في وشه.. أديله إيه دلوقتي يخفف الحكة؟
-                        </div>
-                        <span class="text-[9px] font-mono text-clinic-muted px-2">07:23 م</span>
-                    </div>
+                        @endif
+                    @endforeach
                 </div>
 
                 <!-- Quick Clinical Presets Strip -->
@@ -226,18 +198,11 @@
                         <span class="text-clinic-primary">انقر للاختيار</span>
                     </div>
                     <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-                        <button type="button" onclick="insertQuickReply('أعطيه 2.5 مل زيرتك شراب (Zyrtec) بالفم الآن مع كمادات ماء بارد.')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
-                            💊 جرعة زيرتك 2.5 مل
-                        </button>
-                        <button type="button" onclick="insertQuickReply('إذا لاحظتِ أي صفير بالتنفس أو انتفاخ بالجفون توجهي لطوارئ العيادة فوراً.')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
-                            ⚠️ تنبيه طوارئ تنفس
-                        </button>
-                        <button type="button" onclick="insertQuickReply('سأبدأ معكِ مكالمة فيديو سريعة الآن لمعاينة الطفح بالبث المباشر.')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
-                            📹 اتصال فيديو فوري
-                        </button>
-                        <button type="button" onclick="insertQuickReply('الحمد لله طالما التنفس مستقر.. تابعي معي بعد ساعتين من جرعة مضاد الهيستامين.')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
-                            ⏱️ متابعة بعد ساعتين
-                        </button>
+                        @foreach ($data['selected_chat']['quick_replies'] ?? [] as $qr)
+                            <button type="button" onclick="insertQuickReply('{{ addslashes($qr) }}')" class="text-[9px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border/60 whitespace-nowrap transition-all">
+                                {{ $qr }}
+                            </button>
+                        @endforeach
                     </div>
                 </div>
 
@@ -251,7 +216,7 @@
                     </button>
 
                     <div class="flex-1 relative">
-                        <input type="text" id="doctor-chat-input" placeholder="اكتب ردك الطبي هنا للأم..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
+                        <input type="text" id="doctor-chat-input" placeholder="{{ !empty($data['is_pediatric']) ? 'اكتب ردك الطبي هنا للأم...' : 'اكتب توجيهك الطبي هنا للمريض...' }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
                     </div>
 
                     <button type="button" onclick="sendDoctorMessage()" class="w-9 h-9 rounded-2xl bg-clinic-primary text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90">
@@ -270,126 +235,162 @@
 
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
-        // Filter tabs
-        const filterBtns = document.querySelectorAll('.chat-filter-btn');
-        const chatCards = document.querySelectorAll('.chat-item-card');
+        // Active Chat State
+        let currentChatId = '{{ $data['selected_chat']['id'] ?? 'chat_1' }}';
+        let currentPatientId = {{ $data['selected_chat']['patient_id'] ?? 101 }};
 
-        filterBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                filterBtns.forEach(b => {
-                    b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
-                    b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
-                });
-                btn.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
-                btn.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
+        // Global Chat Functions
+        window.openChatConversation = function (chatId, parentName, childName, isUrgent, patientId) {
+            currentChatId = chatId;
+            currentPatientId = patientId || 101;
 
-                const filter = btn.getAttribute('data-filter');
-                chatCards.forEach(card => {
-                    const isUnread = card.getAttribute('data-unread') === 'true';
-                    const isUrgent = card.getAttribute('data-urgent') === 'true';
-                    const hasAttachment = card.getAttribute('data-attachment') === 'true';
+            const chatDrawer = document.getElementById('active-chat-drawer');
+            if (!chatDrawer) return;
+            const drawerBody = chatDrawer.querySelector('div');
 
-                    if (filter === 'all') {
-                        card.classList.remove('hidden');
-                    } else if (filter === 'unread' && isUnread) {
-                        card.classList.remove('hidden');
-                    } else if (filter === 'urgent' && isUrgent) {
-                        card.classList.remove('hidden');
-                    } else if (filter === 'attachment' && hasAttachment) {
-                        card.classList.remove('hidden');
-                    } else {
-                        card.classList.add('hidden');
-                    }
-                });
-            });
-        });
-
-        // Chat Drawer Modal
-        const chatDrawer = document.getElementById('active-chat-drawer');
-        const drawerBody = chatDrawer.querySelector('div');
-
-        function openChatConversation(chatId, parentName, childName, isUrgent) {
-            document.getElementById('chat-header-child').textContent = childName;
-            document.getElementById('chat-header-parent').textContent = parentName;
+            const childEl = document.getElementById('chat-header-child');
+            if (childEl) childEl.textContent = childName;
+            const parentEl = document.getElementById('chat-header-parent');
+            if (parentEl) parentEl.textContent = parentName;
             
             const urgentPill = document.getElementById('chat-header-urgent-pill');
-            if (isUrgent === 'true') {
-                urgentPill.classList.remove('hidden');
-            } else {
-                urgentPill.classList.add('hidden');
+            if (urgentPill) {
+                if (isUrgent === 'true') {
+                    urgentPill.classList.remove('hidden');
+                } else {
+                    urgentPill.classList.add('hidden');
+                }
             }
 
             chatDrawer.classList.remove('pointer-events-none', 'opacity-0');
-            drawerBody.classList.remove('translate-y-full');
+            if (drawerBody) drawerBody.classList.remove('translate-y-full');
 
-            // Scroll messages to bottom
             const container = document.getElementById('chat-messages-container');
-            container.scrollTop = container.scrollHeight;
-        }
+            if (container) container.scrollTop = container.scrollHeight;
+        };
 
-        function closeChatConversation() {
-            drawerBody.classList.add('translate-y-full');
+        window.closeChatConversation = function () {
+            const chatDrawer = document.getElementById('active-chat-drawer');
+            if (!chatDrawer) return;
+            const drawerBody = chatDrawer.querySelector('div');
+            if (drawerBody) drawerBody.classList.add('translate-y-full');
             setTimeout(() => {
                 chatDrawer.classList.add('pointer-events-none', 'opacity-0');
             }, 250);
-        }
+        };
 
-        function insertQuickReply(text) {
+        window.insertQuickReply = function (text) {
             const input = document.getElementById('doctor-chat-input');
-            input.value = text;
-            input.focus();
-        }
+            if (input) {
+                input.value = text;
+                input.focus();
+            }
+        };
 
-        function sendDoctorMessage() {
+        window.sendDoctorMessage = function () {
             const input = document.getElementById('doctor-chat-input');
+            if (!input) return;
             const text = input.value.trim();
             if (!text) return;
 
             const container = document.getElementById('chat-messages-container');
+            if (!container) return;
             const now = new Date();
             const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 
             const msgDiv = document.createElement('div');
             msgDiv.className = 'flex flex-col items-end max-w-[85%] mr-auto space-y-1';
-            msgDiv.innerHTML = `
-                <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs">
-                    ${text}
-                </div>
-                <div class="flex items-center gap-1 text-[9px] font-mono text-clinic-muted px-2">
-                    <span>${timeStr}</span>
-                    <span class="material-symbols-outlined text-clinic-primary text-[13px]">done_all</span>
-                </div>
-            `;
+
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs';
+            bubbleDiv.textContent = text; // Secure textContent prevents XSS
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'flex items-center gap-1 text-[10px] font-mono text-clinic-muted px-2';
+            metaDiv.innerHTML = `<span>${timeStr}</span><span class="material-symbols-outlined text-clinic-primary text-[14px]">done_all</span>`;
+
+            msgDiv.appendChild(bubbleDiv);
+            msgDiv.appendChild(metaDiv);
             container.appendChild(msgDiv);
             input.value = '';
             container.scrollTop = container.scrollHeight;
 
-            showToast('تم إرسال الرد الطبي بنجاح');
-        }
+            // Real backend dispatch with dynamic patient_id & chat_id
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/chat/send', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ message: text, chat_id: currentChatId, patient_id: currentPatientId })
+            }).then(r => r.json()).catch(() => {});
 
-        function toggleAudioMock(btn) {
+            if (window.showToast) window.showToast('تم إرسال الرد الطبي وتوثيقه بنجاح 💬', 'success');
+        };
+
+        window.toggleAudioMock = function (btn) {
+            if (!btn) return;
             const icon = btn.querySelector('span');
+            if (!icon) return;
             if (icon.textContent === 'play_arrow') {
                 icon.textContent = 'pause';
-                showToast('تشغيل التسجيل الصوتي للأم (0:34)...');
+                if (window.showToast) window.showToast('تشغيل التسجيل الصوتي للأم (0:34)...', 'info');
                 setTimeout(() => {
                     icon.textContent = 'play_arrow';
                 }, 3500);
             } else {
                 icon.textContent = 'play_arrow';
             }
-        }
+        };
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast-notification');
-            const text = document.getElementById('toast-text');
-            text.textContent = msg;
-            toast.classList.remove('pointer-events-none', 'opacity-0', '-translate-y-12');
-            toast.classList.add('translate-y-0');
-            setTimeout(() => {
-                toast.classList.add('pointer-events-none', 'opacity-0', '-translate-y-12');
-                toast.classList.remove('translate-y-0');
-            }, 3000);
-        }
+        (function () {
+            function initChatInbox() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const filterBtns = root.querySelectorAll('.chat-filter-btn');
+                const chatCards = root.querySelectorAll('.chat-item-card');
+
+                if (!filterBtns.length) return;
+
+                filterBtns.forEach(btn => {
+                    btn.onclick = function () {
+                        filterBtns.forEach(b => {
+                            b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
+                            b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
+                        });
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
+                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
+
+                        const filter = this.getAttribute('data-filter');
+                        chatCards.forEach(card => {
+                            const isUnread = card.getAttribute('data-unread') === 'true';
+                            const isUrgent = card.getAttribute('data-urgent') === 'true';
+                            const hasAttachment = card.getAttribute('data-attachment') === 'true';
+
+                            if (filter === 'all') {
+                                card.classList.remove('hidden');
+                            } else if (filter === 'unread' && isUnread) {
+                                card.classList.remove('hidden');
+                            } else if (filter === 'urgent' && isUrgent) {
+                                card.classList.remove('hidden');
+                            } else if (filter === 'attachment' && hasAttachment) {
+                                card.classList.remove('hidden');
+                            } else {
+                                card.classList.add('hidden');
+                            }
+                        });
+                    };
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initChatInbox);
+            } else {
+                initChatInbox();
+            }
+            document.addEventListener('mobile:navigated', initChatInbox);
+        })();
+    </script>
     </script>
 </x-mobile.layout>

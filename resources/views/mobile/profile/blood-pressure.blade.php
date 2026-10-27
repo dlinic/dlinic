@@ -151,30 +151,38 @@
                 };
 
                 // 🌟 3. فلترة سجل القياسات
-                const filterBtns = document.querySelectorAll('.bp-filter-btn');
-                const historyItems = document.querySelectorAll('.bp-history-item');
+                function initBpFilters() {
+                    const root = document.getElementById('mobile-main-viewport') || document;
+                    const filterBtns = root.querySelectorAll('.bp-filter-btn');
+                    const historyItems = root.querySelectorAll('.bp-history-item');
 
-                filterBtns.forEach(btn => {
-                    btn.addEventListener('click', function () {
-                        const filter = this.getAttribute('data-filter');
+                    if (!filterBtns.length) return;
 
-                        filterBtns.forEach(b => {
-                            b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
-                            b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border', 'border-clinic-border');
-                        });
-                        this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border', 'border-clinic-border');
-                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                    filterBtns.forEach(btn => {
+                        btn.onclick = function () {
+                            const filter = this.getAttribute('data-filter');
 
-                        historyItems.forEach(item => {
-                            const cat = item.getAttribute('data-category');
-                            if (filter === 'all' || cat === filter) {
-                                item.classList.remove('hidden');
-                            } else {
-                                item.classList.add('hidden');
-                            }
-                        });
+                            filterBtns.forEach(b => {
+                                b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                                b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border', 'border-clinic-border');
+                            });
+                            this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border', 'border-clinic-border');
+                            this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+
+                            historyItems.forEach(item => {
+                                const cat = item.getAttribute('data-category');
+                                if (filter === 'all' || cat === filter) {
+                                    item.classList.remove('hidden');
+                                } else {
+                                    item.classList.add('hidden');
+                                }
+                            });
+                        };
                     });
-                });
+                }
+
+                initBpFilters();
+                document.addEventListener('mobile:navigated', initBpFilters);
 
                 // إغلاق بزر Escape
                 document.addEventListener('keydown', function (e) {

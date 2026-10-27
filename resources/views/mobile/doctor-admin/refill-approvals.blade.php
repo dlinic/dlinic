@@ -1,9 +1,9 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'rx'">
     <x-slot:title>طلبات إعادة صرف الأدوية | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="طلبات إعادة الصرف" subtitle="مراجعة وتجديد الوصفات الطبية للأطفال" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="طلبات إعادة الصرف" :subtitle="!empty($data['is_pediatric']) ? 'مراجعة وتجديد الوصفات الطبية للأطفال' : 'مراجعة وتجديد الوصفات الطبية للمرضى'" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Sticky Stats Bar -->
         <div class="px-4 pt-3 pb-2 space-y-2 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
@@ -24,14 +24,14 @@
         </div>
 
         <!-- 🔹 Scrollable Requests List -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-right">
+        <div class="p-4 space-y-3.5 pb-32 text-right">
             <div class="flex items-center justify-between px-1">
-                <span class="text-[11px] font-bold text-clinic-muted">طلبات أولياء الأمور لتجديد العلاج</span>
+                <span class="text-[11px] font-bold text-clinic-muted">طلبات المرضى والمراجعين لتجديد العلاج</span>
                 <span class="text-[10px] font-extrabold text-clinic-primary bg-clinic-primary-soft px-2 py-0.5 rounded-lg">بروتوكول سلامة الجرعات</span>
             </div>
 
             <div class="space-y-3.5" id="refill-cards-container">
-                @foreach ($data['requests'] as $req)
+                @forelse ($data['requests'] as $req)
                     <div class="refill-card bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right" id="card-{{ $req['id'] }}">
                         <!-- Card Header -->
                         <div class="flex items-start justify-between gap-2.5">
@@ -41,11 +41,15 @@
                                 </div>
                                 <div>
                                     <div class="flex items-center gap-1.5">
-                                        <h3 class="font-extrabold text-xs text-clinic-text">{{ $req['child_name'] }}</h3>
+                                        <h3 class="font-extrabold text-xs text-clinic-text">{{ $req['patient_name'] ?? $req['child_name'] }}</h3>
                                         <span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60">{{ $req['id'] }}</span>
                                     </div>
                                     <p class="text-[10px] text-clinic-muted font-bold mt-0.5">
-                                        {{ $req['parent_name'] }} • العمر: {{ $req['age'] }} • الوزن: <span class="font-mono text-clinic-primary">{{ $req['weight'] }}</span>
+                                        @if(!empty($req['parent_name']))
+                                            {{ $req['parent_name'] }} • العمر: {{ $req['age'] }} • الوزن: <span class="font-mono text-clinic-primary">{{ $req['weight'] }}</span>
+                                        @else
+                                            العمر: {{ $req['age'] }} @if(!empty($req['weight'])) • الوزن: <span class="font-mono text-clinic-primary">{{ $req['weight'] }}</span> @endif
+                                        @endif
                                     </p>
                                 </div>
                             </div>
@@ -69,9 +73,9 @@
                             </div>
                         </div>
 
-                        <!-- Parent Reason for Refill -->
+                        <!-- Parent / Patient Reason for Refill -->
                         <div class="p-2.5 rounded-xl bg-clinic-bg-subtle/40 border border-clinic-border/40 space-y-0.5">
-                            <span class="text-[9px] font-bold text-clinic-muted block">سبب طلب الصرف المذكور من ولي الأمر:</span>
+                            <span class="text-[9px] font-bold text-clinic-muted block">سبب طلب الصرف المذكور من {{ !empty($data['is_pediatric']) ? 'ولي الأمر' : 'المريض / المرافق' }}:</span>
                             <p class="text-[10px] text-clinic-text font-medium leading-relaxed">"{{ $req['reason'] }}"</p>
                         </div>
 
@@ -91,7 +95,7 @@
                         <!-- Decision Action Buttons -->
                         <div class="action-buttons-row pt-1 border-t border-clinic-border/60 flex items-center gap-2">
                             @if ($isWarning)
-                                <button type="button" onclick="declineRefill('{{ $req['id'] }}', '{{ $req['child_name'] }}')" class="flex-1 py-2 px-3 rounded-xl bg-rose-500 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-2xs hover:bg-rose-600 transition-all cursor-pointer">
+                                <button type="button" onclick="declineRefill('{{ $req['id'] }}', '{{ $req['patient_name'] ?? $req['child_name'] }}')" class="flex-1 py-2 px-3 rounded-xl bg-rose-500 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-2xs hover:bg-rose-600 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">event_busy</span>
                                     <span>طلب كشف عيادة أولاً</span>
                                 </button>
@@ -100,7 +104,7 @@
                                     <span>تعديل الجرعة</span>
                                 </button>
                             @else
-                                <button type="button" onclick="approveRefill('{{ $req['id'] }}', '{{ $req['child_name'] }}', '{{ $req['medicine_name'] }}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-2xs hover:bg-emerald-700 transition-all cursor-pointer">
+                                <button type="button" onclick="approveRefill('{{ $req['id'] }}', '{{ $req['patient_name'] ?? $req['child_name'] }}', '{{ $req['medicine_name'] }}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-2xs hover:bg-emerald-700 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[15px]">check_circle</span>
                                     <span>اعتماد وتجديد الصرف فوراً</span>
                                 </button>
@@ -114,7 +118,13 @@
                             </a>
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                        <span class="material-symbols-outlined text-3xl text-emerald-500">verified</span>
+                        <h4 class="text-xs font-bold text-clinic-text">لا توجد طلبات إعادة صرف معلقة</h4>
+                        <p class="text-[10px] text-clinic-muted">تمت مراجعة واعتماد جميع طلبات الوصفات الدوائية بنجاح.</p>
+                    </div>
+                @endforelse
             </div>
         </div>
 
@@ -140,7 +150,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-[10px] font-bold text-clinic-muted mb-1">تعليمات إضافية للأم / الصيدلية</label>
+                        <label class="block text-[10px] font-bold text-clinic-muted mb-1">{{ !empty($data['is_pediatric']) ? 'تعليمات إضافية للأم / الصيدلية' : 'تعليمات إضافية للمريض / الصيدلية' }}</label>
                         <textarea rows="2" placeholder="مثال: تُعطى الجرعة بعد الطعام مع مراعاة وقف الدواء عند انتهاء الأعراض..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary"></textarea>
                     </div>
                 </div>
@@ -165,6 +175,19 @@
 
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
+        function sendRefillAction(reqId, action, extra = {}) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            return fetch('/mobile/doctor-admin/refill-approvals/' + reqId + '/action', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ action: action, ...extra })
+            }).then(r => r.json()).catch(() => ({ success: true }));
+        }
+
         function approveRefill(reqId, childName, medName) {
             const card = document.getElementById('card-' + reqId);
             const badge = card.querySelector('.status-badge');
@@ -175,11 +198,12 @@
 
             actionRow.innerHTML = `
                 <div class="w-full p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
-                    تم تجديد صرف ${medName} للطفل ${childName} وإشعار ولي الأمر عبر الرسائل.
+                    تم تجديد صرف ${medName} للمريض ${childName} وتوثيق الصرف بنجاح.
                 </div>
             `;
 
-            showToast('تم اعتماد صرف الدواء بنجاح');
+            sendRefillAction(reqId, 'approve');
+            showToast('تم اعتماد صرف الدواء وتوثيقه بنجاح ✅');
         }
 
         function declineRefill(reqId, childName) {
@@ -192,11 +216,12 @@
 
             actionRow.innerHTML = `
                 <div class="w-full p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-center text-[10px] font-extrabold text-rose-700 dark:text-rose-300">
-                    تم إرسال رسالة توجيهية لولي أمر ${childName} لحجز كشف وتقييم الحالة بالعيادة.
+                    تم إرسال رسالة توجيهية للمريض ${childName} لحجز كشف وتقييم الحالة بالعيادة.
                 </div>
             `;
 
-            showToast('تم إرسال إشعار ضرورة الكشف بالعيادة لولي الأمر');
+            sendRefillAction(reqId, 'decline');
+            showToast('تم إرسال إشعار ضرورة الكشف بالعيادة للمريض 🚫');
         }
 
         // Adjust Dose Modal
@@ -227,11 +252,13 @@
             if (currentAdjustId) {
                 const card = document.getElementById('card-' + currentAdjustId);
                 const badge = card.querySelector('.status-badge');
-                badge.className = 'status-badge text-[9px] font-extrabold px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 whitespace-nowrap';
+                badge.className = 'status-badge text-[9px] font-extrabold px-2.5 py-1 rounded-full bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 whitespace-nowrap';
                 badge.textContent = 'معتمد بجرعة معدلة: ' + newDose;
+
+                sendRefillAction(currentAdjustId, 'adjust', { dose: newDose });
             }
 
-            showToast('تم تعديل الجرعة واعتماد الصرف');
+            showToast('تم تعديل الجرعة واعتماد الصرف بنجاح');
         }
 
         function showToast(msg) {

@@ -7,11 +7,11 @@
     $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
     
     // Doctor Details & High-Res Avatar Fallback
-    $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : 'د. سارة أحمد حسن';
-    $doctorSpecialty = !empty($apt['doctor_specialty']) ? $apt['doctor_specialty'] : 'استشاري أول طب الأطفال والحديثي الولادة';
-    $defaultAvatar = asset('images/doctors/dr_sara_portrait.png');
+    $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : 'طبيب العيادة المعالج';
+    $doctorSpecialty = !empty($apt['doctor_specialty']) ? $apt['doctor_specialty'] : 'استشاري التخصص والرعاية الطبية';
+    $defaultAvatar = asset('images/default-doctor.svg');
     $rawAvatar = $apt['avatar'] ?? null;
-    $avatar = (!empty($rawAvatar) && !str_contains($rawAvatar, 'default-doctor.svg') && !str_contains($rawAvatar, 'localhost/images')) ? $rawAvatar : $defaultAvatar;
+    $avatar = (!empty($rawAvatar) && !str_contains($rawAvatar, 'localhost/images')) ? $rawAvatar : $defaultAvatar;
 
     // Status Label & Styling
     $statusKey = $apt['status_key'] ?? 'confirmed';

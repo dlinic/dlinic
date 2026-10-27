@@ -508,6 +508,7 @@
             } else {
                 initFamilyMembersListeners();
             }
+            document.addEventListener('mobile:navigated', initFamilyMembersListeners);
         </script>
     @endpush
 </x-mobile.layout>

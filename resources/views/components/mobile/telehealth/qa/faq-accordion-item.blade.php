@@ -1,6 +1,6 @@
 @props([
     'faq' => [],
-    'doctorName' => 'د. سارة أحمد حسن',
+    'doctorName' => 'طبيب العيادة المعالج',
     'avatar' => '',
 ])
 

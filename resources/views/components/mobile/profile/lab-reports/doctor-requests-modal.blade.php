@@ -32,7 +32,7 @@
                     <span class="text-xs font-black text-clinic-text">صورة دم كاملة (CBC)</span>
                     <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">مطلوب للمتابعة</span>
                 </div>
-                <p class="text-[10px] text-clinic-muted font-medium">طلبها: {{ $doctorName ?? 'د. سارة أحمد حسن' }} • لمتابعة نسبة الهيموجلوبين والصفائح</p>
+                <p class="text-[10px] text-clinic-muted font-medium">طلبها: {{ $doctorName ?? 'طبيب العيادة المعالج' }} • لمتابعة نسبة الهيموجلوبين والصفائح</p>
             </div>
 
             <div class="p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/70 space-y-1.5">
@@ -40,7 +40,7 @@
                     <span class="text-xs font-black text-clinic-text">مستوى فيتامين د (Vitamin D 25-OH)</span>
                     <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-blue-500/10 text-clinic-primary border border-blue-500/20">فحص دوري</span>
                 </div>
-                <p class="text-[10px] text-clinic-muted font-medium">طلبها: {{ $doctorName ?? 'د. سارة أحمد حسن' }} • للتأكد من جرعة المكمل الغذائي</p>
+                <p class="text-[10px] text-clinic-muted font-medium">طلبها: {{ $doctorName ?? 'طبيب العيادة المعالج' }} • للتأكد من جرعة المكمل الغذائي</p>
             </div>
         </div>
 
