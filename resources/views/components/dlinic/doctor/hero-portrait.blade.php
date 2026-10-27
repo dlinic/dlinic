@@ -1,6 +1,6 @@
 @props([
-    'name' => 'د. سارة أحمد حسن',
-    'avatar' => '/images/doctors/dr_sara_portrait.png',
+    'name' => 'طبيب العيادة المعالج',
+    'avatar' => '/images/default-doctor.svg',
     'backUrl' => '/mobile/home',
 ])
 

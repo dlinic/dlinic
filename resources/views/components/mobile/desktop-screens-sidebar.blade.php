@@ -1,6 +1,15 @@
 @php
     $currentUrl = request()->path();
 
+    try {
+        $capsSidebar = app(\App\Services\Mobile\DoctorAdminHubService::class)->getClinicCapabilities();
+        $isPediatricSidebar = $capsSidebar['is_pediatric'] ?? true;
+        $hasVaccinesSidebar = $capsSidebar['has_vaccines'] ?? true;
+    } catch (\Throwable $e) {
+        $isPediatricSidebar = true;
+        $hasVaccinesSidebar = true;
+    }
+
     $sections = [
         [
             'id' => 'sec_foundation',
@@ -120,23 +129,23 @@
             'id' => 'sec_admin',
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
-            'color' => 'sky',
-            'completed' => 24,
-            'total' => 24,
+            'color' => 'blue',
+            'completed' => $hasVaccinesSidebar ? 24 : 23,
+            'total' => $hasVaccinesSidebar ? 24 : 23,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
-            'screens' => [
+            'screens' => array_values(array_filter([
                 ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
                 ['name' => '02_DoctorClinicSettings', 'label' => 'التحكم وإعدادات العيادة', 'url' => '/mobile/doctor-admin/settings', 'status' => 'completed', 'icon' => 'tune'],
-                ['name' => '03_DoctorPatientsDirectory', 'label' => 'سجل وملفات الأطفال', 'url' => '/mobile/doctor-admin/patients', 'status' => 'completed', 'icon' => 'folder_shared'],
-                ['name' => '04_DoctorChatInbox', 'label' => 'استشارات الشات الطبي للأمهات', 'url' => '/mobile/doctor-admin/chat-inbox', 'status' => 'completed', 'icon' => 'chat'],
+                ['name' => '03_DoctorPatientsDirectory', 'label' => $isPediatricSidebar ? 'سجل وملفات الأطفال' : 'سجل وملفات المرضى', 'url' => '/mobile/doctor-admin/patients', 'status' => 'completed', 'icon' => 'folder_shared'],
+                ['name' => '04_DoctorChatInbox', 'label' => $isPediatricSidebar ? 'استشارات الشات الطبي للأمهات' : 'استشارات الشات الطبي والمراجعين', 'url' => '/mobile/doctor-admin/chat-inbox', 'status' => 'completed', 'icon' => 'chat'],
                 ['name' => '05_DoctorVideoCalls', 'label' => 'استشارات الفيديو كول', 'url' => '/mobile/doctor-admin/video-calls', 'status' => 'completed', 'icon' => 'video_call'],
                 ['name' => '06_DoctorRefillApprovals', 'label' => 'طلبات إعادة صرف الأدوية', 'url' => '/mobile/doctor-admin/refill-approvals', 'status' => 'completed', 'icon' => 'verified'],
-                ['name' => '07_DoctorMedicalReportsCertificates', 'label' => 'مُولّد التقارير والإجازات المدرسية', 'url' => '/mobile/doctor-admin/medical-reports', 'status' => 'completed', 'icon' => 'school'],
-                ['name' => '08_DoctorQAManagementScreen', 'label' => 'بنك الأسئلة واستشارات الأمهات', 'url' => '/mobile/doctor-admin/qa-management', 'status' => 'completed', 'icon' => 'quiz'],
-                ['name' => '09_DoctorVaccinesColdChainTracker', 'label' => 'سجل التطعيمات ومخزون الأمصال', 'url' => '/mobile/doctor-admin/vaccines-tracker', 'status' => 'completed', 'icon' => 'vaccines'],
+                ['name' => '07_DoctorMedicalReportsCertificates', 'label' => $isPediatricSidebar ? 'مُولّد التقارير والإجازات المدرسية' : 'مُولّد التقارير والإجازات المرضية', 'url' => '/mobile/doctor-admin/medical-reports', 'status' => 'completed', 'icon' => $isPediatricSidebar ? 'school' : 'description'],
+                ['name' => '08_DoctorQAManagementScreen', 'label' => $isPediatricSidebar ? 'بنك الأسئلة واستشارات الأمهات' : 'بنك الأسئلة واستشارات الطبية', 'url' => '/mobile/doctor-admin/qa-management', 'status' => 'completed', 'icon' => 'quiz'],
+                $hasVaccinesSidebar ? ['name' => '09_DoctorVaccinesColdChainTracker', 'label' => 'سجل التطعيمات ومخزون الأمصال', 'url' => '/mobile/doctor-admin/vaccines-tracker', 'status' => 'completed', 'icon' => 'vaccines'] : null,
                 ['name' => '10_DoctorRxBuilderScreen', 'label' => 'الروشتة الإلكترونية الذكية', 'url' => '/mobile/doctor-admin/rx-builder', 'status' => 'completed', 'icon' => 'edit_document'],
                 ['name' => '11_DoctorPrintableRxScreen', 'label' => 'معاينة وطباعة الروشتة A5', 'url' => '/mobile/doctor-admin/printable-rx', 'status' => 'completed', 'icon' => 'print'],
-                ['name' => '12_DoctorMedicinesBankScreen', 'label' => 'بنك الأدوية والجرعات الافتراضية', 'url' => '/mobile/doctor-admin/medicines-bank', 'status' => 'completed', 'icon' => 'medication_liquid'],
+                ['name' => '12_DoctorMedicinesBankScreen', 'label' => $isPediatricSidebar ? 'بنك جرعات وأدوية الأطفال' : 'بنك الأدوية والبروتوكولات العلاجية', 'url' => '/mobile/doctor-admin/medicines-bank', 'status' => 'completed', 'icon' => 'medication_liquid'],
                 ['name' => '13_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'completed', 'icon' => 'group'],
                 ['name' => '14_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'completed', 'icon' => 'apartment'],
                 ['name' => '15_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'completed', 'icon' => 'sell'],
@@ -149,13 +158,13 @@
                 ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '23_DoctorStoreOrdersManager', 'label' => 'إدارة طلبات التوصيل والشحن', 'url' => '/mobile/doctor-admin/store-orders', 'status' => 'completed', 'icon' => 'move_to_inbox'],
                 ['name' => '24_DoctorAuditSecurityLog', 'label' => 'سجل النشاط وتدقيق أمان العيادة', 'url' => '/mobile/doctor-admin/audit-logs', 'status' => 'completed', 'icon' => 'security'],
-            ]
+            ])),
         ],
     ];
 
-    $totalCompleted = 71;
-    $totalAll = 71;
-    $percent = 100;
+    $totalCompleted = array_sum(array_column($sections, 'completed'));
+    $totalAll = array_sum(array_column($sections, 'total'));
+    $percent = $totalAll > 0 ? (int) round(($totalCompleted / $totalAll) * 100) : 100;
 @endphp
 
     <!-- 🌟 Desktop Sidebar Container Beside Simulator -->

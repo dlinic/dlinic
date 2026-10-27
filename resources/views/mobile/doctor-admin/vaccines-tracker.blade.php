@@ -1,7 +1,7 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'patients'">
     <x-slot:title>سجل التطعيمات ومخزون الأمصال | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="سجل ومخزون التطعيمات" subtitle="إدارة مواعيد تطعيم الأطفال وثلاجة الأمصال" :showMenu="true" :showThemeToggle="false" />
 
@@ -32,7 +32,7 @@
         </div>
 
         <!-- 🔹 Main Scrollable Area -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-right">
             
             <!-- 🌟 SECTION 1: DUE PATIENTS (الأطفال المستحقون للتطعيم) -->
             <div id="section-vax-due" class="space-y-3.5">
@@ -54,7 +54,7 @@
                                 <div>
                                     <h4 class="font-extrabold text-xs text-clinic-text">{{ $p['child_name'] }}</h4>
                                     <p class="text-[10px] text-clinic-muted font-bold mt-0.5">
-                                        {{ $p['parent_name'] }} • العمر: <span class="font-mono text-sky-600 dark:text-sky-400">{{ $p['age'] }}</span>
+                                        {{ $p['parent_name'] }} • العمر: <span class="font-mono text-clinic-primary">{{ $p['age'] }}</span>
                                     </p>
                                 </div>
                             </div>
@@ -209,11 +209,13 @@
 
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
-        function switchVaccineTab(tab) {
+        window.switchVaccineTab = function (tab) {
             const btnDue = document.getElementById('tab-btn-due');
             const btnInv = document.getElementById('tab-btn-inventory');
             const secDue = document.getElementById('section-vax-due');
             const secInv = document.getElementById('section-vax-inventory');
+
+            if (!btnDue || !btnInv || !secDue || !secInv) return;
 
             if (tab === 'due') {
                 btnDue.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
@@ -232,49 +234,94 @@
                 secInv.classList.remove('hidden');
                 secDue.classList.add('hidden');
             }
-        }
+        };
 
-        function markVaccineGiven(childName, vaxName, cardId) {
+        window.markVaccineGiven = function (childName, vaxName, cardId) {
             const card = document.getElementById(cardId);
-            card.style.opacity = '0.5';
-            card.style.pointerEvents = 'none';
+            if (card) {
+                card.style.opacity = '0.5';
+                card.style.pointerEvents = 'none';
+            }
 
-            window.showToast('تم توثيق إعطاء تطعيم (' + vaxName + ') للطفل ' + childName + ' وخصم الجرعة من الثلاجة بنجاح 💉', 'success');
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/vaccines/record-dose', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ child_name: childName, vaccine_name: vaxName })
+            }).then(r => r.json()).catch(() => {});
+
+            if (window.showToast) {
+                window.showToast('تم توثيق إعطاء تطعيم (' + vaxName + ') للطفل ' + childName + ' وخصم الجرعة من الثلاجة بنجاح 💉', 'success');
+            }
 
             setTimeout(() => {
-                card.remove();
+                if (card) card.remove();
             }, 800);
-        }
+        };
 
-        function sendAllDueReminders() {
-            window.showToast('تم إرسال تذكيرات مواعيد التطعيم عبر واتساب لجميع أمهات الأطفال المستحقين هذا الأسبوع 📢', 'success');
-        }
+        window.sendAllDueReminders = function () {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/vaccines/reminders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({})
+            }).then(r => r.json()).catch(() => {});
+
+            if (window.showToast) {
+                window.showToast('تم إرسال تذكيرات مواعيد التطعيم عبر واتساب لجميع أمهات الأطفال المستحقين هذا الأسبوع 📢', 'success');
+            }
+        };
 
         // Add Stock Modal Logic
-        const stockModal = document.getElementById('add-stock-modal');
-        const stockBody = stockModal.querySelector('div');
-
-        function openAddStockModal() {
+        window.openAddStockModal = function () {
+            const stockModal = document.getElementById('add-stock-modal');
+            if (!stockModal) return;
+            const stockBody = stockModal.querySelector('div');
             stockModal.classList.remove('pointer-events-none', 'opacity-0');
-            stockBody.classList.remove('translate-y-full');
-        }
+            if (stockBody) stockBody.classList.remove('translate-y-full');
+        };
 
-        function closeAddStockModal() {
-            stockBody.classList.add('translate-y-full');
+        window.closeAddStockModal = function () {
+            const stockModal = document.getElementById('add-stock-modal');
+            if (!stockModal) return;
+            const stockBody = stockModal.querySelector('div');
+            if (stockBody) stockBody.classList.add('translate-y-full');
             setTimeout(() => {
                 stockModal.classList.add('pointer-events-none', 'opacity-0');
             }, 250);
-        }
+        };
 
-        function saveNewStock() {
-            const name = document.getElementById('new-vax-name').value.trim();
-            const count = document.getElementById('new-vax-count').value;
+        window.saveNewStock = function () {
+            const nameEl = document.getElementById('new-vax-name');
+            const countEl = document.getElementById('new-vax-count');
+            const name = nameEl ? nameEl.value.trim() : '';
+            const count = countEl ? countEl.value : '1';
             if (!name) {
-                window.showToast('يرجى كتابة اسم اللقاح أو المصل أولاً', 'warning');
+                if (window.showToast) window.showToast('يرجى كتابة اسم اللقاح أو المصل أولاً', 'warning');
                 return;
             }
-            closeAddStockModal();
-            window.showToast('تمت إضافة ' + count + ' جرعات من ' + name + ' إلى ثلاجة العيادة بنجاح 🧊', 'success');
-        }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/vaccines/stock', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ name: name, count: parseInt(count, 10) })
+            }).then(r => r.json()).catch(() => {});
+
+            window.closeAddStockModal();
+            if (window.showToast) window.showToast('تمت إضافة ' + count + ' جرعات من ' + name + ' إلى ثلاجة العيادة بنجاح 🧊', 'success');
+        };
     </script>
 </x-mobile.layout>

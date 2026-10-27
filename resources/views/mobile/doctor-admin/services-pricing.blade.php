@@ -1,10 +1,10 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>تسعير وإدارة الخدمات الطبية - عيادة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col select-none relative bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تسعير وإدارة الخدمات" subtitle="الخدمات الطبية والأسعار وفروع العيادة" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-right">
 
             {{-- رسالة النجاح عند الحفظ أو التعديل --}}
             @if (session('status'))
@@ -166,7 +166,7 @@
                     @csrf
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
-                        <input type="text" name="title" required placeholder="مثال: كشف استشاري أطفال / جلسة استنشاق نيبولايزر" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        <input type="text" name="title" required placeholder="مثال: كشف استشاري تخصصي / جلسة فحص وتشخيص شامل" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
 
                     <div>

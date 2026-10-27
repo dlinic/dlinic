@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'appointments'" :hideBottomNav="false">
-    <x-slot:title>طلب كشف وزيارة منزلية - عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
+    <x-slot:title>طلب كشف وزيارة منزلية - عيادة {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. Standard Unified In-App Header Component -->

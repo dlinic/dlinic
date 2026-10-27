@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="false">
-    <x-slot:title>استوري وفيديوهات الطبيب - {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}</x-slot:title>
+    <x-slot:title>استوري وفيديوهات الطبيب - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. In-App Header with Back Action -->
@@ -40,10 +40,10 @@
                             <span>محتوى طبي معتمد • استشاري أول</span>
                         </div>
                         <h2 class="text-sm font-black text-white tracking-tight truncate">
-                            {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}
+                            {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}
                         </h2>
                         <p class="text-[10px] text-white/80 font-medium leading-tight line-clamp-1">
-                            {{ $data['doctor_title'] ?? 'استشاري أول طب الأطفال وحديثي الولادة' }}
+                            {{ $data['doctor_title'] ?? 'استشاري التخصص والرعاية الطبية' }}
                         </p>
                     </div>
                 </div>
@@ -255,7 +255,7 @@
                     <div class="flex-1 min-w-0 space-y-0.5 text-right">
                         <h4 class="text-xs font-black text-clinic-text">هل لديك أعراض أو استفسار طبي؟</h4>
                         <p class="text-[10px] text-clinic-muted leading-relaxed">
-                            يمكنك حجز كشف فوري بالعيادة مع {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }} أو بدء استشارة طبية مباشرة.
+                            يمكنك حجز كشف فوري بالعيادة مع {{ $data['doctor_name'] ?? 'الطبيب المعالج' }} أو بدء استشارة طبية مباشرة.
                         </p>
                     </div>
                 </div>
@@ -397,18 +397,20 @@
     <!-- 🔹 Client-Side Interactive Scripts -->
     <script>
         // Story Viewer Modal Data
-        const storiesData = @json($data['stories']);
-        const reelsData = @json($data['reels']);
+        var storiesData = @json($data['stories']);
+        var reelsData = @json($data['reels']);
 
-        function filterCategory(catId, btn) {
+        window.filterCategory = function (catId, btn) {
             // Update active pill styling
             document.querySelectorAll('.category-filter-btn').forEach(b => {
                 b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-xs');
                 b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
             });
 
-            btn.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-xs');
-            btn.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+            if (btn) {
+                btn.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-xs');
+                btn.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+            }
 
             // Filter video cards
             const cards = document.querySelectorAll('.video-card');
@@ -419,9 +421,9 @@
                     card.style.display = 'none';
                 }
             });
-        }
+        };
 
-        function toggleLike(btn, id) {
+        window.toggleLike = function (btn, id) {
             const icon = btn.querySelector('.like-icon');
             const countSpan = btn.querySelector('.like-count');
             const isLiked = icon.classList.contains('fill');
@@ -430,109 +432,98 @@
                 icon.classList.remove('fill', 'text-rose-500');
                 icon.classList.add('text-slate-400');
                 icon.textContent = 'favorite';
-                showToast('تم إلغاء الإعجاب');
+                if (window.showToast) window.showToast('تم إلغاء الإعجاب', 'info');
             } else {
                 icon.classList.add('fill', 'text-rose-500');
                 icon.classList.remove('text-slate-400');
                 icon.textContent = 'favorite';
                 btn.classList.add('scale-110');
                 setTimeout(() => btn.classList.remove('scale-110'), 200);
-                showToast('شكراً لتفاعلك! ❤️');
+                if (window.showToast) window.showToast('شكراً لتفاعلك! ❤️', 'success');
             }
-        }
+        };
 
-        function toggleSave(btn) {
+        window.toggleSave = function (btn) {
             const icon = btn.querySelector('.material-symbols-outlined');
             if (icon.textContent === 'bookmark_border') {
                 icon.textContent = 'bookmark';
                 icon.classList.add('fill', 'text-clinic-primary');
-                showToast('تم حفظ الفيديو في قائمتك 📌');
+                if (window.showToast) window.showToast('تم حفظ الفيديو في قائمتك 📌', 'success');
             } else {
                 icon.textContent = 'bookmark_border';
                 icon.classList.remove('fill', 'text-clinic-primary');
-                showToast('تم إزالة الفيديو من المحفوظات');
+                if (window.showToast) window.showToast('تم إزالة الفيديو من المحفوظات', 'info');
             }
-        }
+        };
 
-        function shareVideo(title) {
+        window.shareVideo = function (title) {
             if (navigator.share) {
                 navigator.share({
                     title: title,
-                    text: 'شاهد هذا المحتوى الطبي الهام من عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}',
+                    text: 'شاهد هذا المحتوى الطبي الهام من عيادة {{ $data['doctor_name'] ?? 'طبيب العيادة' }}',
                     url: window.location.href,
                 }).catch(() => {});
             } else {
                 navigator.clipboard.writeText(window.location.href);
-                showToast('تم نسخ رابط الفيديو إلى الحافظة! 📋');
+                if (window.showToast) window.showToast('تم نسخ رابط الفيديو إلى الحافظة! 📋', 'success');
             }
-        }
+        };
 
-        function showToast(message) {
-            const toast = document.getElementById('clinic-toast');
-            const toastText = document.getElementById('toast-message');
-            toastText.textContent = message;
-            toast.classList.remove('opacity-0', '-translate-y-4');
-            toast.classList.add('opacity-100', 'translate-y-0');
-
-            setTimeout(() => {
-                toast.classList.remove('opacity-100', 'translate-y-0');
-                toast.classList.add('opacity-0', '-translate-y-4');
-            }, 2200);
-        }
-
-        function openVideoModal(id) {
-            const story = storiesData.find(s => s.id === id);
+        window.openVideoModal = function (id) {
+            const story = (storiesData || []).find(s => s.id === id);
             if (!story) return;
 
             document.getElementById('modal-video-bg').src = story.thumbnail;
             document.getElementById('modal-video-title').textContent = story.title;
             document.getElementById('modal-story-category').textContent = story.category;
             document.getElementById('story-player-modal').classList.remove('hidden');
-        }
+        };
 
-        function openStoryViewer(reelId) {
-            const reel = reelsData.find(r => r.id === reelId);
+        window.openStoryViewer = function (reelId) {
+            const reel = (reelsData || []).find(r => r.id === reelId);
             if (!reel) return;
 
             document.getElementById('modal-video-bg').src = reel.image;
             document.getElementById('modal-video-title').textContent = reel.title + ' - نصيحة طبية مباشرة من العيادة';
             document.getElementById('modal-story-category').textContent = reel.category;
             document.getElementById('story-player-modal').classList.remove('hidden');
-        }
+        };
 
-        function closeStoryViewer() {
-            document.getElementById('story-player-modal').classList.add('hidden');
-        }
+        window.closeStoryViewer = function () {
+            const modal = document.getElementById('story-player-modal');
+            if (modal) modal.classList.add('hidden');
+        };
 
-        let isPlaying = true;
-        function togglePlayPause() {
-            isPlaying = !isPlaying;
+        var isPlayingStories = true;
+        window.togglePlayPause = function () {
+            isPlayingStories = !isPlayingStories;
             const indicator = document.getElementById('modal-play-indicator');
+            if (!indicator) return;
             const icon = indicator.querySelector('.indicator-icon');
-            icon.textContent = isPlaying ? 'play_arrow' : 'pause';
+            if (icon) icon.textContent = isPlayingStories ? 'play_arrow' : 'pause';
             indicator.classList.remove('opacity-0');
             setTimeout(() => indicator.classList.add('opacity-0'), 500);
-        }
+        };
 
-        function toggleSound(btn) {
+        window.toggleSound = function (btn) {
             const icon = btn.querySelector('.sound-icon');
             if (icon.textContent === 'volume_up') {
                 icon.textContent = 'volume_off';
-                showToast('تم كتم الصوت 🔇');
+                if (window.showToast) window.showToast('تم كتم الصوت 🔇', 'info');
             } else {
                 icon.textContent = 'volume_up';
-                showToast('تم تشغيل الصوت 🔊');
+                if (window.showToast) window.showToast('تم تشغيل الصوت 🔊', 'info');
             }
-        }
+        };
 
-        function toggleModalLike(btn) {
+        window.toggleModalLike = function (btn) {
             const icon = btn.querySelector('.modal-like-icon');
             if (icon.classList.contains('text-rose-500')) {
                 icon.classList.remove('text-rose-500', 'fill');
             } else {
                 icon.classList.add('text-rose-500', 'fill');
-                showToast('تم الإعجاب بالاستوري! ❤️');
+                if (window.showToast) window.showToast('تم الإعجاب بالاستوري! ❤️', 'success');
             }
-        }
+        };
     </script>
 </x-mobile.layout>

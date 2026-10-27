@@ -1,26 +1,31 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'rx'">
     <x-slot:title>الروشتة الذكية السريعة | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الروشتة الذكية للأطفال" subtitle="إصدار وحساب الجرعات بالوزن" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="!empty($data['is_pediatric']) ? 'الروشتة الذكية للأطفال' : 'الروشتة الطبية الذكية'" :subtitle="!empty($data['is_pediatric']) ? 'إصدار وحساب الجرعات بالوزن' : 'إصدار الوصفات الطبية المعتمدة'" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Scrollable Area -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-right">
 
-            <!-- 1. كارت المؤشرات الحيوية والمريض (Pediatric Vitals Card) -->
-            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
-                <div class="flex items-start justify-between">
+            <!-- 1. كارت المؤشرات الحيوية والمريض (Pediatric / Clinical Vitals Card) -->
+            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-primary/25 shadow-xs space-y-3 relative overflow-hidden">
+                <div class="absolute top-0 right-0 bottom-0 w-1 bg-clinic-primary"></div>
+                <div class="flex items-start justify-between pr-1">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined text-[22px]">child_care</span>
+                        <div class="w-10 h-10 rounded-2xl bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[22px]">{{ !empty($data['is_pediatric']) ? 'child_care' : 'person' }}</span>
                         </div>
                         <div>
                             <h3 class="text-xs font-black text-clinic-text">{{ $data['patient_name'] }}</h3>
                             <div class="flex items-center gap-2 text-[10px] text-clinic-muted font-bold mt-0.5">
                                 <span>العمر: <strong class="text-clinic-text font-mono">{{ $data['patient_age'] }}</strong></span>
                                 <span>•</span>
-                                <span>الوزن: <strong class="text-sky-600 dark:text-sky-400 font-mono">{{ $data['patient_weight'] }}</strong></span>
+                                @if(!empty($data['is_pediatric']))
+                                    <span>الوزن: <strong class="text-clinic-primary font-mono">{{ $data['patient_weight'] }}</strong></span>
+                                @else
+                                    <span>الضغط: <strong class="text-clinic-primary font-mono">{{ $data['patient_bp'] ?? '120/80' }}</strong></span>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -44,7 +49,7 @@
                     </div>
                 @endif
 
-                <!-- التشخيص الطبي للطفل -->
+                <!-- التشخيص الطبي الحالي -->
                 <div class="pt-2 border-t border-clinic-border/60 space-y-1.5">
                     <div class="flex items-center justify-between text-[10px] text-clinic-muted font-black">
                         <span>التشخيص الطبي الحالي:</span>
@@ -59,25 +64,27 @@
             </div>
 
             <!-- 2. محرك حساب الجرعات الذكي (Weight-Based Dosage Engine) -->
-            <div class="bg-gradient-to-r from-sky-500/10 via-clinic-primary-soft to-transparent rounded-2xl p-3 border border-sky-500/20 space-y-2">
+            <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border space-y-2">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[20px] text-sky-600 dark:text-sky-400">calculate</span>
+                        <span class="material-symbols-outlined text-[20px] text-clinic-primary">calculate</span>
                         <div>
-                            <span class="text-[11px] font-black text-clinic-text block">حاسبة الجرعات للأطفال</span>
-                            <span class="text-[9px] text-clinic-muted font-bold">الحساب تلقائي بدقة (mg/kg) لتجنب التسمم الدوائي</span>
+                            <span class="text-[11px] font-black text-clinic-text block">{{ !empty($data['has_weight_dosing']) ? 'حاسبة الجرعات للأطفال' : 'معايير حساب الجرعات والبروتوكول' }}</span>
+                            <span class="text-[9px] text-clinic-muted font-bold">{{ !empty($data['has_weight_dosing']) ? 'الحساب تلقائي بدقة (mg/kg) لتجنب التسمم الدوائي' : 'بروتوكولات الجرعات الدوائية المعتمدة سريرياً' }}</span>
                         </div>
                     </div>
-                    <span id="rx-weight-badge" class="text-[10px] font-mono font-black text-sky-600 dark:text-sky-400 bg-white/60 dark:bg-slate-900/60 px-2.5 py-1 rounded-xl border border-sky-500/20">
-                        16.5 كجم
+                    <span id="rx-weight-badge" class="text-[10px] font-mono font-black text-clinic-primary bg-clinic-primary-soft px-2.5 py-1 rounded-xl border border-clinic-primary/20">
+                        {{ $data['dosage_calculator']['base_weight'] ?? 16.5 }} كجم
                     </span>
                 </div>
 
+                @if(!empty($data['has_weight_dosing']))
                 <!-- سحب وتعديل الوزن التفاعلي -->
                 <div class="flex items-center gap-3 pt-1">
-                    <span class="text-[9px] font-bold text-clinic-muted whitespace-nowrap">تعديل وزن الطفل:</span>
-                    <input type="range" id="rx-weight-slider" min="3" max="35" step="0.5" value="16.5" class="w-full accent-clinic-primary cursor-pointer" oninput="recalculateRxDoses(this.value)" />
+                    <span class="text-[9px] font-bold text-clinic-muted whitespace-nowrap">{{ !empty($data['has_weight_dosing']) ? 'تعديل وزن الطفل:' : 'تعديل وزن المريض (كجم):' }}</span>
+                    <input type="range" id="rx-weight-slider" min="3" max="35" step="0.5" value="{{ $data['dosage_calculator']['base_weight'] ?? 16.5 }}" class="w-full accent-clinic-primary cursor-pointer" oninput="recalculateRxDoses(this.value)" />
                 </div>
+                @endif
             </div>
 
             <!-- 3. قائمة الأدوية المعتمدة بالروشتة -->
@@ -139,18 +146,18 @@
 
                 <!-- نصائح سريعة بنقرة واحدة -->
                 <div class="flex flex-wrap gap-1.5">
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">
-                        + كمادات ماء فاتر
-                    </span>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">
-                        + راحة تامة وسوائل دافئة
-                    </span>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">
-                        + تجنب العطور والتدخين
-                    </span>
+                    @if (!empty($data['is_pediatric']))
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">+ كمادات ماء فاتر</span>
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">+ راحة تامة وسوائل دافئة</span>
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">+ تجنب العطور والتدخين</span>
+                    @else
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">+ بعد الأكل مع كوب ماء</span>
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">+ تجنب المنبهات والمجهود</span>
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:bg-clinic-primary-soft hover:text-clinic-primary cursor-pointer transition-colors">+ إكمال الكورس العلاجي بالكامل</span>
+                    @endif
                 </div>
 
-                <textarea rows="2" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-2.5 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary" placeholder="أية ملاحظات إضافية للأم أو موعد الإعادة...">الراحة التامة وتناول السوائل الدافئة، وإعادة التقييم بعد 5 أيام لسماع الصدر.</textarea>
+                <textarea rows="2" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-2.5 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary" placeholder="{{ !empty($data['is_pediatric']) ? 'أية ملاحظات إضافية للأم أو موعد الإعادة...' : 'أية إرشادات إضافية للمريض أو موعد إعادة الفحص...' }}">{{ !empty($data['is_pediatric']) ? 'الراحة التامة وتناول السوائل الدافئة، وإعادة التقييم بعد 5 أيام لسماع الصدر.' : 'الالتزام التام بمواعيد تناول الجرعات، وتناول الدواء بعد الوجبات مع كمية كافية من الماء، والمراجعة عند اللزوم.' }}</textarea>
             </div>
 
             <!-- 5. أزرار الاعتماد والإصدار -->
@@ -163,7 +170,7 @@
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" class="bg-clinic-card border border-clinic-border text-clinic-text text-xs font-bold py-2.5 rounded-2xl hover:bg-clinic-bg-subtle flex items-center justify-center gap-1.5 transition-colors">
                         <span class="material-symbols-outlined text-[16px] text-emerald-500">share</span>
-                        <span>واتساب فوري للأم</span>
+                        <span>{{ !empty($data['is_pediatric']) ? 'واتساب فوري للأم' : 'إرسال واتساب للمريض' }}</span>
                     </button>
                     <button type="button" class="bg-clinic-card border border-clinic-border text-clinic-muted text-xs font-bold py-2.5 rounded-2xl hover:bg-clinic-bg-subtle flex items-center justify-center gap-1.5 transition-colors">
                         <span class="material-symbols-outlined text-[16px]">bookmark_add</span>

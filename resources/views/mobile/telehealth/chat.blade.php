@@ -140,7 +140,7 @@
                     body: JSON.stringify({ message: text })
                 }).then(res => res.json()).then(data => {
                     setTimeout(() => {
-                        const replyText = data.auto_reply?.text || 'تم استلام استشارتكم الطبية، وستقوم الدكتورة سارة بمراجعتها والرد فور انتهاء الكشف الحالي.';
+                        const replyText = data.auto_reply?.text || 'تم استلام استشارتكم الطبية، وسيقوم الطبيب المعالج بمراجعتها والرد فور انتهاء الكشف الحالي.';
                         const replyTime = data.auto_reply?.time || formatArabicTime();
                         const replyHtml = `
                             <div class="flex items-end gap-2 max-w-[85%] select-none animate-fadeIn">
@@ -163,7 +163,7 @@
             function simulateDoctorReply() {
                 const timeStr = formatArabicTime();
                 const replies = [
-                    'تم استلام استشارتكم الطبية، وستقوم الدكتورة سارة بمراجعتها والرد فور انتهاء الكشف الحالي.',
+                    'تم استلام استشارتكم الطبية، وسيقوم الطبيب المعالج بمراجعتها والرد فور انتهاء الكشف الحالي.',
                     'شكراً لتواصلك، تم إرفاق ملاحظتك بسجلك الطبي المحدث.',
                     'أهلاً بك، هل تعاني من أي أعراض إضافية ترغب في تسجيلها؟'
                 ];

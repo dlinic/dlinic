@@ -1,7 +1,7 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>مواعيد العمل والفروع | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="مواعيد العمل والفروع" subtitle="إدارة أيام وساعات الكشف وفترات الانتظار" :showMenu="true" :showThemeToggle="false" />
 
@@ -15,7 +15,7 @@
         </div>
 
         <!-- 🔹 Main Schedules Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-right">
 
             @foreach ($data['branches'] as $idx => $currentBranch)
                 <div class="branch-panel space-y-4 {{ $idx === 0 ? '' : 'hidden' }}" id="branch-panel-{{ $idx }}">
@@ -58,7 +58,7 @@
                                         <div>
                                             <h6 class="text-xs font-black {{ $day['is_open'] ? 'text-clinic-text' : 'text-clinic-muted' }}">{{ $day['day'] }}</h6>
                                             @if($day['is_open'])
-                                                <span class="text-[10px] text-sky-600 dark:text-sky-400 font-mono font-bold block">{{ $day['from'] }} - {{ $day['to'] }}</span>
+                                                <span class="text-[10px] text-clinic-primary font-mono font-bold block">{{ $day['from'] }} - {{ $day['to'] }}</span>
                                             @else
                                                 <span class="text-[10px] text-clinic-muted font-medium block">عطلة العيادة</span>
                                             @endif
@@ -114,25 +114,37 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const tabButtons = document.querySelectorAll('.branch-tab-btn');
-            const panels = document.querySelectorAll('.branch-panel');
+        (function () {
+            function initBranchTabs() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const tabButtons = root.querySelectorAll('.branch-tab-btn');
+                const panels = root.querySelectorAll('.branch-panel');
 
-            tabButtons.forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const idx = this.getAttribute('data-branch-index');
-                    tabButtons.forEach(b => {
-                        b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
-                        b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted');
-                    });
-                    this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
-                    this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted');
+                if (!tabButtons || tabButtons.length === 0) return;
 
-                    panels.forEach(p => p.classList.add('hidden'));
-                    const targetPanel = document.getElementById('branch-panel-' + idx);
-                    if (targetPanel) targetPanel.classList.remove('hidden');
+                tabButtons.forEach(btn => {
+                    btn.onclick = function () {
+                        const idx = this.getAttribute('data-branch-index');
+                        tabButtons.forEach(b => {
+                            b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
+                            b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted');
+                        });
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
+                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted');
+
+                        panels.forEach(p => p.classList.add('hidden'));
+                        const targetPanel = root.querySelector('#branch-panel-' + idx);
+                        if (targetPanel) targetPanel.classList.remove('hidden');
+                    };
                 });
-            });
-        });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initBranchTabs);
+            } else {
+                initBranchTabs();
+            }
+            document.addEventListener('mobile:navigated', initBranchTabs);
+        })();
     </script>
 </x-mobile.layout>

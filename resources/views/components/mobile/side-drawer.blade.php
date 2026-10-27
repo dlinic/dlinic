@@ -3,9 +3,19 @@
     'patientFileNo' => '#8472',
     'patientPhone' => '01012345678',
     'patientAvatar' => 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-    'doctorName' => 'د. سارة أحمد حسن',
+    'doctorName' => null,
     'activeTab' => 'home',
 ])
+
+@php
+    if (empty($doctorName)) {
+        try {
+            $doctorName = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveDoctorName();
+        } catch (\Throwable $e) {
+            $doctorName = 'طبيب العيادة المعالج';
+        }
+    }
+@endphp
 
 {{--
     ==============================================================================

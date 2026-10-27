@@ -1,28 +1,37 @@
 @php
-    $doctors = [
-        [
-            'id' => 1,
-            'name' => 'د. سارة أحمد حسن',
-            'specialty' => 'استشاري أمراض القلب والأوعية',
-            'rating' => '4.9',
-            'reviews' => '320',
-            'location' => 'المعادي • التجمع الخامس',
-            'image' => '/images/dlinic/doctor_clean_portrait.png',
-            'url' => '/mobile/doctor-profile',
-            'bookingUrl' => '/mobile/booking',
-        ],
-        [
-            'id' => 2,
-            'name' => 'د. سارة حسن',
-            'specialty' => 'أخصائي القلب وتخطيط الصدى',
-            'rating' => '4.8',
-            'reviews' => '210',
-            'location' => 'فرع التجمع الخامس',
-            'image' => 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?q=80&w=400&auto=format&fit=crop',
-            'url' => '/mobile/doctor-profile',
-            'bookingUrl' => '/mobile/booking?doctor=sara',
-        ],
-    ];
+    $staffDoctors = class_exists(\App\Models\ClinicStaff::class) && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')
+        ? \App\Models\ClinicStaff::where('staff_type', 'doctor')->take(2)->get()
+        : collect();
+
+    if ($staffDoctors->isNotEmpty()) {
+        $doctors = $staffDoctors->map(function($d) {
+            return [
+                'id' => $d->id,
+                'name' => $d->name,
+                'specialty' => $d->specialty ?? $d->title ?? 'استشاري التخصص المعالج',
+                'rating' => '4.9',
+                'reviews' => '120',
+                'location' => 'فرع العيادة الرئيسي',
+                'image' => $d->avatar ?? '/images/default-doctor.svg',
+                'url' => '/mobile/doctor-profile',
+                'bookingUrl' => '/mobile/booking',
+            ];
+        })->toArray();
+    } else {
+        $doctors = [
+            [
+                'id' => 1,
+                'name' => 'طبيب العيادة المعالج',
+                'specialty' => 'استشاري الرعاية والتشخيص الإكلينيكي',
+                'rating' => '4.9',
+                'reviews' => '180',
+                'location' => 'فرع العيادة الرئيسي',
+                'image' => '/images/default-doctor.svg',
+                'url' => '/mobile/doctor-profile',
+                'bookingUrl' => '/mobile/booking',
+            ]
+        ];
+    }
 @endphp
 
 <section class="space-y-3">

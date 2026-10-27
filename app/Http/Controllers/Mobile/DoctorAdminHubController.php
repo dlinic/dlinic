@@ -77,7 +77,7 @@ class DoctorAdminHubController extends Controller
             'logo.max'              => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
         ]);
 
-        $clinic = \App\Models\Clinic::first();
+        $clinic = $this->adminHubService->getActiveClinic();
         if ($clinic) {
             $this->adminHubService->updateClinicProfileData($clinic, $validated, $request->file('logo'));
         }
@@ -117,7 +117,7 @@ class DoctorAdminHubController extends Controller
             'price.numeric'  => 'سعر الخدمة يجب أن يكون رقماً صحيحاً أو عشرياً.',
         ]);
 
-        $clinic = \App\Models\Clinic::first();
+        $clinic = $this->adminHubService->getActiveClinic();
         if ($clinic) {
             \App\Models\Service::create([
                 'clinic_id' => $clinic->id,
@@ -144,7 +144,13 @@ class DoctorAdminHubController extends Controller
             'price.required' => 'سعر الخدمة مطلوب.',
         ]);
 
-        $service = \App\Models\Service::findOrFail($id);
+        $clinic = $this->adminHubService->getActiveClinic();
+        $query = \App\Models\Service::where('id', $id);
+        if ($clinic) {
+            $query->where('clinic_id', $clinic->id);
+        }
+        $service = $query->firstOrFail();
+
         $service->update([
             'branch_id' => !empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
             'title'     => $validated['title'],
@@ -158,7 +164,12 @@ class DoctorAdminHubController extends Controller
 
     public function deleteService(int $id): \Illuminate\Http\RedirectResponse
     {
-        $service = \App\Models\Service::findOrFail($id);
+        $clinic = $this->adminHubService->getActiveClinic();
+        $query = \App\Models\Service::where('id', $id);
+        if ($clinic) {
+            $query->where('clinic_id', $clinic->id);
+        }
+        $service = $query->firstOrFail();
         $service->delete();
 
         return redirect()->route('mobile.doctor-admin.services-pricing')
@@ -167,7 +178,12 @@ class DoctorAdminHubController extends Controller
 
     public function toggleServiceStatus(int $id): \Illuminate\Http\RedirectResponse
     {
-        $service = \App\Models\Service::findOrFail($id);
+        $clinic = $this->adminHubService->getActiveClinic();
+        $query = \App\Models\Service::where('id', $id);
+        if ($clinic) {
+            $query->where('clinic_id', $clinic->id);
+        }
+        $service = $query->firstOrFail();
         $service->is_active = !$service->is_active;
         $service->save();
 
@@ -270,5 +286,318 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getVaccinesTrackerData();
         return view('mobile.doctor-admin.vaccines-tracker', compact('data'));
+    }
+
+    public function actionRefill(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $action = $request->input('action', 'approve');
+        $notes = $request->input('notes');
+        $dose = $request->input('dose');
+        $res = $this->adminHubService->actionRefillRequest($id, $action, $notes, $dose);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function recordVaccineDose(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'child_name' => 'required|string',
+            'vaccine_name' => 'required|string',
+        ]);
+        $res = $this->adminHubService->recordVaccineDose($validated['child_name'], $validated['vaccine_name']);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function addVaccineStock(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'count' => 'required|integer|min:1',
+        ]);
+        $res = $this->adminHubService->addVaccineStock($validated['name'], (int) $validated['count']);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function sendVaccineReminders(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $res = $this->adminHubService->sendVaccineReminders();
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function sendBroadcast(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'message' => 'required|string|max:1000',
+            'target_audience' => 'nullable|string',
+        ]);
+        $res = $this->adminHubService->sendBroadcast($validated['title'], $validated['message'], $validated['target_audience'] ?? 'جميع المرضى');
+        $status = !empty($res['success']) ? 200 : 422;
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res, $status);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function saveBranding(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $data = $request->except(['_token']);
+        $res = $this->adminHubService->saveBranding($data);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function saveFeaturesToggle(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $data = $request->except(['_token']);
+        $res = $this->adminHubService->saveFeaturesToggle($data);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function storePatient(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'parent_name' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:30',
+            'gender' => 'nullable|string',
+            'dob' => 'nullable|string',
+            'chronic_condition' => 'nullable|string',
+            'notes' => 'nullable|string',
+        ]);
+        $res = $this->adminHubService->storePatient($validated);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function replyQA(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'answer' => 'required|string|max:2000',
+        ]);
+        $res = $this->adminHubService->replyQA($id, $validated['answer']);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function storeQA(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'question' => 'required|string|max:500',
+            'answer' => 'required|string|max:2000',
+        ]);
+        $res = $this->adminHubService->storeQA($validated);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function sendChatMessage(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'message' => 'required|string|max:2000',
+            'patient_id' => 'nullable',
+        ]);
+        $res = $this->adminHubService->sendChatMessage($validated);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function storeProduct(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $rawPrice = $request->input('price');
+        $cleanPrice = is_string($rawPrice) ? str_replace([',', ' ', 'ج.م', 'EGP', 'LE'], '', $rawPrice) : $rawPrice;
+        $request->merge(['price' => $cleanPrice]);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'category' => 'required|string|max:100',
+            'price' => 'required|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+        ], [
+            'name.required' => 'اسم المنتج مطلوب.',
+            'price.required' => 'سعر المنتج مطلوب.',
+            'price.numeric' => 'سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.',
+            'price.min' => 'سعر المنتج لا يمكن أن يكون سالباً.',
+            'stock.required' => 'كمية المخزون مطلوبة.',
+            'stock.integer' => 'كمية المخزون يجب أن تكون عدداً صحيحاً.',
+            'stock.min' => 'كمية المخزون لا يمكن أن تكون سالبة.',
+        ]);
+
+        $res = $this->adminHubService->storeProduct($validated);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function toggleProductVisibility(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'id' => 'required',
+        ]);
+        $res = $this->adminHubService->toggleProductVisibility($validated['id']);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function updateProduct(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $rawPrice = $request->input('price');
+        $cleanPrice = is_string($rawPrice) ? str_replace([',', ' ', 'ج.م', 'EGP', 'LE'], '', $rawPrice) : $rawPrice;
+        $request->merge(['price' => $cleanPrice]);
+
+        $validated = $request->validate([
+            'price' => 'required|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+        ], [
+            'price.required' => 'سعر المنتج مطلوب.',
+            'price.numeric' => 'سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.',
+            'price.min' => 'سعر المنتج لا يمكن أن يكون سالباً.',
+            'stock.required' => 'كمية المخزون مطلوبة.',
+            'stock.integer' => 'كمية المخزون يجب أن تكون عدداً صحيحاً.',
+            'stock.min' => 'كمية المخزون لا يمكن أن تكون سالبة.',
+        ]);
+
+        $res = $this->adminHubService->updateProduct($id, $validated);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function updateOrderStatus(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $status = $request->input('status', 'delivered');
+        $res = $this->adminHubService->updateOrderStatus($id, $status);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function storeStory(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'type' => 'nullable|string',
+            'caption' => 'nullable|string|max:1000',
+            'video' => 'required|file|mimes:mp4,mov,webm|max:51200',
+            'branch_id' => 'nullable|integer',
+            'duration' => 'nullable|integer',
+        ], [
+            'title.required' => 'عنوان القصة التوعوية مطلوب.',
+            'video.required' => 'ملف الفيديو مطلوب لنشر القصة.',
+            'video.file' => 'الملف المرفق يجب أن يكون ملف فيديو صالح.',
+            'video.mimes' => 'صيغة الفيديو يجب أن تكون mp4 أو mov أو webm.',
+            'video.max' => 'حجم ملف الفيديو يجب ألا يتجاوز 50 ميجابايت.',
+        ]);
+
+        $videoFile = $request->file('video');
+        $res = $this->adminHubService->storeStory($validated, $videoFile);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function deleteStory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $res = $this->adminHubService->deleteStory($id);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function storeMedicine(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'scientific_name' => 'nullable|string|max:255',
+            'category' => 'nullable|string',
+            'form' => 'nullable|string',
+            'default_dose' => 'nullable|string',
+        ]);
+        $res = $this->adminHubService->storeMedicine($validated);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function storeCoupon(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:50',
+            'discount' => 'required|string|max:255',
+            'type' => 'nullable|string',
+            'expires' => 'nullable|string',
+        ]);
+        $res = $this->adminHubService->storeCoupon($validated);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
     }
 }

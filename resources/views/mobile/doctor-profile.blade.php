@@ -1,14 +1,14 @@
 @php
     $doctor = $doctor ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
     $clinic = $clinic ?? ($doctor?->clinic ?? \App\Models\Clinic::first());
-    $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
-    $doctorAvatar = $doctor?->avatar ?? '/images/doctors/dr_sara_portrait.png';
-    $doctorSpecialty = $doctor?->specialty ?? 'استشاري أول طب الأطفال وحديثي الولادة';
-    $doctorLicense = $doctor?->title ?? 'استشاري أول معتمد';
-    $doctorExperience = ($doctor?->experience_years ?? 16) . '+ سنة';
-    $clinicName = $clinic?->name ?? 'مجمع الأمل الطبي للأطفال';
-    $branchesCount = ($clinic?->branches()->count() ?? 2) . ' فروع';
-    $degree = $doctor?->featured_certificate ? 'زمالة بريطانية' : 'دكتوراه أطفال';
+    $doctorName = $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة المعالج';
+    $doctorAvatar = $doctor?->avatar ?? $clinic?->doctor_avatar ?? '/images/default-doctor.svg';
+    $doctorSpecialty = $doctor?->specialty ?? $clinic?->specialty?->name ?? 'الاستشارات والرعاية الطبية المتخصصة';
+    $doctorLicense = $doctor?->title ?? 'طبيب استشاري معتمد';
+    $doctorExperience = ($doctor?->experience_years ?? 12) . '+ سنة';
+    $clinicName = $clinic?->name ?? 'المركز الطبي التخصصي';
+    $branchesCount = ($clinic?->branches()->count() ?? 1) . ' فروع';
+    $degree = $doctor?->featured_certificate ?? 'شهادة البورد والزمالة التخصصية';
 @endphp
 
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
@@ -63,65 +63,76 @@
 
     @push('scripts')
     <script>
-        function switchDoctorTab(tabName) {
-            document.querySelectorAll('.doctor-tab-panel').forEach(panel => {
+        window.switchDoctorTab = function (tabName) {
+            const root = document.getElementById('mobile-main-viewport') || document;
+            root.querySelectorAll('.doctor-tab-panel').forEach(panel => {
                 panel.classList.add('hidden');
             });
 
-            document.querySelectorAll('.doctor-tab-btn').forEach(btn => {
+            root.querySelectorAll('.doctor-tab-btn').forEach(btn => {
                 btn.classList.remove('border-clinic-primary', 'text-clinic-primary', 'font-black');
                 btn.classList.add('border-transparent', 'text-clinic-muted', 'font-bold');
             });
 
-            const activePanel = document.getElementById('tab-panel-' + tabName);
+            const activePanel = root.querySelector('#tab-panel-' + tabName);
             if (activePanel) {
                 activePanel.classList.remove('hidden');
             }
 
-            const activeBtn = document.getElementById('tab-btn-' + tabName);
+            const activeBtn = root.querySelector('#tab-btn-' + tabName);
             if (activeBtn) {
                 activeBtn.classList.remove('border-transparent', 'text-clinic-muted', 'font-bold');
                 activeBtn.classList.add('border-clinic-primary', 'text-clinic-primary', 'font-black');
             }
-        }
+        };
 
         // Enable smooth mouse drag-to-scroll on tabs
-        document.addEventListener('DOMContentLoaded', () => {
-            const slider = document.getElementById('doctor-tabs-container');
-            if (slider) {
-                let isDown = false;
-                let startX;
-                let scrollLeft;
+        (function () {
+            function initDoctorTabsScroll() {
+                const slider = document.getElementById('doctor-tabs-container');
+                if (slider && !slider._hasDragScroll) {
+                    slider._hasDragScroll = true;
+                    let isDown = false;
+                    let startX;
+                    let scrollLeft;
 
-                slider.addEventListener('mousedown', (e) => {
-                    isDown = true;
-                    slider.classList.add('cursor-grabbing');
-                    slider.classList.remove('cursor-grab');
-                    startX = e.pageX - slider.offsetLeft;
-                    scrollLeft = slider.scrollLeft;
-                });
+                    slider.addEventListener('mousedown', (e) => {
+                        isDown = true;
+                        slider.classList.add('cursor-grabbing');
+                        slider.classList.remove('cursor-grab');
+                        startX = e.pageX - slider.offsetLeft;
+                        scrollLeft = slider.scrollLeft;
+                    });
 
-                slider.addEventListener('mouseleave', () => {
-                    isDown = false;
-                    slider.classList.remove('cursor-grabbing');
-                    slider.classList.add('cursor-grab');
-                });
+                    slider.addEventListener('mouseleave', () => {
+                        isDown = false;
+                        slider.classList.remove('cursor-grabbing');
+                        slider.classList.add('cursor-grab');
+                    });
 
-                slider.addEventListener('mouseup', () => {
-                    isDown = false;
-                    slider.classList.remove('cursor-grabbing');
-                    slider.classList.add('cursor-grab');
-                });
+                    slider.addEventListener('mouseup', () => {
+                        isDown = false;
+                        slider.classList.remove('cursor-grabbing');
+                        slider.classList.add('cursor-grab');
+                    });
 
-                slider.addEventListener('mousemove', (e) => {
-                    if (!isDown) return;
-                    e.preventDefault();
-                    const x = e.pageX - slider.offsetLeft;
-                    const walk = (x - startX) * 1.5;
-                    slider.scrollLeft = scrollLeft - walk;
-                });
+                    slider.addEventListener('mousemove', (e) => {
+                        if (!isDown) return;
+                        e.preventDefault();
+                        const x = e.pageX - slider.offsetLeft;
+                        const walk = (x - startX) * 1.5;
+                        slider.scrollLeft = scrollLeft - walk;
+                    });
+                }
             }
-        });
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initDoctorTabsScroll);
+            } else {
+                initDoctorTabsScroll();
+            }
+            document.addEventListener('mobile:navigated', initDoctorTabsScroll);
+        })();
     </script>
     @endpush
 </x-mobile.layout>

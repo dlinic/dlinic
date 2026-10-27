@@ -24,13 +24,13 @@
         <!-- 🔹 الفئات والبحث -->
         <div class="p-4 pb-2 space-y-2.5 flex-shrink-0 bg-clinic-bg text-right">
             <div class="relative">
-                <input type="text" placeholder="ابحث عن جهاز ضغط، مكملات، أجهزة سكر..." class="w-full bg-clinic-card border border-clinic-border rounded-xl py-2 pr-9 pl-3 text-xs text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary transition-all text-right" />
+                <input type="text" id="store-search-input" placeholder="ابحث عن أجهزة استنشاق، مكملات، أجهزة حرارة..." class="w-full bg-clinic-card border border-clinic-border rounded-xl py-2 pr-9 pl-3 text-xs text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary transition-all text-right" />
                 <span class="material-symbols-outlined absolute right-3 top-2.5 text-[16px] text-clinic-muted">search</span>
             </div>
 
-            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 text-xs font-bold">
+            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 text-xs font-bold" id="store-categories-bar">
                 @foreach ($data['categories'] as $index => $cat)
-                    <button class="px-3 py-1.5 rounded-xl {{ $index === 0 ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-text' }} text-[11px] shrink-0 transition-all cursor-pointer">
+                    <button type="button" data-category="{{ $cat }}" class="store-cat-btn px-3 py-1.5 rounded-xl {{ $index === 0 ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-text' }} text-[11px] shrink-0 transition-all cursor-pointer">
                         {{ $cat }}
                     </button>
                 @endforeach
@@ -40,9 +40,11 @@
         <!-- 🔹 شبكة المنتجات (Product Grid) -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-28 text-right">
             
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 gap-3" id="store-products-grid">
                 @foreach ($data['products'] as $product)
-                    <div class="bg-clinic-card rounded-3xl border border-clinic-border overflow-hidden shadow-2xs flex flex-col justify-between transition-all hover:border-clinic-primary/40 group">
+                    <div class="store-product-item bg-clinic-card rounded-3xl border border-clinic-border overflow-hidden shadow-2xs flex flex-col justify-between transition-all hover:border-clinic-primary/40 group"
+                         data-category="{{ $product['category'] }}"
+                         data-name="{{ strtolower($product['name']) }}">
                         
                         <!-- صورة المنتج وشارة التوصية -->
                         <div class="relative h-32 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-2">
@@ -79,6 +81,93 @@
                 @endforeach
             </div>
 
+            <!-- حالة عدم وجود نتائج -->
+            <div id="no-store-products" class="hidden text-center py-10 space-y-2.5 bg-clinic-card rounded-3xl border border-dashed border-clinic-border p-6">
+                <div class="w-12 h-12 rounded-full bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-[24px]">search_off</span>
+                </div>
+                <h4 class="font-extrabold text-xs text-clinic-text">لم يتم العثور على منتجات مطابقة</h4>
+                <p class="text-[10px] text-clinic-muted">جرّب البحث باسم منتج آخر أو اختر تصنيفاً مختلفاً.</p>
+                <button type="button" onclick="resetStoreFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl">
+                    عرض جميع المنتجات
+                </button>
+            </div>
+
         </div>
     </div>
+
+    <!-- 🔹 Client-Side JavaScript Logic -->
+    <script>
+        (function () {
+            function initStoreIndex() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const tabs = root.querySelectorAll('.store-cat-btn');
+                const products = root.querySelectorAll('.store-product-item');
+                const searchInput = root.querySelector('#store-search-input');
+                const noFound = root.querySelector('#no-store-products');
+
+                if (!tabs.length && !products.length) return;
+
+                let currentCat = 'الكل';
+
+                function filterStoreProducts() {
+                    const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+                    let visibleCount = 0;
+
+                    products.forEach(prod => {
+                        const cat = prod.getAttribute('data-category');
+                        const name = prod.getAttribute('data-name');
+
+                        const matchesCat = (currentCat === 'الكل' || cat === currentCat);
+                        const matchesQuery = (query === '' || name.includes(query) || cat.toLowerCase().includes(query));
+
+                        if (matchesCat && matchesQuery) {
+                            prod.classList.remove('hidden');
+                            visibleCount++;
+                        } else {
+                            prod.classList.add('hidden');
+                        }
+                    });
+
+                    if (noFound) {
+                        if (visibleCount === 0) {
+                            noFound.classList.remove('hidden');
+                        } else {
+                            noFound.classList.add('hidden');
+                        }
+                    }
+                }
+
+                tabs.forEach(tab => {
+                    tab.onclick = function () {
+                        tabs.forEach(t => {
+                            t.className = 'store-cat-btn px-3 py-1.5 rounded-xl bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-text text-[11px] shrink-0 transition-all cursor-pointer';
+                        });
+                        this.className = 'store-cat-btn px-3 py-1.5 rounded-xl bg-clinic-primary text-white shadow-xs text-[11px] shrink-0 transition-all cursor-pointer';
+
+                        currentCat = this.getAttribute('data-category') || 'الكل';
+                        filterStoreProducts();
+                    };
+                });
+
+                if (searchInput) {
+                    searchInput.oninput = filterStoreProducts;
+                }
+
+                window.resetStoreFilter = function () {
+                    if (searchInput) searchInput.value = '';
+                    if (tabs.length > 0) {
+                        tabs[0].click();
+                    }
+                };
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initStoreIndex);
+            } else {
+                initStoreIndex();
+            }
+            document.addEventListener('mobile:navigated', initStoreIndex);
+        })();
+    </script>
 </x-mobile.layout>

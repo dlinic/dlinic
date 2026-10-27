@@ -1,30 +1,37 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>إدارة طاقم العمل والمساعدين | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="طاقم عمل العيادة" subtitle="إدارة السكرتارية والتمريض والصلاحيات" :showMenu="true" :showThemeToggle="false" />
 
-        <!-- 🔹 Filter Pills -->
-        <div class="px-4 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
+        <!-- 🔹 Filter Pills Bar -->
+        <div class="px-4 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right" id="staff-role-tabs">
             @foreach ($data['roles'] as $idx => $r)
-                <button type="button" class="text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap transition-all cursor-pointer {{ $idx === 0 ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60' }}">
+                @php
+                    $roleSlug = 'all';
+                    if (str_contains($r, 'سكرتارية')) $roleSlug = 'reception';
+                    elseif (str_contains($r, 'تمريض')) $roleSlug = 'nursing';
+                    elseif (str_contains($r, 'مقيم')) $roleSlug = 'resident';
+                @endphp
+                <button type="button" data-filter="{{ $roleSlug }}" class="staff-tab-btn text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap transition-all cursor-pointer {{ $idx === 0 ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60' }}">
                     {{ $r }}
                 </button>
             @endforeach
         </div>
 
         <!-- 🔹 Staff Cards List -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-right">
+        <div class="p-4 space-y-3.5 pb-32 text-right">
 
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
-                <span>إجمالي الطاقم: <strong>{{ count($data['staff']) }}</strong> أفراد</span>
+                <span id="staff-visible-summary">إجمالي الطاقم: <strong>{{ count($data['staff']) }}</strong> أفراد</span>
                 <span class="text-emerald-600 dark:text-emerald-400">2 متواجدون الآن بالعيادة</span>
             </div>
 
-            <div class="space-y-3">
+            <div class="space-y-3" id="staff-cards-container">
                 @foreach ($data['staff'] as $member)
-                    <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all">
+                    <div class="staff-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                         data-role="{{ $member['category'] ?? 'all' }}">
                         <!-- رأس كارت الموظف -->
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-center gap-3">
@@ -36,7 +43,7 @@
                                 </div>
                                 <div class="space-y-0.5">
                                     <h4 class="text-xs font-black text-clinic-text leading-tight">{{ $member['name'] }}</h4>
-                                    <span class="text-[10px] text-sky-600 dark:text-sky-400 font-bold block">{{ $member['role'] }}</span>
+                                    <span class="text-[10px] text-clinic-primary font-bold block">{{ $member['role'] }}</span>
                                     <span class="text-[9px] text-clinic-muted font-mono block">{{ $member['phone'] }}</span>
                                 </div>
                             </div>
@@ -65,38 +72,51 @@
                             </div>
                         </div>
 
-                        <!-- أزرار التواصل السريع وتعديل الصلاحيات -->
+                        <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-between border-t border-clinic-border/50 text-[10px]">
-                            <div class="flex items-center gap-2">
-                                <a href="tel:{{ $member['phone'] }}" class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-colors" title="اتصال هاتفي">
-                                    <span class="material-symbols-outlined text-[16px]">call</span>
-                                </a>
-                                <a href="https://wa.me/2{{ $member['phone'] }}" target="_blank" class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-colors" title="واتساب">
-                                    <span class="material-symbols-outlined text-[16px]">chat</span>
-                                </a>
-                            </div>
-
-                            <button type="button" class="bg-clinic-bg-subtle text-clinic-text hover:text-clinic-primary border border-clinic-border px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 transition-colors">
-                                <span class="material-symbols-outlined text-[13px]">tune</span>
+                            <button type="button" class="text-clinic-primary font-bold hover:underline flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[14px]">manage_accounts</span>
                                 <span>تعديل الصلاحيات</span>
                             </button>
+
+                            <div class="flex items-center gap-2">
+                                <a href="tel:{{ $member['phone'] }}" class="w-7 h-7 rounded-lg bg-clinic-bg-subtle text-clinic-text hover:text-emerald-600 flex items-center justify-center transition-colors">
+                                    <span class="material-symbols-outlined text-[14px]">call</span>
+                                </a>
+                                <a href="https://wa.me/2{{ $member['phone'] }}" target="_blank" class="w-7 h-7 rounded-lg bg-clinic-bg-subtle text-clinic-text hover:text-emerald-600 flex items-center justify-center transition-colors">
+                                    <span class="material-symbols-outlined text-[14px]">chat</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 @endforeach
             </div>
 
-            <!-- زر إضافة عضو جديد للطاقم -->
+            <!-- حالة عدم وجود نتائج عند الفلترة -->
+            <div id="no-staff-found" class="hidden text-center py-10 space-y-2.5 bg-clinic-card rounded-3xl border border-dashed border-clinic-border p-6">
+                <div class="w-12 h-12 rounded-full bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
+                    <span class="material-symbols-outlined text-[24px]">group_off</span>
+                </div>
+                <h4 class="font-extrabold text-xs text-clinic-text">لا يوجد موظفون في هذا القسم</h4>
+                <p class="text-[10px] text-clinic-muted">اضغط على زر إضافة فرد جديد أو اختر "الكل" لعرض كامل الطاقم.</p>
+                <button type="button" onclick="resetStaffFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl">
+                    عرض جميع الطاقم
+                </button>
+            </div>
+
+            <!-- زر إضافة موظف جديد -->
             <div class="pt-2">
                 <button type="button" onclick="openAddStaffModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">person_add</span>
-                    <span>إضافة عضو جديد لطاقم العيادة</span>
+                    <span>إضافة فرد جديد لطاقم العيادة</span>
                 </button>
             </div>
+
         </div>
 
-        <!-- 🔹 مودال إضافة عضو طاقم جديد -->
+        <!-- 🔹 مودال إضافة موظف جديد -->
         <div id="add-staff-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="add-staff-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right">
+            <div id="add-staff-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[85vh] overflow-y-auto text-right">
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">person_add</span>
@@ -148,6 +168,67 @@
     </div>
 
     <script>
+        (function () {
+            function initStaff() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const tabs = root.querySelectorAll('.staff-tab-btn');
+                const cards = root.querySelectorAll('.staff-card-item');
+                const noFound = root.querySelector('#no-staff-found');
+                const summaryText = root.querySelector('#staff-visible-summary');
+
+                if (!tabs || tabs.length === 0) return;
+
+                tabs.forEach(tab => {
+                    tab.onclick = function () {
+                        tabs.forEach(t => {
+                            t.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
+                            t.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
+                        });
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
+                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
+
+                        const filter = this.getAttribute('data-filter');
+                        let visibleCount = 0;
+
+                        cards.forEach(card => {
+                            const role = card.getAttribute('data-role');
+                            if (filter === 'all' || role === filter) {
+                                card.classList.remove('hidden');
+                                visibleCount++;
+                            } else {
+                                card.classList.add('hidden');
+                            }
+                        });
+
+                        if (summaryText) {
+                            summaryText.innerHTML = 'عرض <strong>' + visibleCount + '</strong> أفراد من الطاقم';
+                        }
+
+                        if (noFound) {
+                            if (visibleCount === 0) {
+                                noFound.classList.remove('hidden');
+                            } else {
+                                noFound.classList.add('hidden');
+                            }
+                        }
+                    };
+                });
+
+                window.resetStaffFilter = function () {
+                    if (tabs.length > 0) {
+                        tabs[0].click();
+                    }
+                };
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initStaff);
+            } else {
+                initStaff();
+            }
+            document.addEventListener('mobile:navigated', initStaff);
+        })();
+
         window.openAddStaffModal = function () {
             const modal = document.getElementById('add-staff-modal');
             const card = document.getElementById('add-staff-card');

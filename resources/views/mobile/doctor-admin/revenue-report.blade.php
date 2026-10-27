@@ -1,10 +1,10 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>تقرير الإيرادات | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/payments" title="تقرير الإيرادات" subtitle="{{ $data['period'] }}" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-right">
 
             {{-- إجمالي الإيراد الشهري --}}
             <div class="bg-clinic-primary text-white rounded-3xl p-5 shadow-xs space-y-3">

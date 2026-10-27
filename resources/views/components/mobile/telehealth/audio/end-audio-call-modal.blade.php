@@ -30,7 +30,7 @@
             </div>
             <h4 class="text-sm font-black text-clinic-text">إنهاء المكالمة الصوتية</h4>
             <p class="text-xs text-clinic-muted max-w-[280px] leading-relaxed">
-                هل أنت متأكد من رغبتك في إنهاء المكالمة الصوتية الطبية الحالية مع {{ $doctorName ?? 'د. سارة أحمد حسن' }}؟
+                هل أنت متأكد من رغبتك في إنهاء المكالمة الصوتية الطبية الحالية مع {{ $doctorName ?? 'الطبيب المعالج' }}؟
             </p>
         </div>
 

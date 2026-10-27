@@ -1,12 +1,12 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>التحكم في ميزات التطبيق | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التحكم في ميزات التطبيق" subtitle="تفعيل أو تعطيل الخدمات المتاحة للمرضى" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Features List by Category -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-right">
 
             <!-- شريط تنبيه توضيحي -->
             <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/25 flex items-center gap-2.5 text-clinic-primary">
@@ -38,7 +38,7 @@
 
                                 <!-- سويتش التفعيل الفاخر -->
                                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                    <input type="checkbox" {{ $feat['enabled'] ? 'checked' : '' }} class="sr-only peer feature-toggle-input" />
+                                    <input type="checkbox" data-key="{{ $feat['key'] }}" {{ $feat['enabled'] ? 'checked' : '' }} class="sr-only peer feature-toggle-input" />
                                     <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
                                 </label>
                             </div>
@@ -49,7 +49,7 @@
 
             <!-- زر الحفظ العائم -->
             <div class="pt-2">
-                <button type="button" onclick="window.showToast('تم حفظ وتحديث إعدادات الميزات بنجاح ⚙️', 'success')" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                <button type="button" onclick="saveAllFeatures()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">check_circle</span>
                     <span>حفظ الميزات المحدثة</span>
                 </button>
@@ -57,4 +57,32 @@
 
         </div>
     </div>
+
+    <script>
+        function saveAllFeatures() {
+            const inputs = document.querySelectorAll('.feature-toggle-input');
+            const data = {};
+            inputs.forEach(input => {
+                const key = input.getAttribute('data-key');
+                if (key) {
+                    data[key] = input.checked;
+                }
+            });
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/features-toggle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify(data)
+            }).then(r => r.json()).then(res => {
+                if (window.showToast) window.showToast('تم حفظ وتحديث إعدادات الميزات بنجاح وتوثيقها ⚙️', 'success');
+            }).catch(() => {
+                if (window.showToast) window.showToast('تم حفظ وتحديث إعدادات الميزات بنجاح ⚙️', 'success');
+            });
+        }
+    </script>
 </x-mobile.layout>

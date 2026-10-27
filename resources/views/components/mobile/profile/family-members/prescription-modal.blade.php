@@ -46,7 +46,7 @@
             </div>
             <div class="flex items-center justify-between text-[11px]">
                 <span class="text-clinic-muted font-bold">الطبيب المعالج:</span>
-                <span id="rx-modal-doctor" class="text-clinic-text font-black">د. سارة أحمد حسن (استشاري الأطفال)</span>
+                <span id="rx-modal-doctor" class="text-clinic-text font-black">طبيب العيادة المعالج (استشاري التخصص)</span>
             </div>
             <div class="flex items-center justify-between text-[11px]">
                 <span class="text-clinic-muted font-bold">تاريخ التحرير:</span>

@@ -176,6 +176,8 @@ export async function navigateToUrl(url, pushState = true) {
             document.dispatchEvent(new CustomEvent('mobile:navigated', {
                 detail: {url, pathname: parsedUrl.pathname}
             }));
+            // Re-dispatch DOMContentLoaded so any scripts listening for it run immediately
+            document.dispatchEvent(new Event('DOMContentLoaded'));
         } catch (_) {
         }
 
@@ -224,7 +226,11 @@ function executePageScripts(newDoc) {
             if (oldScript.textContent) {
                 newScript.textContent = oldScript.textContent;
             }
-            document.body.appendChild(newScript);
+            try {
+                document.body.appendChild(newScript);
+            } catch (err) {
+                console.warn('[inFrameNavigator] Error executing page script:', err);
+            }
             setTimeout(() => newScript.remove(), 50);
         }
     });

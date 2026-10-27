@@ -50,59 +50,18 @@
     <!-- 🌟 JavaScript Interactions -->
     @push('scripts')
         <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                // 🌟 1. تصفية التبويبات (Category Filtering)
-                const filterButtons = document.querySelectorAll('.history-filter-btn');
-                const sectionCards = document.querySelectorAll('.medical-history-card');
+            (function () {
+                let selectedType = 'حساسية';
 
-                filterButtons.forEach(btn => {
-                    btn.addEventListener('click', function () {
-                        const filter = this.getAttribute('data-filter');
-
-                        filterButtons.forEach(b => {
-                            b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
-                            b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
-                        });
-                        this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
-                        this.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
-
-                        sectionCards.forEach(card => {
-                            const section = card.getAttribute('data-section');
-                            if (filter === 'all' || section === filter) {
-                                card.style.display = 'block';
-                                card.classList.add('animate-fadeIn');
-                            } else {
-                                card.style.display = 'none';
-                            }
-                        });
-                    });
-                });
-
-                // 🌟 2. التحكم بمودال إضافة سجل طبي
-                const addModal = document.getElementById('add-record-modal');
                 window.openAddMedicalRecordModal = function () {
+                    const addModal = document.getElementById('add-record-modal');
                     if (addModal) addModal.classList.remove('hidden');
                 };
 
                 window.closeAddMedicalRecordModal = function () {
+                    const addModal = document.getElementById('add-record-modal');
                     if (addModal) addModal.classList.add('hidden');
                 };
-
-                // اختيار نوع السجل داخل المودال
-                const typeBtns = document.querySelectorAll('.rec-type-btn');
-                let selectedType = 'حساسية';
-
-                typeBtns.forEach(btn => {
-                    btn.addEventListener('click', function () {
-                        typeBtns.forEach(b => {
-                            b.classList.remove('bg-rose-500', 'bg-clinic-primary', 'text-white', 'shadow-2xs');
-                            b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
-                        });
-                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
-                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
-                        selectedType = this.getAttribute('data-type');
-                    });
-                });
 
                 window.submitNewMedicalRecord = function () {
                     const nameInput = document.getElementById('record-input-name');
@@ -117,7 +76,59 @@
                     alert('تمت إضافة (' + name + ') كـ ' + selectedType + ' بنجاح إلى ملفك الطبي الموحد!');
                     if (nameInput) nameInput.value = '';
                 };
-            });
+
+                function initMedicalHistory() {
+                    const root = document.getElementById('mobile-main-viewport') || document;
+                    const filterButtons = root.querySelectorAll('.history-filter-btn');
+                    const sectionCards = root.querySelectorAll('.medical-history-card');
+
+                    if (!filterButtons.length) return;
+
+                    filterButtons.forEach(btn => {
+                        btn.onclick = function () {
+                            const filter = this.getAttribute('data-filter');
+
+                            filterButtons.forEach(b => {
+                                b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
+                                b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                            });
+                            this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                            this.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
+
+                            sectionCards.forEach(card => {
+                                const section = card.getAttribute('data-section');
+                                if (filter === 'all' || section === filter) {
+                                    card.style.display = 'block';
+                                    card.classList.add('animate-fadeIn');
+                                } else {
+                                    card.style.display = 'none';
+                                }
+                            });
+                        };
+                    });
+
+                    // اختيار نوع السجل داخل المودال
+                    const typeBtns = document.querySelectorAll('.rec-type-btn');
+                    typeBtns.forEach(btn => {
+                        btn.onclick = function () {
+                            typeBtns.forEach(b => {
+                                b.classList.remove('bg-rose-500', 'bg-clinic-primary', 'text-white', 'shadow-2xs');
+                                b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                            });
+                            this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                            this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                            selectedType = this.getAttribute('data-type');
+                        };
+                    });
+                }
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', initMedicalHistory);
+                } else {
+                    initMedicalHistory();
+                }
+                document.addEventListener('mobile:navigated', initMedicalHistory);
+            })();
         </script>
     @endpush
 </x-mobile.layout>

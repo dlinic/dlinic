@@ -38,34 +38,7 @@
     <!-- 🌟 JavaScript Interactions -->
     @push('scripts')
         <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                // 🌟 1. تصفية التبويبات (Category Filtering)
-                const filterButtons = document.querySelectorAll('.diet-filter-btn');
-                const instructionItems = document.querySelectorAll('.diet-instruction-item');
-
-                filterButtons.forEach(btn => {
-                    btn.addEventListener('click', function () {
-                        const filter = this.getAttribute('data-filter');
-
-                        filterButtons.forEach(b => {
-                            b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
-                            b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
-                        });
-                        this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
-                        this.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
-
-                        instructionItems.forEach(item => {
-                            const itemCategory = item.getAttribute('data-category');
-                            if (filter === 'all' || itemCategory === filter) {
-                                item.style.display = 'block';
-                                item.classList.add('animate-fadeIn');
-                            } else {
-                                item.style.display = 'none';
-                            }
-                        });
-                    });
-                });
-
+            (function () {
                 // 🌟 2. قائمة الالتزام اليومية التفاعلية (Checklist Adherence)
                 window.toggleTipItem = function (element) {
                     const box = element.querySelector('.tip-checkbox-box');
@@ -114,7 +87,6 @@
 
                 // 🌟 3. تفعيل التنبيه والتذكير اليومي
                 window.toggleDietReminder = function (btn) {
-                    const icon = btn.querySelector('.material-symbols-outlined');
                     const isActive = btn.classList.contains('bg-clinic-primary');
 
                     if (isActive) {
@@ -129,27 +101,15 @@
                 };
 
                 // 🌟 4. فتح وإغلاق مودال استشارة الطبيب
-                const askModal = document.getElementById('ask-doctor-modal');
                 window.openAskDoctorModal = function () {
+                    const askModal = document.getElementById('ask-doctor-modal');
                     if (askModal) askModal.classList.remove('hidden');
                 };
 
                 window.closeAskDoctorModal = function () {
+                    const askModal = document.getElementById('ask-doctor-modal');
                     if (askModal) askModal.classList.add('hidden');
                 };
-
-                // اختيار موضوع السؤال
-                const topicBtns = document.querySelectorAll('.inquiry-topic-btn');
-                topicBtns.forEach(btn => {
-                    btn.addEventListener('click', function () {
-                        topicBtns.forEach(b => {
-                            b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
-                            b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
-                        });
-                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
-                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
-                    });
-                });
 
                 window.submitDoctorInquiry = function () {
                     const textEl = document.getElementById('doctor-inquiry-text');
@@ -171,8 +131,8 @@
                 window.sharePlanInstructions = function () {
                     if (navigator.share) {
                         navigator.share({
-                            title: 'خطة الرعاية والتغذية - {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}',
-                            text: 'إرشادات الخطة العلاجية والغذائية المعتمدة للمريض من عيادة {{ $data['doctor_name'] ?? 'د. سارة أحمد حسن' }}',
+                            title: 'خطة الرعاية والتغذية - {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}',
+                            text: 'إرشادات الخطة العلاجية والغذائية المعتمدة للمريض من عيادة {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}',
                             url: window.location.href,
                         }).catch(() => {
                         });
@@ -180,7 +140,58 @@
                         alert('تم نسخ رابط إرشادات الخطة لمشاركتها مع المرافق أو أفراد العائلة!');
                     }
                 };
-            });
+
+                function initDietInstructions() {
+                    const root = document.getElementById('mobile-main-viewport') || document;
+                    const filterButtons = root.querySelectorAll('.diet-filter-btn');
+                    const instructionItems = root.querySelectorAll('.diet-instruction-item');
+
+                    if (!filterButtons.length) return;
+
+                    filterButtons.forEach(btn => {
+                        btn.onclick = function () {
+                            const filter = this.getAttribute('data-filter');
+
+                            filterButtons.forEach(b => {
+                                b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
+                                b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                            });
+                            this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
+                            this.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-2xs');
+
+                            instructionItems.forEach(item => {
+                                const itemCategory = item.getAttribute('data-category');
+                                if (filter === 'all' || itemCategory === filter) {
+                                    item.style.display = 'block';
+                                    item.classList.add('animate-fadeIn');
+                                } else {
+                                    item.style.display = 'none';
+                                }
+                            });
+                        };
+                    });
+
+                    // اختيار موضوع السؤال
+                    const topicBtns = root.querySelectorAll('.inquiry-topic-btn');
+                    topicBtns.forEach(btn => {
+                        btn.onclick = function () {
+                            topicBtns.forEach(b => {
+                                b.classList.remove('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                                b.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                            });
+                            this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border');
+                            this.classList.add('bg-clinic-primary', 'text-white', 'shadow-2xs');
+                        };
+                    });
+                }
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', initDietInstructions);
+                } else {
+                    initDietInstructions();
+                }
+                document.addEventListener('mobile:navigated', initDietInstructions);
+            })();
         </script>
     @endpush
 </x-mobile.layout>

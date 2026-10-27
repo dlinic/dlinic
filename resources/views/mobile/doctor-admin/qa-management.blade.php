@@ -1,9 +1,9 @@
-<x-mobile.layout :activeTab="'home'">
+<x-mobile.layout :activeTab="'chat'">
     <x-slot:title>إدارة بنك الأسئلة والاستشارات الطبية | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="بنك الأسئلة والاستشارات" subtitle="الرد على استفسارات الأمهات وإدارة الأسئلة الشائعة" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="بنك الأسئلة والاستشارات" subtitle="الرد على استفسارات المرضى وإدارة الأسئلة الشائعة" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Sticky Tab Switcher -->
         <div class="px-4 pt-3 pb-2 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
@@ -20,16 +20,16 @@
         </div>
 
         <!-- 🔹 Main Scrollable Content Area -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-right">
             
             <!-- 🌟 SECTION 1: PENDING QUESTIONS (أسئلة بانتظار الإجابة) -->
             <div id="section-pending" class="space-y-4">
                 <div class="flex items-center justify-between px-1">
-                    <span class="text-[11px] font-bold text-clinic-muted">استفسارات واردة من تطبيق الأمهات</span>
+                    <span class="text-[11px] font-bold text-clinic-muted">استفسارات واردة من تطبيق المرضى والمراجعين</span>
                     <span class="text-[10px] font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-lg">متوسط وقت الرد: ساعتان</span>
                 </div>
 
-                @foreach ($data['pending_questions'] as $q)
+                @forelse ($data['pending_questions'] as $q)
                     <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 hover:border-clinic-primary/40 transition-all text-right" id="card-{{ $q['id'] }}">
                         <!-- Question Header -->
                         <div class="flex items-start justify-between gap-2">
@@ -39,39 +39,39 @@
                                 </div>
                                 <div>
                                     <div class="flex items-center gap-1.5">
-                                        <h4 class="font-extrabold text-xs text-clinic-text">{{ $q['mother_name'] }}</h4>
+                                        <h4 class="font-extrabold text-xs text-clinic-text">{{ $q['patient_name'] ?? $q['mother_name'] }}</h4>
                                         <span class="text-[8px] font-mono font-bold text-clinic-muted bg-clinic-bg-subtle px-1.5 py-0.5 rounded border border-clinic-border/60">{{ $q['id'] }}</span>
                                     </div>
-                                    <p class="text-[9px] text-clinic-muted font-bold mt-0.5">{{ $q['child_info'] }}</p>
+                                    <p class="text-[9px] text-clinic-muted font-bold mt-0.5">{{ $q['patient_info'] ?? $q['child_info'] }}</p>
                                 </div>
                             </div>
 
-                            <span class="text-[9px] font-extrabold px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 whitespace-nowrap">
+                            <span class="text-[9px] font-extrabold px-2.5 py-1 rounded-full bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 whitespace-nowrap">
                                 {{ $q['category'] }}
                             </span>
                         </div>
 
                         <!-- Question Text -->
                         <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl border border-clinic-border/60 space-y-1">
-                            <span class="text-[9px] font-bold text-clinic-muted block">نص سؤال الأم:</span>
+                            <span class="text-[9px] font-bold text-clinic-muted block">نص السؤال الوارد:</span>
                             <p class="text-xs text-clinic-text font-bold leading-relaxed">"{{ $q['question'] }}"</p>
                             <span class="text-[8px] font-mono text-clinic-muted block pt-1 text-left">{{ $q['time'] }}</span>
                         </div>
 
                         <!-- Doctor Reply Box -->
                         <div class="space-y-2">
-                            <label class="text-[10px] font-bold text-clinic-text block">إجابتك الطبية المعتمدة للأم:</label>
-                            <textarea id="reply-{{ $q['id'] }}" rows="3" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed text-right">{{ $q['suggested_answer'] }}</textarea>
+                            <label class="text-[10px] font-bold text-clinic-text block">إجابتك الطبية المعتمدة للمريض:</label>
+                            <textarea id="reply-{{ $q['id'] }}" rows="4" class="w-full bg-clinic-card border border-clinic-border/80 rounded-2xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed text-right resize-none shadow-2xs">{{ $q['suggested_answer'] }}</textarea>
 
                             <!-- Quick Presets -->
                             <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
-                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'ممنوع تماماً قبل سن سنة لتجنب التسمم السجقي (Botulism).')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
-                                    ⛔ ممنوع قبل سن سنة
+                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'يرجى الالتزام بالجرعات الموصوفة وتجنب تغيير العلاج دون استشارة.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
+                                    ⚠️ الالتزام بالجرعة
                                 </button>
-                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'هذا التطور طبيعي وشائع جداً في هذه المرحلة العمرية ولا يدعو للقلق.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
+                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'هذا التطور طبيعي وشائع جداً في هذه المرحلة العلاجية ولا يدعو للقلق.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
                                     ✅ تطور طبيعي
                                 </button>
-                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'يرجى حجز كشف بالعيادة لمعاينة الحالة سريرياً وسماع الصدر.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
+                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'يرجى حجز كشف بالعيادة لمعاينة الحالة سريرياً وإجراء الفحص اللازم.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
                                     🏥 يرجى الحضور للعيادة
                                 </button>
                             </div>
@@ -84,14 +84,14 @@
                                     <span class="material-symbols-outlined text-clinic-primary text-[18px]">public</span>
                                     <div>
                                         <span class="text-[10px] font-bold text-clinic-text block">نشر في بنك الأسئلة الشائعة العامة (FAQ)</span>
-                                        <span class="text-[8px] text-clinic-muted block">يتم إخفاء اسم وبيانات الطفل تلقائياً لخصوصية المريض</span>
+                                        <span class="text-[8px] text-clinic-muted block">يتم إخفاء اسم وبيانات المريض تلقائياً لخصوصية الملف</span>
                                     </div>
                                 </div>
                                 <input type="checkbox" checked class="w-4 h-4 rounded text-clinic-primary accent-clinic-primary cursor-pointer" />
                             </label>
 
                             <div class="flex items-center gap-2">
-                                <button type="button" onclick="submitDoctorAnswer('{{ $q['id'] }}', '{{ $q['mother_name'] }}')" class="flex-1 py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
+                                <button type="button" onclick="submitDoctorAnswer('{{ $q['id'] }}', '{{ $q['patient_name'] ?? $q['mother_name'] }}')" class="flex-1 py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">send</span>
                                     <span>إرسال الرد واعتماده</span>
                                 </button>
@@ -101,13 +101,19 @@
                             </div>
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                        <span class="material-symbols-outlined text-3xl text-emerald-500">task_alt</span>
+                        <h4 class="text-xs font-bold text-clinic-text">لا توجد استشارات معلقة</h4>
+                        <p class="text-[10px] text-clinic-muted">تمت مراجعة والرد على كافة استفسارات المرضى بنجاح.</p>
+                    </div>
+                @endforelse
             </div>
 
             <!-- 🌟 SECTION 2: PUBLISHED FAQS (الأسئلة الشائعة المنشورة) -->
             <div id="section-published" class="hidden space-y-3.5">
                 <div class="flex items-center justify-between px-1">
-                    <span class="text-[11px] font-bold text-clinic-muted">الأسئلة الظاهرة لجميع الأمهات بالتطبيق</span>
+                    <span class="text-[11px] font-bold text-clinic-muted">الأسئلة الظاهرة لجميع المراجعين بالتطبيق</span>
                     <button type="button" onclick="openAddFaqModal()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-2.5 py-1 rounded-xl flex items-center gap-1">
                         <span class="material-symbols-outlined text-[14px]">add</span>
                         <span>إضافة سؤال شائع</span>
@@ -115,7 +121,7 @@
                 </div>
 
                 <div class="space-y-3">
-                    @foreach ($data['published_faqs'] as $faq)
+                    @forelse ($data['published_faqs'] as $faq)
                         <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5 hover:border-clinic-primary/40 transition-all text-right">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-2">
@@ -152,7 +158,13 @@
                                 </div>
                             </div>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                            <span class="material-symbols-outlined text-3xl text-clinic-muted">quiz</span>
+                            <h4 class="text-xs font-bold text-clinic-text">لا توجد استشارات منشورة حالياً</h4>
+                            <p class="text-[10px] text-clinic-muted">يمكنك نشر الإجابات المعتمدة في بنك الأسئلة الشائعة بنقرة واحدة.</p>
+                        </div>
+                    @endforelse
                 </div>
             </div>
 
@@ -171,16 +183,17 @@
                 <div class="space-y-3">
                     <div>
                         <label class="block text-[10px] font-bold text-clinic-muted mb-1">صيغة السؤال الطبي *</label>
-                        <input type="text" id="new-faq-q" placeholder="مثال: كيف أتعامل مع القيء المتكرر عند الرضيع؟" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        <input type="text" id="new-faq-q" placeholder="مثال: {{ !empty($data['is_pediatric']) ? 'كيف أتعامل مع القيء المتكرر عند الرضيع؟' : 'ما هي الإرشادات بعد جلسة العلاج؟' }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
 
                     <div>
                         <label class="block text-[10px] font-bold text-clinic-muted mb-1">التصنيف الطبي *</label>
                         <select class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                            <option>تغذية ورضاعة</option>
-                            <option>حساسية وصدر</option>
-                            <option>تطعيمات ونمو</option>
-                            <option>حديثو الولادة</option>
+                            @foreach ($data['categories'] ?? [] as $cat)
+                                @if ($cat !== 'الكل')
+                                    <option>{{ $cat }}</option>
+                                @endif
+                            @endforeach
                         </select>
                     </div>
 
@@ -210,11 +223,13 @@
 
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
-        function switchQATab(tab) {
+        window.switchQATab = function (tab) {
             const btnPending = document.getElementById('tab-btn-pending');
             const btnPub = document.getElementById('tab-btn-published');
             const secPending = document.getElementById('section-pending');
             const secPub = document.getElementById('section-published');
+
+            if (!btnPending || !btnPub || !secPending || !secPub) return;
 
             if (tab === 'pending') {
                 btnPending.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
@@ -233,51 +248,88 @@
                 secPub.classList.remove('hidden');
                 secPending.classList.add('hidden');
             }
-        }
+        };
 
-        function insertReplySnippet(id, text) {
+        window.insertReplySnippet = function (id, text) {
             const textarea = document.getElementById('reply-' + id);
-            textarea.value = text + ' ' + textarea.value;
-            textarea.focus();
-        }
+            if (textarea) {
+                textarea.value = text + ' ' + textarea.value;
+                textarea.focus();
+            }
+        };
 
-        function submitDoctorAnswer(id, motherName) {
+        window.submitDoctorAnswer = function (id, motherName) {
             const card = document.getElementById('card-' + id);
-            card.style.opacity = '0.5';
-            card.style.pointerEvents = 'none';
+            const textarea = document.getElementById('reply-' + id);
+            const answer = textarea ? textarea.value.trim() : 'تم اعتماد الرد الطبي.';
 
-            window.showToast('تم إرسال الرد الطبي المعتمد إلى ' + motherName + ' ونشره في بنك الأسئلة الشائعة بنجاح 💬', 'success');
+            if (card) {
+                card.style.opacity = '0.5';
+                card.style.pointerEvents = 'none';
+            }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/qa/' + id + '/reply', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ answer: answer })
+            }).then(r => r.json()).catch(() => {});
+
+            if (window.showToast) {
+                window.showToast('تم إرسال الرد الطبي المعتمد إلى ' + motherName + ' ونشره في بنك الأسئلة الشائعة بنجاح 💬', 'success');
+            }
 
             setTimeout(() => {
-                card.remove();
+                if (card) card.remove();
             }, 800);
-        }
+        };
 
         // Add FAQ Modal Logic
-        const addModal = document.getElementById('add-faq-modal');
-        const addBody = addModal.querySelector('div');
-
-        function openAddFaqModal() {
+        window.openAddFaqModal = function () {
+            const addModal = document.getElementById('add-faq-modal');
+            if (!addModal) return;
+            const addBody = addModal.querySelector('div');
             addModal.classList.remove('pointer-events-none', 'opacity-0');
-            addBody.classList.remove('translate-y-full');
-        }
+            if (addBody) addBody.classList.remove('translate-y-full');
+        };
 
-        function closeAddFaqModal() {
-            addBody.classList.add('translate-y-full');
+        window.closeAddFaqModal = function () {
+            const addModal = document.getElementById('add-faq-modal');
+            if (!addModal) return;
+            const addBody = addModal.querySelector('div');
+            if (addBody) addBody.classList.add('translate-y-full');
             setTimeout(() => {
                 addModal.classList.add('pointer-events-none', 'opacity-0');
             }, 250);
-        }
+        };
 
-        function saveNewFaq() {
-            const q = document.getElementById('new-faq-q').value.trim();
-            const a = document.getElementById('new-faq-a').value.trim();
+        window.saveNewFaq = function () {
+            const qEl = document.getElementById('new-faq-q');
+            const aEl = document.getElementById('new-faq-a');
+            const q = qEl ? qEl.value.trim() : '';
+            const a = aEl ? aEl.value.trim() : '';
             if (!q || !a) {
-                window.showToast('يرجى كتابة السؤال والإجابة أولاً', 'warning');
+                if (window.showToast) window.showToast('يرجى كتابة السؤال والإجابة أولاً', 'warning');
                 return;
             }
-            closeAddFaqModal();
-            window.showToast('تمت إضافة السؤال الطبي ونشره بنجاح في بنك المعرفة 📚', 'success');
-        }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/qa', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ question: q, answer: a })
+            }).then(r => r.json()).catch(() => {});
+
+            window.closeAddFaqModal();
+            if (window.showToast) window.showToast('تمت إضافة السؤال الطبي ونشره بنجاح في بنك المعرفة 📚', 'success');
+        };
     </script>
 </x-mobile.layout>

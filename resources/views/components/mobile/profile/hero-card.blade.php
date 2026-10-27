@@ -52,7 +52,7 @@
                     class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[14px]">hub</span>
                 </div>
-                <span class="text-[11px] font-bold text-clinic-text truncate">العيادة النشطة: {{ $patient['active_doctor']['name'] ?? 'د. سارة أحمد حسن' }}</span>
+                <span class="text-[11px] font-bold text-clinic-text truncate">العيادة النشطة: {{ $patient['active_doctor']['name'] ?? 'طبيب العيادة المعالج' }}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0 text-clinic-primary text-[10px] font-black">
                 <span>تغيير</span>

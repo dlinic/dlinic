@@ -1,9 +1,9 @@
-<x-mobile.layout :activeTab="'home'">
-    <x-slot:title>بنك أدوية وجرعات الأطفال | لوحة إدارة الطبيب</x-slot:title>
+<x-mobile.layout :activeTab="'rx'">
+    <x-slot:title>بنك الأدوية والبروتوكولات | لوحة إدارة الطبيب</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="بنك الأدوية والجرعات" subtitle="إدارة الأدوية المعتمدة وجرعات الأطفال" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="بنك الأدوية والبروتوكولات" subtitle="إدارة الأدوية المعتمدة والبروتوكولات العلاجية" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Fixed Search & Filter Section -->
         <div class="px-4 pt-3 pb-2 space-y-2.5 bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
@@ -25,11 +25,11 @@
         </div>
 
         <!-- 🔹 Scrollable Medicines List -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-32 text-right">
+        <div class="p-4 space-y-3 pb-32 text-right">
             <!-- شريط إحصائي مصغر -->
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
                 <span id="visible-count-text">عرض <strong>{{ count($data['medicines']) }}</strong> دواء معتمد</span>
-                <span class="text-sky-600 dark:text-sky-400 font-medium">جرعات محسوبة حسب الوزن</span>
+                <span class="text-clinic-primary font-medium">{{ !empty($data['is_pediatric']) ? 'جرعات محسوبة حسب الوزن' : 'بروتوكولات علاجية معتمدة' }}</span>
             </div>
 
             <!-- بطاقات الأدوية -->
@@ -59,7 +59,7 @@
                                 <span class="material-symbols-outlined text-[14px] text-clinic-primary">vaccines</span>
                                 <span>الأشكال: <strong class="font-normal">{{ $med['forms'] }}</strong></span>
                             </div>
-                            <div class="flex items-center gap-1.5 text-sky-600 dark:text-sky-400 font-bold">
+                            <div class="flex items-center gap-1.5 text-clinic-primary font-bold">
                                 <span class="material-symbols-outlined text-[14px]">scale</span>
                                 <span>قاعدة الجرعة: <strong class="font-mono">{{ $med['dosage_rule'] }}</strong></span>
                             </div>
@@ -115,39 +115,39 @@
                 <div class="space-y-3">
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">الاسم التجاري للدواء (Trade Name)</label>
-                        <input type="text" placeholder="مثال: Cetal 250mg/5ml" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <input type="text" id="new-med-name" placeholder="مثال: Cetal 250mg/5ml" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                     </div>
 
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">الاسم العلمي والمادة الفعالة (Generic)</label>
-                        <input type="text" placeholder="مثال: Paracetamol" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <input type="text" id="new-med-scientific" placeholder="مثال: Paracetamol" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">التصنيف الطبي</label>
-                            <select class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                <option>خافض ومسكن</option>
-                                <option>مضاد حيوي</option>
-                                <option>صدر وحساسية</option>
-                                <option>جهاز هضمي</option>
-                                <option>فيتامينات ورضع</option>
+                            <select id="new-med-cat" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
+                                <option value="antipyretic">خافض ومسكن</option>
+                                <option value="antibiotic">مضاد حيوي</option>
+                                <option value="respiratory">صدر وحساسية</option>
+                                <option value="gastro">جهاز هضمي</option>
+                                <option value="vitamins">فيتامينات ورضع</option>
                             </select>
                         </div>
                         <div>
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">الشكل والتركيز</label>
-                            <input type="text" placeholder="شراب / نقط" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                            <input type="text" id="new-med-form" placeholder="شراب / نقط" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                         </div>
                     </div>
 
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">قاعدة حساب الجرعة للأطفال</label>
-                        <input type="text" placeholder="مثال: 15 مجم / كجم / جرعة كل 6 ساعات" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ !empty($data['is_pediatric']) ? 'قاعدة حساب الجرعة للأطفال' : 'قاعدة الجرعة المعيارية والبروتوكول' }}</label>
+                        <input type="text" id="new-med-dose" placeholder="{{ !empty($data['is_pediatric']) ? 'مثال: 15 مجم / كجم / جرعة كل 6 ساعات' : 'مثال: قرص كل 12 ساعة بعد الأكل' }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                     </div>
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" onclick="closeAddMedicineModal()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">
+                    <button type="button" onclick="saveNewMedicine()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">
                         حفظ الدواء بالبنك
                     </button>
                     <button type="button" onclick="closeAddMedicineModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text">
@@ -160,84 +160,129 @@
 
     <!-- 🔹 Client-Side Filter & Modal Script -->
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const searchInput = document.getElementById('medicines-search-input');
-            const items = document.querySelectorAll('.medicine-item');
-            const pills = document.querySelectorAll('.cat-pill');
-            const noFound = document.getElementById('no-medicines-found');
-            let activeCategory = 'all';
+        // Modal Functions globally exposed
+        window.openAddMedicineModal = function () {
+            const modal = document.getElementById('add-medicine-modal');
+            const card = document.getElementById('add-medicine-card');
+            if (!modal || !card) return;
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            setTimeout(() => {
+                card.classList.remove('translate-y-full');
+                card.classList.add('translate-y-0');
+            }, 10);
+        };
 
-            function filterMedicines() {
-                const query = (searchInput.value || '').trim().toLowerCase();
-                let matchCount = 0;
+        window.closeAddMedicineModal = function () {
+            const modal = document.getElementById('add-medicine-modal');
+            const card = document.getElementById('add-medicine-card');
+            if (!modal || !card) return;
+            card.classList.remove('translate-y-0');
+            card.classList.add('translate-y-full');
+            setTimeout(() => {
+                modal.classList.remove('opacity-100', 'pointer-events-auto');
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            }, 300);
+        };
 
-                items.forEach(item => {
-                    const name = item.getAttribute('data-name') || '';
-                    const scientific = item.getAttribute('data-scientific') || '';
-                    const cat = item.getAttribute('data-category') || '';
+        window.saveNewMedicine = function () {
+            const name = document.getElementById('new-med-name')?.value?.trim();
+            const scientific = document.getElementById('new-med-scientific')?.value?.trim();
+            const cat = document.getElementById('new-med-cat')?.value;
+            const form = document.getElementById('new-med-form')?.value?.trim();
+            const dose = document.getElementById('new-med-dose')?.value?.trim();
 
-                    const matchesCategory = (activeCategory === 'all' || cat === activeCategory);
-                    const matchesSearch = (!query || name.includes(query) || scientific.includes(query));
+            if (!name) {
+                if (window.showToast) window.showToast('يرجى كتابة اسم الدواء التجاري أولاً', 'warning');
+                return;
+            }
 
-                    if (matchesCategory && matchesSearch) {
-                        item.classList.remove('hidden');
-                        matchCount++;
-                    } else {
-                        item.classList.add('hidden');
-                    }
-                });
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/mobile/doctor-admin/medicines', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({
+                    name: name,
+                    scientific_name: scientific,
+                    category: cat,
+                    form: form,
+                    default_dose: dose
+                })
+            }).then(r => r.json()).catch(() => {});
 
-                if (noFound) {
-                    if (matchCount === 0) {
-                        noFound.classList.remove('hidden');
-                    } else {
-                        noFound.classList.add('hidden');
+            window.closeAddMedicineModal();
+            if (window.showToast) window.showToast('تمت إضافة دواء (' + name + ') بنجاح إلى بنك أدوية العيادة 💊', 'success');
+        };
+
+        (function () {
+            function initMedicinesBank() {
+                const root = document.getElementById('mobile-main-viewport') || document;
+                const searchInput = root.querySelector('#medicines-search-input');
+                const items = root.querySelectorAll('.medicine-item');
+                const pills = root.querySelectorAll('.cat-pill');
+                const noFound = root.querySelector('#no-medicines-found');
+                let activeCategory = 'all';
+
+                if (!items.length && !pills.length) return;
+
+                function filterMedicines() {
+                    const query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+                    let matchCount = 0;
+
+                    items.forEach(item => {
+                        const name = item.getAttribute('data-name') || '';
+                        const scientific = item.getAttribute('data-scientific') || '';
+                        const cat = item.getAttribute('data-category') || '';
+
+                        const matchesCategory = (activeCategory === 'all' || cat === activeCategory);
+                        const matchesSearch = (!query || name.includes(query) || scientific.includes(query));
+
+                        if (matchesCategory && matchesSearch) {
+                            item.classList.remove('hidden');
+                            matchCount++;
+                        } else {
+                            item.classList.add('hidden');
+                        }
+                    });
+
+                    if (noFound) {
+                        if (matchCount === 0) {
+                            noFound.classList.remove('hidden');
+                        } else {
+                            noFound.classList.add('hidden');
+                        }
                     }
                 }
-            }
 
-            if (searchInput) {
-                searchInput.addEventListener('input', filterMedicines);
-            }
+                if (searchInput) {
+                    searchInput.oninput = filterMedicines;
+                }
 
-            pills.forEach(pill => {
-                pill.addEventListener('click', function () {
-                    pills.forEach(p => {
-                        p.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
-                        p.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted');
-                    });
-                    this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
-                    this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted');
+                pills.forEach(pill => {
+                    pill.onclick = function () {
+                        pills.forEach(p => {
+                            p.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
+                            p.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted');
+                        });
+                        this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
+                        this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted');
 
-                    activeCategory = this.getAttribute('data-cat') || 'all';
-                    filterMedicines();
+                        activeCategory = this.getAttribute('data-cat') || 'all';
+                        filterMedicines();
+                    };
                 });
-            });
+            }
 
-            // Modal Functions
-            window.openAddMedicineModal = function () {
-                const modal = document.getElementById('add-medicine-modal');
-                const card = document.getElementById('add-medicine-card');
-                if (!modal || !card) return;
-                modal.classList.remove('opacity-0', 'pointer-events-none');
-                modal.classList.add('opacity-100', 'pointer-events-auto');
-                setTimeout(() => {
-                    card.classList.remove('translate-y-full');
-                    card.classList.add('translate-y-0');
-                }, 10);
-            };
-
-            window.closeAddMedicineModal = function () {
-                const modal = document.getElementById('add-medicine-modal');
-                const card = document.getElementById('add-medicine-card');
-                if (!modal || !card) return;
-                card.classList.remove('translate-y-0');
-                card.classList.add('translate-y-full');
-                setTimeout(() => {
-                    modal.classList.remove('opacity-100', 'pointer-events-auto');
-                    modal.classList.add('opacity-0', 'pointer-events-none');
-                }, 300);
-            };
-        });
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initMedicinesBank);
+            } else {
+                initMedicinesBank();
+            }
+            document.addEventListener('mobile:navigated', initMedicinesBank);
+        })();
     </script>
 </x-mobile.layout>

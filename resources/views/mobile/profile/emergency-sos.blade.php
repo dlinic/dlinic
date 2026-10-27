@@ -30,7 +30,7 @@
             <!-- 3. Direct Doctor Emergency Hotline -->
             @if(!empty($data['doctor_emergency_line']))
                 <x-mobile.profile.emergency-sos.doctor-emergency-card
-                    :doctorName="$data['doctor_name'] ?? 'د. سارة أحمد حسن'"
+                    :doctorName="$data['doctor_name'] ?? 'طبيب العيادة المعالج'"
                     :phone="$data['doctor_emergency_line']"
                 />
             @endif

@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureDoctorAdminAccess
+{
+    /**
+     * Handle an incoming request for Doctor Admin Hub.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        // 1. Check if authenticated as staff
+        if (auth()->guard('staff')->check()) {
+            $staff = auth()->guard('staff')->user();
+            if ($staff->staff_type !== 'doctor') {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'غير مصرح: هذا القسم مخصص لإدارة الأطباء فقط.',
+                    ], 403);
+                }
+                abort(403, 'غير مصرح: هذا القسم مخصص لإدارة الأطباء فقط.');
+            }
+
+            // Bind session to authenticated staff's clinic and doctor ID
+            session([
+                'active_clinic_id' => $staff->clinic_id,
+                'active_doctor_id' => $staff->id,
+            ]);
+
+            return $next($request);
+        }
+
+        // 2. Check if authenticated as patient (Patients MUST NOT access doctor admin)
+        if (auth()->guard('patient')->check()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'غير مصرح للمرضى بالدخول إلى لوحة إدارة الطبيب.',
+                ], 403);
+            }
+            return redirect()->route('mobile.home')->with('error', 'غير مصرح بالدخول إلى لوحة إدارة الطبيب من حساب المريض.');
+        }
+
+        // 3. Check if authenticated as web user
+        if (auth()->guard('web')->check()) {
+            $user = auth()->guard('web')->user();
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                    $staff = ClinicStaff::where('email', $user->email)
+                        ->orWhere('phone', $user->phone)
+                        ->first();
+
+                    if ($staff && $staff->staff_type === 'doctor') {
+                        session([
+                            'active_clinic_id' => $staff->clinic_id,
+                            'active_doctor_id' => $staff->id,
+                        ]);
+                        return $next($request);
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        // 4. In Production: Strictly block unauthenticated access
+        if (app()->environment('production')) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'يجب تسجيل الدخول كطبيب مرخص للوصول إلى لوحة التحكم.',
+                ], 401);
+            }
+            return redirect()->route('mobile.auth-welcome', [
+                'role' => 'doctor',
+                'return_to' => $request->fullUrl(),
+            ])->with('error', 'يجب تسجيل الدخول أولاً للوصول إلى لوحة تحكم الطبيب.');
+        }
+
+        // 5. In Local / Simulator Environment: Allow preview but enforce strict clinic scoping
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+                return $next($request);
+            }
+
+            $clinic = null;
+
+            // 1. Check if specialty parameter is explicitly requested (?specialty=general, ?specialty=dentistry, etc.)
+            $specialtyParam = $request->query('specialty');
+            if ($specialtyParam) {
+                $clinic = Clinic::whereHas('specialty', function ($q) use ($specialtyParam) {
+                    $q->where('slug', 'LIKE', "%{$specialtyParam}%")
+                      ->orWhere('name', 'LIKE', "%{$specialtyParam}%");
+                })->first();
+
+                if (!$clinic && $specialtyParam === 'general') {
+                    $clinic = Clinic::whereNull('specialty_id')->first();
+                }
+
+                if ($clinic) {
+                    session(['active_clinic_id' => $clinic->id]);
+                    session()->forget('active_doctor_id');
+                }
+            }
+
+            // 2. Check if clinic_id is provided in query, header, session, or cookie
+            if (! $clinic) {
+                $clinicId = $request->query('clinic_id')
+                    ?? $request->header('X-Clinic-ID')
+                    ?? session('active_clinic_id')
+                    ?? $request->cookie('active_clinic_id');
+
+                if ($clinicId) {
+                    $clinic = Clinic::where('id', $clinicId)->first();
+                }
+            }
+
+            // 3. Neutral Universal Default:
+            // When no clinic is active, default to General Medicine / Multi-Specialty Clinic
+            // so the platform presents a 100% generic, multi-doctor foundation
+            if (! $clinic) {
+                $clinic = Clinic::whereHas('specialty', function ($q) {
+                    $q->where('slug', 'general')
+                      ->orWhere('slug', 'internal')
+                      ->orWhere('name', 'LIKE', '%عام%');
+                })->first() ?? Clinic::whereNull('specialty_id')->first();
+
+                if (! $clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                    $clinic = Clinic::whereHas('staff', function ($q) {
+                        $q->where('staff_type', 'doctor');
+                    })->first();
+                }
+                if (! $clinic) {
+                    $clinic = Clinic::first();
+                }
+            }
+
+            if ($clinic) {
+                session(['active_clinic_id' => $clinic->id]);
+
+                // Resolve doctor for this specific clinic
+                $doctorId = $request->query('doctor_id') ?? session('active_doctor_id');
+                $doctor = null;
+                if ($doctorId && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                    $doctor = $clinic->staff()->where('id', $doctorId)->where('staff_type', 'doctor')->first();
+                }
+                if (! $doctor && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                    $doctor = $clinic->staff()->where('staff_type', 'doctor')->first();
+                }
+
+                if ($doctor) {
+                    session(['active_doctor_id' => $doctor->id]);
+                } else {
+                    // If this clinic has NO doctor, clear active_doctor_id to prevent cross-clinic leakage
+                    session()->forget('active_doctor_id');
+                }
+            }
+        } catch (\Throwable $e) {
+            // Handle schema / DB errors during tests or bootstrapping gracefully
+        }
+
+        return $next($request);
+    }
+}
