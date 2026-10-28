@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class LiveChatScreenTest extends TestCase
 {
+    use RefreshDatabase;
     /**
      * Test Live Chat Screen renders successfully with complete data.
      */
@@ -33,5 +35,33 @@ class LiveChatScreenTest extends TestCase
         $response->assertSee('إرفاق مستند أو تقرير طبي');
         $response->assertSee('تقرير تحليل');
         $response->assertSee('صورة أشعة');
+    }
+
+    /**
+     * Test patient sends chat message and it persists to database.
+     */
+    public function test_patient_sends_chat_message_and_persists_to_database(): void
+    {
+        $clinic = \App\Models\Clinic::first() ?? \App\Models\Clinic::factory()->create();
+        $patient = \App\Models\Patient::first() ?? \App\Models\Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/telehealth/chat/send', [
+                'message' => 'مرحباً دكتور، أود الاستفسار عن جرعة الدواء.',
+            ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+            'message' => [
+                'sender' => 'patient',
+                'text' => 'مرحباً دكتور، أود الاستفسار عن جرعة الدواء.',
+            ],
+        ]);
+
+        $this->assertDatabaseHas('chat_messages', [
+            'sender_type' => 'patient',
+            'message' => 'مرحباً دكتور، أود الاستفسار عن جرعة الدواء.',
+        ]);
     }
 }

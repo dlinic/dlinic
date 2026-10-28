@@ -143,6 +143,7 @@
                 var baseHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
                 function updateKeyboardState() {
+                    if (!document.body) return;
                     var currentH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
                     if (currentH > baseHeight) {
                         baseHeight = currentH;
@@ -343,7 +344,11 @@
                     <div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
                 </div>
             @elseif (!isset($hideBottomNav) || !$hideBottomNav)
-                <x-mobile.bottom-nav :active="$activeTab ?? 'home'"/>
+                @if (request()->is('mobile/doctor-admin*'))
+                    <x-mobile.doctor-bottom-nav :active="$activeTab ?? 'dashboard'"/>
+                @else
+                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'"/>
+                @endif
                 <!-- Mobile Home Indicator -->
                 <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
                     <div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full"></div>

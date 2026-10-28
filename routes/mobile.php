@@ -205,6 +205,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // Section 6: Doctor Admin Hub (24 Comprehensive Management Screens Protected by EnsureDoctorAdminAccess)
     Route::middleware([\App\Http\Middleware\EnsureDoctorAdminAccess::class])->group(function () {
         Route::get('/doctor-admin/dashboard', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'dashboard'])->name('doctor-admin.dashboard');
+        Route::get('/doctor-admin/queue-manager', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueManager'])->name('doctor-admin.queue-manager');
         Route::get('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'settings'])->name('doctor-admin.settings');
         Route::post('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateSettings'])->name('doctor-admin.settings.update');
         Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');

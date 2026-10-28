@@ -62,10 +62,13 @@
             </div>
 
             <!-- زر إضافة للسلة والشراء -->
-            <div class="pt-2">
-                <a href="{{ route('mobile.store.cart') }}" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+            <div class="pt-2 flex items-center gap-2">
+                <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">shopping_cart</span>
                     <span>إضافة إلى سلة المشتريات وإتمام الطلب</span>
+                </a>
+                <a href="{{ route('mobile.store.wishlist-reviews', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-12 h-12 rounded-2xl bg-clinic-card hover:bg-rose-50 dark:hover:bg-rose-950/20 text-rose-500 border border-clinic-border flex items-center justify-center transition-all active:scale-95 shadow-2xs" title="حفظ بالمفضلة">
+                    <span class="material-symbols-outlined text-[20px] fill">favorite</span>
                 </a>
             </div>
 

@@ -20,6 +20,26 @@
             />
         @endif
 
+        <!-- 🔹 شريط الوصول السريع لأقسام الاستشارة والاتصال -->
+        <div class="px-3 py-1.5 bg-clinic-card/95 border-b border-clinic-border/60 flex items-center justify-between gap-1 text-[11px] font-bold overflow-x-auto hide-scrollbar z-20">
+            <a href="{{ route('mobile.telehealth.qa') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border shrink-0 transition-colors">
+                <span class="material-symbols-outlined text-[15px] text-clinic-primary">quiz</span>
+                <span>بنك الأسئلة (FAQ)</span>
+            </a>
+            <a href="{{ route('mobile.telehealth.pre-call-check') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border shrink-0 transition-colors">
+                <span class="material-symbols-outlined text-[15px] text-clinic-primary">settings_voice</span>
+                <span>فحص الكاميرا والمايك</span>
+            </a>
+            <a href="{{ route('mobile.telehealth.audio-call') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border shrink-0 transition-colors">
+                <span class="material-symbols-outlined text-[15px] text-emerald-500">call</span>
+                <span>مكالمة صوتية</span>
+            </a>
+            <a href="{{ route('mobile.telehealth.video-call') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary border border-clinic-primary/20 shrink-0 transition-all">
+                <span class="material-symbols-outlined text-[15px]">videocam</span>
+                <span>استشارة فيديو</span>
+            </a>
+        </div>
+
         <!-- 🔹 3. منطقة عرض الرسائل والفقاعات -->
         <div id="chat-scroll-container" class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-right">
             <!-- شارة تاريخ وتشفير المحادثة -->

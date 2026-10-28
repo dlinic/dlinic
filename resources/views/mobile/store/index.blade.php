@@ -2,24 +2,36 @@
     <x-slot:title>متجر مستلزمات العيادة - {{ $clinicName }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <!-- 🔹 Header -->
-        <header class="bg-clinic-card border-b border-clinic-border px-4 py-3 flex items-center justify-between flex-shrink-0 z-40">
-            <div class="flex items-center gap-3">
-                <a href="/mobile/home" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-center text-clinic-text hover:bg-clinic-primary/10 transition-colors">
-                    <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        <!-- 🔹 Standard Unified Mobile Header -->
+        <x-mobile.header 
+            :showBack="true" 
+            backUrl="/mobile/home" 
+            :title="'متجر ' . $clinicName" 
+            :subtitle="'مستلزمات وأجهزة معتمدة من ' . $doctorName" 
+            :showMenu="true" 
+            :showThemeToggle="false" 
+        />
+
+        <!-- 🔹 شريط الوصول السريع لأقسام المتجر -->
+        <div class="px-4 py-2 bg-clinic-card/70 border-b border-clinic-border/60 flex items-center justify-between gap-2 text-right shrink-0">
+            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                <a href="{{ route('mobile.store.orders-history', array_filter(['clinic_id' => $clinic?->id])) }}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text text-[10.5px] font-bold shrink-0 transition-all active:scale-95">
+                    <span class="material-symbols-outlined text-[15px] text-blue-500">receipt_long</span>
+                    <span>طلباتي السابقة</span>
                 </a>
-                <div class="text-right">
-                    <h1 class="text-sm font-black text-clinic-text">متجر {{ $clinicName }}</h1>
-                    <p class="text-[10px] text-clinic-muted">مستلزمات وأجهزة معتمدة من {{ $doctorName }}</p>
-                </div>
+                <a href="{{ route('mobile.store.wishlist-reviews', array_filter(['clinic_id' => $clinic?->id])) }}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text text-[10.5px] font-bold shrink-0 transition-all active:scale-95">
+                    <span class="material-symbols-outlined text-[15px] text-rose-500">favorite</span>
+                    <span>المفضلة والتقييمات</span>
+                </a>
             </div>
 
-            <!-- زر السلة -->
-            <a href="{{ route('mobile.store.cart') }}" class="relative w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 flex items-center justify-center hover:bg-clinic-primary hover:text-white transition-all cursor-pointer">
-                <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
-                <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center font-mono">{{ $data['cart_count'] }}</span>
+            <!-- زر السلة التفاعلي السريع -->
+            <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="relative px-3 py-1.5 rounded-xl bg-clinic-primary text-white flex items-center gap-1.5 text-[11px] font-black shrink-0 shadow-xs hover:bg-clinic-primary-hover transition-all active:scale-95 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">shopping_bag</span>
+                <span>السلة</span>
+                <span class="px-1.5 py-0.2 rounded-full bg-white text-clinic-primary text-[10px] font-black font-mono leading-tight">{{ $data['cart_count'] }}</span>
             </a>
-        </header>
+        </div>
 
         <!-- 🔹 الفئات والبحث -->
         <div class="p-4 pb-2 space-y-2.5 flex-shrink-0 bg-clinic-bg text-right">

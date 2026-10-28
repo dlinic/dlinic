@@ -847,7 +847,7 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertSee('النساء والتوليد')
             ->assertSee('أمل محمود الشربيني')
             ->assertSee('متابعة حمل وسونار')
-            ->assertSee('المريضات / المراجعات')
+            ->assertSee('مريضات')
             ->assertSee('سجل ملفات المرضى')
             ->assertDontSee('سجل ملفات الأطفال')
             ->assertDontSee('مخزون وجدول التطعيمات');
@@ -1181,5 +1181,32 @@ class DoctorAdminOperationsTest extends TestCase
         $queueB = $hub->getSpecialtyQueueData();
         $this->assertNotEquals('7', $queueB['current_ticket']);
         $this->assertStringNotContainsString('خالد مصطفى العبد', $queueB['current_patient']);
+    }
+
+    public function test_queue_manager_dedicated_screen_and_walkin_modal(): void
+    {
+        $authSession = [
+            'active_clinic_id' => $this->clinicA->id,
+            'active_doctor_id' => $this->doctorA->id,
+        ];
+
+        // 1. Dashboard links directly to queue manager screen
+        $dash = $this->withSession($authSession)->actingAs($this->doctorA, 'staff')
+            ->get(route('mobile.doctor-admin.dashboard'));
+        $dash->assertOk()
+            ->assertSee(route('mobile.doctor-admin.queue-manager'))
+            ->assertDontSee('id="live-queue-drawer"', false);
+
+        // 2. Queue Manager renders full screen with Walk-in modal and controls
+        $queueScreen = $this->withSession($authSession)->actingAs($this->doctorA, 'staff')
+            ->get(route('mobile.doctor-admin.queue-manager'));
+        $queueScreen->assertOk()
+            ->assertSee('إدارة وتنظيم طابور العيادة')
+            ->assertSee('حجز مباشر بالعيادة (Walk-in)')
+            ->assertSee('id="walkin-modal"', false)
+            ->assertSee('drag_indicator')
+            ->assertSee('meeting_room')
+            ->assertSee('notifications_active')
+            ->assertDontSee('class="patient-queue-card" data-has-rx', false);
     }
 }

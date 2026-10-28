@@ -38,8 +38,9 @@ class ClinicStoreController extends Controller
         ]);
     }
 
-    public function productDetails(Request $request, int $id = 101): View
+    public function productDetails(Request $request, int|string|null $id = 101): View
     {
+        $id = $id ? (int) $id : 101;
         $clinicId = $this->resolveActiveClinicId($request);
         $data = $this->clinicStoreService->getProductDetailData($id, $clinicId);
 
@@ -64,10 +65,22 @@ class ClinicStoreController extends Controller
         ]);
     }
 
-    public function checkout(Request $request): RedirectResponse
+    public function checkout(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
     {
         $clinicId = $this->resolveActiveClinicId($request);
         $order = $this->clinicStoreService->createOrder($request->all(), $clinicId);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم تأكيد طلبك بنجاح وجاري تجهيز الشحنة.',
+                'order' => $order,
+                'redirect_url' => route('mobile.store.order-tracking', array_filter([
+                    'order_id' => $order['id'],
+                    'clinic_id' => $clinicId,
+                ])),
+            ]);
+        }
 
         return redirect()->route('mobile.store.order-tracking', array_filter([
             'order_id' => $order['id'],

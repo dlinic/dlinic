@@ -23,6 +23,23 @@
                 :answeredCount="count($data['faqs'] ?? [])" 
             />
 
+            <!-- كارت الانتقال المباشر للمحادثة الفورية -->
+            <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between gap-3 text-right">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
+                        <span class="material-symbols-outlined text-[18px]">chat</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h4 class="text-xs font-black text-clinic-text truncate">هل لديك حالة خاصة ترغب بمناقشتها؟</h4>
+                        <p class="text-[10px] text-clinic-muted truncate">تواصل مباشرة مع الطبيب عبر المحادثة المباشرة</p>
+                    </div>
+                </div>
+                <a href="{{ route('mobile.telehealth.chat') }}" class="px-3 py-1.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[10.5px] font-black shrink-0 transition-all active:scale-95 shadow-xs flex items-center gap-1 cursor-pointer">
+                    <span>فتح الشات</span>
+                    <span class="material-symbols-outlined text-[13px]">arrow_back</span>
+                </a>
+            </div>
+
             <!-- 2. شريط البحث السريع التفاعلي -->
             <x-mobile.telehealth.qa.qa-search-bar 
                 placeholder="ابحث عن عرض، مرض، أو إجابة سابقة..." 

@@ -49,7 +49,7 @@ class ClinicStoreService
 
         if ($isDental) {
             // Dental Clinic
-            return [
+            $products = [
                 [
                     'id' => 201,
                     'name' => 'فرشاة أسنان كهربائية ذكية Sonic Pro Ultra',
@@ -129,11 +129,9 @@ class ClinicStoreService
                     ],
                 ],
             ];
-        }
-
-        if ($isPediatric) {
+        } elseif ($isPediatric) {
             // Pediatrics Clinic
-            return [
+            $products = [
                 [
                     'id' => 301,
                     'name' => 'ميزان حرارة ذكي بالأشعة تحت الحمراء بدون لمس للأطفال',
@@ -210,10 +208,9 @@ class ClinicStoreService
                     ],
                 ],
             ];
-        }
-
-        // Default / Pediatrics and Child Health Clinic (Clinic 1)
-        return [
+        } else {
+            // Default / Pediatrics and Child Health Clinic (Clinic 1)
+            $products = [
             [
                 'id' => 101,
                 'name' => 'جهاز نيبولايزر متطور للأطفال فائق الهدوء (Mesh Nebulizer)',
@@ -296,6 +293,74 @@ class ClinicStoreService
                 ],
             ],
         ];
+    }
+
+    // Merge custom products and updates from Doctor Admin Hub if any exist
+        if (class_exists(\App\Services\Mobile\DoctorAdminHubService::class)) {
+            try {
+                $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+                $storageKey = $isPediatric ? 'store_products_data_ped' : ($isDental ? 'store_products_data_dental' : 'store_products_data_general');
+                $adminData = $hubService->getClinicState($storageKey);
+
+                if (! empty($adminData['products'])) {
+                    foreach ($adminData['products'] as $adminProd) {
+                        $adminNameLower = mb_strtolower(trim($adminProd['name'] ?? ''));
+
+                        // Check visibility toggle
+                        if (isset($adminProd['is_visible']) && ! $adminProd['is_visible']) {
+                            $products = array_values(array_filter($products, function ($p) use ($adminNameLower, $adminProd) {
+                                return mb_strtolower(trim($p['name'])) !== $adminNameLower && (string) ($p['id'] ?? '') !== (string) ($adminProd['id'] ?? '');
+                            }));
+                            continue;
+                        }
+
+                        // Check if existing product price/stock was updated
+                        $alreadyExists = false;
+                        foreach ($products as &$p) {
+                            if (mb_strtolower(trim($p['name'])) === $adminNameLower) {
+                                $alreadyExists = true;
+                                if (! empty($adminProd['price'])) {
+                                    $p['price'] = $adminProd['price'];
+                                    $clean = (float) preg_replace('/[^\d.]/', '', $adminProd['price']);
+                                    if ($clean > 0) {
+                                        $p['price_num'] = $clean;
+                                    }
+                                }
+                                if (isset($adminProd['stock'])) {
+                                    $p['in_stock'] = (int) $adminProd['stock'] > 0;
+                                }
+                                break;
+                            }
+                        }
+
+                        // Newly created product by doctor
+                        if (! $alreadyExists && ! empty($adminProd['name'])) {
+                            $cleanPrice = (float) preg_replace('/[^\d.]/', '', $adminProd['price'] ?? '150');
+                            $products[] = [
+                                'id' => 400 + (int) ($adminProd['id'] ?? count($products)),
+                                'name' => $adminProd['name'],
+                                'category' => $adminProd['category'] ?? 'مستلزمات عامة',
+                                'price' => $adminProd['price'] ?? '150 ج.م',
+                                'price_num' => $cleanPrice ?: 150,
+                                'original_price' => number_format(($cleanPrice ?: 150) * 1.25).' ج.م',
+                                'rating' => 5.0,
+                                'reviews_count' => 18,
+                                'image' => $adminProd['image'] ?? 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400&auto=format&fit=crop&q=80',
+                                'doctor_recommended' => true,
+                                'in_stock' => ((int) ($adminProd['stock'] ?? 10)) > 0,
+                                'doctor_recommendation' => "موصى به رسمياً من {$doctorName} للاستخدام المنزلي المعتمد.",
+                                'features' => [
+                                    'معتمد وموثق من الطاقم الطبي للعيادة',
+                                    'مواصفات قياسية وضمان استبدال معتمد',
+                                ],
+                            ];
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        return $products;
     }
 
     /**
@@ -413,6 +478,7 @@ class ClinicStoreService
     public function createOrder(array $data, ?int $clinicId = null): array
     {
         $clinic = $this->resolveClinic($clinicId);
+        session(['active_clinic_id' => $clinic->id]);
         $cartData = $this->getCartCheckoutData($clinic->id);
 
         $orderId = 'ORD-'.date('Y').'-'.random_int(1000, 9999);
@@ -446,6 +512,42 @@ class ClinicStoreService
         $existingOrders = session()->get('clinic_store_orders', []);
         array_unshift($existingOrders, $order);
         session()->put('clinic_store_orders', $existingOrders);
+
+        // Sync with Doctor Hub Admin Orders
+        if (class_exists(\App\Services\Mobile\DoctorAdminHubService::class)) {
+            try {
+                $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+                $caps = $hubService->getClinicCapabilities();
+                $slug = $caps['is_pediatric'] ? 'ped' : ($caps['specialty_slug'] ?: 'general');
+                $storageKey = 'store_orders_data_' . $slug;
+
+                $adminOrdersData = $hubService->getClinicState($storageKey, [
+                    'pending_orders' => 0,
+                    'orders' => [],
+                ]);
+
+                $user = auth('patient')->user() ?? auth()->user();
+                $customer = $user?->name ?? ($data['customer_name'] ?? 'مريض العيادة');
+                $itemsDesc = collect($cartData['items'])->pluck('name')->join(' + ');
+
+                $newAdminOrder = [
+                    'id' => $orderId,
+                    'customer' => $customer,
+                    'items' => $itemsDesc ?: 'مستلزمات طبية معتمدة',
+                    'total' => $order['total'],
+                    'status' => 'قيد التجهيز',
+                    'status_key' => 'preparing',
+                    'address' => $order['delivery_address'],
+                    'created_at' => Carbon::now()->toDateTimeString(),
+                ];
+
+                array_unshift($adminOrdersData['orders'], $newAdminOrder);
+                $adminOrdersData['pending_orders'] = ($adminOrdersData['pending_orders'] ?? 0) + 1;
+                $hubService->setClinicState($storageKey, $adminOrdersData);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Doctor hub store order sync failed: ' . $e->getMessage());
+            }
+        }
 
         return $order;
     }
@@ -488,6 +590,33 @@ class ClinicStoreService
             ];
         }
 
+        // Sync status if doctor updated in Doctor Admin Hub
+        if (class_exists(\App\Services\Mobile\DoctorAdminHubService::class)) {
+            try {
+                $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+                $caps = $hubService->getClinicCapabilities();
+                $slug = $caps['is_pediatric'] ? 'ped' : ($caps['specialty_slug'] ?: 'general');
+                $adminOrders = $hubService->getClinicState('store_orders_data_' . $slug, [])['orders'] ?? [];
+
+                $adminMatch = collect($adminOrders)->firstWhere('id', $order['id'] ?? $orderId);
+                if ($adminMatch && ! empty($adminMatch['status'])) {
+                    $order['status'] = $adminMatch['status'];
+                    if (($adminMatch['status_key'] ?? '') === 'shipping') {
+                        $order['steps'][0]['done'] = true;
+                        $order['steps'][1]['done'] = true;
+                        $order['steps'][2]['done'] = true;
+                        $order['steps'][2]['current'] = true;
+                        $order['steps'][3]['done'] = false;
+                    } elseif (($adminMatch['status_key'] ?? '') === 'delivered') {
+                        foreach ($order['steps'] as &$st) {
+                            $st['done'] = true;
+                            $st['current'] = false;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
         return array_merge($order, [
             'order_id' => $order['order_id'] ?? $order['id'] ?? ('ORD-'.date('Y').'-9482'),
             'clinic' => $clinic,
@@ -526,6 +655,29 @@ class ClinicStoreService
         ];
 
         $allOrders = array_merge($sessionOrders, $defaultOrders);
+
+        // Sync status if doctor updated in Doctor Admin Hub
+        if (class_exists(\App\Services\Mobile\DoctorAdminHubService::class)) {
+            try {
+                $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+                $caps = $hubService->getClinicCapabilities();
+                $slug = $caps['is_pediatric'] ? 'ped' : ($caps['specialty_slug'] ?: 'general');
+                $adminOrders = $hubService->getClinicState('store_orders_data_' . $slug, [])['orders'] ?? [];
+
+                foreach ($allOrders as &$ord) {
+                    $match = collect($adminOrders)->firstWhere('id', $ord['id']);
+                    if ($match && ! empty($match['status'])) {
+                        $ord['status'] = $match['status'];
+                        $ord['status_class'] = match ($match['status_key'] ?? '') {
+                            'delivered' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+                            'shipping' => 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+                            'cancelled' => 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+                            default => 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+                        };
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
 
         return [
             'clinic' => $clinic,

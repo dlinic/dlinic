@@ -18,6 +18,12 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.dashboard', compact('data'));
     }
 
+    public function queueManager(): View
+    {
+        $data = $this->adminHubService->getDashboardData();
+        return view('mobile.doctor-admin.queue-manager', compact('data'));
+    }
+
     public function settings(): View
     {
         $data = $this->adminHubService->getSettingsData();
@@ -65,7 +71,12 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'name'            => 'required|string|max:255',
+            'doctor_name'     => 'nullable|string|max:255',
+            'doctor_phone'    => 'nullable|string|max:25',
+            'doctor_email'    => 'nullable|email|max:255',
             'description'     => 'nullable|string|max:1500',
+            'address'         => 'nullable|string|max:500',
+            'google_maps_url' => 'nullable|url|max:500',
             'primary_color'   => 'required|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
             'secondary_color' => 'nullable|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
             'logo'            => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',

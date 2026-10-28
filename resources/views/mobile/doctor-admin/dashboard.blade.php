@@ -62,19 +62,19 @@
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">groups</span>
                             </div>
                             <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">كشوفات اليوم</span>
-                            <span class="text-sm font-black text-white tracking-tight font-mono">{{ $data['live_queue']['total_today'] ?? 18 }} حالة</span>
+                            <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['live_queue']['total_today'] ?? 18 }} حالة</span>
                             <span class="text-[9px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 whitespace-nowrap">{{ $data['live_queue']['completed_count'] ?? 15 }} مكتمل</span>
                         </div>
 
                         <!-- 2. قيد الانتظار -->
-                        <button type="button" onclick="openLiveQueueDrawer()" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
+                        <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
                             <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-amber-200">
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">hourglass_top</span>
                             </div>
                             <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">قيد الانتظار</span>
-                            <span class="text-sm font-black text-white tracking-tight font-mono">{{ $data['live_queue']['waiting_count'] }} {{ $data['patient_label'] ?? (!empty($data['is_pediatric']) ? 'أطفال' : 'مرضى') }}</span>
+                            <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['live_queue']['waiting_count'] }} {{ $data['patient_label'] ?? (!empty($data['is_pediatric']) ? 'أطفال' : 'مرضى') }}</span>
                             <span class="text-[9px] text-amber-200 font-bold px-2 py-0.5 rounded-full bg-amber-500/25 whitespace-nowrap">التالي: #{{ $data['live_queue']['next_ticket'] }}</span>
-                        </button>
+                        </a>
 
                         <!-- 3. استشارات الفيديو -->
                         <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
@@ -82,23 +82,12 @@
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">videocam</span>
                             </div>
                             <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">كشف فيديو</span>
-                            <span class="text-sm font-black text-white tracking-tight font-mono">{{ $data['telehealth_summary']['today_video_calls'] ?? 2 }} مواعيد</span>
+                            <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['telehealth_summary']['today_video_calls'] ?? 2 }} مواعيد</span>
                             <span class="text-[9px] text-rose-200 font-bold px-2 py-0.5 rounded-full bg-rose-500/25 whitespace-nowrap">جاهز للربط</span>
                         </a>
                     </div>
 
-                    <!-- أسفل الكارت: فتح قائمة الطابور وحاسبة الطوارئ -->
-                    <div class="pt-2 flex items-center justify-between border-t border-white/15 gap-2">
-                        <button type="button" onclick="openLiveQueueDrawer()" class="bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-2 rounded-xl text-[11px] flex items-center gap-1.5 border border-white/20 shadow-2xs active:scale-95 transition-all whitespace-nowrap cursor-pointer">
-                            <span class="material-symbols-outlined text-[16px]">format_list_numbered</span>
-                            <span>طابور اليوم ({{ $data['live_queue']['waiting_count'] }})</span>
-                        </button>
 
-                        <button type="button" onclick="openDoseCalcModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white border border-white/20 transition-colors cursor-pointer">
-                            <span class="material-symbols-outlined text-[15px] {{ !empty($data['capabilities']['has_weight_dosing']) ? 'text-amber-300' : 'text-sky-300' }}">{{ !empty($data['capabilities']['has_weight_dosing']) ? 'calculate' : 'medication' }}</span>
-                            <span>{{ !empty($data['capabilities']['has_weight_dosing']) ? 'حاسبة جرعات الأطفال' : 'البروتوكولات السريعة' }}</span>
-                        </button>
-                    </div>
                 </div>
             </section>
 
@@ -109,10 +98,10 @@
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">calendar_clock</span>
                         <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">الحالة القادمة في طابور الانتظار</h2>
                     </div>
-                    <button type="button" onclick="openLiveQueueDrawer()" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5 cursor-pointer">
+                    <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5 cursor-pointer">
                         <span>عرض الكل</span>
                         <span class="material-symbols-outlined text-[13px]">arrow_back</span>
-                    </button>
+                    </a>
                 </div>
 
                 <div class="bg-clinic-card border border-clinic-primary/20 rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden">
@@ -437,70 +426,7 @@
 
     <!-- 🔹 Modals Slot: Contained Strictly Inside Phone Shell -->
     <x-slot:modals>
-        <!-- 🔹 3. درج وقائمة طابور الانتظار اللحظي (Live Queue Bottom Sheet) -->
-        <div id="live-queue-drawer" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="live-queue-sheet" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[85vh] overflow-y-auto text-right">
-                <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
-                    <div class="flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                            <span class="material-symbols-outlined text-[18px]">format_list_numbered</span>
-                        </span>
-                        <div>
-                            <h3 class="text-xs font-black text-clinic-text">طابور الانتظار اللحظي بالعيادة</h3>
-                            <span class="text-[9px] text-clinic-muted font-bold block">{{ $data['live_queue']['waiting_count'] }} {{ !empty($data['is_pediatric']) ? 'أطفال' : 'مرضى' }} بانتظار الدخول</span>
-                        </div>
-                    </div>
-                    <button type="button" onclick="closeLiveQueueDrawer()" class="w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90">
-                        <span class="material-symbols-outlined text-[18px]">close</span>
-                    </button>
-                </div>
-
-                <!-- بطاقات المرضى في الطابور -->
-                <div class="space-y-2.5">
-                    @foreach ($data['live_queue']['queue_patients'] as $qp)
-                        <div class="bg-clinic-bg-subtle rounded-2xl p-3.5 border border-clinic-border/60 space-y-2.5 {{ $qp['status'] === 'inside' ? 'border-emerald-500/50 bg-emerald-500/5' : '' }}">
-                            <div class="flex items-start justify-between">
-                                <div class="space-y-0.5">
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border">
-                                            #{{ $qp['ticket'] }}
-                                        </span>
-                                        <h4 class="text-xs font-black text-clinic-text">{{ $qp['name'] }}</h4>
-                                    </div>
-                                    <p class="text-[10px] text-clinic-muted font-bold">{{ $qp['service'] }} • <span class="font-mono text-clinic-primary">{{ $qp['age'] }}</span></p>
-                                </div>
-
-                                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full {{ $qp['status'] === 'inside' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-slate-500/10 text-slate-500' }}">
-                                    {{ $qp['status_label'] }}
-                                </span>
-                            </div>
-
-                            <div class="pt-1.5 flex items-center justify-between border-t border-clinic-border/40 text-[10px]">
-                                <span class="text-clinic-muted font-mono">الوصول: {{ $qp['arrival_time'] }}</span>
-
-                                <div class="flex items-center gap-2">
-                                    <a href="{{ route('mobile.doctor-admin.rx-builder') }}" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[10px] font-black px-3 py-1.5 rounded-xl shadow-xs transition-transform active:scale-95">
-                                        روشتة
-                                    </a>
-                                    <a href="tel:{{ $qp['mother_phone'] }}" class="w-9 h-9 rounded-xl bg-clinic-card text-clinic-text border border-clinic-border flex items-center justify-center transition-transform active:scale-95" title="اتصال">
-                                        <span class="material-symbols-outlined text-[16px]">call</span>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
-                <div class="pt-2">
-                    <button type="button" onclick="callNextPatient(); closeLiveQueueDrawer();" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-2">
-                        <span class="material-symbols-outlined text-[18px]">volume_up</span>
-                        <span>نداء الدور للمريض التالي (تذكرة #{{ $data['live_queue']['next_ticket'] }})</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 🔹 4. مودال حاسبة الجرعات / البروتوكولات السريعة -->
+        <!-- 🔹 مودال حاسبة الجرعات / البروتوكولات السريعة -->
         <div id="dose-calc-modal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
             <div id="dose-calc-card" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right">
                 <!-- مقبض سحب علوي -->
@@ -617,32 +543,8 @@
         </div>
     </x-slot:modals>
 
-    <!-- 🔹 Scripts for Drawers & Interactive Calculators -->
+    <!-- 🔹 Scripts for Calculators & Dashboard Actions -->
     <script>
-        function openLiveQueueDrawer() {
-            const drawer = document.getElementById('live-queue-drawer');
-            const sheet = document.getElementById('live-queue-sheet');
-            if (!drawer || !sheet) return;
-            drawer.classList.remove('opacity-0', 'pointer-events-none');
-            drawer.classList.add('opacity-100', 'pointer-events-auto');
-            setTimeout(() => {
-                sheet.classList.remove('translate-y-full');
-                sheet.classList.add('translate-y-0');
-            }, 10);
-        }
-
-        function closeLiveQueueDrawer() {
-            const drawer = document.getElementById('live-queue-drawer');
-            const sheet = document.getElementById('live-queue-sheet');
-            if (!drawer || !sheet) return;
-            sheet.classList.remove('translate-y-0');
-            sheet.classList.add('translate-y-full');
-            setTimeout(() => {
-                drawer.classList.remove('opacity-100', 'pointer-events-auto');
-                drawer.classList.add('opacity-0', 'pointer-events-none');
-            }, 300);
-        }
-
         function openDoseCalcModal() {
             const modal = document.getElementById('dose-calc-modal');
             const card = document.getElementById('dose-calc-card');
@@ -669,19 +571,23 @@
 
         function updateDoses(weight) {
             const w = parseFloat(weight);
-            document.getElementById('calc-weight-display').textContent = w.toFixed(1) + ' كجم';
+            const displayEl = document.getElementById('calc-weight-display');
+            if (displayEl) displayEl.textContent = w.toFixed(1) + ' كجم';
 
             // Paracetamol (Cetal 250/5ml): 15mg/kg => ml = (15 * w) / (250/5) = (15 * w) / 50 = 0.3 * w
             const cetalMl = (0.3 * w).toFixed(1);
-            document.getElementById('dose-cetal').textContent = cetalMl + ' مل';
+            const cetalEl = document.getElementById('dose-cetal');
+            if (cetalEl) cetalEl.textContent = cetalMl + ' مل';
 
             // Ibuprofen (Brufen 100/5ml): 10mg/kg => ml = (10 * w) / 20 = 0.5 * w
             const brufenMl = (0.5 * w).toFixed(1);
-            document.getElementById('dose-brufen').textContent = brufenMl + ' مل';
+            const brufenEl = document.getElementById('dose-brufen');
+            if (brufenEl) brufenEl.textContent = brufenMl + ' مل';
 
             // Augmentin 457/5ml: 45mg/kg/day divided in 2 => per dose = (22.5 * w) / (457/5) ~ (22.5 * w) / 91.4 = 0.246 * w
             const augMl = (0.25 * w).toFixed(1);
-            document.getElementById('dose-augmentin').textContent = augMl + ' مل / 12 ساعة';
+            const augEl = document.getElementById('dose-augmentin');
+            if (augEl) augEl.textContent = augMl + ' مل / 12 ساعة';
         }
 
         function callNextPatient() {

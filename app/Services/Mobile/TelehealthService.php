@@ -12,7 +12,7 @@ class TelehealthService
     /**
      * Resolve active clinic context for telehealth operations.
      */
-    protected function resolveClinic(): ?Clinic
+    public function resolveClinic(): ?Clinic
     {
         $sessionClinicId = session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->query('clinic_id');
         if ($sessionClinicId) {
@@ -38,7 +38,7 @@ class TelehealthService
     /**
      * Resolve doctor name for the clinic.
      */
-    protected function resolveDoctorName(?Clinic $clinic): string
+    public function resolveDoctorName(?Clinic $clinic): string
     {
         return $clinic?->doctor_name
             ?? $clinic?->doctorOwner()?->user?->name
@@ -65,13 +65,41 @@ class TelehealthService
             ];
         }
 
-        return [
-            'doctor_name' => $doctorName,
-            'clinic_name' => 'طاقم وسكرتارية '.$clinic->name,
-            'avatar' => asset('images/default-doctor.svg'),
-            'status_text' => 'متصل الآن • متوسط الرد 5 دقائق',
-            'context_notice' => 'محادثة استشارة طبية خاصة - '.$clinic->name,
-            'messages' => [
+        $messages = [];
+        $user = auth('patient')->user() ?? auth()->user();
+        $patientId = $user instanceof \App\Models\Patient ? $user->id : (
+            \Illuminate\Support\Facades\Schema::hasTable('patients')
+                ? (\App\Models\Patient::where('clinic_id', $clinic->id)->value('id') ?? \App\Models\Patient::value('id'))
+                : null
+        );
+
+        if ($patientId && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations') && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
+            $conversation = \App\Models\ChatConversation::where('clinic_id', $clinic->id)
+                ->where('patient_id', $patientId)
+                ->first();
+
+            if ($conversation) {
+                $dbMessages = \App\Models\ChatMessage::where('chat_conversation_id', $conversation->id)
+                    ->orderBy('created_at', 'asc')
+                    ->get();
+
+                if ($dbMessages->isNotEmpty()) {
+                    foreach ($dbMessages as $msg) {
+                        $messages[] = [
+                            'sender' => $msg->sender_type === 'patient' ? 'patient' : 'clinic',
+                            'text' => $msg->message,
+                            'type' => $msg->type ?? 'text',
+                            'filename' => $msg->file_name,
+                            'filesize' => $msg->file_size,
+                            'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
+                        ];
+                    }
+                }
+            }
+        }
+
+        if (empty($messages)) {
+            $messages = [
                 [
                     'sender' => 'clinic',
                     'text' => 'أهلاً بك. تم تأكيد موعدك مع '.$doctorName.'. هل ترغب في إرسال أي تحاليل أو تقارير سابقة لمراجعتها قبل بدء الجلسة؟',
@@ -94,7 +122,16 @@ class TelehealthService
                     'text' => 'تم استلام الملف بنجاح وإرفاقه بملفك الطبي لعرضه على الطبيب فوراً.',
                     'time' => '04:22 م',
                 ],
-            ],
+            ];
+        }
+
+        return [
+            'doctor_name' => $doctorName,
+            'clinic_name' => 'طاقم وسكرتارية '.$clinic->name,
+            'avatar' => asset('images/default-doctor.svg'),
+            'status_text' => 'متصل الآن • متوسط الرد 5 دقائق',
+            'context_notice' => 'محادثة استشارة طبية خاصة - '.$clinic->name,
+            'messages' => $messages,
         ];
     }
 

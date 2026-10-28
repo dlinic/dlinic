@@ -118,4 +118,58 @@ class MobileStoreTest extends TestCase
         $response->assertSee('عيادة الأمل لطب الأطفال والحديثي الولادة');
         $response->assertSee('سجل طلباتي ومشترياتي');
     }
+
+    public function test_wishlist_reviews_screen_renders_successfully(): void
+    {
+        $response = $this->get('/mobile/store/wishlist-reviews?clinic_id='.$this->clinicDental->id);
+        $response->assertStatus(200);
+        $response->assertSee('المفضلات والتقييمات');
+        $response->assertSee('عيادات السلام لطب وتجميل الأسنان');
+        $response->assertSee('المنتجات المحفوظة في المفضلة');
+    }
+
+    public function test_checkout_syncs_order_to_doctor_admin_hub(): void
+    {
+        $response = $this->post('/mobile/store/checkout', [
+            'clinic_id' => $this->clinicDental->id,
+            'address' => 'القاهرة، مصر الجديدة',
+        ]);
+
+        $response->assertStatus(302);
+        $trackingUrl = $response->headers->get('Location');
+        parse_str(parse_url($trackingUrl, PHP_URL_QUERY), $params);
+        $orderId = $params['order_id'] ?? null;
+        $this->assertNotNull($orderId);
+
+        // Verify Doctor Hub has this order via public admin method
+        session(['active_clinic_id' => $this->clinicDental->id]);
+        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+        $hubData = $hubService->getStoreOrdersAdminData();
+        $this->assertNotEmpty($hubData['orders']);
+        $match = collect($hubData['orders'])->firstWhere('id', $orderId);
+        $this->assertNotNull($match);
+        $this->assertEquals('preparing', $match['status_key']);
+    }
+
+    public function test_doctor_admin_status_update_reflects_in_patient_tracking(): void
+    {
+        $response = $this->post('/mobile/store/checkout', [
+            'clinic_id' => $this->clinicDental->id,
+            'address' => 'الإسكندرية، سموحة',
+        ]);
+
+        $trackingUrl = $response->headers->get('Location');
+        parse_str(parse_url($trackingUrl, PHP_URL_QUERY), $params);
+        $orderId = $params['order_id'];
+
+        // Doctor updates order status using public action
+        session(['active_clinic_id' => $this->clinicDental->id]);
+        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+        $hubService->updateOrderStatus($orderId, 'shipping');
+
+        // Check that tracking page reflects updated status
+        $trackingResponse = $this->get('/mobile/store/order-tracking?clinic_id='.$this->clinicDental->id.'&order_id='.$orderId);
+        $trackingResponse->assertStatus(200);
+        $trackingResponse->assertSee('خرج للشحن');
+    }
 }

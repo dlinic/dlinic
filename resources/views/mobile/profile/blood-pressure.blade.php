@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>متابعة المؤشرات الحيوية - {{ $data['clinic_name'] ?? 'مجمع الأمل الطبي للأطفال' }}</x-slot:title>
+    <x-slot:title>متابعة المؤشرات الحيوية - {{ $data['clinic_name'] ?? 'عيادة الطبيب' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. Standard Header -->
