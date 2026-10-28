@@ -38,6 +38,18 @@
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
             <span id="connectionStatusText" class="font-medium whitespace-nowrap">{{ $initialStatusText }}</span>
         </div>
+
+        <!-- أزرار الإجراءات السريعة في غرفة الانتظار -->
+        <div class="pt-2 flex items-center justify-center gap-2 flex-wrap z-20">
+            <a href="{{ route('mobile.telehealth.pre-call-check') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-white transition-all active:scale-95 cursor-pointer shadow-xs">
+                <span class="material-symbols-outlined text-[15px] text-clinic-primary">settings_voice</span>
+                <span>فحص الكاميرا والمايك</span>
+            </a>
+            <a href="{{ route('mobile.telehealth.audio-call') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-white transition-all active:scale-95 cursor-pointer shadow-xs">
+                <span class="material-symbols-outlined text-[15px] text-emerald-400">call</span>
+                <span>مكالمة صوتية</span>
+            </a>
+        </div>
     </div>
 
     <!-- طبقة التدرج اللوني العلوية والسفلية لحماية قراءة النصوص والأزرار -->

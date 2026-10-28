@@ -67,13 +67,16 @@
             </div>
 
             <!-- زر إتمام الطلب والدفع -->
-            <form action="{{ route('mobile.store.checkout') }}" method="POST" class="w-full">
+            <form action="{{ route('mobile.store.checkout') }}" method="POST" class="w-full space-y-2">
                 @csrf
                 <input type="hidden" name="clinic_id" value="{{ $clinic?->id }}">
                 <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">local_shipping</span>
                     <span>تأكيد الطلب والشحن ({{ $data['total'] }} ج.م)</span>
                 </button>
+                <a href="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-full text-center block text-[11px] font-bold text-clinic-muted hover:text-clinic-primary py-2 transition-colors">
+                    ← متابعة التسوق وإضافة مستلزمات أخرى
+                </a>
             </form>
 
         </div>

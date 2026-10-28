@@ -85,6 +85,14 @@
                     }
                 };
 
+                function notifyUser(msg, type = 'info') {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(msg, type);
+                    } else {
+                        alert(msg);
+                    }
+                }
+
                 // 🌟 3. تفعيل التنبيه والتذكير اليومي
                 window.toggleDietReminder = function (btn) {
                     const isActive = btn.classList.contains('bg-clinic-primary');
@@ -92,11 +100,11 @@
                     if (isActive) {
                         btn.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary');
                         btn.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border-clinic-border');
-                        alert('تم إلغاء التنبيه اليومي لهذه الخطة.');
+                        notifyUser('تم إلغاء التنبيه اليومي لهذه الخطة.', 'info');
                     } else {
                         btn.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border-clinic-border');
                         btn.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary');
-                        alert('تم تفعيل التنبيه اليومي بنجاح! سيتم تذكيرك بمواعيد الخطة يومياً.');
+                        notifyUser('تم تفعيل التنبيه اليومي بنجاح! سيتم تذكيرك بمواعيد الخطة يومياً.', 'success');
                     }
                 };
 
@@ -115,17 +123,17 @@
                     const textEl = document.getElementById('doctor-inquiry-text');
                     const text = textEl ? textEl.value.trim() : '';
                     if (!text) {
-                        alert('يرجى كتابة نص استفسارك أولاً');
+                        notifyUser('يرجى كتابة نص استفسارك أولاً', 'warning');
                         return;
                     }
                     window.closeAskDoctorModal();
-                    alert('تم إرسال استفسارك بنجاح إلى الطبيب المعالج وسيتم الرد خلال ساعات!');
+                    notifyUser('تم إرسال استفسارك بنجاح إلى الطبيب المعالج وسيتم الرد خلال ساعات!', 'success');
                     if (textEl) textEl.value = '';
                 };
 
                 // 🌟 5. تحميل ومشاركة الخطة
                 window.downloadPlanPdf = function () {
-                    alert('جاري تجهيز وتحميل ملف إرشادات الخطة العلاجية والتغذية (PDF)...');
+                    notifyUser('جاري تجهيز وتحميل ملف إرشادات الخطة العلاجية والتغذية (PDF)...', 'info');
                 };
 
                 window.sharePlanInstructions = function () {

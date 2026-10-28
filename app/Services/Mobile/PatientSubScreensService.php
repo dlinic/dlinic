@@ -87,6 +87,8 @@ class PatientSubScreensService
         $ageText = $ageValue ? $ageValue.' سنة' : '42 سنة';
 
         return [
+            'clinic_name' => $clinicName,
+            'doctor_name' => $doctorName,
             'patient' => [
                 'name' => $patient?->name ?? 'محمد عبد الله',
                 'file_number' => $fileNumber,
@@ -181,6 +183,7 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
 
         return [
+            'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
             'specialty' => $specialty,
             'active_count' => 3,
@@ -284,6 +287,7 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
 
         return [
+            'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
             'total_files' => 5,
             'categories' => ['الكل', 'تحاليل دم', 'أشعة وموجات', 'رسم قلب'],
@@ -511,6 +515,7 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
 
         return [
+            'clinic_name' => $clinicName,
             'prescription_id' => 'RX-2026-894',
             'doctor_name' => $doctorName,
             'clinic_branch' => 'فرع العيادة الرئيسي',
@@ -675,6 +680,8 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
 
         return [
+            'clinic_name' => $clinicName,
+            'doctor_name' => $doctorName,
             'summary_stats' => [
                 'average_bp' => '121/80',
                 'average_pulse' => 74,
@@ -789,6 +796,7 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
 
         return [
+            'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
             'emergency_hotline' => '123',
             'clinic_emergency_phone' => $clinic?->phone ?? '01099998888',

@@ -43,4 +43,26 @@ class DoctorQAScreenTest extends TestCase
         $response->assertSee('ask-doctor-modal-wrapper');
         $response->assertSee('btn-open-ask-modal-cta');
     }
+
+    public function test_patient_submits_question_and_persists_to_database(): void
+    {
+        $clinic = \App\Models\Clinic::first() ?? \App\Models\Clinic::factory()->create();
+        $patient = \App\Models\Patient::first() ?? \App\Models\Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/telehealth/qa', [
+                'question' => 'هل الصيام يؤثر على فاعلية أدوية الضغط؟',
+                'details' => 'أتناول الدواء عند الإفطار وأشعر بدوار خفيف.',
+            ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'success' => true,
+        ]);
+
+        $this->assertDatabaseHas('qa_questions', [
+            'question' => 'هل الصيام يؤثر على فاعلية أدوية الضغط؟',
+            'status' => 'pending',
+        ]);
+    }
 }

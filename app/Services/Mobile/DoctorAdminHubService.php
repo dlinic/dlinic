@@ -48,8 +48,9 @@ class DoctorAdminHubService
                 }
             }
 
-            // 2. Check active clinic from session, query, header, or cookie
+            // 2. Check active clinic from session, query, input, header, or cookie
             $clinicId = session('active_clinic_id')
+                ?? request()->input('clinic_id')
                 ?? request()->query('clinic_id')
                 ?? request()->header('X-Clinic-ID')
                 ?? request()->cookie('active_clinic_id');
@@ -226,9 +227,9 @@ class DoctorAdminHubService
                 default => 'المريض',
             },
             'patient_label_plural' => match ($specialtySlug) {
-                'pediatrics' => 'الأطفال',
-                'gynecology' => 'المريضات / المراجعات',
-                default => 'المرضى',
+                'pediatrics' => 'أطفال',
+                'gynecology' => 'مريضات',
+                default => 'مرضى',
             },
             'guardian_label' => match ($specialtySlug) {
                 'pediatrics' => 'ولي الأمر / الأم',
@@ -282,18 +283,18 @@ class DoctorAdminHubService
         return '/images/default-doctor.svg';
     }
 
-    protected function getClinicStorageKey(string $key): string
+    public function getClinicStorageKey(string $key): string
     {
         $clinicId = $this->getActiveClinic()?->id ?? 1;
         return "doctor_hub_c{$clinicId}_{$key}";
     }
 
-    protected function getClinicState(string $key, $default = null)
+    public function getClinicState(string $key, $default = null)
     {
         return Cache::get($this->getClinicStorageKey($key), $default);
     }
 
-    protected function setClinicState(string $key, $value, $ttl = null): void
+    public function setClinicState(string $key, $value, $ttl = null): void
     {
         Cache::put($this->getClinicStorageKey($key), $value, $ttl ?? now()->addDays(30));
     }
@@ -1122,10 +1123,14 @@ class DoctorAdminHubService
         $isPediatric = $capabilities['is_pediatric'];
         $specialtySlug = $capabilities['specialty_slug'];
 
+        $bankData = $this->getMedicinesBankData();
+
         if ($isPediatric) {
             return [
                 'is_pediatric' => true,
                 'has_weight_dosing' => true,
+                'bank_medicines' => $bankData['medicines'] ?? [],
+                'bank_categories' => $bankData['categories'] ?? [],
                 'patient_name' => 'الطفل آدم أحمد محمود',
                 'patient_age' => '4 سنوات',
                 'patient_weight' => '16.5 كجم',
@@ -1172,19 +1177,171 @@ class DoctorAdminHubService
                         'instructions' => 'عند وجود أزيز بالصدر، يوقف عند هدوء نوبة السعال',
                     ],
                 ],
+                'lab_orders_suggestions' => [
+                    ['id' => 'cbc', 'name' => 'صورة دم كاملة (CBC للأطفال)', 'selected' => true],
+                    ['id' => 'crp', 'name' => 'تحليل مؤشر الالتهاب السريع (CRP)', 'selected' => true],
+                    ['id' => 'throat_swab', 'name' => 'مسحة حلق ومزرعة بكتيرية (Throat Swab)', 'selected' => false],
+                ],
+                'follow_up_suggestions' => [
+                    'بعد 48 ساعة (لإعادة قياس الحرارة وتقييم الصدر)',
+                    'بعد 5 أيام (عند انتهاء كورس العلاج)',
+                    'عند استمرار ارتفاع الحرارة فوق 39 مئوية',
+                ],
+            ];
+        }
+
+        if ($specialtySlug === 'gynecology') {
+            $ticket = request()->query('ticket', '12');
+
+            // Default to Amal (inside room #12)
+            $patientName = 'أمل محمود الشربيني';
+            $patientAge = '29 سنة';
+            $patientTicket = '12';
+            $visitType = 'متابعة حمل وسونار تفصيلي (الشهر السابع)';
+            $history = 'G2 P1 • ولادة طبيعية سابقة • لا توجد حساسيات دوائية معروفة • فصيلة الدم A+';
+            $bp = '115/75 mmHg';
+            $pulse = '78 bpm';
+            $temp = '36.8 °C';
+            $weight = '68 كجم';
+            $gestationalAge = '28 أسبوع و 2 يوم';
+            $fetalHeartRate = '142 bpm';
+            $fundalHeight = '28 سم';
+            $allergies = null;
+
+            if ($ticket === '13') {
+                $patientName = 'نهلة عبد الله القاضي';
+                $patientAge = '33 سنة';
+                $patientTicket = '13';
+                $visitType = 'متابعة سكري الحمل وفحص المشيمة ونبض الجنين';
+                $history = 'G3 P2 • سكري حمل سابق (GDM) • لا توجد حساسيات مسجلة';
+                $bp = '125/80 mmHg';
+                $pulse = '82 bpm';
+                $temp = '37.0 °C';
+                $weight = '76 كجم';
+                $gestationalAge = '31 أسبوع و 4 أيام';
+                $fetalHeartRate = '138 bpm';
+                $fundalHeight = '31 سم';
+            } elseif ($ticket === '14') {
+                $patientName = 'مريم عادل حسني';
+                $patientAge = '25 سنة';
+                $patientTicket = '14';
+                $visitType = 'كشف روتيني أول شهور الحمل وتحاليل أولية';
+                $history = 'G1 P0 (بكرية) • لا توجد حساسيات دوائية مسجلة';
+                $bp = '110/70 mmHg';
+                $pulse = '76 bpm';
+                $temp = '36.9 °C';
+                $weight = '59 كجم';
+                $gestationalAge = '10 أسابيع و 3 أيام';
+                $fetalHeartRate = '158 bpm';
+                $fundalHeight = '10 سم';
+            }
+
+            return [
+                'specialty_slug' => 'gynecology',
+                'is_pediatric' => false,
+                'is_gynecology' => true,
+                'has_weight_dosing' => false,
+                'bank_medicines' => $bankData['medicines'] ?? [],
+                'bank_categories' => $bankData['categories'] ?? [],
+                'patient_name' => $patientName,
+                'patient_age' => $patientAge,
+                'patient_ticket' => $patientTicket,
+                'visit_type' => $visitType,
+                'patient_history' => $history,
+                'patient_weight' => $weight,
+                'patient_bp' => $bp,
+                'pulse' => $pulse,
+                'temperature' => $temp,
+                'gestational_age' => $gestationalAge,
+                'fetal_heart_rate' => $fetalHeartRate,
+                'fundal_height' => $fundalHeight,
+                'allergies' => $allergies,
+                'ultrasound_findings' => [
+                    'placenta' => 'خلفية علوية طبيعية (Posterior)',
+                    'amniotic_fluid' => 'كمية كافية وطبيعية (AFI 13.5)',
+                    'fetal_weight' => '1,190 جرام (طبيعي)',
+                    'presentation' => 'رأسي طبيعي (Cephalic)',
+                ],
+                'diagnosis_suggestions' => [
+                    'متابعة روتينية لحمل طبيعي في الثلث الثالث (الأسبوع 28)',
+                    'أنيميا حمل فسيولوجية بسيطة (Mild Anemia - Hb 10.4 g/dL)',
+                    'تقلصات براكستون هيكس الفسيولوجية (Braxton Hicks)',
+                    'ارتجاع وحموضة المعدة المصاحبة لضغط الحمل',
+                    'سكري الحمل المنضبط بالحمية الغذائية (GDM on Diet)',
+                ],
+                'lab_orders_suggestions' => [
+                    ['id' => 'cbc', 'name' => 'صورة دم كاملة (CBC لمتابعة الهيموجلوبين)', 'selected' => true],
+                    ['id' => 'urine', 'name' => 'تحليل بول كامل ومزرعة (Urine Routine & Culture)', 'selected' => true],
+                    ['id' => 'ogtt', 'name' => 'اختبار سكر الحمل (75g OGTT)', 'selected' => true],
+                    ['id' => 'doppler', 'name' => 'سونار دوبلر تدفق الدم بالمشيمة والجنين', 'selected' => false],
+                    ['id' => 'ferritin', 'name' => 'مخزون الحديد بالدم (Serum Ferritin)', 'selected' => false],
+                ],
+                'dosage_calculator' => [
+                    'base_weight' => 68,
+                    'formula_note' => 'بروتوكولات الأدوية والمكملات الآمنة تماماً أثناء الحمل (FDA Category A & B)',
+                ],
+                'popular_medicines' => [
+                    [
+                        'id' => 1,
+                        'name' => 'Feroglobin B12 Capsules',
+                        'scientific' => 'Iron + Zinc + Copper + B12 + Folic Acid',
+                        'dose' => 'كبسولة واحدة يومياً بعد الغداء بساعتين مع عصير برتقال',
+                        'type' => 'مكمل حديد لطيف ومقوي للدم (آمن للحمل)',
+                        'duration' => 'شهر كامل حتى موعد الكشف القادم',
+                        'instructions' => 'تجنب تناول الشاي أو القهوة أو الحليب لمدة ساعتين قبل أو بعد الجرعة',
+                    ],
+                    [
+                        'id' => 2,
+                        'name' => 'Osteocare Tablets',
+                        'scientific' => 'Calcium 400mg + Magnesium + Zinc + Vit D3',
+                        'dose' => 'قرص واحد يومياً بعد العشاء بساعتين',
+                        'type' => 'كالسيوم وفيتامين د متوازن للحامل',
+                        'duration' => 'شهر كامل متواصل',
+                        'instructions' => 'يؤخذ مع كوب ماء وفير، ويُفصل ساعتين عن مكمل الحديد',
+                    ],
+                    [
+                        'id' => 3,
+                        'name' => 'Gaviscon Advance Oral Suspension',
+                        'scientific' => 'Sodium Alginate + Potassium Bicarbonate',
+                        'dose' => '10 مل بالفم بعد الوجبات الرئيسية وقبل النوم',
+                        'type' => 'مضاد سريع لحموضة وارتجاع الحمل (Category A)',
+                        'duration' => 'عند اللزوم فقط',
+                        'instructions' => 'يُرج جيداً قبل الاستعمال، آمن تماماً خلال جميع فترات الحمل',
+                    ],
+                ],
+                'follow_up_suggestions' => [
+                    'بعد أسبوعين (لمراجعة تحاليل الدم والبول والسكر)',
+                    'بعد شهر (الموعد الشهري الروتيني للأسبوع 32)',
+                    'بعد أسبوع واحد (لمتابعة الضغط وسكر الدم)',
+                    'عند ظهور أي من علامات الخطر فوراً',
+                ],
+                'red_flags' => [
+                    'صداع شديد ومستمر لا يستجيب للمسكنات الآمنة',
+                    'زغللة أو اضطراب في الرؤية أو ومضات ضوئية',
+                    'نزول أي قطرات دم أو إفرازات مائية مفاجئة',
+                    'قلة حركة الجنين الملحوظة (أقل من 10 حركات في 12 ساعة)',
+                    'تورم مفاجئ وسريع بالوجه واليدين',
+                ],
             ];
         }
 
         // Adult / Non-pediatric
         return [
             'is_pediatric' => false,
+            'is_gynecology' => false,
             'has_weight_dosing' => false,
+            'bank_medicines' => $bankData['medicines'] ?? [],
+            'bank_categories' => $bankData['categories'] ?? [],
             'patient_name' => 'أحمد محمود سالم',
             'patient_age' => '32 سنة',
+            'patient_ticket' => '08',
+            'visit_type' => 'كشف واستشارة طبية • باطنة وعام',
+            'patient_history' => 'لا توجد أمراض مزمنة • متابعة أولية لأعراض إجهاد',
             'patient_weight' => '74 كجم',
             'patient_bp' => '120/80 mmHg',
+            'pulse' => '78 bpm',
             'temperature' => '37.1 °C',
-            'allergies' => 'حساسية من مركبات البنسلين (Penicillin Allergy)',
+            'allergies' => 'حساسية من مركبات البنسلين ومشتقاته',
             'diagnosis_suggestions' => match ($specialtySlug) {
                 'dentistry' => [
                     'التهاب دواعم السن وتسوس عميق',
@@ -1193,13 +1350,13 @@ class DoctorAdminHubService
                     'التهاب اللثة النازف والجيوب اللثوية',
                 ],
                 'dermatology' => [
-                    'حب الشباب الالتهابي الشائع (Acne Vulgaris)',
+                    'حب الشباب الالتهابي الشائع',
                     'إكزيما تلامسية والتهاب جلدي دهني',
-                    'تساقط شعر وراثي وكربي (Telogen Effluvium)',
+                    'تساقط شعر وراثي وكربي',
                     'صدفية لويحية موضعية وتصبغات جلدية',
                 ],
                 'psychiatry' => [
-                    'اضطراب القلق العام والتوتر النفسي (GAD)',
+                    'اضطراب القلق العام والتوتر النفسي',
                     'نوبات هلع واضطراب الهلع غير المحدد',
                     'أرق مزمن واضطراب دورة النوم',
                     'اكتئاب خفيف إلى معتدل وإرهاق وظيفي',
@@ -1244,6 +1401,17 @@ class DoctorAdminHubService
                     'instructions' => 'ممنوع لمرضى قرحة المعدة الحادة أو اضطرابات الكلى',
                 ],
             ],
+            'lab_orders_suggestions' => [
+                ['id' => 'cbc', 'name' => 'صورة دم كاملة (CBC)', 'selected' => true],
+                ['id' => 'crp', 'name' => 'تحليل مؤشر الالتهاب (CRP)', 'selected' => true],
+                ['id' => 'stool', 'name' => 'تحليل براز كامل وميكروسكوبي', 'selected' => false],
+                ['id' => 'renal', 'name' => 'وظائف كلى وأملاح دم (Kidney Function)', 'selected' => false],
+            ],
+            'follow_up_suggestions' => [
+                'بعد 3 أيام (لتقييم الاستجابة للعلاج)',
+                'بعد أسبوع (إعادة الكشف والفحص)',
+                'عند اللزوم فقط',
+            ],
         ];
     }
 
@@ -1266,10 +1434,17 @@ class DoctorAdminHubService
             $clinic = $this->getActiveClinic();
         }
 
+        $capabilities = $this->getClinicCapabilities();
+        $isPediatric = $capabilities['is_pediatric'];
+        $specialtyName = $capabilities['specialty_name'];
+        $specialtySlug = $capabilities['specialty_slug'];
+
         if ($clinic) {
-            $clinic->loadMissing(['activeSubscription.package', 'clinicFeatures.feature']);
+            $clinic->loadMissing(['activeSubscription.package', 'clinicFeatures.feature', 'specialty', 'branches']);
             $activeSub = $clinic->activeSubscription;
             $package = $activeSub?->package;
+            $specialty = $clinic->specialty;
+            $mainBranch = $clinic->branches->first();
             $startsAt = $clinic->starts_at ?? $activeSub?->starts_at;
             $endsAt = $clinic->ends_at ?? $activeSub?->ends_at;
 
@@ -1311,19 +1486,39 @@ class DoctorAdminHubService
                 ->values()
                 ->all();
 
+            $specName = $specialty?->name ?? $specialtyName;
+            $specSlug = $specialty?->slug ?? $specialtySlug;
+
             return [
                 'clinic_id' => $clinic->id,
                 'name' => $clinic->name,
+                'slug' => $clinic->slug,
                 'description' => $clinic->description,
                 'logo' => $clinic->logo,
                 'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color ?? '#f0fdfa',
                 'doctor_name' => $clinic->doctor_name,
+                'doctor_phone' => $clinic->doctor_phone ?? '01012345678',
+                'doctor_email' => $clinic->doctor_email ?? 'clinic@example.com',
+                'specialty_name' => $specName,
+                'specialty_slug' => $specSlug,
+                'app_type' => $clinic->app_type ?? 'workspace',
+                'app_type_label' => ($clinic->app_type === 'white_label') ? 'تطبيق مستقل (White-label)' : 'منظومة مشتركة (Workspace)',
+                'workspace_short_code' => $clinic->workspace_short_code ?? ('CLINIC' . $clinic->id),
+                'address' => $mainBranch?->address ?? 'شارع التحرير، الدقي، الجيزة',
+                'google_maps_url' => $mainBranch?->google_maps_url,
+                'branches' => $clinic->branches->map(fn ($b) => [
+                    'id' => $b->id,
+                    'name' => $b->name,
+                    'phone' => $b->phone,
+                    'address' => $b->address,
+                    'google_maps_url' => $b->google_maps_url,
+                ])->values()->all(),
                 'status' => $clinic->status,
                 'can_edit' => true,
                 'subscription' => [
-                    'package_name' => $package ? $package->name : 'الباقة المتقدمة',
+                    'package_name' => $package ? $package->name : 'باقة التميز الطبي (Enterprise)',
                     'billing_cycle' => ($activeSub?->billing_cycle === 'yearly') ? 'سنوي' : 'شهري',
                     'amount' => (float) ($activeSub?->net_amount ?: ($activeSub?->amount ?: 1500)),
                     'starts_at' => $startsAt ? Carbon::parse($startsAt)->format('Y-m-d') : '2026-01-01',
@@ -1342,12 +1537,31 @@ class DoctorAdminHubService
         return [
             'clinic_id' => 1,
             'name' => $this->getActiveClinicName(),
-            'description' => 'رعاية طبية تخصصية متكاملة لحديثي الولادة والأطفال وفق أعلى المعايير الإكلينيكية.',
+            'slug' => 'general-clinic',
+            'description' => "عيادة تخصصية متكاملة تقدم أعلى مستويات الرعاية الطبية وفق أفضل المعايير الإكلينيكية المعتمدة.",
             'logo' => null,
             'logo_url' => null,
             'primary_color' => '#0d9488',
             'secondary_color' => '#f0fdfa',
             'doctor_name' => $this->getActiveDoctorName(),
+            'doctor_phone' => '01012345678',
+            'doctor_email' => 'clinic@example.com',
+            'specialty_name' => $specialtyName,
+            'specialty_slug' => $specialtySlug,
+            'app_type' => 'workspace',
+            'app_type_label' => 'منظومة مشتركة (Workspace)',
+            'workspace_short_code' => 'CLINIC01',
+            'address' => 'شارع التحرير، الدقي، الجيزة',
+            'google_maps_url' => null,
+            'branches' => [
+                [
+                    'id' => 1,
+                    'name' => 'الفرع الرئيسي',
+                    'phone' => '01012345678',
+                    'address' => 'شارع التحرير، الدقي، الجيزة',
+                    'google_maps_url' => null,
+                ]
+            ],
             'status' => 'active',
             'can_edit' => true,
             'subscription' => [
@@ -1391,7 +1605,16 @@ class DoctorAdminHubService
             $clinic->name = $data['name'];
             $identityChanged = true;
         }
-        if (isset($data['description'])) {
+        if (isset($data['doctor_name']) && $data['doctor_name'] !== $clinic->doctor_name) {
+            $clinic->doctor_name = $data['doctor_name'];
+        }
+        if (isset($data['doctor_phone']) && $data['doctor_phone'] !== $clinic->doctor_phone) {
+            $clinic->doctor_phone = $data['doctor_phone'];
+        }
+        if (isset($data['doctor_email']) && $data['doctor_email'] !== $clinic->doctor_email) {
+            $clinic->doctor_email = $data['doctor_email'];
+        }
+        if (array_key_exists('description', $data)) {
             $clinic->description = $data['description'];
         }
         if (isset($data['primary_color']) && $data['primary_color'] !== $clinic->primary_color) {
@@ -1401,6 +1624,23 @@ class DoctorAdminHubService
         if (isset($data['secondary_color']) && $data['secondary_color'] !== $clinic->secondary_color) {
             $clinic->secondary_color = $data['secondary_color'];
             $identityChanged = true;
+        }
+
+        // تحديث عنوان وبيانات الفرع الرئيسي إن وُجدت
+        if (!empty($data['address']) || !empty($data['google_maps_url'])) {
+            $branch = $clinic->branches()->first();
+            if ($branch) {
+                if (!empty($data['address'])) {
+                    $branch->address = $data['address'];
+                }
+                if (!empty($data['google_maps_url'])) {
+                    $branch->google_maps_url = $data['google_maps_url'];
+                }
+                if (!empty($data['doctor_phone'])) {
+                    $branch->phone = $data['doctor_phone'];
+                }
+                $branch->save();
+            }
         }
 
         if ($identityChanged) {
@@ -1696,6 +1936,14 @@ class DoctorAdminHubService
             ];
         } else {
             $categories = match($specialtySlug) {
+                'gynecology' => [
+                    ['id' => 'all', 'label' => 'الكل', 'count' => 96],
+                    ['id' => 'supplements', 'label' => 'مكملات وحديد وكالسيوم', 'count' => 28],
+                    ['id' => 'hormonal', 'label' => 'مثبتات وهرمونات الحمل', 'count' => 20],
+                    ['id' => 'antiemetic', 'label' => 'غثيان وحموضة آمنة', 'count' => 16],
+                    ['id' => 'safe_antibiotic', 'label' => 'مضادات حيوية آمنة (Cat B)', 'count' => 18],
+                    ['id' => 'analgesic', 'label' => 'مسكنات آمنة للحمل', 'count' => 14],
+                ],
                 'dentistry' => [
                     ['id' => 'all', 'label' => 'الكل', 'count' => 85],
                     ['id' => 'analgesic', 'label' => 'مسكنات ومضادات التهاب', 'count' => 22],
@@ -1721,6 +1969,92 @@ class DoctorAdminHubService
             };
 
             $medicines = match($specialtySlug) {
+                'gynecology' => [
+                    [
+                        'id' => 1,
+                        'name' => 'Feroglobin B12 Capsules',
+                        'scientific' => 'Iron + Zinc + Copper + B12 + Folic Acid',
+                        'category_id' => 'supplements',
+                        'category' => 'مكمل حديد لطيف ومقوي للدم أثناء الحمل',
+                        'forms' => 'كبسولات ممتدة المفعول 30 كبسولة',
+                        'dosage_rule' => 'كبسولة واحدة يومياً بعد الغداء بساعتين مع كوب عصير برتقال',
+                        'max_dose' => 'كبسولتان يومياً في حالات الأنيميا الشديدة',
+                        'icon' => 'medication',
+                        'is_favorite' => true,
+                    ],
+                    [
+                        'id' => 2,
+                        'name' => 'Osteocare Tablets',
+                        'scientific' => 'Calcium 400mg + Magnesium + Zinc + Vit D3',
+                        'category_id' => 'supplements',
+                        'category' => 'كالسيوم وفيتامين د متوازن لصحة عظام الحامل والجنين',
+                        'forms' => 'أقراص مغلفة 30 قرص',
+                        'dosage_rule' => 'قرص واحد يومياً بعد العشاء بساعتين (يفصل ساعتين عن الحديد)',
+                        'max_dose' => 'قرصان يومياً حسب تقييم الكثافة العظمية',
+                        'icon' => 'health_and_safety',
+                        'is_favorite' => true,
+                    ],
+                    [
+                        'id' => 3,
+                        'name' => 'Duphaston 10mg Tablets',
+                        'scientific' => 'Dydrogesterone 10mg',
+                        'category_id' => 'hormonal',
+                        'category' => 'مثبت حمل فموي آمن لعلاج التقلصات والإنذار بالإجهاض',
+                        'forms' => 'أقراص 10 مجم - 20 قرص',
+                        'dosage_rule' => 'قرص واحد كل 12 ساعة بانتظام حتى استقرار الحالة',
+                        'max_dose' => '3 أقراص يومياً (30 مجم)',
+                        'icon' => 'female',
+                        'is_favorite' => true,
+                    ],
+                    [
+                        'id' => 4,
+                        'name' => 'Navidoxine Tablets',
+                        'scientific' => 'Meclizine HCl 25mg + Pyridoxine Vit B6 50mg',
+                        'category_id' => 'antiemetic',
+                        'category' => 'علاج معتمد لغثيان وقيء الصباح أثناء الحمل',
+                        'forms' => 'أقراص مغلفة 20 قرص',
+                        'dosage_rule' => 'قرص واحد قبل النوم، ويمكن إضافة قرص صباحاً عند اللزوم',
+                        'max_dose' => 'قرصان يومياً',
+                        'icon' => 'nights_stay',
+                        'is_favorite' => true,
+                    ],
+                    [
+                        'id' => 5,
+                        'name' => 'Gaviscon Advance Suspension',
+                        'scientific' => 'Sodium Alginate + Potassium Bicarbonate',
+                        'category_id' => 'antiemetic',
+                        'category' => 'علاج سريع وفعال لحموضة وارتجاع المريء أثناء الحمل',
+                        'forms' => 'شراب معلق بنكهة اليانسون 150 مل',
+                        'dosage_rule' => '5 إلى 10 مل بعد الوجبات الرئيسية وقبل النوم',
+                        'max_dose' => '4 مرات يومياً (40 مل)',
+                        'icon' => 'water_drop',
+                        'is_favorite' => true,
+                    ],
+                    [
+                        'id' => 6,
+                        'name' => 'Augmentin 1g Tablets (Pregnancy-Safe)',
+                        'scientific' => 'Amoxicillin 875mg + Clavulanic Acid 125mg',
+                        'category_id' => 'safe_antibiotic',
+                        'category' => 'مضاد حيوي واسع المجال آمن في الحمل (Category B)',
+                        'forms' => 'أقراص مغلفة 1 جم - 14 قرص',
+                        'dosage_rule' => 'قرص واحد كل 12 ساعة لمدة 7 أيام بعد الطعام',
+                        'max_dose' => '2000 مجم / 24 ساعة',
+                        'icon' => 'healing',
+                        'is_favorite' => true,
+                    ],
+                    [
+                        'id' => 7,
+                        'name' => 'Panadol Blue 500mg',
+                        'scientific' => 'Paracetamol 500mg (Pure)',
+                        'category_id' => 'analgesic',
+                        'category' => 'خافض حرارة ومسكن آمن من الدرجة الأولى في جميع مراحل الحمل',
+                        'forms' => 'أقراص 500 مجم خالية من الكافيين',
+                        'dosage_rule' => 'قرص واحد إلى قرصين كل 8 ساعات عند اللزوم',
+                        'max_dose' => '3000 مجم / 24 ساعة',
+                        'icon' => 'thermostat',
+                        'is_favorite' => true,
+                    ],
+                ],
                 'dentistry' => [
                     [
                         'id' => 1,
@@ -2110,7 +2444,8 @@ class DoctorAdminHubService
                 'clinic_address' => 'مجمع الأمل الطبي - برج الأطباء - الدور الثالث',
                 'specialty_name' => $specialtyName,
                 'is_pediatric' => true,
-                'rx_code' => 'RX-2026-908',
+                'is_gynecology' => false,
+                'rx_code' => 'RX-PED-2026-908',
                 'patient_name' => 'الطفل آدم أحمد محمود',
                 'patient_age' => '4 سنوات',
                 'patient_weight' => '16.5 كجم',
@@ -2154,6 +2489,89 @@ class DoctorAdminHubService
                     'مراجعة العيادة لإعادة التقييم وسماع الصدر بعد 5 أيام.',
                 ],
                 'emergency_note' => 'في حال حدوث ضيق تنفس شديد أو استمرار القئ المتكرر يرجى التوجه لطوارئ العيادة فوراً.',
+            ];
+        }
+
+        if ($specialtySlug === 'gynecology') {
+            $ticket = request()->query('ticket', '12');
+
+            // Default to Amal Mahmoud (ticket #12)
+            $patientName = 'أمل محمود الشربيني';
+            $patientAge = '29 سنة';
+            $gestationalAge = '28 أسبوع و 2 يوم';
+            $weight = '68 كجم';
+            $bp = '115/75 mmHg';
+            $fetalHeartRate = '142 bpm';
+            $diagnosis = 'متابعة روتينية لحمل طبيعي في الثلث الثالث وأنيميا فسيولوجية خفيفة';
+
+            if ($ticket === '13') {
+                $patientName = 'نهلة عبد الله القاضي';
+                $patientAge = '33 سنة';
+                $gestationalAge = '31 أسبوع و 4 أيام';
+                $weight = '76 كجم';
+                $bp = '125/80 mmHg';
+                $fetalHeartRate = '138 bpm';
+                $diagnosis = 'متابعة سكري الحمل وفحص المشيمة ونبض الجنين';
+            } elseif ($ticket === '14') {
+                $patientName = 'مريم عادل حسني';
+                $patientAge = '25 سنة';
+                $gestationalAge = '10 أسابيع و 3 أيام';
+                $weight = '59 كجم';
+                $bp = '110/70 mmHg';
+                $fetalHeartRate = '158 bpm';
+                $diagnosis = 'كشف روتيني أول شهور الحمل والمكملات الغذائية الأولية';
+            }
+
+            return [
+                'doctor_name' => $this->getActiveDoctorName(),
+                'doctor_title' => $this->getActiveDoctorTitle(),
+                'doctor_subspecialty' => 'استشاري أمراض النساء والتوليد وجراحة المناظير وتأخر الإنجاب',
+                'clinic_header' => $this->getActiveClinicName(),
+                'clinic_phone' => $clinic?->doctor_phone ?? '01012345678',
+                'clinic_address' => 'مجمع النخبة الطبي - عيادات صحة المرأة - الدور الرابع',
+                'specialty_name' => 'النساء والتوليد',
+                'is_pediatric' => false,
+                'is_gynecology' => true,
+                'rx_code' => 'RX-GYN-' . ($ticket ? 'T' . $ticket : '2026-12'),
+                'patient_name' => $patientName,
+                'patient_age' => $patientAge,
+                'patient_weight' => $weight,
+                'patient_bp' => $bp,
+                'temperature' => '36.8 °C',
+                'gestational_age' => $gestationalAge,
+                'fetal_heart_rate' => $fetalHeartRate,
+                'diagnosis' => $diagnosis,
+                'date' => Carbon::now()->translatedFormat('d F Y'),
+                'medicines' => [
+                    [
+                        'num' => 1,
+                        'name' => 'Feroglobin B12 Capsules',
+                        'scientific' => 'Iron + Zinc + B-Complex + Folic Acid',
+                        'dose' => 'كبسولة واحدة يومياً بعد وجبة الغداء مع كوب عصير برتقال أو ماء وفير',
+                        'note' => 'مكمل لعلاج أنيميا الحمل ونقص الهيموجلوبين، تجنب شرب الشاي والقهوة لمدة ساعتين.',
+                    ],
+                    [
+                        'num' => 2,
+                        'name' => 'Osteocare Tablets',
+                        'scientific' => 'Calcium 400mg + Magnesium + Vitamin D3 + Zinc',
+                        'dose' => 'قرص واحد يومياً بعد وجبة الإفطار أو العشاء بفاصل 3 ساعات عن الحديد',
+                        'note' => 'لدعم صحة العظام والأسنان ونمو الهيكل العظمي للجنين.',
+                    ],
+                    [
+                        'num' => 3,
+                        'name' => 'Gaviscon Advance Oral Suspension',
+                        'scientific' => 'Sodium Alginate + Potassium Bicarbonate',
+                        'dose' => '10 مل بعد الوجبات الرئيسية وقبل النوم عند الشعور بالحموضة',
+                        'note' => 'آمن تماماً خلال الثلث الثالث لتخفيف ارتجاع المريء وحرقة المعدة.',
+                    ],
+                ],
+                'instructions' => [
+                    'شرب ما لا يقل عن 2.5 إلى 3 لتر سوائل وماء نقي على مدار اليوم.',
+                    'النوم على الجانب الأيسر مع وضع وسادة مريحة بين الركبتين لتحسين التروية الدموية للمشيمة.',
+                    'مراقبة حركة الجنين اليومية بانتظام (لا تقل عن 10 حركات في 12 ساعة).',
+                    'المتابعة الدورية بعد أسبوعين لمراجعة نتائج تحاليل الدم والبول والسكر.',
+                ],
+                'emergency_note' => 'تنبيه طارئ: في حال حدوث نزيف مهبلي أو نزول سوائل مائية أو صداع شديد مستمر مصحوب بزغللة، التوجه فوراً لطوارئ مستشفى الولادة.',
             ];
         }
 
@@ -2240,7 +2658,7 @@ class DoctorAdminHubService
                 ['id' => 3, 'name' => 'محلول معالجة الجفاف بنكهة التفاح (ORS Sachets)', 'category' => 'رعاية هضمية', 'stock' => 60, 'price' => '35 ج.م', 'sales' => 125, 'is_visible' => true],
                 ['id' => 4, 'name' => 'ترمومتر رقمي دقيق يعمل بالأشعة تحت الحمراء للجبهة', 'category' => 'أجهزة قياس الحرارة', 'stock' => 8, 'price' => '650 ج.م', 'sales' => 74, 'is_visible' => true],
             ];
-        } elseif ($specialtySlug === 'dental') {
+        } elseif (in_array($specialtySlug, ['dental', 'dentistry'])) {
             $defaultProducts = [
                 ['id' => 1, 'name' => 'فرشاة أسنان كهربائية سونيك الذكية (Sonic Pro)', 'category' => 'عناية بالفم والأسنان', 'stock' => 15, 'price' => '1,250 ج.م', 'sales' => 38, 'is_visible' => true],
                 ['id' => 2, 'name' => 'جهاز خيط مائي محمول لتنظيف الأسنان والتقويم (Water Flosser)', 'category' => 'عناية بالفم والأسنان', 'stock' => 8, 'price' => '1,850 ج.م', 'sales' => 52, 'is_visible' => true],
@@ -2390,7 +2808,7 @@ class DoctorAdminHubService
                 ['id' => 'ORD-9475', 'customer' => 'أم فريدة (سارة عاطف)', 'items' => 'فيتامين د3 Vi-Drop + قطارة سيليكون', 'total' => '115 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'المعادي - دجلة'],
                 ['id' => 'ORD-9471', 'customer' => 'م. حسام الدين عبد الله', 'items' => 'جهاز قياس حرارة رقمي بالأشعة', 'total' => '650 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'الشروق - الحي الثاني'],
             ];
-        } elseif ($specialtySlug === 'dental') {
+        } elseif (in_array($specialtySlug, ['dental', 'dentistry'])) {
             $defaultOrders = [
                 ['id' => 'ORD-9482', 'customer' => 'أحمد منصور فاروق', 'items' => 'خيط مائي للأسنان + غسول كلورهيكسيدين', 'total' => '1,935 ج.م', 'status' => 'خرج للشحن', 'status_key' => 'shipping', 'address' => 'مدينة نصر - الحي السابع'],
                 ['id' => 'ORD-9480', 'customer' => 'منى عبد العزيز السيد', 'items' => 'فرشاة سونيك كهربائية + معجون طبي', 'total' => '1,410 ج.م', 'status' => 'قيد التجهيز', 'status_key' => 'preparing', 'address' => 'التجمع الخامس - حي اللوتس'],
@@ -2547,6 +2965,116 @@ class DoctorAdminHubService
             ];
         }
 
+        if ($specialtySlug === 'gynecology') {
+            $defaultGynPatients = [
+                [
+                    'id' => 'PT-GYN-012',
+                    'name' => 'أمل محمود الشربيني',
+                    'parent_name' => 'محمد كمال (الزوج / المرافق)',
+                    'phone' => '01012345678',
+                    'gender' => 'woman',
+                    'age' => '29 سنة',
+                    'dob' => '1997-03-12',
+                    'weight' => '68 كجم',
+                    'height' => '164 سم',
+                    'head_circ' => '-',
+                    'blood_pressure' => '115/75',
+                    'blood_type' => 'A+',
+                    'allergies' => ['لا توجد حساسيات مسجلة'],
+                    'chronic_condition' => 'G2 P1 • متابعة حمل روتينية (الأسبوع 28)',
+                    'tag' => 'متابعة حمل',
+                    'tag_color' => 'blue',
+                    'last_visit' => 'اليوم - 28 أكتوبر 2026',
+                    'prescriptions_count' => 4,
+                    'vaccines_status' => 'تطعيم تيتانوس الحوامل مكتمل',
+                    'next_vaccine' => '-',
+                    'notes' => 'نمو الجنين متناسق بالسونار التفصيلي، وزن الجنين 1190 جرام، كمية السائل الأمنيوسي طبيعية.',
+                ],
+                [
+                    'id' => 'PT-GYN-013',
+                    'name' => 'نهلة عبد الله القاضي',
+                    'parent_name' => 'م. حازم القاضي',
+                    'phone' => '01122334455',
+                    'gender' => 'woman',
+                    'age' => '33 سنة',
+                    'dob' => '1993-07-22',
+                    'weight' => '76 كجم',
+                    'height' => '168 سم',
+                    'head_circ' => '-',
+                    'blood_pressure' => '125/80',
+                    'blood_type' => 'O+',
+                    'allergies' => ['لا توجد حساسيات مسجلة'],
+                    'chronic_condition' => 'G3 P2 • سكري حمل محتمل (GDM) • الأسبوع 31',
+                    'tag' => 'حمل حرج',
+                    'tag_color' => 'rose',
+                    'last_visit' => '15 أكتوبر 2026',
+                    'prescriptions_count' => 5,
+                    'vaccines_status' => 'غير منطبق',
+                    'next_vaccine' => '-',
+                    'notes' => 'إجراء فحص منحنى السكر 75g OGTT وتنظيم السعرات الغذائية.',
+                ],
+                [
+                    'id' => 'PT-GYN-014',
+                    'name' => 'مريم عادل حسني',
+                    'parent_name' => 'عادل حسني (جهة الاتصال)',
+                    'phone' => '01234567890',
+                    'gender' => 'woman',
+                    'age' => '25 سنة',
+                    'dob' => '2001-09-05',
+                    'weight' => '59 كجم',
+                    'height' => '162 سم',
+                    'head_circ' => '-',
+                    'blood_pressure' => '110/70',
+                    'blood_type' => 'B+',
+                    'allergies' => ['لا توجد'],
+                    'chronic_condition' => 'G1 P0 (بكرية) • الأسبوع 10 • غثيان صباحي',
+                    'tag' => 'كشف جديد',
+                    'tag_color' => 'teal',
+                    'last_visit' => '20 أكتوبر 2026',
+                    'prescriptions_count' => 2,
+                    'vaccines_status' => 'غير منطبق',
+                    'next_vaccine' => '-',
+                    'notes' => 'نبض الجنين إيجابي وواضح، صرف مكملات حمض الفوليك ونافيدوكسين للغثيان.',
+                ],
+                [
+                    'id' => 'PT-GYN-008',
+                    'name' => 'نادين كمال الدسوقي',
+                    'parent_name' => 'د. شريف الدسوقي',
+                    'phone' => '01566778899',
+                    'gender' => 'woman',
+                    'age' => '31 سنة',
+                    'dob' => '1995-11-18',
+                    'weight' => '65 كجم',
+                    'height' => '166 سم',
+                    'head_circ' => '-',
+                    'blood_pressure' => '118/76',
+                    'blood_type' => 'AB+',
+                    'allergies' => ['حساسية من مركبات السلفا'],
+                    'chronic_condition' => 'متابعة ما بعد الولادة الطبيعية (أسبوعين)',
+                    'tag' => 'متابعة نفاس',
+                    'tag_color' => 'amber',
+                    'last_visit' => '24 أكتوبر 2026',
+                    'prescriptions_count' => 3,
+                    'vaccines_status' => 'غير منطبق',
+                    'next_vaccine' => '-',
+                    'notes' => 'التئام جرح الولادة ممتاز، الرضاعة الطبيعية منتظمة، فحص هيموجلوبين مستقر.',
+                ],
+            ];
+
+            $patients = $this->getClinicState('patients_list', $defaultGynPatients);
+
+            return [
+                'is_pediatric' => false,
+                'specialty_slug' => $specialtySlug,
+                'total_patients' => count($patients),
+                'new_this_month' => 31,
+                'vaccine_due_count' => 0,
+                'today_visits_count' => 14,
+                'chronic_followup_count' => 18,
+                'patients' => $patients,
+            ];
+        }
+
         // Adult Patients for General, Dental, Dermatology, Psychiatry
         $defaultAdultPatients = [
             [
@@ -2562,7 +3090,7 @@ class DoctorAdminHubService
                 'head_circ' => '-',
                 'blood_pressure' => '120/80',
                 'blood_type' => 'O+',
-                'allergies' => ['بنسلين (Penicillin Allergy)'],
+                'allergies' => ['حساسية من مركبات البنسلين'],
                 'chronic_condition' => match($specialtySlug) {
                     'dentistry' => 'تسوس عميق بالضرس السفلي الأيمن',
                     'dermatology' => 'حب شباب التهابي متكرر بالوجه',
@@ -2617,7 +3145,7 @@ class DoctorAdminHubService
                 'height' => '175 سم',
                 'head_circ' => '-',
                 'blood_type' => 'B+',
-                'allergies' => ['سلفا (Sulfa Drugs)'],
+                'allergies' => ['حساسية من مركبات السلفا'],
                 'chronic_condition' => match($specialtySlug) {
                     'dentistry' => 'فقدان ضرسين وخطة زراعة أسنان',
                     'dermatology' => 'صدفية لويحية خفيفة بالمرفقين',
@@ -2679,6 +3207,7 @@ class DoctorAdminHubService
     {
         $caps = $this->getClinicCapabilities();
         $isPediatric = $caps['is_pediatric'];
+        $specialtySlug = $caps['specialty_slug'];
         $docName = $this->getActiveDoctorName();
 
         if ($isPediatric) {
@@ -2800,6 +3329,95 @@ class DoctorAdminHubService
                     'الحمد لله طالما التنفس مستقر.. تابعي معي بعد ساعتين من جرعة مضاد الهيستامين.',
                 ],
             ];
+        } elseif ($specialtySlug === 'gynecology') {
+            $conversations = [
+                [
+                    'id' => 'chat_1',
+                    'patient_id' => 12,
+                    'parent_name' => 'أمل محمود الشربيني (الشهر السابع)',
+                    'patient_name' => 'أمل محمود الشربيني',
+                    'child_name' => 'أمل محمود (#12)',
+                    'avatar' => 'adult_female',
+                    'last_message' => 'يا دكتورة حركة البيبي كانت هادية الصبح، بس بعد ما أكلت وبدأت أعد لقيت 10 حركات، هل كده طبيعي؟',
+                    'time' => 'منذ 10 دقائق',
+                    'unread' => 2,
+                    'is_urgent' => false,
+                    'urgency_label' => 'اطمئنان حركة الجنين',
+                    'has_attachment' => false,
+                    'attachment_label' => null,
+                    'last_sender' => 'parent',
+                ],
+                [
+                    'id' => 'chat_2',
+                    'patient_id' => 13,
+                    'parent_name' => 'نهلة عبد الله القاضي (الأسبوع 31)',
+                    'patient_name' => 'نهلة عبد الله القاضي',
+                    'child_name' => 'نهلة القاضي (#13)',
+                    'avatar' => 'adult_female',
+                    'last_message' => 'مساء الخير يا دكتورة، بعت لحضرتك نتيجة فحص سكر الدم الصائم وبعد الأكل بساعتين.',
+                    'time' => 'منذ 35 دقيقة',
+                    'unread' => 1,
+                    'is_urgent' => false,
+                    'urgency_label' => 'نتائج تحاليل السكر',
+                    'has_attachment' => true,
+                    'attachment_label' => 'تقرير معمل (PDF)',
+                    'last_sender' => 'parent',
+                ],
+                [
+                    'id' => 'chat_3',
+                    'patient_id' => 14,
+                    'parent_name' => 'مريم عادل حسني (الأسبوع 10)',
+                    'patient_name' => 'مريم عادل حسني',
+                    'child_name' => 'مريم حسني (#14)',
+                    'avatar' => 'adult_female',
+                    'last_message' => 'يا دكتورة هل ممكن أخد جافيسكون مع نافيدوكسين لو في حموضة وحرقان بالمعدة؟',
+                    'time' => 'منذ ساعتين',
+                    'unread' => 0,
+                    'is_urgent' => false,
+                    'urgency_label' => 'استفسار دوائي',
+                    'has_attachment' => false,
+                    'attachment_label' => null,
+                    'last_sender' => 'parent',
+                ],
+            ];
+
+            $selectedChat = [
+                'id' => 'chat_1',
+                'patient_id' => 12,
+                'parent_name' => 'أمل محمود الشربيني',
+                'patient_name' => 'أمل محمود الشربيني',
+                'parent_phone' => '01012345678',
+                'child_name' => 'أمل محمود',
+                'child_age' => '29 سنة',
+                'child_weight' => '68 كجم',
+                'known_allergy' => 'حمل الأسبوع 28 • لا توجد حساسيات مسجلة',
+                'messages' => array_merge([
+                    [
+                        'sender' => 'parent',
+                        'time' => '07:15 م',
+                        'type' => 'text',
+                        'text' => 'مساء الخير يا دكتورة سارة، طمنيني حركة الجنين كانت قليلة شوية النهاردة الصبح وقلقت.',
+                    ],
+                    [
+                        'sender' => 'doctor',
+                        'time' => '07:20 م',
+                        'type' => 'text',
+                        'text' => 'أهلاً بكِ أمل. تناولي وجبة خفيفة مع عصير طازج واستلقي على جانبك الأيسر، وابدئي بالعد.. الطبيعي لا يقل عن 10 حركات خلال ساعتين.',
+                    ],
+                    [
+                        'sender' => 'parent',
+                        'time' => '07:23 م',
+                        'type' => 'text',
+                        'text' => 'الحمد لله يا دكتورة بعد العصير ونمت على جنبي حسيت بالحركة وبدأت أعد وعدت الـ 10 حركات، ألف شكر ليكي.',
+                    ],
+                ], $this->getClinicState('chat_conversation_chat_1', [])),
+                'quick_replies' => [
+                    'الحمد لله، الحركة طبيعية جداً ومطمئنة، واصلي الاستلقاء على الجانب الأيسر.',
+                    'في حال قلّت الحركة عن 10 حركات في 12 ساعة تواصلي معي فوراً.',
+                    'لا تنسي موعد الفحص وسماع نبض الجنين في العيادة الأسبوع القادم.',
+                    'سأبدأ معكِ مكالمة فيديو سريعة الآن للاطمئنان.',
+                ],
+            ];
         } else {
             $conversations = [
                 [
@@ -2904,6 +3522,7 @@ class DoctorAdminHubService
     {
         $caps = $this->getClinicCapabilities();
         $isPediatric = $caps['is_pediatric'];
+        $specialtySlug = $caps['specialty_slug'];
 
         if ($isPediatric) {
             $default = [
@@ -2968,6 +3587,72 @@ class DoctorAdminHubService
                         'reason' => 'الأم تطلب تكرار المضاد الحيوي لأن الطفل بدأ يشتكي من أذنه مرة أخرى أمس.',
                         'status' => 'pending',
                         'safety_check' => 'تنبيه سريري ⚠️: لا يجوز تكرار المضاد الحيوي تلقائياً دون فحص طبلة الأذن بالأوتوسكوب في العيادة.',
+                    ],
+                ],
+            ];
+        } elseif ($specialtySlug === 'gynecology') {
+            $default = [
+                'pending_count' => 3,
+                'approved_today' => 6,
+                'declined_today' => 0,
+                'is_pediatric' => false,
+                'requests' => [
+                    [
+                        'id' => 'REF-GYN-031',
+                        'child_name' => 'أمل محمود الشربيني',
+                        'patient_name' => 'أمل محمود الشربيني',
+                        'parent_name' => 'محمد كمال (الزوج)',
+                        'phone' => '01012345678',
+                        'age' => '29 سنة',
+                        'weight' => '68 كجم',
+                        'diagnosis' => 'حمل بالثلث الثالث وأنيميا فسيولوجية خفيفة',
+                        'requested_at' => 'منذ ساعتين',
+                        'medicine_name' => 'Feroglobin B12 Capsules (فيروجلوبين كبسولات)',
+                        'scientific_name' => 'Iron + Zinc + B-Complex + Folic Acid',
+                        'original_rx_code' => 'RX-GYN-T12',
+                        'original_rx_date' => 'قبل شهر',
+                        'current_dose' => 'كبسولة واحدة يومياً بعد وجبة الغداء',
+                        'reason' => 'العبوة السابقة انتهت، وتحليل الهيموجلوبين الأخير أظهر تحسناً ملحوظاً (11.2 g/dL).',
+                        'status' => 'pending',
+                        'safety_check' => 'آمن وموصى به - مكمل أساسي للحمل يدعم صحة الأم ونمو الجنين.',
+                    ],
+                    [
+                        'id' => 'REF-GYN-032',
+                        'child_name' => 'نهلة عبد الله القاضي',
+                        'patient_name' => 'نهلة عبد الله القاضي',
+                        'parent_name' => null,
+                        'phone' => '01122334455',
+                        'age' => '33 سنة',
+                        'weight' => '76 كجم',
+                        'diagnosis' => 'حمل بالأسبوع 31 مع سكري حمل مسيطر عليه',
+                        'requested_at' => 'منذ 3 ساعات',
+                        'medicine_name' => 'Osteocare Tablets (أوستيوكير كالسيوم وفيتامين د)',
+                        'scientific_name' => 'Calcium + Vitamin D3 + Magnesium + Zinc',
+                        'original_rx_code' => 'RX-GYN-T13',
+                        'original_rx_date' => 'قبل 3 أسابيع',
+                        'current_dose' => 'قرص واحد يومياً بعد وجبة العشاء',
+                        'reason' => 'استمرار الخطة العلاجية لدعم كثافة العظام والوقاية من تقلصات الساقين الليلية.',
+                        'status' => 'pending',
+                        'safety_check' => 'آمن ومعتمد - متوافق تماماً مع بروتوكول الثلث الثالث للحمل.',
+                    ],
+                    [
+                        'id' => 'REF-GYN-033',
+                        'child_name' => 'مريم عادل حسني',
+                        'patient_name' => 'مريم عادل حسني',
+                        'parent_name' => null,
+                        'phone' => '01234567890',
+                        'age' => '25 سنة',
+                        'weight' => '59 كجم',
+                        'diagnosis' => 'حمل مبكر (الأسبوع 10) وغثيان صباحي',
+                        'requested_at' => 'منذ 5 ساعات',
+                        'medicine_name' => 'Navidoxine Tablets (نافيدوكسين)',
+                        'scientific_name' => 'Meclizine + Pyridoxine (B6)',
+                        'original_rx_code' => 'RX-GYN-T14',
+                        'original_rx_date' => 'قبل أسبوعين',
+                        'current_dose' => 'قرص واحد قبل النوم',
+                        'reason' => 'ما زال هناك غثيان صباحي خفيف عند الاستيقاظ وتحتاج عبوة إضافية.',
+                        'status' => 'pending',
+                        'safety_check' => 'آمن - مصنف فئة أمان A وموصى به للغثيان الصباحي في الأشهر الأولى.',
                     ],
                 ],
             ];
@@ -3046,6 +3731,7 @@ class DoctorAdminHubService
     {
         $caps = $this->getClinicCapabilities();
         $isPediatric = $caps['is_pediatric'];
+        $specialtySlug = $caps['specialty_slug'];
         $doctorName = $this->getActiveDoctorName();
         $doctorTitle = $this->getActiveDoctorTitle();
         $clinicName = $this->getActiveClinicName();
@@ -3109,6 +3795,65 @@ class DoctorAdminHubService
             ];
             $defaultDestination = 'إدارة المدرسة / الحضانة';
             $defaultDiagnosis = 'التهاب شعبي حاد وارتفاع بدرجة الحرارة';
+        } elseif ($specialtySlug === 'gynecology') {
+            $recentReports = [
+                [
+                    'id' => 'REP-GYN-028',
+                    'type' => 'maternity_leave',
+                    'type_label' => 'تقرير إجازة وضع ورعاية أمومة',
+                    'child_name' => 'أمل محمود الشربيني',
+                    'patient_name' => 'أمل محمود الشربيني',
+                    'child_age' => '29 سنة',
+                    'patient_age' => '29 سنة',
+                    'diagnosis' => 'حمل طبيعي بالثلث الثالث وتحديد موعد الولادة المتوقع (EDD)',
+                    'leave_duration' => '90 يوماً إجازة وضع مدفوعة الأجر تبدأ قبل الموعد بأسبوعين',
+                    'destination' => 'جهة العمل / التأمين الصحي',
+                    'date' => '28 أكتوبر 2026',
+                    'status' => 'صادرة ومعتمدة',
+                ],
+                [
+                    'id' => 'REP-GYN-025',
+                    'type' => 'high_risk_bedrest',
+                    'type_label' => 'تقرير راحة طبية لحمل حرج ومهدد',
+                    'child_name' => 'نهلة عبد الله القاضي',
+                    'patient_name' => 'نهلة عبد الله القاضي',
+                    'child_age' => '33 سنة',
+                    'patient_age' => '33 سنة',
+                    'diagnosis' => 'تقلصات رحمية مبكرة ومتابعة سكري الحمل، تستوجب الراحة التامة وتجنب الإجهاد',
+                    'leave_duration' => '14 يوماً راحة منزلية واستلقاء تام',
+                    'destination' => 'إدارة الموارد البشرية',
+                    'date' => '22 أكتوبر 2026',
+                    'status' => 'صادرة ومعتمدة',
+                ],
+                [
+                    'id' => 'REP-GYN-021',
+                    'type' => 'fit_to_fly_gyn',
+                    'type_label' => 'شهادة لياقة للسفر الجوي للحامل',
+                    'child_name' => 'مريم عادل حسني',
+                    'patient_name' => 'مريم عادل حسني',
+                    'child_age' => '25 سنة',
+                    'patient_age' => '25 سنة',
+                    'diagnosis' => 'حمل أحادي الجنين مستقر في الأسبوع العاشر، لا توجد موانع طبية للطيران التجاري',
+                    'leave_duration' => 'صالحة للسفر لمدة أسبوعين',
+                    'destination' => 'سلطات الطيران المدني وشركات الطيران',
+                    'date' => '18 أكتوبر 2026',
+                    'status' => 'صادرة ومعتمدة',
+                ],
+            ];
+            $templates = [
+                ['id' => 'maternity_leave', 'name' => 'تقرير إجازة وضع ورعاية أمومة', 'icon' => 'pregnant_woman'],
+                ['id' => 'high_risk_bedrest', 'name' => 'تقرير راحة سريرية لحمل مهدد', 'icon' => 'bed'],
+                ['id' => 'fit_to_fly_gyn', 'name' => 'شهادة سفر جوي للحامل (Fit to Fly)', 'icon' => 'flight_takeoff'],
+                ['id' => 'general_report', 'name' => 'شهادة تحديد موعد الولادة وعمر الحمل', 'icon' => 'event'],
+            ];
+            $patientOptions = [
+                ['value' => 'أمل محمود الشربيني|29 سنة|حمل طبيعي بالثلث الثالث (الأسبوع 28)', 'label' => 'أمل محمود الشربيني (29 سنة)'],
+                ['value' => 'نهلة عبد الله القاضي|33 سنة|سكري حمل وتقلصات مبكرة', 'label' => 'نهلة عبد الله القاضي (33 سنة)'],
+                ['value' => 'مريم عادل حسني|25 سنة|حمل مستقر أول شهور الحمل', 'label' => 'مريم عادل حسني (25 سنة)'],
+                ['value' => 'نادين كمال الدسوقي|31 سنة|متابعة ما بعد الولادة الطبيعية', 'label' => 'نادين كمال الدسوقي (31 سنة)'],
+            ];
+            $defaultDestination = 'جهة العمل / إدارة التأمين الصحي';
+            $defaultDiagnosis = 'حمل طبيعي بالثلث الثالث وتحديد موعد الولادة المتوقع (EDD)';
         } else {
             $recentReports = [
                 [
@@ -3240,12 +3985,37 @@ class DoctorAdminHubService
             ];
         } else {
             $categories = match($specialtySlug) {
+                'gynecology' => ['الكل', 'متابعة الحمل والسونار', 'سكري وضغط الحمل', 'تغذية ومكملات الحامل', 'الرضاعة وما بعد الولادة'],
                 'dentistry' => ['الكل', 'علاج الجذور والعصب', 'تقويم وزراعة', 'تبييض وتنظيف', 'جراحة الفم واللثة'],
                 'psychiatry' => ['الكل', 'القلق ونوبات الهلع', 'الاكتئاب والمزاج', 'النوم والأرق', 'العلاج السلوكي'],
                 default => ['الكل', 'ضغط الدم والقلب', 'السكري والأيض', 'الجهاز الهضمي', 'الفحوصات الشاملة'],
             };
 
             $pending = match($specialtySlug) {
+                'gynecology' => [
+                    [
+                        'id' => 'QA-GYN-101',
+                        'mother_name' => 'أمل محمود الشربيني',
+                        'patient_name' => 'أمل محمود الشربيني',
+                        'child_info' => 'العمر: 29 سنة • حمل الأسبوع 28',
+                        'patient_info' => 'العمر: 29 سنة • حمل الأسبوع 28',
+                        'category' => 'متابعة الحمل والسونار',
+                        'time' => 'منذ ساعتين',
+                        'question' => 'يا دكتورة هل نوم الحامل على الظهر في الشهر السابع بيأثر فعلاً على تدفق الدم للجنين؟ وما هو الوضع المثالي؟',
+                        'suggested_answer' => 'نعم يا أمل، الاستلقاء على الظهر لفترات طويلة في الثلث الثالث يضغط بالرحم على الوريد الأجوف السفلي ويقلل التروية الدموية للمشيمة. الوضعية المثالية والموصى بها طبياً هي النوم على الجانب الأيسر مع وضع وسادة مريحة بين الركبتين.',
+                    ],
+                    [
+                        'id' => 'QA-GYN-102',
+                        'mother_name' => 'نهلة عبد الله القاضي',
+                        'patient_name' => 'نهلة عبد الله القاضي',
+                        'child_info' => 'العمر: 33 سنة • سكري الحمل',
+                        'patient_info' => 'العمر: 33 سنة • سكري الحمل',
+                        'category' => 'سكري وضغط الحمل',
+                        'time' => 'منذ 4 ساعات',
+                        'question' => 'هل سكري الحمل بيستمر بعد الولادة؟ وإيه هي مواعيد التحاليل التأكيدية بعد الولادة؟',
+                        'suggested_answer' => 'في معظم الحالات يختفي سكري الحمل تلقائياً بعد خروج المشيمة والولادة بأيام معدودة. ومع ذلك، نوصي دائماً بإجراء تحليل تحمل الجلوكوز بعد 6 إلى 12 أسبوعاً من الولادة للتأكد التام من عودة سكر الدم للمعدل الطبيعي.',
+                    ],
+                ],
                 'dentistry' => [
                     [
                         'id' => 'QA-2026-101',
@@ -3321,6 +4091,24 @@ class DoctorAdminHubService
             };
 
             $faqs = match($specialtySlug) {
+                'gynecology' => [
+                    [
+                        'id' => 'FAQ-01',
+                        'question' => 'ما هي أعراض طوارئ الحمل التي تستدعي التوجه الفوري للمستشفى؟',
+                        'answer' => 'نزول قطرات دم أو نزيف، نزول سوائل مائية مفاجئة، صداع شديد مستمر مصحوب بزغللة بالعين وتورم مفاجئ بالوجه، أو انخفاض ملحوظ في حركة الجنين (أقل من 10 حركات في 12 ساعة).',
+                        'views' => 480,
+                        'likes' => 125,
+                        'is_featured' => true,
+                    ],
+                    [
+                        'id' => 'FAQ-02',
+                        'question' => 'ما هي الفيتامينات الأساسية الواجب الالتزام بها خلال فترات الحمل المختلفة؟',
+                        'answer' => 'حمض الفوليك في الشهور الثلاثة الأولى لمنع تشوهات الأنبوب العصبي، ويليه الحديد والكالسيوم وفيتامين د وأوميجا 3 بدءاً من الشهر الرابع بفاصل ساعتين بين الكالسيوم والحديد لضمان أفضل امتصاص.',
+                        'views' => 610,
+                        'likes' => 190,
+                        'is_featured' => true,
+                    ],
+                ],
                 'dentistry' => [
                     [
                         'id' => 'FAQ-01',
@@ -3940,6 +4728,20 @@ class DoctorAdminHubService
             ];
         }
 
+        if (class_exists(\Modules\Patient\Models\QaQuestion::class) && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+            try {
+                $rawId = str_replace('QA-', '', (string) $id);
+                if (is_numeric($rawId)) {
+                    \Modules\Patient\Models\QaQuestion::where('id', (int) $rawId)->update([
+                        'answer' => $answer,
+                        'status' => 'answered',
+                        'is_published' => true,
+                        'published_at' => now(),
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+        }
+
         $data['unanswered_count'] = count($data['pending_questions']);
         $data['published_count']++;
 
@@ -3969,6 +4771,23 @@ class DoctorAdminHubService
     public function storeQA(array $input): array
     {
         $data = $this->getQAManagementData();
+
+        if (class_exists(\Modules\Patient\Models\QaQuestion::class) && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+            try {
+                $clinic = $this->getActiveClinic();
+                \Modules\Patient\Models\QaQuestion::create([
+                    'clinic_id' => $clinic?->id,
+                    'doctor_id' => $clinic?->user_id,
+                    'question' => $input['question'],
+                    'answer' => $input['answer'],
+                    'status' => 'answered',
+                    'is_published' => true,
+                    'published_at' => now(),
+                    'views_count' => 0,
+                    'likes_count' => 0,
+                ]);
+            } catch (\Throwable $e) {}
+        }
 
         array_unshift($data['published_faqs'], [
             'id' => 'FAQ-' . time(),
@@ -4097,6 +4916,21 @@ class DoctorAdminHubService
         }
 
         $this->setClinicState($this->getStoreOrdersStorageKey(), $data);
+
+        // Sync with patient session orders if active
+        $patientOrders = session()->get('clinic_store_orders', []);
+        foreach ($patientOrders as &$pOrd) {
+            if ($pOrd['id'] === $orderId) {
+                $pOrd['status'] = match ($status) {
+                    'delivered' => 'تم التسليم',
+                    'shipping' => 'خرج للشحن',
+                    'cancelled' => 'ملغي',
+                    default => 'قيد التجهيز',
+                };
+                break;
+            }
+        }
+        session()->put('clinic_store_orders', $patientOrders);
 
         $this->logAction(
             'store_order_updated',

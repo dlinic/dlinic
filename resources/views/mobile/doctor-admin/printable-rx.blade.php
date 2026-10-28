@@ -30,30 +30,41 @@
                     </div>
                 </div>
 
-                <!-- 🔹 2. بيانات المريض والعلامات الحيوية (Patient Pediatric Vitals) -->
-                <div class="bg-blue-50/80 rounded-2xl p-2.5 border border-blue-200/60 flex items-center justify-between text-[10px] font-bold text-slate-800">
-                    <div class="flex items-center gap-2">
+                <!-- 🔹 2. بيانات المريض والعلامات الحيوية (Patient Clinical Vitals) -->
+                <div class="bg-blue-50/80 rounded-2xl p-2.5 border border-blue-200/60 flex items-center justify-between text-[10px] font-bold text-slate-800 flex-wrap gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <span>المريض: <strong class="text-blue-950 font-black">{{ $data['patient_name'] }}</strong></span>
                         <span>•</span>
                         <span>العمر: <strong class="font-mono text-slate-700">{{ $data['patient_age'] }}</strong></span>
+                        @if(!empty($data['gestational_age']))
+                            <span>•</span>
+                            <span class="bg-blue-200/70 text-blue-950 px-2 py-0.5 rounded-lg text-[9px] font-bold font-cairo">عمر الحمل: {{ $data['gestational_age'] }}</span>
+                        @endif
                     </div>
 
-                    <div class="flex items-center gap-2 font-mono">
+                    <div class="flex items-center gap-1.5 font-mono flex-wrap">
                         @if(!empty($data['patient_weight']) && $data['patient_weight'] !== '-')
                             <span class="bg-blue-200/70 text-blue-900 px-2 py-0.5 rounded-lg text-[9px]">الوزن: {{ $data['patient_weight'] }}</span>
                         @endif
                         @if(!empty($data['patient_bp']))
                             <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-lg text-[9px]">BP: {{ $data['patient_bp'] }}</span>
                         @endif
+                        @if(!empty($data['fetal_heart_rate']))
+                            <span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-lg text-[9px] font-cairo">نبض الجنين: {{ $data['fetal_heart_rate'] }}</span>
+                        @endif
                         @if(!empty($data['temperature']))
-                            <span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-lg text-[9px]">{{ $data['temperature'] }}</span>
+                            <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-lg text-[9px]">{{ $data['temperature'] }}</span>
                         @endif
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between text-[9px] text-slate-500 border-b border-slate-200/70 pb-2 px-1">
-                    <span>التشخيص: <strong class="text-slate-800 font-bold">{{ $data['diagnosis'] }}</strong></span>
-                    <span>التاريخ: <strong class="font-mono text-slate-700">{{ $data['date'] }}</strong></span>
+                <div class="flex items-start justify-between text-[9px] text-slate-500 border-b border-slate-200/70 pb-2 px-1 gap-4">
+                    <div class="flex-1 min-w-0">
+                        <span>التشخيص: <strong class="text-slate-800 font-bold leading-relaxed">{{ $data['diagnosis'] }}</strong></span>
+                    </div>
+                    <div class="shrink-0 text-left">
+                        <span>التاريخ: <strong class="font-mono text-slate-700 whitespace-nowrap">{{ $data['date'] }}</strong></span>
+                    </div>
                 </div>
 
                 <!-- 🔹 3. جسم الروشتة والأدوية (℞ Prescription List) -->
@@ -68,8 +79,9 @@
                     <div class="space-y-3 pr-2">
                         @foreach ($data['medicines'] as $med)
                             <div class="border-r-2 border-blue-600 pr-2.5 space-y-0.5">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="text-xs font-mono font-black text-blue-950">{{ $med['num'] }}. {{ $med['name'] }}</h4>
+                                <div class="flex items-center justify-start gap-1.5 font-mono font-black text-xs text-blue-950" dir="ltr">
+                                    <span class="text-blue-600 font-bold">{{ $med['num'] }}.</span>
+                                    <span>{{ $med['name'] }}</span>
                                 </div>
                                 <p class="text-[10px] font-bold text-slate-800 font-cairo leading-relaxed">
                                     {{ $med['dose'] }}
@@ -96,28 +108,74 @@
                 <!-- 🔹 5. التذييل والختم والـ QR للتحقق (Footer & Official Stamp) -->
                 <div class="border-t border-slate-200 pt-3 flex items-end justify-between">
                     <!-- باركود و QR للتحقق بالصيدلية -->
-                    <div class="flex items-center gap-2">
-                        <div class="w-12 h-12 bg-slate-100 rounded-xl border border-slate-300 p-1 flex items-center justify-center">
-                            <!-- SVG QR Placeholder -->
-                            <svg class="w-full h-full text-slate-800" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm10-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm14 0h2v2h-2v-2zm-4 0h2v2h-2v-2zm2 2h2v2h-2v-2zm2 2h2v2h-2v-2zm-4 0h2v2h-2v-2z"/>
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-13 h-13 bg-white rounded-xl border border-slate-300 p-1 flex items-center justify-center shadow-2xs">
+                            <!-- High-detail crisp SVG QR pattern -->
+                            <svg class="w-full h-full text-slate-900" viewBox="0 0 33 33" fill="currentColor">
+                                <!-- Top-Left Target -->
+                                <rect x="2" y="2" width="7" height="7" fill="currentColor"/>
+                                <rect x="3" y="3" width="5" height="5" fill="white"/>
+                                <rect x="4" y="4" width="3" height="3" fill="currentColor"/>
+                                <!-- Top-Right Target -->
+                                <rect x="24" y="2" width="7" height="7" fill="currentColor"/>
+                                <rect x="25" y="3" width="5" height="5" fill="white"/>
+                                <rect x="26" y="4" width="3" height="3" fill="currentColor"/>
+                                <!-- Bottom-Left Target -->
+                                <rect x="2" y="24" width="7" height="7" fill="currentColor"/>
+                                <rect x="3" y="25" width="5" height="5" fill="white"/>
+                                <rect x="4" y="26" width="3" height="3" fill="currentColor"/>
+                                <!-- Alignment Pattern -->
+                                <rect x="22" y="22" width="5" height="5" fill="currentColor"/>
+                                <rect x="23" y="23" width="3" height="3" fill="white"/>
+                                <rect x="24" y="24" width="1" height="1" fill="currentColor"/>
+                                <!-- Data modules -->
+                                <rect x="11" y="3" width="2" height="2"/>
+                                <rect x="15" y="3" width="2" height="2"/>
+                                <rect x="19" y="3" width="2" height="2"/>
+                                <rect x="12" y="7" width="2" height="2"/>
+                                <rect x="16" y="7" width="2" height="2"/>
+                                <rect x="20" y="7" width="2" height="2"/>
+                                <rect x="3" y="11" width="2" height="2"/>
+                                <rect x="7" y="11" width="2" height="2"/>
+                                <rect x="11" y="11" width="2" height="2"/>
+                                <rect x="15" y="11" width="2" height="2"/>
+                                <rect x="19" y="11" width="2" height="2"/>
+                                <rect x="23" y="11" width="2" height="2"/>
+                                <rect x="27" y="11" width="2" height="2"/>
+                                <rect x="3" y="15" width="2" height="2"/>
+                                <rect x="7" y="15" width="2" height="2"/>
+                                <rect x="13" y="15" width="3" height="3"/>
+                                <rect x="18" y="15" width="2" height="2"/>
+                                <rect x="25" y="15" width="2" height="2"/>
+                                <rect x="29" y="15" width="2" height="2"/>
+                                <rect x="3" y="19" width="2" height="2"/>
+                                <rect x="7" y="19" width="2" height="2"/>
+                                <rect x="11" y="19" width="2" height="2"/>
+                                <rect x="15" y="19" width="2" height="2"/>
+                                <rect x="27" y="19" width="2" height="2"/>
+                                <rect x="11" y="23" width="2" height="2"/>
+                                <rect x="15" y="23" width="2" height="2"/>
+                                <rect x="11" y="27" width="2" height="2"/>
+                                <rect x="15" y="27" width="2" height="2"/>
+                                <rect x="29" y="27" width="2" height="2"/>
                             </svg>
                         </div>
-                        <div class="text-[8px] text-slate-400 font-mono">
-                            <span class="block font-bold text-slate-700">Digital Rx Verification</span>
-                            <span>مسح الكود للصرف الآمن</span>
+                        <div class="text-[8px] text-slate-500 font-mono space-y-0.5">
+                            <span class="block font-black text-slate-900 tracking-tight">E-Prescription Verified</span>
+                            <span class="block text-blue-900 font-bold">كود الروشتة: {{ $data['rx_code'] }}</span>
+                            <span class="block text-[7.5px] text-slate-400">صالح للصرف بصيدليات الجمهورية</span>
                         </div>
                     </div>
 
                     <!-- الختم الرسمي وتوقيع الطبيب -->
                     <div class="text-center relative">
                         <!-- ختم العيادة الافتراضي الأنيق -->
-                        <div class="w-20 h-10 border border-dashed border-blue-600/70 rounded-full flex flex-col items-center justify-center rotate-[-4deg] bg-blue-50/50 text-[7px] text-blue-900 font-bold leading-none py-1">
-                            <span>{{ $data['doctor_name'] }}</span>
-                            <span class="font-mono text-[6.5px] text-blue-700">CLINIC VERIFIED</span>
-                            <span>{{ $data['specialty_name'] ?? 'الطب العام' }}</span>
+                        <div class="w-24 h-12 border-2 border-dashed border-blue-700/80 rounded-full flex flex-col items-center justify-center rotate-[-4deg] bg-blue-50/70 text-[7.5px] text-blue-950 font-black leading-tight py-1 px-2 shadow-2xs">
+                            <span class="truncate max-w-[85px]">{{ $data['doctor_name'] }}</span>
+                            <span class="font-mono text-[6px] text-emerald-700 tracking-wider font-black">CLINIC VERIFIED ✓</span>
+                            <span class="text-[6.5px] text-blue-800">{{ $data['specialty_name'] ?? 'الطب العام' }}</span>
                         </div>
-                        <span class="text-[8px] text-slate-500 block mt-1 font-cairo">توقيع الطبيب المعالج</span>
+                        <span class="text-[8px] text-slate-600 block mt-1 font-bold font-cairo">توقيع وختم الطبيب المعالج</span>
                     </div>
                 </div>
 

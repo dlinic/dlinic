@@ -24,15 +24,29 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
-        <!-- 2. مركز المساعدة والأسئلة الشائعة -->
-        <a href="#faq" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+        <!-- 2. المحادثة والاستشارة الطبية الفورية -->
+        <a href="/mobile/telehealth/chat" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0 border border-slate-500/20">
-                    <span class="material-symbols-outlined text-[18px]">help</span>
+                <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
+                    <span class="material-symbols-outlined text-[18px]">forum</span>
                 </div>
                 <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">مركز المساعدة والأسئلة الشائعة</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">إرشادات حجز المواعيد والتحاليل</span>
+                    <span class="text-xs font-black text-clinic-text block truncate">المحادثة والاستشارة الطبية</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">تواصل مباشر مع الطبيب وفريق العيادة</span>
+                </div>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
+        </a>
+
+        <!-- 3. مركز المساعدة والأسئلة الشائعة -->
+        <a href="/mobile/telehealth/qa" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0 border border-slate-500/20">
+                    <span class="material-symbols-outlined text-[18px]">quiz</span>
+                </div>
+                <div class="text-right min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">بنك الأسئلة الشائعة واستشر الطبيب</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">إجابات طبية موثوقة وإرشادات حجز المواعيد</span>
                 </div>
             </div>
             <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>

@@ -6,21 +6,28 @@
 
         <div class="p-4 space-y-4 pb-28 text-right">
 
-            {{-- إجمالي الإيراد الشهري --}}
-            <div class="bg-clinic-primary text-white rounded-3xl p-5 shadow-xs space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-[10px] text-white/80 font-bold">إجمالي الإيرادات — {{ $data['period'] }}</span>
-                    <span class="material-symbols-outlined text-[20px] text-white/60">bar_chart</span>
-                </div>
-                <span class="text-2xl font-black font-mono block">{{ $data['totals']['revenue'] }}</span>
-                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/20 text-[10px]">
-                    <span>مدفوع: <strong class="font-mono">{{ $data['totals']['paid'] }}</strong></span>
-                    <span>قيد الانتظار: <strong class="font-mono">{{ $data['totals']['pending'] }}</strong></span>
-                    <span>مسترد: <strong class="font-mono">{{ $data['totals']['refunded'] }}</strong></span>
-                    <span>فشل: <strong class="font-mono">{{ $data['totals']['failed'] }}</strong></span>
-                </div>
-                <div class="text-[9px] text-white/70 pt-1">
-                    إجمالي المواعيد المدفوعة: <strong class="font-mono">{{ $data['totals']['appointments'] }} موعد</strong>
+            <!-- كارت ملخص الإيرادات والخزينة (Mesh Gradient Identical to Section 2) -->
+            <div class="mesh-gradient text-white rounded-3xl p-5 shadow-lg border border-white/15 space-y-3 relative overflow-hidden">
+                <div class="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDgwIDQwIj48cGF0aCBkPSJNMCAyMEgxNUwyMCA1TDI1IDM1TDMwIDE1TDM1IDI1TDQwIDIwSDgwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+')] bg-[length:80px_40px] pointer-events-none"></div>
+                <div class="relative z-10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-white/95 border border-white/20 shadow-2xs">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span>إجمالي الإيرادات — {{ $data['period'] }}</span>
+                        </div>
+                        <span class="material-symbols-outlined text-[20px] text-white/70">query_stats</span>
+                    </div>
+                    <span class="text-3xl font-black font-mono block tracking-tight">{{ $data['totals']['revenue'] }}</span>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/20 text-[10px]">
+                        <span>مدفوع: <strong class="font-mono text-emerald-300">{{ $data['totals']['paid'] }}</strong></span>
+                        <span>قيد الانتظار: <strong class="font-mono text-amber-300">{{ $data['totals']['pending'] }}</strong></span>
+                        <span>مسترد: <strong class="font-mono text-sky-200">{{ $data['totals']['refunded'] }}</strong></span>
+                        <span>فشل: <strong class="font-mono text-rose-300">{{ $data['totals']['failed'] }}</strong></span>
+                    </div>
+                    <div class="text-[9.5px] text-white/80 pt-1 border-t border-white/15 flex items-center justify-between">
+                        <span>إجمالي المواعيد المحصلة:</span>
+                        <strong class="font-mono text-white text-[11px]">{{ $data['totals']['appointments'] }} موعد</strong>
+                    </div>
                 </div>
             </div>
 
