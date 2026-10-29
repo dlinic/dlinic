@@ -42,15 +42,15 @@
             <div class="grid grid-cols-3 gap-2" id="record-type-selector">
                 <button type="button"
                         class="rec-type-btn py-2 px-1 rounded-xl bg-rose-500 text-white text-[10px] font-bold shadow-2xs cursor-pointer text-center transition-all truncate"
-                        data-type="حساسية">حساسية جديدة
+                        data-type="allergy">حساسية جديدة
                 </button>
                 <button type="button"
                         class="rec-type-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-type="مرض مزمن">مرض مزمن
+                        data-type="chronic_disease">مرض مزمن
                 </button>
                 <button type="button"
                         class="rec-type-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-type="عملية جراحية">عملية جراحية
+                        data-type="surgery">عملية جراحية
                 </button>
             </div>
         </div>

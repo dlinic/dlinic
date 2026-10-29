@@ -6,12 +6,12 @@
  * This script controls all dynamic interactions on the mobile patient home screen:
  * 1. Initializing UI components (real-time clock, theme toggle, sliding side drawer).
  * 2. Fetching clinic branding from API and applying custom CSS variables on the fly.
- * 3. Fetching patient health overview and upcoming appointment data to hydrate the DOM.
+ * 3. Keep patient and appointment data from the authenticated server-rendered view.
  */
 
 // Import services for theme, branding, API consumer, side drawer, and simulator clock
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
-import { fetchClinicBranding, fetchPatientHomeData } from '../services/apiService.js';
+import { fetchClinicBranding } from '../services/apiService.js';
 import { initDrawer } from '../services/drawerManager.js';
 import { initSimulatorClock } from '../services/simulatorClock.js';
 
@@ -52,12 +52,6 @@ export async function initHomePage() {
     // Fetch clinic colors from API and update CSS variables (:root)
     await loadClinicBranding();
 
-    // --------------------------------------------------------------------------
-    // Step 3: Load Patient Home Dashboard Feed
-    // --------------------------------------------------------------------------
-    
-    // Fetch patient vitals and upcoming appointment to populate DOM elements
-    await loadHomeData();
 }
 
 if (document.readyState === 'loading') {
@@ -166,98 +160,5 @@ async function loadClinicBranding() {
         }
     } catch (e) {
         console.warn('[homePage] Could not load clinic branding:', e);
-    }
-}
-
-/**
- * Fetches patient dashboard data and populates screen cards.
- *
- * Elements Hydrated:
- * - `#patient-greeting`: Patient personalized greeting (e.g. "أهلاً بك، محمد عبد الله 👋")
- * - `#patient-status-summary`: Medical health status summary box
- * - `#apt-type`: Appointment specialty/type title
- * - `#apt-doctor`: Doctor consultation modality info
- * - `#apt-time`: Formatted date and time string
- * - `#apt-branch`: Clinic branch location name
- *
- * @async
- * @returns {Promise<void>}
- */
-async function loadHomeData() {
-    try {
-        state.isLoading = true;
-
-        // 1. Fetch patient home feed from apiService (with automatic fallback to mock)
-        const response = await fetchPatientHomeData();
-        const homeData = response.data || response;
-
-        // ----------------------------------------------------------------------
-        // 2. Populate Patient Health Card
-        // ----------------------------------------------------------------------
-        if (homeData.patient) {
-            state.patient = homeData.patient;
-
-            const greetingEl = document.getElementById('patient-greeting');
-            const statusEl = document.getElementById('patient-status-summary');
-
-            // Set greeting text
-            if (greetingEl) {
-                greetingEl.textContent = `أهلاً بك، ${homeData.patient.name} 👋`;
-            }
-
-            // Set medical summary text
-            if (statusEl && homeData.patient.health_status_summary) {
-                statusEl.textContent = homeData.patient.health_status_summary;
-            }
-
-            // Hydrate vitals if present
-            const vitalBp = document.getElementById('vital-bp');
-            if (vitalBp && homeData.patient.bp) vitalBp.textContent = homeData.patient.bp;
-            
-            const vitalHr = document.getElementById('vital-hr');
-            if (vitalHr && homeData.patient.hr) vitalHr.textContent = homeData.patient.hr;
-
-            const vitalRx = document.getElementById('vital-rx');
-            if (vitalRx && homeData.patient.rx) vitalRx.textContent = homeData.patient.rx;
-        }
-
-        // ----------------------------------------------------------------------
-        // 3. Populate Upcoming Appointment Spotlight Card
-        // ----------------------------------------------------------------------
-        const apt = homeData.upcoming_appointment;
-        if (apt) {
-            state.upcomingAppointment = apt;
-
-            const aptTypeEl = document.getElementById('apt-type');
-            const aptDoctorEl = document.getElementById('apt-doctor');
-            const aptTimeEl = document.getElementById('apt-time');
-            const aptBranchEl = document.getElementById('apt-branch');
-
-            // Hydrate appointment type
-            if (aptTypeEl && apt.type) {
-                aptTypeEl.textContent = apt.type;
-            }
-
-            // Hydrate doctor name / modality
-            if (aptDoctorEl && apt.doctor) {
-                aptDoctorEl.textContent = apt.doctor;
-            }
-
-            // Hydrate formatted date and time
-            if (aptTimeEl) {
-                const datePart = apt.date_formatted || apt.date || '';
-                const timePart = apt.time || '';
-                aptTimeEl.textContent = `${datePart} - ${timePart}`.trim().replace(/^-|-$/, '');
-            }
-
-            // Hydrate branch name
-            if (aptBranchEl && apt.branch) {
-                aptBranchEl.textContent = apt.branch;
-            }
-        }
-    } catch (error) {
-        console.error('[homePage] Failed to fetch home data:', error);
-    } finally {
-        state.isLoading = false;
     }
 }

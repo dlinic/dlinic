@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Mobile;
 
 use App\Http\Controllers\Controller;
+use App\Models\Patient;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Modules\Notification\Models\MobilePatientNotification;
 
 class NotificationsController extends Controller
 {
@@ -13,71 +15,69 @@ class NotificationsController extends Controller
      */
     public function index(Request $request): View
     {
-        $notifications = [
-            [
-                'id' => 1,
-                'type' => 'appointment',
-                'title' => 'تذكير بموعد الكشف القادم',
-                'body' => 'موعدك القادم مع أ.د. أحمد عبد الرحمن الشريف غداً في تمام الساعة 07:00 م بفرع مدينة نصر.',
-                'time' => 'منذ 15 دقيقة',
-                'unread' => true,
-                'icon' => 'calendar_clock',
-                'color' => 'primary',
-                'action_url' => route('mobile.appointments'),
-                'action_label' => 'عرض تفاصيل الحجز',
-            ],
-            [
-                'id' => 2,
-                'type' => 'prescription',
-                'title' => 'روشتة طبية جديدة معتمدة',
-                'body' => 'قام الطبيب بإصدار الروشتة الطبية الخاصة بمتابعة ضغط الدم، يمكنك مراجعة الجرعات ومواعيد الأدوية الآن.',
-                'time' => 'منذ ساعتين',
-                'unread' => true,
-                'icon' => 'prescriptions',
-                'color' => 'indigo',
-                'action_url' => route('mobile.profile.prescriptions'),
-                'action_label' => 'عرض الروشتة والأدوية',
-            ],
-            [
-                'id' => 3,
-                'type' => 'telehealth',
-                'title' => 'رسالة جديدة من العيادة',
-                'body' => 'أهلاً بك، تم تأكيد نتائج التحاليل الأخيرة وحالتك ممتازة ومستقرة، يمكنك التواصل عبر المحادثة لأي استفسار.',
-                'time' => 'منذ 5 ساعات',
-                'unread' => false,
-                'icon' => 'forum',
-                'color' => 'emerald',
-                'action_url' => route('mobile.chat'),
-                'action_label' => 'فتح المحادثة',
-            ],
-            [
-                'id' => 4,
-                'type' => 'store',
-                'title' => 'تم تأكيد طلبك من متجر العيادة',
-                'body' => 'تم تجهيز طلبك لجهاز قياس الضغط الرقمي وجارِ شحنه إلى عنوانك المسجل.',
-                'time' => 'أمس',
-                'unread' => false,
-                'icon' => 'local_shipping',
-                'color' => 'blue',
-                'action_url' => route('mobile.store.orders-history'),
-                'action_label' => 'تتبع الشحنة',
-            ],
-            [
-                'id' => 5,
-                'type' => 'vital',
-                'title' => 'تذكير بقياس الضغط اليومي',
-                'body' => 'حان موعد تسجيل قياس ضغط الدم والنبض في ملفك الصحي لمساعدة الطبيب على متابعة الخطة العلاجية بدقة.',
-                'time' => 'منذ يومين',
-                'unread' => false,
-                'icon' => 'favorite',
-                'color' => 'rose',
-                'action_url' => route('mobile.profile.blood-pressure'),
-                'action_label' => 'تسجيل القياس',
-            ],
-        ];
+        /** @var Patient $patient */
+        $patient = auth('patient')->user();
+        $clinicId = (int) session('active_clinic_id', $patient->clinic_id);
+        $notifications = MobilePatientNotification::query()
+            ->where('clinic_id', $clinicId)
+            ->where('patient_id', $patient->id)
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(fn (MobilePatientNotification $notification) => [
+                'id' => $notification->id,
+                'type' => $notification->type,
+                'title' => $notification->title,
+                'body' => $notification->message,
+                'time' => $notification->created_at?->format('Y/m/d H:i') ?? '',
+                'unread' => $notification->read_at === null,
+                'icon' => $notification->icon,
+                'color' => $notification->color,
+                'action_url' => $notification->action_url ?: route('mobile.home'),
+                'action_label' => $notification->action_label ?: 'فتح',
+            ]);
 
-        $unreadCount = collect($notifications)->where('unread', true)->count();
+        $unreadCount = $notifications->where('unread', true)->count();
 
         return view('mobile.notifications.index', compact('notifications', 'unreadCount'));
+    }
+
+    public function markRead(Request $request, int $notificationId)
+    {
+        $notification = $this->ownedNotification($request, $notificationId);
+        $notification->forceFill(['read_at' => now()])->save();
+
+        return response()->json(['success' => true]);
+    }
+
+    public function markAllRead(Request $request)
+    {
+        $patient = auth('patient')->user();
+        MobilePatientNotification::query()
+            ->where('clinic_id', (int) session('active_clinic_id', $patient->clinic_id))
+            ->where('patient_id', $patient->id)
+            ->whereNull('read_at')
+            ->update(['read_at' => now(), 'updated_at' => now()]);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function destroy(Request $request, int $notificationId)
+    {
+        $this->ownedNotification($request, $notificationId)->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    private function ownedNotification(Request $request, int $notificationId): MobilePatientNotification
+    {
+        $patient = auth('patient')->user();
+        abort_unless($patient instanceof Patient, 401);
+
+        return MobilePatientNotification::query()
+            ->where('clinic_id', (int) session('active_clinic_id', $patient->clinic_id))
+            ->where('patient_id', $patient->id)
+            ->whereKey($notificationId)
+            ->firstOrFail();
     }
 }

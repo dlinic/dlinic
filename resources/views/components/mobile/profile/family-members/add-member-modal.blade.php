@@ -112,7 +112,6 @@
                     name="member_blood"
                     id="member-input-blood"
                     :options="$bloodOptions"
-                    value="A+"
                     placeholder="اختر فصيلة الدم..."
                     triggerClass="h-11"
                 />
@@ -133,7 +132,7 @@
 
         <!-- الحساسية أو ملاحظات صحية -->
         <div class="space-y-1">
-            <label class="text-[10px] font-black text-clinic-text block">حساسية دوائية أو أمراض مزمنة (اختياري):</label>
+            <label class="text-[10px] font-black text-clinic-text block">ملاحظات صحية (اختياري):</label>
             <input type="text"
                    id="member-input-notes"
                    placeholder="مثلاً: حساسية البنسلين، أو لا توجد..."

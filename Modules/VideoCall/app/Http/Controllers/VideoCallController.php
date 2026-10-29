@@ -413,6 +413,7 @@ class VideoCallController extends Controller
                 'call_status' => $call->call_status,
                 'ice_servers' => $this->signalingService->getIceServers(),
                 'signal_url' => url('/api/v1/video-calls/'.$call->id.'/signal'),
+                'poll_url' => url('/api/v1/video-calls/'.$call->id.'/signals'),
                 'start_url' => url('/api/v1/video-calls/'.$call->id.'/start'),
                 'end_url' => url('/api/v1/video-calls/'.$call->id.'/end'),
             ],
@@ -451,6 +452,44 @@ class VideoCallController extends Controller
         );
 
         return response()->json($result);
+    }
+
+    /**
+     * Poll persisted WebRTC signals so a call does not depend on a configured
+     * WebSocket server. The same participant and join-window checks apply.
+     */
+    public function pollSignals(int $id, Request $request): JsonResponse
+    {
+        $access = $this->authorizedVideoCall($request, $id, true);
+        if (! $access) {
+            return response()->json([
+                'success' => false,
+                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'after_id' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $signals = \Modules\VideoCall\Models\VideoCallSignal::query()
+            ->where('clinic_id', $access['call']->clinic_id)
+            ->where('video_call_id', $access['call']->id)
+            ->where('id', '>', (int) ($validated['after_id'] ?? 0))
+            ->orderBy('id')
+            ->limit(100)
+            ->get(['id', 'sender_type', 'type', 'payload', 'created_at']);
+
+        return response()->json([
+            'success' => true,
+            'data' => $signals->map(static fn ($signal): array => [
+                'id' => (int) $signal->id,
+                'sender_type' => $signal->sender_type,
+                'type' => $signal->type,
+                'payload' => $signal->payload,
+                'created_at' => $signal->created_at?->toIso8601String(),
+            ])->values(),
+        ]);
     }
 
     /**

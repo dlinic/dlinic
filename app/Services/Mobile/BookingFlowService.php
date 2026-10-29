@@ -8,68 +8,60 @@ use App\Models\Patient;
 
 class BookingFlowService
 {
+    private function resolveBookingClinic(): ?\App\Models\Clinic
+    {
+        $actor = auth('patient')->user() ?? request()->user();
+        $clinicId = $actor?->clinic_id
+            ?? session('active_clinic_id')
+            ?? request()->query('clinic_id')
+            ?? request()->cookie('active_clinic_id');
+
+        if (! $clinicId && is_numeric(request()->query('doctor_id'))) {
+            $clinicId = \App\Models\ClinicStaff::whereKey((int) request()->query('doctor_id'))
+                ->where('staff_type', 'doctor')
+                ->value('clinic_id');
+        }
+
+        return $clinicId
+            ? \App\Models\Clinic::whereKey($clinicId)->where('status', 'active')->first()
+            : null;
+    }
+
     /**
      * Get Doctor Certificates, Awards & Qualifications Data
      */
     public function getDoctorCertificatesData(): array
     {
-        $doctor = \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
-        $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
-        $doctorTitle = $doctor?->title ?? 'استشاري أول طب الأطفال وحديثي الولادة';
-        $avatar = $doctor?->avatar ?? '/images/doctors/dr_sara_portrait.png';
-        $expYears = $doctor?->experience_years ?? 16;
+        $clinic = $this->resolveBookingClinic();
+        $doctor = $clinic
+            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->first()
+            : null;
+        $degrees = $doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_certificates')
+            ? $doctor->certificates()->orderByDesc('year')->get()->map(fn ($certificate) => [
+                'title' => $certificate->name,
+                'institution' => $certificate->institution,
+                'year' => $certificate->year,
+                'icon' => 'school',
+                'color' => 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+            ])->values()->all()
+            : [];
+        $awards = $doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_awards')
+            ? $doctor->awards()->orderByDesc('year')->get()->map(fn ($award) => [
+                'title' => $award->title,
+                'giver' => $award->organization,
+                'year' => $award->year,
+            ])->values()->all()
+            : [];
 
         return [
-            'doctor_name' => $doctorName,
-            'doctor_title' => $doctorTitle,
-            'avatar' => $avatar,
-            'stats' => [
-                ['value' => "+{$expYears}", 'label' => 'عاماً من الخبرة'],
-                ['value' => '+15K', 'label' => 'طفلاً معافى'],
-                ['value' => '100%', 'label' => 'اعتماد دولي'],
-            ],
-            'degrees' => [
-                [
-                    'title' => 'دكتوراه طب الأطفال والمبتسرين',
-                    'institution' => 'كلية الطب - جامعة القاهرة (قصر العيني)',
-                    'year' => '2014',
-                    'icon' => 'school',
-                    'color' => 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-                ],
-                [
-                    'title' => 'الزمالة البريطانية لطب الأطفال وصحة الطفل (MRCPCH)',
-                    'institution' => 'الكلية الملكية لطب الأطفال - لندن، المملكة المتحدة',
-                    'year' => '2017',
-                    'icon' => 'military_tech',
-                    'color' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-                ],
-                [
-                    'title' => 'عضو الجمعية الأوروبية لطب حديثي الولادة (ESPR)',
-                    'institution' => 'European Society for Paediatric Research - سويسرا',
-                    'year' => '2019',
-                    'icon' => 'verified_user',
-                    'color' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-                ],
-                [
-                    'title' => 'دبلوم متقدم في تغذية الرضع وحساسية الصدر',
-                    'institution' => 'المعهد الطبي المتخصص - لندن',
-                    'year' => '2021',
-                    'icon' => 'child_care',
-                    'color' => 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-                ],
-            ],
-            'awards' => [
-                [
-                    'title' => 'جائزة التميز الإكلينيكي في رعاية الخدج والمبتسرين',
-                    'giver' => 'الجمعية المصرية لطب الأطفال',
-                    'year' => '2023',
-                ],
-                [
-                    'title' => 'درع الريادة الطبية في مكافحة حساسية الصدر لدى الأطفال',
-                    'giver' => 'المؤتمر السنوي لطب الأطفال وحديثي الولادة',
-                    'year' => '2025',
-                ],
-            ],
+            'clinic_id' => $clinic?->id,
+            'clinic_name' => $clinic?->name,
+            'doctor_name' => $doctor?->name,
+            'doctor_title' => $doctor?->title ?: $doctor?->specialty,
+            'avatar' => $doctor?->avatar_url,
+            'experience_years' => $doctor?->experience_years,
+            'degrees' => $degrees,
+            'awards' => $awards,
         ];
     }
 
@@ -78,146 +70,36 @@ class BookingFlowService
      */
     public function getDoctorStoriesData(): array
     {
-        $doctor = \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
-        $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
-        $doctorTitle = $doctor?->title ?? 'استشاري أول طب الأطفال وحديثي الولادة';
-        $avatar = $doctor?->avatar ?? '/images/doctors/dr_sara_portrait.png';
+        $clinic = $this->resolveBookingClinic();
+        $doctor = $clinic
+            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->first()
+            : null;
+        $patient = auth('patient')->user();
+        $stories = $clinic && \Illuminate\Support\Facades\Schema::hasTable('stories')
+            ? \Modules\ClinicVideo\Models\Story::query()->active()
+                ->where('clinic_id', $clinic->id)
+                ->withPatientInteractions($patient?->id)
+                ->orderByDesc('uploaded_at')
+                ->limit(30)
+                ->get()
+                ->map(fn ($story) => [
+                    'id' => $story->id,
+                    'title' => $story->title ?: 'فيديو من العيادة',
+                    'video_url' => $story->video_url,
+                    'duration' => gmdate('i:s', (int) $story->duration_seconds),
+                    'views' => (int) $story->views_count,
+                    'likes' => (int) $story->likes_count,
+                    'uploaded_at' => $story->uploaded_at?->translatedFormat('d F Y - h:i A'),
+                ])->values()->all()
+            : [];
 
         return [
-            'doctor_name' => $doctorName,
-            'doctor_title' => $doctorTitle,
-            'doctor_avatar' => $avatar,
-            'stats' => [
-                ['label' => 'فيديوهات توعوية', 'value' => '24+'],
-                ['label' => 'مشاهدة إجمالية', 'value' => '65.4K'],
-                ['label' => 'محتوى معتمد', 'value' => '100%'],
-            ],
-            'reels' => [
-                [
-                    'id' => 1,
-                    'title' => 'نصيحة اليوم',
-                    'icon' => 'child_care',
-                    'color' => 'from-rose-500 via-pink-500 to-amber-400',
-                    'seen' => false,
-                    'image' => 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=300&auto=format&fit=crop&q=80',
-                    'duration' => '0:45',
-                    'views' => '2.4K',
-                    'category' => 'نصائح طبية',
-                ],
-                [
-                    'id' => 2,
-                    'title' => 'حرارة الرضيع',
-                    'icon' => 'device_thermostat',
-                    'color' => 'from-blue-500 via-indigo-500 to-cyan-400',
-                    'seen' => false,
-                    'image' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=300&auto=format&fit=crop&q=80',
-                    'duration' => '0:58',
-                    'views' => '4.2K',
-                    'category' => 'إرشادات طوارئ',
-                ],
-                [
-                    'id' => 3,
-                    'title' => 'جلسات الاستنشاق',
-                    'icon' => 'pulmonology',
-                    'color' => 'from-purple-500 via-fuchsia-500 to-pink-500',
-                    'seen' => false,
-                    'image' => 'https://images.unsplash.com/photo-1551076805-e1869033e561?w=300&auto=format&fit=crop&q=80',
-                    'duration' => '1:12',
-                    'views' => '3.9K',
-                    'category' => 'إجراءات علاجية',
-                ],
-                [
-                    'id' => 4,
-                    'title' => 'فطام الطفل',
-                    'icon' => 'restaurant',
-                    'color' => 'from-emerald-500 via-teal-500 to-cyan-400',
-                    'seen' => false,
-                    'image' => 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=300&auto=format&fit=crop&q=80',
-                    'duration' => '1:30',
-                    'views' => '5.1K',
-                    'category' => 'وقاية وتغذية',
-                ],
-                [
-                    'id' => 5,
-                    'title' => 'سؤال وجواب',
-                    'icon' => 'quiz',
-                    'color' => 'from-amber-500 via-orange-500 to-rose-400',
-                    'seen' => true,
-                    'image' => 'https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7?w=300&auto=format&fit=crop&q=80',
-                    'duration' => '0:50',
-                    'views' => '6.8K',
-                    'category' => 'أسئلة شائعة',
-                ],
-            ],
-            'categories' => [
-                ['id' => 'all', 'label' => 'الكل', 'icon' => 'grid_view'],
-                ['id' => 'tips', 'label' => 'نصائح طبية', 'icon' => 'verified'],
-                ['id' => 'emergency', 'label' => 'إرشادات طوارئ', 'icon' => 'e911_emergency'],
-                ['id' => 'procedures', 'label' => 'إجراءات علاجية', 'icon' => 'medical_services'],
-                ['id' => 'prevention', 'label' => 'وقاية وتغذية', 'icon' => 'nutrition'],
-            ],
-            'stories' => [
-                [
-                    'id' => 1,
-                    'title' => 'أهم 5 علامات لسلامة نمو الطفل ومتابعة منحنيات الوزن والطول',
-                    'synopsis' => 'دليل عملي للأمهات لفهم تطور المهارات الحركية والإدراكية ومتابعة جدول أوزان الأطفال المعتمدة.',
-                    'duration' => '02:45',
-                    'thumbnail' => 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=600&auto=format&fit=crop&q=80',
-                    'category' => 'نصائح طبية',
-                    'category_slug' => 'tips',
-                    'views' => '5.8K',
-                    'likes' => '1.8K',
-                    'likes_count' => 1840,
-                    'time_ago' => 'منذ يومين',
-                    'badge' => 'الأكثر مشاهدة 🔥',
-                    'tags' => ['صحة_الأطفال', 'منحنيات_النمو', 'حديثي_الولادة'],
-                ],
-                [
-                    'id' => 2,
-                    'title' => 'كيف تتعاملين مع ارتفاع الحرارة المفاجئ والتشنج الحراري؟',
-                    'synopsis' => 'خطوات الإسعاف الأولي العاجل في المنزل وطريقة الكمادات الصحيحة وجرعات خافض الحرارة حسب وزن الطفل.',
-                    'duration' => '03:15',
-                    'thumbnail' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=600&auto=format&fit=crop&q=80',
-                    'category' => 'إرشادات طوارئ',
-                    'category_slug' => 'emergency',
-                    'views' => '11.4K',
-                    'likes' => '4.2K',
-                    'likes_count' => 4210,
-                    'time_ago' => 'منذ 3 أيام',
-                    'badge' => 'إرشادات عاجلة ⚠️',
-                    'tags' => ['طوارئ', 'حرارة_الأطفال', 'التشنج_الحراري'],
-                ],
-                [
-                    'id' => 3,
-                    'title' => 'شرح تفصيلي ومبسط: متى يحتاج الطفل جلسة استنشاق (نيبولايزر)؟',
-                    'synopsis' => 'الفرق بين نزلات البرد العادية والتهاب الشعب الهوائية، وكيفية استخدام جهاز الاستنشاق بأمان في البيت.',
-                    'duration' => '04:10',
-                    'thumbnail' => 'https://images.unsplash.com/photo-1551076805-e1869033e561?w=600&auto=format&fit=crop&q=80',
-                    'category' => 'إجراءات علاجية',
-                    'category_slug' => 'procedures',
-                    'views' => '8.2K',
-                    'likes' => '3.1K',
-                    'likes_count' => 3120,
-                    'time_ago' => 'منذ أسبوع',
-                    'badge' => 'فيديو توضيحي 🩺',
-                    'tags' => ['حساسية_الصدر', 'النيبولايزر', 'صحة_الطفل'],
-                ],
-                [
-                    'id' => 4,
-                    'title' => 'الدليل الغذائي المتكامل لتقوية مناعة الأطفال والوقاية من نزلات البرد',
-                    'synopsis' => 'أفضل الأطعمة الطبيعية الغنية بالزنك وفيتامين سي لدعم الجهاز المناعي في فترات تغيير الفصول والمدارس.',
-                    'duration' => '03:40',
-                    'thumbnail' => 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=600&auto=format&fit=crop&q=80',
-                    'category' => 'وقاية وتغذية',
-                    'category_slug' => 'prevention',
-                    'views' => '7.5K',
-                    'likes' => '2.8K',
-                    'likes_count' => 2830,
-                    'time_ago' => 'منذ أسبوعين',
-                    'badge' => 'نصيحة غذائية 🥗',
-                    'tags' => ['تغذية_الأطفال', 'المناعة', 'فيتامينات'],
-                ],
-            ],
+            'clinic_name' => $clinic?->name,
+            'clinic_id' => $clinic?->id,
+            'doctor_name' => $doctor?->name,
+            'doctor_title' => $doctor?->title ?: $doctor?->specialty,
+            'doctor_avatar' => $doctor?->avatar_url,
+            'stories' => $stories,
         ];
     }
 
@@ -226,20 +108,18 @@ class BookingFlowService
      */
     public function getHomeVisitData(): array
     {
+        $clinic = $this->resolveBookingClinic();
+        $doctor = $clinic
+            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->first()
+            : null;
+
         return [
-            'fee' => '800 ج.م',
-            'duration' => '40 - 50 دقيقة',
-            'includes' => [
-                'كشف إكلينيكي كامل من الطبيب الاستشاري بالمنزل للطفل',
-                'فحص الصدر بالسماعة وقياس نسبة الأكسجين والحرارة والوزن',
-                'جلسة استنشاق موسعة للشعب الهوائية متنقلة عند اللزوم',
-                'كتابة الروشتة العلاجية وإرشادات التغذية والمتابعة للأم',
-            ],
-            'available_zones' => [
-                'المعادي والمقطم والتجمع الخامس',
-                'الشيخ زايد ومدينة 6 أكتوبر',
-                'مدينة نصر ومصر الجديدة والدقي',
-            ],
+            'available' => $clinic !== null && $clinic->branches()->where('status', 'active')->exists(),
+            'clinic_id' => $clinic?->id,
+            'clinic_name' => $clinic?->name,
+            'clinic_phone' => $clinic?->doctor_phone,
+            'doctor_name' => $doctor?->name,
+            'booking_url' => $clinic ? route('mobile.booking', ['clinic_id' => $clinic->id, 'visit_type' => 'home_visit']) : null,
         ];
     }
 
@@ -561,53 +441,33 @@ class BookingFlowService
             $branchId = $appointment->branch_id;
             $clinicId = $appointment->clinic_id;
 
-            // Compute patient turn in the day's queue
             $myTurn = $appointment->queue_number ? (int) $appointment->queue_number : null;
-            if (! $myTurn) {
-                $myTurn = Appointment::withoutGlobalScopes()
-                    ->where('clinic_id', $clinicId)
-                    ->where('branch_id', $branchId)
-                    ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                    ->whereDate('appointment_date', $dateStr)
-                    ->where('id', '<=', $appointment->id)
-                    ->whereNotIn('status', ['cancelled', 'rejected'])
-                    ->count();
 
-                if ($myTurn <= 0) {
-                    $myTurn = 1;
-                }
-            }
-
-            // Current serving patient
             $currentServing = Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
                 ->where('branch_id', $branchId)
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->whereDate('appointment_date', $dateStr)
                 ->where('queue_status', 'in_consultation')
+                ->orderBy('queue_number')
                 ->first();
 
-            $currentTurn = $currentServing ? (int) ($currentServing->queue_number ?: 1) : max(0, $myTurn - 2);
-
-            // Remaining patients ahead
-            $remainingPatients = Appointment::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->where('branch_id', $branchId)
-                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                ->whereDate('appointment_date', $dateStr)
-                ->where('id', '<', $appointment->id)
-                ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
-                ->count();
-
-            $estimatedMinutes = max(5, $remainingPatients * 15);
-            $estimatedWaitTime = $remainingPatients === 0 ? 'أقل من 5 دقائق' : "{$estimatedMinutes} دقيقة";
-
-            $docName = $appointment->doctor?->name ?? 'طبيب العيادة';
-            $room = $appointment->branch?->name
-                ? ('عيادة '.($appointment->service?->title ?: 'الكشف').' - '.$appointment->branch->name)
-                : 'غير محدد';
-
-            $doctorStatus = $currentServing ? 'الطبيب متواجد حالياً ويقوم بالكشف' : 'لا توجد حالة مباشرة متاحة حالياً';
+            $currentTurn = $currentServing?->queue_number ? (int) $currentServing->queue_number : null;
+            $remainingPatients = $myTurn
+                ? Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
+                    ->where('branch_id', $branchId)
+                    ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->whereDate('appointment_date', $dateStr)
+                    ->whereNotNull('queue_number')
+                    ->where('queue_number', '<', $myTurn)
+                    ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
+                    ->count()
+                : null;
+            $estimatedWaitTime = 'غير متاح من بيانات العيادة الحالية';
+            $doctorStatus = $currentServing
+                ? 'يوجد موعد مسجل قيد الكشف حالياً.'
+                : 'لا توجد حالة مباشرة مسجلة حالياً.';
 
             // Recent history
             $recentHistory = Appointment::withoutGlobalScopes()
@@ -623,7 +483,7 @@ class BookingFlowService
                     return [
                         'turn' => (int) ($item->queue_number ?: $item->id),
                         'status' => $item->queue_status === 'in_consultation' ? 'داخل غرفة الكشف حالياً' : 'مكتمل وتمت المغادرة',
-                        'time' => $item->called_in_at ? date('h:i A', strtotime($item->called_in_at)) : 'منذ قليل',
+                        'time' => $item->called_in_at ? date('h:i A', strtotime($item->called_in_at)) : 'الوقت غير مسجل',
                     ];
                 })->all();
 
@@ -632,10 +492,11 @@ class BookingFlowService
                 'appointment_id' => $appointment->id,
                 'booking_id' => $appointment->booking_code,
                 'doctor_name' => $docName,
-                'current_turn' => $currentTurn ?: max(1, $myTurn - 1),
+                'current_turn' => $currentTurn,
                 'my_turn' => $myTurn,
                 'remaining_patients' => $remainingPatients,
                 'estimated_wait_time' => $estimatedWaitTime,
+                'clinic_phone' => $appointment->branch?->phone ?: $appointment->clinic?->phone,
                 'clinic_room' => $room,
                 'doctor_status' => $doctorStatus,
                 'recent_history' => $recentHistory,
@@ -663,11 +524,12 @@ class BookingFlowService
     public function getWaitlistData(): array
     {
         return [
-            'doctor_name' => 'غير محدد',
-            'requested_date' => 'الأحد 22 أكتوبر 2026',
-            'waitlist_position' => 2,
-            'status' => 'على قائمة الانتظار الذكية',
-            'alert_policy' => 'سيتم إشعارك فوراً عبر الـ SMS وواتساب في حال اعتذار أي مريض أو توفر موعد شاغر.',
+            'registered' => false,
+            'doctor_name' => null,
+            'requested_date' => null,
+            'waitlist_position' => null,
+            'status' => 'غير مسجل في قائمة الانتظار',
+            'alert_policy' => 'لا يوجد تسجيل انتظار مرتبط بحسابك حالياً.',
         ];
     }
 
@@ -752,13 +614,6 @@ class BookingFlowService
                         return $apt;
                     }
                 }
-            }
-
-            if ($actor instanceof Patient) {
-                return Appointment::with($relations)
-                    ->whereIn('patient_id', $this->patientIds($actor))
-                    ->latest('id')
-                    ->first();
             }
 
             return null;

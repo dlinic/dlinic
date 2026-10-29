@@ -10,11 +10,11 @@
             <div class="flex items-center gap-1.5 p-1 bg-clinic-bg-subtle rounded-2xl border border-clinic-border/60">
                 <button type="button" onclick="switchQATab('pending')" id="tab-btn-pending" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl bg-clinic-primary text-white shadow-xs transition-all flex items-center justify-center gap-1.5">
                     <span>أسئلة بانتظار الإجابة</span>
-                    <span class="w-5 h-5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold flex items-center justify-center">2</span>
+                    <span id="qa-pending-count" class="w-5 h-5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold flex items-center justify-center">{{ $data['unanswered_count'] ?? count($data['pending_questions']) }}</span>
                 </button>
                 <button type="button" onclick="switchQATab('published')" id="tab-btn-published" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
                     <span>الأسئلة الشائعة المنشورة</span>
-                    <span class="text-[10px] font-mono text-clinic-muted font-bold">(14)</span>
+                    <span id="qa-published-count" class="text-[10px] font-mono text-clinic-muted font-bold">({{ $data['published_count'] ?? count($data['published_faqs']) }})</span>
                 </button>
             </div>
         </div>
@@ -55,6 +55,7 @@
                         <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl border border-clinic-border/60 space-y-1">
                             <span class="text-[9px] font-bold text-clinic-muted block">نص السؤال الوارد:</span>
                             <p class="text-xs text-clinic-text font-bold leading-relaxed">"{{ $q['question'] }}"</p>
+                            @if (!empty($q['details']))<p class="text-[11px] text-clinic-muted leading-relaxed">{{ $q['details'] }}</p>@endif
                             <span class="text-[8px] font-mono text-clinic-muted block pt-1 text-left">{{ $q['time'] }}</span>
                         </div>
 
@@ -87,7 +88,7 @@
                                         <span class="text-[8px] text-clinic-muted block">يتم إخفاء اسم وبيانات المريض تلقائياً لخصوصية الملف</span>
                                     </div>
                                 </div>
-                                <input type="checkbox" checked class="w-4 h-4 rounded text-clinic-primary accent-clinic-primary cursor-pointer" />
+                                <input type="checkbox" checked class="qa-publish-toggle w-4 h-4 rounded text-clinic-primary accent-clinic-primary cursor-pointer" />
                             </label>
 
                             <div class="flex items-center gap-2">
@@ -258,10 +259,15 @@
             }
         };
 
-        window.submitDoctorAnswer = function (id, motherName) {
+        window.submitDoctorAnswer = async function (id, patientName) {
             const card = document.getElementById('card-' + id);
             const textarea = document.getElementById('reply-' + id);
-            const answer = textarea ? textarea.value.trim() : 'تم اعتماد الرد الطبي.';
+            const answer = textarea ? textarea.value.trim() : '';
+            const publish = card?.querySelector('.qa-publish-toggle')?.checked ?? false;
+            if (!answer) {
+                if (window.showToast) window.showToast('اكتب الرد قبل الإرسال.', 'warning');
+                return;
+            }
 
             if (card) {
                 card.style.opacity = '0.5';
@@ -269,23 +275,24 @@
             }
 
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            fetch('/mobile/doctor-admin/qa/' + id + '/reply', {
+            try {
+                const response = await fetch('/mobile/doctor-admin/qa/' + id + '/reply', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': token || ''
                 },
-                body: JSON.stringify({ answer: answer })
-            }).then(r => r.json()).catch(() => {});
-
-            if (window.showToast) {
-                window.showToast('تم إرسال الرد الطبي المعتمد إلى ' + motherName + ' ونشره في بنك الأسئلة الشائعة بنجاح 💬', 'success');
+                body: JSON.stringify({ answer, publish })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ الرد.');
+                if (window.showToast) window.showToast(result.message, 'success');
+                window.location.reload();
+            } catch (error) {
+                if (card) { card.style.opacity = '1'; card.style.pointerEvents = ''; }
+                if (window.showToast) window.showToast(error.message || 'تعذر حفظ الرد.', 'error');
             }
-
-            setTimeout(() => {
-                if (card) card.remove();
-            }, 800);
         };
 
         // Add FAQ Modal Logic
@@ -307,7 +314,7 @@
             }, 250);
         };
 
-        window.saveNewFaq = function () {
+        window.saveNewFaq = async function () {
             const qEl = document.getElementById('new-faq-q');
             const aEl = document.getElementById('new-faq-a');
             const q = qEl ? qEl.value.trim() : '';
@@ -318,7 +325,8 @@
             }
 
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            fetch('/mobile/doctor-admin/qa', {
+            try {
+                const response = await fetch('/mobile/doctor-admin/qa', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -326,10 +334,15 @@
                     'X-CSRF-TOKEN': token || ''
                 },
                 body: JSON.stringify({ question: q, answer: a })
-            }).then(r => r.json()).catch(() => {});
-
-            window.closeAddFaqModal();
-            if (window.showToast) window.showToast('تمت إضافة السؤال الطبي ونشره بنجاح في بنك المعرفة 📚', 'success');
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر نشر السؤال.');
+                window.closeAddFaqModal();
+                if (window.showToast) window.showToast(result.message, 'success');
+                window.location.reload();
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message || 'تعذر نشر السؤال.', 'error');
+            }
         };
     </script>
 </x-mobile.layout>

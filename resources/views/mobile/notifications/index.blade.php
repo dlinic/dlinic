@@ -17,7 +17,7 @@
                             </span>
                         @endif
                     </h1>
-                    <p class="text-[10px] text-clinic-muted font-bold">آخر مستجدات مواعيدك وفحوصاتك الطبية</p>
+                    <p class="text-[10px] text-clinic-muted font-bold">تنبيهات محفوظة من بيانات ملفك لدى العيادة</p>
                 </div>
             </div>
 
@@ -46,7 +46,7 @@
         <!-- 🔹 3. قائمة التنبيهات القابلة للتمرير -->
         <main class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-24 text-right">
             @forelse($notifications as $notif)
-                <div class="notif-item bg-clinic-card rounded-2xl p-3.5 border {{ $notif['unread'] ? 'border-clinic-primary/30 bg-gradient-to-l from-clinic-primary/[0.04] via-clinic-card to-clinic-card' : 'border-clinic-border' }} shadow-2xs hover:shadow-sm transition-all space-y-2.5 relative group" data-type="{{ $notif['type'] }}">
+                <div class="notif-item bg-clinic-card rounded-2xl p-3.5 border {{ $notif['unread'] ? 'border-clinic-primary/30 bg-gradient-to-l from-clinic-primary/[0.04] via-clinic-card to-clinic-card' : 'border-clinic-border' }} shadow-2xs hover:shadow-sm transition-all space-y-2.5 relative group" data-type="{{ $notif['type'] }}" data-notification-id="{{ $notif['id'] }}">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-start gap-3 min-w-0">
                             <!-- الأيقونة الدالة -->
@@ -81,9 +81,12 @@
                             <span class="material-symbols-outlined text-[14px]">arrow_back</span>
                         </a>
 
-                        <button type="button" class="text-[10px] text-clinic-muted hover:text-rose-500 transition-colors cursor-pointer" onclick="this.closest('.notif-item').remove()">
+                        <button type="button" data-notification-delete class="text-[10px] text-clinic-muted hover:text-rose-500 transition-colors cursor-pointer">
                             حذف
                         </button>
+                        @if($notif['unread'])
+                            <button type="button" data-notification-read class="text-[10px] text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">تحديد كمقروء</button>
+                        @endif
                     </div>
                 </div>
             @empty
@@ -92,8 +95,8 @@
                         <span class="material-symbols-outlined text-[32px]">notifications_off</span>
                     </div>
                     <div class="space-y-1">
-                        <h3 class="text-xs font-black text-clinic-text">لا توجد تنبيهات جديدة</h3>
-                        <p class="text-[11px] text-clinic-muted">سيتم إشعارك هنا عند وجود أي تحديث بخصوص كشوفاتك ونتائجك الطبية</p>
+                        <h3 class="text-xs font-black text-clinic-text">لا توجد تنبيهات مسجلة</h3>
+                        <p class="text-[11px] text-clinic-muted">ستظهر هنا التحديثات المرتبطة بمواعيدك وملفك الطبي وطلباتك.</p>
                     </div>
                 </div>
             @endforelse
@@ -130,13 +133,57 @@
                     };
                 });
 
-                // Mark all read
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+                const send = async (url, method = 'POST') => {
+                    const response = await fetch(url, {
+                        method,
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json', ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) },
+                    });
+                    if (!response.ok) throw new Error('تعذر تحديث التنبيه');
+                    return response.json();
+                };
+
+                root.querySelectorAll('[data-notification-read]').forEach(button => {
+                    button.onclick = async function () {
+                        const item = this.closest('.notif-item');
+                        try {
+                            await send(`/mobile/notifications/${encodeURIComponent(item.dataset.notificationId)}/read`);
+                            item.classList.remove('border-clinic-primary/30', 'bg-gradient-to-l', 'from-clinic-primary/[0.04]', 'via-clinic-card', 'to-clinic-card');
+                            item.classList.add('border-clinic-border');
+                            item.querySelector('.animate-pulse')?.remove();
+                            this.remove();
+                        } catch (error) {
+                            console.error(error);
+                        }
+                    };
+                });
+
+                root.querySelectorAll('[data-notification-delete]').forEach(button => {
+                    button.onclick = async function () {
+                        const item = this.closest('.notif-item');
+                        try {
+                            await send(`/mobile/notifications/${encodeURIComponent(item.dataset.notificationId)}`, 'DELETE');
+                            item.remove();
+                        } catch (error) {
+                            console.error(error);
+                        }
+                    };
+                });
+
+                // Mark all read in the tenant database.
                 const markAllBtn = root.querySelector('#mark-all-read-btn');
                 if (markAllBtn) {
-                    markAllBtn.onclick = function () {
-                        root.querySelectorAll('.notif-item .animate-pulse').forEach(dot => dot.remove());
-                        this.style.opacity = '0.5';
-                        this.textContent = 'تم تحديد الكل كمقروء';
+                    markAllBtn.onclick = async function () {
+                        try {
+                            await send('/mobile/notifications/read-all');
+                            root.querySelectorAll('.notif-item .animate-pulse').forEach(dot => dot.remove());
+                            root.querySelectorAll('[data-notification-read]').forEach(button => button.remove());
+                            this.style.opacity = '0.5';
+                            this.textContent = 'تم تحديد الكل كمقروء';
+                        } catch (error) {
+                            console.error(error);
+                        }
                     };
                 }
             }

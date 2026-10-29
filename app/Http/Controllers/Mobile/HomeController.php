@@ -23,7 +23,6 @@ class HomeController extends Controller
         $appMode = config('clinicapps.app_mode', 'aggregator');
         if ($appMode === 'aggregator') {
             $activeClinicId = $request->query('clinic_id')
-                ?? $request->query('doctor_id')
                 ?? session('active_clinic_id')
                 ?? $request->cookie('active_clinic_id');
 

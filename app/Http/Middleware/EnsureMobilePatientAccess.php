@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Models\Patient;
+use App\Models\Clinic;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureMobilePatientAccess
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $patient = auth('patient')->user();
+        if (! $patient instanceof Patient) {
+            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        }
+        if (! $patient && $request->user() instanceof Patient) {
+            $patient = $request->user();
+        }
+
+        if (! $patient instanceof Patient) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'يجب تسجيل الدخول بحساب مريض لعرض هذه البيانات.',
+                ], 401);
+            }
+
+            return redirect()->route('mobile.login', [
+                'return_to' => $request->fullUrl(),
+            ]);
+        }
+
+        $token = method_exists($patient, 'currentAccessToken') ? $patient->currentAccessToken() : null;
+        $clinicAbilities = collect($token?->abilities ?? [])
+            ->filter(fn ($ability) => is_string($ability) && preg_match('/^clinic:[1-9][0-9]*$/', $ability))
+            ->map(fn ($ability) => (int) substr($ability, strlen('clinic:')))
+            ->values();
+
+        $requestedClinicId = $request->header('X-Clinic-ID')
+            ?? $request->route('clinic_id')
+            ?? $request->input('clinic_id')
+            ?? $request->query('clinic_id')
+            ?? session('active_clinic_id')
+            ?? $patient->clinic_id;
+
+        if (! is_scalar($requestedClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $requestedClinicId)) {
+            return $this->denyClinicContext($request);
+        }
+
+        $clinicId = (int) $requestedClinicId;
+        if ($clinicAbilities->isNotEmpty()) {
+            if (! $clinicAbilities->contains($clinicId)) {
+                abort(403, 'هذا الحساب غير مصرح له بالوصول إلى مساحة العمل المطلوبة.');
+            }
+        } elseif ((int) $patient->clinic_id !== $clinicId) {
+            abort(403, 'هذا الحساب غير مصرح له بالوصول إلى العيادة المطلوبة.');
+        }
+
+        if (! Clinic::whereKey($clinicId)->where('status', 'active')->exists()) {
+            abort(404, 'العيادة المطلوبة غير متاحة.');
+        }
+
+        if ((int) $patient->clinic_id !== $clinicId) {
+            if (! $patient->global_profile_id) {
+                abort(403, 'لا يوجد ملف مريض مرتبط بمساحة العمل المطلوبة.');
+            }
+
+            $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->where('global_profile_id', $patient->global_profile_id)
+                ->where('clinic_id', $clinicId)
+                ->first();
+
+            if (! $patient) {
+                abort(403, 'لا يوجد ملف مريض مرتبط بمساحة العمل المطلوبة.');
+            }
+        }
+
+        auth()->guard('patient')->setUser($patient);
+        $request->setUserResolver(fn ($guard = null) => $patient);
+        session(['active_clinic_id' => $clinicId]);
+
+        return $next($request);
+    }
+
+    private function denyClinicContext(Request $request): Response
+    {
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'اختر عيادة مرتبطة بحسابك لعرض هذه البيانات.',
+            ], 422);
+        }
+
+        return redirect()->route('mobile.workspaces');
+    }
+}

@@ -9,6 +9,7 @@ use App\Models\Patient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Patient\Database\Seeders\QaCategoriesSeeder;
 use Modules\Patient\Models\QaQuestion;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class TelehealthQaApiTest extends TestCase
@@ -48,7 +49,8 @@ class TelehealthQaApiTest extends TestCase
 
     public function test_can_get_qa_overview(): void
     {
-        $response = $this->getJson('/api/v1/telehealth/qa/overview');
+        $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/telehealth/qa/overview');
 
         $response->assertStatus(200)
             ->assertJson([
@@ -67,7 +69,8 @@ class TelehealthQaApiTest extends TestCase
 
     public function test_can_get_categories_list_with_counts(): void
     {
-        $response = $this->getJson('/api/v1/telehealth/qa/categories');
+        $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/telehealth/qa/categories');
 
         $response->assertStatus(200)
             ->assertJson([
@@ -81,7 +84,8 @@ class TelehealthQaApiTest extends TestCase
 
     public function test_can_filter_faqs_by_category(): void
     {
-        $response = $this->getJson('/api/v1/telehealth/qa/faqs?category_id=bp');
+        $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/telehealth/qa/faqs?category_id=bp');
 
         $response->assertStatus(200);
         $faqs = $response->json('data');
@@ -94,7 +98,8 @@ class TelehealthQaApiTest extends TestCase
 
     public function test_can_search_faqs_by_keyword(): void
     {
-        $response = $this->getJson('/api/v1/telehealth/qa/faqs?search=نغزات');
+        $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/telehealth/qa/faqs?search=نغزات');
 
         $response->assertStatus(200);
         $faqs = $response->json('data');
@@ -111,7 +116,14 @@ class TelehealthQaApiTest extends TestCase
             'is_anonymous' => true,
         ];
 
-        $response = $this->postJson('/api/v1/telehealth/qa/questions', $payload);
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'أحمد محمود',
+            'phone' => '01012345678',
+        ]);
+        Sanctum::actingAs($patient, ['*']);
+        $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->postJson('/api/v1/telehealth/qa/questions', $payload);
 
         $response->assertStatus(201)
             ->assertJson([
@@ -147,7 +159,15 @@ class TelehealthQaApiTest extends TestCase
         $initialLikes = $faq->likes_count;
 
         // 1. Like
-        $response = $this->postJson("/api/v1/telehealth/qa/faqs/{$faq->id}/like", [
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'أحمد محمود',
+            'phone' => '01012345678',
+        ]);
+        Sanctum::actingAs($patient, ['*']);
+        $headers = ['X-Clinic-ID' => $this->clinic->id];
+
+        $response = $this->withHeaders($headers)->postJson("/api/v1/telehealth/qa/faqs/{$faq->id}/like", [
             'device_uuid' => 'test-device-123',
         ]);
 
@@ -161,7 +181,7 @@ class TelehealthQaApiTest extends TestCase
             ]);
 
         // 2. Unlike
-        $response2 = $this->postJson("/api/v1/telehealth/qa/faqs/{$faq->id}/like", [
+        $response2 = $this->withHeaders($headers)->postJson("/api/v1/telehealth/qa/faqs/{$faq->id}/like", [
             'device_uuid' => 'test-device-123',
         ]);
 
@@ -180,7 +200,8 @@ class TelehealthQaApiTest extends TestCase
         $faq = QaQuestion::published()->first();
         $initialViews = $faq->views_count;
 
-        $response = $this->postJson("/api/v1/telehealth/qa/faqs/{$faq->id}/view");
+        $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->postJson("/api/v1/telehealth/qa/faqs/{$faq->id}/view");
 
         $response->assertStatus(200)
             ->assertJson([

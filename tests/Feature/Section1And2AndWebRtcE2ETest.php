@@ -134,6 +134,7 @@ class Section1And2AndWebRtcE2ETest extends TestCase
         $response->assertSee('تسجيل الدخول');
 
         // 4. شاشة الحجز الرئيسية
+        Sanctum::actingAs($this->patient, ['*']);
         $response = $this->get('/mobile/booking');
         $response->assertOk();
         $response->assertSee('حجز موعد كشف');
@@ -155,12 +156,12 @@ class Section1And2AndWebRtcE2ETest extends TestCase
         $this->assertDatabaseHas('appointments', ['id' => $appointment->id]);
 
         // 6. شاشة سداد وحجز الموعد
-        $response = $this->get('/mobile/booking/payment');
+        $response = $this->get('/mobile/booking/payment?appointment_id='.$appointment->id);
         $response->assertOk();
         $response->assertSee('سداد وحجز الموعد');
 
         // 7. شاشة تأكيد ونجاح الحجز
-        $response = $this->get('/mobile/booking/success');
+        $response = $this->get('/mobile/booking/success?appointment_id='.$appointment->id);
         $response->assertOk();
         $response->assertSee('تأكيد الحجز');
 
@@ -290,7 +291,17 @@ class Section1And2AndWebRtcE2ETest extends TestCase
             ->postJson('/api/v1/video-calls/'.$videoCall->id.'/start');
         $startRes->assertOk()->assertJsonPath('success', true);
 
-        // 9. إنهاء المكالمة End Call
+        // 9. غرفة المكالمة متاحة للمريض أثناء المكالمة النشطة
+        Sanctum::actingAs($this->patient, ['*']);
+        $screenRes = $this->get('/mobile/telehealth/video-call/room/'.$videoCall->room_id);
+        $screenRes->assertOk();
+        $screenRes->assertSee('videoCallContainer');
+        $screenRes->assertSee('toggleMicBtn');
+        $screenRes->assertSee('toggleCamBtn');
+        $screenRes->assertSee('endCallBtn');
+
+        // 10. إنهاء المكالمة End Call
+        Sanctum::actingAs($this->doctor, ['*']);
         $endRes = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
             ->postJson('/api/v1/video-calls/'.$videoCall->id.'/end');
         $endRes->assertOk()->assertJsonPath('success', true);
@@ -298,13 +309,5 @@ class Section1And2AndWebRtcE2ETest extends TestCase
         // التحقق من تحديث حالة المكالمة في قاعدة البيانات
         $videoCall->refresh();
         $this->assertEquals('completed', $videoCall->call_status);
-
-        // 10. التحقق من عرض شاشة المكالمة بنجاح
-        $screenRes = $this->get('/mobile/telehealth/video-call/room/'.$videoCall->room_id);
-        $screenRes->assertOk();
-        $screenRes->assertSee('videoCallContainer');
-        $screenRes->assertSee('toggleMicBtn');
-        $screenRes->assertSee('toggleCamBtn');
-        $screenRes->assertSee('endCallBtn');
     }
 }

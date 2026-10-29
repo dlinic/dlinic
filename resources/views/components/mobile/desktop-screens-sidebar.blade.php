@@ -118,7 +118,7 @@
             'isOpen' => str_contains($currentUrl, 'store'),
             'screens' => [
                 ['name' => '01_ClinicStoreCatalogScreen', 'label' => 'كتالوج متجر مستلزمات العيادة', 'url' => '/mobile/store', 'status' => 'completed', 'icon' => 'storefront'],
-                ['name' => '02_ProductDetailsScreen', 'label' => 'تفاصيل المنتج وتوصية الطبيب', 'url' => '/mobile/store/product/101', 'status' => 'completed', 'icon' => 'inventory_2'],
+                ['name' => '02_ProductDetailsScreen', 'label' => 'تفاصيل المنتج وتوصية الطبيب', 'url' => '/mobile/store/product', 'status' => 'completed', 'icon' => 'inventory_2'],
                 ['name' => '03_StoreCartCheckoutScreen', 'label' => 'سلة المشتريات وإتمام الطلب', 'url' => '/mobile/store/cart', 'status' => 'completed', 'icon' => 'shopping_cart'],
                 ['name' => '04_StoreOrderTrackingScreen', 'label' => 'تتبع توصيل وشحن الطلب', 'url' => '/mobile/store/order-tracking', 'status' => 'completed', 'icon' => 'local_shipping'],
                 ['name' => '05_StoreOrdersHistoryScreen', 'label' => 'سجل طلباتي السابقة', 'url' => '/mobile/store/orders-history', 'status' => 'completed', 'icon' => 'receipt_long'],

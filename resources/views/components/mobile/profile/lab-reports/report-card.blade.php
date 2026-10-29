@@ -55,19 +55,9 @@
     </div>
 
     <!-- شريط الإجراءات والتحميل والمعاينة -->
-    <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between gap-2.5">
-        <button type="button" 
-                onclick="window.previewLabReport && window.previewLabReport('{{ $rep['id'] }}', '{{ $rep['title'] }}', '{{ $rep['preview_image_url'] ?? '' }}', '{{ $rep['lab_name'] }}', '{{ $rep['date'] }}', '{{ $rep['status'] }}')"
-                class="flex-1 bg-clinic-primary-soft hover:bg-clinic-primary/20 text-clinic-primary border border-clinic-primary/25 text-xs font-black py-2.5 rounded-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]">visibility</span>
-            <span>معاينة التقرير</span>
-        </button>
-
-        <button type="button" 
-                onclick="window.downloadLabReport && window.downloadLabReport('{{ $rep['id'] }}')"
-                class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]">download</span>
-            <span>تحميل {{ $rep['file_type'] }}</span>
-        </button>
-    </div>
+    @if (!empty($rep['file_url']))
+        <a href="{{ $rep['file_url'] }}" target="_blank" rel="noopener" class="block w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-2xl text-center">فتح الملف المرفق</a>
+    @else
+        <p class="pt-2 border-t border-clinic-border/60 text-[10px] text-clinic-muted">لا يوجد ملف مرفق بهذا السجل.</p>
+    @endif
 </div>

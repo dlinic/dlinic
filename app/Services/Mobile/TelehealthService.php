@@ -14,7 +14,23 @@ class TelehealthService
      */
     public function resolveClinic(): ?Clinic
     {
-        $sessionClinicId = session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->query('clinic_id');
+        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        if ($user instanceof \App\Models\Patient) {
+            if (! $user->clinic_id) {
+                return null;
+            }
+
+            return Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
+        }
+
+        if ($user instanceof \App\Models\ClinicStaff) {
+            return Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
+        }
+
+        $sessionClinicId = $user?->clinic_id
+            ?? session('active_clinic_id')
+            ?? request()->cookie('active_clinic_id')
+            ?? request()->query('clinic_id');
         if ($sessionClinicId) {
             $clinic = Clinic::where('id', (int) $sessionClinicId)->where('status', 'active')->first();
             if ($clinic) {
@@ -22,7 +38,6 @@ class TelehealthService
             }
         }
 
-        $user = auth('patient')->user() ?? auth()->user();
         if ($user && ! empty($user->clinic_id)) {
             $clinic = Clinic::where('id', (int) $user->clinic_id)->where('status', 'active')->first();
             if ($clinic) {
@@ -66,12 +81,8 @@ class TelehealthService
         }
 
         $messages = [];
-        $user = auth('patient')->user() ?? auth()->user();
-        $patientId = $user instanceof \App\Models\Patient ? $user->id : (
-            \Illuminate\Support\Facades\Schema::hasTable('patients')
-                ? (\App\Models\Patient::where('clinic_id', $clinic->id)->value('id') ?? \App\Models\Patient::value('id'))
-                : null
-        );
+        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        $patientId = $user instanceof \App\Models\Patient ? $user->id : null;
 
         if ($patientId && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations') && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
             $conversation = \App\Models\ChatConversation::where('clinic_id', $clinic->id)
@@ -86,11 +97,16 @@ class TelehealthService
                 if ($dbMessages->isNotEmpty()) {
                     foreach ($dbMessages as $msg) {
                         $messages[] = [
+                            'id' => $msg->id,
                             'sender' => $msg->sender_type === 'patient' ? 'patient' : 'clinic',
                             'text' => $msg->message,
                             'type' => $msg->type ?? 'text',
                             'filename' => $msg->file_name,
                             'filesize' => $msg->file_size,
+                            'duration' => $msg->duration,
+                            'attachment_url' => $msg->attachment_path
+                                ? route('mobile.telehealth.chat.attachment', $msg->id)
+                                : null,
                             'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
                         ];
                     }
@@ -98,39 +114,12 @@ class TelehealthService
             }
         }
 
-        if (empty($messages)) {
-            $messages = [
-                [
-                    'sender' => 'clinic',
-                    'text' => 'أهلاً بك. تم تأكيد موعدك مع '.$doctorName.'. هل ترغب في إرسال أي تحاليل أو تقارير سابقة لمراجعتها قبل بدء الجلسة؟',
-                    'time' => '04:15 م',
-                ],
-                [
-                    'sender' => 'patient',
-                    'text' => 'مساء الخير، شكراً جداً. سأقوم برفع آخر الفحوصات الطبية للمراجعة.',
-                    'time' => '04:18 م',
-                ],
-                [
-                    'sender' => 'patient',
-                    'type' => 'attachment',
-                    'filename' => 'Lab_Lipid_Profile_2026.pdf',
-                    'filesize' => '2.4 MB',
-                    'time' => '04:20 م',
-                ],
-                [
-                    'sender' => 'clinic',
-                    'text' => 'تم استلام الملف بنجاح وإرفاقه بملفك الطبي لعرضه على الطبيب فوراً.',
-                    'time' => '04:22 م',
-                ],
-            ];
-        }
-
         return [
             'doctor_name' => $doctorName,
             'clinic_name' => 'طاقم وسكرتارية '.$clinic->name,
             'avatar' => asset('images/default-doctor.svg'),
-            'status_text' => 'متصل الآن • متوسط الرد 5 دقائق',
-            'context_notice' => 'محادثة استشارة طبية خاصة - '.$clinic->name,
+            'status_text' => 'محادثة العيادة',
+            'context_notice' => 'محادثة العيادة - '.$clinic->name,
             'messages' => $messages,
         ];
     }
@@ -141,15 +130,22 @@ class TelehealthService
     public function getVideoConsultationData(?string $roomId = null, ?string $token = null): array
     {
         $clinic = $this->resolveClinic();
-        $user = auth('patient')->user() ?? auth()->user();
+        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
 
         $videoCall = $roomId
             ? VideoCall::where('room_id', $roomId)->first()
             : null;
 
-        if (! $videoCall && $user) {
-            $videoCall = VideoCall::where('patient_id', $user->id)
-                ->whereIn('call_status', ['confirmed', 'scheduled', 'pending_approval', 'in_progress'])
+        if (! $videoCall && $user instanceof \App\Models\Patient) {
+            $videoCall = VideoCall::where('clinic_id', $clinic?->id)
+                ->where('patient_id', $user->id)
+                ->where('call_status', 'confirmed')
+                ->latest()
+                ->first();
+        } elseif (! $videoCall && $user instanceof \App\Models\ClinicStaff) {
+            $videoCall = VideoCall::where('clinic_id', $user->clinic_id)
+                ->where('clinic_staff_id', $user->id)
+                ->where('call_status', 'confirmed')
                 ->latest()
                 ->first();
         }
@@ -166,7 +162,7 @@ class TelehealthService
         $specialty = $clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
         $patientName = $user?->name ?? 'المريض';
 
-        if ($videoCall) {
+        if ($videoCall && $access) {
             $doctorName = $videoCall->doctor?->name
                 ?? $videoCall->clinicStaff?->user?->name
                 ?? $doctorName;
@@ -203,7 +199,7 @@ class TelehealthService
             'call_id' => null,
             'room_id' => null,
             'doctor_name' => $doctorName,
-            'patient_name' => $patientName,
+            'patient_name' => null,
             'session_id' => null,
             'specialty' => $specialty,
             'duration' => null,
@@ -222,20 +218,13 @@ class TelehealthService
      */
     public function getAudioConsultationData(): array
     {
-        $clinic = $this->resolveClinic();
-        $doctorName = $this->resolveDoctorName($clinic);
-        $specialty = $clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
+        $data = $this->getVideoConsultationData(request()->query('room_id'));
+        $data['audio_only'] = true;
+        $data['status'] = ($data['authorized'] ?? false)
+            ? 'مكالمة صوتية جاهزة. اسمح بالوصول إلى الميكروفون.'
+            : 'لا يوجد موعد اتصال مؤكد ومتاح حالياً.';
 
-        return [
-            'doctor_name' => $doctorName,
-            'specialty' => $specialty,
-            'session_id' => 'ACON-'.date('Y').'-302',
-            'call_duration' => '12:45',
-            'initial_seconds' => 765,
-            'quality' => 'HD Voice • اتصال مشفر',
-            'status_text' => 'جاري المحادثة الصوتية مع الطبيب',
-            'avatar' => asset('images/default-doctor.svg'),
-        ];
+        return $data;
     }
 
     /**
@@ -243,7 +232,6 @@ class TelehealthService
      */
     public function getDoctorQAData(): array
     {
-
         //        return [
         //            'doctor_name' => 'د. أحمد خليل',
         //            'specialty' => 'استشاري أمراض القلب والقسطرة التداخلية',
@@ -337,9 +325,11 @@ class TelehealthService
         //            ],
         //        ];
 
-        $patientId = auth()->guard('patient')->id();
+        $user = auth('patient')->user() ?? auth()->user();
+        $patientId = $user instanceof \App\Models\Patient ? (int) $user->id : null;
+        $clinic = $this->resolveClinic();
 
-        return app(PatientQaService::class)->getOverview($patientId);
+        return app(PatientQaService::class)->getOverview($patientId, null, $clinic?->id);
 
     }
 
@@ -353,12 +343,12 @@ class TelehealthService
 
         return [
             'doctor_name' => $doctorName,
-            'appointment_time' => 'اليوم 05:00 م (بعد 15 دقيقة)',
+            'appointment_time' => null,
             'checklist' => [
-                ['name' => 'الكاميرا وجودة الصورة', 'status' => 'جاهز ومتصل بدقة HD', 'icon' => 'videocam', 'ok' => true],
-                ['name' => 'الميكروفون ونقاء الصوت', 'status' => 'تم التقاط الصوت بوضوح', 'icon' => 'mic', 'ok' => true],
-                ['name' => 'سرعة واستقرار الإنترنت', 'status' => 'اتصال سريع (35 Mbps)', 'icon' => 'wifi', 'ok' => true],
-                ['name' => 'إضاءة الغرفة وهدوء المكان', 'status' => 'موصى به', 'icon' => 'wb_sunny', 'ok' => true],
+                ['name' => 'الكاميرا وجودة الصورة', 'status' => 'لم يتم الفحص', 'icon' => 'videocam', 'ok' => false],
+                ['name' => 'الميكروفون ونقاء الصوت', 'status' => 'لم يتم الفحص', 'icon' => 'mic', 'ok' => false],
+                ['name' => 'سرعة واستقرار الإنترنت', 'status' => 'لم يتم الفحص', 'icon' => 'wifi', 'ok' => false],
+                ['name' => 'إضاءة الغرفة وهدوء المكان', 'status' => 'إرشاد عام', 'icon' => 'wb_sunny', 'ok' => false],
             ],
         ];
     }

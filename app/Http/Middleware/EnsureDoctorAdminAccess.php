@@ -15,6 +15,10 @@ class EnsureDoctorAdminAccess
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (! auth()->guard('staff')->check()) {
+            app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff($request);
+        }
+
         // 1. Check if authenticated as staff
         if (auth()->guard('staff')->check()) {
             $staff = auth()->guard('staff')->user();

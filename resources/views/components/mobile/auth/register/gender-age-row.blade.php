@@ -1,8 +1,8 @@
 @props([
     'genderName' => 'gender',
     'birthDateName' => 'birth_date',
-    'selectedGender' => 'male',
-    'defaultBirthDate' => '1995-05-15',
+    'selectedGender' => '',
+    'defaultBirthDate' => '',
 ])
 
 @php
@@ -32,7 +32,13 @@
             <div class="flex items-center gap-1.5 min-w-0">
                 <span class="material-symbols-outlined text-[17px] text-clinic-muted shrink-0" aria-hidden="true">wc</span>
                 <span id="register-gender-label" class="text-xs font-bold text-clinic-text truncate">
-                    {{ $selectedGender === 'female' ? __('mobile.register.gender_female') : __('mobile.register.gender_male') }}
+                    @if ($selectedGender === 'female')
+                        {{ __('mobile.register.gender_female') }}
+                    @elseif ($selectedGender === 'male')
+                        {{ __('mobile.register.gender_male') }}
+                    @else
+                        {{ $isAr ? 'اختر النوع' : 'Select gender' }}
+                    @endif
                 </span>
             </div>
             <span class="material-symbols-outlined text-[18px] text-clinic-muted transition-transform duration-200 shrink-0" id="register-gender-chevron">expand_more</span>
@@ -50,7 +56,7 @@
             <!-- Male Option -->
             <div data-gender-val="male" 
                  data-value="male"
-                 class="gender-option-item flex items-center justify-between p-2 px-3 rounded-xl hover:bg-clinic-primary-light hover:text-clinic-primary cursor-pointer transition-colors text-xs font-bold {{ $selectedGender === 'male' ? 'bg-clinic-primary-light text-clinic-primary' : 'text-clinic-text' }}">
+                class="gender-option-item flex items-center justify-between p-2 px-3 rounded-xl hover:bg-clinic-primary-light hover:text-clinic-primary cursor-pointer transition-colors text-xs font-bold {{ $selectedGender === 'male' ? 'bg-clinic-primary-light text-clinic-primary' : 'text-clinic-text' }}">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-[16px]">male</span>
                     <span>{{ __('mobile.register.gender_male') }}</span>
@@ -88,7 +94,7 @@
             <div class="flex items-center gap-1.5 min-w-0">
                 <span class="material-symbols-outlined text-[17px] text-clinic-muted shrink-0" aria-hidden="true">calendar_month</span>
                 <span id="register-birthdate-label" class="text-xs font-bold text-clinic-text font-mono truncate" dir="ltr">
-                    {{ $defaultBirthDate }}
+                    {{ $defaultBirthDate ?: ($isAr ? 'اختر تاريخ الميلاد' : 'Select birth date') }}
                 </span>
             </div>
             <span class="material-symbols-outlined text-[18px] text-clinic-muted transition-transform duration-200 shrink-0" id="register-birthdate-chevron">expand_more</span>
@@ -111,7 +117,7 @@
                 
                 <!-- Month & Year Title Toggle Button -->
                 <button type="button" id="cal-toggle-view-btn" class="px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-text text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-border/60">
-                    <span id="cal-header-title">May 1995</span>
+                    <span id="cal-header-title">—</span>
                     <span class="material-symbols-outlined text-[15px] text-clinic-muted" id="cal-toggle-icon">unfold_more</span>
                 </button>
 

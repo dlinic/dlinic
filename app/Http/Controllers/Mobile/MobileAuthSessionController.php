@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Mobile;
+
+use App\Http\Controllers\Controller;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\PersonalAccessToken;
+use App\Services\Mobile\MobileBrowserSession;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class MobileAuthSessionController extends Controller
+{
+    public function establish(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'clinic_id' => ['required', 'integer', 'min:1'],
+            'user_type' => ['required', 'in:patient,staff'],
+        ]);
+
+        $user = $request->user();
+        $expectedClass = $data['user_type'] === 'patient' ? Patient::class : ClinicStaff::class;
+        $token = $user?->currentAccessToken();
+        if (! $user instanceof $expectedClass || ! $token instanceof PersonalAccessToken || ! $token->exists) {
+            abort(401, 'جلسة الدخول غير صالحة. سجّل الدخول مرة أخرى.');
+        }
+        if ($token->expires_at && $token->expires_at->isPast()) {
+            abort(401, 'انتهت صلاحية تسجيل الدخول. سجّل الدخول مرة أخرى.');
+        }
+
+        $clinic = Clinic::whereKey((int) $data['clinic_id'])->where('status', 'active')->first();
+        if (! $clinic) {
+            throw ValidationException::withMessages(['clinic_id' => 'العيادة غير موجودة أو غير نشطة.']);
+        }
+        if ((int) $user->clinic_id !== (int) $clinic->id) {
+            abort(403, 'العيادة المحددة لا تطابق حساب الدخول الحالي.');
+        }
+        if ($data['user_type'] === 'staff' && (! $user->is_active || $user->staff_type !== 'doctor')) {
+            abort(403, 'هذا الحساب غير مصرح له بفتح لوحة الطبيب.');
+        }
+
+        $clinicAbilities = collect($token->abilities ?? [])
+            ->filter(fn ($ability) => is_string($ability) && preg_match('/^clinic:[1-9][0-9]*$/', $ability));
+        if ($clinicAbilities->isNotEmpty() && ! $clinicAbilities->contains('clinic:'.$clinic->id)) {
+            abort(403, 'توكن الدخول غير مصرح له بالعيادة المحددة.');
+        }
+
+        $request->session()->regenerate();
+        $request->session()->put([
+            MobileBrowserSession::GUARD_KEY => $data['user_type'],
+            MobileBrowserSession::TOKEN_ID_KEY => (int) $token->getKey(),
+            MobileBrowserSession::CLINIC_ID_KEY => (int) $clinic->id,
+            'active_clinic_id' => (int) $clinic->id,
+        ]);
+        $user->withAccessToken($token);
+        auth($data['user_type'])->setUser($user);
+
+        return response()->json(['success' => true])
+            ->cookie('active_clinic_id', (string) $clinic->id, 60 * 24 * 30, '/', null, $request->isSecure(), false, false, 'Lax');
+    }
+}

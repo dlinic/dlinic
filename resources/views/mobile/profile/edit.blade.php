@@ -74,17 +74,16 @@
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-muted block">فصيلة الدم</label>
                         <select class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors">
-                            <option value="O+" selected>O+ (إيجابي)</option>
-                            <option value="A+">A+</option>
-                            <option value="B+">B+</option>
-                            <option value="AB+">AB+</option>
-                            <option value="O-">O-</option>
+                            <option value="">غير مسجل</option>
+                            @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bloodType)
+                                <option value="{{ $bloodType }}" @selected(($data['blood_type'] ?? '') === $bloodType)>{{ $bloodType }}</option>
+                            @endforeach
                         </select>
                     </div>
 
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-muted block">تاريخ الميلاد</label>
-                        <input type="date" value="{{ $data['birth_date'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                        <input type="date" name="birth_date" value="{{ $data['birth_date'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
                     </div>
                 </div>
 
@@ -92,14 +91,15 @@
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-muted block">النوع / الجنس</label>
                         <select class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold focus:outline-none focus:border-clinic-primary transition-colors">
-                            <option value="male" selected>ذكر</option>
-                            <option value="female">أنثى</option>
+                            <option value="">غير مسجل</option>
+                            <option value="male" @selected(in_array($data['gender'] ?? '', ['male', 'ذكر'], true))>ذكر</option>
+                            <option value="female" @selected(in_array($data['gender'] ?? '', ['female', 'أنثى'], true))>أنثى</option>
                         </select>
                     </div>
 
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-muted block">الرقم القومي</label>
-                        <input type="text" value="{{ $data['national_id'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                        <input type="text" name="national_id" value="{{ $data['national_id'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
                     </div>
                 </div>
             </div>

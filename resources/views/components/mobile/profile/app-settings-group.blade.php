@@ -29,7 +29,7 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20">
-                    3 أطباء
+                    عياداتي
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
@@ -51,7 +51,7 @@
             <div class="flex items-center gap-1.5 shrink-0">
                 <span
                     class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-mono">
-                    {{ $stats['family_members'] ?? 2 }} أفراد
+                    {{ $stats['family_members'] ?? 0 }} أفراد
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
@@ -83,12 +83,12 @@
                 </div>
                 <div class="text-right min-w-0">
                     <span class="text-xs font-black text-clinic-text block truncate">التأمين الطبي والشركاء</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">بوبا للتأمين • نسبة التغطية 85%</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">بيانات التغطية المسجلة في الملف</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-mono">
-                    {{ $stats['insurance_provider'] ?? 'بوبا مصر' }}
+                    {{ $stats['insurance_provider'] ?? 'غير مسجل' }}
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
@@ -109,7 +109,7 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-mono">
-                    {{ $stats['referral_points'] ?? 350 }} نقطة
+                    {{ $stats['referral_points'] ?? 0 }} نقطة
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>

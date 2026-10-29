@@ -82,6 +82,9 @@ class BookingService
                             'slug' => 'service-'.$s->id,
                             'title' => $s->title,
                             'description' => $s->description,
+                            'instructions' => $s->instructions
+                                ? array_values(array_filter(preg_split('/\\R/u', (string) $s->instructions) ?: []))
+                                : [],
                             'duration' => $s->estimated_duration,
                             'price' => (float) $s->price,
                             'price_formatted' => number_format((float) $s->price).' ج.م',
@@ -455,7 +458,10 @@ class BookingService
             'start_time' => $startTime,
             'clinic_id' => $clinicId,
             'service_id' => $serviceId,
-            'consultation_type' => $isTelehealth ? 'video_call' : 'in_clinic',
+            'consultation_type' => $data['consultation_type'] ?? ($isTelehealth ? 'video_call' : 'in_clinic'),
+            'visit_address' => $data['visit_address'] ?? null,
+            'visit_latitude' => $data['visit_latitude'] ?? null,
+            'visit_longitude' => $data['visit_longitude'] ?? null,
             'patient_name' => $data['patient_name'] ?? null,
             'patient_phone' => $data['patient_phone'] ?? null,
             'notes' => $data['notes'] ?? null,

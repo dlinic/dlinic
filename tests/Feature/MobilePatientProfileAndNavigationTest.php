@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\ClinicStaff;
 use App\Models\Patient;
+use App\Models\Role;
 use App\Models\Service;
 use App\Models\Specialty;
 use Carbon\Carbon;
@@ -187,10 +189,26 @@ class MobilePatientProfileAndNavigationTest extends TestCase
      */
     public function test_doctor_profile_branch_booking_links(): void
     {
+        $role = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'Doctor',
+            'slug' => 'doctor',
+        ]);
+        ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
+            'staff_type' => 'doctor',
+            'name' => 'د. حسام الشريف',
+            'phone' => '01055560001',
+            'password' => bcrypt('secret123'),
+            'is_active' => true,
+        ]);
+
         $response = $this->get('/mobile/doctor-profile?clinic_id=' . $this->clinic->id);
 
         $response->assertStatus(200);
-        $response->assertSee('/mobile/booking?branch_id=1');
-        $response->assertSee('/mobile/booking?branch_id=2');
+        // Clinic and doctor context precede the branch in the generated query string.
+        $response->assertSee('branch_id='.$this->branch1->id);
+        $response->assertSee('branch_id='.$this->branch2->id);
     }
 }

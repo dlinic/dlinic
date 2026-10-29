@@ -61,7 +61,7 @@
                 </div>
                 <div class="min-w-0 text-right">
                     <span class="text-[10px] text-clinic-muted block leading-tight font-medium">المدة التقديرية</span>
-                    <span id="service-modal-duration" class="font-black text-xs text-clinic-text block mt-0.5">15 دقيقة</span>
+                    <span id="service-modal-duration" class="font-black text-xs text-clinic-text block mt-0.5">—</span>
                 </div>
             </div>
 
@@ -71,7 +71,7 @@
                 </div>
                 <div class="min-w-0 text-right">
                     <span class="text-[10px] text-clinic-muted block leading-tight font-medium">التكلفة المتوقعة</span>
-                    <span id="service-modal-price" class="font-black text-xs text-clinic-primary block font-mono mt-0.5">350 ج.م</span>
+                    <span id="service-modal-price" class="font-black text-xs text-clinic-primary block font-mono mt-0.5">—</span>
                 </div>
             </div>
         </div>
@@ -83,7 +83,7 @@
                 <span>عن الفحص والإجراء الطبي</span>
             </h4>
             <p id="service-modal-description" class="text-xs text-clinic-text/80 leading-relaxed font-medium bg-white dark:bg-clinic-card p-3.5 rounded-2xl border border-clinic-border shadow-2xs text-right">
-                تفاصيل الفحص الطبي تظهر هنا...
+                لا توجد تفاصيل إضافية لهذه الخدمة.
             </p>
         </div>
 
@@ -108,7 +108,6 @@
                 <span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
                 <span>حجز موعد لهذه الخدمة الآن</span>
             </a>
-            <p class="text-[9px] text-clinic-muted text-center font-medium mt-1">تأكيد فوري للحجز المباشر بالعيادة</p>
         </div>
 
     </div>

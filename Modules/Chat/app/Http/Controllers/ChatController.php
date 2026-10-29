@@ -12,6 +12,7 @@ use App\Models\ClinicStaff;
 use App\Models\Patient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Modules\Chat\Http\Requests\StartConversationRequest;
 use Modules\Chat\Http\Resources\ChatConversationResource;
 use Modules\Chat\Http\Resources\ChatMessageResource;
@@ -169,6 +170,27 @@ class ChatController extends Controller
         $this->chatService->markAsRead($conversation, $user);
 
         return response()->json(['success' => true, 'message' => 'تم تحديد الرسائل كمقروءة.']);
+    }
+
+    public function downloadAttachment(Request $request, int $id, int $messageId): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $user = $this->resolveUser($request);
+        $conversation = ChatConversation::findOrFail($id);
+        abort_unless($this->chatService->canAccess($conversation, $user), 403);
+
+        $message = \App\Models\ChatMessage::query()
+            ->where('chat_conversation_id', $conversation->id)
+            ->whereKey($messageId)
+            ->whereIn('type', ['voice', 'attachment'])
+            ->whereNotNull('attachment_path')
+            ->firstOrFail();
+        abort_unless(Storage::disk('local')->exists($message->attachment_path), 404);
+
+        return Storage::disk('local')->response(
+            $message->attachment_path,
+            null,
+            ['Content-Type' => Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream']
+        );
     }
 
     // -------------------------------------------------------------------------

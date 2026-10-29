@@ -14,17 +14,13 @@
 
         <!-- 🔹 2. Scrollable Body -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
-            <!-- 1. زر إضافة وسيلة دفع جديدة -->
-            <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs flex items-center justify-between">
-                <div>
-                    <h3 class="text-xs font-black text-clinic-text">وسائل الدفع المحفوظة</h3>
-                    <p class="text-[10px] text-clinic-muted font-medium mt-0.5">الدفع السريع للكشوفات والخدمات</p>
+            @if (empty($data['cards']) && empty($data['wallets']))
+                <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">credit_card_off</span>
+                    <h3 class="text-sm font-black text-clinic-text">لا توجد وسائل دفع محفوظة</h3>
+                    <p class="text-xs text-clinic-muted">لم يتم ربط بطاقة أو محفظة بهذا الحساب.</p>
                 </div>
-                <button type="button" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black px-3 py-2 rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer">
-                    <span class="material-symbols-outlined text-[16px]">add_card</span>
-                    <span>إضافة بطاقة</span>
-                </button>
-            </div>
+            @endif
 
             <!-- 2. البطاقات البنكية (Cards) -->
             <div class="space-y-2">

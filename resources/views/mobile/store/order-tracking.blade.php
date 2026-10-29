@@ -6,7 +6,7 @@
         <x-mobile.header 
             :showBack="true" 
             backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
-            title="تتبع شحن وتوصيل الطلب" 
+            title="حالة الطلب"
             :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="false" 
@@ -14,6 +14,14 @@
 
         <!-- 🔹 Content -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+            @if (empty($data['order_id']))
+                <div class="bg-clinic-card rounded-3xl p-8 border border-clinic-border text-center space-y-3">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">local_shipping</span>
+                    <h3 class="text-sm font-black text-clinic-text">لا يوجد طلب للتتبع</h3>
+                    <p class="text-xs text-clinic-muted">بعد إرسال طلب من السلة، ستظهر حالته هنا.</p>
+                    <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="inline-flex bg-clinic-primary text-white text-xs font-black px-4 py-2.5 rounded-xl">فتح السلة</a>
+                </div>
+            @else
             
             <!-- كارت رقم الشحنة والحالة -->
             <div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-xs space-y-3">
@@ -21,18 +29,34 @@
                     <span class="text-[10px] font-mono font-bold text-clinic-primary bg-clinic-primary-soft px-2.5 py-1 rounded-full">
                         {{ $data['order_id'] }}
                     </span>
-                    <span class="text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span class="text-xs font-black text-clinic-primary flex items-center gap-1">
                         <span>{{ $data['status'] }}</span>
                     </span>
                 </div>
 
+                <p class="rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3 text-[11px] leading-relaxed text-clinic-muted">حالة الطلب محدثة من سجلات العيادة. سيتم تحصيل المبلغ عند الاستلام.</p>
+
+                @if (!empty($data['items']))
+                    <div class="space-y-2 border-b border-clinic-border/50 pb-3">
+                        <h3 class="text-xs font-black text-clinic-text">محتويات الطلب</h3>
+                        @foreach ($data['items'] as $item)
+                            <div class="flex items-center justify-between gap-3 text-[11px]">
+                                <span class="font-semibold text-clinic-text">{{ $item['name'] }} × {{ $item['quantity'] }}</span>
+                                <span class="shrink-0 text-clinic-muted">{{ number_format((float) $item['price'] * (int) $item['quantity'], 2) }} ج.م</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if (!empty($data['estimated_delivery']))
                 <div class="space-y-1">
                     <span class="text-[10px] text-clinic-muted font-bold block">الوقت التقديري للوصول:</span>
                     <h3 class="text-xs font-black text-clinic-text">{{ $data['estimated_delivery'] }}</h3>
                 </div>
+                @endif
 
                 <!-- بيانات مندوب التوصيل -->
+                @if (!empty($data['courier_name']) && !empty($data['courier_phone']))
                 <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/40 flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
                         <div class="w-9 h-9 rounded-xl bg-clinic-primary text-white flex items-center justify-center">
@@ -48,6 +72,9 @@
                         <span class="material-symbols-outlined text-[16px]">call</span>
                     </a>
                 </div>
+                @else
+                    <p class="text-xs text-clinic-muted">لم يتم تعيين مندوب أو تحديد موعد توصيل بعد.</p>
+                @endif
             </div>
 
             <!-- خط زمني لتتبع مراحل الطلب (Tracking Timeline) -->
@@ -69,8 +96,9 @@
 
             <a href="{{ route('mobile.store.orders-history', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">receipt_long</span>
-                <span>عرض سجل كافة طلباتي السابقة</span>
+                <span>عرض سجل الطلبات</span>
             </a>
+            @endif
 
         </div>
     </div>

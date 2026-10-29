@@ -211,6 +211,10 @@ class LoginPage {
                         setClinicId(activeClinicId);
                     }
 
+                    if (activeClinicId) {
+                        await authService.establishBrowserSession(loginRes?.token, activeClinicId, userType);
+                    }
+
                     showToast({
                         message: loginRes?.message || t('login.success', 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺'),
                         type: 'success'

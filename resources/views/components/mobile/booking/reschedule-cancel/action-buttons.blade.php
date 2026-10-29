@@ -18,37 +18,29 @@
              const api = window.api || window.clinicApi;
              const appointmentId = {{ (int)$appointmentId }};
 
-             if (api) {
-                 api.post(`/v1/appointments/${appointmentId}/cancel`, { reason: 'إلغاء من شاشة إدارة الموعد' })
-                     .then((res) => {
-                         const toast = window.showToast || alert;
-                         toast(res.message || 'تم إلغاء الموعد بنجاح.', 'success');
-                         setTimeout(() => {
-                             window.location.href = '/mobile/appointments';
-                         }, 600);
-                     })
-                     .catch((err) => {
-                         this.isCancelling = false;
-                         const toast = window.showToast || alert;
-                         toast(err.message || 'تعذر إلغاء الموعد. يرجى المحاولة مرة أخرى.', 'error');
-                     });
-             } else {
-                 setTimeout(() => {
-                     const toast = window.showToast || alert;
-                     toast('تم إلغاء الموعد بنجاح.', 'success');
-                     setTimeout(() => {
-                         window.location.href = '/mobile/appointments';
-                     }, 600);
-                 }, 500);
+             if (!api || !Number.isInteger(appointmentId) || appointmentId < 1) {
+                 this.isCancelling = false;
+                 if (window.showToast) window.showToast('تعذر الاتصال بخدمة إلغاء المواعيد. لم يتم تغيير الموعد.', 'error');
+                 return;
              }
+
+             api.post(`/v1/appointments/${appointmentId}/cancel`, { reason: 'إلغاء من شاشة إدارة الموعد' })
+                 .then((res) => {
+                     if (window.showToast) window.showToast(res.message || 'تم إلغاء الموعد.', 'success');
+                     setTimeout(() => { window.location.href = '/mobile/appointments'; }, 600);
+                 })
+                 .catch((err) => {
+                     this.isCancelling = false;
+                     if (window.showToast) window.showToast(err.message || 'تعذر إلغاء الموعد. لم يتم تغييره.', 'error');
+                 });
          }
      }">
 
     <!-- 1. Primary Reschedule Action Button -->
     <a href="{{ $rescheduleUrl }}"
-       class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
+       class="w-full bg-clinic-primary text-white border border-clinic-primary py-3.5 px-4 rounded-2xl font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
         <span class="material-symbols-outlined text-[19px]">calendar_month</span>
-        <span>اختيار موعد وتاريخ جديد (إعادة جدولة)</span>
+        <span>اختيار موعد جديد</span>
     </a>
 
     <!-- 2. Destructive Cancel Action Button -->
