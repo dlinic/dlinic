@@ -32,6 +32,7 @@
                 </div>
             </div>
 
+            @if (!empty($data['referral_code']))
             <!-- 2. كود الدعوة السريع -->
             <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border shadow-2xs space-y-2.5">
                 <h3 class="text-xs font-black text-clinic-text">كود الدعوة الخاص بك</h3>
@@ -45,15 +46,22 @@
                     </button>
                 </div>
             </div>
+            @else
+                <p class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-xs text-clinic-muted">لا يوجد برنامج إحالة مفعل أو كود مسجل لهذا الحساب.</p>
+            @endif
 
             <!-- 3. المكافآت المتاحة للاستبدال -->
             <div class="space-y-2 pt-1">
                 <span class="text-xs font-black text-clinic-text block px-1">المكافآت المتاحة:</span>
+                @if (empty($data['rewards']))
+                    <p class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-xs text-clinic-muted">لا توجد مكافآت متاحة لهذا الحساب حالياً.</p>
+                @else
                 <div class="space-y-2">
                     @foreach ($data['rewards'] ?? [] as $reward)
                         <x-mobile.profile.reward-card :reward="$reward" />
                     @endforeach
                 </div>
+                @endif
             </div>
         </div>
     </div>

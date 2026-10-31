@@ -46,7 +46,7 @@
             <div class="flex items-center gap-1.5 shrink-0">
                 <span
                     class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">
-                    {{ $stats['active_prescriptions'] ?? 3 }} نشطة
+                    {{ $stats['active_prescriptions'] ?? 0 }} مسجلة
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
@@ -68,7 +68,7 @@
             <div class="flex items-center gap-1.5 shrink-0">
                 <span
                     class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 font-mono">
-                    {{ $stats['lab_reports'] ?? 5 }} ملفات
+                    {{ $stats['lab_reports'] ?? 0 }} ملفات
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
@@ -105,7 +105,7 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-mono">
-                    120/80
+                    {{ $stats['latest_blood_pressure'] ?? 'لا توجد قراءة' }}
                 </span>
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>

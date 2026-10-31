@@ -1,18 +1,18 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>حجز موعد كشف - {{ $clinicName }}</x-slot:title>
+    <x-slot:title>{{ $clinicName ? 'حجز موعد كشف - ' . $clinicName : 'حجز موعد' }}</x-slot:title>
 
     <!-- 1. Unified Fixed Header Component -->
     <x-mobile.header 
         :showBack="true" 
         backUrl="/mobile/doctor-profile" 
         title="حجز موعد كشف" 
-        subtitle="{{ $doctorName }} • {{ $clinicName }}" 
+        subtitle="{{ collect([$doctorName, $clinicName])->filter()->implode(' • ') }}"
         :showMenu="true"
         :showThemeToggle="false"
     />
 
     <!-- 2. Main Booking Wizard Container -->
-    <div class="p-4 space-y-4 pb-32 text-right" id="booking-wizard-wrapper" data-has-step1="{{ $hasStep1 ? 'true' : 'false' }}">
+    <div class="p-4 space-y-4 pb-32 text-right" id="booking-wizard-wrapper" data-has-step1="{{ $hasStep1 ? 'true' : 'false' }}" data-visit-type="{{ $visitType ?? 'in_clinic' }}" data-reschedule-id="{{ $rescheduleAppointment?->id ?? '' }}">
 
         <!-- 🔹 Hidden Auto-Selected Data (when branch or service is single/omitted from UI) -->
         @if (! $hasMultipleBranches && ! empty($branches))
@@ -76,6 +76,12 @@
                 :defaultName="$defaultName ?? ''"
                 :defaultPhone="$defaultPhone ?? ''"
             />
+            @if (($visitType ?? 'in_clinic') === 'home_visit')
+                <label class="block space-y-1.5 text-xs font-black text-clinic-text" for="booking-visit-address">
+                    <span>عنوان الزيارة المنزلية <span class="text-rose-500">*</span></span>
+                    <textarea id="booking-visit-address" rows="2" maxlength="1000" required class="w-full rounded-2xl border border-clinic-border bg-clinic-card p-3 text-xs font-medium text-clinic-text" placeholder="المدينة، الشارع، رقم العقار والشقة"></textarea>
+                </label>
+            @endif
 
             <!-- 🔹 Step 2 Prev Action Button (Only if returning to Step 1 is available) -->
             @if ($hasStep1)

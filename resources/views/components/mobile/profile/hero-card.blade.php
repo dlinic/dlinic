@@ -7,7 +7,7 @@
         <!-- صورة المريض مع شارة التعديل -->
         <div class="relative shrink-0">
             <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-clinic-primary/25 shadow-xs bg-clinic-bg">
-                <img src="{{ $patient['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80' }}"
+                <img src="{{ $patient['avatar_url'] ?? asset('images/default-avatar.svg') }}"
                      alt="{{ $patient['name'] ?? 'المريض' }}"
                      class="w-full h-full object-cover"/>
             </div>
@@ -22,23 +22,23 @@
         <!-- بيانات المريض والملف الطبي -->
         <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-1.5 mb-0.5">
-                <h2 class="text-sm font-black text-clinic-text truncate">{{ $patient['name'] ?? 'محمد عبد الله' }}</h2>
+                <h2 class="text-sm font-black text-clinic-text truncate">{{ $patient['name'] ?? 'المريض' }}</h2>
                 <!-- بادج رقم الملف الطبي -->
                 <span
                     class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 font-mono shrink-0">
-                    {{ $patient['file_number'] ?? '#8472' }}
+                    {{ $patient['file_number'] ?? 'غير متاح' }}
                 </span>
             </div>
-            <p class="text-[11px] text-clinic-muted font-mono font-medium line-clamp-1" dir="ltr">{{ $patient['phone'] ?? '01012345678' }}</p>
+            @if (!empty($patient['phone']))<p class="text-[11px] text-clinic-muted font-mono font-medium line-clamp-1" dir="ltr">{{ $patient['phone'] }}</p>@endif
 
             <!-- الشارات الطبية (فصيلة الدم، السن، الوزن) -->
             <div
                 class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
-                <span class="text-rose-500 font-black">🩸 {{ $patient['blood_type'] ?? 'O+' }}</span>
+                @if (!empty($patient['blood_type']))<span class="text-rose-500 font-black">🩸 {{ $patient['blood_type'] }}</span>@endif
                 <span class="text-clinic-border">•</span>
-                <span>{{ $patient['age'] ?? '45 سنة' }}</span>
+                <span>{{ $patient['age'] ?? 'العمر غير مسجل' }}</span>
                 <span class="text-clinic-border">•</span>
-                <span>{{ $patient['weight'] ?? '82 كجم' }}</span>
+                @if (!empty($patient['weight']))<span>{{ $patient['weight'] }}</span>@endif
             </div>
         </div>
     </div>
@@ -52,10 +52,10 @@
                     class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[14px]">hub</span>
                 </div>
-                <span class="text-[11px] font-bold text-clinic-text truncate">العيادة النشطة: {{ $patient['active_doctor']['name'] ?? 'طبيب العيادة المعالج' }}</span>
+                <span class="text-[11px] font-bold text-clinic-text truncate">العيادة النشطة: {{ $patient['active_doctor']['name'] ?? 'غير محددة' }}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0 text-clinic-primary text-[10px] font-black">
-                <span>تغيير</span>
+                <span>إدارة العيادات</span>
                 <span class="material-symbols-outlined text-[14px] group-hover:-translate-x-0.5 transition-transform">chevron_left</span>
             </div>
         </a>

@@ -294,6 +294,7 @@ class MobileVideoCallTest extends TestCase
     public function test_patient_can_open_video_call_room_with_correct_dynamic_doctor_and_controls(): void
     {
         Sanctum::actingAs($this->patient, [], 'patient');
+        $this->actingAs($this->patient, 'patient');
 
         $bookingService = app(BookingService::class);
         $booking = $bookingService->processBooking([
@@ -326,6 +327,7 @@ class MobileVideoCallTest extends TestCase
     public function test_telehealth_screens_load_with_dynamic_clinic_context(): void
     {
         Sanctum::actingAs($this->patient, [], 'patient');
+        $this->actingAs($this->patient, 'patient');
 
         $chatResponse = $this->withSession(['active_clinic_id' => $this->clinic->id])
             ->get(route('mobile.telehealth.chat'));

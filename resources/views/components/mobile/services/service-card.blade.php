@@ -5,22 +5,22 @@
 @php
     $isPackage = !empty($service['is_package']);
     $category = $service['category'] ?? ($isPackage ? 'packages' : 'consultations');
-    $badge = $service['badge'] ?? ($isPackage ? 'الأكثر طلباً ⭐' : null);
-    $savings = $service['savings'] ?? ($isPackage ? 'وفر 350 ج.م' : null);
+    $badge = $service['badge'] ?? null;
+    $savings = $service['savings'] ?? null;
     $title = $service['title'] ?? '';
     $description = $service['description'] ?? '';
     $fullDescription = $service['full_description'] ?? $description;
     $price = $service['price'] ?? '';
     $oldPrice = $service['old_price'] ?? null;
     $duration = $service['duration'] ?? null;
-    $inclusion = $service['inclusion'] ?? ($isPackage ? 'يشمل كافة الفحوصات والتقرير الفوري' : 'يشمل تقرير طبي فوري');
+    $inclusion = $service['inclusion'] ?? null;
     $instructions = $service['instructions'] ?? [];
     $icon = $service['icon'] ?? ($isPackage ? 'cardiology' : 'stethoscope');
-    $bookingUrl = $service['booking_url'] ?? ('/mobile/booking?service_id=' . ($service['id'] ?? 1));
+    $bookingUrl = $service['booking_url'] ?? null;
     $buttonText = $service['button_text'] ?? ($isPackage ? 'حجز الباقة' : 'حجز موعد');
 
     $serviceData = [
-        'id' => $service['id'] ?? 1,
+        'id' => $service['id'] ?? null,
         'title' => $title,
         'description' => $description,
         'full_description' => $fullDescription,
@@ -79,10 +79,12 @@
 
         <!-- الشريط السفلي للشمولية والحجز -->
         <div class="bg-clinic-bg-subtle p-2.5 rounded-xl flex items-center justify-between text-xs border border-clinic-border/50">
+            @if ($inclusion)
             <span class="text-clinic-muted flex items-center gap-1.5 text-[11px] font-medium truncate">
                 <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">verified</span>
                 <span class="truncate">{{ $inclusion }}</span>
             </span>
+            @endif
             <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button"
                         data-open-service-details
@@ -90,10 +92,12 @@
                         title="تفاصيل الباقة وإرشادات التحضير">
                     التحضيرات ℹ️
                 </button>
+                @if ($bookingUrl)
                 <a href="{{ $bookingUrl }}"
                    class="px-3.5 py-1.5 bg-clinic-primary text-white text-xs font-black rounded-xl shadow-xs hover:bg-clinic-primary-hover transition-colors active:scale-95 cursor-pointer">
                     {{ $buttonText }}
                 </a>
+                @endif
             </div>
         </div>
     </div>
@@ -122,10 +126,12 @@
 
         <!-- الشريط السفلي للشمولية والحجز -->
         <div class="bg-clinic-bg-subtle p-2.5 rounded-xl flex items-center justify-between text-xs">
+            @if ($inclusion)
             <span class="text-clinic-muted flex items-center gap-1.5 text-[11px] font-medium truncate">
                 <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">check_circle</span>
                 <span class="truncate">{{ $inclusion }}</span>
             </span>
+            @endif
             <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button"
                         data-open-service-details
@@ -133,10 +139,12 @@
                         title="تعليمات وتفاصيل الفحص">
                     التحضيرات ℹ️
                 </button>
+                @if ($bookingUrl)
                 <a href="{{ $bookingUrl }}"
                    class="px-3 py-1.5 bg-clinic-primary text-white text-xs font-bold rounded-xl shadow-xs hover:bg-clinic-primary-hover transition-colors active:scale-95 cursor-pointer">
                     {{ $buttonText }}
                 </a>
+                @endif
             </div>
         </div>
     </div>

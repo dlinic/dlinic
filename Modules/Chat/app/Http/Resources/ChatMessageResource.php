@@ -29,7 +29,7 @@ class ChatMessageResource extends JsonResource
             'type' => $this->type ?? 'text',
             // نص الرسالة
             'message' => $this->message,
-            // رابط مباشر وكامل لتشغيل الفويس أو تحميل المستند (متاح للفرونت إند مباشرة)
+            // Protected endpoint; only an authorized conversation participant can download it.
             'attachment_url' => $this->attachment_url,
             // اسم الملف الأصلي (مثال: Analysis_2026.pdf)
             'file_name' => $this->file_name,

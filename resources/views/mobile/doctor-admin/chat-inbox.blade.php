@@ -44,10 +44,13 @@
                 @foreach ($data['conversations'] as $chat)
                     <div class="chat-item-card bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs hover:border-clinic-primary/50 transition-all cursor-pointer text-right {{ $chat['unread'] > 0 ? 'ring-1 ring-clinic-primary/30' : '' }}"
                          data-chat-id="{{ $chat['id'] }}"
+                         data-patient-id="{{ $chat['patient_id'] ?? '' }}"
+                         data-parent-name="{{ $chat['parent_name'] ?? $chat['patient_name'] }}"
+                         data-child-name="{{ $chat['child_name'] ?? $chat['patient_name'] }}"
+                         data-patient-phone="{{ $chat['parent_phone'] ?? '' }}"
                          data-unread="{{ $chat['unread'] > 0 ? 'true' : 'false' }}"
                          data-urgent="{{ $chat['is_urgent'] ? 'true' : 'false' }}"
-                         data-attachment="{{ $chat['has_attachment'] ? 'true' : 'false' }}"
-                         onclick="openChatConversation('{{ $chat['id'] }}', '{{ $chat['parent_name'] ?? $chat['patient_name'] }}', '{{ $chat['child_name'] ?? $chat['patient_name'] }}', '{{ $chat['is_urgent'] ? 'true' : 'false' }}', '{{ $chat['patient_id'] ?? 101 }}')">
+                         data-attachment="{{ $chat['has_attachment'] ? 'true' : 'false' }}">
                         
                         <div class="flex items-start justify-between gap-2.5">
                             <div class="flex items-start gap-3">
@@ -125,7 +128,7 @@
                         <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs">
                             <span class="material-symbols-outlined text-[16px]">videocam</span>
                         </a>
-                        <a href="tel:01234567890" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-emerald-600 border border-clinic-border/60 flex items-center justify-center">
+                        <a id="chat-patient-call-link" href="{{ !empty($data['selected_chat']['parent_phone']) ? 'tel:'.$data['selected_chat']['parent_phone'] : '#' }}" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-emerald-600 border border-clinic-border/60 flex items-center justify-center {{ empty($data['selected_chat']['parent_phone']) ? 'opacity-40 pointer-events-none' : '' }}">
                             <span class="material-symbols-outlined text-[16px]">call</span>
                         </a>
                     </div>
@@ -164,26 +167,12 @@
                                             <img src="{{ $msg['image_url'] }}" alt="مرفق طبي" class="w-full h-36 object-cover" />
                                         </div>
                                     @endif
-                                    @if (!empty($msg['type']) && $msg['type'] === 'audio')
-                                        <div class="flex items-center gap-2.5 w-56 mb-1">
-                                            <button type="button" onclick="toggleAudioMock(this)" class="w-9 h-9 rounded-full bg-clinic-primary text-white flex items-center justify-center shrink-0">
-                                                <span class="material-symbols-outlined text-[18px]">play_arrow</span>
-                                            </button>
-                                            <div class="flex-1 space-y-1">
-                                                <div class="h-4 flex items-center gap-0.5 justify-between">
-                                                    <span class="w-1 bg-clinic-primary rounded-full h-2"></span>
-                                                    <span class="w-1 bg-clinic-primary rounded-full h-4"></span>
-                                                    <span class="w-1 bg-clinic-primary rounded-full h-3"></span>
-                                                    <span class="w-1 bg-clinic-primary rounded-full h-4"></span>
-                                                    <span class="w-1 bg-clinic-primary rounded-full h-1"></span>
-                                                </div>
-                                                <div class="text-[9px] font-mono text-clinic-muted">
-                                                    <span>{{ $msg['duration'] ?? '0:30' }}</span>
-                                                </div>
-                                            </div>
-                                        </div>
+                                    @if (($msg['type'] ?? '') === 'voice' && !empty($msg['attachment_url']))
+                                        <audio controls preload="metadata" class="max-w-full h-9" src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الصوت.</audio>
+                                    @elseif (($msg['type'] ?? '') === 'attachment' && !empty($msg['attachment_url']))
+                                        <a href="{{ $msg['attachment_url'] }}" target="_blank" rel="noopener" class="flex items-center gap-2 text-clinic-primary underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? 'مرفق طبي' }}</a>
                                     @endif
-                                    {{ $msg['text'] ?? '' }}
+                                    @if (!empty($msg['text'])){{ $msg['text'] }}@endif
                                 </div>
                                 <span class="text-[9px] font-mono text-clinic-muted px-2">{{ $msg['time'] ?? 'الآن' }}</span>
                             </div>
@@ -236,8 +225,8 @@
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
         // Active Chat State
-        let currentChatId = '{{ $data['selected_chat']['id'] ?? 'chat_1' }}';
-        let currentPatientId = {{ $data['selected_chat']['patient_id'] ?? 101 }};
+        let currentChatId = @json($data['selected_chat']['id'] ?? null);
+        let currentPatientId = @json($data['selected_chat']['patient_id'] ?? null);
 
         // Global Chat Functions
         window.openChatConversation = function (chatId, parentName, childName, isUrgent, patientId) {
@@ -266,8 +255,43 @@
             if (drawerBody) drawerBody.classList.remove('translate-y-full');
 
             const container = document.getElementById('chat-messages-container');
-            if (container) container.scrollTop = container.scrollHeight;
+            const callLink = document.getElementById('chat-patient-call-link');
+            if (callLink) {
+                const phone = chatDrawer.dataset.patientPhone || '';
+                callLink.href = phone ? `tel:${phone}` : '#';
+                callLink.classList.toggle('opacity-40', !phone);
+                callLink.classList.toggle('pointer-events-none', !phone);
+            }
+            if (container) {
+                container.replaceChildren();
+                fetch(`/mobile/doctor-admin/chat/conversations/${encodeURIComponent(chatId)}`, { headers: { 'Accept': 'application/json' } })
+                    .then(async response => {
+                        const result = await response.json();
+                        if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تحميل المحادثة.');
+                        result.data.forEach(appendConversationMessage);
+                        container.scrollTop = container.scrollHeight;
+                    })
+                    .catch(error => window.showToast && window.showToast(error.message, 'error'));
+            }
         };
+
+        function appendConversationMessage(message) {
+            const container = document.getElementById('chat-messages-container');
+            if (!container) return;
+            const fromDoctor = message.sender === 'doctor';
+            const row = document.createElement('div');
+            row.className = `flex flex-col ${fromDoctor ? 'items-end mr-auto' : 'items-start'} max-w-[85%] space-y-1`;
+            const bubble = document.createElement('div');
+            bubble.className = `p-3 rounded-3xl ${fromDoctor ? 'rounded-tl-xs bg-clinic-primary text-white' : 'rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text'} text-xs leading-relaxed shadow-xs space-y-2`;
+            if (message.type === 'voice' && message.attachment_url) {
+                const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = message.attachment_url; audio.className = 'max-w-full h-9'; bubble.appendChild(audio);
+            } else if (message.type === 'attachment' && message.attachment_url) {
+                const link = document.createElement('a'); link.href = message.attachment_url; link.target = '_blank'; link.rel = 'noopener'; link.className = 'underline'; link.textContent = message.filename || 'مرفق طبي'; bubble.appendChild(link);
+            }
+            if (message.text) { const text = document.createElement('p'); text.textContent = message.text; bubble.appendChild(text); }
+            const meta = document.createElement('span'); meta.className = 'block text-[9px] font-mono opacity-75'; meta.textContent = message.time || ''; bubble.appendChild(meta);
+            row.appendChild(bubble); container.appendChild(row);
+        }
 
         window.closeChatConversation = function () {
             const chatDrawer = document.getElementById('active-chat-drawer');
@@ -287,7 +311,7 @@
             }
         };
 
-        window.sendDoctorMessage = function () {
+        window.sendDoctorMessage = async function () {
             const input = document.getElementById('doctor-chat-input');
             if (!input) return;
             const text = input.value.trim();
@@ -295,53 +319,25 @@
 
             const container = document.getElementById('chat-messages-container');
             if (!container) return;
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-
-            const msgDiv = document.createElement('div');
-            msgDiv.className = 'flex flex-col items-end max-w-[85%] mr-auto space-y-1';
-
-            const bubbleDiv = document.createElement('div');
-            bubbleDiv.className = 'p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs';
-            bubbleDiv.textContent = text; // Secure textContent prevents XSS
-
-            const metaDiv = document.createElement('div');
-            metaDiv.className = 'flex items-center gap-1 text-[10px] font-mono text-clinic-muted px-2';
-            metaDiv.innerHTML = `<span>${timeStr}</span><span class="material-symbols-outlined text-clinic-primary text-[14px]">done_all</span>`;
-
-            msgDiv.appendChild(bubbleDiv);
-            msgDiv.appendChild(metaDiv);
-            container.appendChild(msgDiv);
-            input.value = '';
-            container.scrollTop = container.scrollHeight;
-
-            // Real backend dispatch with dynamic patient_id & chat_id
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            fetch('/mobile/doctor-admin/chat/send', {
+            try {
+                const response = await fetch('/mobile/doctor-admin/chat/send', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': token || ''
                 },
-                body: JSON.stringify({ message: text, chat_id: currentChatId, patient_id: currentPatientId })
-            }).then(r => r.json()).catch(() => {});
-
-            if (window.showToast) window.showToast('تم إرسال الرد الطبي وتوثيقه بنجاح 💬', 'success');
-        };
-
-        window.toggleAudioMock = function (btn) {
-            if (!btn) return;
-            const icon = btn.querySelector('span');
-            if (!icon) return;
-            if (icon.textContent === 'play_arrow') {
-                icon.textContent = 'pause';
-                if (window.showToast) window.showToast('تشغيل التسجيل الصوتي للأم (0:34)...', 'info');
-                setTimeout(() => {
-                    icon.textContent = 'play_arrow';
-                }, 3500);
-            } else {
-                icon.textContent = 'play_arrow';
+                body: JSON.stringify({ message: text, chat_id: currentChatId })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر إرسال الرد.');
+                appendConversationMessage(result.data);
+                input.value = '';
+                container.scrollTop = container.scrollHeight;
+                if (window.showToast) window.showToast('تم حفظ الرد وإرساله للمريض.', 'success');
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message || 'تعذر إرسال الرد.', 'error');
             }
         };
 
@@ -352,6 +348,14 @@
                 const chatCards = root.querySelectorAll('.chat-item-card');
 
                 if (!filterBtns.length) return;
+
+                root.querySelectorAll('.chat-item-card').forEach(card => {
+                    card.onclick = () => {
+                        const drawer = document.getElementById('active-chat-drawer');
+                        if (drawer) drawer.dataset.patientPhone = card.dataset.patientPhone || '';
+                        window.openChatConversation(card.dataset.chatId, card.dataset.parentName, card.dataset.childName, card.dataset.urgent, card.dataset.patientId);
+                    };
+                });
 
                 filterBtns.forEach(btn => {
                     btn.onclick = function () {

@@ -38,9 +38,9 @@ class ClinicStoreController extends Controller
         ]);
     }
 
-    public function productDetails(Request $request, int|string|null $id = 101): View
+    public function productDetails(Request $request, int|string|null $id = null): View
     {
-        $id = $id ? (int) $id : 101;
+        $id = $id ? (int) $id : 0;
         $clinicId = $this->resolveActiveClinicId($request);
         $data = $this->clinicStoreService->getProductDetailData($id, $clinicId);
 
@@ -65,15 +65,78 @@ class ClinicStoreController extends Controller
         ]);
     }
 
+    public function addToCart(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'min:1'],
+            'quantity' => ['sometimes', 'integer', 'min:1', 'max:20'],
+            'clinic_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $this->clinicStoreService->addToCart(
+            (int) $validated['product_id'],
+            (int) ($validated['quantity'] ?? 1),
+            $this->resolveActiveClinicId($request),
+        );
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'تمت إضافة المنتج إلى سلتك.']);
+        }
+
+        return redirect()->route('mobile.store.cart', array_filter(['clinic_id' => $this->resolveActiveClinicId($request)]));
+    }
+
+    public function updateCartItem(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', 'between:0,20'],
+            'clinic_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $this->clinicStoreService->updateCartItem((int) $validated['product_id'], (int) $validated['quantity'], $this->resolveActiveClinicId($request));
+        return $request->wantsJson() || $request->ajax()
+            ? response()->json(['success' => true, 'message' => 'تم تحديث السلة.'])
+            : redirect()->route('mobile.store.cart', array_filter(['clinic_id' => $this->resolveActiveClinicId($request)]));
+    }
+
+    public function toggleFavorite(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate(['product_id' => ['required', 'integer', 'min:1'], 'clinic_id' => ['nullable', 'integer', 'min:1']]);
+        $added = $this->clinicStoreService->toggleFavorite((int) $validated['product_id'], $this->resolveActiveClinicId($request));
+        return $request->wantsJson() || $request->ajax()
+            ? response()->json(['success' => true, 'is_favorite' => $added, 'message' => $added ? 'تمت إضافة المنتج للمفضلة.' : 'تم حذف المنتج من المفضلة.'])
+            : back()->with('success', $added ? 'تمت إضافة المنتج للمفضلة.' : 'تم حذف المنتج من المفضلة.');
+    }
+
+    public function saveReview(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'min:1'],
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+            'clinic_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $this->clinicStoreService->saveReview((int) $validated['product_id'], (int) $validated['rating'], $validated['comment'] ?? null, $this->resolveActiveClinicId($request));
+        return $request->wantsJson() || $request->ajax()
+            ? response()->json(['success' => true, 'message' => 'تم حفظ تقييمك.'])
+            : back()->with('success', 'تم حفظ تقييمك.');
+    }
+
     public function checkout(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
     {
+        $validated = $request->validate([
+            'customer_name' => ['required', 'string', 'max:120'],
+            'customer_phone' => ['required', 'string', 'max:30'],
+            'delivery_address' => ['required', 'string', 'max:500'],
+            'clinic_id' => ['nullable', 'integer', 'min:1'],
+        ]);
         $clinicId = $this->resolveActiveClinicId($request);
-        $order = $this->clinicStoreService->createOrder($request->all(), $clinicId);
+        $order = $this->clinicStoreService->createOrder($validated, $clinicId);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => 'تم تأكيد طلبك بنجاح وجاري تجهيز الشحنة.',
+                'message' => 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.',
                 'order' => $order,
                 'redirect_url' => route('mobile.store.order-tracking', array_filter([
                     'order_id' => $order['id'],
@@ -85,7 +148,7 @@ class ClinicStoreController extends Controller
         return redirect()->route('mobile.store.order-tracking', array_filter([
             'order_id' => $order['id'],
             'clinic_id' => $clinicId,
-        ]))->with('status', 'تم تأكيد طلبك بنجاح وجاري تجهيز الشحنة.');
+        ]))->with('status', 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.');
     }
 
     public function orderTracking(Request $request): View
@@ -93,7 +156,6 @@ class ClinicStoreController extends Controller
         $clinicId = $this->resolveActiveClinicId($request);
         $orderId = $request->query('order_id');
         $data = $this->clinicStoreService->getOrderTrackingData($clinicId, $orderId);
-
         return view('mobile.store.order-tracking', [
             'data' => $data,
             'clinic' => $data['clinic'] ?? null,

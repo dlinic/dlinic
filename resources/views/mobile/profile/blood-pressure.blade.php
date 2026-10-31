@@ -25,7 +25,7 @@
             <!-- 2. الرسم البياني الأسبوعي المعتمد للأيام السبعة -->
             <x-mobile.profile.blood-pressure.weekly-chart-card
                 :points="$data['chart_points'] ?? []"
-                :average="$data['summary_stats']['average_bp'] ?? '121/80'"
+                :average="$data['summary_stats']['average_bp'] ?? '—'"
             />
 
             <!-- 3. سجل القياسات المسجلة مع فلاتر التصفية -->
@@ -39,7 +39,6 @@
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف (Bottom Sheet Modals) -->
     <x-slot:modals>
         <x-mobile.profile.blood-pressure.log-reading-modal/>
-        <x-mobile.profile.blood-pressure.doctor-advice-modal :advice="$data['doctor_advice'] ?? []"/>
     </x-slot:modals>
 
     @push('scripts')
@@ -80,39 +79,14 @@
 
                 // حساب التشخيص اللحظي أثناء الكتابة
                 function updateLiveDiagnostics() {
-                    const sys = parseInt(inputSys?.value) || 120;
-                    const dia = parseInt(inputDia?.value) || 80;
-
-                    if (sys >= 140 || dia >= 90) {
-                        if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between text-[11px]';
-                        if (diagTitle) {
-                            diagTitle.className = 'font-black text-rose-600 dark:text-rose-400';
-                            diagTitle.textContent = 'ارتفاع مرحلة 2 (مرتفع)';
-                        }
-                        if (diagSub) {
-                            diagSub.className = 'text-[10px] text-rose-600 dark:text-rose-400 font-bold';
-                            diagSub.textContent = 'يتطلب الراحة ومراجعة الطبيب';
-                        }
-                    } else if (sys >= 130 || dia >= 80) {
-                        if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between text-[11px]';
-                        if (diagTitle) {
-                            diagTitle.className = 'font-black text-amber-600 dark:text-amber-400';
-                            diagTitle.textContent = 'ما قبل الارتفاع / مرحلة 1';
-                        }
-                        if (diagSub) {
-                            diagSub.className = 'text-[10px] text-amber-600 dark:text-amber-400 font-bold';
-                            diagSub.textContent = 'مقبول مع مراقبة الملح';
-                        }
-                    } else {
-                        if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-[11px]';
-                        if (diagTitle) {
-                            diagTitle.className = 'font-black text-emerald-600 dark:text-emerald-400';
-                            diagTitle.textContent = 'قراءة طبيعية ومثالية';
-                        }
-                        if (diagSub) {
-                            diagSub.className = 'text-[10px] text-emerald-600 dark:text-emerald-400 font-bold';
-                            diagSub.textContent = 'ضمن المعدل الموصى به';
-                        }
+                    if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-between text-[11px]';
+                    if (diagTitle) {
+                        diagTitle.className = 'font-black text-clinic-text';
+                        diagTitle.textContent = 'تسجيل قراءة فقط';
+                    }
+                    if (diagSub) {
+                        diagSub.className = 'text-[10px] text-clinic-muted font-medium';
+                        diagSub.textContent = 'التطبيق لا يشخّص ضغط الدم؛ شارك القياسات مع طبيبك.';
                     }
                 }
 
@@ -133,12 +107,23 @@
                 });
 
                 window.submitNewBloodPressureReading = function () {
-                    const sys = inputSys ? inputSys.value : 120;
-                    const dia = inputDia ? inputDia.value : 80;
-                    const pulse = inputPulse ? inputPulse.value : 74;
-
-                    window.closeLogReadingModal();
-                    alert('تم تسجيل القياس بنجاح: ' + sys + '/' + dia + ' mmHg بنبض ' + pulse + ' bpm بملفك الطبي!');
+                    const sys = Number(inputSys?.value);
+                    const dia = Number(inputDia?.value);
+                    const pulse = inputPulse?.value ? Number(inputPulse.value) : null;
+                    if (!sys || !dia) {
+                        window.showToast && window.showToast('أدخل قراءتي الضغط قبل الحفظ.', 'warning');
+                        return;
+                    }
+                    const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                    fetch('{{ route('mobile.profile.blood-pressure.store') }}', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', ...(token ? {'Authorization': `Bearer ${token}`} : {})},
+                        body: JSON.stringify({systolic: sys, diastolic: dia, heart_rate: pulse, context: selectedContext, note: inputNote?.value || ''})
+                    }).then(async response => {
+                        const result = await response.json();
+                        if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ القياس.');
+                        window.location.reload();
+                    }).catch(error => window.showToast && window.showToast(error.message || 'تعذر حفظ القياس.', 'error'));
                 };
 
                 // 🌟 2. التحكم بمودال إرشادات الطبيب

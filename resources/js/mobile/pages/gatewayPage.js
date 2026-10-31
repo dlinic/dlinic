@@ -12,6 +12,8 @@ import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { initSimulatorClock } from '../services/simulatorClock.js';
 import {
     workspaceService,
+    authService,
+    getAuthToken,
     isAuthenticated,
     getAuthUser,
     getClinicId,
@@ -417,6 +419,13 @@ function setupContinueButton() {
         try {
             const res = await workspaceService.switchClinic(selectedClinicId);
             if (res && res.success) {
+                // Synchronize browser server session with the switched clinic
+                try {
+                    await authService.establishBrowserSession(getAuthToken(), selectedClinicId, 'patient');
+                } catch (sErr) {
+                    console.warn('[Gateway] Browser session sync warning:', sErr);
+                }
+
                 showToast({
                     message: t('workspaces.switch_success', 'تم التبديل إلى العيادة بنجاح 👨‍⚕️'),
                     type: 'success'

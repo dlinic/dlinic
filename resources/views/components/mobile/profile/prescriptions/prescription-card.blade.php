@@ -68,7 +68,14 @@
     </div>
 
     <!-- المحتوى: قائمة أدوية رقمية أو معاينة صورة روشتة ورقية -->
-    @if (($rx['type'] ?? 'digital') === 'digital')
+    @if (($rx['type'] ?? 'record') === 'record')
+        <div class="bg-clinic-bg-subtle p-3 rounded-xl border border-clinic-border/50 text-xs text-clinic-muted">
+            {{ $rx['summary_notes'] ?? 'تفاصيل الجرعات غير مسجلة في هذا السجل.' }}
+        </div>
+        @if (!empty($rx['file_url']))
+            <a href="{{ $rx['file_url'] }}" target="_blank" rel="noopener" class="block text-center bg-clinic-primary text-white text-[11px] font-black py-2.5 rounded-xl">فتح ملف الروشتة</a>
+        @endif
+    @elseif (($rx['type'] ?? '') === 'digital')
         <!-- قائمة الأدوية والجرعات الرقمية -->
         <div class="space-y-2">
             <span class="text-[11px] font-black text-clinic-text block px-0.5">الأدوية والجرعات:</span>
@@ -120,6 +127,7 @@
     @endif
 
     <!-- أزرار الإجراءات للروشتة -->
+    @if (($rx['type'] ?? 'record') !== 'record')
     <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between gap-2">
         @if (($rx['type'] ?? 'digital') === 'digital')
             <button type="button" 
@@ -145,4 +153,5 @@
             </a>
         @endif
     </div>
+    @endif
 </div>

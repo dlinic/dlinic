@@ -47,6 +47,8 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // Mobile Logout Handler
     Route::post('/logout', function (\Illuminate\Http\Request $request) {
         try {
+            app(\App\Services\Mobile\MobileBrowserSession::class)->revoke($request);
+
             if (auth()->guard('web')->check()) {
                 auth()->guard('web')->logout();
             }
@@ -75,7 +77,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('[MobileLogout] Handled logout exception: '.$e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('[MobileLogout] Handled logout exception.');
         }
 
         $clinicId = $request->query('clinic_id');
@@ -88,6 +90,9 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
 
     // 06_LoginScreen (Direct Login)
     Route::view('/login', 'mobile.auth.login')->name('login');
+    Route::post('/auth/session', [\App\Http\Controllers\Mobile\MobileAuthSessionController::class, 'establish'])
+        ->middleware(['auth:sanctum', 'throttle:12,1'])
+        ->name('auth.session');
 
     // 07_LoginOtpScreen (OTP Verification)
     Route::view('/login-otp', 'mobile.auth.otp')->name('login-otp');
@@ -105,43 +110,116 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::view('/complete-profile', 'mobile.auth.complete-profile')->name('complete-profile');
 
     // Mobile Home Screen
-    Route::get('/home', [\App\Http\Controllers\Mobile\HomeController::class, 'index'])->name('home');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
+        ->get('/home', [\App\Http\Controllers\Mobile\HomeController::class, 'index'])->name('home');
 
     // Doctor Profile, Bio & Branches Screen
-    Route::get('/doctor-profile', function (\Illuminate\Http\Request $request) {
-        $doctorId = $request->query('doctor_id');
-        $doctor = $doctorId 
-            ? \App\Models\ClinicStaff::where('staff_type', 'doctor')->find($doctorId)
-            : \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+    Route::get('/doctor-profile', function (\Illuminate\Http\Request $request, \App\Services\Mobile\BookingService $bookingService) {
+        $patient = auth('patient')->user() ?? $request->user();
+        $rawClinicId = $patient instanceof \App\Models\Patient
+            ? $patient->clinic_id
+            : ($request->query('clinic_id') ?? session('active_clinic_id') ?? $request->cookie('active_clinic_id'));
+        $rawDoctorId = $request->query('doctor_id');
 
-        $clinic = $doctor?->clinic ?? \App\Models\Clinic::first();
+        foreach (['clinic_id' => $rawClinicId, 'doctor_id' => $rawDoctorId] as $field => $value) {
+            if ($value !== null && (! is_scalar($value) || ! preg_match('/^[1-9][0-9]*$/', (string) $value))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([$field => 'المعرف غير صالح.']);
+            }
+        }
 
-        return view('mobile.doctor-profile', compact('doctor', 'clinic'));
+        $clinic = $rawClinicId
+            ? \App\Models\Clinic::whereKey((int) $rawClinicId)->where('status', 'active')->first()
+            : null;
+        $doctorQuery = \App\Models\ClinicStaff::query()
+            ->where('staff_type', 'doctor')
+            ->where('is_active', true);
+
+        if ($clinic) {
+            $doctorQuery->where('clinic_id', $clinic->id);
+        }
+        if ($rawDoctorId !== null) {
+            $doctorQuery->whereKey((int) $rawDoctorId);
+        }
+
+        $doctor = ($clinic || $rawDoctorId !== null) ? $doctorQuery->first() : null;
+        if ($doctor && ! $clinic) {
+            $clinic = $doctor->clinic()->where('status', 'active')->first();
+        }
+        if ($clinic && $doctor && (int) $doctor->clinic_id !== (int) $clinic->id) {
+            $doctor = null;
+        }
+
+        $branches = $clinic
+            ? $clinic->branches()->where('status', 'active')->orderBy('name')->get()
+            : collect();
+        $services = $bookingService->getAvailableServices($clinic?->id);
+
+        foreach ($services as &$service) {
+            $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
+            $service['instructions'] = $service['instructions'] ?? [];
+            $service['booking_url'] = $clinic
+                ? route('mobile.booking', ['clinic_id' => $clinic->id, 'doctor_id' => $doctor?->id, 'service_id' => $service['id']])
+                : null;
+            $service['button_text'] = 'احجز هذه الخدمة';
+        }
+        unset($service);
+
+        return view('mobile.doctor-profile', compact('doctor', 'clinic', 'branches', 'services'));
     })->name('doctor-profile');
 
-    // 02_ClinicServicesScreen (Services & Pricing Guide)
-    Route::view('/services', 'mobile.services.index')->name('services');
+    // Clinic services are scoped to the current workspace and sourced from its catalog.
+    Route::get('/services', function (\Illuminate\Http\Request $request, \App\Services\Mobile\BookingService $bookingService) {
+        $patient = auth('patient')->user() ?? $request->user();
+        $rawClinicId = $patient instanceof \App\Models\Patient
+            ? $patient->clinic_id
+            : ($request->query('clinic_id') ?? session('active_clinic_id') ?? $request->cookie('active_clinic_id'));
+
+        if ($rawClinicId !== null && (! is_scalar($rawClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['clinic_id' => 'معرف العيادة غير صالح.']);
+        }
+
+        $clinic = $rawClinicId
+            ? \App\Models\Clinic::whereKey((int) $rawClinicId)->where('status', 'active')->first()
+            : null;
+        $services = $bookingService->getAvailableServices($clinic?->id);
+
+        foreach ($services as &$service) {
+            $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
+            $service['instructions'] = $service['instructions'] ?? [];
+            $service['booking_url'] = $clinic
+                ? route('mobile.booking', ['clinic_id' => $clinic->id, 'service_id' => $service['id']])
+                : null;
+            $service['button_text'] = 'احجز هذه الخدمة';
+        }
+        unset($service);
+
+        return view('mobile.services.index', compact('clinic', 'services'));
+    })->name('services');
 
     // 11_MyAppointmentsScreen (Patient Appointments & Consultations History)
-    Route::get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
 
     // Appointment Booking Flow & Section 2 Screens
-    Route::get('/booking', [BookingController::class, 'index'])->name('booking');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
+        ->get('/booking', [BookingController::class, 'index'])->name('booking');
     Route::middleware(['auth:sanctum', 'throttle:booking-create'])->post('/booking', [BookingController::class, 'store'])->name('booking.store');
     Route::get('/booking/slots', [BookingController::class, 'getSlots'])->name('booking.slots');
     Route::get('/booking/calendar-days', [BookingController::class, 'getCalendarDays'])->name('booking.calendar-days');
     Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');
     Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
     Route::get('/booking/home-visit', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'homeVisit'])->name('booking.home-visit');
-    Route::get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
     Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'throttle:payment-init'])->post('/booking/paymob/initiate', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'initiatePaymobPayment'])->name('booking.paymob.initiate');
-    Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
-    Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
-    Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');
-    Route::get('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'waitlist'])->name('booking.waitlist');
-    Route::get('/booking/reschedule-cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'rescheduleCancel'])->name('booking.reschedule-cancel');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
+        Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
+        Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
+        Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');
+        Route::get('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'waitlist'])->name('booking.waitlist');
+        Route::get('/booking/reschedule-cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'rescheduleCancel'])->name('booking.reschedule-cancel');
+    });
 
     // 01_PatientProfileMedicalHistory (Patient Profile & Records)
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
     Route::get('/profile', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'index'])->name('profile');
 
     // Profile Sub-Screens & Flow Routes
@@ -160,20 +238,32 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
     Route::get('/profile/emergency-sos', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'emergencySos'])->name('profile.emergency-sos');
     Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
+    Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
+    Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
+    });
 
     // Section 4: Telehealth & Consultations Flow
     Route::get('/video-waiting-room', function () {
         return redirect()->route('mobile.telehealth.video-call');
     })->name('video-waiting-room');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
     Route::get('/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('chat');
     Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
     Route::post('/telehealth/chat/send', [\App\Http\Controllers\Mobile\TelehealthController::class, 'sendMessage'])->name('telehealth.chat.send');
-    Route::get('/telehealth/video-call/room/{roomId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call.room');
-    Route::get('/telehealth/video-call/{roomId?}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');
+    Route::get('/telehealth/chat/attachments/{messageId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'downloadChatAttachment'])->whereNumber('messageId')->name('telehealth.chat.attachment');
     Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');
-    Route::get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])->name('telehealth.qa');
-    Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
     Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
+    Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
+    });
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
+        ->get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])
+        ->name('telehealth.qa');
+
+    // The same authorized room is accessible to its patient and assigned doctor.
+    Route::middleware(\App\Http\Middleware\EnsureTelehealthParticipantAccess::class)->group(function () {
+        Route::get('/telehealth/video-call/room/{roomId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call.room');
+        Route::get('/telehealth/video-call/{roomId?}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');
+    });
 
     // Telehealth Aliases & Fallback Redirects (Guarantees zero 404s)
     Route::redirect('/telehealth/call', '/mobile/telehealth/video-call');
@@ -182,7 +272,12 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::redirect('/doctor-admin/telehealth/pre-call', '/mobile/telehealth/pre-call-check');
 
     // Section 4.5: Mobile Notifications Center
-    Route::get('/notifications', [\App\Http\Controllers\Mobile\NotificationsController::class, 'index'])->name('notifications');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
+        Route::get('/notifications', [\App\Http\Controllers\Mobile\NotificationsController::class, 'index'])->name('notifications');
+        Route::post('/notifications/{notificationId}/read', [\App\Http\Controllers\Mobile\NotificationsController::class, 'markRead'])->whereNumber('notificationId')->name('notifications.read');
+        Route::post('/notifications/read-all', [\App\Http\Controllers\Mobile\NotificationsController::class, 'markAllRead'])->name('notifications.read-all');
+        Route::delete('/notifications/{notificationId}', [\App\Http\Controllers\Mobile\NotificationsController::class, 'destroy'])->whereNumber('notificationId')->name('notifications.destroy');
+    });
 
     // Navigation Shortcuts & Aliases (Prevents any 404 from deep links or drawer actions)
     Route::get('/waitlist', fn () => redirect()->route('mobile.booking.waitlist'))->name('waitlist');
@@ -196,11 +291,17 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // Section 5: Clinic Store & Medical Supplies Flow
     Route::get('/store', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'index'])->name('store');
     Route::get('/store/product/{id?}', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'productDetails'])->name('store.product-details');
-    Route::get('/store/cart', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cart'])->name('store.cart');
-    Route::post('/store/checkout', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'checkout'])->name('store.checkout');
-    Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
-    Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
-    Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
+        Route::get('/store/cart', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cart'])->name('store.cart');
+        Route::post('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'addToCart'])->name('store.cart.add');
+        Route::put('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'updateCartItem'])->name('store.cart.update');
+        Route::post('/store/wishlist', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'toggleFavorite'])->name('store.wishlist.toggle');
+        Route::post('/store/reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'saveReview'])->name('store.reviews.store');
+        Route::post('/store/checkout', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'checkout'])->name('store.checkout');
+        Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
+        Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
+        Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
+    });
 
     // Section 6: Doctor Admin Hub (24 Comprehensive Management Screens Protected by EnsureDoctorAdminAccess)
     Route::middleware([\App\Http\Middleware\EnsureDoctorAdminAccess::class])->group(function () {
@@ -209,6 +310,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::get('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'settings'])->name('doctor-admin.settings');
         Route::post('/doctor-admin/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateSettings'])->name('doctor-admin.settings.update');
         Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');
+        Route::get('/doctor-admin/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('doctor-admin.telehealth.audio-call');
         Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
         Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
         Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
@@ -247,6 +349,8 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
         Route::post('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePatient'])->name('doctor-admin.patients.store');
         Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
+        Route::get('/doctor-admin/chat/conversations/{conversationId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatMessages'])->whereNumber('conversationId')->name('doctor-admin.chat.messages');
+        Route::get('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'downloadChatAttachment'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.attachment');
         Route::post('/doctor-admin/chat/send', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendChatMessage'])->name('doctor-admin.chat.send');
         Route::get('/doctor-admin/refill-approvals', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refillApprovals'])->name('doctor-admin.refill-approvals');
         Route::post('/doctor-admin/refill-approvals/{id}/action', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'actionRefill'])->name('doctor-admin.refill-approvals.action');

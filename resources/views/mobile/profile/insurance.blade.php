@@ -14,7 +14,13 @@
 
         <!-- 🔹 2. Scrollable Body -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
-            <!-- 1. بطاقة التأمين الرقمية الفاخرة -->
+            @if (empty($data))
+                <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">health_and_safety</span>
+                    <h3 class="text-sm font-black text-clinic-text">لا توجد وثيقة تأمين مسجلة</h3>
+                    <p class="text-xs text-clinic-muted">ستظهر تفاصيل البوليصة بعد تسجيلها في ملفك.</p>
+                </div>
+            @else
             <x-mobile.profile.insurance-card :data="$data" />
 
             <!-- 2. تفاصيل وثيقة التأمين والتغطية -->
@@ -44,13 +50,7 @@
                 </div>
             </div>
 
-            <!-- 3. زر تحديث بطاقة التأمين -->
-            <div class="pt-2 pb-6">
-                <button type="button" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs py-3.5 rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
-                    <span>رفع صورة بطاقة تأمين جديدة</span>
-                </button>
-            </div>
+            @endif
         </div>
     </div>
 </x-mobile.layout>

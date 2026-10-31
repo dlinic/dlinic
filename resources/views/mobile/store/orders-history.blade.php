@@ -15,6 +15,13 @@
         <!-- 🔹 Content -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
             
+            @if (empty($data['orders']))
+                <div class="bg-clinic-card rounded-3xl p-8 border border-clinic-border text-center space-y-3">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">receipt_long</span>
+                    <h3 class="text-sm font-black text-clinic-text">لا توجد طلبات سابقة</h3>
+                    <p class="text-xs text-clinic-muted">طلباتك المسجلة لدى العيادة ستظهر هنا.</p>
+                </div>
+            @else
             <div class="space-y-3">
                 @foreach ($data['orders'] as $order)
                     <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
@@ -26,23 +33,24 @@
                         </div>
 
                         <div class="flex items-center justify-between text-xs text-clinic-muted">
-                            <span>تاريخ الطلب: <strong class="text-clinic-text">{{ $order['date'] }}</strong></span>
+                            <span>تاريخ الإنشاء: <strong class="text-clinic-text">{{ $order['date'] }}</strong></span>
                             <span>العدد: <strong class="text-clinic-text font-mono">{{ $order['items_count'] }}</strong></span>
                         </div>
 
                         <div class="pt-2 border-t border-clinic-border/50 flex items-center justify-between">
                             <div>
-                                <span class="text-[10px] text-clinic-muted block">الإجمالي المدفوع:</span>
+                                <span class="text-[10px] text-clinic-muted block">قيمة الطلب:</span>
                                 <span class="text-xs font-black text-clinic-primary font-mono">{{ $order['total'] }}</span>
                             </div>
 
                             <a href="{{ route('mobile.store.order-tracking', array_filter(['order_id' => $order['id'], 'clinic_id' => $clinic?->id])) }}" class="bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary text-[10px] font-black px-3 py-1.5 rounded-xl border border-clinic-primary/20 transition-all">
-                                تتبع الشحنة والفاتورة
+                                عرض حالة الطلب
                             </a>
                         </div>
                     </div>
                 @endforeach
             </div>
+            @endif
 
         </div>
     </div>

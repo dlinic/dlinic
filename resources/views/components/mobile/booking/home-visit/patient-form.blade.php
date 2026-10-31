@@ -1,9 +1,9 @@
 @props([
     'availableZones' => [],
     'selectedZone' => null,
-    'defaultName' => 'محمد صابر إبراهيم',
-    'defaultPhone' => '01012345678',
-    'defaultAddress' => 'المعادي الجديدة - شارع النصر، عمارة 14، الدور الثالث، شقة 7',
+    'defaultName' => '',
+    'defaultPhone' => '',
+    'defaultAddress' => '',
     'defaultNotes' => '',
 ])
 
@@ -61,7 +61,7 @@
             icon="pin_drop"
             :required="false"
             :options="$availableZones"
-            :value="$selectedZone ?? ($availableZones[0] ?? '')"
+            :value="$selectedZone ?? ''"
         />
 
         <!-- 4. تفاصيل العنوان باستخدام Master UI Textarea Component الموحد -->

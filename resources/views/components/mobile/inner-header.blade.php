@@ -19,7 +19,7 @@
     Dedicated 100% solid opaque header for internal workflow screens.
     ==============================================================================
 --}}
-<header class="bg-clinic-card sticky top-0 z-40 border-b border-clinic-border shadow-xs w-full flex-shrink-0 select-none transition-colors pt-safe-header sm:pt-safe-header-reset">
+<header class="bg-clinic-card sticky top-0 z-40 border-b border-clinic-border shadow-xs w-full flex-shrink-0 select-none transition-colors pt-safe-header" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
     <div class="flex justify-between items-center h-16 px-4 w-full gap-3">
         
         <!-- Start: Back Button & Page Title / Subtitle -->

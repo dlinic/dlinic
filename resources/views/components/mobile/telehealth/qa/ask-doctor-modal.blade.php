@@ -1,5 +1,5 @@
 @props([
-    'doctorName' => 'طبيب العيادة المعالج',
+    'doctorName' => '',
     'categories' => [],
 ])
 
@@ -22,7 +22,7 @@
                 </div>
                 <div>
                     <h3 class="text-xs font-black text-clinic-text">اطرح سؤالك على الطبيب</h3>
-                    <p class="text-[9px] text-clinic-muted font-bold">إجابة سريرية خاصة من {{ $doctorName }}</p>
+                    <p class="text-[9px] text-clinic-muted font-bold">يراجع فريق العيادة سؤالك</p>
                 </div>
             </div>
 
@@ -39,30 +39,19 @@
             <div class="space-y-1">
                 <label class="text-[10px] font-black text-clinic-text block">تصنيف الاستشارة</label>
                 <div class="grid grid-cols-2 gap-1.5">
-                    <label class="cursor-pointer">
-                        <input type="radio" name="ask_category" value="ضغط الدم" checked class="peer sr-only" />
-                        <div class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-muted peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 peer-checked:text-clinic-primary text-center text-[11px] font-bold transition-all">
-                            ضغط الدم والنبض
-                        </div>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="ask_category" value="أدوية القلب" class="peer sr-only" />
-                        <div class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-muted peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 peer-checked:text-clinic-primary text-center text-[11px] font-bold transition-all">
-                            أدوية القلب والجرعات
-                        </div>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="ask_category" value="القسطرة" class="peer sr-only" />
-                        <div class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-muted peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 peer-checked:text-clinic-primary text-center text-[11px] font-bold transition-all">
-                            القسطرة والدعامات
-                        </div>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="ask_category" value="أخرى" class="peer sr-only" />
-                        <div class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-muted peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 peer-checked:text-clinic-primary text-center text-[11px] font-bold transition-all">
-                            استشارة عامة
-                        </div>
-                    </label>
+                    @forelse (collect($categories)->where('id', '!=', 'all')->values() as $index => $category)
+                        <label class="cursor-pointer">
+                            <input type="radio" name="category_id" value="{{ $category['db_id'] ?? $category['slug'] }}" {{ $index === 0 ? 'checked' : '' }} class="peer sr-only" />
+                            <div class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-muted peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 peer-checked:text-clinic-primary text-center text-[11px] font-bold transition-all">
+                                {{ $category['name'] }}
+                            </div>
+                        </label>
+                    @empty
+                        <label class="cursor-pointer">
+                            <input type="radio" name="category_id" value="عام" checked class="peer sr-only" />
+                            <div class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle text-clinic-muted peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 peer-checked:text-clinic-primary text-center text-[11px] font-bold transition-all">عام</div>
+                        </label>
+                    @endforelse
                 </div>
             </div>
 
@@ -71,6 +60,10 @@
                 <label class="text-[10px] font-black text-clinic-text block">عنوان السؤال باختصار</label>
                 <input type="text" 
                        id="ask-title-input" 
+                       name="question"
+                       required
+                       minlength="5"
+                       maxlength="255"
                        placeholder="مثال: تسارع نبضات القلب بعد المجهود الخفيف" 
                        class="w-full bg-clinic-bg-subtle text-clinic-text placeholder:text-clinic-muted/70 text-xs rounded-xl border border-clinic-border px-3 py-2 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary/20 transition-all font-medium" />
             </div>
@@ -79,7 +72,9 @@
             <div class="space-y-1">
                 <label class="text-[10px] font-black text-clinic-text block">تفاصيل الأعراض والمدة</label>
                 <textarea id="ask-details-input" 
+                          name="details"
                           rows="3" 
+                          maxlength="5000"
                           placeholder="اشرح منذ متى بدأت الأعراض، وما إذا كنت تتناول أدوية حالياً..." 
                           class="w-full bg-clinic-bg-subtle text-clinic-text placeholder:text-clinic-muted/70 text-xs rounded-xl border border-clinic-border p-2.5 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary/20 transition-all font-medium resize-none"></textarea>
             </div>
@@ -87,7 +82,7 @@
             <!-- تنبيه الخصوصية والأمان -->
             <div class="p-2.5 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/60 flex items-start gap-2 text-[9px] text-clinic-muted leading-relaxed">
                 <span class="material-symbols-outlined text-clinic-primary text-[15px] shrink-0 mt-0.5">lock</span>
-                <p>سؤالك مشفر ومحمي. لن يظهر اسمك في حال نشر الإجابة في بنك الأسئلة إلا بموافقتك المسبقة.</p>
+                <p>يرسل سؤالك إلى العيادة للمراجعة، ولا يظهر في بنك الأسئلة إلا بعد نشره من العيادة.</p>
             </div>
         </form>
 

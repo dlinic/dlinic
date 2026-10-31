@@ -1,6 +1,6 @@
 @props([
-    'hotline' => '123',
-    'clinicPhone' => '01099998888',
+    'hotline' => null,
+    'clinicPhone' => null,
 ])
 
 {{--
@@ -25,24 +25,25 @@
 
     <!-- Headline & Urgency Notice -->
     <div class="space-y-1 relative z-10">
-        <h3 class="text-sm font-black text-rose-600 dark:text-rose-400">إذا كنت تعاني من ألم شديد بالصدر</h3>
-        <p class="text-[11px] text-clinic-muted font-bold leading-relaxed">يرجى الاتصال بالإسعاف أو خط الطوارئ فوراً وعدم التأخر</p>
+        <h3 class="text-sm font-black text-rose-600 dark:text-rose-400">للحالات الطارئة</h3>
+        <p class="text-[11px] text-clinic-muted font-bold leading-relaxed">اتصل بخدمات الطوارئ المحلية. أرقام التواصل المسجلة تظهر أدناه.</p>
     </div>
 
     <!-- Quick Call Buttons Grid -->
-    <div class="grid grid-cols-2 gap-2 pt-1 relative z-10">
+    <div class="grid grid-cols-1 gap-2 pt-1 relative z-10">
         <!-- 1. Ambulance Hotline -->
-        <a href="tel:{{ $hotline }}"
+        @if (!empty($hotline))<a href="tel:{{ $hotline }}"
            class="bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-700 hover:to-rose-600 text-white text-xs font-black py-3 px-3 rounded-2xl shadow-md shadow-rose-600/20 transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">call</span>
             <span>الإسعاف ({{ $hotline }})</span>
-        </a>
+        </a>@endif
 
         <!-- 2. Clinic Emergency Hotline -->
-        <a href="tel:{{ $clinicPhone }}"
+        @if (!empty($clinicPhone))<a href="tel:{{ $clinicPhone }}"
            class="bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border text-xs font-black py-3 px-3 rounded-2xl shadow-2xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-[18px] text-clinic-primary">local_hospital</span>
             <span>طوارئ العيادة</span>
-        </a>
+        </a>@endif
+        @if (empty($hotline) && empty($clinicPhone))<p class="text-[11px] text-clinic-muted">لم تُسجل أرقام طوارئ في الملف.</p>@endif
     </div>
 </div>

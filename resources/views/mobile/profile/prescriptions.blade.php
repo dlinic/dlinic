@@ -19,13 +19,13 @@
             
             <!-- 1. شريط إحصائي علوي مع أزرار الإضافة السريعة -->
             <x-mobile.profile.prescriptions.header-stats 
-                :activeCount="$data['active_count'] ?? 3" 
-                :totalCount="$data['total_count'] ?? 8" 
+                :activeCount="$data['active_count'] ?? 0"
+                :totalCount="$data['total_count'] ?? 0"
             />
 
             <!-- 2. فلاتر التبويب السريع التفاعلية -->
             <x-mobile.profile.prescriptions.filter-tabs 
-                :categories="$data['categories'] ?? ['الكل (8)', 'النشطة حالياً (3)', 'روشتات إلكترونية (5)', 'روشتات ورقية مصورة (3)']" 
+                :categories="$data['categories'] ?? ['الكل (0)']"
                 :activeIndex="0" 
             />
 
@@ -35,6 +35,9 @@
                     <x-mobile.profile.prescriptions.prescription-card :prescription="$prescription" />
                 @endforeach
             </div>
+            @if (empty($data['prescriptions']))
+                <div class="bg-clinic-card rounded-3xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">لا توجد روشتات مسجلة في ملفك حالياً.</div>
+            @endif
 
             <!-- حالة عدم وجود نتائج عند الفلترة -->
             <div id="rx-empty-filter-state" class="hidden bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2 py-10">
@@ -50,8 +53,6 @@
 
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
-        <x-mobile.profile.prescriptions.upload-modal />
-        <x-mobile.profile.prescriptions.image-preview-modal />
     </x-slot:modals>
 
     @push('scripts')
@@ -104,78 +105,6 @@
                 });
             });
 
-            // 🌟 2. مودال رفع الروشتة الجديدة
-            const uploadModal = document.getElementById('prescription-upload-modal');
-            const previewBox = document.getElementById('rx-upload-preview-box');
-            const previewImg = document.getElementById('rx-upload-preview-img');
-            const fileInput = document.getElementById('prescription-file-input');
-            const noteInput = document.getElementById('rx-note-input');
-
-            window.openPrescriptionUploadModal = function() {
-                if (uploadModal) uploadModal.classList.remove('hidden');
-            };
-
-            window.closePrescriptionUploadModal = function() {
-                if (uploadModal) uploadModal.classList.add('hidden');
-            };
-
-            window.handlePrescriptionFileSelected = function(input) {
-                if (input.files && input.files[0]) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        if (previewImg && previewBox) {
-                            previewImg.src = e.target.result;
-                            previewBox.classList.remove('hidden');
-                        }
-                    };
-                    reader.readAsDataURL(input.files[0]);
-                }
-            };
-
-            window.resetPrescriptionFile = function() {
-                if (fileInput) fileInput.value = '';
-                if (previewBox) previewBox.classList.add('hidden');
-                if (previewImg) previewImg.src = '';
-            };
-
-            window.submitPrescriptionUpload = function() {
-                window.closePrescriptionUploadModal();
-                if (typeof window.showToast === 'function') {
-                    window.showToast('تم رفع الروشتة بنجاح، جاري مراجعتها وتوثيقها بملفك الطبي.', 'success');
-                }
-                window.resetPrescriptionFile();
-                if (noteInput) noteInput.value = '';
-            };
-
-            // 🌟 3. مودال تكبير صورة الروشتة الورقية
-            const imageModal = document.getElementById('prescription-image-modal');
-            const modalImg = document.getElementById('rx-modal-image');
-            const modalTitle = document.getElementById('rx-modal-title');
-            let currentDownloadUrl = '';
-
-            window.openPrescriptionImageModal = function(url, title) {
-                if (modalImg) modalImg.src = url;
-                if (modalTitle && title) modalTitle.textContent = title;
-                currentDownloadUrl = url;
-                if (imageModal) imageModal.classList.remove('hidden');
-            };
-
-            window.closePrescriptionImageModal = function() {
-                if (imageModal) imageModal.classList.add('hidden');
-            };
-
-            window.downloadCurrentPrescriptionImage = function() {
-                if (typeof window.showToast === 'function') {
-                    window.showToast('جاري تنزيل وحفظ صورة الروشتة بجهازك...', 'info');
-                }
-            };
-
-            // 🌟 4. تنزيل ملف الروشتة PDF
-            window.downloadPrescriptionPdf = function(rxId) {
-                if (typeof window.showToast === 'function') {
-                    window.showToast('جاري تجهيز وتحميل ملف الروشتة ' + rxId + ' بصيغة PDF...', 'info');
-                }
-            };
         })();
     </script>
     @endpush

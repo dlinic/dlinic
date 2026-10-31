@@ -19,6 +19,9 @@
             <div class="space-y-2.5">
                 <h5 class="text-xs font-black text-clinic-text px-1">المنتجات المحفوظة في المفضلة</h5>
 
+                @if (empty($data['wishlist']))
+                    <p class="bg-clinic-card rounded-2xl p-4 text-xs text-clinic-muted border border-clinic-border">لا توجد منتجات محفوظة في المفضلة.</p>
+                @else
                 <div class="space-y-2">
                     @foreach ($data['wishlist'] as $item)
                         <div class="bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs flex items-center justify-between gap-3">
@@ -29,18 +32,22 @@
                                 <span class="text-xs font-mono font-black text-clinic-primary block mt-0.5">{{ $item['price'] }}</span>
                             </div>
 
-                            <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs">
-                                <span class="material-symbols-outlined text-[16px]">shopping_cart</span>
+                            <a href="{{ route('mobile.store.product-details', ['id' => $item['id'], 'clinic_id' => $clinic?->id]) }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs">
+                                <span class="material-symbols-outlined text-[16px]">visibility</span>
                             </a>
                         </div>
                     @endforeach
                 </div>
+                @endif
             </div>
 
             <!-- تقييماتي السابقة للمنتجات -->
             <div class="space-y-2.5 pt-2">
                 <h5 class="text-xs font-black text-clinic-text px-1">تقييماتي وآرائي المنشورة</h5>
 
+                @if (empty($data['my_reviews']))
+                    <p class="bg-clinic-card rounded-2xl p-4 text-xs text-clinic-muted border border-clinic-border">لا توجد تقييمات مسجلة لهذا الحساب.</p>
+                @else
                 <div class="space-y-2">
                     @foreach ($data['my_reviews'] as $rev)
                         <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2 text-xs">
@@ -61,6 +68,7 @@
                         </div>
                     @endforeach
                 </div>
+                @endif
             </div>
 
         </div>

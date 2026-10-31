@@ -25,7 +25,7 @@ class BookingController extends Controller
     /**
      * Display the mobile booking wizard view.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         $rawClinicId = $request->query('clinic_id')
             ?? $request->header('X-Clinic-ID')
@@ -38,23 +38,42 @@ class BookingController extends Controller
 
         $activeClinicId = $rawClinicId;
 
+        $rescheduleId = $request->query('reschedule_id');
+        $rescheduleAppointment = null;
+        if ($rescheduleId !== null) {
+            if (! preg_match('/^[1-9][0-9]*$/', (string) $rescheduleId)) {
+                throw ValidationException::withMessages(['reschedule_id' => 'معرف الموعد غير صالح.']);
+            }
+            $actor = auth('patient')->user() ?? $request->user();
+            abort_unless($actor instanceof Patient, 401, 'يجب تسجيل الدخول بحساب مريض لإعادة الجدولة.');
+            $rescheduleAppointment = \Modules\Appointment\Models\Appointment::whereKey((int) $rescheduleId)
+                ->where('patient_id', $actor->id)
+                ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
+                ->first();
+            abort_unless($rescheduleAppointment, 404, 'الموعد غير موجود أو لا يمكن إعادة جدولته.');
+            $activeClinicId = $rescheduleAppointment->clinic_id;
+        }
+
         $clinic = null;
         if ($activeClinicId) {
             $clinic = Clinic::whereKey((int) $activeClinicId)->where('status', 'active')->first();
+        }
+        if (! $clinic) {
+            return redirect()->route('mobile.workspaces');
         }
         $branches = $this->bookingService->getAvailableBranches($clinic?->id);
         $services = $this->bookingService->getAvailableServices($clinic?->id);
         $firstBranchId = ! empty($branches) ? (string) $branches[0]['id'] : null;
         $firstServiceId = ! empty($services) ? (string) $services[0]['id'] : null;
 
-        $rawBranchId = (string) $request->query('branch', $request->query('branch_id', ''));
+        $rawBranchId = (string) $request->query('branch', $request->query('branch_id', $rescheduleAppointment?->branch_id ?? ''));
         if ($rawBranchId !== '' && ! preg_match('/^[1-9][0-9]*$/', $rawBranchId)) {
             throw ValidationException::withMessages(['branch_id' => 'معرف الفرع غير صالح.']);
         }
         $selectedBranchId = $rawBranchId !== '' ? $rawBranchId : $firstBranchId;
         $effectiveBranchId = $selectedBranchId;
 
-        $rawServiceId = (string) $request->query('service', $request->query('service_id', ''));
+        $rawServiceId = (string) $request->query('service', $request->query('service_id', $rescheduleAppointment?->service_id ?? ''));
         if ($rawServiceId !== '' && ! preg_match('/^[1-9][0-9]*$/', $rawServiceId)) {
             throw ValidationException::withMessages(['service_id' => 'معرف الخدمة غير صالح.']);
         }
@@ -77,7 +96,7 @@ class BookingController extends Controller
         );
 
         $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? null;
-        $selectedDate = $request->query('date') ?: $firstAvailableDate;
+        $selectedDate = $request->query('date') ?: ($rescheduleAppointment?->appointment_date?->format('Y-m-d') ?: $firstAvailableDate);
 
         $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId, $effectiveDoctorId);
 
@@ -85,10 +104,17 @@ class BookingController extends Controller
         $defaultName = $patientUser?->name ?? '';
         $defaultPhone = $patientUser?->phone ?? '';
 
+        $doctor = ClinicStaff::query()
+            ->where('clinic_id', $clinic->id)
+            ->where('staff_type', 'doctor')
+            ->where('is_active', true)
+            ->when($effectiveDoctorId, fn ($query) => $query->whereKey($effectiveDoctorId))
+            ->first();
+
         return view('mobile.booking', [
             'clinic' => $clinic,
-            'doctorName' => $clinic?->doctor_name ?? 'طبيب العيادة',
-            'clinicName' => $clinic?->name ?? 'عيادة تخصصية',
+            'doctorName' => $doctor?->name ?? $clinic->doctor_name,
+            'clinicName' => $clinic->name,
             'branches' => $branches,
             'services' => $services,
             'hasMultipleBranches' => $hasMultipleBranches,
@@ -101,6 +127,8 @@ class BookingController extends Controller
             'selectedDate' => $selectedDate,
             'defaultName' => $defaultName,
             'defaultPhone' => $defaultPhone,
+            'visitType' => $request->query('visit_type') === 'home_visit' ? 'home_visit' : ($rescheduleAppointment?->consultation_type ?: 'in_clinic'),
+            'rescheduleAppointment' => $rescheduleAppointment,
         ]);
     }
 

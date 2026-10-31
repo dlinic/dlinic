@@ -1,816 +1,402 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Mobile;
 
 use App\Models\Clinic;
 use App\Models\Patient;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Modules\Patient\Models\LabReport;
+use Modules\Patient\Models\PatientDependent;
+use Modules\Patient\Models\Prescription;
 
 class PatientSubScreensService
 {
-    /**
-     * Resolve active authenticated patient, clinic, and doctor context.
-     *
-     * @return array{0: ?Patient, 1: ?Clinic, 2: string, 3: string, 4: string}
-     */
+    /** @return array{0: ?Patient, 1: ?Clinic, 2: string, 3: string, 4: string} */
     protected function resolveContext(?Request $request = null): array
     {
-        $request = $request ?? request();
-
-        /** @var Patient|null $patient */
-        $patient = auth('patient')->user() ?? auth()->user();
-
-        if (! $patient) {
-            $patient = Patient::with(['clinic', 'globalProfile'])->first();
+        $request ??= request();
+        $patient = auth('patient')->user();
+        if (! $patient instanceof Patient && $request->user() instanceof Patient) {
+            $patient = $request->user();
         }
 
-        $clinicId = $request->query('clinic_id')
-            ?? session('active_clinic_id')
-            ?? $request->cookie('active_clinic_id')
-            ?? $patient?->clinic_id;
-
-        $clinic = null;
-        if ($clinicId) {
-            $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
-        }
-
-        if (! $clinic && $patient?->clinic) {
-            $clinic = $patient->clinic;
-        }
-
+        // Patient routes are authenticated; never let query/session clinic ids
+        // change which clinic owns this patient's clinical record.
+        $clinic = $patient?->clinic;
         if (! $clinic) {
-            $clinic = Clinic::where('status', 'active')->first();
+            $clinicId = $request->query('clinic_id') ?? session('active_clinic_id') ?? $request->cookie('active_clinic_id');
+            $clinic = $clinicId ? Clinic::whereKey($clinicId)->where('status', 'active')->first() : null;
         }
 
-        $doctorName = $clinic?->doctor_name ?: ($clinic?->name ?? 'د. أحمد خليل');
-        $specialty = $clinic?->specialty ?? 'استشاري أمراض القلب والأوعية الدموية';
-        $clinicName = $clinic?->name ?? 'عيادة القلب التخصصية';
+        $doctorName = $clinic?->doctor_name ?: 'غير محدد';
+        $specialty = $clinic?->specialty?->name ?: 'غير محدد';
+        $clinicName = $clinic?->name ?: 'غير محدد';
 
         return [$patient, $clinic, $doctorName, $specialty, $clinicName];
     }
 
-    /**
-     * Get patient profile edit form data
-     */
     public function getEditProfileData(?Request $request = null): array
     {
-        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
-        $patientNotes = is_array($patient?->notes) ? $patient->notes : [];
+        [$patient, $clinic] = $this->resolveContext($request);
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        $contact = $notes['emergency_contact'] ?? [];
+        if (is_string($contact)) {
+            $contact = ['name' => '', 'phone' => $contact];
+        }
 
         return [
-            'name' => $patient?->name ?? 'محمد عبد الله',
-            'phone' => $patient?->phone ?? '01012345678',
-            'email' => $patient?->email ?? ($patient?->globalProfile?->email ?? 'mohamed.abdullah@example.com'),
-            'blood_type' => $patientNotes['blood_type'] ?? 'O+',
-            'birth_date' => $patient?->birth_date?->format('Y-m-d') ?? '1981-05-14',
-            'gender' => $patient?->gender ?? ($patient?->globalProfile?->gender ?? 'ذكر'),
-            'national_id' => $patientNotes['national_id'] ?? '28105140102345',
-            'address' => $patientNotes['address'] ?? 'القاهرة، التجمع الخامس، النرجس',
-            'avatar_url' => $patientNotes['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+            'clinic_name' => $clinic?->name,
+            'name' => $patient?->name ?? '',
+            'phone' => $patient?->phone ?? '',
+            'email' => $patient?->email ?? $patient?->globalProfile?->email ?? '',
+            'blood_type' => $notes['blood_type'] ?? '',
+            'birth_date' => $patient?->birth_date?->format('Y-m-d') ?? '',
+            'gender' => $patient?->gender ?? '',
+            'national_id' => $notes['national_id'] ?? '',
+            'address' => $notes['address'] ?? $notes['city'] ?? '',
+            'avatar_url' => $notes['avatar_url'] ?? asset('images/default-avatar.svg'),
             'emergency_contact' => [
-                'name' => $patientNotes['emergency_contact_name'] ?? 'فاطمة أحمد (الزوجة)',
-                'phone' => $patientNotes['emergency_contact_phone'] ?? '01123456789',
+                'name' => $notes['emergency_contact_name'] ?? ($contact['name'] ?? ''),
+                'phone' => $notes['emergency_contact_phone'] ?? ($contact['phone'] ?? ''),
             ],
         ];
     }
 
-    /**
-     * Get comprehensive medical history data
-     */
     public function getMedicalHistoryData(?Request $request = null): array
     {
-        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
-        $patientId = $patient?->id;
-        $fileNumber = '#'.($patientId ? str_pad((string) $patientId, 4, '0', STR_PAD_LEFT) : '8472');
-        $ageValue = $patient?->age ?? $patient?->globalProfile?->age;
-        $ageText = $ageValue ? $ageValue.' سنة' : '42 سنة';
+        [$patient, $clinic] = $this->resolveContext($request);
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        $allergies = $this->normalizeEntries($notes['allergies'] ?? [], 'allergy');
+        $diseases = $this->normalizeEntries($notes['chronic_diseases'] ?? [], 'disease');
+        $surgeries = $this->normalizeEntries($notes['surgeries'] ?? [], 'surgery');
+        $familyHistory = $this->normalizeEntries($notes['family_history'] ?? [], 'family');
+        $count = count($allergies) + count($diseases) + count($surgeries) + count($familyHistory);
 
         return [
-            'clinic_name' => $clinicName,
-            'doctor_name' => $doctorName,
+            'clinic_name' => $clinic?->name ?? 'غير محدد',
+            'doctor_name' => $clinic?->doctor_name ?: 'غير محدد',
             'patient' => [
-                'name' => $patient?->name ?? 'محمد عبد الله',
-                'file_number' => $fileNumber,
-                'blood_type' => $patient?->notes['blood_type'] ?? 'A+',
-                'age' => $ageText,
-                'last_updated' => Carbon::now()->translatedFormat('d F Y'),
-                'status' => 'معتمد وموثق',
-            ],
-            'categories' => ['الكل (6)', 'الحساسية (2)', 'الأمراض المزمنة (2)', 'العمليات (2)', 'التاريخ العائلي'],
-            'allergies' => [
-                [
-                    'id' => 'alg-1',
-                    'name' => 'حساسية البنسلين (Penicillin Allergy)',
-                    'type' => 'حساسية دوائية',
-                    'severity' => 'شديدة الخطورة (حرجة)',
-                    'severity_level' => 'critical',
-                    'icon' => 'medication',
-                    'notes' => 'تسبب طفحاً جلدياً حاداً وضيقاً في التنفس - يمنع منعاً باتاً إعطاء البنسلين أو الأموكسيسيلين',
-                ],
-                [
-                    'id' => 'alg-2',
-                    'name' => 'أدوية السلفا (Sulfonamides)',
-                    'type' => 'حساسية دوائية',
-                    'severity' => 'متوسطة الخطورة',
-                    'severity_level' => 'medium',
-                    'icon' => 'vaccines',
-                    'notes' => 'تجنب أي مشتقات للسلفا ومدرات البول الثيازيدية',
+                'name' => $patient?->name ?? '',
+                'file_number' => $patient?->id ? '#'.str_pad((string) $patient->id, 4, '0', STR_PAD_LEFT) : 'غير متاح',
+                'blood_type' => $notes['blood_type'] ?? null,
+                'age' => $patient?->age ? $patient->age.' سنة' : null,
+                'last_updated' => $patient?->updated_at?->translatedFormat('d F Y') ?? 'غير متاح',
+                'status' => 'بيانات الملف',
+                'counts' => [
+                    'allergies' => count($allergies),
+                    'chronic_diseases' => count($diseases),
+                    'surgeries' => count($surgeries),
                 ],
             ],
-            'chronic_diseases' => [
-                [
-                    'id' => 'dis-1',
-                    'name' => 'ارتفاع ضغط الدم المزمن (Hypertension)',
-                    'since' => '2021',
-                    'status' => 'مستقر ومتابع',
-                    'icon' => 'cardiology',
-                    'color' => 'blue',
-                    'treatment' => 'منتظم على كونكور 5 مجم ومتابعة قراءات الضغط أسبوعياً',
-                    'tracker_url' => '/mobile/profile/blood-pressure',
-                    'tracker_label' => 'عرض سجل القياسات',
-                ],
-                [
-                    'id' => 'dis-2',
-                    'name' => 'ارتفاع نسبة الدهون الثلاثية (Hyperlipidemia)',
-                    'since' => '2023',
-                    'status' => 'تحت السيطرة',
-                    'icon' => 'water_drop',
-                    'color' => 'purple',
-                    'treatment' => 'نظام DASH قليل الدهون + أتورفاستاتين 20 مجم يومياً',
-                    'tracker_url' => '/mobile/profile/lab-reports',
-                    'tracker_label' => 'عرض تحليل الدهون',
-                ],
-            ],
-            'surgeries' => [
-                [
-                    'id' => 'surg-1',
-                    'title' => 'استئصال الزائدة الدودية بالمنظار (Appendectomy)',
-                    'year' => '2018',
-                    'hospital' => 'مستشفى دار الفؤاد',
-                    'doctor' => 'د. خالد توفيق',
-                    'icon' => 'medical_services',
-                ],
-                [
-                    'id' => 'surg-2',
-                    'title' => 'قسطرة تشخيصية لشرايين القلب (Coronary Angio)',
-                    'year' => '2022',
-                    'hospital' => 'مركز القلب التخصصي',
-                    'doctor' => 'د. أحمد خليل',
-                    'icon' => 'ecg_heart',
-                ],
-            ],
-            'family_history' => [
-                [
-                    'condition' => 'أمراض القلب وارتفاع الضغط',
-                    'relation' => 'الوالد',
-                    'icon' => 'cardiology',
-                ],
-                [
-                    'condition' => 'داء السكري (النوع الثاني)',
-                    'relation' => 'الوالدة',
-                    'icon' => 'water_drop',
-                ],
-            ],
+            'categories' => ['الكل ('.$count.')', 'الحساسية ('.count($allergies).')', 'الأمراض المزمنة ('.count($diseases).')', 'العمليات ('.count($surgeries).')', 'التاريخ العائلي ('.count($familyHistory).')'],
+            'allergies' => $allergies,
+            'chronic_diseases' => $diseases,
+            'surgeries' => $surgeries,
+            'family_history' => $familyHistory,
         ];
     }
 
-    /**
-     * Get prescriptions and active medications archive
-     */
     public function getPrescriptionsData(?Request $request = null): array
     {
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+        $records = $patient ? $patient->prescriptions()->with('doctor')->latest('prescription_date')->get() : collect();
+        $prescriptions = $records->map(function (Prescription $record) use ($doctorName, $specialty) {
+            return [
+                'id' => 'RX-'.$record->id,
+                'type' => 'record',
+                'source_label' => 'سجل روشتة',
+                'doctor_name' => $record->doctor?->name ?? $doctorName,
+                'doctor_specialty' => $record->doctor?->specialty ?: $specialty,
+                'date' => $record->prescription_date?->translatedFormat('d F Y') ?? 'غير محدد',
+                'status' => 'مسجلة',
+                'diagnosis' => $record->title ?: ($record->notes ?: 'روشتة مسجلة'),
+                'summary_notes' => $record->notes,
+                'file_url' => $record->file_url,
+                'file_name' => $record->file_name,
+                'can_refill' => (bool) $record->is_refillable && (int) $record->refills_used < (int) $record->refills_allowed,
+            ];
+        })->values()->all();
 
         return [
             'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
             'specialty' => $specialty,
-            'active_count' => 3,
-            'total_count' => 8,
-            'categories' => ['الكل (8)', 'النشطة حالياً (3)', 'روشتات إلكترونية (5)', 'روشتات ورقية مصورة (3)'],
-            'prescriptions' => [
-                [
-                    'id' => 'RX-2026-894',
-                    'type' => 'digital', // digital | scanned | patient_upload
-                    'source_label' => 'روشتة إلكترونية معتمدة',
-                    'doctor_name' => $doctorName,
-                    'doctor_specialty' => $specialty,
-                    'date' => Carbon::now()->translatedFormat('d F Y'),
-                    'status' => 'نشطة',
-                    'diagnosis' => 'متابعة ضغط الدم الدوري وضبط الدهون',
-                    'medications' => [
-                        [
-                            'name' => 'كونكور 5 مجم (Concor 5mg)',
-                            'dose' => 'قرص واحد يومياً',
-                            'timing' => 'صباحاً بعد الإفطار',
-                            'duration' => 'مستمر لمدة شهر',
-                            'remaining_days' => 14,
-                        ],
-                        [
-                            'name' => 'أسبوسيد 75 مجم (Aspocid 75mg)',
-                            'dose' => 'قرص واحد يومياً',
-                            'timing' => 'بعد الغداء',
-                            'duration' => 'مستمر',
-                            'remaining_days' => 20,
-                        ],
-                        [
-                            'name' => 'أتور 20 مجم (Ator 20mg)',
-                            'dose' => 'قرص واحد يومياً',
-                            'timing' => 'مساءً قبل النوم',
-                            'duration' => 'لمدة 3 شهور',
-                            'remaining_days' => 45,
-                        ],
-                    ],
-                    'can_refill' => true,
-                    'is_pdf_available' => true,
-                ],
-                [
-                    'id' => 'RX-PAPER-2026-519',
-                    'type' => 'scanned', // Scanned paper prescription from clinic doctor
-                    'source_label' => 'روشتة ورقية مصورة من العيادة',
-                    'doctor_name' => $doctorName,
-                    'doctor_specialty' => $specialty,
-                    'date' => Carbon::now()->subDays(5)->translatedFormat('d F Y'),
-                    'status' => 'نشطة',
-                    'diagnosis' => 'علاج التهاب الشعب الهوائية وكحة جافة حادة',
-                    'image_url' => 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&auto=format&fit=crop&q=80',
-                    'summary_notes' => 'روشتة ورقية بخط يد الطبيب - تم تصويرها وأرشفتها في ملف المريض بواسطة العيادة.',
-                    'medications_count' => '3 أصناف مدونة بالروشتة',
-                    'can_refill' => true,
-                    'is_pdf_available' => false,
-                ],
-                [
-                    'id' => 'RX-PATIENT-2026-104',
-                    'type' => 'patient_upload', // Uploaded by patient from external doctor/clinic
-                    'source_label' => 'روشتة خارجية مرفوعة من المريض',
-                    'doctor_name' => 'د. سامح عبد العزيز',
-                    'doctor_specialty' => 'استشاري جراحة العظام والمفاصل (خارجي)',
-                    'date' => Carbon::now()->subMonths(2)->translatedFormat('d F Y'),
-                    'status' => 'منتهية',
-                    'diagnosis' => 'مسكنات ومضادات التهاب بعد التواء الكاحل',
-                    'image_url' => 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&auto=format&fit=crop&q=80',
-                    'summary_notes' => 'قام المريض بتصويرها ورفعها لتوثيق تاريخه العلاجي مع أطباء العظام.',
-                    'medications_count' => 'صنفين مسكن وباسط عضلات',
-                    'can_refill' => false,
-                    'is_pdf_available' => false,
-                ],
-                [
-                    'id' => 'RX-2026-712',
-                    'type' => 'digital',
-                    'source_label' => 'روشتة إلكترونية منتهية',
-                    'doctor_name' => $doctorName,
-                    'doctor_specialty' => $specialty,
-                    'date' => Carbon::now()->subMonth()->translatedFormat('d F Y'),
-                    'status' => 'منتهية',
-                    'diagnosis' => 'كشف دوري وموجات صوتية على القلب',
-                    'medications' => [
-                        [
-                            'name' => 'كابوتن 25 مجم (Capoten 25mg)',
-                            'dose' => 'قرص عند اللزوم',
-                            'timing' => 'في حالة ارتفاع الضغط فوق 140/90',
-                            'duration' => 'عند اللزوم',
-                            'remaining_days' => 0,
-                        ],
-                    ],
-                    'can_refill' => false,
-                ],
-            ],
+            'active_count' => collect($prescriptions)->where('can_refill', true)->count(),
+            'total_count' => count($prescriptions),
+            'categories' => ['الكل ('.count($prescriptions).')'],
+            'prescriptions' => $prescriptions,
         ];
     }
 
-    /**
-     * Get lab tests & radiology reports data
-     */
     public function getLabReportsData(?Request $request = null): array
     {
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+        $reports = $patient
+            ? $patient->labReports()->with('doctor')->latest('report_date')->get()->map(function (LabReport $report) {
+                $type = match (true) {
+                    str_contains(mb_strtolower((string) $report->title), 'ecg'), str_contains((string) $report->title, 'قلب') => 'رسم قلب',
+                    str_contains(mb_strtolower((string) $report->title), 'x-ray'), str_contains((string) $report->title, 'أشعة') => 'أشعة وموجات',
+                    default => 'تحاليل',
+                };
+                return [
+                    'id' => 'LAB-'.$report->id,
+                    'title' => $report->title ?: 'تقرير طبي',
+                    'lab_name' => $report->lab_name ?: 'غير محدد',
+                    'date' => $report->report_date?->translatedFormat('d F Y') ?? 'غير محدد',
+                    'type' => $type,
+                    'icon' => $type === 'رسم قلب' ? 'ecg_heart' : ($type === 'أشعة وموجات' ? 'image' : 'science'),
+                    'color' => $type === 'رسم قلب' ? 'emerald' : ($type === 'أشعة وموجات' ? 'blue' : 'purple'),
+                    'status' => $report->status ?: 'مسجل',
+                    'file_size' => $report->formatted_file_size,
+                    'file_type' => strtoupper((string) $report->file_type ?: 'ملف'),
+                    'file_url' => $report->file_url,
+                    'preview_image_url' => null,
+                    'notes' => $report->notes,
+                ];
+            })->values()->all()
+            : [];
 
         return [
             'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
-            'total_files' => 5,
-            'categories' => ['الكل', 'تحاليل دم', 'أشعة وموجات', 'رسم قلب'],
-            'reports' => [
-                [
-                    'id' => 'LAB-8812',
-                    'title' => 'تحليل دهون الدم الشامل (Lipid Profile)',
-                    'lab_name' => 'معامل البرج - فرع التجمع',
-                    'date' => Carbon::now()->subDays(3)->translatedFormat('d F Y'),
-                    'type' => 'تحليل دم',
-                    'icon' => 'science',
-                    'color' => 'purple',
-                    'status' => 'طبيعي',
-                    'file_size' => '1.8 MB',
-                    'file_type' => 'PDF',
-                    'preview_image_url' => 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#',
-                ],
-                [
-                    'id' => 'RAD-5501',
-                    'title' => 'موجات صوتية على القلب (Echocardiogram - إيكو)',
-                    'lab_name' => 'مركز كايرو سكان للأشعة',
-                    'date' => Carbon::now()->subMonths(1)->translatedFormat('d F Y'),
-                    'type' => 'أشعة وموجات',
-                    'icon' => 'ecg_heart',
-                    'color' => 'blue',
-                    'status' => 'تم الفحص',
-                    'file_size' => '4.2 MB',
-                    'file_type' => 'PDF',
-                    'preview_image_url' => 'https://images.unsplash.com/photo-1516549655169-df83a0774514?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#',
-                ],
-                [
-                    'id' => 'ECG-3390',
-                    'title' => 'تخطيط كهربية القلب (Resting 12-Lead ECG)',
-                    'lab_name' => 'عيادة '.$doctorName,
-                    'date' => Carbon::now()->subMonths(1)->translatedFormat('d F Y'),
-                    'type' => 'رسم قلب',
-                    'icon' => 'vital_signs',
-                    'color' => 'emerald',
-                    'status' => 'سليم',
-                    'file_size' => '950 KB',
-                    'file_type' => 'PDF',
-                    'preview_image_url' => 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#',
-                ],
-                [
-                    'id' => 'LAB-7740',
-                    'title' => 'وظائف كبد وكلى كاملة (Liver & Kidney Function)',
-                    'lab_name' => 'معامل المختبر',
-                    'date' => '10 أغسطس 2026',
-                    'type' => 'تحليل دم',
-                    'icon' => 'science',
-                    'color' => 'purple',
-                    'status' => 'طبيعي',
-                    'file_size' => '1.2 MB',
-                    'file_type' => 'PDF',
-                    'preview_image_url' => 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#',
-                ],
-                [
-                    'id' => 'LAB-6210',
-                    'title' => 'السكر التراكمي (HbA1c & Fasting Blood Sugar)',
-                    'lab_name' => 'معامل ألفا',
-                    'date' => '01 يونيو 2026',
-                    'type' => 'تحليل دم',
-                    'icon' => 'water_drop',
-                    'color' => 'amber',
-                    'status' => '5.6% (طبيعي)',
-                    'file_size' => '1.1 MB',
-                    'file_type' => 'PDF',
-                    'preview_image_url' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=1000&auto=format&fit=crop&q=80',
-                    'download_url' => '#',
-                ],
-            ],
+            'total_files' => count($reports),
+            'categories' => ['الكل ('.count($reports).')'],
+            'reports' => $reports,
         ];
     }
 
-    /**
-     * Get care instructions and diet guides data
-     */
     public function getDietInstructionsData(?Request $request = null): array
     {
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
-
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        $instructions = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
         return [
-            'doctor' => [
-                'name' => $doctorName,
-                'specialty' => $specialty,
-                'avatar' => 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
-                'clinic_name' => $clinicName,
-                'last_updated' => Carbon::now()->subDays(10)->translatedFormat('d F Y'),
-            ],
-            'categories' => ['الكل', 'الحمية والتغذية', 'النشاط البدني', 'الأدوية'],
-            'instructions' => [
-                [
-                    'id' => 'diet-dash',
-                    'title' => 'نظام DASH الغذائي لصحة القلب والشرايين',
-                    'category' => 'الحمية والتغذية',
-                    'icon' => 'restaurant',
-                    'color' => 'emerald',
-                    'goal_label' => 'الهدف اليومي الموصى به',
-                    'summary' => 'تقليل ملح الصوديوم لأقل من 2 جرام يومياً، والإكثار من الخضروات الورقية وزيت الزيتون.',
-                    'tips' => [
-                        'الامتناع التام عن الأطعمة المصنعة والوجبات السريعة عالية الصوديوم.',
-                        'استبدال ملح الطعام بالأعشاب والليمون والبهارات الطبيعية.',
-                        'تناول حفنة من المكسرات النيئة (جوز أو لوز) يومياً.',
-                        'شرب 2 إلى 3 لتر من الماء المفلتر على مدار اليوم.',
-                    ],
-                    'completed_today' => 3,
-                    'total_today' => 4,
-                ],
-                [
-                    'id' => 'activity-walk',
-                    'title' => 'برنامج النشاط البدني والمشي اليومي',
-                    'category' => 'النشاط البدني',
-                    'icon' => 'directions_walk',
-                    'color' => 'blue',
-                    'goal_label' => 'المعدل الأسبوعي المستهدف',
-                    'summary' => 'المشي السريع لمدة 30 دقيقة يومياً بمعدل 5 أيام في الأسبوع لتحفيز عضلة القلب.',
-                    'tips' => [
-                        'المشي في أوقات الطقس المعتدل (الصباح الباكر أو بعد الغروب).',
-                        'شرب كميات كافية من الماء قبل وبعد النشاط.',
-                        'التوقف فوراً عند الشعور بأي نهجان زائد أو ألم في الصدر.',
-                    ],
-                    'completed_today' => 2,
-                    'total_today' => 3,
-                ],
-                [
-                    'id' => 'meds-routine',
-                    'title' => 'مواعيد تناول الأدوية والانتظام اليومي',
-                    'category' => 'الأدوية',
-                    'icon' => 'medication',
-                    'color' => 'purple',
-                    'goal_label' => 'الالتزام التام بالمواعيد',
-                    'summary' => 'تثبيت مواعيد حبوب الضغط والسيولة وتجنب تفويت أي جرعة للحفاظ على استقرار الضغط.',
-                    'tips' => [
-                        'أخذ دواء كونكور 5 مجم يومياً في نفس الساعة صباحاً.',
-                        'أخذ الأسبرين الوقائي بعد وجبة الغداء مباشرة.',
-                        'عدم إيقاف أي علاج دون استشارة الطبيب مسبقاً.',
-                    ],
-                    'completed_today' => 2,
-                    'total_today' => 3,
-                ],
-            ],
+            'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => null],
+            'categories' => ['الكل'],
+            'instructions' => $instructions,
         ];
     }
 
-    /**
-     * Get family members data
-     */
-    public function getFamilyMembersData(): array
+    public function getFamilyMembersData(?Request $request = null): array
     {
+        [$patient, $clinic] = $this->resolveContext($request);
+        $legacyMembers = $patient
+            ? Patient::where('clinic_id', $patient->clinic_id)->where('notes->family_head_id', $patient->id)->get()
+                ->map(function (Patient $member) {
+                    $notes = is_array($member->notes) ? $member->notes : [];
+                    return [
+                        'id' => $member->id,
+                        'name' => $member->name,
+                        'relationship' => $notes['relationship'] ?? 'تابع',
+                        'category' => $member->age === null ? 'unknown' : ($member->age < 18 ? 'child' : 'adult'),
+                        'age' => $member->age !== null ? $member->age.' سنة' : null,
+                        'blood_type' => $notes['blood_type'] ?? null,
+                        'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
+                        'avatar' => asset('images/default-avatar.svg'),
+                    'allergies' => $this->formatNoteEntries($notes['allergies'] ?? null),
+                    'chronic_condition' => $this->formatNoteEntries($notes['chronic_diseases'] ?? null),
+                        'medical_notes' => $notes['medical_notes'] ?? null,
+                        'prescriptions_count' => $member->prescriptions()->count(),
+                        'upcoming_appointments' => $member->appointments()->whereIn('status', ['pending', 'confirmed', 'rescheduled'])->whereDate('appointment_date', '>=', today())->count(),
+                        'has_insurance' => ! empty($notes['insurance']),
+                        'insurance_provider' => $notes['insurance']['provider'] ?? null,
+                    ];
+                })->values()->all()
+            : [];
+        $dependents = $patient && \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+            ? PatientDependent::where('clinic_id', $patient->clinic_id)->where('patient_id', $patient->id)->orderBy('name')->get()
+                ->map(fn (PatientDependent $member) => [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'relationship' => $member->relationship ?: 'تابع',
+                    'category' => $member->age === null ? 'unknown' : ($member->age < 18 ? 'child' : 'adult'),
+                    'age' => $member->age !== null ? $member->age.' سنة' : null,
+                    'blood_type' => $member->blood_type,
+                    'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
+                    'avatar' => asset('images/default-avatar.svg'),
+                    'allergies' => null,
+                    'chronic_condition' => null,
+                    'medical_notes' => $member->medical_notes,
+                    'prescriptions_count' => 0,
+                    'upcoming_appointments' => 0,
+                    'has_insurance' => false,
+                    'insurance_provider' => null,
+                ])->values()->all()
+            : [];
+        $members = array_merge($legacyMembers, $dependents);
+        $upcoming = array_sum(array_column($legacyMembers, 'upcoming_appointments'));
+        $prescriptions = array_sum(array_column($legacyMembers, 'prescriptions_count'));
+
         return [
-            'summary' => [
-                'total_members' => 3,
-                'upcoming_appointments' => 1,
-                'active_prescriptions' => 1,
-            ],
-            'members' => [
-                [
-                    'id' => 1,
-                    'name' => 'فاطمة أحمد',
-                    'relationship' => 'الزوجة',
-                    'category' => 'adult',
-                    'age' => '39 سنة',
-                    'blood_type' => 'A+',
-                    'file_number' => '#8473',
-                    'national_id' => '28509120102984',
-                    'avatar' => 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
-                    'allergies' => 'لا توجد حساسية معروفة',
-                    'chronic_condition' => 'سليمة - متابعة سنوية دورية',
-                    'active_prescriptions' => 1,
-                    'active_prescription_label' => 'كونكور 5 مجم (علاج منتظم)',
-                    'upcoming_appointments' => 0,
-                    'has_insurance' => true,
-                    'insurance_provider' => 'بوبا للتأمين الطبي (Bupa)',
-                ],
-                [
-                    'id' => 2,
-                    'name' => 'يوسف محمد عبد الله',
-                    'relationship' => 'الابن',
-                    'category' => 'child',
-                    'age' => '12 سنة',
-                    'blood_type' => 'O+',
-                    'file_number' => '#8474',
-                    'national_id' => '31204150103817',
-                    'avatar' => 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
-                    'allergies' => 'حساسية بنسلين (حرج)',
-                    'chronic_condition' => 'حساسية صدرية موسمية',
-                    'vaccinations_status' => 'تطعيمات المدارس محدثة',
-                    'active_prescriptions' => 0,
-                    'upcoming_appointments' => 1,
-                    'upcoming_appointment_details' => 'كشف أطفال وأنف وأذن • د. ريهام الشافعي • الخميس 06:00 م',
-                    'has_insurance' => true,
-                    'insurance_provider' => 'بوبا للتأمين الطبي (Bupa)',
-                ],
-                [
-                    'id' => 3,
-                    'name' => 'سلمى محمد عبد الله',
-                    'relationship' => 'الابنة',
-                    'category' => 'child',
-                    'age' => '6 سنوات',
-                    'blood_type' => 'A+',
-                    'file_number' => '#8475',
-                    'national_id' => '31808220104921',
-                    'avatar' => 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
-                    'allergies' => 'لا توجد حساسية مسجلة',
-                    'chronic_condition' => 'سليمة - متابعة نمو دورية',
-                    'vaccinations_status' => 'الجرعة التنشيطية لمرحلة الروضة',
-                    'active_prescriptions' => 0,
-                    'upcoming_appointments' => 0,
-                    'has_insurance' => true,
-                    'insurance_provider' => 'بوبا للتأمين الطبي (Bupa)',
-                ],
-            ],
+            'clinic_name' => $clinic?->name ?? 'غير محدد',
+            'summary' => ['total_members' => count($members), 'upcoming_appointments' => $upcoming, 'active_prescriptions' => $prescriptions],
+            'members' => $members,
         ];
     }
 
-    /**
-     * Get medication refill request data
-     */
     public function getMedicationRefillData(?Request $request = null): array
     {
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+        $prescriptions = $patient && $clinic
+            ? $patient->prescriptions()->where('clinic_id', $clinic->id)->where('is_refillable', true)
+                ->whereColumn('refills_used', '<', 'refills_allowed')->latest('prescription_date')->get()
+            : collect();
+        $medications = $prescriptions->map(fn (Prescription $prescription) => [
+            'id' => $prescription->id,
+            'name' => $prescription->title,
+            'current_package' => $prescription->notes ?: 'طلب مراجعة التجديد من الطبيب',
+            'price' => 'بعد مراجعة العيادة',
+            'selected' => (string) $request?->query('prescription_id') === (string) $prescription->id
+                || (string) $request?->query('prescription_id') === 'RX-'.$prescription->id,
+        ])->values()->all();
 
         return [
             'clinic_name' => $clinicName,
-            'prescription_id' => 'RX-2026-894',
+            'clinic_id' => $clinic?->id,
+            'prescription_id' => $prescriptions->first()?->id,
             'doctor_name' => $doctorName,
-            'clinic_branch' => 'فرع العيادة الرئيسي',
-            'allowed_refills' => 2,
-            'refills_used' => 0,
-            'medications' => [
-                [
-                    'id' => 1,
-                    'name' => 'كونكور 5 مجم (Concor 5mg)',
-                    'current_package' => 'شريطين (30 قرص)',
-                    'price' => '85 ج.م',
-                    'selected' => true,
-                ],
-                [
-                    'id' => 2,
-                    'name' => 'أسبوسيد 75 مجم (Aspocid 75mg)',
-                    'current_package' => 'شريطين (30 قرص)',
-                    'price' => '25 ج.م',
-                    'selected' => true,
-                ],
-                [
-                    'id' => 3,
-                    'name' => 'أتور 20 مجم (Ator 20mg)',
-                    'current_package' => 'علبة كاملة (30 قرص)',
-                    'price' => '110 ج.م',
-                    'selected' => false,
-                ],
-            ],
+            'clinic_branch' => $clinicName,
+            'allowed_refills' => $prescriptions->first()?->refills_allowed,
+            'refills_used' => $prescriptions->first()?->refills_used,
+            'medications' => $medications,
             'delivery_options' => [
-                [
-                    'id' => 'pharmacy_pickup',
-                    'title' => 'استلام من صيدلية العيادة',
-                    'subtitle' => 'جاهز للاستلام خلال ساعتين مجاناً',
-                    'icon' => 'storefront',
-                    'cost' => 'مجاناً',
-                ],
-                [
-                    'id' => 'home_delivery',
-                    'title' => 'توصيل للمنزل عبر الصيدلية الشريكة',
-                    'subtitle' => 'يصلك خلال 3 ساعات لمنزلك',
-                    'icon' => 'local_shipping',
-                    'cost' => '30 ج.م',
-                ],
+                ['id' => 'pickup', 'title' => 'استلام من العيادة', 'subtitle' => 'سيتم تأكيد الجاهزية من العيادة', 'cost' => 'بدون توصيل', 'icon' => 'storefront'],
+                ['id' => 'delivery', 'title' => 'توصيل إلى المنزل', 'subtitle' => 'يحدد فريق العيادة رسوم التوصيل', 'cost' => 'تحدد لاحقاً', 'icon' => 'local_shipping'],
             ],
+            'message' => $medications ? null : 'لا توجد روشتة مخول بتجديدها. اطلب من الطبيب تحديد مرات إعادة الصرف في الروشتة.',
         ];
     }
 
-    /**
-     * Get payment methods and electronic wallets data
-     */
-    public function getPaymentMethodsData(): array
+    public function getPaymentMethodsData(?Request $request = null): array
     {
-        return [
-            'cards' => [
-                [
-                    'id' => 'pm_1',
-                    'type' => 'visa',
-                    'title' => 'بطاقة البنك الأهلي المصري',
-                    'last_four' => '4128',
-                    'expiry' => '08/28',
-                    'is_default' => true,
-                    'brand_color' => 'from-blue-600 to-indigo-800',
-                ],
-                [
-                    'id' => 'pm_2',
-                    'type' => 'mastercard',
-                    'title' => 'بطاقة بنك CIB الائتمانية',
-                    'last_four' => '8921',
-                    'expiry' => '12/27',
-                    'is_default' => false,
-                    'brand_color' => 'from-slate-800 to-slate-950',
-                ],
-            ],
-            'wallets' => [
-                [
-                    'id' => 'vf_cash',
-                    'title' => 'محفظة فودافون كاش',
-                    'phone' => '01012345678',
-                    'icon' => 'account_balance_wallet',
-                    'color' => 'red',
-                ],
-                [
-                    'id' => 'instapay',
-                    'title' => 'إنستاباي (InstaPay IPA)',
-                    'account' => 'mohamed@instapay',
-                    'icon' => 'bolt',
-                    'color' => 'purple',
-                ],
-            ],
-        ];
+        return ['cards' => [], 'wallets' => []];
     }
 
-    /**
-     * Get medical insurance data
-     */
-    public function getInsuranceData(): array
+    public function getInsuranceData(?Request $request = null): array
     {
-        return [
-            'provider' => 'بوبا مصر للتأمين الطبي (Bupa Egypt)',
-            'policy_number' => 'BUP-EG-998241',
-            'card_number' => '8492 0019 4482',
-            'patient_name' => 'محمد عبد الله',
-            'network_tier' => 'الشبكة الذهبية (Gold VIP Network)',
-            'coverage_rate' => '85%',
-            'copay_amount' => '15% من قيمة الكشف والعلاج',
-            'expiry_date' => '31 ديسمبر 2026',
-            'status' => 'ساري ونشط',
-            'approvals_needed' => 'الكشف بدون موافقة مسبقة • العمليات والأشعة تتطلب موافقة العيادة',
-        ];
+        [$patient] = $this->resolveContext($request);
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        return is_array($notes['insurance'] ?? null) ? $notes['insurance'] : [];
     }
 
-    /**
-     * Get loyalty referral and points data
-     */
-    public function getReferralData(): array
+    public function getReferralData(?Request $request = null): array
     {
-        return [
-            'total_points' => 350,
-            'cash_value' => '175 ج.م',
-            'referral_code' => 'CLINIC-MOHAMED-84',
-            'successful_referrals' => 7,
-            'rewards' => [
-                [
-                    'title' => 'خصم 50 ج.م على الكشف القادم',
-                    'points_required' => 100,
-                    'can_redeem' => true,
-                    'icon' => 'redeem',
-                ],
-                [
-                    'title' => 'كشف استشاري مجاني كامل',
-                    'points_required' => 400,
-                    'can_redeem' => false,
-                    'icon' => 'stars',
-                ],
-                [
-                    'title' => 'خصم 20% على التحاليل في المعامل الشريكة',
-                    'points_required' => 150,
-                    'can_redeem' => true,
-                    'icon' => 'local_offer',
-                ],
-            ],
-            'history' => [
-                [
-                    'description' => 'دعوة صديق: أحمد علي (حجز كشف)',
-                    'date' => '25 أكتوبر 2026',
-                    'points' => '+50 نقطة',
-                ],
-                [
-                    'description' => 'إتمام كشف بالعيادة والتقييم',
-                    'date' => '15 أكتوبر 2026',
-                    'points' => '+25 نقطة',
-                ],
-            ],
-        ];
+        [$patient] = $this->resolveContext($request);
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        return is_array($notes['referral'] ?? null)
+            ? $notes['referral']
+            : ['total_points' => 0, 'cash_value' => '0', 'referral_code' => null, 'successful_referrals' => 0, 'rewards' => [], 'history' => []];
     }
 
-    /**
-     * Get Blood Pressure & Vitals Tracker Data
-     */
     public function getBloodPressureData(?Request $request = null): array
     {
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        $readings = collect(is_array($notes['blood_pressure_readings'] ?? null) ? $notes['blood_pressure_readings'] : [])
+            ->filter(fn ($reading) => is_array($reading) && isset($reading['systolic'], $reading['diastolic']))
+            ->sortByDesc(fn ($reading) => $reading['created_at'] ?? '')
+            ->values();
+        $history = $readings->map(function ($reading) {
+            $sys = (int) $reading['systolic'];
+            $dia = (int) $reading['diastolic'];
+            return [
+                'date' => isset($reading['created_at']) ? \Illuminate\Support\Carbon::parse($reading['created_at'])->translatedFormat('d F Y h:i A') : 'غير محدد',
+                'bp' => $sys.'/'.$dia,
+                'sys' => $sys,
+                'dia' => $dia,
+                'hr' => isset($reading['heart_rate']) ? $reading['heart_rate'].' bpm' : 'غير مسجل',
+                'heart_rate' => $reading['heart_rate'] ?? null,
+                'status' => 'قراءة مسجلة',
+                'category' => 'recorded',
+                'color' => 'neutral',
+                'note' => $reading['context'] ?? $reading['note'] ?? '',
+            ];
+        })->all();
+        $latest = $history[0] ?? null;
 
         return [
             'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
-            'summary_stats' => [
-                'average_bp' => '121/80',
-                'average_pulse' => 74,
-                'status_overall' => 'مستقر وضمن المعدل الطبيعي',
-                'compliance_rate' => '96%',
-                'compliance_text' => 'التزام عالي بالقياس الدوري',
-                'total_readings' => 28,
-            ],
-            'latest' => [
-                'systolic' => 120,
-                'diastolic' => 80,
-                'heart_rate' => 74,
-                'status' => 'طبيعي ومثالي',
-                'status_key' => 'optimal',
-                'badge_class' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-                'time' => 'اليوم 08:30 ص',
-                'context' => 'بعد الاستيقاظ مباشرة وقبل الإفطار',
-                'device' => 'جهاز Omron M3 معتمد',
-            ],
-            'chart_points' => [
-                ['day' => 'السبت', 'sys' => 125, 'dia' => 82, 'hr' => 76, 'status' => 'طبيعي', 'time' => '08:30 ص'],
-                ['day' => 'الأحد', 'sys' => 122, 'dia' => 80, 'hr' => 72, 'status' => 'طبيعي', 'time' => '08:15 ص'],
-                ['day' => 'الإثنين', 'sys' => 118, 'dia' => 78, 'hr' => 70, 'status' => 'مثالي', 'time' => '09:00 ص'],
-                ['day' => 'الثلاثاء', 'sys' => 130, 'dia' => 85, 'hr' => 82, 'status' => 'مرتفع طفيفاً', 'time' => '08:00 ص'],
-                ['day' => 'الأربعاء', 'sys' => 124, 'dia' => 81, 'hr' => 75, 'status' => 'طبيعي', 'time' => '08:30 ص'],
-                ['day' => 'الخميس', 'sys' => 120, 'dia' => 80, 'hr' => 74, 'status' => 'طبيعي', 'time' => '08:30 ص'],
-                ['day' => 'الجمعة', 'sys' => 119, 'dia' => 79, 'hr' => 71, 'status' => 'مثالي', 'time' => '09:30 ص'],
-            ],
-            'timeframe_tabs' => ['أسبوعي', 'شهري', '3 أشهر'],
-            'history' => [
-                [
-                    'date' => 'اليوم 08:30 ص',
-                    'bp' => '120/80',
-                    'sys' => 120,
-                    'dia' => 80,
-                    'hr' => '74 bpm',
-                    'status' => 'طبيعي ومثالي',
-                    'category' => 'optimal',
-                    'color' => 'emerald',
-                    'note' => 'بعد الاستيقاظ مباشرة وقبل الإفطار',
-                ],
-                [
-                    'date' => 'أمس 09:15 م',
-                    'bp' => '124/82',
-                    'sys' => 124,
-                    'dia' => 82,
-                    'hr' => '78 bpm',
-                    'status' => 'طبيعي',
-                    'category' => 'normal',
-                    'color' => 'emerald',
-                    'note' => 'قبل النوم وبعد الاسترخاء',
-                ],
-                [
-                    'date' => '27 أكتوبر 08:00 ص',
-                    'bp' => '130/85',
-                    'sys' => 130,
-                    'dia' => 85,
-                    'hr' => '82 bpm',
-                    'status' => 'مرتفع طفيفاً',
-                    'category' => 'elevated',
-                    'color' => 'amber',
-                    'note' => 'بعد مجهود صعود الدرج',
-                ],
-                [
-                    'date' => '26 أكتوبر 07:45 ص',
-                    'bp' => '118/78',
-                    'sys' => 118,
-                    'dia' => 78,
-                    'hr' => '70 bpm',
-                    'status' => 'مثالي',
-                    'category' => 'optimal',
-                    'color' => 'emerald',
-                    'note' => 'قياس الصباح الاعتيادي',
-                ],
-                [
-                    'date' => '25 أكتوبر 09:00 م',
-                    'bp' => '122/80',
-                    'sys' => 122,
-                    'dia' => 80,
-                    'hr' => '73 bpm',
-                    'status' => 'طبيعي',
-                    'category' => 'normal',
-                    'color' => 'emerald',
-                    'note' => 'بعد العشاء بساعتين',
-                ],
-            ],
-            'categories_guide' => [
-                ['label' => 'طبيعي ومثالي', 'range' => 'أقل من 120 / أقل من 80', 'color' => 'emerald', 'desc' => 'المعدل الصحي الأمثل لشرايين القلب'],
-                ['label' => 'ما قبل الارتفاع', 'range' => '120 - 129 / أقل من 80', 'color' => 'blue', 'desc' => 'مقبول مع مراقبة الملح وممارسة الرياضة'],
-                ['label' => 'ارتفاع مرحلة أولى', 'range' => '130 - 139 / 80 - 89', 'color' => 'amber', 'desc' => 'ينصح بالمتابعة الدورية ومراجعة الجرعة'],
-                ['label' => 'ارتفاع مرحلة ثانية', 'range' => '140 فأكثر / 90 فأكثر', 'color' => 'rose', 'desc' => 'يتطلب التواصل العاجل مع عيادة القلب'],
-            ],
-            'doctor_advice' => [
-                'doctor_name' => $doctorName,
-                'doctor_specialty' => $specialty,
-                'advice_summary' => 'معدلات ضغطك مستقرة وممتازة هذا الأسبوع، استمر على نفس الجرعة الدوائية الصباحية والمشي 30 دقيقة يومياً.',
-                'rules' => [
-                    'الجلوس باسترخاء والهدوء لمدة 5 دقائق قبل بدء أخذ القياس.',
-                    'وضع كفة الجهاز على الذراع مباشرة وفي نفس مستوى القلب تماماً.',
-                    'الامتناع عن الكافيين (القهوة والشاي) والتدخين قبل القياس بـ 30 دقيقة.',
-                    'أخذ القياس مرتين متتاليتين يفصل بينهما دقيقة واعتماد المتوسط.',
-                ],
-            ],
+            'summary_stats' => ['average_bp' => null, 'average_pulse' => null, 'status_overall' => null, 'compliance_rate' => null, 'compliance_text' => null, 'total_readings' => count($history)],
+            'latest' => $latest ? [
+                'systolic' => $latest['sys'], 'diastolic' => $latest['dia'], 'heart_rate' => $latest['heart_rate'],
+                'status' => $latest['status'], 'status_key' => $latest['category'], 'time' => $latest['date'],
+                'context' => $latest['note'], 'device' => null,
+            ] : [],
+            'chart_points' => array_slice(array_map(fn ($item) => ['day' => $item['date'], 'sys' => $item['sys'], 'dia' => $item['dia'], 'hr' => $item['heart_rate']], $history), 0, 7),
+            'timeframe_tabs' => [],
+            'history' => $history,
+            'categories_guide' => [],
+            'doctor_advice' => [],
         ];
     }
 
-    /**
-     * Get Emergency SOS & Cardiac Triage Data
-     */
     public function getEmergencySosData(?Request $request = null): array
     {
-        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
-
+        [$patient, $clinic, $doctorName] = $this->resolveContext($request);
         return [
-            'clinic_name' => $clinicName,
+            'clinic_name' => $clinic?->name ?? 'غير محدد',
             'doctor_name' => $doctorName,
-            'emergency_hotline' => '123',
-            'clinic_emergency_phone' => $clinic?->phone ?? '01099998888',
-            'doctor_emergency_line' => $clinic?->phone ?? '01234567890',
-            'immediate_guidelines' => [
-                'التزام الهدوء والجلوس في وضع مائل بزاوية 45 درجة',
-                'تناول قرص أسبرين أطفال (مضغ) إذا لم يكن لديك حساسية',
-                'فك أي ملابس ضيقة حول العنق والصدر فوراً',
-                'عدم قيادة السيارة بنفسك تحت أي ظرف',
-            ],
-            'nearest_hospitals' => [
-                ['name' => 'مستشفى دار الفؤاد - مصر الجديدة', 'distance' => '4.2 كم', 'phone' => '16555'],
-                ['name' => 'مستشفى السلام الدولي - المعادي', 'distance' => '2.8 كم', 'phone' => '19097'],
-            ],
+            'emergency_hotline' => null,
+            'clinic_emergency_phone' => $clinic?->phone,
+            'doctor_emergency_line' => null,
+            'immediate_guidelines' => [],
+            'nearest_hospitals' => [],
         ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function normalizeEntries(mixed $entries, string $type): array
+    {
+        if (! is_array($entries)) {
+            return [];
+        }
+        if (! array_is_list($entries)) {
+            $entries = [$entries];
+        }
+
+        return collect($entries)->map(function ($entry) use ($type) {
+            if (is_string($entry)) {
+                $entry = ['name' => $entry];
+            }
+            if (! is_array($entry)) {
+                return null;
+            }
+            $name = $entry['name'] ?? $entry['title'] ?? $entry['condition'] ?? null;
+            if (! is_string($name) || trim($name) === '') {
+                return null;
+            }
+            return match ($type) {
+                'allergy' => array_merge(['name' => $name, 'severity' => $entry['severity'] ?? 'غير محددة', 'severity_level' => $entry['severity_level'] ?? '', 'icon' => 'medication', 'notes' => $entry['notes'] ?? ''], $entry),
+                'disease' => array_merge(['name' => $name, 'since' => $entry['since'] ?? 'غير محدد', 'status' => $entry['status'] ?? 'مسجل', 'icon' => 'medical_information', 'treatment' => $entry['treatment'] ?? ''], $entry),
+                'surgery' => array_merge(['title' => $name, 'year' => $entry['year'] ?? 'غير محدد', 'hospital' => $entry['hospital'] ?? '', 'doctor' => $entry['doctor'] ?? '', 'icon' => 'medical_services'], $entry),
+                default => array_merge(['condition' => $name, 'relation' => $entry['relation'] ?? 'غير محدد', 'icon' => 'family_history'], $entry),
+            };
+        })->filter()->values()->all();
+    }
+
+    private function formatNoteEntries(mixed $entries): ?string
+    {
+        if (is_string($entries)) {
+            return trim($entries) !== '' ? $entries : null;
+        }
+        if (! is_array($entries)) {
+            return null;
+        }
+
+        $values = collect($entries)->map(function ($entry) {
+            if (is_string($entry)) {
+                return trim($entry);
+            }
+            if (is_array($entry)) {
+                return trim((string) ($entry['name'] ?? $entry['title'] ?? ''));
+            }
+            return '';
+        })->filter()->values();
+
+        return $values->isNotEmpty() ? $values->implode('، ') : null;
     }
 }

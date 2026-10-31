@@ -7,8 +7,8 @@
             <x-mobile.header
                 :showBack="true"
                 backUrl="/mobile/appointments"
-                title="شاشة الطابور اللحظي"
-                subtitle="متابعة دورك الحي في استراحة العيادة"
+                title="حالة الطابور"
+                subtitle="آخر بيانات الدور المسجلة في العيادة"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
@@ -40,10 +40,7 @@
                 :doctorName="$data['doctor_name'] ?? 'غير محدد'"
             />
 
-            <!-- 🌟 2.3 بانر التنبيه الذكي والاهتزاز الصوتي -->
-            <x-mobile.booking.queue-tracker.notification-banner
-                :myTurn="$data['my_turn']"
-            />
+            <p class="rounded-2xl border border-clinic-border bg-clinic-card p-3 text-[11px] leading-relaxed text-clinic-muted">لا تتوفر تنبيهات تلقائية أو تحديثات مباشرة من هذه الشاشة.</p>
 
             <!-- 🌟 2.4 سجل الحالات المباشرة في الطابور اليوم -->
             <x-mobile.booking.queue-tracker.live-timeline
@@ -56,6 +53,7 @@
             <x-mobile.booking.queue-tracker.action-footer
                 :appointmentId="$data['id'] ?? $data['appointment_id']"
                 :bookingCode="$data['booking_id']"
+                :clinicPhone="$data['clinic_phone'] ?? null"
             />
 
             @endif

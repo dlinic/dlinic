@@ -28,6 +28,9 @@ class Appointment extends Model
         'clinic_staff_id',
         'service_id',
         'consultation_type',
+        'visit_address',
+        'visit_latitude',
+        'visit_longitude',
         'appointment_date',
         'start_time',
         'end_time',
@@ -61,6 +64,8 @@ class Appointment extends Model
         'is_followup'              => 'boolean',
         'payment_deadline_at'      => 'datetime',
         'payment_reminder_sent_at' => 'datetime',
+        'visit_latitude'           => 'decimal:7',
+        'visit_longitude'          => 'decimal:7',
     ];
 
     protected $appends = [

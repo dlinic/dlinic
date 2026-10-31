@@ -51,10 +51,11 @@
                     </button>
                     <input type="number"
                            id="bp-input-sys"
-                           value="120"
+                           value=""
                            min="70"
                            max="220"
                            class="w-12 text-center font-mono font-black text-xl text-clinic-primary bg-transparent border-0 border-none outline-none ring-0 focus:ring-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                           placeholder="—"
                            style="border: none !important; outline: none !important; box-shadow: none !important;"/>
                     <button type="button"
                             onclick="window.stepBpValue && window.stepBpValue('bp-input-sys', 5)"
@@ -77,10 +78,11 @@
                     </button>
                     <input type="number"
                            id="bp-input-dia"
-                           value="80"
+                           value=""
                            min="40"
                            max="140"
                            class="w-12 text-center font-mono font-black text-xl text-clinic-primary bg-transparent border-0 border-none outline-none ring-0 focus:ring-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                           placeholder="—"
                            style="border: none !important; outline: none !important; box-shadow: none !important;"/>
                     <button type="button"
                             onclick="window.stepBpValue && window.stepBpValue('bp-input-dia', 5)"
@@ -103,10 +105,11 @@
                     </button>
                     <input type="number"
                            id="bp-input-pulse"
-                           value="74"
+                           value=""
                            min="40"
                            max="180"
                            class="w-12 text-center font-mono font-black text-xl text-rose-500 bg-transparent border-0 border-none outline-none ring-0 focus:ring-0 p-0 m-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                           placeholder="—"
                            style="border: none !important; outline: none !important; box-shadow: none !important;"/>
                     <button type="button"
                             onclick="window.stepBpValue && window.stepBpValue('bp-input-pulse', 2)"
@@ -123,9 +126,9 @@
              class="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-[11px] transition-all">
             <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-emerald-500 text-[18px]">verified</span>
-                <span class="font-black text-emerald-600 dark:text-emerald-400" id="bp-diag-title">قراءة طبيعية ومثالية</span>
+                <span class="font-black text-clinic-text" id="bp-diag-title">تسجيل قراءة فقط</span>
             </div>
-            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold" id="bp-diag-sub">ضمن المعدل الموصى به</span>
+            <span class="text-[10px] text-clinic-muted font-medium" id="bp-diag-sub">التطبيق لا يشخّص ضغط الدم؛ شارك القياسات مع طبيبك.</span>
         </div>
 
         <!-- توقيت وسياق القياس -->

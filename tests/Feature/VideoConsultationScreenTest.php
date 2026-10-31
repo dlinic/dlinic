@@ -4,16 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Clinic;
+use App\Models\Patient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class VideoConsultationScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test Video Consultation Screen renders successfully with all components.
      */
     public function test_video_consultation_screen_renders_successfully(): void
     {
-        $response = $this->get('/mobile/telehealth/video-call');
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->withSession(['active_clinic_id' => $clinic->id])
+            ->get('/mobile/telehealth/video-call');
 
         $response->assertOk();
 

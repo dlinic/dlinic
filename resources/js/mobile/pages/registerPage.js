@@ -166,14 +166,14 @@ class RegisterPage {
         });
 
         // State
-        let currentDate = input.value ? new Date(input.value) : new Date(1995, 4, 15);
-        if (isNaN(currentDate.getTime())) currentDate = new Date(1995, 4, 15);
+        let currentDate = input.value ? new Date(input.value) : new Date();
+        if (isNaN(currentDate.getTime())) currentDate = new Date();
 
         let viewYear = currentDate.getFullYear();
         let viewMonth = currentDate.getMonth();
-        let selectedYear = currentDate.getFullYear();
-        let selectedMonth = currentDate.getMonth();
-        let selectedDay = currentDate.getDate();
+        let selectedYear = input.value ? currentDate.getFullYear() : null;
+        let selectedMonth = input.value ? currentDate.getMonth() : null;
+        let selectedDay = input.value ? currentDate.getDate() : null;
         let isMonthYearMode = false;
 
         const pad = (n) => String(n).padStart(2, '0');
@@ -620,7 +620,7 @@ class RegisterPage {
                 const rawPhone = phoneInput ? phoneInput.value.trim() : '';
                 const normPhone = normalizePhone(rawPhone);
                 const birthDate = birthDateInput ? birthDateInput.value.trim() : '';
-                const gender = genderInput ? genderInput.value : 'male';
+                const gender = genderInput ? genderInput.value : '';
                 const email = emailInput ? emailInput.value.trim() : null;
                 const password = passwordInput ? passwordInput.value : '';
                 const passwordConf = passwordConfInput ? passwordConfInput.value : '';
@@ -643,6 +643,12 @@ class RegisterPage {
                 } else if (normPhone.length !== 11 || !isValidEgyptianPhone(normPhone)) {
                     setFieldError(phoneInput, t('register.validation.phone_invalid', 'رقم الهاتف غير صالح. يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (010، 011، 012، 015).'));
                     if (!hasClientError) phoneInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!birthDate) {
+                    setFieldError('register-birthdate-trigger', t('register.validation.birth_date_required', 'يرجى اختيار تاريخ الميلاد.'));
+                    if (!hasClientError) document.getElementById('register-birthdate-trigger')?.focus();
                     hasClientError = true;
                 }
 

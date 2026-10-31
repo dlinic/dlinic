@@ -4,13 +4,23 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Clinic;
+use App\Models\Patient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class TelehealthPreCallCheckScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_pre_call_check_screen_loads_successfully_with_data(): void
     {
-        $response = $this->get('/mobile/telehealth/pre-call-check');
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->withSession(['active_clinic_id' => $clinic->id])
+            ->get('/mobile/telehealth/pre-call-check');
 
         $response->assertStatus(200);
         $response->assertSee('فحص تجهيزات الاتصال');
@@ -24,7 +34,12 @@ class TelehealthPreCallCheckScreenTest extends TestCase
 
     public function test_pre_call_check_screen_contains_modular_components_and_controls(): void
     {
-        $response = $this->get('/mobile/telehealth/pre-call-check');
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->withSession(['active_clinic_id' => $clinic->id])
+            ->get('/mobile/telehealth/pre-call-check');
 
         $response->assertStatus(200);
         $response->assertSee('camera-feed-img');

@@ -852,13 +852,18 @@ export function initBookingManager() {
             appointment_date: state.date || new Date().toISOString().split('T')[0],
             start_time: isTimeSlotEnabled ? parseTimeTo24H(state.time || state.slotId) : '10:00',
             service_id: serviceIdToSend,
-            consultation_type: state.serviceId === 'telehealth' ? 'video_call' : 'in_clinic',
+            consultation_type: state.serviceId === 'telehealth' ? 'video_call' : (document.getElementById('booking-wizard-wrapper')?.dataset.visitType || 'in_clinic'),
+            visit_address: document.getElementById('booking-visit-address')?.value?.trim() || null,
             patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
             patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
             notes: state.notes || null,
         };
 
-        api.post('/v1/appointments', payload)
+        const rescheduleId = document.getElementById('booking-wizard-wrapper')?.dataset.rescheduleId;
+        const request = rescheduleId
+            ? api.post(`/v1/appointments/${encodeURIComponent(rescheduleId)}/reschedule`, payload)
+            : api.post('/v1/appointments', payload);
+        request
             .then((res) => {
                 const bookingCode = res?.booking_code || res?.data?.booking_code || 'APT-2026-0001';
                 const appointmentId = res?.data?.id || '';
@@ -892,7 +897,9 @@ export function initBookingManager() {
                 showToast('تم تأكيد حجز الموعد بنجاح دون أي تعارض!', 'success');
 
                 setTimeout(() => {
-                    window.location.href = `/mobile/booking/payment?booking_code=${encodeURIComponent(bookingCode)}&appointment_id=${encodeURIComponent(appointmentId)}`;
+                    window.location.href = rescheduleId
+                        ? `/mobile/booking/appointment-details?appointment_id=${encodeURIComponent(rescheduleId)}`
+                        : `/mobile/booking/payment?booking_code=${encodeURIComponent(bookingCode)}&appointment_id=${encodeURIComponent(appointmentId)}`;
                 }, 500);
             })
             .catch((error) => {

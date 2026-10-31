@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'chat'" :hideBottomNav="true">
-    <x-slot:title>استشارة فيديو مباشرة - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
+    <x-slot:title>{{ !empty($data['audio_only']) ? 'مكالمة صوتية' : 'استشارة فيديو مباشرة' }} - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-slate-950 text-white" id="videoCallContainer">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-slate-950 text-white" id="videoCallContainer" data-audio-only="{{ !empty($data['audio_only']) ? 'true' : 'false' }}">
         
         <!-- 🔹 1. كانفاس الفيديو المركزي وطبقة الانتظار -->
         <x-mobile.telehealth.video.waiting-canvas 
@@ -14,7 +14,7 @@
         <!-- 🔹 2. الهيدر العلوي ونافذة الكاميرا المصغرة (PiP) -->
         <x-mobile.telehealth.video.video-header 
             :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
-            :backUrl="route('mobile.telehealth.chat')"
+            :backUrl="$data['back_url'] ?? route('mobile.telehealth.chat')"
             :patientAvatar="$data['patient_avatar'] ?? asset('images/default-avatar.svg')"
         />
 
@@ -27,11 +27,15 @@
         <!-- 🔹 4. لوحة أزرار التحكم السفلية العائمة -->
         @if(($data['authorized'] ?? false) && !empty($data['room_id']))
             <x-mobile.telehealth.video.call-controls
-                :chatUrl="route('mobile.telehealth.chat')"
+                :chatUrl="$data['back_url'] ?? route('mobile.telehealth.chat')"
             />
         @else
-            <div class="relative z-20 p-5 pb-6 text-center text-xs text-slate-300">
-                لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.
+            <div class="relative z-20 p-5 pb-6 text-center space-y-3">
+                <p class="text-xs text-slate-300">لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.</p>
+                <a href="{{ route('mobile.booking', ['visit_type' => 'online']) }}" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95">
+                    <span class="material-symbols-outlined text-base">video_camera_front</span>
+                    <span>حجز موعد استشارة فيديو أونلاين</span>
+                </a>
             </div>
         @endif
 
@@ -45,6 +49,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         const config = {
             authorized: @json((bool) ($data['authorized'] ?? false)),
+            audioOnly: @json((bool) ($data['audio_only'] ?? false)),
             callId: 0,
             roomId: @json($data['room_id'] ?? null),
             userRole: @json($data['user_role'] ?? null),
@@ -52,9 +57,10 @@
             iceServers: [],
             bootstrapUrl: @json($data['bootstrap_url'] ?? url('/api/v1/video-calls/bootstrap')),
             signalUrl: null,
+            pollUrl: null,
             startUrl: null,
             endUrl: null,
-            exitUrl: @json(route('mobile.telehealth.chat'))
+            exitUrl: @json($data['exit_url'] ?? route('mobile.telehealth.chat'))
         };
 
         const localVideo = document.getElementById('localVideo');
@@ -116,6 +122,7 @@
                     userRole: result.data.role,
                     offerCreator: result.data.offer_creator,
                     signalUrl: result.data.signal_url,
+                    pollUrl: result.data.poll_url,
                     startUrl: result.data.start_url,
                     endUrl: result.data.end_url,
                 });
@@ -137,6 +144,9 @@
         let isMicMuted = false;
         let isCamOff = false;
         let isCleaningUp = false;
+        let lastSignalId = 0;
+        let offerStarted = false;
+        let pollingSignals = false;
 
         // 🌟 1. التحكم بمودال إنهاء المكالمة
         window.openEndCallModal = function () {
@@ -169,52 +179,6 @@
         }
 
         // 🌟 2. تشغيل وسائط الكاميرا والمايكروفون
-        function createSimulatedMediaStream() {
-            try {
-                const canvas = document.createElement('canvas');
-                canvas.width = 640;
-                canvas.height = 480;
-                const ctx = canvas.getContext('2d');
-                let frame = 0;
-                function draw() {
-                    frame++;
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(0, 0, 640, 480);
-                    ctx.fillStyle = '#059669';
-                    ctx.beginPath();
-                    ctx.arc(320 + Math.sin(frame * 0.05) * 40, 240, 50, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = 'bold 18px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('بث الكاميرا المباشر HD', 320, 320);
-                    if (localStream && !isCamOff) {
-                        requestAnimationFrame(draw);
-                    }
-                }
-                draw();
-                const videoStream = canvas.captureStream ? canvas.captureStream(25) : null;
-                if (!videoStream) return null;
-
-                try {
-                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContextClass) {
-                        const audioCtx = new AudioContextClass();
-                        const osc = audioCtx.createOscillator();
-                        const dst = audioCtx.createMediaStreamDestination();
-                        osc.connect(dst);
-                        osc.start();
-                        const audioTrack = dst.stream.getAudioTracks()[0];
-                        if (audioTrack) videoStream.addTrack(audioTrack);
-                    }
-                } catch (e) {}
-
-                return videoStream;
-            } catch (e) {
-                return null;
-            }
-        }
-
         async function startLocalStream() {
             try {
                 if (localStream) {
@@ -222,31 +186,41 @@
                 }
                 const constraints = {
                     audio: true,
-                    video: {
+                    video: config.audioOnly ? false : {
                         facingMode: currentFacingMode,
                         width: { ideal: 1280 },
                         height: { ideal: 720 }
                     }
                 };
-                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                    try {
-                        localStream = await navigator.mediaDevices.getUserMedia(constraints);
-                    } catch (deviceErr) {
-                        console.warn('Real webcam unavailable, using live fallback stream:', deviceErr);
-                        localStream = createSimulatedMediaStream();
-                    }
-                } else {
-                    localStream = createSimulatedMediaStream();
+                if (!navigator.mediaDevices?.getUserMedia) {
+                    throw new Error('يتطلب الاتصال فتح التطبيق عبر HTTPS أو localhost مع دعم الميكروفون.');
                 }
+
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                } catch (deviceErr) {
+                    if (config.audioOnly) throw deviceErr;
+                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    isCamOff = true;
+                    showAccessError('الكاميرا غير متاحة؛ تستمر المكالمة بالصوت فقط.');
+                }
+
+                if (!localStream?.getAudioTracks().length) throw new Error('تعذر تشغيل الميكروفون.');
 
                 if (localVideo && localStream) {
                     localVideo.srcObject = localStream;
-                    localVideo.style.opacity = isCamOff ? '0' : '1';
+                    localVideo.style.opacity = isCamOff || config.audioOnly ? '0' : '1';
                 }
-                if (permissionAlert) permissionAlert.classList.add('hidden');
+                if (!isCamOff && permissionAlert) permissionAlert.classList.add('hidden');
+                if (config.audioOnly) {
+                    document.getElementById('pip-container')?.classList.add('hidden');
+                    document.getElementById('remoteVideo')?.classList.add('hidden');
+                    toggleCamBtn?.classList.add('hidden');
+                    flipCamBtn?.classList.add('hidden');
+                }
                 return true;
             } catch (err) {
-                console.warn('Camera/Mic access info:', err);
+                showAccessError(err.message || 'تعذر تشغيل الميكروفون. تحقق من الإذن ثم حاول مرة أخرى.');
                 if (localAvatarFallback) {
                     localAvatarFallback.classList.remove('opacity-0');
                 }
@@ -297,12 +271,13 @@
         // 🌟 4. إرسال إشارات Signaling
         async function sendSignal(type, payload) {
             try {
-                await fetch(config.signalUrl, {
+                const response = await fetch(config.signalUrl, {
                     method: 'POST',
                     headers: authHeaders(true),
                     credentials: 'same-origin',
                     body: JSON.stringify({ type, payload })
                 });
+                if (!response.ok) throw new Error('تعذر حفظ إشارة الاتصال.');
             } catch (err) {
                 console.warn('Signaling dispatch error:', err);
             }
@@ -324,6 +299,17 @@
             for (const candidate of candidates) {
                 await pc.addIceCandidate(new RTCIceCandidate(candidate));
             }
+        }
+
+        function normalizeIceCandidate(payload) {
+            const candidate = payload?.candidate;
+            if (typeof candidate !== 'string') return candidate;
+
+            return {
+                candidate,
+                sdpMid: payload.sdpMid ?? null,
+                sdpMLineIndex: payload.sdpMLineIndex ?? null,
+            };
         }
 
         async function handleSignal(data) {
@@ -348,12 +334,13 @@
                 }
             } else if (data.type === 'ice-candidate') {
                 try {
-                    if (data.payload.candidate) {
+                    const candidate = normalizeIceCandidate(data.payload);
+                    if (candidate) {
                         if (!pc.remoteDescription) {
-                            pendingIceCandidates.push(data.payload.candidate);
+                            pendingIceCandidates.push(candidate);
                             return;
                         }
-                        await pc.addIceCandidate(new RTCIceCandidate(data.payload.candidate));
+                        await pc.addIceCandidate(new RTCIceCandidate(candidate));
                     }
                 } catch (err) {
                     console.error('Error adding ICE candidate:', err);
@@ -366,34 +353,31 @@
             }
         }
 
-        // 🌟 6. الربط مع قنوات Reverb
-        function connectSignalingChannel() {
-            if (typeof window.Echo === 'undefined') {
-                setTimeout(connectSignalingChannel, 600);
-                return;
+        // Poll persisted signaling messages so setup does not require Reverb.
+        async function pollSignals() {
+            if (pollingSignals || !config.pollUrl || isCleaningUp) return;
+            pollingSignals = true;
+            try {
+                const url = `${config.pollUrl}${config.pollUrl.includes('?') ? '&' : '?'}after_id=${lastSignalId}`;
+                const response = await fetch(url, { headers: authHeaders(), credentials: 'same-origin' });
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    for (const signal of (result.data || [])) {
+                        lastSignalId = Math.max(lastSignalId, Number(signal.id) || 0);
+                        if (signal.sender_type !== config.userRole) await handleSignal(signal);
+                    }
+                }
+            } catch (error) {
+                console.warn('Signal polling error:', error);
+            } finally {
+                pollingSignals = false;
+                if (!isCleaningUp) setTimeout(pollSignals, 900);
             }
-
-            const channelName = 'video-call.' + config.roomId;
-            window.Echo.join(channelName)
-                .here((users) => {
-                    if (users.length > 1 && config.offerCreator) {
-                        makeOffer();
-                    }
-                })
-                .joining((user) => {
-                    if (config.offerCreator) makeOffer();
-                })
-                .leaving((user) => {
-                    if (connectionStatusText) connectionStatusText.textContent = 'غادر الطرف الآخر المكالمة';
-                })
-                .listen('.signal', (event) => {
-                    if (event.sender_type !== config.userRole) {
-                        handleSignal(event);
-                    }
-                });
         }
 
         async function makeOffer() {
+            if (offerStarted) return;
+            offerStarted = true;
             const pc = createPeerConnection();
             try {
                 const offer = await pc.createOffer();
@@ -562,14 +546,14 @@
             return;
         }
 
-        // البدء: تشغيل الكاميرا المحلية وعداد الاتصال بعد التحقق من الموعد
-        startCallTimer();
-        startLocalStream().then(() => {
-            bootstrapCall().then(ready => {
-                if (ready) {
-                    connectSignalingChannel();
-                }
-            });
+        // Validate the authorized appointment before requesting any device permission.
+        bootstrapCall().then(async ready => {
+            if (!ready) return;
+            const mediaReady = await startLocalStream();
+            if (!mediaReady) return;
+            const pc = createPeerConnection();
+            pollSignals();
+            if (config.offerCreator) makeOffer();
         });
     });
     </script>

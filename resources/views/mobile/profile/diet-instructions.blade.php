@@ -15,7 +15,9 @@
         <!-- 🔹 2. Scrollable Body -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
             <!-- 1. بطاقة الطبيب المعالج -->
-            <x-mobile.profile.diet-instructions.doctor-card :doctor="$data['doctor']"/>
+            @if (!empty($data['instructions']))
+                <x-mobile.profile.diet-instructions.doctor-card :doctor="$data['doctor']"/>
+            @endif
 
             <!-- 2. أشرطة التبويب والتصنيفات -->
             <x-mobile.profile.diet-instructions.category-tabs :categories="$data['categories'] ?? []"/>
@@ -26,13 +28,16 @@
                     <x-mobile.profile.diet-instructions.instruction-card :plan="$plan"/>
                 @endforeach
             </div>
+            @if (empty($data['instructions']))
+                <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center text-xs text-clinic-muted">لا توجد تعليمات رعاية مسجلة من العيادة لهذا الحساب.</div>
+            @endif
 
             <!-- 4. أدوات المشاركة والطباعة -->
-            <x-mobile.profile.diet-instructions.quick-actions-bar/>
+            @if (!empty($data['instructions']))<x-mobile.profile.diet-instructions.quick-actions-bar/>@endif
         </div>
 
         <!-- 🔹 3. مودال استشارة الطبيب السفلي (Bottom Sheet Modal) -->
-        <x-mobile.profile.diet-instructions.ask-doctor-modal :doctor="$data['doctor']"/>
+        @if (!empty($data['instructions']))<x-mobile.profile.diet-instructions.ask-doctor-modal :doctor="$data['doctor']"/>@endif
     </div>
 
     <!-- 🌟 JavaScript Interactions -->

@@ -18,7 +18,7 @@
             <x-mobile.profile.medical-history.patient-summary-card :patient="$data['patient']"/>
 
             <!-- 2. شريط تصنيفات وتبويبات السجل -->
-            <x-mobile.profile.medical-history.category-tabs/>
+            <x-mobile.profile.medical-history.category-tabs :categories="$data['categories'] ?? []"/>
 
             <!-- 3. الحساسية الدوائية والغذائية (تنبيه حرج) -->
             <x-mobile.profile.medical-history.allergies-card :allergies="$data['allergies'] ?? []"/>
@@ -51,7 +51,7 @@
     @push('scripts')
         <script>
             (function () {
-                let selectedType = 'حساسية';
+                let selectedType = 'allergy';
 
                 window.openAddMedicalRecordModal = function () {
                     const addModal = document.getElementById('add-record-modal');
@@ -66,15 +66,23 @@
                 window.submitNewMedicalRecord = function () {
                     const nameInput = document.getElementById('record-input-name');
                     const name = nameInput ? nameInput.value.trim() : '';
+                    const notesInput = document.getElementById('record-input-notes');
+                    const notes = notesInput ? notesInput.value.trim() : '';
 
                     if (!name) {
-                        alert('يرجى إدخال اسم الحساسية أو التشخيص الطبي أولاً');
+                        window.showToast && window.showToast('أدخل اسم السجل الطبي أولاً.', 'warning');
                         return;
                     }
-
-                    window.closeAddMedicalRecordModal();
-                    alert('تمت إضافة (' + name + ') كـ ' + selectedType + ' بنجاح إلى ملفك الطبي الموحد!');
-                    if (nameInput) nameInput.value = '';
+                    const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                    fetch('{{ route('mobile.profile.medical-history.store') }}', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', ...(token ? {'Authorization': `Bearer ${token}`} : {})},
+                        body: JSON.stringify({type: selectedType, name, notes})
+                    }).then(async response => {
+                        const result = await response.json();
+                        if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ السجل.');
+                        window.location.reload();
+                    }).catch(error => window.showToast && window.showToast(error.message || 'تعذر حفظ السجل.', 'error'));
                 };
 
                 function initMedicalHistory() {
