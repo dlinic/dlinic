@@ -3,7 +3,7 @@
         {{ $clinic ? 'خدمات عيادة ' . $clinic->name : 'خدمات العيادة' }}
     </x-slot:title>
 
-    <header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 pb-3 pt-safe-header sm:pt-safe-header-reset flex items-center justify-between flex-shrink-0 z-40 sticky top-0">
+    <header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 pb-3 pt-safe-header flex items-center justify-between flex-shrink-0 z-40 sticky top-0" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
         <div class="flex items-center gap-3">
             <a href="{{ route('mobile.home') }}"
                class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-center text-clinic-text"

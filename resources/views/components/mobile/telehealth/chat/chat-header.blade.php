@@ -12,7 +12,7 @@
     💬 Live Chat Header Component
     ==============================================================================
 --}}
-<header class="bg-clinic-card border-b border-clinic-border px-4 pb-3 pt-safe-header sm:pt-safe-header-reset flex items-center justify-between flex-shrink-0 z-40 select-none shadow-2xs sticky top-0">
+<header class="bg-clinic-card border-b border-clinic-border px-4 pb-3 pt-safe-header flex items-center justify-between flex-shrink-0 z-40 select-none shadow-2xs sticky top-0" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
     <div class="flex items-center gap-3 min-w-0">
         <!-- زر الرجوع -->
         <a href="{{ $backUrl }}"

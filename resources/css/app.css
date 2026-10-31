@@ -456,11 +456,14 @@ html.dark .glass-panel {
 
 /* 🌟 Safe-Area Inset Utilities for NativePHP/WebView and Standalone Mobile Viewports */
 .pt-safe-header {
-    padding-top: calc(0.625rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), var(--inset-top, 0px), 1.75rem));
+    padding-top: 2.75rem; /* Bulletproof fallback for all mobile browsers & webviews: 44px */
+    padding-top: max(2.75rem, env(safe-area-inset-top, 2.75rem));
+    padding-top: calc(max(env(safe-area-inset-top, 0px), 2rem) + 0.75rem);
 }
-@media (min-width: 640px) {
-    .sm\:pt-safe-header-reset {
-        padding-top: 0.625rem !important;
+@media (min-width: 1024px) {
+    /* Only reset when running inside desktop simulator frame on wide desktop screens */
+    #phone-simulator-shell .sm\:pt-safe-header-reset {
+        padding-top: 0.75rem !important;
     }
 }
 .pb-safe-action {

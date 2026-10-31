@@ -3,7 +3,7 @@
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="notifications-root">
         <!-- 🔹 1. الهيدر الموحد لصفحة التنبيهات -->
-        <header class="px-4 pb-3 pt-safe-header sm:pt-safe-header-reset border-b border-clinic-border bg-clinic-card/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between">
+        <header class="px-4 pb-3 pt-safe-header border-b border-clinic-border bg-clinic-card/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
             <div class="flex items-center gap-3">
                 <a href="{{ route('mobile.home') }}" class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text flex items-center justify-center active:scale-95 transition-all">
                     <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
