@@ -16,7 +16,7 @@
     ==============================================================================
 --}}
 <!-- 🔹 Gateway Unified Header with Border -->
-<header class="bg-clinic-card border-b border-clinic-border px-5 py-3.5 flex items-center justify-between flex-shrink-0 z-40 select-none shadow-2xs">
+<header class="bg-clinic-card border-b border-clinic-border px-5 pb-3 pt-safe-header sm:pt-safe-header-reset flex items-center justify-between flex-shrink-0 z-40 select-none shadow-2xs sticky top-0">
     <!-- Brand / Gateway Identity -->
     <div class="flex items-center gap-2.5 min-w-0">
         <div class="relative shrink-0">

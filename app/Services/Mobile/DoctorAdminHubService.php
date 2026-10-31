@@ -4937,15 +4937,13 @@ class DoctorAdminHubService
         $clinic = $this->getActiveClinic();
         if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
             $rawId = preg_replace('/^QA-/', '', (string) $id);
-            if (! is_numeric($rawId)) {
-                return ['success' => false, 'message' => 'معرف السؤال غير صالح.', 'error_code' => 422];
-            }
-
-            $question = \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
-                ->where('clinic_id', $clinic->id)
-                ->whereKey((int) $rawId)
-                ->where('status', 'pending')
-                ->first();
+            $question = is_numeric($rawId)
+                ? \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->whereKey((int) $rawId)
+                    ->where('status', 'pending')
+                    ->first()
+                : null;
             if (! $question) {
                 return ['success' => false, 'message' => 'السؤال غير موجود أو تمت الإجابة عليه مسبقاً.', 'error_code' => 404];
             }

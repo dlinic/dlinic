@@ -12,15 +12,27 @@ class DoctorQAScreenTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected \App\Models\Clinic $clinic;
+    protected \App\Models\Patient $patient;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(QaCategoriesSeeder::class);
+
+        $this->clinic = \App\Models\Clinic::factory()->create([
+            'doctor_name' => 'د. سارة أحمد حسن',
+        ]);
+        $this->patient = \App\Models\Patient::factory()->create([
+            'clinic_id' => $this->clinic->id,
+        ]);
     }
 
     public function test_qa_screen_loads_successfully_with_data(): void
     {
-        $response = $this->get('/mobile/telehealth/qa');
+        $response = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/telehealth/qa');
 
         $response->assertStatus(200);
         $response->assertSee('بنك الأسئلة الطبية');
@@ -34,7 +46,9 @@ class DoctorQAScreenTest extends TestCase
 
     public function test_qa_screen_contains_modular_elements(): void
     {
-        $response = $this->get('/mobile/telehealth/qa');
+        $response = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/telehealth/qa');
 
         $response->assertStatus(200);
         $response->assertSee('qa-search-input');

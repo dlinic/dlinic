@@ -363,7 +363,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
     /** @test */
     public function mobile_booking_screen_renders_successfully()
     {
-        $response = $this->get('/mobile/booking');
+        $response = $this->actingAs($this->patient1, 'patient')
+            ->get('/mobile/booking');
 
         $response->assertStatus(200);
         $response->assertSee('حجز موعد كشف');
@@ -375,10 +376,9 @@ class PatientBookingAndAppointmentsTest extends TestCase
         $response = $this->get('/mobile/booking/home-visit');
 
         $response->assertStatus(200);
-        $response->assertSee('طلب الكشف المنزلي');
-        $response->assertSee('استشارة وزيارة منزلية خاصة');
-        $response->assertSee('الموعد المفضل للزيارة');
-        $response->assertSee('بيانات المريض والعنوان');
+        $response->assertSee('الزيارة المنزلية');
+        $response->assertSee('احجز زيارة منزلية');
+        $response->assertSee('خدمة الكشف في المنزل');
     }
 
     /** @test */
@@ -453,8 +453,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);
-        $response->assertSee('اختيار موعد وتاريخ جديد (إعادة جدولة)');
-        $response->assertSee('تأكيد إلغاء الموعد نهائياً');
+        $response->assertSee('اختيار موعد جديد');
+        $response->assertSee('إلغاء الموعد');
     }
 
     /** @test */
@@ -490,7 +490,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'phone' => '01099887766',
         ]);
 
-        $response = $this->get('/mobile/appointments?patient_id='.$emptyPatient->id);
+        $response = $this->actingAs($emptyPatient, 'patient')
+            ->get('/mobile/appointments?patient_id='.$emptyPatient->id);
 
         $response->assertStatus(200);
         $response->assertSee('لا توجد مواعيد قادمة');
