@@ -26,6 +26,28 @@ class MobileAuthSessionController extends Controller
         $user = $request->user();
         $expectedClass = $data['user_type'] === 'patient' ? Patient::class : ClinicStaff::class;
         $token = $user?->currentAccessToken();
+
+        // If patient token belongs to a PatientGlobalProfile, resolve the Patient record for the target clinic
+        if ($data['user_type'] === 'patient' && ($user instanceof \App\Models\PatientGlobalProfile || $user instanceof \Modules\Auth\Models\PatientGlobalProfile)) {
+            $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->where('global_profile_id', $user->id)
+                ->where('clinic_id', (int) $data['clinic_id'])
+                ->first();
+            if ($patient) {
+                $user = $patient;
+            }
+        } elseif ($data['user_type'] === 'patient' && $user instanceof Patient && (int) $user->clinic_id !== (int) $data['clinic_id']) {
+            if ($user->global_profile_id) {
+                $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                    ->where('global_profile_id', $user->global_profile_id)
+                    ->where('clinic_id', (int) $data['clinic_id'])
+                    ->first();
+                if ($targetPatient) {
+                    $user = $targetPatient;
+                }
+            }
+        }
+
         if (! $user instanceof $expectedClass || ! $token instanceof PersonalAccessToken || ! $token->exists) {
             abort(401, 'جلسة الدخول غير صالحة. سجّل الدخول مرة أخرى.');
         }

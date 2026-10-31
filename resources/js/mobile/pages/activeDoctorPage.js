@@ -12,6 +12,8 @@ import { initSimulatorClock } from '../services/simulatorClock.js';
 import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import {
     workspaceService,
+    authService,
+    getAuthToken,
     isAuthenticated,
     getAuthUser,
     getClinicId,
@@ -176,6 +178,13 @@ async function loadActiveDoctorData() {
             enterBtn.setAttribute('href', `/mobile/home?clinic_id=${clinic.id}`);
             const span = enterBtn.querySelector('span:first-child');
             if (span) span.textContent = t('active_doctor.btn_enter_clinic', 'دخول للعيادة');
+            enterBtn.onclick = async (e) => {
+                e.preventDefault();
+                try {
+                    await authService.establishBrowserSession(getAuthToken(), clinic.id, 'patient');
+                } catch (_) {}
+                window.location.href = `/mobile/home?clinic_id=${clinic.id}`;
+            };
         }
 
         if (skeleton) skeleton.classList.add('hidden');

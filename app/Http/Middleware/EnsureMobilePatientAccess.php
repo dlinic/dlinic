@@ -82,7 +82,10 @@ class EnsureMobilePatientAccess
 
         auth()->guard('patient')->setUser($patient);
         $request->setUserResolver(fn ($guard = null) => $patient);
-        session(['active_clinic_id' => $clinicId]);
+        session([
+            'active_clinic_id' => $clinicId,
+            \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $clinicId,
+        ]);
 
         return $next($request);
     }

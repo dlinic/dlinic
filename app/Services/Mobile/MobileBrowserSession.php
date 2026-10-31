@@ -80,6 +80,28 @@ class MobileBrowserSession
 
         $principal = $token->tokenable;
         $expectedClass = $guard === 'patient' ? Patient::class : ClinicStaff::class;
+
+        // If patient token belongs to a PatientGlobalProfile, resolve the Patient record for this clinic
+        if ($guard === 'patient' && ($principal instanceof \App\Models\PatientGlobalProfile || $principal instanceof \Modules\Auth\Models\PatientGlobalProfile)) {
+            $principal = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->where('global_profile_id', $principal->id)
+                ->where('clinic_id', (int) $clinicId)
+                ->first();
+        }
+
+        // If patient token belongs to another clinic under the same global profile, resolve the target clinic patient
+        if ($guard === 'patient' && $principal instanceof Patient && (int) $principal->clinic_id !== (int) $clinicId) {
+            if ($principal->global_profile_id) {
+                $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                    ->where('global_profile_id', $principal->global_profile_id)
+                    ->where('clinic_id', (int) $clinicId)
+                    ->first();
+                if ($targetPatient) {
+                    $principal = $targetPatient;
+                }
+            }
+        }
+
         if (! $principal instanceof $expectedClass || (int) $principal->clinic_id !== (int) $clinicId) {
             $this->forget($request);
             return null;
