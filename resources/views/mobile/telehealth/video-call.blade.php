@@ -30,8 +30,12 @@
                 :chatUrl="$data['back_url'] ?? route('mobile.telehealth.chat')"
             />
         @else
-            <div class="relative z-20 p-5 pb-6 text-center text-xs text-slate-300">
-                لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.
+            <div class="relative z-20 p-5 pb-6 text-center space-y-3">
+                <p class="text-xs text-slate-300">لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.</p>
+                <a href="{{ route('mobile.booking', ['visit_type' => 'online']) }}" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95">
+                    <span class="material-symbols-outlined text-base">video_camera_front</span>
+                    <span>حجز موعد استشارة فيديو أونلاين</span>
+                </a>
             </div>
         @endif
 

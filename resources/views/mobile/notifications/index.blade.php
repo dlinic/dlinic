@@ -49,8 +49,17 @@
                 <div class="notif-item bg-clinic-card rounded-2xl p-3.5 border {{ $notif['unread'] ? 'border-clinic-primary/30 bg-gradient-to-l from-clinic-primary/[0.04] via-clinic-card to-clinic-card' : 'border-clinic-border' }} shadow-2xs hover:shadow-sm transition-all space-y-2.5 relative group" data-type="{{ $notif['type'] }}" data-notification-id="{{ $notif['id'] }}">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-start gap-3 min-w-0">
+                            @php
+                                $colorClasses = match($notif['color'] ?? 'blue') {
+                                    'emerald', 'green' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+                                    'indigo', 'purple' => 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+                                    'amber', 'yellow' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+                                    'rose', 'red' => 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+                                    default => 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+                                };
+                            @endphp
                             <!-- الأيقونة الدالة -->
-                            <div class="w-10 h-10 rounded-xl bg-{{ $notif['color'] }}-500/10 text-{{ $notif['color'] }}-600 dark:text-{{ $notif['color'] }}-400 border border-{{ $notif['color'] }}-500/20 flex items-center justify-center shrink-0">
+                            <div class="w-10 h-10 rounded-xl {{ $colorClasses }} border flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[20px]">{{ $notif['icon'] }}</span>
                             </div>
 
