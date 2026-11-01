@@ -8,6 +8,7 @@ use App\Models\Clinic;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Appointment\Enums\DepositType;
 
 class ClinicAppointmentSetting extends Model
 {
@@ -37,7 +38,7 @@ class ClinicAppointmentSetting extends Model
         'payment_timeout_hours'     => 'integer',
         'followup_window_days'      => 'integer',
         'followup_fee'              => 'decimal:2',
-        'deposit_type'              => 'string',
+        'deposit_type'              => DepositType::class,
         'deposit_amount'            => 'decimal:2',
         'cancellation_refund_days'  => 'integer',
         'cancellation_refund_hours' => 'integer',

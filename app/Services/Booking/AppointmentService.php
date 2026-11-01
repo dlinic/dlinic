@@ -188,7 +188,7 @@ class AppointmentService
         $amountToChargeOnline = $amount;
 
         if ($isOnlinePayment && ! $isFreeFollowup && $amount > 0) {
-            $depType = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+            $depType = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
             $depVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
             if ($depType === 'fixed' && $depVal > 0) {
@@ -1169,7 +1169,7 @@ class AppointmentService
             // Unpaid or pending appointment
             $paidAmount = 0.0;
             if ($this->isOnlinePaymentMethod($newPaymentMethod)) {
-                $depType = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+                $depType = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
                 $depVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
                 if ($depType === 'fixed' && $depVal > 0) {

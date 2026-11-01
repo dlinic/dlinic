@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Appointment\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\Appointment\Enums\DepositType;
 
 class UpdateAppointmentSettingRequest extends FormRequest
 {
@@ -22,7 +24,7 @@ class UpdateAppointmentSettingRequest extends FormRequest
             'payment_timeout_hours' => ['sometimes', 'required', 'integer', 'min:1', 'max:168'],
             'followup_window_days'  => ['nullable', 'integer', 'min:1', 'max:365'],
             'followup_fee'          => ['nullable', 'numeric', 'min:0'],
-            'deposit_type'              => ['nullable', 'string', 'in:none,fixed,percentage'],
+            'deposit_type'              => ['nullable', Rule::enum(DepositType::class)],
             'deposit_amount'            => ['nullable', 'numeric', 'min:0'],
             'cancellation_refund_days'  => ['nullable', 'integer', 'min:0', 'max:365'],
             'cancellation_refund_hours' => ['nullable', 'integer', 'min:0', 'max:23'],
@@ -44,6 +46,7 @@ class UpdateAppointmentSettingRequest extends FormRequest
             'payment_timeout_hours.max'         => 'أقصى مهلة لسداد الحجز هي 168 ساعة (7 أيام).',
             'followup_window_days.integer'      => 'مدة نافذة الاستشارة يجب أن تكون رقماً صحيحاً بالأيام.',
             'followup_fee.numeric'              => 'سعر الاستشارة يجب أن يكون رقماً.',
+            'deposit_type.Illuminate\Validation\Rules\Enum' => 'نوع العربون يجب أن يكون none أو fixed أو percentage.',
             'deposit_type.in'                   => 'نوع العربون يجب أن يكون none أو fixed أو percentage.',
             'deposit_amount.numeric'            => 'قيمة العربون يجب أن تكون رقماً.',
             'cancellation_refund_days.integer'  => 'مهلة استرداد الإلغاء بالأيام يجب أن تكون رقماً صحيحاً.',

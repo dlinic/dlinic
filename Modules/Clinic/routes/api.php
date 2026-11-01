@@ -3,9 +3,12 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Clinic\Http\Controllers\BranchController;
 use Modules\Clinic\Http\Controllers\ClinicAppConfigController;
+use Modules\Clinic\Http\Controllers\ClinicAppointmentSettingController;
+use Modules\Clinic\Http\Controllers\ClinicVideoSettingController;
 use Modules\Clinic\Http\Controllers\ClinicPolicyController;
 use Modules\Clinic\Http\Controllers\ClinicProfileController;
 use Modules\Clinic\Http\Controllers\DoctorStaffManagementController;
+use Modules\Clinic\Http\Controllers\DoctorSettingsController;
 use Modules\Clinic\Http\Controllers\PatientDoctorController;
 use Modules\Clinic\Http\Controllers\WorkspaceController;
 
@@ -31,6 +34,39 @@ Route::get('/v1/clinic/privacy-policy/public', [ClinicPolicyController::class, '
 
 // Clinic App Config & Feature Flags
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
+
+// Doctor & Staff Protected Management APIs (Doctor or Staff with permission)
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+    // 1. Doctor Settings & Profile Summary (Doctor or Staff with manage_clinic_settings)
+    Route::middleware('staff.permission:manage_clinic_settings')->group(function () {
+        Route::get('/v1/doctor/settings', [DoctorSettingsController::class, 'getSettings'])->name('api.v1.doctor.settings');
+        Route::get('/v1/doctor-admin/settings', [DoctorSettingsController::class, 'getSettings'])->name('api.v1.doctor-admin.settings');
+    });
+
+    // 2. Clinic Appointment Settings - View (Doctor or Staff with manage_branch_schedule, manage_clinic_settings, manage_appointments)
+    Route::middleware('staff.permission:manage_branch_schedule,manage_clinic_settings,manage_appointments')->group(function () {
+        Route::get('/v1/clinic/appointment-settings', [ClinicAppointmentSettingController::class, 'show'])->name('api.v1.clinic.appointment-settings.show');
+        Route::get('/v1/doctor/appointment-settings', [ClinicAppointmentSettingController::class, 'show'])->name('api.v1.doctor.appointment-settings.show');
+    });
+
+    // 3. Clinic Appointment Settings - Update (Doctor or Staff with manage_branch_schedule, manage_clinic_settings)
+    Route::middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')->group(function () {
+        Route::match(['put', 'post'], '/v1/clinic/appointment-settings', [ClinicAppointmentSettingController::class, 'update'])->name('api.v1.clinic.appointment-settings.update');
+        Route::match(['put', 'post'], '/v1/doctor/appointment-settings', [ClinicAppointmentSettingController::class, 'update'])->name('api.v1.doctor.appointment-settings.update');
+    });
+
+    // 4. Clinic Video Settings - View (Doctor or Staff with manage_branch_schedule, manage_clinic_settings, manage_appointments)
+    Route::middleware('staff.permission:manage_branch_schedule,manage_clinic_settings,manage_appointments')->group(function () {
+        Route::get('/v1/clinic/video-settings', [ClinicVideoSettingController::class, 'show'])->name('api.v1.clinic.video-settings.show');
+        Route::get('/v1/doctor/video-settings', [ClinicVideoSettingController::class, 'show'])->name('api.v1.doctor.video-settings.show');
+    });
+
+    // 5. Clinic Video Settings - Update (Doctor or Staff with manage_branch_schedule, manage_clinic_settings)
+    Route::middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')->group(function () {
+        Route::match(['put', 'post'], '/v1/clinic/video-settings', [ClinicVideoSettingController::class, 'update'])->name('api.v1.clinic.video-settings.update');
+        Route::match(['put', 'post'], '/v1/doctor/video-settings', [ClinicVideoSettingController::class, 'update'])->name('api.v1.doctor.video-settings.update');
+    });
+});
 
 // Clinic Profile
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {

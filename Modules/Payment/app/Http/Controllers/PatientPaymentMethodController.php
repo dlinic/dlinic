@@ -92,7 +92,7 @@ class PatientPaymentMethodController extends Controller
         /** @var ClinicAppointmentSetting|null $setting */
         $setting = ClinicAppointmentSetting::where('clinic_id', $clinic->id)->first();
 
-        $depositType     = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+        $depositType     = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
         $depositVal      = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
         $requiresDeposit = ($depositType !== 'none' && $depositVal > 0);
 
@@ -259,7 +259,7 @@ class PatientPaymentMethodController extends Controller
         $isFreeFollowup = ($isFollowup && $totalPrice <= 0.0);
 
         // Deposit calculations
-        $depositType = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+        $depositType = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
         $depositVal  = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
         $depositAmount   = 0.0;

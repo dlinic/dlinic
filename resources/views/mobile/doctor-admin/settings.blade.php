@@ -22,7 +22,8 @@
                     <!-- صورة الطبيب مع شارة التعديل -->
                     <div class="relative shrink-0">
                         <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-clinic-primary/25 shadow-xs bg-clinic-bg">
-                            <img src="{{ $data['doctor_avatar'] ?? '/images/default-doctor.svg' }}"
+                            <img id="doctor-hero-avatar"
+                                 src="{{ $data['doctor_avatar'] ?? '/images/default-doctor.svg' }}"
                                  alt="{{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}"
                                  class="w-full h-full object-cover"/>
                         </div>
@@ -37,272 +38,375 @@
                     <div class="flex-1 min-w-0">
                         <div class="space-y-0.5 mb-0.5">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h2 class="text-sm font-black text-clinic-text">{{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}</h2>
+                                <h2 id="doctor-hero-name" class="text-sm font-black text-clinic-text">{{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}</h2>
                                 <span class="text-[9px] font-black px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
                                     طبيب معتمد ✔
                                 </span>
                             </div>
-                            <p class="text-[11px] text-clinic-muted font-bold truncate">{{ $data['doctor_title'] ?? 'استشاري ورئيس قسم' }}</p>
+                            <p id="doctor-hero-title" class="text-[11px] text-clinic-muted font-bold truncate">{{ $data['doctor_title'] ?? 'استشاري ورئيس قسم' }}</p>
                         </div>
 
                         <!-- الشارات الطبية (الخبرة، الفروع، الدرجة) -->
                         <div class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
-                            <span class="text-clinic-primary font-black">16+ سنة خبرة</span>
+                            <span id="doctor-hero-experience" class="text-clinic-primary font-black">{{ $data['experience_years'] ?? 16 }}+ سنة خبرة</span>
                             <span class="text-clinic-border">•</span>
-                            <span>فرعان نشطان</span>
+                            @php
+                                $bCount = (int) ($data['branches_count'] ?? 2);
+                                $bText = $bCount === 1 ? 'فرع واحد نشط' : ($bCount === 2 ? 'فرعان نشطان' : "{$bCount} فروع نشطة");
+                            @endphp
+                            <span id="doctor-hero-branches">{{ $bText }}</span>
                             <span class="text-clinic-border">•</span>
-                            <span>زمالة بريطانية</span>
+                            <span id="doctor-hero-specialty">{{ $data['specialty'] ?? 'زمالة بريطانية' }}</span>
                         </div>
                     </div>
-                </div>
-
-                <!-- التبديل السريع للملف التعريفي -->
-                <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
-                    <a href="{{ route('mobile.doctor-admin.clinic-profile') }}"
-                       class="w-full flex items-center justify-between p-2 rounded-xl bg-clinic-bg-subtle/70 hover:bg-clinic-primary-soft/40 active:scale-[0.99] border border-clinic-border/40 transition-all group cursor-pointer">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span class="material-symbols-outlined text-clinic-primary text-[18px]">verified_user</span>
-                            <span class="text-[11px] font-bold text-clinic-text group-hover:text-clinic-primary transition-colors">الملف التعريفي الشامل للعيادة والباقة السارية</span>
-                        </div>
-                        <span class="material-symbols-outlined text-clinic-muted group-hover:text-clinic-primary text-[16px] transition-colors">chevron_left</span>
-                    </a>
                 </div>
             </div>
 
             <form action="{{ route('mobile.doctor-admin.settings.update') }}" method="POST" id="doctor-settings-form" class="space-y-4">
                 @csrf
 
-                <!-- 🌟 1. التحكم في حالة الطبيبة وجلسة اليوم (Live Status & Clinic Presence) -->
-                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
-                    <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2">
-                        <div class="flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center">
-                                <span class="material-symbols-outlined text-[18px]">stethoscope</span>
-                            </span>
-                            <div>
-                                <h4 class="text-xs font-black text-clinic-text">حالة الكشف اللحظية</h4>
-                                <span class="text-[9px] text-clinic-muted font-bold block">تحدد للمرضى إمكانية الدخول للكشف الآن</span>
-                            </div>
-                        </div>
-
-                        <span class="text-[9px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                            محدث الآن
-                        </span>
-                    </div>
-
-                    <!-- أزرار اختيار الحالة اللحظية -->
-                    <div class="grid grid-cols-3 gap-1.5 text-center" id="live-status-selector">
-                        <label class="p-2.5 rounded-2xl border-2 transition-all cursor-pointer {{ $data['live_status'] === 'available' ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'border-clinic-border bg-clinic-bg-subtle text-clinic-muted' }}">
-                            <input type="radio" name="live_status" value="available" {{ $data['live_status'] === 'available' ? 'checked' : '' }} class="sr-only" />
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mx-auto block mb-1 animate-pulse"></span>
-                            <span class="text-[10px] font-black block">متاح للكشف</span>
-                        </label>
-
-                        <label class="p-2.5 rounded-2xl border-2 transition-all cursor-pointer {{ $data['live_status'] === 'break' ? 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'border-clinic-border bg-clinic-bg-subtle text-clinic-muted' }}">
-                            <input type="radio" name="live_status" value="break" {{ $data['live_status'] === 'break' ? 'checked' : '' }} class="sr-only" />
-                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mx-auto block mb-1"></span>
-                            <span class="text-[10px] font-black block">استراحة 15 د</span>
-                        </label>
-
-                        <label class="p-2.5 rounded-2xl border-2 transition-all cursor-pointer {{ $data['live_status'] === 'closed' ? 'border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'border-clinic-border bg-clinic-bg-subtle text-clinic-muted' }}">
-                            <input type="radio" name="live_status" value="closed" {{ $data['live_status'] === 'closed' ? 'checked' : '' }} class="sr-only" />
-                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 mx-auto block mb-1"></span>
-                            <span class="text-[10px] font-black block">انتهت الجلسة</span>
-                        </label>
-                    </div>
-
-                    <!-- مفاتيح التحكم السريعة -->
-                    <div class="space-y-2 pt-1 border-t border-clinic-border/50">
-                        <div class="flex items-center justify-between text-xs py-1">
-                            <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">استقبال الحجوزات الفورية لليوم</span>
-                                <span class="text-[9px] text-clinic-muted block">السماح للمرضى بحجز كشف في نفس اليوم</span>
-                            </div>
-                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="instant_booking" value="1" {{ $data['instant_booking'] ? 'checked' : '' }} class="sr-only peer" />
-                                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                            </label>
-                        </div>
-
-                        <div class="flex items-center justify-between text-xs py-1">
-                            <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">{{ !empty($data['is_pediatric']) ? 'استقبال طوارئ وحالات الأطفال الحرجة' : 'استقبال الحالات الطارئة والحرجة' }}</span>
-                                <span class="text-[9px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'إعطاء تنبيه أولوية قصوى لحالات التشنج وضيق التنفس' : 'إعطاء تنبيه أولوية قصوى للحالات العاجلة وطوارئ العيادة' }}</span>
-                            </div>
-                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="emergency_sos" value="1" {{ $data['emergency_sos'] ? 'checked' : '' }} class="sr-only peer" />
-                                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- وضع الإجازات والعطلات -->
-                    <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-[18px] text-amber-500">beach_access</span>
-                                <span class="text-xs font-bold text-clinic-text">وضع الإجازات السنوية والعطلات</span>
-                            </div>
-                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="vacation_mode" value="1" {{ $data['vacation_mode'] ? 'checked' : '' }} class="sr-only peer" onchange="document.getElementById('vacation-box').classList.toggle('hidden', !this.checked)" />
-                                <div class="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
-                            </label>
-                        </div>
-
-                        <div id="vacation-box" class="{{ $data['vacation_mode'] ? '' : 'hidden' }} space-y-1 pt-1">
-                            <label class="text-[9px] font-black text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'رسالة التنبيه التي تظهر لأولياء الأمور:' : 'رسالة التنبيه التي تظهر للمرضى والمراجعين:' }}</label>
-                            <textarea name="vacation_message" rows="2" class="w-full bg-clinic-card border border-clinic-border rounded-xl p-2 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right leading-relaxed">{{ $data['vacation_message'] }}</textarea>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 🌟 2. قواعد وإعدادات الكشف والطابور (Consultation & Queue Rules) -->
-                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
+                <!-- 🌟 2. قواعد وإعدادات المواعيد والكشف (Appointment & Booking Settings) -->
+                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3" id="clinic-appointment-settings-card">
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">
                         <span class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                             <span class="material-symbols-outlined text-[18px]">timer</span>
                         </span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">قواعد الكشف وإدارة الطابور</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">ضبط وقت فحص {{ !empty($data['is_pediatric']) ? 'الطفل' : 'المريض' }} وتنظيم أوقات الانتظار</span>
+                            <h4 class="text-xs font-black text-clinic-text">قواعد وإعدادات المواعيد والكشف</h4>
+                            <span class="text-[9px] text-clinic-muted font-bold block">إدارة فترات الحجز، شروط الموافقة، المهل، ورسوم الاستشارة والعربون</span>
                         </div>
                     </div>
 
-                    <!-- مدة الكشف -->
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-black text-clinic-muted block">مدة الكشف الافتراضية لكل {{ !empty($data['is_pediatric']) ? 'طفل' : 'مريض / كشف' }}:</label>
-                        <div class="grid grid-cols-3 gap-2 text-center">
-                            <label class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer transition-colors text-xs font-bold text-clinic-text has-[:checked]:bg-clinic-primary has-[:checked]:text-white has-[:checked]:border-clinic-primary">
-                                <input type="radio" name="slot_duration" value="15" {{ $data['slot_duration'] === 15 ? 'checked' : '' }} class="sr-only" />
-                                <span>15 دقيقة</span>
-                            </label>
-                            <label class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer transition-colors text-xs font-bold text-clinic-text has-[:checked]:bg-clinic-primary has-[:checked]:text-white has-[:checked]:border-clinic-primary">
-                                <input type="radio" name="slot_duration" value="20" {{ $data['slot_duration'] === 20 ? 'checked' : '' }} class="sr-only" />
-                                <span>20 دقيقة</span>
-                            </label>
-                            <label class="p-2 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer transition-colors text-xs font-bold text-clinic-text has-[:checked]:bg-clinic-primary has-[:checked]:text-white has-[:checked]:border-clinic-primary">
-                                <input type="radio" name="slot_duration" value="30" {{ $data['slot_duration'] === 30 ? 'checked' : '' }} class="sr-only" />
-                                <span>30 دقيقة</span>
-                            </label>
-                        </div>
-                    </div>
+                    @php
+                        $apt = $data['appointment_settings'] ?? [];
+                    @endphp
 
-                    <!-- سعة الانتظار القصوى والتأكيد التلقائي -->
-                    <div class="space-y-2 pt-1 border-t border-clinic-border/40">
-                        <div class="flex items-center justify-between text-xs py-1">
+                    <div class="space-y-2 pt-1 divide-y divide-clinic-border/30">
+                        <!-- 1. تفعيل فترات المواعيد المحددة (Time Slots) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">الحد الأقصى لطابور الانتظار بالعيادة</span>
-                                <span class="text-[9px] text-clinic-muted block">إيقاف الحجز التلقائي عند اكتمال العدد</span>
-                            </div>
-                            <input type="number" name="max_queue_capacity" value="{{ $data['max_queue_capacity'] }}" class="w-16 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text" />
-                        </div>
-
-                        <div class="flex items-center justify-between text-xs py-1">
-                            <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">تأكيد المواعيد تلقائياً (Auto-Confirm)</span>
-                                <span class="text-[9px] text-clinic-muted block">إصدار التذكرة للمريض فور الحجز دون انتظار المراجعة</span>
+                                <span class="font-bold text-clinic-text block">تفعيل فترات المواعيد (Time Slots)</span>
+                                <span class="text-[9px] text-clinic-muted block">حجز فترات زمنية دقيقة بدلاً من رقم انتظار عام</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="auto_confirm_booking" value="1" {{ $data['auto_confirm_booking'] ? 'checked' : '' }} class="sr-only peer" />
+                                <input type="checkbox" 
+                                       id="apt-is-time-slot-enabled"
+                                       name="is_time_slot_enabled" 
+                                       value="1" 
+                                       {{ !empty($apt['is_time_slot_enabled']) ? 'checked' : '' }} 
+                                       class="sr-only peer" />
                                 <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
                             </label>
+                        </div>
+
+                        <!-- 2. شرط الموافقة المسبقة قبل التأكيد -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">اشتراط الموافقة المسبقة للحجز</span>
+                                <span class="text-[9px] text-clinic-muted block">مراجعة الحجز واعتماده يدوياً قبل تأكيده للمريض</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" 
+                                       id="apt-requires-approval"
+                                       name="requires_approval" 
+                                       value="1" 
+                                       {{ !empty($apt['requires_approval']) ? 'checked' : '' }} 
+                                       class="sr-only peer" />
+                                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
+                            </label>
+                        </div>
+
+                        <!-- 3. نافذة الحجز المسبق المتاحة (بالأيام) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">أقصى نافذة للحجز المسبق</span>
+                                <span class="text-[9px] text-clinic-muted block">أقصى مدة مستقبلية لاختيار موعد (بالأيام)</span>
+                            </div>
+                            <input type="number" 
+                                   id="apt-booking-window-days"
+                                   name="booking_window_days" 
+                                   value="{{ $apt['booking_window_days'] ?? 30 }}" 
+                                   min="1" 
+                                   max="365"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <!-- 4. مهلة سداد رسوم الحجز (بالساعات) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">مهلة سداد الرسوم (بالساعات)</span>
+                                <span class="text-[9px] text-clinic-muted block">المهلة الممنوحة للدفع قبل إلغاء الحجز تلقائياً</span>
+                            </div>
+                            <input type="number" 
+                                   id="apt-payment-timeout-hours"
+                                   name="payment_timeout_hours" 
+                                   value="{{ $apt['payment_timeout_hours'] ?? 10 }}" 
+                                   min="1" 
+                                   max="168"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <!-- 5. نافذة الاستشارة / كشف الإعادة (بالأيام) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">فترة كشف الإعادة / الاستشارة</span>
+                                <span class="text-[9px] text-clinic-muted block">الفترة المسموحة للمريض لحجز الاستشارة (بالأيام)</span>
+                            </div>
+                            <input type="number" 
+                                   id="apt-followup-window-days"
+                                   name="followup_window_days" 
+                                   value="{{ $apt['followup_window_days'] ?? 14 }}" 
+                                   min="1" 
+                                   max="365"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <!-- 6. رسوم كشف الإعادة / الاستشارة (ج.م) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">رسوم الاستشارة (ج.م)</span>
+                                <span class="text-[9px] text-clinic-muted block">قيمة كشف الإعادة بالجنيه (0 = مجاناً)</span>
+                            </div>
+                            <input type="number" 
+                                   id="apt-followup-fee"
+                                   name="followup_fee" 
+                                   value="{{ $apt['followup_fee'] ?? 150 }}" 
+                                   min="0" 
+                                   step="0.5"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <!-- 7. نوع العربون المطلوب -->
+                        <div class="flex items-center justify-between text-xs py-1.5 relative">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">نوع العربون المطلوب</span>
+                                <span class="text-[9px] text-clinic-muted block">اشتراط عربون مسبق لتثبيت الحجز</span>
+                            </div>
+                            @php
+                                $selectedDepositType = $apt['deposit_type'] instanceof \Modules\Appointment\Enums\DepositType
+                                    ? $apt['deposit_type']->value
+                                    : ($apt['deposit_type'] ?? 'none');
+                                $selectedDepositLabel = \Modules\Appointment\Enums\DepositType::tryFrom($selectedDepositType)?->label() ?? 'بدون عربون';
+                            @endphp
+                            <div class="relative select-none" id="apt-deposit-type-container">
+                                <!-- Hidden input for form and API integration -->
+                                <input type="hidden" 
+                                       id="apt-deposit-type" 
+                                       name="deposit_type" 
+                                       value="{{ $selectedDepositType }}">
+
+                                <!-- Custom Trigger Button (Matches Front-end Design System) -->
+                                <button type="button" 
+                                        id="apt-deposit-type-trigger"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        class="w-36 flex items-center justify-between bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text shadow-xs transition-all hover:border-clinic-primary/50 focus:outline-none focus:border-clinic-primary cursor-pointer">
+                                    <span id="apt-deposit-type-label" class="truncate">{{ $selectedDepositLabel }}</span>
+                                    <span id="apt-deposit-type-chevron" class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform duration-200 shrink-0">
+                                        expand_more
+                                    </span>
+                                </button>
+
+                                <!-- Custom Floating Dropdown Menu (Dark theme, rounded-2xl, shadow, primary check) -->
+                                <div id="apt-deposit-type-menu"
+                                     role="listbox"
+                                     class="hidden absolute left-0 top-full mt-1.5 w-44 bg-clinic-card border border-clinic-border rounded-2xl shadow-xl shadow-black/50 p-1.5 z-50 space-y-1 text-right backdrop-blur-md">
+                                    @foreach(\Modules\Appointment\Enums\DepositType::cases() as $depositCase)
+                                        @php $isActive = $selectedDepositType === $depositCase->value; @endphp
+                                        <div role="option"
+                                             aria-selected="{{ $isActive ? 'true' : 'false' }}"
+                                             data-val="{{ $depositCase->value }}"
+                                             data-label="{{ $depositCase->label() }}"
+                                             class="deposit-type-option flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all active:scale-[0.98] {{ $isActive ? 'bg-clinic-primary/15 text-clinic-primary font-black' : 'text-clinic-text hover:bg-clinic-bg-subtle' }}">
+                                            <span class="truncate">{{ $depositCase->label() }}</span>
+                                            <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 deposit-type-check {{ $isActive ? 'opacity-100' : 'opacity-0' }}" aria-hidden="true">
+                                                check
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 8. قيمة أو نسبة العربون -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">قيمة / نسبة العربون</span>
+                                <span class="text-[9px] text-clinic-muted block">المبلغ الثابت أو النسبة المئوية للعربون</span>
+                            </div>
+                            <input type="number" 
+                                   id="apt-deposit-amount"
+                                   name="deposit_amount" 
+                                   value="{{ $apt['deposit_amount'] ?? 0 }}" 
+                                   min="0" 
+                                   step="0.5"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <!-- 9. مهلة استرداد الرسوم عند الإلغاء (بالأيام) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">مهلة الاسترداد عند الإلغاء (أيام)</span>
+                                <span class="text-[9px] text-clinic-muted block">الحد الأدنى للأيام قبل الموعد لاستحقاق الاسترداد</span>
+                            </div>
+                            <input type="number" 
+                                   id="apt-cancellation-refund-days"
+                                   name="cancellation_refund_days" 
+                                   value="{{ $apt['cancellation_refund_days'] ?? 0 }}" 
+                                   min="0" 
+                                   max="365"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <!-- 10. مهلة استرداد الرسوم عند الإلغاء (بالساعات) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">مهلة الاسترداد عند الإلغاء (ساعات)</span>
+                                <span class="text-[9px] text-clinic-muted block">الساعات الإضافية قبل الموعد لاستحقاق الاسترداد</span>
+                            </div>
+                            <input type="number" 
+                                   id="apt-cancellation-refund-hours"
+                                   name="cancellation_refund_hours" 
+                                   value="{{ $apt['cancellation_refund_hours'] ?? 0 }}" 
+                                   min="0" 
+                                   max="23"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
                         </div>
                     </div>
                 </div>
 
-                <!-- 🌟 3. إعدادات الاستشارات والـ Telehealth -->
-                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
+                <!-- 🌟 3. إعدادات استشارات الفيديو عن بُعد (Clinic Video Settings) -->
+                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3" id="clinic-video-settings-card">
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">
                         <span class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                             <span class="material-symbols-outlined text-[18px]">video_camera_front</span>
                         </span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">الاستشارات عن بُعد (Telehealth)</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">مكالمات الفيديو والمحادثة والرد التلقائي</span>
+                            <h4 class="text-xs font-black text-clinic-text">إعدادات مكالمات الفيديو (Telehealth)</h4>
+                            <span class="text-[9px] text-clinic-muted font-bold block">إدارة جلسات الفيديو، التسعير، المدة، ونمط التأكيد والمهلة</span>
                         </div>
                     </div>
 
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between text-xs py-1">
+                    @php
+                        $vid = $data['video_settings'] ?? [];
+                        $selectedBookingMode = $vid['booking_mode'] ?? 'require_approval';
+                        $bookingModeLabel = $selectedBookingMode === 'auto_confirm' ? 'تأكيد فوري بعد الدفع' : 'تتطلب موافقة العيادة أولاً';
+                    @endphp
+
+                    <div class="space-y-2 pt-1 divide-y divide-clinic-border/30">
+                        <!-- 1. تفعيل استشارات الفيديو الطبية -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
                                 <span class="font-bold text-clinic-text block">تفعيل استشارات الفيديو الطبية</span>
-                                <span class="text-[9px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'السماح للأمهات بطلب مكالمة فيديو لمناظرة الحالة' : 'السماح للمرضى بطلب مكالمة فيديو لمناظرة الحالة' }}</span>
+                                <span class="text-[9px] text-clinic-muted block">السماح للمرضى بحجز واستقبال مكالمات فيديو كشف طبي</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="video_calls_enabled" value="1" {{ $data['video_calls_enabled'] ? 'checked' : '' }} class="sr-only peer" />
+                                <input type="checkbox" 
+                                       id="vid-is-enabled"
+                                       name="video_is_enabled" 
+                                       value="1" 
+                                       {{ !empty($vid['is_enabled']) ? 'checked' : '' }} 
+                                       class="sr-only peer" />
                                 <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
                             </label>
                         </div>
 
-                        <div class="flex items-center justify-between text-xs py-1">
+                        <!-- 2. نمط تأكيد الحجز (Booking Mode) -->
+                        <div class="flex items-center justify-between text-xs py-1.5 relative">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">تفعيل الشات الطبي ومراجعة التحاليل</span>
-                                <span class="text-[9px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'استقبال الرسائل النصية وصور الطفح الجلدي والتحاليل' : 'استقبال الرسائل النصية وصور التقارير والتحاليل الطبية' }}</span>
+                                <span class="font-bold text-clinic-text block">نمط تأكيد حجز الفيديو</span>
+                                <span class="text-[9px] text-clinic-muted block">تأكيد مباشر بعد الدفع أو اشتراط موافقة العيادة</span>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="chat_consultation_enabled" value="1" {{ $data['chat_consultation_enabled'] ? 'checked' : '' }} class="sr-only peer" />
-                                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                            </label>
-                        </div>
+                            <div class="relative select-none" id="vid-booking-mode-container">
+                                <!-- Hidden input for form and API integration -->
+                                <input type="hidden" 
+                                       id="vid-booking-mode" 
+                                       name="video_booking_mode" 
+                                       value="{{ $selectedBookingMode }}">
 
-                        <!-- الرد الآلي للعيادة -->
-                        <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-2 mt-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-clinic-text">الرد التلقائي الفوري على الشات</span>
-                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                    <input type="checkbox" name="auto_reply_enabled" value="1" {{ $data['auto_reply_enabled'] ? 'checked' : '' }} class="sr-only peer" />
-                                    <div class="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-clinic-primary"></div>
-                                </label>
+                                <!-- Custom Trigger Button (Matches Front-end Design System) -->
+                                <button type="button" 
+                                        id="vid-booking-mode-trigger"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        class="w-44 flex items-center justify-between bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text shadow-xs transition-all hover:border-clinic-primary/50 focus:outline-none focus:border-clinic-primary cursor-pointer">
+                                    <span id="vid-booking-mode-label" class="truncate">{{ $bookingModeLabel }}</span>
+                                    <span id="vid-booking-mode-chevron" class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform duration-200 shrink-0">
+                                        expand_more
+                                    </span>
+                                </button>
+
+                                <!-- Custom Floating Dropdown Menu -->
+                                <div id="vid-booking-mode-menu"
+                                     role="listbox"
+                                     class="hidden absolute left-0 top-full mt-1.5 w-48 bg-clinic-card border border-clinic-border rounded-2xl shadow-xl shadow-black/50 p-1.5 z-50 space-y-1 text-right backdrop-blur-md">
+                                    <div role="option"
+                                         aria-selected="{{ $selectedBookingMode === 'require_approval' ? 'true' : 'false' }}"
+                                         data-val="require_approval"
+                                         data-label="تتطلب موافقة العيادة أولاً"
+                                         class="vid-booking-mode-option flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all active:scale-[0.98] {{ $selectedBookingMode === 'require_approval' ? 'bg-clinic-primary/15 text-clinic-primary font-black' : 'text-clinic-text hover:bg-clinic-bg-subtle' }}">
+                                        <span class="truncate">تتطلب موافقة العيادة أولاً</span>
+                                        <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 vid-booking-check {{ $selectedBookingMode === 'require_approval' ? 'opacity-100' : 'opacity-0' }}" aria-hidden="true">
+                                            check
+                                        </span>
+                                    </div>
+                                    <div role="option"
+                                         aria-selected="{{ $selectedBookingMode === 'auto_confirm' ? 'true' : 'false' }}"
+                                         data-val="auto_confirm"
+                                         data-label="تأكيد فوري بعد الدفع"
+                                         class="vid-booking-mode-option flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all active:scale-[0.98] {{ $selectedBookingMode === 'auto_confirm' ? 'bg-clinic-primary/15 text-clinic-primary font-black' : 'text-clinic-text hover:bg-clinic-bg-subtle' }}">
+                                        <span class="truncate">تأكيد فوري بعد الدفع</span>
+                                        <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 vid-booking-check {{ $selectedBookingMode === 'auto_confirm' ? 'opacity-100' : 'opacity-0' }}" aria-hidden="true">
+                                            check
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
-                            <textarea name="auto_reply_text" rows="2" class="w-full bg-clinic-card border border-clinic-border rounded-xl p-2 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right leading-relaxed">{{ $data['auto_reply_text'] }}</textarea>
                         </div>
-                    </div>
-                </div>
 
-                <!-- 🌟 4. التنبيهات والأمان (Notifications & Security) -->
-                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
-                    <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">
-                        <span class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                            <span class="material-symbols-outlined text-[18px]">notifications_active</span>
-                        </span>
-                        <div>
-                            <h4 class="text-xs font-black text-clinic-text">التنبيهات والأمان والخصوصية</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">إشعارات الحجز الجديد وتسجيل الدخول بالبصمة</span>
-                        </div>
-                    </div>
-
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between text-xs py-1">
+                        <!-- 3. سعر استشارة الفيديو (ج.م) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">نغمات وتنبيهات صوتية فورية</span>
-                                <span class="text-[9px] text-clinic-muted block">تشغيل صوت تنبيه مميز عند وصول حجز جديد</span>
+                                <span class="font-bold text-clinic-text block">سعر استشارة الفيديو (ج.م)</span>
+                                <span class="text-[9px] text-clinic-muted block">رسوم الكشف عبر مكالمة الفيديو بالجنيه المصري</span>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="sound_alerts" value="1" {{ $data['sound_alerts'] ? 'checked' : '' }} class="sr-only peer" />
-                                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                            </label>
+                            <input type="number" 
+                                   id="vid-consultation-fee"
+                                   name="video_consultation_fee" 
+                                   value="{{ $vid['consultation_fee'] ?? 300 }}" 
+                                   min="0" 
+                                   step="0.5"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
                         </div>
 
-                        <div class="flex items-center justify-between text-xs py-1">
+                        <!-- 4. مدة مكالمة الفيديو (بالدقائق) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">تسجيل الدخول بالبصمة / Face ID</span>
-                                <span class="text-[9px] text-clinic-muted block">تسجيل دخول سريع ومؤمّن لحساب الطبيب لحماية ملفات المرضى</span>
+                                <span class="font-bold text-clinic-text block">مدة جلسة الفيديو (دقيقة)</span>
+                                <span class="text-[9px] text-clinic-muted block">المدة المخصصة للمكالمة والاستشارة الطبية</span>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="biometrics_enabled" value="1" {{ $data['biometrics_enabled'] ? 'checked' : '' }} class="sr-only peer" />
-                                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                            </label>
+                            <input type="number" 
+                                   id="vid-duration-minutes"
+                                   name="video_duration_minutes" 
+                                   value="{{ $vid['duration_minutes'] ?? 30 }}" 
+                                   min="5" 
+                                   max="180"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
                         </div>
 
-                        <div class="flex items-center justify-between text-xs py-1">
+                        <!-- 5. مهلة سداد رسوم الاستشارة (بالساعات) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">ملخص الخزينة اليومي عبر واتساب</span>
-                                <span class="text-[9px] text-clinic-muted block">إرسال تقرير إغلاق اليوم المالي وعدد الكشوفات تلقائياً</span>
+                                <span class="font-bold text-clinic-text block">مهلة سداد الرسوم (ساعات)</span>
+                                <span class="text-[9px] text-clinic-muted block">أقصى وقت لإتمام السداد الإلكتروني قبل إلغاء الحجز</span>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" name="daily_summary_whatsapp" value="1" {{ $data['daily_summary_whatsapp'] ? 'checked' : '' }} class="sr-only peer" />
-                                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                            </label>
+                            <input type="number" 
+                                   id="vid-payment-window-hours"
+                                   name="video_payment_window_hours" 
+                                   value="{{ $vid['payment_window_hours'] ?? 3 }}" 
+                                   min="1" 
+                                   max="72"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
                         </div>
                     </div>
                 </div>
@@ -357,4 +461,430 @@
 
         </div>
     </div>
+
+    @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const clinicId = '{{ session('active_clinic_id') ?? ($data['clinic_id'] ?? 1) }}';
+            const sessionToken = '{{ $data['api_token'] ?? '' }}';
+            const storedToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            const token = sessionToken || storedToken;
+
+            if (token && !localStorage.getItem('myclinic_auth_token')) {
+                localStorage.setItem('myclinic_auth_token', token);
+            }
+            if (clinicId && !localStorage.getItem('myclinic_clinic_id')) {
+                localStorage.setItem('myclinic_clinic_id', clinicId);
+            }
+
+            const headers = {
+                'Accept': 'application/json',
+                'X-Clinic-ID': String(clinicId)
+            };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            // 🌟 1. استدعاء وعرض بيانات الطبيب من API: GET /api/v1/doctor/settings
+            try {
+                const response = await fetch('/api/v1/doctor/settings', {
+                    headers: headers,
+                    credentials: 'same-origin'
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result && result.success && result.data) {
+                        const d = result.data;
+
+                        // 1. صورة الطبيب
+                        if (d.doctor_avatar) {
+                            const avatarEl = document.getElementById('doctor-hero-avatar');
+                            if (avatarEl && avatarEl.getAttribute('src') !== d.doctor_avatar) {
+                                avatarEl.src = d.doctor_avatar;
+                            }
+                        }
+
+                        // 2. اسم الطبيب
+                        if (d.doctor_name) {
+                            const nameEl = document.getElementById('doctor-hero-name');
+                            if (nameEl) nameEl.textContent = d.doctor_name;
+                        }
+
+                        // 3. التخصص / المسمى الوظيفي للطبيب
+                        if (d.doctor_title) {
+                            const titleEl = document.getElementById('doctor-hero-title');
+                            if (titleEl) titleEl.textContent = d.doctor_title;
+                        }
+
+                        // 4. سنوات الخبرة
+                        if (d.experience_years !== undefined && d.experience_years !== null) {
+                            const expEl = document.getElementById('doctor-hero-experience');
+                            if (expEl) expEl.textContent = `${d.experience_years}+ سنة خبرة`;
+                        }
+
+                        // 5. عدد الفروع النشطة
+                        if (d.branches_count !== undefined && d.branches_count !== null) {
+                            const count = parseInt(d.branches_count, 10);
+                            let branchesText = `${count} فروع نشطة`;
+                            if (count === 1) branchesText = 'فرع واحد نشط';
+                            else if (count === 2) branchesText = 'فرعان نشطان';
+                            const branchEl = document.getElementById('doctor-hero-branches');
+                            if (branchEl) branchEl.textContent = branchesText;
+                        }
+
+                        // 6. الدرجة العلمية أو التخصص
+                        if (d.specialty) {
+                            const specEl = document.getElementById('doctor-hero-specialty');
+                            if (specEl) specEl.textContent = d.specialty;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.debug('Doctor settings API hydrate note:', err);
+            }
+
+            // 🌟 2. استدعاء وعرض إعدادات المواعيد بالكامل من API: GET /api/v1/clinic/appointment-settings
+            try {
+                const aptRes = await fetch('/api/v1/clinic/appointment-settings', {
+                    headers: headers,
+                    credentials: 'same-origin'
+                });
+
+                if (aptRes.ok) {
+                    const aptJson = await aptRes.json();
+                    if (aptJson && aptJson.success && aptJson.data) {
+                        const d = aptJson.data;
+
+                        const setVal = (id, val) => {
+                            if (id === 'apt-deposit-type') {
+                                syncDepositTypeDropdown(val);
+                                return;
+                            }
+                            const el = document.getElementById(id);
+                            if (el && val !== undefined && val !== null) el.value = val;
+                        };
+                        const setChecked = (id, val) => {
+                            const el = document.getElementById(id);
+                            if (el && val !== undefined && val !== null) el.checked = Boolean(val);
+                        };
+
+                        setChecked('apt-is-time-slot-enabled', d.is_time_slot_enabled);
+                        setChecked('apt-requires-approval', d.requires_approval);
+                        setVal('apt-booking-window-days', d.booking_window_days);
+                        setVal('apt-payment-timeout-hours', d.payment_timeout_hours);
+                        setVal('apt-followup-window-days', d.followup_window_days);
+                        setVal('apt-followup-fee', d.followup_fee);
+                        setVal('apt-deposit-type', d.deposit_type || 'none');
+                        setVal('apt-deposit-amount', d.deposit_amount || 0);
+                        setVal('apt-cancellation-refund-days', d.cancellation_refund_days || 0);
+                        setVal('apt-cancellation-refund-hours', d.cancellation_refund_hours || 0);
+                    }
+                }
+            } catch (err) {
+                console.debug('Appointment settings GET note:', err);
+            }
+
+            // 🌟 إدارة تفاعل القائمة المنسدلة المخصصة لنوع العربون (Custom Dropdown UI)
+            function syncDepositTypeDropdown(val) {
+                const hiddenInput = document.getElementById('apt-deposit-type');
+                const label = document.getElementById('apt-deposit-type-label');
+                const menu = document.getElementById('apt-deposit-type-menu');
+                if (!hiddenInput) return;
+                
+                hiddenInput.value = val;
+                
+                if (menu) {
+                    menu.querySelectorAll('.deposit-type-option').forEach(opt => {
+                        const optVal = opt.getAttribute('data-val');
+                        const isMatch = optVal === val;
+                        opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+                        const chk = opt.querySelector('.deposit-type-check');
+                        if (isMatch) {
+                            opt.classList.add('bg-clinic-primary/15', 'text-clinic-primary', 'font-black');
+                            opt.classList.remove('text-clinic-text');
+                            if (chk) chk.classList.replace('opacity-0', 'opacity-100');
+                            if (label) {
+                                label.textContent = opt.getAttribute('data-label') || opt.textContent.trim();
+                            }
+                        } else {
+                            opt.classList.remove('bg-clinic-primary/15', 'text-clinic-primary', 'font-black');
+                            opt.classList.add('text-clinic-text');
+                            if (chk) chk.classList.replace('opacity-100', 'opacity-0');
+                        }
+                    });
+                }
+            }
+
+            const depositContainer = document.getElementById('apt-deposit-type-container');
+            const depositTrigger = document.getElementById('apt-deposit-type-trigger');
+            const depositMenu = document.getElementById('apt-deposit-type-menu');
+            const depositChevron = document.getElementById('apt-deposit-type-chevron');
+            const depositHidden = document.getElementById('apt-deposit-type');
+
+            if (depositTrigger && depositMenu) {
+                function toggleDepositMenu(open) {
+                    const shouldOpen = open !== undefined ? open : depositMenu.classList.contains('hidden');
+                    if (shouldOpen) {
+                        depositMenu.classList.remove('hidden');
+                        if (depositChevron) depositChevron.classList.add('rotate-180', 'text-clinic-primary');
+                        depositTrigger.setAttribute('aria-expanded', 'true');
+                        depositTrigger.classList.add('border-clinic-primary');
+                    } else {
+                        depositMenu.classList.add('hidden');
+                        if (depositChevron) depositChevron.classList.remove('rotate-180', 'text-clinic-primary');
+                        depositTrigger.setAttribute('aria-expanded', 'false');
+                        depositTrigger.classList.remove('border-clinic-primary');
+                    }
+                }
+
+                depositTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleDepositMenu();
+                });
+
+                depositMenu.querySelectorAll('.deposit-type-option').forEach(opt => {
+                    opt.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const val = opt.getAttribute('data-val');
+                        syncDepositTypeDropdown(val);
+                        toggleDepositMenu(false);
+                        if (depositHidden) {
+                            depositHidden.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    });
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (depositContainer && !depositContainer.contains(e.target)) {
+                        toggleDepositMenu(false);
+                    }
+                });
+            }
+
+            // 🌟 3. تعديل وتحديث إعدادات المواعيد بالكامل عبر API: PUT /api/v1/clinic/appointment-settings
+            async function saveAppointmentSettingsViaApi() {
+                const payload = {
+                    is_time_slot_enabled: document.getElementById('apt-is-time-slot-enabled')?.checked ?? false,
+                    requires_approval: document.getElementById('apt-requires-approval')?.checked ?? false,
+                    booking_window_days: parseInt(document.getElementById('apt-booking-window-days')?.value, 10) || 30,
+                    payment_timeout_hours: parseInt(document.getElementById('apt-payment-timeout-hours')?.value, 10) || 10,
+                    followup_window_days: parseInt(document.getElementById('apt-followup-window-days')?.value, 10) || 14,
+                    followup_fee: parseFloat(document.getElementById('apt-followup-fee')?.value) || 0,
+                    deposit_type: document.getElementById('apt-deposit-type')?.value || 'none',
+                    deposit_amount: parseFloat(document.getElementById('apt-deposit-amount')?.value) || 0,
+                    cancellation_refund_days: parseInt(document.getElementById('apt-cancellation-refund-days')?.value, 10) || 0,
+                    cancellation_refund_hours: parseInt(document.getElementById('apt-cancellation-refund-hours')?.value, 10) || 0,
+                };
+
+                try {
+                    const res = await fetch('/api/v1/clinic/appointment-settings', {
+                        method: 'PUT',
+                        headers: {
+                            ...headers,
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(payload)
+                    });
+                    const resData = await res.json();
+                    return res.ok && resData && resData.success;
+                } catch (e) {
+                    console.debug('Appointment settings PUT note:', e);
+                    return false;
+                }
+            }
+
+            // الاستماع لتغيير أي من حقول إعدادات المواعيد وتحديثها فوراً عبر PUT
+            const aptFieldIds = [
+                'apt-is-time-slot-enabled',
+                'apt-requires-approval',
+                'apt-booking-window-days',
+                'apt-payment-timeout-hours',
+                'apt-followup-window-days',
+                'apt-followup-fee',
+                'apt-deposit-type',
+                'apt-deposit-amount',
+                'apt-cancellation-refund-days',
+                'apt-cancellation-refund-hours'
+            ];
+
+            aptFieldIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('change', () => {
+                        saveAppointmentSettingsViaApi();
+                    });
+                }
+            });
+
+            // التزامن عند إرسال النموذج الرئيسي
+            const settingsForm = document.getElementById('doctor-settings-form');
+            if (settingsForm) {
+                settingsForm.addEventListener('submit', () => {
+                    saveAppointmentSettingsViaApi();
+                    saveVideoSettingsViaApi();
+                });
+            }
+
+            // 🌟 4. استدعاء وعرض إعدادات استشارات الفيديو بالكامل من API: GET /api/v1/clinic/video-settings
+            try {
+                const vidRes = await fetch('/api/v1/clinic/video-settings', {
+                    headers: headers,
+                    credentials: 'same-origin'
+                });
+
+                if (vidRes.ok) {
+                    const vidJson = await vidRes.json();
+                    if (vidJson && vidJson.success && vidJson.data) {
+                        const vd = vidJson.data;
+
+                        const setVidChecked = (id, val) => {
+                            const el = document.getElementById(id);
+                            if (el && val !== undefined && val !== null) el.checked = Boolean(val);
+                        };
+                        const setVidVal = (id, val) => {
+                            if (id === 'vid-booking-mode') {
+                                syncVideoBookingModeDropdown(val);
+                                return;
+                            }
+                            const el = document.getElementById(id);
+                            if (el && val !== undefined && val !== null) el.value = val;
+                        };
+
+                        setVidChecked('vid-is-enabled', vd.is_enabled);
+                        setVidVal('vid-booking-mode', vd.booking_mode || 'require_approval');
+                        setVidVal('vid-consultation-fee', vd.consultation_fee);
+                        setVidVal('vid-duration-minutes', vd.duration_minutes);
+                        setVidVal('vid-payment-window-hours', vd.payment_window_hours);
+                    }
+                }
+            } catch (err) {
+                console.debug('Video settings GET note:', err);
+            }
+
+            // 🌟 إدارة تفاعل القائمة المنسدلة المخصصة لنمط حجز الفيديو (Custom Dropdown UI)
+            function syncVideoBookingModeDropdown(val) {
+                const hiddenInput = document.getElementById('vid-booking-mode');
+                const label = document.getElementById('vid-booking-mode-label');
+                const menu = document.getElementById('vid-booking-mode-menu');
+                if (!hiddenInput) return;
+                
+                hiddenInput.value = val;
+                
+                if (menu) {
+                    menu.querySelectorAll('.vid-booking-mode-option').forEach(opt => {
+                        const optVal = opt.getAttribute('data-val');
+                        const isMatch = optVal === val;
+                        opt.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+                        const chk = opt.querySelector('.vid-booking-check');
+                        if (isMatch) {
+                            opt.classList.add('bg-clinic-primary/15', 'text-clinic-primary', 'font-black');
+                            opt.classList.remove('text-clinic-text');
+                            if (chk) chk.classList.replace('opacity-0', 'opacity-100');
+                            if (label) {
+                                label.textContent = opt.getAttribute('data-label') || opt.textContent.trim();
+                            }
+                        } else {
+                            opt.classList.remove('bg-clinic-primary/15', 'text-clinic-primary', 'font-black');
+                            opt.classList.add('text-clinic-text');
+                            if (chk) chk.classList.replace('opacity-100', 'opacity-0');
+                        }
+                    });
+                }
+            }
+
+            const vidBookingContainer = document.getElementById('vid-booking-mode-container');
+            const vidBookingTrigger = document.getElementById('vid-booking-mode-trigger');
+            const vidBookingMenu = document.getElementById('vid-booking-mode-menu');
+            const vidBookingChevron = document.getElementById('vid-booking-mode-chevron');
+            const vidBookingHidden = document.getElementById('vid-booking-mode');
+
+            if (vidBookingTrigger && vidBookingMenu) {
+                function toggleVidBookingMenu(open) {
+                    const shouldOpen = open !== undefined ? open : vidBookingMenu.classList.contains('hidden');
+                    if (shouldOpen) {
+                        vidBookingMenu.classList.remove('hidden');
+                        if (vidBookingChevron) vidBookingChevron.classList.add('rotate-180', 'text-clinic-primary');
+                        vidBookingTrigger.setAttribute('aria-expanded', 'true');
+                        vidBookingTrigger.classList.add('border-clinic-primary');
+                    } else {
+                        vidBookingMenu.classList.add('hidden');
+                        if (vidBookingChevron) vidBookingChevron.classList.remove('rotate-180', 'text-clinic-primary');
+                        vidBookingTrigger.setAttribute('aria-expanded', 'false');
+                        vidBookingTrigger.classList.remove('border-clinic-primary');
+                    }
+                }
+
+                vidBookingTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleVidBookingMenu();
+                });
+
+                vidBookingMenu.querySelectorAll('.vid-booking-mode-option').forEach(opt => {
+                    opt.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const val = opt.getAttribute('data-val');
+                        syncVideoBookingModeDropdown(val);
+                        toggleVidBookingMenu(false);
+                        if (vidBookingHidden) {
+                            vidBookingHidden.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    });
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (vidBookingContainer && !vidBookingContainer.contains(e.target)) {
+                        toggleVidBookingMenu(false);
+                    }
+                });
+            }
+
+            // 🌟 5. تعديل وتحديث إعدادات استشارات الفيديو بالكامل عبر API: PUT /api/v1/clinic/video-settings
+            async function saveVideoSettingsViaApi() {
+                const payload = {
+                    is_enabled: document.getElementById('vid-is-enabled')?.checked ?? true,
+                    booking_mode: document.getElementById('vid-booking-mode')?.value || 'require_approval',
+                    consultation_fee: parseFloat(document.getElementById('vid-consultation-fee')?.value) || 0,
+                    duration_minutes: parseInt(document.getElementById('vid-duration-minutes')?.value, 10) || 30,
+                    payment_window_hours: parseInt(document.getElementById('vid-payment-window-hours')?.value, 10) || 3,
+                };
+
+                try {
+                    const res = await fetch('/api/v1/clinic/video-settings', {
+                        method: 'PUT',
+                        headers: {
+                            ...headers,
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(payload)
+                    });
+                    const resData = await res.json();
+                    return res.ok && resData && resData.success;
+                } catch (e) {
+                    console.debug('Video settings PUT note:', e);
+                    return false;
+                }
+            }
+
+            const vidFieldIds = [
+                'vid-is-enabled',
+                'vid-booking-mode',
+                'vid-consultation-fee',
+                'vid-duration-minutes',
+                'vid-payment-window-hours'
+            ];
+
+            vidFieldIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('change', () => {
+                        saveVideoSettingsViaApi();
+                    });
+                }
+            });
+        });
+    </script>
+    @endpush
 </x-mobile.layout>
