@@ -22,11 +22,9 @@ class DoctorAdminHubService
         }
 
         try {
-            if (auth()->guard('staff')->check()) {
-                $staff = auth()->guard('staff')->user();
-                if ($staff && $staff->clinic) {
-                    return $staff->clinic;
-                }
+            $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
+            if ($authUser && isset($authUser->clinic_id) && $authUser->clinic) {
+                return $authUser->clinic;
             }
 
             // 1. Check if a specialty query parameter is explicitly requested (e.g. ?specialty=dentistry or ?specialty=general)
@@ -104,11 +102,9 @@ class DoctorAdminHubService
                 return null;
             }
 
-            if (auth()->guard('staff')->check()) {
-                $staff = auth()->guard('staff')->user();
-                if ($staff && $staff->staff_type === 'doctor' && $staff->clinic_id === $clinic->id) {
-                    return $staff;
-                }
+            $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
+            if ($authUser && isset($authUser->staff_type) && $authUser->staff_type === 'doctor' && $authUser->clinic_id === $clinic->id) {
+                return $authUser;
             }
 
             $doctorId = session('active_doctor_id') ?? request()->query('doctor_id');
@@ -136,6 +132,43 @@ class DoctorAdminHubService
             return $clinic->doctor_name;
         }
         return 'طبيب العيادة المعالج';
+    }
+
+    public function getActiveDoctorSpecialty(): string
+    {
+        $doctor = $this->getActiveDoctor();
+        if ($doctor && !empty($doctor->specialty)) {
+            return $doctor->specialty;
+        }
+        return $this->getClinicSpecialtyName();
+    }
+
+    public function getActiveDoctorExperienceYears(): int
+    {
+        $doctor = $this->getActiveDoctor();
+        if ($doctor && isset($doctor->experience_years)) {
+            return (int) $doctor->experience_years;
+        }
+        return 16;
+    }
+
+    public function getActiveClinicBranchesCount(): int
+    {
+        $clinic = $this->getActiveClinic();
+        if (!$clinic) {
+            return 2;
+        }
+        $count = $clinic->branches()->where('status', 'active')->count();
+        if ($count === 0) {
+            $count = $clinic->branches()->count();
+        }
+        if ($count === 0) {
+            $doctor = $this->getActiveDoctor();
+            if ($doctor) {
+                $count = $doctor->branches()->count();
+            }
+        }
+        return $count ?: 2;
     }
 
     public function getClinicSpecialtySlug(): string
@@ -338,17 +371,105 @@ class DoctorAdminHubService
             'app_lock_timeout' => '5',
         ];
 
+        $clinic = $this->getActiveClinic();
+        $appointmentSettings = [
+            'is_time_slot_enabled'      => true,
+            'booking_window_days'       => 30,
+            'requires_approval'         => false,
+            'payment_timeout_hours'     => 10,
+            'followup_window_days'      => 14,
+            'followup_fee'              => 150.00,
+            'deposit_type'              => \Modules\Appointment\Enums\DepositType::NONE,
+            'deposit_amount'            => 0.00,
+            'cancellation_refund_days'  => 0,
+            'cancellation_refund_hours' => 0,
+        ];
+
+        if ($clinic && class_exists(\App\Models\ClinicAppointmentSetting::class)) {
+            try {
+                $aptSetting = \App\Models\ClinicAppointmentSetting::firstOrCreate(
+                    ['clinic_id' => $clinic->id],
+                    $appointmentSettings
+                );
+                if ($aptSetting) {
+                    $appointmentSettings = [
+                        'is_time_slot_enabled'      => (bool) $aptSetting->is_time_slot_enabled,
+                        'booking_window_days'       => (int) $aptSetting->booking_window_days,
+                        'requires_approval'         => (bool) $aptSetting->requires_approval,
+                        'payment_timeout_hours'     => (int) $aptSetting->payment_timeout_hours,
+                        'followup_window_days'      => (int) $aptSetting->followup_window_days,
+                        'followup_fee'              => (float) $aptSetting->followup_fee,
+                        'deposit_type'              => $aptSetting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $aptSetting->deposit_type : \Modules\Appointment\Enums\DepositType::tryFromOrDefault(is_string($aptSetting->deposit_type) ? $aptSetting->deposit_type : null),
+                        'deposit_amount'            => (float) ($aptSetting->deposit_amount ?? 0.00),
+                        'cancellation_refund_days'  => (int) ($aptSetting->cancellation_refund_days ?? 0),
+                        'cancellation_refund_hours' => (int) ($aptSetting->cancellation_refund_hours ?? 0),
+                    ];
+                    $defaultSettings['auto_confirm_booking'] = ! (bool) $aptSetting->requires_approval;
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        $videoSettings = [
+            'is_enabled'           => true,
+            'booking_mode'         => 'require_approval',
+            'consultation_fee'     => 300.00,
+            'duration_minutes'     => 30,
+            'payment_window_hours' => 3,
+        ];
+
+        if ($clinic && class_exists(\App\Models\ClinicVideoSetting::class)) {
+            try {
+                $vidSetting = \App\Models\ClinicVideoSetting::firstOrCreate(
+                    ['clinic_id' => $clinic->id],
+                    $videoSettings
+                );
+                if ($vidSetting) {
+                    $videoSettings = [
+                        'is_enabled'           => (bool) $vidSetting->is_enabled,
+                        'booking_mode'         => (string) $vidSetting->booking_mode,
+                        'consultation_fee'     => (float) $vidSetting->consultation_fee,
+                        'duration_minutes'     => (int) $vidSetting->duration_minutes,
+                        'payment_window_hours' => (int) $vidSetting->payment_window_hours,
+                    ];
+                }
+            } catch (\Throwable $e) {}
+        }
+
         $persistent = $this->getClinicState('doctor_settings', $defaultSettings);
 
         $caps = $this->getClinicCapabilities();
+        $clinic = $this->getActiveClinic();
+        $specialty = $this->getActiveDoctorSpecialty();
+        $branchesCount = $this->getActiveClinicBranchesCount();
+        $experienceYears = $this->getActiveDoctorExperienceYears();
+        $doctor = $this->getActiveDoctor();
+
+        $apiToken = session('doctor_admin_api_token');
+        if (! $apiToken && $doctor && method_exists($doctor, 'createToken')) {
+            try {
+                $clinicId = $clinic?->id ?? $doctor->clinic_id;
+                $token = $doctor->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $apiToken = $token->plainTextToken;
+                session(['doctor_admin_api_token' => $apiToken]);
+            } catch (\Throwable $e) {}
+        }
+
         $result = [
+            'clinic_id' => $clinic?->id,
             'doctor_name' => $this->getActiveDoctorName(),
+            'name' => $this->getActiveDoctorName(),
             'doctor_title' => $this->getActiveDoctorTitle(),
             'doctor_avatar' => $this->getActiveDoctorAvatar(),
             'clinic_name' => $this->getActiveClinicName(),
+            'specialty' => $specialty,
             'specialty_slug' => $caps['specialty_slug'],
-            'specialty_name' => $caps['specialty_name'],
+            'specialty_name' => $specialty,
+            'branches_count' => (int) $branchesCount,
+            'experience_years' => (int) $experienceYears,
             'is_pediatric' => $caps['is_pediatric'],
+            'api_token' => $apiToken,
+            'appointment_settings' => $appointmentSettings,
+            'video_settings' => $videoSettings,
         ];
 
         foreach ($defaultSettings as $key => $defaultVal) {
@@ -424,6 +545,79 @@ class DoctorAdminHubService
 
         $merged = array_merge($current, $filtered);
         $this->setClinicState('doctor_settings', $merged);
+
+        $clinic = $this->getActiveClinic();
+        if ($clinic && class_exists(\App\Models\ClinicAppointmentSetting::class)) {
+            try {
+                $aptSetting = \App\Models\ClinicAppointmentSetting::firstOrCreate(['clinic_id' => $clinic->id]);
+                $aptKeys = [
+                    'is_time_slot_enabled'      => 'bool',
+                    'booking_window_days'       => 'int',
+                    'requires_approval'         => 'bool',
+                    'payment_timeout_hours'     => 'int',
+                    'followup_window_days'      => 'int',
+                    'followup_fee'              => 'float',
+                    'deposit_type'              => 'string',
+                    'deposit_amount'            => 'float',
+                    'cancellation_refund_days'  => 'int',
+                    'cancellation_refund_hours' => 'int',
+                ];
+                $aptUpdates = [];
+                foreach ($aptKeys as $key => $type) {
+                    if (array_key_exists($key, $input)) {
+                        $v = $input[$key];
+                        $aptUpdates[$key] = match ($type) {
+                            'bool' => filter_var($v, FILTER_VALIDATE_BOOLEAN),
+                            'int' => (int) $v,
+                            'float' => (float) $v,
+                            'string' => $key === 'deposit_type' ? \Modules\Appointment\Enums\DepositType::tryFromOrDefault((string) $v) : (string) $v,
+                            default => (string) $v,
+                        };
+                    }
+                }
+                if (array_key_exists('auto_confirm_booking', $filtered) && !array_key_exists('requires_approval', $input)) {
+                    $aptUpdates['requires_approval'] = ! (bool) $filtered['auto_confirm_booking'];
+                }
+                if (!empty($aptUpdates)) {
+                    $aptSetting->update($aptUpdates);
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        if ($clinic && class_exists(\App\Models\ClinicVideoSetting::class)) {
+            try {
+                $vidSetting = \App\Models\ClinicVideoSetting::firstOrCreate(['clinic_id' => $clinic->id]);
+                $vidUpdates = [];
+                if (array_key_exists('video_is_enabled', $input)) {
+                    $vidUpdates['is_enabled'] = filter_var($input['video_is_enabled'], FILTER_VALIDATE_BOOLEAN);
+                } elseif (array_key_exists('is_enabled', $input)) {
+                    $vidUpdates['is_enabled'] = filter_var($input['is_enabled'], FILTER_VALIDATE_BOOLEAN);
+                }
+                if (array_key_exists('video_booking_mode', $input) && in_array($input['video_booking_mode'], ['require_approval', 'auto_confirm'])) {
+                    $vidUpdates['booking_mode'] = (string) $input['video_booking_mode'];
+                } elseif (array_key_exists('booking_mode', $input) && in_array($input['booking_mode'], ['require_approval', 'auto_confirm'])) {
+                    $vidUpdates['booking_mode'] = (string) $input['booking_mode'];
+                }
+                if (array_key_exists('video_consultation_fee', $input)) {
+                    $vidUpdates['consultation_fee'] = (float) $input['video_consultation_fee'];
+                } elseif (array_key_exists('consultation_fee', $input)) {
+                    $vidUpdates['consultation_fee'] = (float) $input['consultation_fee'];
+                }
+                if (array_key_exists('video_duration_minutes', $input)) {
+                    $vidUpdates['duration_minutes'] = (int) $input['video_duration_minutes'];
+                } elseif (array_key_exists('duration_minutes', $input)) {
+                    $vidUpdates['duration_minutes'] = (int) $input['duration_minutes'];
+                }
+                if (array_key_exists('video_payment_window_hours', $input)) {
+                    $vidUpdates['payment_window_hours'] = (int) $input['video_payment_window_hours'];
+                } elseif (array_key_exists('payment_window_hours', $input)) {
+                    $vidUpdates['payment_window_hours'] = (int) $input['payment_window_hours'];
+                }
+                if (!empty($vidUpdates)) {
+                    $vidSetting->update($vidUpdates);
+                }
+            } catch (\Throwable $e) {}
+        }
 
         $this->logAction(
             'doctor_settings_updated',

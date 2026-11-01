@@ -12,6 +12,7 @@ use App\Models\ClinicStaff;
 use App\Models\Patient;
 use Modules\Appointment\Http\Requests\UpdateAppointmentSettingRequest;
 use Modules\Appointment\Models\ClinicAppointmentSetting;
+use Modules\Appointment\Enums\DepositType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -58,7 +59,7 @@ class AppointmentSettingController extends Controller
         $paymentTimeoutHours     = $setting ? (int) ($setting->payment_timeout_hours ?? 10) : 10;
         $followupWindowDays      = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
         $followupFee             = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
-        $depositType             = $setting ? (string) ($setting->deposit_type ?? 'none') : 'none';
+        $depositType             = $setting ? ($setting->deposit_type instanceof DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
         $depositAmount           = $setting ? (float) ($setting->deposit_amount ?? 0.00) : 0.00;
         $cancellationRefundDays  = $setting ? (int) ($setting->cancellation_refund_days ?? 0) : 0;
         $cancellationRefundHours = $setting ? (int) ($setting->cancellation_refund_hours ?? 0) : 0;
@@ -121,7 +122,9 @@ class AppointmentSettingController extends Controller
             $payload['followup_fee'] = (float) $request->validated('followup_fee');
         }
         if ($request->has('deposit_type')) {
-            $payload['deposit_type'] = (string) $request->validated('deposit_type');
+            $payload['deposit_type'] = is_string($request->validated('deposit_type'))
+                ? DepositType::tryFromOrDefault($request->validated('deposit_type'))
+                : $request->validated('deposit_type');
         }
         if ($request->has('deposit_amount')) {
             $payload['deposit_amount'] = (float) $request->validated('deposit_amount');
@@ -159,7 +162,7 @@ class AppointmentSettingController extends Controller
                 'payment_timeout_hours'     => (int) ($setting->payment_timeout_hours ?? 10),
                 'followup_window_days'      => (int) ($setting->followup_window_days ?? 14),
                 'followup_fee'              => (float) ($setting->followup_fee ?? 0.00),
-                'deposit_type'              => (string) ($setting->deposit_type ?? 'none'),
+                'deposit_type'              => $setting->deposit_type instanceof DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none'),
                 'deposit_amount'            => (float) ($setting->deposit_amount ?? 0.00),
                 'cancellation_refund_days'  => (int) ($setting->cancellation_refund_days ?? 0),
                 'cancellation_refund_hours' => (int) ($setting->cancellation_refund_hours ?? 0),
