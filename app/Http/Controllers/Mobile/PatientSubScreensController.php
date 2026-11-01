@@ -126,22 +126,34 @@ class PatientSubScreensController extends Controller
     public function updateProfile(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
         $patient = auth('patient')->user() ?? auth()->user();
-        if ($patient instanceof \App\Models\Patient) {
-            $patient->update([
-                'name' => $request->input('name', $patient->name),
-                'email' => $request->input('email', $patient->email),
-                'phone' => $request->input('phone', $patient->phone),
-            ]);
-            $notes = is_array($patient->notes) ? $patient->notes : [];
-            if ($request->filled('address')) {
-                $notes['city'] = $request->input('address');
+        abort_unless($patient instanceof \App\Models\Patient, 401);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'blood_type' => ['nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-'],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'gender' => ['nullable', 'in:male,female,ذكر,أنثى'],
+            'national_id' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:120'],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:30'],
+        ]);
+        $patient->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'] ?? null,
+            'phone' => $validated['phone'],
+            'birth_date' => $validated['birth_date'] ?? null,
+            'gender' => $validated['gender'] ?? null,
+        ]);
+        $notes = is_array($patient->notes) ? $patient->notes : [];
+        foreach (['blood_type', 'national_id', 'address', 'emergency_contact_name', 'emergency_contact_phone'] as $key) {
+            if (array_key_exists($key, $validated)) {
+                $notes[$key] = $validated[$key];
             }
-            if ($request->filled('emergency_contact_phone')) {
-                $notes['emergency_contact'] = $request->input('emergency_contact_name', 'طوارئ') . ' - ' . $request->input('emergency_contact_phone');
-            }
-            $patient->notes = $notes;
-            $patient->save();
         }
+        $patient->notes = $notes;
+        $patient->save();
 
         return back()->with('success', 'تم حفظ التعديلات وتحديث ملفك الطبي بنجاح.');
     }
@@ -152,28 +164,33 @@ class PatientSubScreensController extends Controller
     public function addFamilyMember(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $patient = auth('patient')->user() ?? auth()->user();
-        $name = $request->input('name', $request->input('child_name', 'فرد جديد'));
-        $gender = $request->input('gender', 'male');
-        $birthDate = $request->input('birth_date', $request->input('dob'));
-
-        if ($patient instanceof \App\Models\Patient && class_exists(\App\Models\Patient::class)) {
-            try {
-                \App\Models\Patient::create([
-                    'clinic_id' => $patient->clinic_id,
-                    'name' => $name,
-                    'phone' => $patient->phone,
-                    'gender' => $gender,
-                    'birth_date' => $birthDate,
-                    'notes' => [
-                        'family_head_id' => $patient->id,
-                        'relationship' => $request->input('relation', 'طفل / تابع'),
-                        'blood_type' => $request->input('blood_type'),
-                    ],
-                ]);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Family member save failed: ' . $e->getMessage());
-            }
-        }
+        abort_unless($patient instanceof \App\Models\Patient, 401);
+        $validated = $request->validate([
+            'name' => ['required_without:child_name', 'nullable', 'string', 'max:120'],
+            'child_name' => ['required_without:name', 'nullable', 'string', 'max:120'],
+            'gender' => ['nullable', 'in:male,female,ذكر,أنثى'],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'dob' => ['nullable', 'date', 'before:today'],
+            'age' => ['nullable', 'integer', 'between:0,130'],
+            'relation' => ['nullable', 'string', 'max:80'],
+            'blood_type' => ['nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-,غير معروف'],
+            'national_id' => ['nullable', 'string', 'max:30'],
+            'medical_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+        abort_unless($patient->clinic_id, 422, 'لا توجد عيادة مرتبطة بحسابك.');
+        $name = $validated['name'] ?? $validated['child_name'];
+        abort_unless(\Illuminate\Support\Facades\Schema::hasTable('patient_dependents'), 503, 'خدمة ملفات التابعين غير متاحة حتى تطبيق تحديث قاعدة البيانات.');
+        $member = \Modules\Patient\Models\PatientDependent::create([
+            'clinic_id' => $patient->clinic_id,
+            'patient_id' => $patient->id,
+            'name' => $name,
+            'age' => $validated['age'] ?? null,
+            'relationship' => $validated['relation'] ?? null,
+            'blood_type' => $validated['blood_type'] ?? null,
+            'national_id' => $validated['national_id'] ?? null,
+            'medical_notes' => $validated['medical_notes'] ?? null,
+        ]);
+        abort_unless($member->exists, 503, 'تعذر إنشاء ملف التابع.');
 
         $msg = 'تمت إضافة ملف ' . $name . ' بنجاح وربطه بالأسرة.';
 
@@ -192,50 +209,99 @@ class PatientSubScreensController extends Controller
      */
     public function submitRefillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $user = auth('patient')->user() ?? auth()->user();
-        $patientName = $user?->name ?? 'مريض العيادة';
-        $phone = $user?->phone ?? '01012345678';
+        $patient = auth('patient')->user() ?? $request->user();
+        abort_unless($patient instanceof \App\Models\Patient && $patient->clinic_id, 401, 'يجب تسجيل الدخول بحساب مريض مرتبط بعيادة.');
+        $validated = $request->validate([
+            'medications' => ['required', 'array', 'min:1'],
+            'medications.*' => ['required', 'integer', 'distinct'],
+            'delivery_method' => ['required', 'in:pickup,delivery'],
+            'delivery_address' => ['required_if:delivery_method,delivery', 'nullable', 'string', 'max:1000'],
+            'patient_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+        abort_unless(\Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests'), 503, 'تحديث طلبات إعادة الصرف لم يطبق بعد.');
+        \Illuminate\Support\Facades\DB::connection(config('tenancy.tenant_connection', 'tenant'))->transaction(function () use ($patient, $validated) {
+            $prescriptions = \Modules\Patient\Models\Prescription::query()
+                ->where('clinic_id', $patient->clinic_id)->where('patient_id', $patient->id)
+                ->where('is_refillable', true)->whereColumn('refills_used', '<', 'refills_allowed')
+                ->whereIn('id', $validated['medications'])->lockForUpdate()->get();
+            abort_if($prescriptions->count() !== count($validated['medications']), 422, 'إحدى الروشتات لم تعد صالحة لإعادة الصرف. حدّث الصفحة وحاول مرة أخرى.');
 
-        if (class_exists(\App\Services\Mobile\DoctorAdminHubService::class)) {
-            try {
-                $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-                $refillData = $hubService->getRefillApprovalsData();
-                $newRefill = [
-                    'id' => 'REF-' . date('Y') . '-' . rand(100, 999),
-                    'child_name' => $patientName,
-                    'patient_name' => $patientName,
-                    'parent_name' => $patientName,
-                    'phone' => $phone,
-                    'age' => 'بالغ',
-                    'weight' => '70 كجم',
-                    'diagnosis' => 'طلب تكرار علاج دوري',
-                    'prescribed_date' => now()->subMonths(1)->format('Y-m-d'),
+            $hasPendingRequest = \Modules\Patient\Models\MedicationRefillRequest::query()
+                ->where('clinic_id', $patient->clinic_id)
+                ->where('patient_id', $patient->id)
+                ->whereIn('prescription_id', $prescriptions->pluck('id'))
+                ->where('status', 'pending')
+                ->exists();
+            abort_if($hasPendingRequest, 409, 'لديك طلب إعادة صرف قيد المراجعة لإحدى الروشتات المحددة.');
+
+            foreach ($prescriptions as $prescription) {
+                \Modules\Patient\Models\MedicationRefillRequest::create([
+                    'clinic_id' => $patient->clinic_id,
+                    'patient_id' => $patient->id,
+                    'prescription_id' => $prescription->id,
+                    'delivery_method' => $validated['delivery_method'],
+                    'delivery_address' => $validated['delivery_method'] === 'delivery' ? ($validated['delivery_address'] ?? null) : null,
+                    'patient_note' => $validated['patient_note'] ?? null,
                     'status' => 'pending',
-                    'medication' => $request->input('medication', 'أدوية روشتة دورية معتمدة'),
-                    'current_dose' => 'حسب الجرعة السابقة',
-                    'requested_quantity' => 'عبوة شهرية',
-                    'last_dispense_date' => now()->subDays(25)->format('Y-m-d'),
-                    'compliance_rate' => 95,
-                    'is_urgent' => false,
-                ];
-
-                array_unshift($refillData['requests'], $newRefill);
-                $refillData['pending_count']++;
-                $hubService->setClinicState('refill_data', $refillData);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Doctor hub refill sync failed: ' . $e->getMessage());
+                ]);
             }
-        }
+        });
 
-        $msg = 'تم إرسال طلب تكرار الروشتة للطبيب بنجاح وسيتم إشعاركم فور الاعتماد.';
+        $message = 'تم إرسال طلبك إلى العيادة لمراجعته. لم يتم صرف الدواء تلقائياً.';
+        return $request->wantsJson() || $request->ajax()
+            ? response()->json(['success' => true, 'message' => $message])
+            : redirect()->route('mobile.profile.prescriptions')->with('success', $message);
+    }
+
+    public function addMedicalRecord(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $patient = auth('patient')->user() ?? auth()->user();
+        abort_unless($patient instanceof \App\Models\Patient, 401);
+        $validated = $request->validate([
+            'type' => ['required', 'in:allergy,chronic_disease,surgery,family_history'],
+            'name' => ['required', 'string', 'max:200'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $notes = is_array($patient->notes) ? $patient->notes : [];
+        $key = match ($validated['type']) {
+            'allergy' => 'allergies',
+            'chronic_disease' => 'chronic_diseases',
+            'surgery' => 'surgeries',
+            'family_history' => 'family_history',
+        };
+        $records = is_array($notes[$key] ?? null) ? $notes[$key] : [];
+        $records[] = ['name' => $validated['name'], 'notes' => $validated['notes'] ?? null, 'created_at' => now()->toIso8601String()];
+        $notes[$key] = $records;
+        $patient->notes = $notes;
+        $patient->save();
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'message' => $msg,
-            ]);
+            return response()->json(['success' => true, 'message' => 'تم حفظ السجل الطبي.']);
         }
+        return back()->with('success', 'تم حفظ السجل الطبي.');
+    }
 
-        return back()->with('success', $msg);
+    public function storeBloodPressure(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $patient = auth('patient')->user() ?? auth()->user();
+        abort_unless($patient instanceof \App\Models\Patient, 401);
+        $validated = $request->validate([
+            'systolic' => ['required', 'integer', 'between:70,220'],
+            'diastolic' => ['required', 'integer', 'between:40,140'],
+            'heart_rate' => ['nullable', 'integer', 'between:40,180'],
+            'context' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $notes = is_array($patient->notes) ? $patient->notes : [];
+        $readings = is_array($notes['blood_pressure_readings'] ?? null) ? $notes['blood_pressure_readings'] : [];
+        $readings[] = $validated + ['created_at' => now()->toIso8601String()];
+        $notes['blood_pressure_readings'] = $readings;
+        $patient->notes = $notes;
+        $patient->save();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'تم حفظ القياس في ملفك.']);
+        }
+        return back()->with('success', 'تم حفظ القياس في ملفك.');
     }
 }

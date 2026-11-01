@@ -15,69 +15,51 @@
         <!-- 🔹 Content -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
             
-            <!-- عناصر السلة -->
-            <div class="space-y-2.5">
-                @foreach ($data['items'] as $item)
-                    <div class="bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs flex items-center justify-between gap-3">
-                        <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-16 h-16 rounded-2xl object-contain bg-slate-100 dark:bg-slate-800 p-1 shrink-0 border border-clinic-border" />
-                        
-                        <div class="flex-1 min-w-0 space-y-1">
-                            <h4 class="text-xs font-black text-clinic-text truncate">{{ $item['name'] }}</h4>
-                            <span class="text-xs font-mono font-black text-clinic-primary block">{{ $item['price'] }} ج.م</span>
-                        </div>
-
-                        <!-- عداد الكمية -->
-                        <div class="flex items-center gap-2 bg-clinic-bg-subtle px-2 py-1 rounded-xl border border-clinic-border">
-                            <button type="button" class="text-clinic-text font-black text-xs hover:text-clinic-primary">-</button>
-                            <span class="text-xs font-mono font-black">{{ $item['quantity'] }}</span>
-                            <button type="button" class="text-clinic-text font-black text-xs hover:text-clinic-primary">+</button>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-
-            <!-- عنوان الشحن والتوصيل -->
-            <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-1 text-xs">
-                <span class="text-[10px] text-clinic-muted font-bold block">عنوان التوصيل:</span>
-                <p class="font-bold text-clinic-text leading-relaxed">{{ $data['delivery_address'] }}</p>
-            </div>
-
-            <!-- ملخص الفاتورة -->
-            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-2 text-xs">
-                <h5 class="font-black text-clinic-text">ملخص الطلب</h5>
-                
-                <div class="space-y-1.5 text-[11px] pt-1 border-t border-clinic-border/50">
-                    <div class="flex justify-between text-clinic-muted">
-                        <span>إجمالي المنتجات:</span>
-                        <span class="font-mono font-bold">{{ $data['subtotal'] }} ج.م</span>
-                    </div>
-                    <div class="flex justify-between text-clinic-muted">
-                        <span>تكلفة التوصيل:</span>
-                        <span class="font-mono font-bold">{{ $data['shipping'] }} ج.م</span>
-                    </div>
-                    <div class="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
-                        <span>خصم المرضى المعتمدين:</span>
-                        <span class="font-mono">-{{ $data['discount'] }} ج.م</span>
-                    </div>
-                    <div class="flex justify-between font-black text-clinic-text text-xs pt-2 border-t border-clinic-border">
-                        <span>الإجمالي النهائي:</span>
-                        <span class="font-mono text-clinic-primary text-sm">{{ $data['total'] }} ج.م</span>
-                    </div>
+            @if (empty($data['items']))
+                <div class="bg-clinic-card rounded-3xl p-8 border border-clinic-border text-center space-y-3">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">shopping_cart</span>
+                    <h3 class="text-sm font-black text-clinic-text">سلتك فارغة</h3>
+                    <p class="text-xs text-clinic-muted">أضف المنتجات التي تحتاجها من كتالوج العيادة.</p>
+                    <a href="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" class="inline-flex bg-clinic-primary text-white text-xs font-black px-4 py-2.5 rounded-xl">العودة للمتجر</a>
                 </div>
-            </div>
+            @else
+                <div class="space-y-2.5">
+                    @foreach ($data['items'] as $item)
+                        <div class="bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs flex items-center justify-between gap-3">
+                            @if (!empty($item['image']))<img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-16 h-16 rounded-2xl object-contain bg-slate-100 dark:bg-slate-800 p-1 shrink-0 border border-clinic-border" />@endif
+                            <div class="flex-1 min-w-0 space-y-1">
+                                <h4 class="text-xs font-black text-clinic-text truncate">{{ $item['name'] }}</h4>
+                                <span class="text-xs font-mono font-black text-clinic-primary block">{{ number_format($item['price']) }} ج.م</span>
+                                <form action="{{ route('mobile.store.cart.update') }}" method="POST" class="flex items-center gap-2 text-[10px] text-clinic-muted">
+                                    @csrf @method('PUT') <input type="hidden" name="clinic_id" value="{{ $clinic?->id }}"><input type="hidden" name="product_id" value="{{ $item['id'] }}">
+                                    <input type="number" min="0" max="20" name="quantity" value="{{ $item['quantity'] }}" class="w-14 rounded-lg border border-clinic-border bg-clinic-bg px-2 py-1 text-center">
+                                    <button class="font-bold text-clinic-primary">تحديث</button><button name="quantity" value="0" class="font-bold text-rose-600">حذف</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
 
-            <!-- زر إتمام الطلب والدفع -->
-            <form action="{{ route('mobile.store.checkout') }}" method="POST" class="w-full space-y-2">
-                @csrf
-                <input type="hidden" name="clinic_id" value="{{ $clinic?->id }}">
-                <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">local_shipping</span>
-                    <span>تأكيد الطلب والشحن ({{ $data['total'] }} ج.م)</span>
-                </button>
-                <a href="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-full text-center block text-[11px] font-bold text-clinic-muted hover:text-clinic-primary py-2 transition-colors">
-                    ← متابعة التسوق وإضافة مستلزمات أخرى
-                </a>
-            </form>
+                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-2 text-xs">
+                    <h5 class="font-black text-clinic-text">ملخص الطلب</h5>
+                    <div class="flex justify-between text-clinic-muted"><span>إجمالي المنتجات:</span><span class="font-mono font-bold">{{ number_format($data['subtotal']) }} ج.م</span></div>
+                    <div class="flex justify-between text-clinic-muted"><span>تكلفة التوصيل:</span><span class="font-bold">يحدد عند تأكيد العيادة</span></div>
+                    <div class="flex justify-between font-black text-clinic-text pt-2 border-t border-clinic-border"><span>إجمالي المنتجات:</span><span class="font-mono text-clinic-primary text-sm">{{ number_format($data['total']) }} ج.م</span></div>
+                </div>
+
+                <form action="{{ route('mobile.store.checkout') }}" method="POST" class="w-full space-y-2">
+                    @csrf
+                    <input type="hidden" name="clinic_id" value="{{ $clinic?->id }}">
+                    <input type="text" name="customer_name" required maxlength="120" value="{{ $data['customer_name'] }}" placeholder="اسم المستلم" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text" />
+                    <input type="tel" name="customer_phone" required maxlength="30" value="{{ $data['customer_phone'] }}" placeholder="رقم هاتف المستلم" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text" dir="ltr" />
+                    <textarea name="delivery_address" required maxlength="500" placeholder="عنوان التوصيل" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text">{{ $data['delivery_address'] }}</textarea>
+                    <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">local_shipping</span>
+                        <span>إرسال الطلب إلى العيادة ({{ number_format($data['total']) }} ج.م، الدفع عند الاستلام)</span>
+                    </button>
+                    <a href="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-full text-center block text-[11px] font-bold text-clinic-muted hover:text-clinic-primary py-2 transition-colors">← متابعة التسوق</a>
+                </form>
+            @endif
 
         </div>
     </div>

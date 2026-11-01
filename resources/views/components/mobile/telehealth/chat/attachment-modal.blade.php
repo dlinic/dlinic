@@ -36,43 +36,24 @@
         </button>
     </div>
 
-    <!-- شبكة خيارات الإرفاق -->
-    <div class="grid grid-cols-3 gap-3 mb-3">
-        <!-- 1. تحليل طبي -->
-        <button type="button"
-                onclick="window.sendSampleAttachment && window.sendSampleAttachment('Lab_Lipid_Profile_2026.pdf', '2.4 MB')"
-                class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border hover:border-clinic-primary/30 transition-all cursor-pointer group active:scale-95">
-            <div class="w-10 h-10 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
-                <span class="material-symbols-outlined text-[20px]">science</span>
-            </div>
-            <span class="text-[10px] font-bold text-clinic-text">تقرير تحليل</span>
+    <input id="chat-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,audio/*,.webm" class="sr-only" />
+    <div class="grid grid-cols-2 gap-3">
+        <button type="button" data-chat-file="image" class="flex flex-col items-center gap-2 p-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text">
+            <span class="material-symbols-outlined text-2xl text-clinic-primary">add_photo_alternate</span>
+            <span class="text-[11px] font-bold">صورة أو أشعة</span>
         </button>
-
-        <!-- 2. صورة أشعة -->
-        <button type="button"
-                onclick="window.sendSampleAttachment && window.sendSampleAttachment('Cardiac_Echo_Scan_2026.jpg', '4.1 MB')"
-                class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border hover:border-clinic-primary/30 transition-all cursor-pointer group active:scale-95">
-            <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                <span class="material-symbols-outlined text-[20px]">radiology</span>
-            </div>
-            <span class="text-[10px] font-bold text-clinic-text">صورة أشعة</span>
-        </button>
-
-        <!-- 3. التقاط بالكاميرا -->
-        <button type="button"
-                onclick="window.sendSampleAttachment && window.sendSampleAttachment('Prescription_Photo_Oct.jpg', '1.8 MB')"
-                class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border hover:border-clinic-primary/30 transition-all cursor-pointer group active:scale-95">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 group-hover:bg-amber-600 group-hover:text-white transition-colors">
-                <span class="material-symbols-outlined text-[20px]">photo_camera</span>
-            </div>
-            <span class="text-[10px] font-bold text-clinic-text">صورة علاج</span>
+        <button type="button" data-chat-file="document" class="flex flex-col items-center gap-2 p-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text">
+            <span class="material-symbols-outlined text-2xl text-clinic-primary">description</span>
+            <span class="text-[11px] font-bold">تحليل أو مستند</span>
         </button>
     </div>
+    <p id="chat-attachment-name" class="text-[10px] text-clinic-muted text-center min-h-4"></p>
+    <button id="chat-attachment-send" type="button" class="w-full py-3 rounded-xl bg-clinic-primary text-white text-xs font-black disabled:opacity-50" disabled>إرسال الملف بأمان</button>
 
     <!-- تنبيه التشفير والأمان -->
     <div class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[10px] font-medium">
         <span class="material-symbols-outlined text-[16px] shrink-0">verified_user</span>
-        <span>كافة الملفات مشفرة طبياً ومتوافقة مع معايير HIPAA للخصوصية.</span>
+        <span>تُحفظ الملفات في مساحة خاصة ولا يستطيع فتحها إلا طرفا المحادثة.</span>
     </div>
 </div>
 </div>

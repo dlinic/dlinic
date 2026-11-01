@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'chat'">
-    <x-slot:title>بنك الأسئلة واستشر الطبيب - عيادة {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}</x-slot:title>
+    <x-slot:title>بنك الأسئلة والاستشارات - {{ $data['clinic_name'] ?? '' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="qa-screen-root" dir="rtl">
         <!-- 🔹 1. Standard Header -->
@@ -8,7 +8,7 @@
                 :showBack="true" 
                 :backUrl="route('mobile.telehealth.chat')" 
                 title="بنك الأسئلة الطبية" 
-                subtitle="إجابات موثوقة من الطبيب الاستشاري" 
+                subtitle="الإجابات التي نشرتها العيادة"
                 :showMenu="true" 
                 :showThemeToggle="false" 
             />
@@ -56,7 +56,7 @@
                 @foreach ($data['faqs'] as $faq)
                     <x-mobile.telehealth.qa.faq-accordion-item 
                         :faq="$faq" 
-                        :doctorName="$data['doctor_name'] ?? 'طبيب العيادة المعالج'"
+                        :doctorName="$data['doctor_name'] ?? ''"
                         :avatar="$data['avatar'] ?? ''" 
                     />
                 @endforeach
@@ -69,7 +69,7 @@
                 </div>
                 <h4 class="text-xs font-black text-clinic-text">لم نعثر على إجابة مطابقة لبحثك</h4>
                 <p class="text-[10px] text-clinic-muted font-medium max-w-[240px] mx-auto leading-relaxed">
-                    جرب البحث بكلمات أخرى أو أرسل استفسارك المباشر ليتولى الطبيب المعالج الرد عليه شخصياً.
+                    جرب البحث بكلمات أخرى أو أرسل استفسارك إلى العيادة للمراجعة.
                 </p>
                 <button type="button" 
                         id="btn-ask-from-empty"
@@ -85,7 +85,7 @@
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
         <x-mobile.telehealth.qa.ask-doctor-modal 
-            :doctorName="$data['doctor_name'] ?? 'طبيب العيادة المعالج'"
+            :doctorName="$data['doctor_name'] ?? ''"
             :categories="$data['categories'] ?? []" 
         />
     </x-slot:modals>
@@ -254,21 +254,30 @@
                 askForm.addEventListener('submit', function(e) {
                     e.preventDefault();
                     const formData = new FormData(askForm);
+                    const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                    const clinicId = localStorage.getItem('myclinic_clinic_id') || sessionStorage.getItem('myclinic_clinic_id');
+                    const headers = {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                        ...(authToken ? {'Authorization': `Bearer ${authToken}`} : {}),
+                        ...(clinicId && /^[1-9][0-9]*$/.test(clinicId) ? {'X-Clinic-ID': clinicId} : {}),
+                    };
                     fetch('{{ route("mobile.telehealth.qa.store") }}', {
                         method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'Accept': 'application/json'
-                        },
+                        headers,
                         body: formData
-                    }).then(res => res.json()).then(data => {
+                    }).then(async res => {
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            throw new Error(data.message || 'تعذر إرسال السؤال الآن. حاول مرة أخرى.');
+                        }
+                        return data;
+                    }).then(data => {
                         closeAskModal();
-                        showToast(data.message || 'تم إرسال استشارتك بنجاح وستتولى الطبيبة الرد عليها قريباً');
+                        showToast(data.message || 'تم إرسال سؤالك إلى العيادة للمراجعة.');
                         askForm.reset();
-                    }).catch(() => {
-                        closeAskModal();
-                        showToast('تم إرسال استشارتك بنجاح وستتولى الطبيبة الرد عليها قريباً');
-                        askForm.reset();
+                    }).catch(error => {
+                        showToast(error.message || 'تعذر إرسال السؤال الآن. حاول مرة أخرى.');
                     });
                 });
             }
@@ -277,7 +286,12 @@
             function showToast(msg) {
                 const toast = document.createElement('div');
                 toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white border border-clinic-primary/50 px-4 py-2 rounded-2xl shadow-2xl text-xs font-bold z-50 transition-all duration-300 transform opacity-0 -translate-y-2 flex items-center gap-2';
-                toast.innerHTML = `<span class="material-symbols-outlined text-[16px] text-emerald-400">check_circle</span><span>${msg}</span>`;
+                const icon = document.createElement('span');
+                icon.className = 'material-symbols-outlined text-[16px] text-emerald-400';
+                icon.textContent = 'check_circle';
+                const message = document.createElement('span');
+                message.textContent = msg;
+                toast.append(icon, message);
                 document.body.appendChild(toast);
 
                 setTimeout(() => {

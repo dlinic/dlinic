@@ -154,7 +154,7 @@ class ChatService
 
             // مجلد التخزين بناءً على النوع: فويس نوتس أو مرفقات عامة
             $folder = $type === 'voice' ? 'chat/voices' : 'chat/attachments';
-            $attachmentPath = $attachmentFile->store($folder, 'public');
+            $attachmentPath = $attachmentFile->store($folder, 'local');
         }
 
         // 2. حفظ سجل الرسالة في قاعدة البيانات
@@ -172,10 +172,18 @@ class ChatService
         ]);
 
         // 3. البث اللحظي عبر الـ WebSockets
-        broadcast(new MessageSent($conversation, $chatMessage));
+        try {
+            broadcast(new MessageSent($conversation, $chatMessage));
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         // 4. إرسال Push Notification فوري للمستلم
-        $this->push->notifyNewMessage($conversation, $chatMessage);
+        try {
+            $this->push->notifyNewMessage($conversation, $chatMessage);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         return [
             'success' => true,

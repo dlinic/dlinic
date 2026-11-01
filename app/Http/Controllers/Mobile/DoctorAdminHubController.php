@@ -410,8 +410,9 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'answer' => 'required|string|max:2000',
+            'publish' => 'sometimes|boolean',
         ]);
-        $res = $this->adminHubService->replyQA($id, $validated['answer']);
+        $res = $this->adminHubService->replyQA($id, $validated['answer'], $validated['publish'] ?? true);
         if ($request->expectsJson() || $request->ajax()) {
             $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
             return response()->json($res, $code);
@@ -439,13 +440,43 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'message' => 'required|string|max:2000',
-            'patient_id' => 'nullable',
+            'chat_id' => 'required|integer|min:1',
         ]);
         $res = $this->adminHubService->sendChatMessage($validated);
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
+            return response()->json($res, $res['success'] ? 200 : ($res['error_code'] ?? 422));
         }
         return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function chatMessages(int $conversationId): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $this->adminHubService->getChatConversationMessages($conversationId),
+        ]);
+    }
+
+    public function downloadChatAttachment(int $conversationId, int $messageId): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $doctor = $this->adminHubService->getActiveDoctor();
+        abort_unless($clinic && $doctor && (int) $doctor->clinic_id === (int) $clinic->id, 403);
+
+        $message = \App\Models\ChatMessage::query()
+            ->whereKey($messageId)
+            ->where('chat_conversation_id', $conversationId)
+            ->whereIn('type', ['voice', 'attachment'])
+            ->whereNotNull('attachment_path')
+            ->whereHas('conversation', fn ($query) => $query->where('clinic_id', $clinic->id))
+            ->firstOrFail();
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($message->attachment_path), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response(
+            $message->attachment_path,
+            null,
+            ['Content-Type' => \Illuminate\Support\Facades\Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream']
+        );
     }
 
     public function storeProduct(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse

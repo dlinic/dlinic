@@ -1,6 +1,6 @@
 @props([
     'faq' => [],
-    'doctorName' => 'طبيب العيادة المعالج',
+    'doctorName' => '',
     'avatar' => '',
 ])
 
@@ -10,9 +10,9 @@
     $question = $faq['q'] ?? '';
     $answer = $faq['a'] ?? '';
     $doctorNote = $faq['doctor_note'] ?? null;
-    $views = $faq['views'] ?? '1.2K';
+    $views = $faq['views'] ?? '0';
     $likes = $faq['likes'] ?? 0;
-    $date = $faq['date'] ?? 'مؤخراً';
+    $date = $faq['date'] ?? '—';
     $tags = $faq['tags'] ?? [];
 @endphp
 
@@ -27,7 +27,7 @@
         <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 <span class="material-symbols-outlined text-[13px]">verified</span>
-                إجابة معتمدة من الاستشاري
+                إجابة منشورة
             </span>
 
             <div class="flex items-center gap-2 text-[9px] text-clinic-muted font-medium">

@@ -106,6 +106,17 @@ class IdentifyTenant
             }
         }
 
+        // Browser mobile pages use a clinic hint cookie to select the tenant DB;
+        // patient/staff middleware still validates the associated Sanctum session.
+        $cookieClinicId = $request->cookie('active_clinic_id');
+        if ($cookieClinicId && is_numeric($cookieClinicId)) {
+            $clinic = Clinic::find((int) $cookieClinicId);
+            if ($clinic) {
+                $this->tenantManager->setTenant($clinic);
+                return;
+            }
+        }
+
         // 3. Authenticated Sanctum user (ClinicStaff or Patient)
         $user = null;
         try {

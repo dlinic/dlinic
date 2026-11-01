@@ -90,9 +90,16 @@ export async function navigateToUrl(url, pushState = true) {
     }
 
     try {
+        const token = localStorage.getItem('myclinic_auth_token')
+            || localStorage.getItem('patient_token')
+            || localStorage.getItem('sanctum_token');
+        const clinicId = localStorage.getItem('myclinic_clinic_id')
+            || sessionStorage.getItem('myclinic_clinic_id');
         const response = await fetch(url, {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
+                ...(token ? {'Authorization': `Bearer ${token}`} : {}),
+                ...(clinicId && /^[1-9][0-9]*$/.test(clinicId) ? {'X-Clinic-ID': clinicId} : {}),
             }
         });
 

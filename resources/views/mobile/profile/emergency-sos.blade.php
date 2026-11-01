@@ -18,8 +18,8 @@
         <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
             <!-- 1. Hero Emergency SOS Banner -->
             <x-mobile.profile.emergency-sos.hero-card
-                :hotline="$data['emergency_hotline'] ?? '123'"
-                :clinicPhone="$data['clinic_emergency_phone'] ?? '01099998888'"
+                :hotline="$data['emergency_hotline'] ?? null"
+                :clinicPhone="$data['clinic_emergency_phone'] ?? null"
             />
 
             <!-- 2. Immediate Guidelines Card -->
@@ -36,9 +36,11 @@
             @endif
 
             <!-- 4. Nearest Emergency Hospitals -->
-            <x-mobile.profile.emergency-sos.hospitals-list
-                :hospitals="$data['nearest_hospitals'] ?? []"
-            />
+            @if (!empty($data['nearest_hospitals']))
+                <x-mobile.profile.emergency-sos.hospitals-list :hospitals="$data['nearest_hospitals']" />
+            @else
+                <p class="text-xs text-clinic-muted text-center">لم تُسجل العيادة مستشفيات قريبة في هذا الملف.</p>
+            @endif
         </div>
     </div>
 </x-mobile.layout>

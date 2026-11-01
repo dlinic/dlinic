@@ -73,7 +73,10 @@ class StoreAppointmentRequest extends FormRequest
             'patient_name' => ['nullable', 'string', 'max:255'],
             'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet,moyasar_mada,moyasar_applepay,moyasar_creditcard,moyasar_stcpay,moyasar_sadad'],
             'is_followup' => ['nullable', 'boolean'],
-            'consultation_type' => ['nullable', 'in:in_clinic,video_call'],
+            'consultation_type' => ['nullable', 'in:in_clinic,video_call,home_visit'],
+            'visit_address' => ['required_if:consultation_type,home_visit', 'nullable', 'string', 'max:1000'],
+            'visit_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'visit_longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'idempotency_key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9._:-]{8,100}$/'],
         ];
     }

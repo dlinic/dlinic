@@ -1,138 +1,137 @@
-@php
-    $doctor = $doctor ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
-    $clinic = $clinic ?? ($doctor?->clinic ?? \App\Models\Clinic::first());
-    $doctorName = $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة المعالج';
-    $doctorAvatar = $doctor?->avatar ?? $clinic?->doctor_avatar ?? '/images/default-doctor.svg';
-    $doctorSpecialty = $doctor?->specialty ?? $clinic?->specialty?->name ?? 'الاستشارات والرعاية الطبية المتخصصة';
-    $doctorLicense = $doctor?->title ?? 'طبيب استشاري معتمد';
-    $doctorExperience = ($doctor?->experience_years ?? 12) . '+ سنة';
-    $clinicName = $clinic?->name ?? 'المركز الطبي التخصصي';
-    $branchesCount = ($clinic?->branches()->count() ?? 1) . ' فروع';
-    $degree = $doctor?->featured_certificate ?? 'شهادة البورد والزمالة التخصصية';
-@endphp
-
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
-    <x-slot:title>عيادة {{ $doctorName }} - {{ $doctorSpecialty }} | MyClinic</x-slot:title>
+    <x-slot:title>
+        {{ $doctor?->name ? 'د. ' . $doctor->name : 'ملف الطبيب' }}
+        @if ($clinic?->name) - {{ $clinic->name }} @endif
+    </x-slot:title>
 
-    <div class="flex flex-col min-h-full bg-clinic-bg select-none relative">
-        <!-- 1. Hero Doctor Portrait Showcase with Floating Nav -->
-        <x-dlinic.doctor.hero-portrait 
-            :name="$doctorName"
-            :avatar="$doctorAvatar"
-            :backUrl="route('mobile.home')"
-        />
+    @if (! $doctor || ! $clinic)
+        <main class="min-h-full bg-clinic-bg p-5 flex flex-col items-center justify-center text-center">
+            <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_information</span>
+            <h1 class="mt-3 text-base font-black text-clinic-text">ملف الطبيب غير متاح</h1>
+            <p class="mt-1 max-w-xs text-xs leading-relaxed text-clinic-muted">
+                لم يتم تحديد طبيب نشط ضمن عيادة حالية.
+            </p>
+            <a href="{{ route('mobile.workspaces') }}"
+               class="mt-5 rounded-xl bg-clinic-primary px-4 py-2.5 text-xs font-bold text-white">
+                اختيار العيادة
+            </a>
+        </main>
+    @else
+        <main class="min-h-full bg-clinic-bg pb-6">
+            <header class="relative">
+                <div class="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
+                    <a href="{{ route('mobile.home', ['clinic_id' => $clinic->id]) }}"
+                       aria-label="العودة"
+                       class="flex h-10 w-10 items-center justify-center rounded-full border border-clinic-border bg-clinic-card/90 text-clinic-text">
+                        <span class="material-symbols-outlined rtl:rotate-180">arrow_back</span>
+                    </a>
+                </div>
+                <div class="flex h-64 items-end justify-center overflow-hidden bg-clinic-primary-soft">
+                    <img src="{{ $doctor->avatar_url }}"
+                         alt="{{ $doctor->name }}"
+                         class="h-full w-full object-cover object-top">
+                </div>
+            </header>
 
-        <!-- 2. Main Identity Sheet Card (No Public Rating) -->
-        <x-dlinic.doctor.profile-card 
-            :name="$doctorName"
-            :specialty="$doctorSpecialty"
-            :doctorCode="'#' . str_pad((string)($doctor?->id ?? 1), 4, '0', STR_PAD_LEFT)"
-            :license="$doctorLicense"
-            :clinicName="$clinicName"
-        />
+            <section class="relative -mt-5 rounded-t-[28px] border-t border-clinic-border bg-clinic-card px-5 pb-5 pt-5">
+                <h1 class="text-xl font-black text-clinic-text">{{ $doctor->name }}</h1>
+                @if ($doctor->specialty || $doctor->title)
+                    <p class="mt-1 text-sm font-semibold text-clinic-muted">
+                        {{ collect([$doctor->title, $doctor->specialty])->filter()->implode(' · ') }}
+                    </p>
+                @endif
+                <p class="mt-1 text-xs text-clinic-muted">{{ $clinic->name }}</p>
 
-        <!-- 3. Key Metrics & Stats Row (3 Squircles with Home Palette) -->
-        <x-dlinic.doctor.stats-row 
-            :experience="$doctorExperience"
-            :branchesCount="$branchesCount"
-            :degree="$degree"
-        />
+                <div class="mt-4 flex flex-wrap gap-2">
+                    @if ($doctor->experience_years)
+                        <span class="rounded-full border border-clinic-border bg-clinic-bg-subtle px-3 py-1.5 text-xs text-clinic-text">
+                            الخبرة: {{ $doctor->experience_years }} سنة
+                        </span>
+                    @endif
+                    @if ($doctor->featured_certificate)
+                        <span class="rounded-full border border-clinic-border bg-clinic-bg-subtle px-3 py-1.5 text-xs text-clinic-text">
+                            {{ $doctor->featured_certificate }}
+                        </span>
+                    @endif
+                    @if ($branches->isNotEmpty())
+                        <span class="rounded-full border border-clinic-border bg-clinic-bg-subtle px-3 py-1.5 text-xs text-clinic-text">
+                            {{ $branches->count() }} {{ $branches->count() === 1 ? 'فرع مسجل' : 'فروع مسجلة' }}
+                        </span>
+                    @endif
+                </div>
+            </section>
 
-        <!-- 4. Sticky Minimalist Tab Navigation (3 Clinical Tabs) -->
-        <x-dlinic.doctor.tabs-nav />
+            @if ($doctor->bio)
+                <section class="mx-4 mt-3 rounded-2xl border border-clinic-border bg-clinic-card p-4">
+                    <h2 class="text-sm font-black text-clinic-text">نبذة الطبيب</h2>
+                    <p class="mt-2 whitespace-pre-line text-xs leading-relaxed text-clinic-muted">{{ $doctor->bio }}</p>
+                </section>
+            @endif
 
-        <!-- 5. Dynamic Tab Content Panels -->
-        <div class="flex-1 pb-4 bg-clinic-bg">
-            <!-- Tab 1: About & Specialties (Default) -->
-            <x-dlinic.doctor.tab-about :doctor="$doctor" />
+            <section class="mx-4 mt-3 rounded-2xl border border-clinic-border bg-clinic-card p-4">
+                <h2 class="text-sm font-black text-clinic-text">الخدمات والأسعار</h2>
+                @if (empty($services))
+                    <p class="mt-2 text-xs text-clinic-muted">لا توجد خدمات منشورة لهذه العيادة حالياً.</p>
+                @else
+                    <div class="mt-3 space-y-2">
+                        @foreach ($services as $service)
+                            <article class="rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <h3 class="text-xs font-bold text-clinic-text">{{ $service['title'] }}</h3>
+                                        @if ($service['description'])
+                                            <p class="mt-1 text-[11px] leading-relaxed text-clinic-muted">{{ $service['description'] }}</p>
+                                        @endif
+                                        @if ($service['duration'])
+                                            <p class="mt-1 text-[10px] text-clinic-muted">المدة المسجلة: {{ $service['duration'] }}</p>
+                                        @endif
+                                    </div>
+                                    <span class="shrink-0 text-xs font-black text-clinic-primary">{{ $service['price'] }}</span>
+                                </div>
+                                <a href="{{ $service['booking_url'] }}"
+                                   class="mt-3 inline-flex rounded-lg bg-clinic-primary px-3 py-2 text-[11px] font-bold text-white">
+                                    {{ $service['button_text'] }}
+                                </a>
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
 
-            <!-- Tab 2: Services & Pricing -->
-            <x-dlinic.doctor.tab-services />
+            <section class="mx-4 mt-3 rounded-2xl border border-clinic-border bg-clinic-card p-4">
+                <h2 class="text-sm font-black text-clinic-text">فروع العيادة</h2>
+                @if ($branches->isEmpty())
+                    <p class="mt-2 text-xs text-clinic-muted">لا توجد فروع نشطة مسجلة لهذه العيادة.</p>
+                @else
+                    <div class="mt-3 space-y-2">
+                        @foreach ($branches as $branch)
+                            <article class="rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3">
+                                <h3 class="text-xs font-bold text-clinic-text">{{ $branch->name }}</h3>
+                                @if ($branch->address)
+                                    <p class="mt-1 text-[11px] text-clinic-muted">{{ $branch->address }}</p>
+                                @endif
+                                @if ($branch->phone)
+                                    <a href="tel:{{ $branch->phone }}" class="mt-2 inline-block text-[11px] font-semibold text-clinic-primary" dir="ltr">
+                                        {{ $branch->phone }}
+                                    </a>
+                                @endif
+                                <a href="{{ route('mobile.booking', ['clinic_id' => $clinic->id, 'doctor_id' => $doctor->id, 'branch_id' => $branch->id]) }}"
+                                   class="mt-3 inline-flex rounded-lg border border-clinic-primary/30 px-3 py-2 text-[11px] font-bold text-clinic-primary">
+                                    عرض مواعيد هذا الفرع
+                                </a>
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
 
-            <!-- Tab 3: Clinic Branches & Hours -->
-            <x-dlinic.doctor.tab-branches />
-        </div>
-
-        <!-- 6. Sticky Bottom Booking Action Bar -->
-        <x-dlinic.doctor.sticky-action-bar />
-    </div>
-
-    <!-- 7. Interactive Bottom Sheet Modals -->
-    <x-dlinic.doctor.service-modal />
-    <x-dlinic.doctor.branch-map-modal />
-
-    @push('scripts')
-    <script>
-        window.switchDoctorTab = function (tabName) {
-            const root = document.getElementById('mobile-main-viewport') || document;
-            root.querySelectorAll('.doctor-tab-panel').forEach(panel => {
-                panel.classList.add('hidden');
-            });
-
-            root.querySelectorAll('.doctor-tab-btn').forEach(btn => {
-                btn.classList.remove('border-clinic-primary', 'text-clinic-primary', 'font-black');
-                btn.classList.add('border-transparent', 'text-clinic-muted', 'font-bold');
-            });
-
-            const activePanel = root.querySelector('#tab-panel-' + tabName);
-            if (activePanel) {
-                activePanel.classList.remove('hidden');
-            }
-
-            const activeBtn = root.querySelector('#tab-btn-' + tabName);
-            if (activeBtn) {
-                activeBtn.classList.remove('border-transparent', 'text-clinic-muted', 'font-bold');
-                activeBtn.classList.add('border-clinic-primary', 'text-clinic-primary', 'font-black');
-            }
-        };
-
-        // Enable smooth mouse drag-to-scroll on tabs
-        (function () {
-            function initDoctorTabsScroll() {
-                const slider = document.getElementById('doctor-tabs-container');
-                if (slider && !slider._hasDragScroll) {
-                    slider._hasDragScroll = true;
-                    let isDown = false;
-                    let startX;
-                    let scrollLeft;
-
-                    slider.addEventListener('mousedown', (e) => {
-                        isDown = true;
-                        slider.classList.add('cursor-grabbing');
-                        slider.classList.remove('cursor-grab');
-                        startX = e.pageX - slider.offsetLeft;
-                        scrollLeft = slider.scrollLeft;
-                    });
-
-                    slider.addEventListener('mouseleave', () => {
-                        isDown = false;
-                        slider.classList.remove('cursor-grabbing');
-                        slider.classList.add('cursor-grab');
-                    });
-
-                    slider.addEventListener('mouseup', () => {
-                        isDown = false;
-                        slider.classList.remove('cursor-grabbing');
-                        slider.classList.add('cursor-grab');
-                    });
-
-                    slider.addEventListener('mousemove', (e) => {
-                        if (!isDown) return;
-                        e.preventDefault();
-                        const x = e.pageX - slider.offsetLeft;
-                        const walk = (x - startX) * 1.5;
-                        slider.scrollLeft = scrollLeft - walk;
-                    });
-                }
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', initDoctorTabsScroll);
-            } else {
-                initDoctorTabsScroll();
-            }
-            document.addEventListener('mobile:navigated', initDoctorTabsScroll);
-        })();
-    </script>
-    @endpush
+            <div class="sticky bottom-0 mt-4 border-t border-clinic-border bg-clinic-card/95 p-4 backdrop-blur">
+                <a href="{{ route('mobile.booking', ['clinic_id' => $clinic->id, 'doctor_id' => $doctor->id]) }}"
+                   class="flex w-full items-center justify-center gap-2 rounded-2xl bg-clinic-primary px-4 py-3.5 text-sm font-black text-white">
+                    <span class="material-symbols-outlined">calendar_month</span>
+                    حجز موعد
+                </a>
+            </div>
+        </main>
+    @endif
 </x-mobile.layout>

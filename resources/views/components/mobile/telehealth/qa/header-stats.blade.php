@@ -1,6 +1,6 @@
 @props([
-    'totalFaqs' => 6,
-    'answeredCount' => 6,
+    'totalFaqs' => 0,
+    'answeredCount' => 0,
 ])
 
 <!-- 🌟 شريط إحصائي علوي متناسق 100% مع نمط صفحات العيادة -->
@@ -12,9 +12,7 @@
             </div>
             <div>
                 <h3 class="text-xs font-black text-clinic-text">بنك الأسئلة والاستشارات</h3>
-                <p class="text-[10px] text-clinic-muted font-medium mt-0.5">
-                    إجابات معتمدة من <span class="font-bold text-clinic-primary">{{ $doctorName ?? 'طبيب العيادة المعالج' }}</span> لمساعدة المرضى
-                </p>
+                <p class="text-[10px] text-clinic-muted font-medium mt-0.5">{{ $totalFaqs }} إجابة منشورة من العيادة</p>
             </div>
         </div>
     </div>

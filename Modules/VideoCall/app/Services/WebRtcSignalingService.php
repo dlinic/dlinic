@@ -53,18 +53,32 @@ class WebRtcSignalingService
         $senderType = ($actingUser instanceof ClinicStaff) ? 'doctor' : 'patient';
         $senderId   = (int) $actingUser->id;
 
-        // Broadcast event over Reverb
-        broadcast(new VideoCallSignalingEvent(
-            roomId: $videoCall->room_id,
-            type: $type,
-            payload: $payload,
-            senderType: $senderType,
-            senderId: $senderId
-        ))->toOthers();
+        $signal = \Modules\VideoCall\Models\VideoCallSignal::create([
+            'clinic_id' => $videoCall->clinic_id,
+            'video_call_id' => $videoCall->id,
+            'sender_type' => $senderType,
+            'sender_id' => $senderId,
+            'type' => $type,
+            'payload' => $payload,
+        ]);
+
+        // WebSockets are an optimization; persisted polling remains the fallback.
+        try {
+            broadcast(new VideoCallSignalingEvent(
+                roomId: $videoCall->room_id,
+                type: $type,
+                payload: $payload,
+                senderType: $senderType,
+                senderId: $senderId
+            ))->toOthers();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         return [
             'success' => true,
-            'message' => 'Signal dispatched successfully',
+            'message' => 'Signal saved successfully',
+            'signal_id' => $signal->id,
         ];
     }
 
@@ -95,13 +109,25 @@ class WebRtcSignalingService
         ]);
 
         $senderType = ($actingUser instanceof ClinicStaff) ? 'doctor' : 'patient';
-        broadcast(new VideoCallSignalingEvent(
-            roomId: $videoCall->room_id,
-            type: 'call-ended',
-            payload: ['ended_by' => $senderType],
-            senderType: $senderType,
-            senderId: (int) $actingUser->id
-        ))->toOthers();
+        \Modules\VideoCall\Models\VideoCallSignal::create([
+            'clinic_id' => $videoCall->clinic_id,
+            'video_call_id' => $videoCall->id,
+            'sender_type' => $senderType,
+            'sender_id' => (int) $actingUser->id,
+            'type' => 'call-ended',
+            'payload' => ['ended_by' => $senderType],
+        ]);
+        try {
+            broadcast(new VideoCallSignalingEvent(
+                roomId: $videoCall->room_id,
+                type: 'call-ended',
+                payload: ['ended_by' => $senderType],
+                senderType: $senderType,
+                senderId: (int) $actingUser->id
+            ))->toOthers();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         return $videoCall;
     }

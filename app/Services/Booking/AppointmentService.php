@@ -237,7 +237,7 @@ class AppointmentService
             $appointment = DB::transaction(function () use (
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment,
-                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval,
+                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval, $data,
                 $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName
             ) {
                 $setting = $this->getClinicAppointmentSetting($clinicId);
@@ -329,6 +329,11 @@ class AppointmentService
                 if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
                     $appointmentData['consultation_type'] = $consultationType;
                 }
+                foreach (['visit_address', 'visit_latitude', 'visit_longitude'] as $visitField) {
+                    if (array_key_exists($visitField, $data) && \Illuminate\Support\Facades\Schema::hasColumn('appointments', $visitField)) {
+                        $appointmentData[$visitField] = $data[$visitField];
+                    }
+                }
 
                 $existingColumns = \Illuminate\Support\Facades\Schema::getColumnListing('appointments');
                 $safeAppointmentData = array_intersect_key($appointmentData, array_flip($existingColumns));
@@ -345,6 +350,7 @@ class AppointmentService
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Appointment save error', [
                 'exception' => get_class($e),
+                'exception_message' => $e->getMessage(),
                 'clinic_id' => $clinicId,
                 'patient_id' => $patientId,
             ]);

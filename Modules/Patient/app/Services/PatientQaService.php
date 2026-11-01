@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Patient\Services;
 
 use App\Models\Clinic;
+use App\Models\Patient;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Patient\Models\QaCategory;
 use Modules\Patient\Models\QaQuestion;
@@ -15,31 +16,36 @@ class PatientQaService
     /**
      * Get Complete Doctor Q&A Screen Overview Data
      */
-    public function getOverview(?int $patientId = null, ?string $deviceUuid = null): array
+    public function getOverview(?int $patientId = null, ?string $deviceUuid = null, ?int $clinicId = null): array
     {
-        $clinic = function_exists('tenant') && tenant() ? tenant() : Clinic::first();
-        $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinic?->id)->where('staff_type', 'doctor')->first()
-            ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
+        $clinicId = $this->resolveClinicId($clinicId);
+        $clinic = $clinicId ? Clinic::whereKey($clinicId)->where('status', 'active')->first() : null;
+        $doctor = $clinic
+            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)
+                ->where('staff_type', 'doctor')
+                ->where('is_active', true)
+                ->first()
+            : null;
 
-        $doctorName = $doctor?->name ?? 'د. سارة أحمد حسن';
-        $specialty = $doctor?->specialty ?? 'استشاري أول طب الأطفال وحديثي الولادة';
-        $avatar = $doctor?->avatar ?? ($clinic?->logo ? asset('storage/'.$clinic->logo) : '/images/doctors/dr_sara_portrait.png');
+        $totalAnswers = $clinic
+            ? QaQuestion::published()->where('clinic_id', $clinic->id)->count()
+            : 0;
+        $patientsHelped = $clinic
+            ? QaQuestion::published()->where('clinic_id', $clinic->id)->whereNotNull('patient_id')->distinct()->count('patient_id')
+            : 0;
 
-        $categories = $this->getCategoriesWithCounts();
-        $totalPublishedCount = QaQuestion::published()->count();
-        $totalLikes = (int) QaQuestion::published()->sum('likes_count');
-
-        $faqs = $this->getFaqsList([], $patientId, $deviceUuid);
+        $categories = $this->getCategoriesWithCounts($clinic?->id);
+        $faqs = $this->getFaqsList([], $patientId, $deviceUuid, $clinic?->id);
 
         return [
-            'doctor_name' => $doctorName,
-            'specialty' => $specialty,
-            'avatar' => $avatar,
-            'badge' => 'موثق ومعتمد طبياً',
+            'clinic_name' => $clinic?->name,
+            'doctor_name' => $doctor?->name,
+            'specialty' => $doctor?->specialty,
+            'avatar' => $doctor?->avatar_url ?? ($clinic?->logo ? asset('storage/'.$clinic->logo) : asset('images/default-doctor.svg')),
+            'badge' => null,
             'stats' => [
-                'total_answers' => (string) $totalPublishedCount,
-                'patients_helped' => number_format($totalLikes + 1250).'+',
-                'avg_response' => 'أقل من ساعتين',
+                'total_answers' => (string) $totalAnswers,
+                'patients_helped' => (string) $patientsHelped,
             ],
             'categories' => $categories,
             'faqs' => $faqs,
@@ -49,13 +55,17 @@ class PatientQaService
     /**
      * Get Categories with Published Question Counts
      */
-    public function getCategoriesWithCounts(): array
+    public function getCategoriesWithCounts(?int $clinicId = null): array
     {
+        $clinicId = $this->resolveClinicId($clinicId);
         $dbCategories = QaCategory::active()
-            ->withCount(['publishedQuestions'])
+            ->where('clinic_id', $clinicId ?? 0)
+            ->withCount(['publishedQuestions' => fn ($query) => $query->where('clinic_id', $clinicId ?? 0)])
             ->get();
 
-        $totalCount = QaQuestion::published()->count();
+        $totalCount = $clinicId
+            ? QaQuestion::published()->where('clinic_id', $clinicId)->count()
+            : 0;
 
         $categories = [
             [
@@ -84,9 +94,10 @@ class PatientQaService
     /**
      * Get List of Formatted FAQs with Filter & Search Support
      */
-    public function getFaqsList(array $filters = [], ?int $patientId = null, ?string $deviceUuid = null): array
+    public function getFaqsList(array $filters = [], ?int $patientId = null, ?string $deviceUuid = null, ?int $clinicId = null): array
     {
-        $query = QaQuestion::published()->with('category');
+        $clinicId = $this->resolveClinicId($clinicId);
+        $query = QaQuestion::published()->where('clinic_id', $clinicId ?? 0)->with('category');
 
         if (! empty($filters['category_id']) && $filters['category_id'] !== 'all') {
             $query->categoryFilter($filters['category_id']);
@@ -115,9 +126,10 @@ class PatientQaService
     /**
      * Get Paginated FAQs for Mobile API
      */
-    public function getPaginatedFaqs(array $filters = [], int $perPage = 10, ?int $patientId = null, ?string $deviceUuid = null): LengthAwarePaginator
+    public function getPaginatedFaqs(array $filters = [], int $perPage = 10, ?int $patientId = null, ?string $deviceUuid = null, ?int $clinicId = null): LengthAwarePaginator
     {
-        $query = QaQuestion::published()->with('category');
+        $clinicId = $this->resolveClinicId($clinicId);
+        $query = QaQuestion::published()->where('clinic_id', $clinicId ?? 0)->with('category');
 
         if (! empty($filters['category_id']) && $filters['category_id'] !== 'all') {
             $query->categoryFilter($filters['category_id']);
@@ -148,30 +160,37 @@ class PatientQaService
     /**
      * Patient Submits a Question to the Doctor
      */
-    public function submitPatientQuestion(array $data, ?int $patientId = null): QaQuestion
+    public function submitPatientQuestion(array $data, ?int $patientId = null, ?int $clinicId = null): QaQuestion
     {
-        $clinic = function_exists('tenant') && tenant() ? tenant() : Clinic::first();
+        abort_unless($patientId, 401, 'يجب تسجيل الدخول بحساب مريض.');
+        $clinicId = $this->resolveClinicId($clinicId);
+        $clinic = $clinicId ? Clinic::whereKey($clinicId)->where('status', 'active')->first() : null;
+        abort_unless($clinic, 422, 'لا توجد عيادة نشطة مرتبطة بهذا الحساب.');
 
         $categoryId = null;
         if (! empty($data['category_id'])) {
             if (is_numeric($data['category_id'])) {
-                $categoryId = (int) $data['category_id'];
+                $categoryId = QaCategory::where('clinic_id', $clinic->id)
+                    ->whereKey((int) $data['category_id'])
+                    ->value('id');
             } else {
-                $cat = QaCategory::where('slug', $data['category_id'])
-                    ->orWhere('name', $data['category_id'])
+                $cat = QaCategory::where('clinic_id', $clinic->id)
+                    ->where(fn ($query) => $query->where('slug', $data['category_id'])->orWhere('name', $data['category_id']))
                     ->first();
                 $categoryId = $cat?->id;
             }
         }
 
         if (! $categoryId && ! empty($data['ask_category'])) {
-            $cat = QaCategory::where('name', 'LIKE', '%'.$data['ask_category'].'%')->first();
+            $cat = QaCategory::where('clinic_id', $clinic->id)
+                ->where('name', 'LIKE', '%'.$data['ask_category'].'%')
+                ->first();
             $categoryId = $cat?->id;
         }
 
         return QaQuestion::create([
             'clinic_id' => $clinic?->id,
-            'doctor_id' => $clinic?->user_id,
+            'doctor_id' => $clinic?->staff()->where('staff_type', 'doctor')->value('id'),
             'patient_id' => $patientId,
             'category_id' => $categoryId,
             'question' => $data['question'] ?? $data['title'],
@@ -188,9 +207,10 @@ class PatientQaService
     /**
      * Toggle Like on FAQ Item
      */
-    public function toggleLike(int $questionId, ?int $patientId = null, ?string $deviceUuid = null): array
+    public function toggleLike(int $questionId, ?int $patientId = null, ?string $deviceUuid = null, ?int $clinicId = null): array
     {
-        $question = QaQuestion::findOrFail($questionId);
+        $clinicId = $this->resolveClinicId($clinicId);
+        $question = QaQuestion::where('clinic_id', $clinicId ?? 0)->findOrFail($questionId);
 
         $likeQuery = QaQuestionLike::where('question_id', $questionId);
 
@@ -229,9 +249,10 @@ class PatientQaService
     /**
      * Increment View Count
      */
-    public function incrementView(int $questionId): int
+    public function incrementView(int $questionId, ?int $clinicId = null): int
     {
-        $question = QaQuestion::findOrFail($questionId);
+        $clinicId = $this->resolveClinicId($clinicId);
+        $question = QaQuestion::where('clinic_id', $clinicId ?? 0)->findOrFail($questionId);
         $question->increment('views_count');
 
         return (int) $question->views_count;
@@ -240,9 +261,11 @@ class PatientQaService
     /**
      * Get Questions Submitted by Specific Patient
      */
-    public function getPatientQuestions(int $patientId): array
+    public function getPatientQuestions(int $patientId, ?int $clinicId = null): array
     {
-        return QaQuestion::where('patient_id', $patientId)
+        $clinicId = $this->resolveClinicId($clinicId);
+        return QaQuestion::where('clinic_id', $clinicId ?? 0)
+            ->where('patient_id', $patientId)
             ->with('category')
             ->orderByDesc('created_at')
             ->get()
@@ -288,6 +311,25 @@ class PatientQaService
         }
 
         return $query->pluck('question_id')->toArray();
+    }
+
+    private function resolveClinicId(?int $clinicId = null): ?int
+    {
+        $user = auth('patient')->user() ?? request()->user();
+        if ($user instanceof Patient) {
+            $clinicId = $user->clinic_id ? (int) $user->clinic_id : null;
+        } elseif (function_exists('tenant') && tenant()) {
+            $clinicId = (int) tenant()->id;
+        } elseif (! $clinicId) {
+            $candidate = session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->query('clinic_id');
+            $clinicId = is_scalar($candidate) && preg_match('/^[1-9][0-9]*$/', (string) $candidate)
+                ? (int) $candidate
+                : null;
+        }
+
+        return $clinicId && Clinic::whereKey($clinicId)->where('status', 'active')->exists()
+            ? (int) $clinicId
+            : null;
     }
 
     /**

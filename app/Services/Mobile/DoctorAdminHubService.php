@@ -1177,6 +1177,34 @@ class DoctorAdminHubService
         $isPediatric = $caps['is_pediatric'];
         $docName = $this->getActiveDoctorName();
 
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        if ($clinic && $doctor && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+            $calls = \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('clinic_staff_id', $doctor->id)
+                ->where('call_status', 'confirmed')
+                ->whereDate('call_date', today())
+                ->with(['patient', 'appointment.service'])
+                ->orderBy('start_time')
+                ->get()
+                ->map(fn ($call) => [
+                    'id' => $call->id,
+                    'patient_name' => $call->patient_name ?: ($call->patient?->name ?? 'مريض'),
+                    'patient_age' => $call->patient?->age ? $call->patient->age.' سنة' : 'غير مسجل',
+                    'reason' => $call->appointment?->service?->title ?? 'استشارة فيديو',
+                    'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : 'غير محدد',
+                    'date' => $call->call_date?->format('Y-m-d'),
+                    'status' => $call->call_status,
+                    'status_label' => 'مؤكد وجاهز',
+                    'call_url' => route('mobile.telehealth.video-call.room', $call->room_id),
+                    'duration' => 'استشارة فيديو',
+                    'phone' => $call->patient_phone ?: $call->patient?->phone,
+                ])->values()->all();
+
+            return ['doctor_name' => $docName, 'is_pediatric' => $isPediatric, 'calls' => $calls];
+        }
+
         if ($isPediatric) {
             $calls = [
                 [
@@ -2841,61 +2869,46 @@ class DoctorAdminHubService
 
     public function getStoreProductsAdminData(): array
     {
-        $capabilities = $this->getClinicCapabilities();
-        $isPediatric = $capabilities['is_pediatric'];
-        $specialtySlug = $capabilities['specialty_slug'];
-
-        if ($isPediatric) {
-            $defaultProducts = [
-                ['id' => 1, 'name' => 'جهاز استنشاق نيبولايزر شبكي محمول (Mesh Nebulizer)', 'category' => 'أجهزة تنفسية', 'stock' => 14, 'price' => '1,450 ج.م', 'sales' => 45, 'is_visible' => true],
-                ['id' => 2, 'name' => 'نقط فيتامين د3 للأطفال Vi-Drop 2800 IU/ml', 'category' => 'فيتامينات ومكملات', 'stock' => 42, 'price' => '45 ج.م', 'sales' => 180, 'is_visible' => true],
-                ['id' => 3, 'name' => 'محلول معالجة الجفاف بنكهة التفاح (ORS Sachets)', 'category' => 'رعاية هضمية', 'stock' => 60, 'price' => '35 ج.م', 'sales' => 125, 'is_visible' => true],
-                ['id' => 4, 'name' => 'ترمومتر رقمي دقيق يعمل بالأشعة تحت الحمراء للجبهة', 'category' => 'أجهزة قياس الحرارة', 'stock' => 8, 'price' => '650 ج.م', 'sales' => 74, 'is_visible' => true],
-            ];
-        } elseif (in_array($specialtySlug, ['dental', 'dentistry'])) {
-            $defaultProducts = [
-                ['id' => 1, 'name' => 'فرشاة أسنان كهربائية سونيك الذكية (Sonic Pro)', 'category' => 'عناية بالفم والأسنان', 'stock' => 15, 'price' => '1,250 ج.م', 'sales' => 38, 'is_visible' => true],
-                ['id' => 2, 'name' => 'جهاز خيط مائي محمول لتنظيف الأسنان والتقويم (Water Flosser)', 'category' => 'عناية بالفم والأسنان', 'stock' => 8, 'price' => '1,850 ج.م', 'sales' => 52, 'is_visible' => true],
-                ['id' => 3, 'name' => 'معجون أسنان طبي مبيض ومقوي للمينا (Enamel Repair)', 'category' => 'معجون وغسول طبي', 'stock' => 45, 'price' => '160 ج.م', 'sales' => 110, 'is_visible' => true],
-                ['id' => 4, 'name' => 'غسول فم كلورهيكسيدين معقم 0.12% (Chlorhexidine)', 'category' => 'معجون وغسول طبي', 'stock' => 30, 'price' => '85 ج.م', 'sales' => 95, 'is_visible' => true],
-            ];
-        } else {
-            $defaultProducts = [
-                ['id' => 1, 'name' => 'جهاز قياس ضغط الدم الرقمي الاحترافي للذراع', 'category' => 'أجهزة قياس وفحص', 'stock' => 12, 'price' => '1,450 ج.م', 'sales' => 64, 'is_visible' => true],
-                ['id' => 2, 'name' => 'جهاز قياس السكر بالدم الذكي مع 50 شريط فحص', 'category' => 'أجهزة قياس وفحص', 'stock' => 25, 'price' => '650 ج.م', 'sales' => 140, 'is_visible' => true],
-                ['id' => 3, 'name' => 'مكمل فيتامين د3 تركيز 50,000 وحدة أسبوعياً', 'category' => 'فيتامينات ومكملات', 'stock' => 50, 'price' => '120 ج.م', 'sales' => 85, 'is_visible' => true],
-                ['id' => 4, 'name' => 'ترمومتر رقمي دقيق سريع القراءة', 'category' => 'أجهزة قياس وفحص', 'stock' => 20, 'price' => '180 ج.م', 'sales' => 70, 'is_visible' => true],
-            ];
+        $clinic = $this->getActiveClinic();
+        if (! $clinic || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+            return ['products_count' => 0, 'products' => []];
         }
 
-        $default = [
-            'products_count' => count($defaultProducts),
-            'products' => $defaultProducts,
-        ];
+        $products = \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)->orderByDesc('id')->get()
+            ->map(fn ($product) => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'category' => $product->category,
+                'description' => $product->description,
+                'price' => number_format((float) $product->price, 2, '.', '').' ج.م',
+                'stock' => (int) $product->stock,
+                'image' => $product->image,
+                'features' => $product->features ?? [],
+                'is_visible' => (bool) $product->is_visible,
+            ])->values()->all();
 
-        return $this->getClinicState($this->getStoreProductsStorageKey(), $default);
+        return ['products_count' => count($products), 'products' => $products];
     }
 
     public function storeProduct(array $input): array
     {
-        $data = $this->getStoreProductsAdminData();
-        $id = count($data['products']) + 1;
-        $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string)$input['price']);
-        $price = is_numeric($cleanPrice) ? number_format((float)$cleanPrice) . ' ج.م' : $input['price'];
-
-        $newProduct = [
-            'id' => $id,
+        $clinic = $this->getActiveClinic();
+        if (! $clinic || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+            return ['success' => false, 'message' => 'قاعدة بيانات متجر العيادة غير جاهزة.', 'error_code' => 503];
+        }
+        $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string) $input['price']);
+        $product = \Modules\Clinic\Models\StoreProduct::create([
+            'clinic_id' => $clinic->id,
             'name' => $input['name'],
             'category' => $input['category'] ?? 'مستلزمات عامة',
+            'description' => $input['description'] ?? null,
+            'price' => (float) $cleanPrice,
             'stock' => (int) ($input['stock'] ?? 10),
-            'price' => $price,
-            'sales' => 0,
             'is_visible' => true,
-        ];
-
-        array_unshift($data['products'], $newProduct);
-        $data['products_count'] = count($data['products']);
-        $this->setClinicState($this->getStoreProductsStorageKey(), $data);
+        ]);
+        $price = number_format((float) $product->price, 2).' ج.م';
+        $newProduct = ['id' => $product->id, 'name' => $product->name, 'category' => $product->category, 'price' => $price, 'stock' => $product->stock, 'is_visible' => true];
 
         $this->logAction(
             'store_product_created',
@@ -2911,22 +2924,9 @@ class DoctorAdminHubService
 
     public function toggleProductVisibility(int|string $id): array
     {
-        $data = $this->getStoreProductsAdminData();
-        $found = false;
-        $newName = '';
-        $newStatus = true;
-
-        foreach ($data['products'] as &$prod) {
-            if ((string)($prod['id'] ?? '') === (string)$id || $prod['name'] === $id) {
-                $prod['is_visible'] = !($prod['is_visible'] ?? true);
-                $newStatus = $prod['is_visible'];
-                $newName = $prod['name'];
-                $found = true;
-                break;
-            }
-        }
-
-        if (!$found) {
+        $clinic = $this->getActiveClinic();
+        $product = $clinic ? \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->whereKey($id)->first() : null;
+        if (! $product) {
             return [
                 'success' => false,
                 'message' => 'المنتج غير موجود أو تم حذفه.',
@@ -2934,7 +2934,9 @@ class DoctorAdminHubService
             ];
         }
 
-        $this->setClinicState($this->getStoreProductsStorageKey(), $data);
+        $product->update(['is_visible' => ! $product->is_visible]);
+        $newStatus = (bool) $product->is_visible;
+        $newName = $product->name;
         $statusLabel = $newStatus ? 'إظهار بالمتجر' : 'إخفاء من المتجر';
 
         $this->logAction(
@@ -2951,31 +2953,15 @@ class DoctorAdminHubService
 
     public function updateProduct(int|string $id, array $input): array
     {
-        $data = $this->getStoreProductsAdminData();
-        $found = false;
-        $updatedProd = null;
-        $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string)$input['price']);
-        $price = is_numeric($cleanPrice) ? number_format((float)$cleanPrice) . ' ج.م' : $input['price'];
-
-        foreach ($data['products'] as &$prod) {
-            if ((string)($prod['id'] ?? '') === (string)$id || ($prod['name'] ?? '') === (string)$id) {
-                $prod['price'] = $price;
-                $prod['stock'] = (int) $input['stock'];
-                $found = true;
-                $updatedProd = $prod;
-                break;
-            }
+        $clinic = $this->getActiveClinic();
+        $product = $clinic ? \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->whereKey($id)->first() : null;
+        if (! $product) {
+            return ['success' => false, 'message' => 'المنتج غير موجود أو تم حذفه.', 'error_code' => 404];
         }
-
-        if (!$found) {
-            return [
-                'success' => false,
-                'message' => 'المنتج غير موجود أو تم حذفه.',
-                'error_code' => 404,
-            ];
-        }
-
-        $this->setClinicState($this->getStoreProductsStorageKey(), $data);
+        $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string) $input['price']);
+        $product->update(['price' => (float) $cleanPrice, 'stock' => (int) $input['stock']]);
+        $price = number_format((float) $product->price, 2).' ج.م';
+        $updatedProd = ['id' => $product->id, 'name' => $product->name, 'price' => $price, 'stock' => $product->stock, 'is_visible' => $product->is_visible];
 
         $this->logAction(
             'store_product_updated',
@@ -2991,6 +2977,25 @@ class DoctorAdminHubService
 
     public function getStoreOrdersAdminData(): array
     {
+        $clinic = $this->getActiveClinic();
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
+            $orders = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()->with('items')
+                ->where('clinic_id', $clinic->id)->latest()->limit(100)->get()
+                ->map(fn ($order) => [
+                    'id' => $order->order_number,
+                    'customer' => $order->customer_name,
+                    'items' => $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->implode('، '),
+                    'total' => number_format((float) $order->total, 2).' ج.م',
+                    'status' => match ($order->status) {
+                        'confirmed' => 'تم تأكيد الطلب', 'preparing' => 'قيد التجهيز', 'shipping' => 'خرج للتوصيل',
+                        'delivered' => 'تم التسليم', 'cancelled' => 'ملغي', default => 'بانتظار التأكيد',
+                    },
+                    'status_key' => $order->status,
+                    'address' => $order->delivery_address,
+                ])->values()->all();
+            return ['pending_orders' => count(array_filter($orders, fn ($order) => in_array($order['status_key'], ['pending', 'confirmed', 'preparing'], true))), 'orders' => $orders];
+        }
+
         $capabilities = $this->getClinicCapabilities();
         $isPediatric = $capabilities['is_pediatric'];
         $specialtySlug = $capabilities['specialty_slug'];
@@ -3404,6 +3409,76 @@ class DoctorAdminHubService
         $specialtySlug = $caps['specialty_slug'];
         $docName = $this->getActiveDoctorName();
 
+        $clinic = $this->getActiveClinic();
+        if ($clinic
+            && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations')
+            && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
+            $reader = $this->getActiveDoctor() ?? $clinic->staff()->first();
+            if (! $reader) {
+                return [
+                    'unread_total' => 0,
+                    'active_chats_count' => 0,
+                    'is_pediatric' => $isPediatric,
+                    'conversations' => [],
+                    'selected_chat' => null,
+                ];
+            }
+
+            $rows = \App\Models\ChatConversation::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->with('patient')
+                ->withLastMessage()
+                ->withUnreadCount($reader)
+                ->withCount(['messages as attachments_count' => fn ($query) => $query->whereIn('type', ['attachment', 'voice'])])
+                ->orderByDesc('last_message_at')
+                ->limit(100)
+                ->get();
+
+            $conversations = $rows->map(fn ($conversation) => [
+                'id' => (string) $conversation->id,
+                'patient_id' => (int) $conversation->patient_id,
+                'parent_name' => $conversation->patient?->name ?? 'مريض',
+                'patient_name' => $conversation->patient?->name ?? 'مريض',
+                'child_name' => $conversation->patient?->name ?? 'مريض',
+                'parent_phone' => $conversation->patient?->phone,
+                'avatar' => 'person',
+                'last_message' => $conversation->last_message_text ?: ($conversation->attachments_count ? 'أرسل المريض مرفقاً' : 'محادثة جديدة'),
+                'time' => $conversation->last_message_at?->diffForHumans() ?? $conversation->created_at?->diffForHumans(),
+                'unread' => (int) ($conversation->unread_count ?? 0),
+                'is_urgent' => false,
+                'urgency_label' => 'محادثة عيادة',
+                'has_attachment' => (int) $conversation->attachments_count > 0,
+                'attachment_label' => (int) $conversation->attachments_count > 0 ? 'مرفقات طبية' : null,
+                'last_sender' => 'patient',
+            ])->values()->all();
+
+            $selected = $rows->first();
+            $selectedData = null;
+            if ($selected) {
+                $selectedData = [
+                    'id' => (string) $selected->id,
+                    'patient_id' => (int) $selected->patient_id,
+                    'parent_name' => $selected->patient?->name ?? 'مريض',
+                    'patient_name' => $selected->patient?->name ?? 'مريض',
+                    'parent_phone' => $selected->patient?->phone,
+                    'child_name' => $selected->patient?->name ?? 'مريض',
+                    'child_age' => $selected->patient?->age ? $selected->patient->age.' سنة' : null,
+                    'child_weight' => null,
+                    'known_allergy' => null,
+                    'messages' => $this->formatInboxMessages($selected->messages()->orderBy('created_at')->get()),
+                    'quick_replies' => [],
+                ];
+            }
+
+            return [
+                'unread_total' => $rows->sum(fn ($conversation) => (int) ($conversation->unread_count ?? 0)),
+                'active_chats_count' => $rows->count(),
+                'is_pediatric' => $isPediatric,
+                'conversations' => $conversations,
+                'selected_chat' => $selectedData,
+            ];
+        }
+
         if ($isPediatric) {
             $conversations = [
                 [
@@ -3712,8 +3787,74 @@ class DoctorAdminHubService
         ];
     }
 
+    public function getChatConversationMessages(int $conversationId): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        abort_unless($clinic && $doctor && (int) $doctor->clinic_id === (int) $clinic->id, 403);
+
+        $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->findOrFail($conversationId);
+        $chatService = app(\Modules\Chat\Services\ChatService::class);
+        abort_unless($chatService->canAccess($conversation, $doctor), 403);
+        $chatService->markAsRead($conversation, $doctor);
+
+        return $this->formatInboxMessages($conversation->messages()->orderBy('created_at')->get());
+    }
+
+    private function formatInboxMessages($messages): array
+    {
+        return $messages->map(fn ($message) => [
+            'id' => (int) $message->id,
+            'sender' => $message->sender_type === 'staff' ? 'doctor' : 'parent',
+            'type' => $message->type,
+            'text' => $message->message,
+            'filename' => $message->file_name,
+            'filesize' => $message->file_size,
+            'duration' => $message->duration,
+            'attachment_url' => $message->attachment_path
+                ? route('mobile.doctor-admin.chat.attachment', [$message->chat_conversation_id, $message->id])
+                : null,
+            'time' => $message->created_at?->translatedFormat('h:i A'),
+        ])->values()->all();
+    }
+
     public function getRefillApprovalsData(): array
     {
+        $clinic = $this->getActiveClinic();
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests')) {
+            $rows = \Modules\Patient\Models\MedicationRefillRequest::withoutGlobalScopes()
+                ->with(['patient', 'prescription'])->where('clinic_id', $clinic->id)->latest()->limit(100)->get();
+            $requests = $rows->map(fn ($request) => [
+                'id' => (string) $request->id,
+                'child_name' => $request->patient?->name ?? 'مريض',
+                'patient_name' => $request->patient?->name ?? 'مريض',
+                'parent_name' => $request->patient?->name ?? 'مريض',
+                'phone' => $request->patient?->phone,
+                'age' => $request->patient?->age ? $request->patient->age.' سنة' : 'غير مسجل',
+                'diagnosis' => $request->prescription?->title,
+                'requested_at' => $request->created_at?->diffForHumans(),
+                'medicine_name' => $request->prescription?->title ?? 'روشتة طبية',
+                'scientific_name' => null,
+                'original_rx_code' => $request->prescription_id ? 'RX-'.$request->prescription_id : null,
+                'original_rx_date' => $request->prescription?->prescription_date?->translatedFormat('d F Y'),
+                'current_dose' => $request->prescription?->notes,
+                'reason' => $request->patient_note,
+                'delivery_method' => $request->delivery_method,
+                'delivery_address' => $request->delivery_address,
+                'status' => $request->status,
+                'safety_check' => $request->review_note,
+            ])->values()->all();
+            return [
+                'pending_count' => $rows->where('status', 'pending')->count(),
+                'approved_today' => $rows->where('status', 'approved')->filter(fn ($row) => $row->reviewed_at?->isToday())->count(),
+                'declined_today' => $rows->where('status', 'declined')->filter(fn ($row) => $row->reviewed_at?->isToday())->count(),
+                'is_pediatric' => $this->isPediatricClinic(),
+                'requests' => $requests,
+            ];
+        }
+
         $caps = $this->getClinicCapabilities();
         $isPediatric = $caps['is_pediatric'];
         $specialtySlug = $caps['specialty_slug'];
@@ -4128,6 +4269,61 @@ class DoctorAdminHubService
         $isPediatric = $caps['is_pediatric'];
         $specialtySlug = $caps['specialty_slug'];
 
+        $clinic = $this->getActiveClinic();
+        if ($clinic
+            && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
+            && \Illuminate\Support\Facades\Schema::hasTable('qa_categories')) {
+            $pendingRows = \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('status', 'pending')
+                ->with(['patient', 'category'])
+                ->latest()
+                ->get();
+            $publishedRows = \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('status', 'answered')
+                ->where('is_published', true)
+                ->with('category')
+                ->latest('published_at')
+                ->get();
+            $categories = \Modules\Patient\Models\QaCategory::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->pluck('name')
+                ->prepend('الكل')
+                ->values()
+                ->all();
+
+            return [
+                'unanswered_count' => $pendingRows->count(),
+                'published_count' => $publishedRows->count(),
+                'is_pediatric' => $isPediatric,
+                'categories' => $categories,
+                'pending_questions' => $pendingRows->map(fn ($question) => [
+                    'id' => (string) $question->id,
+                    'patient_name' => $question->is_anonymous ? 'مريض' : ($question->patient?->name ?? 'مريض'),
+                    'mother_name' => $question->is_anonymous ? 'مريض' : ($question->patient?->name ?? 'مريض'),
+                    'patient_info' => $question->patient?->age ? 'العمر: '.$question->patient->age.' سنة' : 'بيانات المريض غير مكتملة',
+                    'child_info' => $question->patient?->age ? 'العمر: '.$question->patient->age.' سنة' : 'بيانات المريض غير مكتملة',
+                    'category' => $question->category?->name ?? 'استفسار عام',
+                    'time' => $question->created_at?->diffForHumans(),
+                    'question' => $question->question,
+                    'details' => $question->details,
+                    'suggested_answer' => $question->answer ?? '',
+                ])->values()->all(),
+                'published_faqs' => $publishedRows->map(fn ($question) => [
+                    'id' => 'FAQ-'.$question->id,
+                    'question' => $question->question,
+                    'answer' => $question->answer,
+                    'views' => (int) $question->views_count,
+                    'likes' => (int) $question->likes_count,
+                    'is_featured' => false,
+                    'category' => $question->category?->name,
+                ])->values()->all(),
+            ];
+        }
+
         if ($isPediatric) {
             $default = [
                 'unanswered_count' => 2,
@@ -4471,6 +4667,35 @@ class DoctorAdminHubService
 
     public function actionRefillRequest(string $id, string $action, ?string $notes = null, ?string $dose = null): array
     {
+        $clinic = $this->getActiveClinic();
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests')) {
+            if (! in_array($action, ['approve', 'decline', 'adjust'], true)) {
+                return ['success' => false, 'message' => 'الإجراء المحدد غير صالح.', 'error_code' => 422];
+            }
+            $request = \Modules\Patient\Models\MedicationRefillRequest::withoutGlobalScopes()
+                ->with('prescription')->where('clinic_id', $clinic->id)->whereKey($id)->first();
+            if (! $request || $request->status !== 'pending') {
+                return ['success' => false, 'message' => 'طلب إعادة الصرف غير موجود أو سبق التعامل معه.', 'error_code' => 404];
+            }
+            $approved = in_array($action, ['approve', 'adjust'], true);
+            if ($approved) {
+                $prescription = $request->prescription;
+                if (! $prescription || ! $prescription->is_refillable || $prescription->refills_used >= $prescription->refills_allowed) {
+                    return ['success' => false, 'message' => 'انتهت مرات الصرف المسموحة لهذه الروشتة.', 'error_code' => 422];
+                }
+                $prescription->increment('refills_used');
+            }
+            $staff = auth('staff')->user();
+            $request->update([
+                'status' => $approved ? 'approved' : 'declined',
+                'reviewed_by' => $staff?->id,
+                'review_note' => collect([$notes, $dose ? 'الجرعة المعدلة: '.$dose : null])->filter()->implode("\n") ?: null,
+                'reviewed_at' => now(),
+            ]);
+            $this->logAction('refill_approval', "مراجعة طلب إعادة الصرف رقم {$id}: ".($approved ? 'موافقة' : 'رفض'));
+            return ['success' => true, 'message' => $approved ? 'تم اعتماد الطلب وتحديث عدد مرات الصرف.' : 'تم رفض طلب إعادة الصرف.', 'request' => $request->fresh()->toArray()];
+        }
+
         $data = $this->getRefillApprovalsData();
         $found = false;
         $childName = 'المريض';
@@ -4901,8 +5126,37 @@ class DoctorAdminHubService
         ];
     }
 
-    public function replyQA(string|int $id, string $answer): array
+    public function replyQA(string|int $id, string $answer, bool $publish = true): array
     {
+        $clinic = $this->getActiveClinic();
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+            $rawId = preg_replace('/^QA-/', '', (string) $id);
+            $question = is_numeric($rawId)
+                ? \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->whereKey((int) $rawId)
+                    ->where('status', 'pending')
+                    ->first()
+                : null;
+            if (! $question) {
+                return ['success' => false, 'message' => 'السؤال غير موجود أو تمت الإجابة عليه مسبقاً.', 'error_code' => 404];
+            }
+
+            $question->update([
+                'answer' => $answer,
+                'status' => 'answered',
+                'is_published' => $publish,
+                'published_at' => $publish ? now() : null,
+            ]);
+            $this->logAction('qa_replied', "تم الرد على السؤال {$question->id}.");
+
+            return [
+                'success' => true,
+                'message' => $publish ? 'تم حفظ الرد ونشره في بنك الأسئلة.' : 'تم حفظ الرد وإرساله للمريض دون نشره للعامة.',
+                'data' => $this->getQAManagementData(),
+            ];
+        }
+
         $data = $this->getQAManagementData();
         $answeredQ = null;
 
@@ -4969,9 +5223,10 @@ class DoctorAdminHubService
         if (class_exists(\Modules\Patient\Models\QaQuestion::class) && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
             try {
                 $clinic = $this->getActiveClinic();
+                $doctor = $this->getActiveDoctor();
                 \Modules\Patient\Models\QaQuestion::create([
                     'clinic_id' => $clinic?->id,
-                    'doctor_id' => $clinic?->user_id,
+                    'doctor_id' => $doctor?->id,
                     'question' => $input['question'],
                     'answer' => $input['answer'],
                     'status' => 'answered',
@@ -4980,6 +5235,13 @@ class DoctorAdminHubService
                     'views_count' => 0,
                     'likes_count' => 0,
                 ]);
+                $this->logAction('qa_created', 'إضافة سؤال وإجابة جديدة لبنك المعرفة الطبي.');
+
+                return [
+                    'success' => true,
+                    'message' => 'تمت إضافة السؤال الطبي ونشره في بنك المعرفة.',
+                    'data' => $this->getQAManagementData(),
+                ];
             } catch (\Throwable $e) {}
         }
 
@@ -5011,79 +5273,89 @@ class DoctorAdminHubService
     {
         $clinic = $this->getActiveClinic();
         $doctor = $this->getActiveDoctor();
-        $patientId = !empty($input['patient_id']) ? (int) $input['patient_id'] : null;
-        $chatId = $input['chat_id'] ?? 'chat_1';
-        $messageText = $input['message'];
-        $dbSaved = false;
-
-        if ($clinic && class_exists(\Modules\Chat\Services\ChatService::class)) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('chat_conversations') && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
-                    if (!$patientId && class_exists(\App\Models\Patient::class) && \Illuminate\Support\Facades\Schema::hasTable('patients')) {
-                        $patientId = \App\Models\Patient::where('clinic_id', $clinic->id)->value('id');
-                    }
-
-                    if ($patientId) {
-                        $chatService = app(\Modules\Chat\Services\ChatService::class);
-                        $conversation = $chatService->getOrCreateConversation($patientId, $clinic->id);
-
-                        $sender = $doctor;
-                        if (!$sender && class_exists(\App\Models\ClinicStaff::class) && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
-                            $sender = $clinic->staff()->where('clinic_id', $clinic->id)->first()
-                                ?? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
-                        }
-
-                        if ($sender) {
-                            $res = $chatService->sendMessage($conversation, $sender, [
-                                'message' => $messageText,
-                                'type' => 'text',
-                            ]);
-                            $dbSaved = !empty($res['success']);
-                        } else {
-                            // Direct creation with valid enum 'staff'
-                            \App\Models\ChatMessage::create([
-                                'chat_conversation_id' => $conversation->id,
-                                'sender_type' => 'staff',
-                                'sender_id' => 1,
-                                'type' => 'text',
-                                'message' => $messageText,
-                                'is_read' => false,
-                            ]);
-                            $dbSaved = true;
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Doctor chat DB dispatch failed: ' . $e->getMessage());
-            }
+        $messageText = trim((string) ($input['message'] ?? ''));
+        if (! $clinic || ! $doctor || (int) $doctor->clinic_id !== (int) $clinic->id) {
+            return ['success' => false, 'message' => 'لا يوجد طبيب مخول للمحادثة الحالية.', 'error_code' => 403];
         }
 
-        $chatStateKey = 'chat_conversation_' . $chatId;
-        $history = $this->getClinicState($chatStateKey, []);
-        $history[] = [
-            'sender' => 'doctor',
-            'time' => now()->format('h:i A'),
-            'type' => 'text',
-            'text' => $messageText,
-            'created_at' => now()->toIso8601String(),
-            'db_saved' => $dbSaved,
-        ];
-        $this->setClinicState($chatStateKey, $history);
+        $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->find((int) ($input['chat_id'] ?? 0));
+        if (! $conversation) {
+            return ['success' => false, 'message' => 'المحادثة المحددة غير موجودة في هذه العيادة.', 'error_code' => 404];
+        }
+
+        $chatService = app(\Modules\Chat\Services\ChatService::class);
+        abort_unless($chatService->canAccess($conversation, $doctor), 403);
+        try {
+            $result = $chatService->sendMessage($conversation, $doctor, [
+                'message' => $messageText,
+                'type' => 'text',
+            ]);
+        } catch (\Throwable $exception) {
+            report($exception);
+            return ['success' => false, 'message' => 'تعذر حفظ الرد في المحادثة.', 'error_code' => 503];
+        }
 
         $this->logAction(
             'chat_message_sent',
-            "إرسال رسالة طبية فورية من الطبيب للأم عبر الشات: '" . mb_substr($messageText, 0, 50) . "'."
+            "إرسال رد عبر المحادثة رقم {$conversation->id}."
         );
 
         return [
             'success' => true,
-            'message' => 'تم إرسال الرد الطبي وتوثيقه بنجاح 💬',
-            'db_saved' => $dbSaved,
+            'message' => 'تم حفظ الرد وإرساله للمريض.',
+            'db_saved' => true,
+            'data' => $this->formatInboxMessages(collect([$result['data']]))[0],
         ];
     }
 
     public function updateOrderStatus(string $orderId, string $status): array
     {
+        $allowedStatuses = ['confirmed', 'preparing', 'shipping', 'delivered', 'cancelled'];
+        if (! in_array($status, $allowedStatuses, true)) {
+            return ['success' => false, 'message' => 'حالة الطلب المحددة غير صالحة.', 'error_code' => 422];
+        }
+        $clinic = $this->getActiveClinic();
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
+            $transitions = [
+                'pending' => ['confirmed', 'cancelled'],
+                'confirmed' => ['preparing', 'cancelled'],
+                'preparing' => ['shipping', 'cancelled'],
+                'shipping' => ['delivered'],
+                'delivered' => [],
+                'cancelled' => [],
+            ];
+            $order = \Illuminate\Support\Facades\DB::connection('tenant')->transaction(function () use ($clinic, $orderId, $status, $transitions) {
+                $order = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()->with('items')
+                    ->where('clinic_id', $clinic->id)->where('order_number', $orderId)->lockForUpdate()->first();
+                if (! $order) {
+                    return null;
+                }
+                if (! in_array($status, $transitions[$order->status] ?? [], true)) {
+                    return false;
+                }
+                if ($status === 'cancelled') {
+                    foreach ($order->items as $item) {
+                        if ($item->product_id) {
+                            \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()
+                                ->where('clinic_id', $clinic->id)->whereKey($item->product_id)->increment('stock', $item->quantity);
+                        }
+                    }
+                }
+                $order->update(['status' => $status]);
+                return $order->fresh('items');
+            });
+            if ($order === null) {
+                return ['success' => false, 'message' => "طلب المتجر رقم {$orderId} غير موجود أو تم حذفه مسبقاً.", 'error_code' => 404];
+            }
+            if ($order === false) {
+                return ['success' => false, 'message' => 'لا يمكن نقل الطلب من حالته الحالية إلى الحالة المطلوبة.', 'error_code' => 422];
+            }
+            $this->logAction('store_order_updated', "تحديث حالة الطلب {$orderId} إلى '{$status}'.");
+            return ['success' => true, 'message' => "تم تحديث حالة الطلب {$orderId}.", 'order' => $order->toArray()];
+        }
+
         $data = $this->getStoreOrdersAdminData();
         $found = false;
 

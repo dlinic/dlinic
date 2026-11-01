@@ -7,7 +7,7 @@
             :showBack="true" 
             backUrl="/mobile/home" 
             :title="'متجر ' . $clinicName" 
-            :subtitle="'مستلزمات وأجهزة معتمدة من ' . $doctorName" 
+            :subtitle="'المنتجات التي سجلتها العيادة'"
             :showMenu="true" 
             :showThemeToggle="false" 
         />
@@ -35,6 +35,7 @@
 
         <!-- 🔹 الفئات والبحث -->
         <div class="p-4 pb-2 space-y-2.5 flex-shrink-0 bg-clinic-bg text-right">
+            @if (!empty($data['products']))
             <div class="relative">
                 <input type="text" id="store-search-input" placeholder="ابحث عن أجهزة استنشاق، مكملات، أجهزة حرارة..." class="w-full bg-clinic-card border border-clinic-border rounded-xl py-2 pr-9 pl-3 text-xs text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary transition-all text-right" />
                 <span class="material-symbols-outlined absolute right-3 top-2.5 text-[16px] text-clinic-muted">search</span>
@@ -47,6 +48,7 @@
                     </button>
                 @endforeach
             </div>
+            @endif
         </div>
 
         <!-- 🔹 شبكة المنتجات (Product Grid) -->
@@ -60,11 +62,10 @@
                         
                         <!-- صورة المنتج وشارة التوصية -->
                         <div class="relative h-32 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-2">
-                            <img src="{{ $product['image'] }}" alt="{{ $product['name'] }}" class="h-full w-full object-contain group-hover:scale-105 transition-transform" />
-                            @if ($product['doctor_recommended'])
-                                <span class="absolute top-2 right-2 bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md shadow-2xs">
-                                    توصية الطبيب
-                                </span>
+                            @if (!empty($product['image']))
+                                <img src="{{ $product['image'] }}" alt="{{ $product['name'] }}" class="h-full w-full object-contain group-hover:scale-105 transition-transform" />
+                            @else
+                                <span class="material-symbols-outlined text-4xl text-clinic-muted">inventory_2</span>
                             @endif
                         </div>
 
@@ -80,18 +81,34 @@
                             <div class="pt-2 border-t border-clinic-border/50 flex items-center justify-between">
                                 <div>
                                     <span class="text-xs font-black text-clinic-primary font-mono block">{{ $product['price'] }}</span>
-                                    <span class="text-[9px] text-clinic-muted font-mono line-through block">{{ $product['original_price'] }}</span>
+                                    @if (!empty($product['original_price']))
+                                        <span class="text-[9px] text-clinic-muted font-mono line-through block">{{ $product['original_price'] }}</span>
+                                    @endif
                                 </div>
 
-                                <a href="{{ route('mobile.store.cart') }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs hover:bg-clinic-primary-hover transition-all cursor-pointer">
-                                    <span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
-                                </a>
+                                <form action="{{ route('mobile.store.cart.add') }}" method="POST">
+                                    @csrf
+                                    <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="clinic_id" value="{{ $clinic?->id }}">
+                                    <button type="submit" aria-label="إضافة {{ $product['name'] }} إلى السلة" @disabled(empty($product['in_stock'])) class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs hover:bg-clinic-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                        <span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
 
                     </div>
                 @endforeach
             </div>
+
+            @if (empty($data['products']))
+                <div class="rounded-3xl border border-dashed border-clinic-border bg-clinic-card p-8 text-center space-y-2">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">storefront</span>
+                    <h3 class="text-sm font-black text-clinic-text">لا توجد منتجات مسجلة لدى العيادة</h3>
+                    <p class="text-xs text-clinic-muted">ستظهر المنتجات بعد أن تضيفها العيادة إلى مخزونها.</p>
+                </div>
+            @endif
 
             <!-- حالة عدم وجود نتائج -->
             <div id="no-store-products" class="hidden text-center py-10 space-y-2.5 bg-clinic-card rounded-3xl border border-dashed border-clinic-border p-6">

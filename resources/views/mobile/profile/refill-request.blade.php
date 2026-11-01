@@ -14,17 +14,27 @@
 
         <!-- 🔹 2. Scrollable Body -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
-            <!-- 1. بطاقة تفاصيل الروشتة النشطة -->
-            <x-mobile.profile.refill-request.prescription-card :data="$data"/>
-
-            <!-- 2. تحديد الأدوية المطلوب صرفها -->
-            <x-mobile.profile.refill-request.medications-list :medications="$data['medications'] ?? []"/>
-
-            <!-- 3. طريقة الاستلام والتوصيل -->
-            <x-mobile.profile.refill-request.delivery-options :options="$data['delivery_options'] ?? []"/>
-
-            <!-- 4. زر إرسال الطلب -->
-            <x-mobile.profile.refill-request.bottom-action/>
+            @if (empty($data['medications']))
+                <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">medication</span>
+                    <h3 class="text-sm font-black text-clinic-text">إعادة الصرف غير متاحة</h3>
+                    <p class="text-xs text-clinic-muted">{{ $data['message'] ?? 'لا توجد روشتة قابلة للتجديد مسجلة.' }}</p>
+                </div>
+            @else
+                <form id="refill-request-form" action="{{ route('mobile.profile.refill-request.store') }}" method="POST" class="space-y-4">
+                @csrf <input type="hidden" name="clinic_id" value="{{ $data['clinic_id'] ?? '' }}">
+                <x-mobile.profile.refill-request.prescription-card :data="$data"/>
+                <x-mobile.profile.refill-request.medications-list :medications="$data['medications']"/>
+                <x-mobile.profile.refill-request.delivery-options :options="$data['delivery_options'] ?? []"/>
+                <label class="block space-y-1 text-xs font-bold text-clinic-text">عنوان التوصيل إذا اخترت التوصيل
+                    <textarea name="delivery_address" maxlength="1000" class="w-full rounded-xl border border-clinic-border bg-clinic-card p-3 text-xs" placeholder="المدينة والشارع ورقم العقار"></textarea>
+                </label>
+                <label class="block space-y-1 text-xs font-bold text-clinic-text">ملاحظة للعيادة
+                    <textarea name="patient_note" maxlength="1000" class="w-full rounded-xl border border-clinic-border bg-clinic-card p-3 text-xs"></textarea>
+                </label>
+                <x-mobile.profile.refill-request.bottom-action/>
+                </form>
+            @endif
         </div>
     </div>
 
@@ -72,27 +82,7 @@
                             return;
                         }
 
-                        // Button loading state
-                        const originalContent = submitBtn.innerHTML;
-                        submitBtn.disabled = true;
-                        submitBtn.classList.add('opacity-80', 'cursor-not-allowed');
-                        submitBtn.innerHTML = `
-                        <span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-                        <span>جاري إرسال الطلب...</span>
-                    `;
-
-                        setTimeout(() => {
-                            if (typeof window.showToast === 'function') {
-                                window.showToast({
-                                    type: 'success',
-                                    title: 'تم استلام طلبك بنجاح',
-                                    message: 'سيتم تجهيز الروشتة والتواصل معك من الصيدلية فوراً'
-                                });
-                            }
-                            setTimeout(() => {
-                                window.location.href = "{{ route('mobile.profile.prescriptions') }}";
-                            }, 1200);
-                        }, 600);
+                        document.getElementById('refill-request-form')?.requestSubmit();
                     });
                 }
             });

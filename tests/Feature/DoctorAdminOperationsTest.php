@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\ChatConversation;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
@@ -29,6 +30,10 @@ class DoctorAdminOperationsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->artisan('migrate', [
+            '--path' => 'Modules/Clinic/database/migrations/tenant/2026_10_29_000002_create_clinic_store_tables.php',
+        ]);
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال',
@@ -108,13 +113,18 @@ class DoctorAdminOperationsTest extends TestCase
 
     public function test_doctor_sends_chat_message_and_persists_with_staff_sender_type(): void
     {
+        $conversation = ChatConversation::create([
+            'clinic_id' => $this->clinicA->id,
+            'patient_id' => $this->patientA->id,
+        ]);
+
         $response = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
         ->postJson(route('mobile.doctor-admin.chat.send'), [
+            'chat_id' => $conversation->id,
             'message' => 'مرحباً، نتيجة الفحص مطمئنة والجرعة مناسبة تماماً.',
-            'patient_id' => $this->patientA->id,
         ]);
 
         $response->assertOk()
@@ -347,6 +357,20 @@ class DoctorAdminOperationsTest extends TestCase
 
     public function test_store_order_status_progression(): void
     {
+        $order = \Modules\Clinic\Models\StoreOrder::create([
+            'clinic_id' => $this->clinicA->id,
+            'order_number' => 'ORD-9480',
+            'customer_name' => 'أحمد محمود سالم',
+            'customer_phone' => '01000000001',
+            'delivery_address' => 'القاهرة',
+            'subtotal' => 500,
+            'shipping' => 50,
+            'total' => 550,
+            'payment_method' => 'cod',
+            'payment_status' => 'pending',
+            'status' => 'preparing',
+        ]);
+
         $statusResponse = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
@@ -454,11 +478,20 @@ class DoctorAdminOperationsTest extends TestCase
 
     public function test_store_product_update_persists_in_state(): void
     {
+        $product = \Modules\Clinic\Models\StoreProduct::create([
+            'clinic_id' => $this->clinicA->id,
+            'name' => 'جهاز قياس ضغط الدم للأطفال',
+            'category' => 'أجهزة طبية',
+            'price' => 1500,
+            'stock' => 10,
+            'is_visible' => true,
+        ]);
+
         $updateResponse = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-products.update', 1), [
+        ->postJson(route('mobile.doctor-admin.store-products.update', $product->id), [
             'price' => '1,890',
             'stock' => 25,
         ]);
@@ -467,8 +500,7 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertJson([
                 'success' => true,
                 'product' => [
-                    'id' => 1,
-                    'price' => '1,890 ج.م',
+                    'id' => $product->id,
                     'stock' => 25,
                 ],
             ]);

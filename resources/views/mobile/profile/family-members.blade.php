@@ -37,6 +37,12 @@
                 @foreach ($allMembers as $member)
                     <x-mobile.profile.family-member-card :member="$member"/>
                 @endforeach
+                @if (empty($allMembers))
+                    <div class="rounded-3xl border border-dashed border-clinic-border bg-clinic-card p-6 text-center space-y-2">
+                        <span class="material-symbols-outlined text-3xl text-clinic-muted">groups</span>
+                        <p class="text-xs font-bold text-clinic-muted">لا توجد ملفات تابعين مسجلة.</p>
+                    </div>
+                @endif
             </div>
 
             <!-- 4. زر الإضافة السريع بالأسفل -->
@@ -46,29 +52,14 @@
 
     <!-- 🔹 3. نوافذ المودال الخاصة بالشاشة (Page Modals Slot) -->
     <x-slot:modals>
-        <!-- مودال إضافة فرد جديد للعائلة / تعديل بيانات التابع -->
         <x-mobile.profile.family-members.add-member-modal/>
-
-        <!-- مودال معاينة الروشتة للتابع فقط -->
-        <x-mobile.profile.family-members.prescription-modal/>
-
-        <!-- مودال خيارات وإدارة التابع (3 نقط) -->
-        <x-mobile.profile.family-members.member-actions-modal/>
-
-        <!-- مودال تفاصيل موعد كشف التابع -->
-        <x-mobile.profile.family-members.appointment-details-modal/>
-
-        <!-- مودال تأكيد إلغاء ربط التابع (بدون أي native confirm/alert) -->
-        <x-mobile.profile.family-members.remove-member-modal/>
     </x-slot:modals>
 
     <!-- 🌟 JavaScript Interactions (معرفة مباشرة وفورية على window) -->
     @push('scripts')
         <script>
             // 🌟 المتغيرات وحفظ الحالة العامة
-            let currentActiveMember = null;
-            let editingMember = null;
-            let selectedRelation = 'الزوجة';
+            let selectedRelation = 'أخرى';
 
             // 🌟 إشعار مخصص داخل التطبيق (In-App Toast Helper - ZERO native alert)
             function notify(message, type = 'info', title = '') {
@@ -120,7 +111,7 @@
                 const input = document.getElementById('member-input-blood');
                 const label = document.getElementById('member-input-blood-label');
                 const menu = document.getElementById('member-input-blood-menu');
-                const targetVal = val || 'A+';
+                const targetVal = val || '';
                 if (input) input.value = targetVal;
                 if (menu) {
                     const opt = menu.querySelector(`[data-val="${targetVal}"]`);
@@ -147,8 +138,8 @@
                 }
             }
 
-            // 🌟 1. فتح وإغلاق مودال إضافة / تعديل فرد
-            window.openAddFamilyMemberModal = function (memberToEdit = null) {
+            // إضافة تابع جديد؛ لا تظهر إجراءات تعديل أو حذف قبل توفر مسارات تحفظها فعلياً.
+            window.openAddFamilyMemberModal = function () {
                 const modal = document.getElementById('add-family-member-modal');
                 if (!modal) return;
 
@@ -164,34 +155,15 @@
                 if (nameError) nameError.classList.add('hidden');
                 if (nameInput) nameInput.classList.remove('border-rose-500');
 
-                if (memberToEdit) {
-                    editingMember = memberToEdit;
-                    if (titleEl) titleEl.textContent = 'تعديل بيانات التابع: ' + memberToEdit.name;
-                    if (subtitleEl) subtitleEl.textContent = 'تحديث الملف الطبي ومعلومات التابع';
-                    if (submitBtnText) submitBtnText.textContent = 'حفظ التعديلات';
-
-                    if (nameInput) nameInput.value = memberToEdit.name || '';
-                    if (ageInput) ageInput.value = (memberToEdit.age || '').replace(/\D/g, '') || '';
-                    setBloodSelectValue(memberToEdit.blood_type || 'A+');
-                    if (nidInput) nidInput.value = memberToEdit.national_id || '';
-                    if (notesInput) notesInput.value = memberToEdit.notes || memberToEdit.allergies || '';
-
-                    if (memberToEdit.relationship) {
-                        selectRelation(memberToEdit.relationship);
-                    }
-                } else {
-                    editingMember = null;
-                    if (titleEl) titleEl.textContent = 'إضافة فرد جديد للملف العائلي';
-                    if (subtitleEl) subtitleEl.textContent = 'تسجيل تابع جديد لمتابعة الحجوزات والسجل الصحي';
-                    if (submitBtnText) submitBtnText.textContent = 'حفظ وإضافة التابع';
-
-                    if (nameInput) nameInput.value = '';
-                    if (ageInput) ageInput.value = '';
-                    setBloodSelectValue('A+');
-                    if (nidInput) nidInput.value = '';
-                    if (notesInput) notesInput.value = '';
-                    selectRelation('الزوجة');
-                }
+                if (titleEl) titleEl.textContent = 'إضافة فرد جديد للملف العائلي';
+                if (subtitleEl) subtitleEl.textContent = 'تسجيل تابع جديد';
+                if (submitBtnText) submitBtnText.textContent = 'حفظ وإضافة التابع';
+                if (nameInput) nameInput.value = '';
+                if (ageInput) ageInput.value = '';
+                setBloodSelectValue('');
+                if (nidInput) nidInput.value = '';
+                if (notesInput) notesInput.value = '';
+                selectRelation('أخرى');
 
                 modal.classList.remove('hidden');
             };
@@ -203,156 +175,17 @@
                 }
                 const nameError = document.getElementById('member-name-error');
                 if (nameError) nameError.classList.add('hidden');
-                editingMember = null;
             };
 
-            // 🌟 2. فتح وإغلاق مودال الروشتة الخاصة بالتابع فقط
-            window.openPrescriptionPreviewModal = function (member) {
-                const modal = document.getElementById('prescription-preview-modal');
-                if (!modal) return;
-
-                if (member) {
-                    const patEl = document.getElementById('rx-modal-patient');
-                    const medEl = document.getElementById('rx-modal-med-name');
-                    if (patEl) patEl.textContent = `${member.name} (${member.relationship})`;
-                    if (medEl && member.active_prescription_label) {
-                        medEl.textContent = member.active_prescription_label;
-                    }
-                }
-                modal.classList.remove('hidden');
-            };
-
-            window.closePrescriptionPreviewModal = function () {
-                const modal = document.getElementById('prescription-preview-modal');
-                if (modal) {
-                    modal.classList.add('hidden');
-                }
-            };
-
-            // 🌟 3. فتح وإغلاق مودال الـ 3 نقط (خيارات وإدارة التابع)
-            window.openMemberActionsModal = function (member) {
-                currentActiveMember = member;
-                const modal = document.getElementById('member-actions-modal');
-                if (!modal) return;
-
-                if (member) {
-                    const avatarEl = document.getElementById('action-modal-avatar');
-                    const nameEl = document.getElementById('action-modal-name');
-                    const relEl = document.getElementById('action-modal-relation');
-                    const metaEl = document.getElementById('action-modal-meta');
-
-                    if (avatarEl && member.avatar) avatarEl.src = member.avatar;
-                    if (nameEl) nameEl.textContent = member.name;
-                    if (relEl) relEl.textContent = member.relationship;
-                    if (metaEl) metaEl.textContent = `ملف طبي: ${member.file_number} • ${member.age}`;
-                }
-                modal.classList.remove('hidden');
-            };
-
-            window.closeMemberActionsModal = function () {
-                const modal = document.getElementById('member-actions-modal');
-                if (modal) {
-                    modal.classList.add('hidden');
-                }
-            };
-
-            // 🌟 4. فتح وإغلاق مودال تفاصيل الموعد
-            window.openFamilyAppointmentModal = function (member) {
-                const modal = document.getElementById('family-appointment-modal');
-                if (!modal) return;
-
-                if (member) {
-                    const patEl = document.getElementById('appt-modal-patient');
-                    const specEl = document.getElementById('appt-modal-spec');
-                    if (patEl) patEl.textContent = `${member.name} (${member.relationship})`;
-                    if (specEl && member.upcoming_appointment_details) {
-                        specEl.textContent = member.upcoming_appointment_details;
-                    }
-                }
-                modal.classList.remove('hidden');
-            };
-
-            window.closeFamilyAppointmentModal = function () {
-                const modal = document.getElementById('family-appointment-modal');
-                if (modal) {
-                    modal.classList.add('hidden');
-                }
-            };
-
-            // 🌟 5. مودال تأكيد إلغاء ربط التابع (بدون Confirm وبدون Alert)
-            window.openRemoveMemberModal = function (member = null) {
-                if (member) currentActiveMember = member;
-                if (!currentActiveMember) return;
-
-                const namePlaceholder = document.getElementById('remove-modal-target-name');
-                if (namePlaceholder) {
-                    namePlaceholder.textContent = currentActiveMember.name;
-                }
-
-                const modal = document.getElementById('remove-member-modal');
-                if (modal) {
-                    modal.classList.remove('hidden');
-                }
-            };
-
-            window.closeRemoveMemberModal = function () {
-                const modal = document.getElementById('remove-member-modal');
-                if (modal) {
-                    modal.classList.add('hidden');
-                }
-            };
-
-            window.confirmRemoveMember = function () {
-                if (!currentActiveMember) return;
-                const targetName = currentActiveMember.name;
-
-                // إزالة أو إخفاء البطاقة فورياً بسلاسة من الواجهة
-                const cards = document.querySelectorAll('.family-member-card');
-                cards.forEach(card => {
-                    const cardName = card.getAttribute('data-member-name');
-                    if (cardName === targetName || card.textContent.includes(targetName)) {
-                        card.style.transition = 'all 0.3s ease';
-                        card.style.opacity = '0';
-                        card.style.transform = 'scale(0.95)';
-                        setTimeout(() => card.remove(), 300);
-                    }
-                });
-
-                window.closeRemoveMemberModal();
-                window.closeMemberActionsModal();
-                notify(`تم إرسال طلب إلغاء ربط ملف (${targetName}) لإدارة العيادة للتحقق`, 'warning', 'إلغاء الربط');
-            };
-
-            // 🌟 6. إجراءات الـ 3 نقط الفرعية (تم إلغاء prompt و alert و confirm تماماً)
-            window.editCurrentMember = function () {
-                if (!currentActiveMember) return;
-                window.closeMemberActionsModal();
-                // فتح المودال في وضع التعديل (Edit Mode) داخل التطبيق
-                window.openAddFamilyMemberModal(currentActiveMember);
-            };
-
-            window.shareMemberCard = function () {
-                if (!currentActiveMember) return;
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(window.location.href);
-                }
-                window.closeMemberActionsModal();
-                notify(`تم نسخ رابط الملف الصحي الخاص بـ (${currentActiveMember.name}) بنجاح`, 'info', 'مشاركة الملف');
-            };
-
-            window.removeCurrentMember = function () {
-                if (!currentActiveMember) return;
-                window.closeMemberActionsModal();
-                // فتح مودال التأكيد المدمج (In-App Confirm Sheet) بدون أي dialog متصفح
-                window.openRemoveMemberModal(currentActiveMember);
-            };
-
-            // 🌟 7. حفظ وإضافة / تعديل التابع (بدون alert نهائياً)
+            // حفظ التابع بعد إرساله فعلياً إلى الخادم.
             window.submitNewFamilyMember = function () {
                 const nameInput = document.getElementById('member-input-name');
                 const ageInput = document.getElementById('member-input-age');
                 const bloodInput = document.getElementById('member-input-blood');
+                const nidInput = document.getElementById('member-input-nid');
+                const notesInput = document.getElementById('member-input-notes');
                 const nameError = document.getElementById('member-name-error');
+                const submitButton = document.getElementById('add-modal-submit-btn');
                 const name = nameInput ? nameInput.value.trim() : '';
 
                 // التحقق من الاسم بدون alert متصفح
@@ -369,85 +202,26 @@
                 if (nameError) nameError.classList.add('hidden');
                 if (nameInput) nameInput.classList.remove('border-rose-500');
 
-                const age = (ageInput && ageInput.value.trim()) ? (ageInput.value.trim() + ' سنة') : 'غير محدد';
-                const blood = bloodInput ? bloodInput.value : 'A+';
-
-                // إذا كنا في وضع التعديل (Edit Mode)
-                if (editingMember) {
-                    const oldName = editingMember.name;
-                    editingMember.name = name;
-                    editingMember.relationship = selectedRelation;
-                    editingMember.age = age;
-                    editingMember.blood_type = blood;
-
-                    // تحديث البطاقة في DOM
-                    const cards = document.querySelectorAll('.family-member-card');
-                    cards.forEach(card => {
-                        const cardName = card.getAttribute('data-member-name');
-                        if (cardName === oldName || card.textContent.includes(oldName)) {
-                            card.setAttribute('data-member-name', name);
-                            const nameHeading = card.querySelector('h4');
-                            if (nameHeading) nameHeading.textContent = name;
-                            const bloodBadge = card.querySelector('.font-mono.text-\\[9px\\]');
-                            if (bloodBadge) bloodBadge.textContent = blood;
-                        }
-                    });
-
-                    window.closeAddFamilyMemberModal();
-                    notify(`تم تحديث بيانات (${name}) بنجاح`, 'success', 'تحديث البيانات');
-                    return;
-                }
-
-                // إذا كنا في وضع إضافة فرد جديد
-                const container = document.getElementById('family-members-container');
-                if (container) {
-                    const newCard = document.createElement('div');
-                    newCard.className = 'family-member-card bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 relative overflow-hidden animate-fadeIn';
-                    newCard.setAttribute('data-category', (selectedRelation === 'الابن' || selectedRelation === 'الابنة') ? 'child' : 'adult');
-                    newCard.setAttribute('data-member-name', name);
-
-                    newCard.innerHTML = `
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="relative shrink-0">
-                                    <div class="w-14 h-14 rounded-2xl overflow-hidden border border-clinic-border bg-clinic-primary-soft text-clinic-primary flex items-center justify-center font-black text-sm shadow-2xs">
-                                        <span>${name.substring(0, 2)}</span>
-                                    </div>
-                                    <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-rose-500 text-white font-mono text-[9px] font-black shadow-xs leading-none">
-                                        ${blood}
-                                    </span>
-                                </div>
-                                <div class="space-y-1 min-w-0">
-                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                        <h4 class="text-xs font-black text-clinic-text truncate">${name}</h4>
-                                        <span class="text-[9px] font-black px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 shrink-0">
-                                            ${selectedRelation}
-                                        </span>
-                                    </div>
-                                    <p class="text-[10px] text-clinic-muted font-mono font-medium">
-                                        ملف طبي: <span class="text-clinic-primary font-black">#جديد</span> • <span class="font-sans">${age}</span>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="pt-2 border-t border-clinic-border/60 grid grid-cols-2 gap-2">
-                            <a href="{{ route('mobile.booking') }}" class="bg-clinic-primary-soft hover:bg-clinic-primary/20 text-clinic-primary border border-clinic-primary/30 text-xs font-black py-2.5 rounded-2xl flex items-center justify-center gap-1.5 shadow-2xs">
-                                <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-                                <span>حجز كشف للفرد</span>
-                            </a>
-                            <a href="{{ route('mobile.profile.medical-history') }}" class="bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border text-xs font-bold py-2.5 rounded-2xl flex items-center justify-center gap-1.5 shadow-2xs">
-                                <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
-                                <span>السجل الطبي</span>
-                            </a>
-                        </div>
-                    `;
-                    container.prepend(newCard);
-                }
-
-                if (nameInput) nameInput.value = '';
-                if (ageInput) ageInput.value = '';
-                window.closeAddFamilyMemberModal();
-                notify(`تمت إضافة (${name}) إلى الملف العائلي بنجاح`, 'success', 'إضافة فرد');
+                const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                const payload = {
+                    name,
+                    relation: selectedRelation,
+                    age: ageInput?.value ? Number(ageInput.value) : null,
+                    blood_type: bloodInput?.value || null,
+                    national_id: nidInput?.value || null,
+                    medical_notes: notesInput?.value || null,
+                };
+                if (submitButton) submitButton.disabled = true;
+                fetch('{{ route('mobile.profile.family-members.store') }}', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', ...(token ? {'Authorization': `Bearer ${token}`} : {})},
+                    body: JSON.stringify(payload)
+                }).then(async response => {
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ ملف التابع.');
+                    window.location.reload();
+                }).catch(error => notify(error.message || 'تعذر حفظ ملف التابع.', 'error'))
+                    .finally(() => { if (submitButton) submitButton.disabled = false; });
             };
 
             // مساعد تحديد صلة القرابة

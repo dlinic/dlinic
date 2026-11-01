@@ -1,5 +1,7 @@
 @props([
     'doctorName' => 'طبيب العيادة المعالج',
+    'prescriptionCount' => 0,
+    'labReportCount' => 0,
 ])
 
 {{--
@@ -26,12 +28,12 @@
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_add_on</span>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-clinic-primary-light text-clinic-primary text-[9px] font-bold border border-clinic-primary/15">
-                    متاح اليوم
+                    احجز موعدًا
                 </span>
             </div>
             <div>
                 <span class="text-xs text-clinic-text font-bold block group-hover:text-clinic-primary transition-colors">حجز كشف عيادة</span>
-                <span class="text-[10px] text-clinic-muted block mt-0.5">المعادي • التجمع الخامس</span>
+                <span class="text-[10px] text-clinic-muted block mt-0.5">اختر الفرع والوقت المناسب</span>
             </div>
         </a>
 
@@ -59,7 +61,7 @@
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">prescriptions</span>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[9px] font-bold border border-indigo-500/15">
-                    2 دواء نشط
+                    {{ $prescriptionCount }} وصفة
                 </span>
             </div>
             <div>
@@ -75,7 +77,7 @@
                     <span class="material-symbols-outlined text-[22px]" aria-hidden="true">biotech</span>
                 </div>
                 <span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-300 text-[9px] font-bold border border-amber-500/15">
-                    مراجعة الطبيب
+                    {{ $labReportCount }} ملف مسجل
                 </span>
             </div>
             <div>
@@ -93,9 +95,9 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <span class="text-xs text-clinic-text font-bold">متجر مستلزمات العيادة</span>
-                        <span class="px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[8px] font-bold">معتمد طبياً</span>
+                        <span class="px-1.5 py-0.2 rounded-md bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[8px] font-bold">من العيادة</span>
                     </div>
-                    <p class="text-[10px] text-clinic-muted truncate mt-0.5">أجهزة قياس الضغط والمكملات بتوصية {{ $doctorName }} وتوصيل لباب المنزل</p>
+                    <p class="text-[10px] text-clinic-muted truncate mt-0.5">منتجات مسجلة في متجر العيادة {{ $doctorName }}</p>
                 </div>
             </div>
             <div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-all">
@@ -114,7 +116,7 @@
                         <span class="text-xs text-clinic-text font-bold">قائمة الانتظار الذكية</span>
                         <span class="px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[8px] font-bold uppercase tracking-wider">ميزة ذكية</span>
                     </div>
-                    <p class="text-[10px] text-clinic-muted truncate mt-0.5">تنبيهك فور توفر موعد ملغي أو مبكر في جدول العيادة</p>
+                    <p class="text-[10px] text-clinic-muted truncate mt-0.5">سجّل طلب انتظار لموعد متاح لدى العيادة</p>
                 </div>
             </div>
             <div class="w-8 h-8 rounded-full bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center shrink-0 transition-all">

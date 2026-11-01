@@ -23,15 +23,11 @@ class PatientProfileService
         /** @var Patient|null $patient */
         $patient = auth('patient')->user() ?? auth()->user();
 
-        if (! $patient) {
-            $patient = Patient::with(['clinic', 'globalProfile'])->first();
-        }
-
         // Resolve Active Clinic
-        $clinicId = $request->query('clinic_id')
+        $clinicId = $patient?->clinic_id
+            ?? $request->query('clinic_id')
             ?? session('active_clinic_id')
-            ?? $request->cookie('active_clinic_id')
-            ?? $patient?->clinic_id;
+            ?? $request->cookie('active_clinic_id');
 
         $clinic = null;
         if ($clinicId) {
@@ -40,10 +36,6 @@ class PatientProfileService
 
         if (! $clinic && $patient?->clinic) {
             $clinic = $patient->clinic;
-        }
-
-        if (! $clinic) {
-            $clinic = Clinic::where('status', 'active')->first();
         }
 
         // Never fall back to a doctor from another clinic. The clinic profile
@@ -75,68 +67,81 @@ class PatientProfileService
                 ->count();
         }
 
-        $displayVisits = $completedVisits > 0 ? $completedVisits : ($totalVisits > 0 ? $totalVisits : 4);
+        $displayVisits = $completedVisits > 0 ? $completedVisits : $totalVisits;
 
         $patientNotes = is_array($patient?->notes) ? $patient->notes : [];
 
-        $patientName = $patient?->name ?? 'محمد عبد الله';
-        $patientPhone = $patient?->phone ?? '01012345678';
-        $patientEmail = $patient?->email ?? ($patient?->globalProfile?->email ?? 'mohamed.abdallah@example.com');
-        $fileNumber = '#'.($patientId ? str_pad((string) $patientId, 4, '0', STR_PAD_LEFT) : '8472');
+        $prescriptionCount = $patient?->prescriptions()->count() ?? 0;
+        $labReportCount = $patient?->labReports()->count() ?? 0;
+        $familyCount = $patientId
+            ? Patient::where('clinic_id', $patient?->clinic_id)->where('notes->family_head_id', $patientId)->count()
+                + (\Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+                    ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $patient?->clinic_id)->where('patient_id', $patientId)->count()
+                    : 0)
+            : 0;
+        $bloodReadings = is_array($patientNotes['blood_pressure_readings'] ?? null) ? $patientNotes['blood_pressure_readings'] : [];
+        $latestReading = collect($bloodReadings)->filter(fn ($reading) => is_array($reading) && isset($reading['systolic'], $reading['diastolic']))
+            ->sortByDesc(fn ($reading) => $reading['created_at'] ?? '')->first();
+        $patientName = $patient?->name;
+        $patientPhone = $patient?->phone;
+        $patientEmail = $patient?->email ?? $patient?->globalProfile?->email;
+        $fileNumber = $patientId ? '#'.str_pad((string) $patientId, 4, '0', STR_PAD_LEFT) : null;
         $ageValue = $patient?->age ?? $patient?->globalProfile?->age;
-        $ageText = $ageValue ? $ageValue.' سنة' : '45 سنة';
-        $gender = $patient?->gender ?? ($patient?->globalProfile?->gender ?? 'ذكر');
+        $ageText = $ageValue ? $ageValue.' سنة' : null;
+        $gender = $patient?->gender ?? ($patient?->globalProfile?->gender ?? null);
 
         return [
-            'id' => $patientId ?? 1,
+            'id' => $patientId,
             'name' => $patientName,
             'phone' => $patientPhone,
             'email' => $patientEmail,
             'file_number' => $fileNumber,
-            'avatar_url' => $patientNotes['avatar_url'] ?? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-            'blood_type' => $patientNotes['blood_type'] ?? 'O+',
+            'avatar_url' => $patientNotes['avatar_url'] ?? null,
+            'blood_type' => $patientNotes['blood_type'] ?? null,
             'age' => $ageText,
             'gender' => $gender,
-            'height' => $patientNotes['height'] ?? '178 سم',
-            'weight' => $patientNotes['weight'] ?? '82 كجم',
-            'city' => $patientNotes['city'] ?? 'الإسكندرية',
-            'emergency_contact' => $patientNotes['emergency_contact'] ?? '01298765432 (الزوجة)',
-            'chronic_diseases' => $patientNotes['chronic_diseases'] ?? ['ضغط الدم المرتفع (مستقر)'],
-            'allergies' => $patientNotes['allergies'] ?? ['حساسية البنسلين'],
+            'height' => $patientNotes['height'] ?? null,
+            'weight' => $patientNotes['weight'] ?? null,
+            'city' => $patientNotes['city'] ?? null,
+            'emergency_contact' => $patientNotes['emergency_contact'] ?? null,
+            'chronic_diseases' => $patientNotes['chronic_diseases'] ?? [],
+            'allergies' => $patientNotes['allergies'] ?? [],
             'active_doctor' => [
                 'name' => $doctorName,
                 'specialty' => $specialty,
-                'workspace_count' => 3,
+                'workspace_count' => $patient?->clinic_id ? 1 : 0,
             ],
             'quick_stats' => [
                 [
                     'label' => 'الكشوفات',
                     'value' => (string) $displayVisits,
                     'unit' => 'زيارات',
-                    'status' => 'زيارات مسجلة',
+                    'status' => $totalVisits ? 'زيارات مسجلة' : 'لا توجد زيارات مسجلة',
                     'color' => 'blue',
                 ],
                 [
                     'label' => 'الروشتات',
-                    'value' => '3',
+                    'value' => (string) $prescriptionCount,
                     'unit' => 'روشتات',
-                    'status' => 'أدوية نشطة',
+                    'status' => $prescriptionCount ? 'روشتات مسجلة' : 'لا توجد روشتات',
                     'color' => 'emerald',
                 ],
                 [
                     'label' => 'التقارير',
-                    'value' => '5',
+                    'value' => (string) $labReportCount,
                     'unit' => 'ملفات',
-                    'status' => 'ملفات وأشعة',
+                    'status' => $labReportCount ? 'ملفات وتقارير مسجلة' : 'لا توجد تقارير',
                     'color' => 'purple',
                 ],
             ],
             'stats' => [
-                'active_prescriptions' => 3,
-                'lab_reports' => 5,
-                'family_members' => 2,
-                'loyalty_points' => 350,
-                'insurance_provider' => 'بوبا مصر (Bupa Gold)',
+                'active_prescriptions' => $prescriptionCount,
+                'lab_reports' => $labReportCount,
+                'family_members' => $familyCount,
+                'loyalty_points' => (int) ($patientNotes['loyalty_points'] ?? 0),
+                'insurance_provider' => $patientNotes['insurance']['provider'] ?? null,
+                'referral_points' => (int) ($patientNotes['referral']['total_points'] ?? 0),
+                'latest_blood_pressure' => $latestReading ? $latestReading['systolic'].'/'.$latestReading['diastolic'] : 'لا توجد قراءة',
             ],
         ];
     }

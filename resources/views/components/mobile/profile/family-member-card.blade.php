@@ -27,8 +27,8 @@
                     <img src="{{ $member['avatar'] }}" alt="{{ $member['name'] }}" class="w-full h-full object-cover"/>
                 </div>
                 <span
-                    class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-rose-500 text-white font-mono text-[9px] font-black shadow-xs leading-none">
-                    {{ $member['blood_type'] }}
+                    class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted border border-clinic-border font-mono text-[9px] font-black shadow-xs leading-none">
+                    {{ $member['blood_type'] ?: 'غير مسجل' }}
                 </span>
             </div>
 
@@ -42,8 +42,7 @@
                 </div>
 
                 <p class="text-[10px] text-clinic-muted font-mono font-medium">
-                    ملف طبي: <span class="text-clinic-primary font-black">{{ $member['file_number'] }}</span> • <span
-                        class="font-sans">{{ $member['age'] }}</span>
+                    ملف طبي: <span class="text-clinic-primary font-black">{{ $member['file_number'] }}</span> • <span class="font-sans">{{ $member['age'] ?? 'العمر غير مسجل' }}</span>
                 </p>
 
                 @if(!empty($member['insurance_provider']))
@@ -55,45 +54,28 @@
             </div>
         </div>
 
-        <!-- زر خيارات إضافية (3 نقط) -->
-        <button type="button"
-                onclick='window.openMemberActionsModal && window.openMemberActionsModal(@json($member))'
-                class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center border border-clinic-border transition-colors cursor-pointer shrink-0 active:scale-95"
-                title="خيارات وإدارة التابع">
-            <span class="material-symbols-outlined text-[16px]">more_vert</span>
-        </button>
     </div>
 
-    <!-- تنبيه المواعيد والوصفات الطبية -->
+    <!-- مواعيد ووصفات مسجلة فعلياً -->
     @if(!empty($member['upcoming_appointments']) && $member['upcoming_appointments'] > 0)
         <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-2.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="material-symbols-outlined text-[17px] text-emerald-600 dark:text-emerald-400 shrink-0">event_available</span>
                 <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 truncate">
-                    {{ $member['upcoming_appointment_details'] ?? 'موعد كشف قادم مؤكد' }}
+                    {{ $member['upcoming_appointments'] }} موعد قادم مسجل
                 </span>
             </div>
-            <button type="button"
-                    onclick='window.openFamilyAppointmentModal && window.openFamilyAppointmentModal(@json($member))'
-                    class="text-[9px] font-black text-emerald-600 dark:text-emerald-400 underline shrink-0 hover:opacity-80 cursor-pointer">
-                تفاصيل
-            </button>
         </div>
     @endif
 
-    @if(!empty($member['active_prescriptions']) && $member['active_prescriptions'] > 0)
+    @if(!empty($member['prescriptions_count']) && $member['prescriptions_count'] > 0)
         <div class="bg-blue-500/10 border border-blue-500/25 rounded-2xl p-2.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="material-symbols-outlined text-[17px] text-blue-600 dark:text-blue-400 shrink-0">prescriptions</span>
                 <span class="text-[10px] font-bold text-blue-700 dark:text-blue-300 truncate">
-                    {{ $member['active_prescription_label'] ?? 'وصفة علاجية سارية' }}
+                    {{ $member['prescriptions_count'] }} وصفة مسجلة
                 </span>
             </div>
-            <button type="button"
-                    onclick='window.openPrescriptionPreviewModal && window.openPrescriptionPreviewModal(@json($member))'
-                    class="text-[9px] font-black text-clinic-primary underline shrink-0 hover:opacity-80 cursor-pointer">
-                عرض الروشتة
-            </button>
         </div>
     @endif
 
@@ -105,11 +87,18 @@
                 <span class="material-symbols-outlined text-[13px]">warning</span>
                 <span>{{ $member['allergies'] }}</span>
             </span>
-        @else
+        @elseif(!empty($member['allergies']))
             <span
                 class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border">
-                <span class="material-symbols-outlined text-[13px] text-emerald-500">check_circle</span>
-                <span>{{ $member['allergies'] ?? 'خالي من الحساسية' }}</span>
+                <span class="material-symbols-outlined text-[13px] text-clinic-primary">medical_information</span>
+                <span>حساسية مسجلة: {{ $member['allergies'] }}</span>
+            </span>
+        @endif
+
+        @if(!empty($member['medical_notes']))
+            <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border">
+                <span class="material-symbols-outlined text-[13px] text-clinic-primary">notes</span>
+                <span>ملاحظات صحية: {{ $member['medical_notes'] }}</span>
             </span>
         @endif
 
@@ -130,18 +119,4 @@
         @endif
     </div>
 
-    <!-- أزرار الإجراءات السريعة للفرد -->
-    <div class="pt-2 border-t border-clinic-border/60 grid grid-cols-2 gap-2">
-        <a href="{{ route('mobile.booking') }}"
-           class="bg-clinic-primary-soft hover:bg-clinic-primary/20 text-clinic-primary border border-clinic-primary/30 text-xs font-black py-2.5 rounded-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs">
-            <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-            <span>حجز كشف للفرد</span>
-        </a>
-
-        <a href="{{ route('mobile.profile.medical-history') }}"
-           class="bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border text-xs font-bold py-2.5 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs">
-            <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
-            <span>السجل الطبي</span>
-        </a>
-    </div>
 </div>

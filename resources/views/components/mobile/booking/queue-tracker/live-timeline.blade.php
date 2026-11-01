@@ -1,7 +1,7 @@
 @props([
     'recentHistory' => [],
-    'myTurn' => 15,
-    'currentTurn' => 12,
+    'myTurn' => null,
+    'currentTurn' => null,
 ])
 
 {{--
@@ -13,9 +13,9 @@
     <div class="flex items-center justify-between px-1">
         <h5 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-clinic-primary"></span>
-            <span>سجل الطابور المباشر اليوم</span>
+            <span>سجل الحالات المسجلة اليوم</span>
         </h5>
-        <span class="text-[10px] text-clinic-muted font-bold font-mono">تحديث لحظي</span>
+        <span class="text-[10px] text-clinic-muted font-bold">بيانات مسجلة</span>
     </div>
 
     <div class="bg-clinic-card rounded-3xl border border-clinic-border/80 divide-y divide-clinic-border/50 shadow-xs overflow-hidden">
@@ -56,7 +56,7 @@
             </div>
         @empty
             <div class="p-4 text-center text-xs text-clinic-muted">
-                لا توجد سجلات طابور سابقة لليوم حتى الآن.
+                لا توجد سجلات طابور متاحة لهذا اليوم.
             </div>
         @endforelse
     </div>

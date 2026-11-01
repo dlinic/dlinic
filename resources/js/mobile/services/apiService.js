@@ -20,7 +20,6 @@ import { applyClinicColors } from './themeManager.js';
 import { t, getLocale } from './i18n.js';
 import {
     mockClinicConfig,
-    mockPatientHomeData,
     mockBranches,
     mockAvailableSlots
 } from '../mocks/clinicMockData.js';
@@ -523,6 +522,30 @@ export const api = {
 // ------------------------------------------------------------------------------
 
 export const authService = {
+    /** Bridge a successful API login into the server-side session used by Blade pages. */
+    async establishBrowserSession(token, clinic_id, user_type = 'patient') {
+        const csrf = getCsrfToken();
+        const response = await fetch('/mobile/auth/session', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({ clinic_id, user_type }),
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.success) {
+            const error = new Error(result?.message || 'تعذر تفعيل جلسة التطبيق. حاول تسجيل الدخول مرة أخرى.');
+            error.status = response.status;
+            error.errors = result?.errors;
+            throw error;
+        }
+        return result;
+    },
+
     /**
      * Step 1: Check phone number to identify if staff or existing patient
      * POST /api/v1/auth/check-phone
@@ -1262,10 +1285,11 @@ export async function fetchPatientHomeData() {
         if (res && res.success) {
             return res;
         }
-        throw new Error('Patient home endpoint offline');
-    } catch (e) {
-        return mockPatientHomeData;
+    } catch (error) {
+        console.warn('[apiService] Patient home endpoint unavailable; keeping the server-rendered patient data.', error);
     }
+
+    return null;
 }
 
 /**

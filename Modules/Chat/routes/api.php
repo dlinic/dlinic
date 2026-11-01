@@ -14,6 +14,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
 
     // Both: open a conversation and read its messages (also marks incoming as read)
     Route::get('/v1/chat/conversations/{id}/messages', [ChatController::class, 'messages']);
+    Route::get('/v1/chat/conversations/{id}/messages/{messageId}/attachment', [ChatController::class, 'downloadAttachment']);
 
     // Both: send a message in a conversation
     Route::post('/v1/chat/conversations/{id}/messages', [ChatController::class, 'send']);

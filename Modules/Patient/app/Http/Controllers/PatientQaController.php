@@ -6,6 +6,8 @@ namespace Modules\Patient\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
+use App\Models\Clinic;
+use App\Models\Patient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -27,8 +29,9 @@ class PatientQaController extends Controller
     {
         $patientId = $this->resolvePatientId($request);
         $deviceUuid = $request->header('X-Device-UUID', $request->query('device_uuid', session()->getId()));
+        $clinicId = $this->resolveClinicId($request);
 
-        $data = $this->qaService->getOverview($patientId, $deviceUuid);
+        $data = $this->qaService->getOverview($patientId, $deviceUuid, $clinicId);
 
         return response()->json([
             'success' => true,
@@ -40,9 +43,9 @@ class PatientQaController extends Controller
      * 2. Categories with Question Counts
      * GET /api/v1/patient/qa/categories
      */
-    public function categories(): JsonResponse
+    public function categories(Request $request): JsonResponse
     {
-        $categories = $this->qaService->getCategoriesWithCounts();
+        $categories = $this->qaService->getCategoriesWithCounts($this->resolveClinicId($request));
 
         return response()->json([
             'success' => true,
@@ -58,6 +61,7 @@ class PatientQaController extends Controller
     {
         $patientId = $this->resolvePatientId($request);
         $deviceUuid = $request->header('X-Device-UUID', $request->query('device_uuid', session()->getId()));
+        $clinicId = $this->resolveClinicId($request);
 
         $filters = [
             'category_id' => $request->query('category_id', 'all'),
@@ -65,10 +69,10 @@ class PatientQaController extends Controller
             'sort' => $request->query('sort', 'latest'),
         ];
 
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = max(1, min(50, (int) $request->query('per_page', 15)));
 
         if ($request->boolean('paginate', false)) {
-            $paginated = $this->qaService->getPaginatedFaqs($filters, $perPage, $patientId, $deviceUuid);
+            $paginated = $this->qaService->getPaginatedFaqs($filters, $perPage, $patientId, $deviceUuid, $clinicId);
 
             return response()->json([
                 'success' => true,
@@ -82,7 +86,7 @@ class PatientQaController extends Controller
             ]);
         }
 
-        $faqs = $this->qaService->getFaqsList($filters, $patientId, $deviceUuid);
+        $faqs = $this->qaService->getFaqsList($filters, $patientId, $deviceUuid, $clinicId);
 
         return response()->json([
             'success' => true,
@@ -119,12 +123,19 @@ class PatientQaController extends Controller
         }
 
         $patientId = $this->resolvePatientId($request);
+        if (! $patientId) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+        }
+        $clinicId = $this->resolveClinicId($request);
+        if (! $clinicId) {
+            return response()->json(['success' => false, 'message' => 'لا توجد عيادة نشطة مرتبطة بهذا الحساب.'], 422);
+        }
 
-        $question = $this->qaService->submitPatientQuestion($validator->validated(), $patientId);
+        $question = $this->qaService->submitPatientQuestion($validator->validated(), $patientId, $clinicId);
 
         return response()->json([
             'success' => true,
-            'message' => 'تم إرسال استشارتك بنجاح وسيتولى د. أحمد الرد عليها شخصياً.',
+            'message' => 'تم إرسال سؤالك إلى العيادة للمراجعة.',
             'data' => [
                 'id' => $question->id,
                 'question' => $question->question,
@@ -141,9 +152,13 @@ class PatientQaController extends Controller
     public function toggleLike(Request $request, int $id): JsonResponse
     {
         $patientId = $this->resolvePatientId($request);
+        if (! $patientId) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+        }
         $deviceUuid = $request->header('X-Device-UUID', $request->input('device_uuid', session()->getId()));
+        $clinicId = $this->resolveClinicId($request);
 
-        $result = $this->qaService->toggleLike($id, $patientId, $deviceUuid);
+        $result = $this->qaService->toggleLike($id, $patientId, $deviceUuid, $clinicId);
 
         return response()->json([
             'success' => true,
@@ -155,9 +170,9 @@ class PatientQaController extends Controller
      * 6. Increment FAQ Views
      * POST /api/v1/patient/qa/faqs/{id}/view
      */
-    public function incrementView(int $id): JsonResponse
+    public function incrementView(Request $request, int $id): JsonResponse
     {
-        $views = $this->qaService->incrementView($id);
+        $views = $this->qaService->incrementView($id, $this->resolveClinicId($request));
 
         return response()->json([
             'success' => true,
@@ -183,7 +198,7 @@ class PatientQaController extends Controller
             ], 401);
         }
 
-        $questions = $this->qaService->getPatientQuestions($patientId);
+        $questions = $this->qaService->getPatientQuestions($patientId, $this->resolveClinicId($request));
 
         return response()->json([
             'success' => true,
@@ -196,21 +211,45 @@ class PatientQaController extends Controller
      */
     protected function resolvePatientId(Request $request): ?int
     {
-        if (auth()->guard('patient')->check()) {
-            return (int) auth()->guard('patient')->id();
+        $user = $this->currentPatient($request);
+
+        return $user instanceof Patient ? (int) $user->id : null;
+    }
+
+    protected function resolveClinicId(Request $request): ?int
+    {
+        $user = auth()->guard('patient')->user() ?? $request->user();
+        if ($user instanceof Patient) {
+            $actingPatient = $this->resolveActingPatient($request, $user);
+            auth()->guard('patient')->setUser($actingPatient);
+            $request->setUserResolver(fn ($guard = null) => $actingPatient);
+            $clinicId = $actingPatient->clinic_id ? (int) $actingPatient->clinic_id : null;
+        } elseif (function_exists('tenant') && tenant()) {
+            $clinicId = (int) tenant()->id;
+        } else {
+            $candidate = $request->header('X-Clinic-ID') ?? $request->query('clinic_id')
+                ?? session('active_clinic_id') ?? $request->cookie('active_clinic_id');
+            $clinicId = is_scalar($candidate) && preg_match('/^[1-9][0-9]*$/', (string) $candidate)
+                ? (int) $candidate
+                : null;
         }
 
-        if (auth()->guard('sanctum')->check()) {
-            $user = auth()->guard('sanctum')->user();
-            if ($user instanceof \App\Models\Patient) {
-                return (int) $user->id;
-            }
+        return $clinicId && Clinic::whereKey($clinicId)->where('status', 'active')->exists()
+            ? $clinicId
+            : null;
+    }
+
+    protected function currentPatient(Request $request): ?Patient
+    {
+        $user = auth()->guard('patient')->user() ?? $request->user();
+        if (! $user instanceof Patient) {
+            return null;
         }
 
-        if ($request->has('patient_id')) {
-            return (int) $request->input('patient_id');
-        }
+        $patient = $this->resolveActingPatient($request, $user);
+        auth()->guard('patient')->setUser($patient);
+        $request->setUserResolver(fn ($guard = null) => $patient);
 
-        return session('active_patient_id') ?: null;
+        return $patient;
     }
 }

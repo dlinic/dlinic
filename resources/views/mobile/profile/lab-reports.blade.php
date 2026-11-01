@@ -19,12 +19,12 @@
             
             <!-- 1. شريط إحصائي علوي مع زر رفع التقرير وطلبات الطبيب -->
             <x-mobile.profile.lab-reports.header-stats 
-                :totalFiles="$data['total_files'] ?? 5" 
+                :totalFiles="$data['total_files'] ?? 0"
             />
 
             <!-- 2. فلاتر التبويب السريع التفاعلية -->
             <x-mobile.profile.lab-reports.filter-tabs 
-                :categories="['الكل (5)', 'تحاليل دم (3)', 'أشعة وموجات (1)', 'رسم قلب (1)']" 
+                :categories="$data['categories'] ?? ['الكل (0)']"
                 :activeIndex="0" 
             />
 
@@ -34,6 +34,9 @@
                     <x-mobile.profile.lab-reports.report-card :report="$report" />
                 @endforeach
             </div>
+            @if (empty($data['reports']))
+                <div class="bg-clinic-card rounded-3xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">لا توجد تقارير مختبر أو أشعة مسجلة في ملفك حالياً.</div>
+            @endif
 
             <!-- حالة عدم وجود نتائج عند الفلترة -->
             <div id="lab-empty-filter-state" class="hidden bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2 py-10">
@@ -49,9 +52,6 @@
 
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
-        <x-mobile.profile.lab-reports.upload-modal />
-        <x-mobile.profile.lab-reports.preview-modal />
-        <x-mobile.profile.lab-reports.doctor-requests-modal />
     </x-slot:modals>
 
     @push('scripts')
@@ -96,43 +96,6 @@
                     }
                 });
             });
-
-            // 🌟 2. التحكم بمودال الرفع
-            const uploadModal = document.getElementById('lab-upload-modal');
-            const previewBox = document.getElementById('lab-upload-preview-box');
-            const previewFilename = document.getElementById('lab-upload-filename');
-            const fileInput = document.getElementById('lab-file-input');
-
-            window.openLabUploadModal = function() {
-                if (uploadModal) uploadModal.classList.remove('hidden');
-            };
-
-            window.closeLabUploadModal = function() {
-                if (uploadModal) uploadModal.classList.add('hidden');
-            };
-
-            window.handleLabFileSelected = function(input) {
-                if (input.files && input.files[0]) {
-                    if (previewFilename) previewFilename.textContent = input.files[0].name;
-                    if (previewBox) {
-                        previewBox.classList.remove('hidden');
-                        previewBox.classList.add('flex');
-                    }
-                }
-            };
-
-            window.resetLabUploadFile = function() {
-                if (fileInput) fileInput.value = '';
-                if (previewBox) {
-                    previewBox.classList.add('hidden');
-                    previewBox.classList.remove('flex');
-                }
-            };
-
-            window.submitLabReport = function() {
-                alert('تم استلام التقرير الطبي وجاري إضافته وتوثيقه في ملفك الطبي!');
-                window.closeLabUploadModal();
-            };
 
             // 🌟 3. التحكم بمودال المعاينة (Bottom Sheet)
             const previewModal = document.getElementById('lab-preview-modal');

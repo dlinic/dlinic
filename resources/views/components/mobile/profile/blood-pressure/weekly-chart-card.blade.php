@@ -1,18 +1,10 @@
 @props([
     'points' => [],
-    'average' => '121/80'
+    'average' => '—'
 ])
 
 @php
-    $chartPoints = !empty($points) ? $points : [
-        ['day' => 'السبت', 'sys' => 125, 'dia' => 82, 'hr' => 76, 'status' => 'طبيعي'],
-        ['day' => 'الأحد', 'sys' => 122, 'dia' => 80, 'hr' => 72, 'status' => 'طبيعي'],
-        ['day' => 'الإثنين', 'sys' => 118, 'dia' => 78, 'hr' => 70, 'status' => 'مثالي'],
-        ['day' => 'الثلاثاء', 'sys' => 130, 'dia' => 85, 'hr' => 82, 'status' => 'مرتفع طفيفاً'],
-        ['day' => 'الأربعاء', 'sys' => 124, 'dia' => 81, 'hr' => 75, 'status' => 'طبيعي'],
-        ['day' => 'الخميس', 'sys' => 120, 'dia' => 80, 'hr' => 74, 'status' => 'طبيعي'],
-        ['day' => 'الجمعة', 'sys' => 119, 'dia' => 79, 'hr' => 71, 'status' => 'مثالي'],
-    ];
+    $chartPoints = $points;
 @endphp
 
 <!-- 🌟 بطاقة الرسم البياني الأسبوعي لمستويات ضغط الدم (تصميم نقي وواضح) -->
@@ -27,7 +19,10 @@
         <span class="text-[10px] text-clinic-primary font-bold font-mono" dir="ltr">متوسط: {{ $average }} mmHg</span>
     </div>
 
-    <!-- حاوية الرسم البياني بدون أي تداخل نصوص -->
+    @if (empty($chartPoints))
+        <p class="text-xs text-clinic-muted text-center py-6">سيظهر الرسم بعد تسجيل قياسات فعلية.</p>
+    @else
+    <!-- حاوية الرسم البياني -->
     <div class="space-y-3">
         
         <!-- منطقة الرسم والأعمدة البيانية -->
@@ -89,5 +84,6 @@
         </div>
 
     </div>
+    @endif
 
 </div>

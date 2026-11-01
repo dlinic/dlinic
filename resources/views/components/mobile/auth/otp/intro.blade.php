@@ -1,5 +1,5 @@
 @props([
-    'phone' => '01012345678',
+    'phone' => '',
     'digitsCount' => 6,
     'doctorName' => null,
     'doctorSpecialty' => null,
@@ -22,6 +22,7 @@
     </div>
     
     <!-- Unified Phone Badge -->
+    @if ($phone !== '')
     <div class="pt-1 flex items-center justify-center">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-clinic-card border border-clinic-border shadow-2xs text-xs">
             <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0" aria-hidden="true">sms</span>
@@ -29,4 +30,5 @@
             <span class="font-black text-clinic-text font-mono text-xs tracking-wider" dir="ltr">{{ $phone }}</span>
         </div>
     </div>
+    @endif
 </div>

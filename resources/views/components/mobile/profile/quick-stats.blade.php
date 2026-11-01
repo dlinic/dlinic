@@ -6,8 +6,8 @@
     $items = [
         [
             'label' => $stats[0]['label'] ?? 'الكشوفات',
-            'value' => $stats[0]['value'] ?? '4',
-            'status' => $stats[0]['status'] ?? 'زيارات مكتملة',
+            'value' => $stats[0]['value'] ?? '0',
+            'status' => $stats[0]['status'] ?? 'لا توجد بيانات',
             'icon' => 'calendar_month',
             'url' => route('mobile.appointments'),
             'iconBg' => 'bg-clinic-primary-soft text-clinic-primary',
@@ -15,8 +15,8 @@
         ],
         [
             'label' => $stats[1]['label'] ?? 'الروشتات',
-            'value' => $stats[1]['value'] ?? '3',
-            'status' => $stats[1]['status'] ?? 'أدوية نشطة',
+            'value' => $stats[1]['value'] ?? '0',
+            'status' => $stats[1]['status'] ?? 'لا توجد بيانات',
             'icon' => 'prescriptions',
             'url' => '/mobile/profile/prescriptions',
             'iconBg' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -24,8 +24,8 @@
         ],
         [
             'label' => $stats[2]['label'] ?? 'التقارير',
-            'value' => $stats[2]['value'] ?? '5',
-            'status' => $stats[2]['status'] ?? 'ملفات وأشعة',
+            'value' => $stats[2]['value'] ?? '0',
+            'status' => $stats[2]['status'] ?? 'لا توجد بيانات',
             'icon' => 'description',
             'url' => '/mobile/profile/lab-reports',
             'iconBg' => 'bg-purple-500/10 text-purple-600 dark:text-purple-400',

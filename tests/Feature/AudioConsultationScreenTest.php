@@ -4,16 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Clinic;
+use App\Models\Patient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AudioConsultationScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test Audio Consultation Screen renders successfully with all components.
      */
     public function test_audio_consultation_screen_renders_successfully(): void
     {
-        $response = $this->get('/mobile/telehealth/audio-call');
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->withSession(['active_clinic_id' => $clinic->id])
+            ->get('/mobile/telehealth/audio-call');
 
         $response->assertOk();
 

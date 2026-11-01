@@ -48,8 +48,6 @@
                 <x-mobile.auth.register.gender-age-row
                     genderName="gender"
                     birthDateName="birth_date"
-                    selectedGender="male"
-                    defaultBirthDate="1995-05-15"
                 />
 
                 <!-- Password Field -->

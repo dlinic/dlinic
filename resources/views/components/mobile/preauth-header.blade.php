@@ -30,7 +30,8 @@
     ==============================================================================
 --}}
 <header
-    class="bg-clinic-card/95 backdrop-blur-md border-b border-clinic-border px-3.5 pt-safe-header sm:pt-safe-header-reset pb-2.5 flex items-center justify-between gap-2.5 flex-shrink-0 z-40 select-none w-full">
+    style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));"
+    class="bg-clinic-card/95 backdrop-blur-md border-b border-clinic-border px-3.5 pt-safe-header pb-2.5 flex items-center justify-between gap-2.5 flex-shrink-0 z-40 select-none w-full">
 
     <!-- Start Identity / Back Navigation (Start aligned) -->
     <div class="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">

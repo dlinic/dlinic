@@ -2,16 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Models\Clinic;
+use App\Models\Patient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AppointmentDetailsScreenTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test Appointment Details Screen Renders Successfully.
      */
     public function test_appointment_details_screen_renders_successfully(): void
     {
-        $response = $this->get('/mobile/booking/appointment-details');
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->get('/mobile/booking/appointment-details');
 
         $response->assertStatus(200);
         $response->assertSee('تذكرة الكشف والباركود');
@@ -27,7 +36,11 @@ class AppointmentDetailsScreenTest extends TestCase
      */
     public function test_appointment_details_screen_with_custom_code(): void
     {
-        $response = $this->get('/mobile/booking/appointment-details?booking_code=APT-CUSTOM-777');
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->get('/mobile/booking/appointment-details?booking_code=APT-CUSTOM-777');
 
         $response->assertStatus(200);
         $response->assertSee('لا يوجد موعد محدد');

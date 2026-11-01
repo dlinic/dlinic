@@ -42,6 +42,7 @@ class BookingFlowController extends Controller
         $id = $request->validated('appointment_id');
 
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null);
+        abort_unless($appointment, 404, 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.');
         if ($appointment && $appointment->payment_status === 'paid') {
             return redirect()->route('mobile.booking.success', [
                 'booking_code' => $appointment->booking_code,
@@ -58,6 +59,7 @@ class BookingFlowController extends Controller
     {
         $code = $request->validated('booking_code') ?? $request->validated('code');
         $id = $request->validated('appointment_id');
+        abort_unless($this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null), 404, 'لا يوجد حجز مرتبط بهذه الصفحة.');
         $data = $this->bookingFlowService->getBookingSuccessData($code, $id);
 
         return view('mobile.booking.success', compact('data'));

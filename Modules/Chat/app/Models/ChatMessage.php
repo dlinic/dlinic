@@ -35,6 +35,15 @@ class ChatMessage extends Model
         'attachment_url',
     ];
 
+    public function getConnectionName(): ?string
+    {
+        if (app()->runningUnitTests() || ! config('tenancy.multi_database', true)) {
+            return null;
+        }
+
+        return config('tenancy.tenant_connection', 'tenant');
+    }
+
     /**
      * Accessor: Full public URL for the attachment or voice file.
      * رابط مباشر للملف أو التسجيل الصوتي يقدر الفرونت إند يشغله أو يحمله مباشرة
@@ -50,7 +59,7 @@ class ChatMessage extends Model
             return $this->attachment_path;
         }
 
-        return url('storage/'.ltrim($this->attachment_path, '/'));
+        return url('/api/v1/chat/conversations/'.$this->chat_conversation_id.'/messages/'.$this->id.'/attachment');
     }
 
     /**

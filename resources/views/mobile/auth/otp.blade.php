@@ -1,5 +1,6 @@
 @php
-    $phone = '01012345678';
+    $phone = request()->query('phone', '');
+    $phone = is_string($phone) && preg_match('/^\\+?[0-9]{7,15}$/', $phone) ? $phone : '';
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">

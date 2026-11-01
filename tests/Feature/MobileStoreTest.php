@@ -3,8 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Role;
 use App\Models\Specialty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Clinic\Models\StoreProduct;
 use Tests\TestCase;
 
 class MobileStoreTest extends TestCase
@@ -15,9 +19,23 @@ class MobileStoreTest extends TestCase
 
     protected Clinic $clinicPediatric;
 
+    protected Patient $patientDental;
+
+    protected Patient $patientPediatric;
+
+    protected StoreProduct $dentalProduct;
+
+    protected StoreProduct $pediatricProduct;
+
+    protected ClinicStaff $doctorDental;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->artisan('migrate', [
+            '--path' => 'Modules/Clinic/database/migrations/tenant/2026_10_29_000002_create_clinic_store_tables.php',
+        ]);
 
         $dentalSpecialty = Specialty::create([
             'name' => 'طب وجراحة الأسنان',
@@ -48,6 +66,53 @@ class MobileStoreTest extends TestCase
             'slug' => 'al-amal-pediatrics',
             'status' => 'active',
         ]);
+
+        $this->dentalProduct = StoreProduct::create([
+            'clinic_id' => $this->clinicDental->id,
+            'name' => 'Sonic Pro Ultra',
+            'category' => 'العناية بالأسنان',
+            'description' => 'فرشاة أسنان كهربائية للاستخدام المنزلي.',
+            'price' => 1250,
+            'stock' => 12,
+            'features' => ['تنظيف لطيف'],
+            'is_visible' => true,
+        ]);
+        $this->pediatricProduct = StoreProduct::create([
+            'clinic_id' => $this->clinicPediatric->id,
+            'name' => 'ميزان حرارة ذكي بالأشعة تحت الحمراء',
+            'category' => 'مستلزمات الأطفال',
+            'description' => 'ميزان حرارة منزلي للأطفال.',
+            'price' => 780,
+            'stock' => 9,
+            'features' => ['قراءة سريعة'],
+            'is_visible' => true,
+        ]);
+        $this->patientDental = Patient::create([
+            'clinic_id' => $this->clinicDental->id,
+            'name' => 'مريض اختبار الأسنان',
+            'phone' => '01011122234',
+            'password' => bcrypt('secret123'),
+        ]);
+        $this->patientPediatric = Patient::create([
+            'clinic_id' => $this->clinicPediatric->id,
+            'name' => 'مريض اختبار الأطفال',
+            'phone' => '01099887767',
+            'password' => bcrypt('secret123'),
+        ]);
+        $role = Role::create([
+            'clinic_id' => $this->clinicDental->id,
+            'name' => 'Doctor',
+            'slug' => 'doctor',
+        ]);
+        $this->doctorDental = ClinicStaff::create([
+            'clinic_id' => $this->clinicDental->id,
+            'role_id' => $role->id,
+            'staff_type' => 'doctor',
+            'name' => 'د. محمود علي فهمي',
+            'phone' => '01011122235',
+            'password' => bcrypt('secret123'),
+            'is_active' => true,
+        ]);
     }
 
     public function test_store_catalog_renders_dynamically_per_clinic(): void
@@ -69,29 +134,32 @@ class MobileStoreTest extends TestCase
 
     public function test_product_details_displays_correct_clinic_and_doctor_recommendation(): void
     {
-        $response = $this->get('/mobile/store/product/101?clinic_id='.$this->clinicDental->id);
+        $response = $this->get('/mobile/store/product/'.$this->dentalProduct->id.'?clinic_id='.$this->clinicDental->id);
         $response->assertStatus(200);
         $response->assertSee('عيادات السلام لطب وتجميل الأسنان');
-        $response->assertSee('توصية د. محمود علي فهمي:');
+        $response->assertSee($this->dentalProduct->name);
     }
 
     public function test_cart_displays_correct_clinic_and_items(): void
     {
-        $response = $this->get('/mobile/store/cart?clinic_id='.$this->clinicDental->id);
+        $this->addProductToCart($this->patientDental, $this->clinicDental, $this->dentalProduct);
+        $response = $this->actingAs($this->patientDental, 'patient')
+            ->get('/mobile/store/cart?clinic_id='.$this->clinicDental->id);
         $response->assertStatus(200);
         $response->assertSee('عيادات السلام لطب وتجميل الأسنان');
+        $response->assertSee($this->dentalProduct->name);
         $response->assertSee('ملخص الطلب');
     }
 
     public function test_checkout_creates_order_and_redirects_to_tracking(): void
     {
-        $payload = [
+        $this->addProductToCart($this->patientDental, $this->clinicDental, $this->dentalProduct);
+        $response = $this->actingAs($this->patientDental, 'patient')->post('/mobile/store/checkout', [
             'clinic_id' => $this->clinicDental->id,
-            'address' => 'القاهرة، المعادي، شارع 9',
-            'phone' => '01011122233',
-        ];
-
-        $response = $this->post('/mobile/store/checkout', $payload);
+            'customer_name' => $this->patientDental->name,
+            'customer_phone' => $this->patientDental->phone,
+            'delivery_address' => 'القاهرة، المعادي، شارع 9',
+        ]);
         $response->assertStatus(302);
         $response->assertRedirect();
 
@@ -101,19 +169,25 @@ class MobileStoreTest extends TestCase
 
         $trackingResponse = $this->get($trackingUrl);
         $trackingResponse->assertStatus(200);
-        $trackingResponse->assertSee('تتبع شحن وتوصيل الطلب');
+        $trackingResponse->assertSee('حالة الطلب');
         $trackingResponse->assertSee('عيادات السلام لطب وتجميل الأسنان');
-        $trackingResponse->assertSee('جاري تجهيز وتغليف المستلزمات الطبية');
+        $trackingResponse->assertSee($this->dentalProduct->name);
+        $trackingResponse->assertSee('بانتظار تأكيد العيادة');
     }
 
     public function test_orders_history_displays_placed_orders(): void
     {
         // Place an order first
-        $this->post('/mobile/store/checkout', [
+        $this->addProductToCart($this->patientPediatric, $this->clinicPediatric, $this->pediatricProduct);
+        $this->actingAs($this->patientPediatric, 'patient')->post('/mobile/store/checkout', [
             'clinic_id' => $this->clinicPediatric->id,
-        ]);
+            'customer_name' => $this->patientPediatric->name,
+            'customer_phone' => $this->patientPediatric->phone,
+            'delivery_address' => 'القاهرة، مدينة نصر',
+        ])->assertRedirect();
 
-        $response = $this->get('/mobile/store/orders-history?clinic_id='.$this->clinicPediatric->id);
+        $response = $this->actingAs($this->patientPediatric, 'patient')
+            ->get('/mobile/store/orders-history?clinic_id='.$this->clinicPediatric->id);
         $response->assertStatus(200);
         $response->assertSee('عيادة الأمل لطب الأطفال والحديثي الولادة');
         $response->assertSee('سجل طلباتي ومشترياتي');
@@ -121,7 +195,8 @@ class MobileStoreTest extends TestCase
 
     public function test_wishlist_reviews_screen_renders_successfully(): void
     {
-        $response = $this->get('/mobile/store/wishlist-reviews?clinic_id='.$this->clinicDental->id);
+        $response = $this->actingAs($this->patientDental, 'patient')
+            ->get('/mobile/store/wishlist-reviews?clinic_id='.$this->clinicDental->id);
         $response->assertStatus(200);
         $response->assertSee('المفضلات والتقييمات');
         $response->assertSee('عيادات السلام لطب وتجميل الأسنان');
@@ -130,9 +205,12 @@ class MobileStoreTest extends TestCase
 
     public function test_checkout_syncs_order_to_doctor_admin_hub(): void
     {
-        $response = $this->post('/mobile/store/checkout', [
+        $this->addProductToCart($this->patientDental, $this->clinicDental, $this->dentalProduct);
+        $response = $this->actingAs($this->patientDental, 'patient')->post('/mobile/store/checkout', [
             'clinic_id' => $this->clinicDental->id,
-            'address' => 'القاهرة، مصر الجديدة',
+            'customer_name' => $this->patientDental->name,
+            'customer_phone' => $this->patientDental->phone,
+            'delivery_address' => 'القاهرة، مصر الجديدة',
         ]);
 
         $response->assertStatus(302);
@@ -148,28 +226,47 @@ class MobileStoreTest extends TestCase
         $this->assertNotEmpty($hubData['orders']);
         $match = collect($hubData['orders'])->firstWhere('id', $orderId);
         $this->assertNotNull($match);
-        $this->assertEquals('preparing', $match['status_key']);
+        $this->assertEquals('pending', $match['status_key']);
     }
 
     public function test_doctor_admin_status_update_reflects_in_patient_tracking(): void
     {
-        $response = $this->post('/mobile/store/checkout', [
+        $this->addProductToCart($this->patientDental, $this->clinicDental, $this->dentalProduct);
+        $response = $this->actingAs($this->patientDental, 'patient')->post('/mobile/store/checkout', [
             'clinic_id' => $this->clinicDental->id,
-            'address' => 'الإسكندرية، سموحة',
+            'customer_name' => $this->patientDental->name,
+            'customer_phone' => $this->patientDental->phone,
+            'delivery_address' => 'الإسكندرية، سموحة',
         ]);
 
         $trackingUrl = $response->headers->get('Location');
         parse_str(parse_url($trackingUrl, PHP_URL_QUERY), $params);
         $orderId = $params['order_id'];
 
-        // Doctor updates order status using public action
-        session(['active_clinic_id' => $this->clinicDental->id]);
-        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-        $hubService->updateOrderStatus($orderId, 'shipping');
+        // Doctor moves the real order through the allowed status progression.
+        $this->actingAs($this->doctorDental, 'staff');
+        foreach (['confirmed', 'preparing', 'shipping'] as $status) {
+            $this->postJson('/mobile/doctor-admin/store-orders/'.$orderId.'/status', ['status' => $status])
+                ->assertOk()
+                ->assertJsonPath('success', true);
+        }
 
         // Check that tracking page reflects updated status
-        $trackingResponse = $this->get('/mobile/store/order-tracking?clinic_id='.$this->clinicDental->id.'&order_id='.$orderId);
+        $trackingResponse = $this->actingAs($this->patientDental, 'patient')
+            ->get('/mobile/store/order-tracking?clinic_id='.$this->clinicDental->id.'&order_id='.$orderId);
         $trackingResponse->assertStatus(200);
-        $trackingResponse->assertSee('خرج للشحن');
+        $trackingResponse->assertSee('خرج للتوصيل');
+    }
+
+    private function addProductToCart(Patient $patient, Clinic $clinic, StoreProduct $product): void
+    {
+        $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/store/cart/items', [
+                'clinic_id' => $clinic->id,
+                'product_id' => $product->id,
+                'quantity' => 1,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
     }
 }

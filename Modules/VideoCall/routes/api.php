@@ -15,6 +15,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->prefix('v1/video-cal
     Route::get('/bootstrap',              [VideoCallController::class, 'bootstrapByRoom']);
     Route::get('/ice-servers',              [VideoCallController::class, 'getIceServers']);
     Route::post('/{id}/signal',             [VideoCallController::class, 'signal']);
+    Route::get('/{id}/signals',              [VideoCallController::class, 'pollSignals']);
     Route::post('/{id}/start',              [VideoCallController::class, 'startCall']);
     Route::post('/{id}/end',                [VideoCallController::class, 'endCall']);
 

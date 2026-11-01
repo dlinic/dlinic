@@ -26,7 +26,7 @@
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="preferences-page-root">
 
         <!-- 🔹 Top Brand Header -->
-        <header class="w-full pt-12 pb-3 px-6 flex items-center justify-center shrink-0">
+        <header class="w-full pb-3 px-6 flex items-center justify-center shrink-0 pt-safe-header" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
             <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}"
                  alt="Dlinic"
                  class="h-28 w-auto object-contain drop-shadow-sm" />
