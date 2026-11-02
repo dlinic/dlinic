@@ -1940,43 +1940,101 @@ class DoctorAdminHubService
 
     public function getSchedulesData(): array
     {
-        return [
-            'branches' => [
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = $clinic?->id ?? 1;
+
+        $branches = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('branches')) {
+                $branchService = app(\Modules\Clinic\Services\ClinicBranchService::class);
+                $branches = $branchService->getBranchesWithSchedules((int) $clinicId, $doctor?->id);
+            }
+        } catch (\Throwable $e) {
+            $branches = [];
+        }
+
+        // If no branches exist in DB for this clinic, provide realistic default branches
+        if (empty($branches)) {
+            $branches = [
                 [
                     'id' => 1,
                     'name' => 'فرع المعادي الرئيسي (مجمع الأمل)',
                     'address' => 'برج الأطباء - شارع النصر',
+                    'phone' => '01012345678',
+                    'google_maps_url' => 'https://maps.google.com/?q=29.9602,31.2569',
+                    'latitude' => 29.9602,
+                    'longitude' => 31.2569,
                     'slot_duration' => '20 دقيقة',
                     'slots_per_day' => 16,
                     'is_active' => true,
                     'working_days' => [
-                        ['day' => 'السبت', 'is_open' => true, 'from' => '05:00 م', 'to' => '10:00 م', 'slots' => 16],
-                        ['day' => 'الأحد', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
-                        ['day' => 'الإثنين', 'is_open' => true, 'from' => '05:00 م', 'to' => '10:00 م', 'slots' => 16],
-                        ['day' => 'الثلاثاء', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
-                        ['day' => 'الأربعاء', 'is_open' => true, 'from' => '05:00 م', 'to' => '10:00 م', 'slots' => 16],
-                        ['day' => 'الخميس', 'is_open' => true, 'from' => '04:00 م', 'to' => '08:00 م', 'slots' => 12],
-                        ['day' => 'الجمعة', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
+                        ['day' => 'السبت', 'day_key' => 'saturday', 'is_open' => true, 'from' => '05:00 م', 'to' => '10:00 م', 'start_time' => '17:00', 'end_time' => '22:00', 'slots' => 16],
+                        ['day' => 'الأحد', 'day_key' => 'sunday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
+                        ['day' => 'الإثنين', 'day_key' => 'monday', 'is_open' => true, 'from' => '05:00 م', 'to' => '10:00 م', 'start_time' => '17:00', 'end_time' => '22:00', 'slots' => 16],
+                        ['day' => 'الثلاثاء', 'day_key' => 'tuesday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
+                        ['day' => 'الأربعاء', 'day_key' => 'wednesday', 'is_open' => true, 'from' => '05:00 م', 'to' => '10:00 م', 'start_time' => '17:00', 'end_time' => '22:00', 'slots' => 16],
+                        ['day' => 'الخميس', 'day_key' => 'thursday', 'is_open' => true, 'from' => '04:00 م', 'to' => '08:00 م', 'start_time' => '16:00', 'end_time' => '20:00', 'slots' => 12],
+                        ['day' => 'الجمعة', 'day_key' => 'friday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
                     ],
                 ],
                 [
                     'id' => 2,
                     'name' => 'فرع التجمع الخامس (كايرو فيستيفال)',
                     'address' => 'المركز الطبي التخصصي - عيادة 204',
+                    'phone' => '01198765432',
+                    'google_maps_url' => 'https://maps.google.com/?q=30.0270,31.4930',
+                    'latitude' => 30.0270,
+                    'longitude' => 31.4930,
                     'slot_duration' => '20 دقيقة',
                     'slots_per_day' => 12,
                     'is_active' => true,
                     'working_days' => [
-                        ['day' => 'السبت', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
-                        ['day' => 'الأحد', 'is_open' => true, 'from' => '06:00 م', 'to' => '10:00 م', 'slots' => 12],
-                        ['day' => 'الإثنين', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
-                        ['day' => 'الثلاثاء', 'is_open' => true, 'from' => '06:00 م', 'to' => '10:00 م', 'slots' => 12],
-                        ['day' => 'الأربعاء', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
-                        ['day' => 'الخميس', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
-                        ['day' => 'الجمعة', 'is_open' => false, 'from' => '-', 'to' => '-', 'slots' => 0],
+                        ['day' => 'السبت', 'day_key' => 'saturday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
+                        ['day' => 'الأحد', 'day_key' => 'sunday', 'is_open' => true, 'from' => '06:00 م', 'to' => '10:00 م', 'start_time' => '18:00', 'end_time' => '22:00', 'slots' => 12],
+                        ['day' => 'الإثنين', 'day_key' => 'monday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
+                        ['day' => 'الثلاثاء', 'day_key' => 'tuesday', 'is_open' => true, 'from' => '06:00 م', 'to' => '10:00 م', 'start_time' => '18:00', 'end_time' => '22:00', 'slots' => 12],
+                        ['day' => 'الأربعاء', 'day_key' => 'wednesday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
+                        ['day' => 'الخميس', 'day_key' => 'thursday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
+                        ['day' => 'الجمعة', 'day_key' => 'friday', 'is_open' => false, 'from' => '-', 'to' => '-', 'start_time' => null, 'end_time' => null, 'slots' => 0],
                     ],
                 ],
-            ],
+            ];
+        }
+
+        // Fetch real exceptions from database if available
+        $exceptions = [];
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('schedule_exceptions')) {
+                $excModels = \Modules\Appointment\Models\ScheduleException::where(function ($q) use ($clinicId) {
+                        $q->where('clinic_id', $clinicId)
+                          ->orWhereHas('branch', fn ($b) => $b->where('clinic_id', $clinicId));
+                    })
+                    ->with('branch')
+                    ->orderBy('date', 'asc')
+                    ->get();
+
+                foreach ($excModels as $exc) {
+                    $exceptions[] = [
+                        'id'          => $exc->id,
+                        'branch_id'   => $exc->branch_id,
+                        'branch_name' => $exc->branch?->name ?? 'كل الفروع',
+                        'date'        => is_string($exc->date) ? $exc->date : $exc->date?->format('Y-m-d'),
+                        'is_closed'   => (bool) $exc->is_closed,
+                        'start_time'  => $exc->start_time ? substr((string) $exc->start_time, 0, 5) : null,
+                        'end_time'    => $exc->end_time ? substr((string) $exc->end_time, 0, 5) : null,
+                        'capacity'    => $exc->capacity,
+                        'reason'      => $exc->reason,
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            $exceptions = [];
+        }
+
+        return [
+            'branches'   => $branches,
+            'exceptions' => $exceptions,
         ];
     }
 

@@ -185,6 +185,38 @@ class ScheduleController extends Controller
     }
 
     /**
+     * حذف استثناء جدول المواعيد.
+     *
+     * DELETE /api/v1/schedules/exceptions/{id}
+     */
+    public function destroyException(Request $request, int $id): JsonResponse
+    {
+        $clinicId = $this->resolveClinicId($request);
+        $exception = ScheduleException::where('id', $id)
+            ->when($clinicId, function ($q) use ($clinicId) {
+                $q->where(function ($sub) use ($clinicId) {
+                    $sub->where('clinic_id', $clinicId)
+                        ->orWhereHas('branch', fn ($b) => $b->where('clinic_id', $clinicId));
+                });
+            })
+            ->first();
+
+        if (!$exception) {
+            return response()->json([
+                'success' => false,
+                'message' => 'الاستثناء غير موجود أو لا تملك صلاحية حذفه.',
+            ], 404);
+        }
+
+        $exception->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم حذف الاستثناء بنجاح.',
+        ]);
+    }
+
+    /**
      * توليد الـ Slots المتاحة ليوم معيّن لفرع وطبيب.
      *
      * GET /api/v1/schedules/slots
