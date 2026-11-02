@@ -105,7 +105,30 @@ class DoctorAdminHubController extends Controller
 
     public function schedules(): View
     {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $apiToken = null;
+
+        if ($doctor && $clinic) {
+            $apiToken = session('auth_token') ?? session('mobile_doctor_api_token');
+            if (!$apiToken) {
+                try {
+                    $plainToken = $doctor->createToken('doctor-mobile-session', [
+                        'guard:clinic_staff',
+                        'clinic:' . $clinic->id,
+                    ])->plainTextToken;
+                    session(['mobile_doctor_api_token' => $plainToken, 'auth_token' => $plainToken]);
+                    $apiToken = $plainToken;
+                } catch (\Throwable $e) {
+                    // ignore if token creation fails
+                }
+            }
+        }
+
         $data = $this->adminHubService->getSchedulesData();
+        $data['clinic_id'] = $clinic?->id ?? 1;
+        $data['api_token'] = $apiToken;
+
         return view('mobile.doctor-admin.schedules', compact('data'));
     }
 

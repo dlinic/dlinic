@@ -97,4 +97,53 @@ class BranchController extends Controller
             'data'      => $branches,
         ]);
     }
+
+    /**
+     * Store a new branch.
+     *
+     * POST /api/v1/branches
+     */
+    public function store(\Modules\Clinic\Http\Requests\StoreBranchRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $clinicId = $request->header('X-Clinic-ID')
+            ?? $request->route('clinic_id')
+            ?? $request->input('clinic_id')
+            ?? optional($user)->clinic_id;
+
+        if (!$clinicId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
+            ], 400);
+        }
+
+        $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
+
+        if (!$clinic) {
+            return response()->json([
+                'success' => false,
+                'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+            ], 404);
+        }
+
+        $validated = $request->validated();
+        $branch = Branch::create([
+            'clinic_id'       => $clinic->id,
+            'name'            => $validated['name'],
+            'phone'           => $validated['phone'] ?? null,
+            'address'         => $validated['address'],
+            'google_maps_url' => $validated['google_maps_url'] ?? null,
+            'latitude'        => $validated['latitude'] ?? null,
+            'longitude'       => $validated['longitude'] ?? null,
+            'status'          => $validated['status'] ?? 'active',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم إنشاء وإضافة الفرع بنجاح.',
+            'data'    => new \App\Http\Resources\Api\BranchResource($branch),
+        ], 201);
+    }
 }

@@ -119,7 +119,29 @@ Route::prefix('v1/doctor')->middleware([
     Route::get('/branches', [DoctorStaffManagementController::class, 'listBranches']);
 });
 
-// Clinic Branches
+// Clinic Branches & Weekly Schedules
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
-    Route::get('/v1/branches', [BranchController::class, 'index']);
+    Route::get('/v1/branches', [BranchController::class, 'index'])->name('api.v1.branches.index');
+    Route::post('/v1/branches', [BranchController::class, 'store'])
+        ->middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')
+        ->name('api.v1.branches.store');
+    Route::post('/v1/doctor/branches', [BranchController::class, 'store'])
+        ->middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')
+        ->name('api.v1.doctor.branches.store');
+
+    // Branches & Weekly Schedules for Tabs Screen (schedules table)
+    Route::get('/v1/branches/schedules', [BranchController::class, 'schedules'])
+        ->middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')
+        ->name('api.v1.branches.schedules');
+    Route::get('/v1/doctor/branches-schedules', [BranchController::class, 'schedules'])
+        ->middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')
+        ->name('api.v1.doctor.branches.schedules');
+
+    // Update Weekly Schedule for a Branch
+    Route::match(['put', 'post'], '/v1/branches/{branch}/schedules', [BranchController::class, 'updateSchedule'])
+        ->middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')
+        ->name('api.v1.branches.schedules.update');
+    Route::match(['put', 'post'], '/v1/doctor/branches/{branch}/schedules', [BranchController::class, 'updateSchedule'])
+        ->middleware('staff.permission:manage_branch_schedule,manage_clinic_settings')
+        ->name('api.v1.doctor.branches.schedules.update');
 });

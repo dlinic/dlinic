@@ -6,12 +6,23 @@ namespace Modules\Clinic\Services;
 
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ClinicBranchService
 {
+    public const WEEK_DAYS = [
+        'saturday'  => 'السبت',
+        'sunday'    => 'الأحد',
+        'monday'    => 'الإثنين',
+        'tuesday'   => 'الثلاثاء',
+        'wednesday' => 'الأربعاء',
+        'thursday'  => 'الخميس',
+        'friday'    => 'الجمعة',
+    ];
     /**
      * Verify user authorization for accessing the given clinic workspace.
      *
@@ -89,6 +100,219 @@ class ClinicBranchService
             ->where('id', $branchId)
             ->where('status', 'active')
             ->first();
+    }
+
+    /**
+     * Create a new branch for the clinic.
+     */
+    public function createBranch(int $clinicId, array $data, ?Authenticatable $user = null): Branch
+    {
+        $branch = Branch::create([
+            'clinic_id'       => $clinicId,
+            'name'            => $data['name'],
+            'phone'           => $data['phone'] ?? null,
+            'address'         => $data['address'],
+            'google_maps_url' => $data['google_maps_url'] ?? null,
+            'latitude'        => isset($data['latitude']) && $data['latitude'] !== '' ? $data['latitude'] : null,
+            'longitude'       => isset($data['longitude']) && $data['longitude'] !== '' ? $data['longitude'] : null,
+            'status'          => $data['status'] ?? 'active',
+        ]);
+
+        // Attach creator to the new branch if they are clinic staff
+        if ($user && ($user instanceof \App\Models\ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff)) {
+            $branch->staff()->syncWithoutDetaching([$user->id]);
+        }
+
+        // Always attach the clinic's doctor(s) to the new branch
+        $doctorIds = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+            ->where('staff_type', 'doctor')
+            ->pluck('id')
+            ->toArray();
+
+        if (!empty($doctorIds)) {
+            $branch->staff()->syncWithoutDetaching($doctorIds);
+        }
+
+        return $branch;
+    }
+
+    /**
+     * Get all active branches with their weekly schedules formatted for tabs display.
+     */
+    public function getBranchesWithSchedules(int $clinicId, ?int $doctorId = null): array
+    {
+        $branches = Branch::where('clinic_id', $clinicId)
+            ->where('status', 'active')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($doctorId === null) {
+            $doctorStaff = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                ->where('staff_type', 'doctor')
+                ->first();
+            $doctorId = $doctorStaff?->id;
+        }
+
+        $result = [];
+
+        foreach ($branches as $branch) {
+            $schedulesQuery = Schedule::where('branch_id', $branch->id)
+                ->where('clinic_id', $clinicId);
+
+            if ($doctorId) {
+                $schedulesQuery->where(function ($q) use ($doctorId) {
+                    $q->where('clinic_staff_id', $doctorId)
+                      ->orWhereNull('clinic_staff_id');
+                });
+            }
+
+            $schedules = $schedulesQuery->orderBy('start_time', 'asc')->get();
+
+            $firstSchedule = $schedules->first();
+            $defaultSlotDuration = $firstSchedule?->slot_duration ?? 20;
+            $maxDailyCapacity = $schedules->max('capacity') ?: 16;
+
+            $workingDays = [];
+            foreach (self::WEEK_DAYS as $dayKey => $dayArabic) {
+                $daySchedule = $schedules->first(fn($s) => strtolower((string)$s->day_of_week) === $dayKey);
+
+                if ($daySchedule && $daySchedule->is_active) {
+                    $workingDays[] = [
+                        'day'           => $dayArabic,
+                        'day_key'       => $dayKey,
+                        'is_open'       => true,
+                        'from'          => $this->formatTimeArabic((string) $daySchedule->start_time),
+                        'to'            => $this->formatTimeArabic((string) $daySchedule->end_time),
+                        'start_time'    => (string) $daySchedule->start_time,
+                        'end_time'      => (string) $daySchedule->end_time,
+                        'slot_duration' => (int) $daySchedule->slot_duration,
+                        'capacity'      => (int) ($daySchedule->capacity ?? $maxDailyCapacity),
+                        'slots'         => (int) ($daySchedule->capacity ?? $maxDailyCapacity),
+                    ];
+                } else {
+                    $workingDays[] = [
+                        'day'           => $dayArabic,
+                        'day_key'       => $dayKey,
+                        'is_open'       => false,
+                        'from'          => '-',
+                        'to'            => '-',
+                        'start_time'    => null,
+                        'end_time'      => null,
+                        'slot_duration' => $defaultSlotDuration,
+                        'capacity'      => 0,
+                        'slots'         => 0,
+                    ];
+                }
+            }
+
+            $result[] = [
+                'id'                    => $branch->id,
+                'name'                  => $branch->name,
+                'phone'                 => $branch->phone,
+                'address'               => $branch->address,
+                'google_maps_url'       => $branch->google_maps_url,
+                'latitude'              => $branch->latitude !== null ? (float) $branch->latitude : null,
+                'longitude'             => $branch->longitude !== null ? (float) $branch->longitude : null,
+                'status'                => $branch->status,
+                'is_active'             => $branch->status === 'active',
+                'slot_duration'         => "{$defaultSlotDuration} دقيقة",
+                'slot_duration_minutes' => $defaultSlotDuration,
+                'slots_per_day'         => $maxDailyCapacity,
+                'working_days'          => $workingDays,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Update the weekly schedule for a specific branch.
+     */
+    public function updateBranchSchedule(int $clinicId, int $branchId, array $data, ?int $doctorId = null): array
+    {
+        $branch = Branch::where('id', $branchId)
+            ->where('clinic_id', $clinicId)
+            ->first();
+
+        if (!$branch) {
+            throw ValidationException::withMessages([
+                'branch_id' => ['الفرع المحدد غير موجود أو لا ينتمي لهذه العيادة.'],
+            ]);
+        }
+
+        if ($doctorId === null) {
+            $doctorStaff = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                ->where('staff_type', 'doctor')
+                ->first();
+            $doctorId = $doctorStaff?->id;
+        }
+
+        $defaultSlotDuration = $data['slot_duration'] ?? 20;
+        $workingDays = $data['working_days'] ?? [];
+
+        $arabicToEnglishDays = [
+            'السبت'     => 'saturday',
+            'الأحد'     => 'sunday',
+            'الاحد'     => 'sunday',
+            'الإثنين'   => 'monday',
+            'الاثنين'   => 'monday',
+            'الثلاثاء'  => 'tuesday',
+            'الأربعاء'  => 'wednesday',
+            'الاربعاء'  => 'wednesday',
+            'الخميس'    => 'thursday',
+            'الجمعة'    => 'friday',
+        ];
+
+        DB::transaction(function () use ($clinicId, $branchId, $doctorId, $workingDays, $defaultSlotDuration, $arabicToEnglishDays) {
+            foreach ($workingDays as $dayItem) {
+                $rawDay = trim(strtolower((string) $dayItem['day']));
+                $dayKey = $arabicToEnglishDays[$rawDay] ?? $rawDay;
+
+                if (!array_key_exists($dayKey, self::WEEK_DAYS)) {
+                    continue;
+                }
+
+                $isOpen = (bool) ($dayItem['is_open'] ?? false);
+                $startTime = !empty($dayItem['start_time']) ? date('H:i:s', strtotime($dayItem['start_time'])) : '17:00:00';
+                $endTime   = !empty($dayItem['end_time']) ? date('H:i:s', strtotime($dayItem['end_time'])) : '22:00:00';
+                $slotDuration = (int) ($dayItem['slot_duration'] ?? $defaultSlotDuration);
+                $capacity     = isset($dayItem['capacity']) ? (int) $dayItem['capacity'] : 16;
+
+                Schedule::updateOrCreate(
+                    [
+                        'clinic_id'       => $clinicId,
+                        'branch_id'       => $branchId,
+                        'clinic_staff_id' => $doctorId,
+                        'day_of_week'     => $dayKey,
+                    ],
+                    [
+                        'start_time'    => $startTime,
+                        'end_time'      => $endTime,
+                        'slot_duration' => $slotDuration,
+                        'capacity'      => $capacity,
+                        'is_active'     => $isOpen,
+                    ]
+                );
+            }
+        });
+
+        return $this->getBranchesWithSchedules($clinicId, $doctorId);
+    }
+
+    /**
+     * Format 24h time string into Arabic 12h format (e.g. 17:00 -> 05:00 م).
+     */
+    public function formatTimeArabic(string $time): string
+    {
+        $timestamp = strtotime($time);
+        if (!$timestamp) {
+            return $time;
+        }
+
+        $formatted = date('h:i', $timestamp);
+        $meridiem = date('A', $timestamp) === 'PM' ? 'م' : 'ص';
+
+        return "{$formatted} {$meridiem}";
     }
 }
 

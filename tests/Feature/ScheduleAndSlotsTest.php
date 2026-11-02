@@ -385,4 +385,34 @@ class ScheduleAndSlotsTest extends TestCase
                 'message' => 'تم تأكيد حجز الموعد بنجاح دون أي تعارض.',
             ]);
     }
+
+    /** @test */
+    public function authorized_staff_can_delete_exception()
+    {
+        $token = $this->secretaryWithPermission->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $futureDate = Carbon::now()->addDays(20)->format('Y-m-d');
+
+        $exception = \Modules\Appointment\Models\ScheduleException::create([
+            'clinic_id'       => $this->clinic->id,
+            'branch_id'       => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'date'            => $futureDate,
+            'is_closed'       => true,
+            'reason'          => 'إجازة للتجربة',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->deleteJson("/api/v1/schedules/exceptions/{$exception->id}");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم حذف الاستثناء بنجاح.',
+            ]);
+
+        $this->assertDatabaseMissing('schedule_exceptions', [
+            'id' => $exception->id,
+        ]);
+    }
 }

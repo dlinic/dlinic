@@ -25,6 +25,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::middleware('staff.permission:manage_branch_schedule')->group(function () {
         Route::post('/v1/schedules', [ScheduleController::class, 'storeSchedule']);
         Route::post('/v1/schedules/exceptions', [ScheduleController::class, 'storeException']);
+        Route::delete('/v1/schedules/exceptions/{id}', [ScheduleController::class, 'destroyException']);
     });
 
     Route::get('/v1/schedules',               [ScheduleController::class, 'getSchedule']);
