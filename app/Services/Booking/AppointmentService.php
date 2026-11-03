@@ -127,7 +127,15 @@ class AppointmentService
         $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
         $followupFee = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
         $isFollowup = ! empty($data['is_followup']);
-        $consultationType = ($data['consultation_type'] ?? (! empty($data['is_video_call']) ? 'video_call' : 'in_clinic'));
+        $rawConsultationType = ($data['consultation_type'] ?? (! empty($data['is_video_call']) ? 'video_call' : 'in_clinic'));
+        $consultationType = in_array($rawConsultationType, ['online', 'video', 'video_call'], true) ? 'video_call' : $rawConsultationType;
+
+        if ($consultationType === 'video_call') {
+            $clinicModel = Clinic::find($clinicId);
+            if (! $clinicModel || ! $clinicModel->hasVideoConsultationsEnabled()) {
+                return $this->error(422, 'ميزة الاستشارات الطبية المرئية (كشف أونلاين) غير متاحة لهذه العيادة أو غير مفعلة في باقتها.');
+            }
+        }
 
         if (! $isFollowup && $followupWindow > 0) {
             $hasRecentCompleted = Appointment::withoutGlobalScopes()
@@ -154,6 +162,16 @@ class AppointmentService
         $amount = 0.0;
         if ($isFollowup) {
             $amount = $followupFee;
+        } elseif ($consultationType === 'video_call') {
+            $videoSettings = \Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $clinicId)->first();
+            if ($videoSettings && (float) $videoSettings->consultation_fee > 0) {
+                $amount = (float) $videoSettings->consultation_fee;
+            } elseif ($serviceId) {
+                $service = Service::where('id', $serviceId)->where('clinic_id', $clinicId)->first();
+                $amount = $service ? (float) $service->price : 300.0;
+            } else {
+                $amount = 300.0;
+            }
         } elseif ($serviceId) {
             $service = Service::where('id', $serviceId)
                 ->where('clinic_id', $clinicId)
@@ -1920,6 +1938,13 @@ class AppointmentService
         }
 
         $videoCall = $appointment->videoCall;
+        $isOnlineConsultation = ($appointment->consultation_type === 'video_call') || (bool) $videoCall;
+
+        if ($appointment->consultation_type === 'video_call' && ! $videoCall) {
+            try {
+                $videoCall = app(\Modules\VideoCall\Services\VideoCallBookingService::class)->createForAppointment($appointment);
+            } catch (\Throwable) {}
+        }
 
         return [
             'id' => $appointment->id,
@@ -1927,6 +1952,8 @@ class AppointmentService
             'branch_id' => $appointment->branch_id,
             'patient_id' => $appointment->patient_id,
             'clinic_staff_id' => $appointment->clinic_staff_id,
+            'consultation_type' => $appointment->consultation_type ?? ($isOnlineConsultation ? 'video_call' : 'in_clinic'),
+            'is_video_call' => $isOnlineConsultation,
             'booking_code' => $appointment->booking_code,
             'patient_name' => $appointment->patient?->name,
             'patient_phone' => $appointment->patient?->phone,

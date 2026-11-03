@@ -185,6 +185,35 @@ class Clinic extends Model
     }
 
     /**
+     * Check if video consultations (telehealth) feature is enabled for the clinic.
+     */
+    public function hasVideoConsultationsEnabled(): bool
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_video_settings')) {
+                $settings = \Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $this->id)->first();
+                if ($settings && ! $settings->is_enabled) {
+                    return false;
+                }
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('features')) {
+                $feature = Feature::where('key', 'video-consultations')->first();
+                if ($feature) {
+                    return $this->clinicFeatures()
+                        ->where('feature_id', $feature->id)
+                        ->where('is_enabled', true)
+                        ->exists();
+                }
+            }
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
      * Relationship: Clinic has many ClinicBillings.
      */
     public function billings()

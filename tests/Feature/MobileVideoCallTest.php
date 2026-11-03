@@ -308,6 +308,11 @@ class MobileVideoCallTest extends TestCase
         ]);
 
         $videoCall = VideoCall::where('appointment_id', $booking['appointment_id'])->first();
+        $videoCall->appointment->update([
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => now()->subMinutes(5)->format('H:i:s'),
+            'end_time' => now()->addMinutes(25)->format('H:i:s'),
+        ]);
 
         $response = $this->withSession(['active_clinic_id' => $this->clinic->id])
             ->get(route('mobile.telehealth.video-call', ['room_id' => $videoCall->room_id]));
@@ -343,5 +348,104 @@ class MobileVideoCallTest extends TestCase
             ->get(route('mobile.telehealth.pre-call-check'));
         $preCallResponse->assertStatus(200);
         $preCallResponse->assertSee('د. حسام الألفي');
+    }
+
+    /**
+     * 6. اختبار إظهار خيار الكشف الأونلاين في شاشة الحجز عند تفعيل الميزة
+     */
+    public function test_booking_wizard_renders_consultation_type_selection_when_video_enabled(): void
+    {
+        Sanctum::actingAs($this->patient, [], 'patient');
+        $this->actingAs($this->patient, 'patient');
+
+        $response = $this->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get(route('mobile.booking', ['visit_type' => 'online']));
+
+        $response->assertStatus(200);
+        $response->assertSee('طريقة الكشف والاستشارة');
+        $response->assertSee('كشف في العيادة');
+        $response->assertSee('كشف أونلاين (فيديو)');
+        $response->assertSee('data-type-id="video_call"', false);
+    }
+
+    /**
+     * 7. اختبار رفض حجز استشارة فيديو عندما تكون الميزة غير مفعلة للعيادة
+     */
+    public function test_booking_rejects_online_consultation_when_video_feature_disabled(): void
+    {
+        Sanctum::actingAs($this->patient, [], 'patient');
+
+        // تعطيل الميزة للعيادة
+        \Modules\VideoCall\Models\ClinicVideoSetting::updateOrCreate(
+            ['clinic_id' => $this->clinic->id],
+            ['is_enabled' => false]
+        );
+
+        $bookingService = app(BookingService::class);
+        $result = $bookingService->processBooking([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'consultation_type' => 'video_call',
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'appointment_time' => '05:30 م',
+            'patient_name' => $this->patient->name,
+            'patient_phone' => $this->patient->phone,
+        ]);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(422, $result['status_code']);
+        $this->assertStringContainsString('غير مفعلة', $result['message']);
+    }
+
+    /**
+     * 8. اختبار عرض شاشة الاستشارات بدون اتصال كبوابة حجز ومواعيد راقية
+     */
+    public function test_telehealth_portal_renders_clean_booking_invitation_when_no_active_call(): void
+    {
+        Sanctum::actingAs($this->patient, [], 'patient');
+        $this->actingAs($this->patient, 'patient');
+
+        $response = $this->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get(route('mobile.telehealth.video-call'));
+
+        $response->assertStatus(200);
+        $response->assertSee('الاستشارات الطبية أونلاين');
+        $response->assertSee('حجز موعد كشف أونلاين جديد');
+        $response->assertSee('عرض كافة المواعيد والحجوزات');
+        $response->assertDontSee('يرجى السماح بالوصول إلى الكاميرا');
+        $response->assertDontSee('waiting-canvas');
+    }
+
+    /**
+     * 9. اختبار عرض الموعد القادم في شاشة الاستشارات الأونلاين
+     */
+    public function test_telehealth_portal_displays_upcoming_scheduled_video_appointment(): void
+    {
+        Sanctum::actingAs($this->patient, [], 'patient');
+        $this->actingAs($this->patient, 'patient');
+
+        // إنشاء موعد فيديو قادم للمريض
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'consultation_type' => 'video_call',
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '16:00:00',
+            'end_time' => '16:30:00',
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+        ]);
+
+        app(\Modules\VideoCall\Services\VideoCallBookingService::class)->createForAppointment($appointment);
+
+        $response = $this->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get(route('mobile.telehealth.video-call'));
+
+        $response->assertStatus(200);
+        $response->assertSee('موعد استشارة فيديو قادم');
+        $response->assertSee($appointment->booking_code);
+        $response->assertSee('د. حسام الألفي');
     }
 }

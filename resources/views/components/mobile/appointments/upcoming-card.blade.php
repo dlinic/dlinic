@@ -58,11 +58,11 @@
         $cost = number_format((float)$cost) . ' ج.م';
     }
     $isCheckedIn = ($statusKey === 'checked_in') || isset($apt['queue_note']);
+    $isOnline = ($apt['consultation_type'] ?? null) === 'video_call' || (!empty($apt['video_call']['is_video_call']));
     $videoCall = $apt['video_call'] ?? [];
-    $videoCallUrl = $videoCall['call_url'] ?? null;
-    $videoCallReady = $videoCallUrl
+    $videoCallUrl = $videoCall['call_url'] ?? (!empty($videoCall['room_id']) ? route('mobile.telehealth.video-call.room', ['roomId' => $videoCall['room_id']]) : null);
+    $videoCallReady = $isOnline
         && in_array($statusKey, ['confirmed', 'rescheduled'], true)
-        && ($videoCall['call_status'] ?? null) === 'confirmed'
         && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true);
 @endphp
 
@@ -91,11 +91,19 @@
             </div>
         </div>
 
-        <span
-            class="inline-flex items-center gap-1.5 text-[10px] font-black px-3 py-1 rounded-full {{ $badgeClass }} border shrink-0 whitespace-nowrap shadow-2xs">
-            <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
-            <span>{{ $status }}</span>
-        </span>
+        <div class="flex items-center gap-1.5 shrink-0">
+            @if ($isOnline)
+                <span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                    <span class="material-symbols-outlined text-[13px]">videocam</span>
+                    <span>كشف أونلاين</span>
+                </span>
+            @endif
+            <span
+                class="inline-flex items-center gap-1.5 text-[10px] font-black px-3 py-1 rounded-full {{ $badgeClass }} border whitespace-nowrap shadow-2xs">
+                <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
+                <span>{{ $status }}</span>
+            </span>
+        </div>
     </div>
 
     <!-- شريط الطابور اللحظي في حال وصول المريض وتسجيل الحضور -->
@@ -138,8 +146,13 @@
         <!-- تفاصيل الفرع والخدمة والسعر -->
         <div class="pt-1.5 border-t border-clinic-border/40 flex items-center justify-between text-[11px] text-clinic-muted font-bold">
             <div class="flex items-center gap-1 min-w-0 truncate">
-                <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">near_me</span>
-                <span class="truncate">{{ $branch }}</span>
+                @if ($isOnline)
+                    <span class="material-symbols-outlined text-[14px] text-emerald-500 shrink-0">video_camera_front</span>
+                    <span class="truncate text-emerald-600 dark:text-emerald-400 font-bold">استشارة فيديو عن بُعد (عبر التطبيق)</span>
+                @else
+                    <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">near_me</span>
+                    <span class="truncate">{{ $branch }}</span>
+                @endif
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[10px] bg-clinic-card px-2 py-0.5 rounded-md border border-clinic-border/50 text-clinic-text">{{ $serviceTitle }}</span>
@@ -149,9 +162,11 @@
     </a>
 
     @if ($videoCallReady)
-        <a href="{{ $videoCallUrl }}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
-            <span class="material-symbols-outlined text-[17px]">video_call</span>
-            <span>ابدأ الكشف أونلاين</span>
+        <a href="{{ $videoCallUrl ?: route('mobile.telehealth.video-call') }}" 
+           style="background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;"
+           class="w-full text-white text-xs font-black py-3 rounded-2xl shadow-md shadow-emerald-600/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer border border-emerald-400/30">
+            <span class="material-symbols-outlined text-[18px]">video_camera_front</span>
+            <span>دخول غرفة الاستشارة (فيديو)</span>
         </a>
     @endif
 

@@ -57,6 +57,10 @@ class StoreAppointmentRequest extends FormRequest
                 $this->merge(['end_time' => sprintf('%02d:%02d', (int) $m[1], (int) $m[2])]);
             }
         }
+
+        if ($this->has('consultation_type') && in_array($this->input('consultation_type'), ['online', 'video'], true)) {
+            $this->merge(['consultation_type' => 'video_call']);
+        }
     }
 
     public function rules(): array
@@ -73,7 +77,7 @@ class StoreAppointmentRequest extends FormRequest
             'patient_name' => ['nullable', 'string', 'max:255'],
             'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet,moyasar_mada,moyasar_applepay,moyasar_creditcard,moyasar_stcpay,moyasar_sadad'],
             'is_followup' => ['nullable', 'boolean'],
-            'consultation_type' => ['nullable', 'in:in_clinic,video_call,home_visit'],
+            'consultation_type' => ['nullable', 'in:in_clinic,video_call,online,video,home_visit'],
             'visit_address' => ['required_if:consultation_type,home_visit', 'nullable', 'string', 'max:1000'],
             'visit_latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'visit_longitude' => ['nullable', 'numeric', 'between:-180,180'],

@@ -140,14 +140,66 @@ class TelehealthService
             $videoCall = VideoCall::where('clinic_id', $clinic?->id)
                 ->where('patient_id', $user->id)
                 ->where('call_status', 'confirmed')
+                ->whereDate('call_date', now()->toDateString())
                 ->latest()
                 ->first();
         } elseif (! $videoCall && $user instanceof \App\Models\ClinicStaff) {
             $videoCall = VideoCall::where('clinic_id', $user->clinic_id)
                 ->where('clinic_staff_id', $user->id)
                 ->where('call_status', 'confirmed')
+                ->whereDate('call_date', now()->toDateString())
                 ->latest()
                 ->first();
+        }
+
+        // البحث عن أي موعد استشارة فيديو قادم للمريض في حال عدم وجود مكالمة نشطة الآن
+        $upcomingApt = null;
+        if (! $videoCall && $user instanceof \App\Models\Patient && $clinic) {
+            $upcomingApt = \Modules\Appointment\Models\Appointment::with(['doctor', 'branch', 'service', 'videoCall'])
+                ->where('clinic_id', $clinic->id)
+                ->where('patient_id', $user->id)
+                ->where('consultation_type', 'video_call')
+                ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                ->whereDate('appointment_date', '>=', now()->toDateString())
+                ->orderBy('appointment_date', 'asc')
+                ->orderBy('start_time', 'asc')
+                ->first();
+        }
+
+        $upcomingData = null;
+        if ($upcomingApt) {
+            $aptDate = \Carbon\Carbon::parse($upcomingApt->appointment_date);
+            $dayName = $aptDate->locale('ar')->translatedFormat('l d F Y');
+            $rawTime = $upcomingApt->start_time;
+            $timeDisplay = $rawTime ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($rawTime))) : 'موعد محدد';
+            $isToday = $aptDate->isToday();
+
+            $upcomingVideo = $upcomingApt->videoCall;
+            if ($upcomingApt->status === 'confirmed' && ! $upcomingVideo) {
+                try {
+                    $upcomingVideo = app(\Modules\VideoCall\Services\VideoCallBookingService::class)->createForAppointment($upcomingApt);
+                } catch (\Throwable) {}
+            }
+
+            $isReady = $upcomingApt->status === 'confirmed' && $isToday && (bool) $upcomingVideo;
+
+            // إذا كان الموعد اليوم ومؤكداً وجاهزاً، نعتمد مكالمة الفيديو مباشرة للدخول للـ Lobby
+            if ($isReady && $upcomingVideo) {
+                $videoCall = $upcomingVideo;
+            }
+
+            $upcomingData = [
+                'id' => $upcomingApt->id,
+                'booking_code' => $upcomingApt->booking_code,
+                'doctor_name' => $upcomingApt->doctor?->name ?? $this->resolveDoctorName($clinic),
+                'doctor_avatar' => $upcomingApt->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
+                'specialty' => $upcomingApt->doctor?->title ?: ($clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة'),
+                'date' => $dayName,
+                'time' => $timeDisplay,
+                'status' => $upcomingApt->status,
+                'is_ready' => $isReady,
+                'room_id' => $upcomingVideo?->room_id,
+            ];
         }
 
         $access = $videoCall && $user
@@ -210,6 +262,8 @@ class TelehealthService
             'offer_creator' => false,
             'call_status' => null,
             'bootstrap_url' => null,
+            'has_upcoming' => (bool) $upcomingData,
+            'upcoming_data' => $upcomingData,
         ];
     }
 

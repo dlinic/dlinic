@@ -79,15 +79,20 @@
                 });
             }
 
-            try {
-                var savedMode = localStorage.getItem('myclinic_theme_mode');
-                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (savedMode === 'dark' || (!savedMode && prefersDark)) {
-                    document.documentElement.classList.add('dark');
-                } else if (savedMode === 'light') {
-                    document.documentElement.classList.remove('dark');
-                }
-            } catch (e) {}
+            function applyThemeMode() {
+                try {
+                    var savedMode = localStorage.getItem('myclinic_theme_mode');
+                    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    if (savedMode === 'dark' || (!savedMode && prefersDark)) {
+                        document.documentElement.classList.add('dark');
+                    } else if (savedMode === 'light') {
+                        document.documentElement.classList.remove('dark');
+                    }
+                    updateThemeIcons();
+                } catch (e) {}
+            }
+            applyThemeMode();
+            window.addEventListener('pageshow', applyThemeMode);
 
             window.toggleThemeMode = window.toggleThemeMode || function () {
                 document.documentElement.classList.add('theme-transitioning');

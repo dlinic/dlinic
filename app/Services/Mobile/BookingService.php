@@ -411,9 +411,19 @@ class BookingService
         }
 
         $rawServiceId = trim((string) ($data['service_id'] ?? ''));
-        $isTelehealth = $rawServiceId === 'telehealth';
+        $rawConsultationType = $data['consultation_type'] ?? '';
+        $isTelehealth = $rawServiceId === 'telehealth' || in_array($rawConsultationType, ['online', 'video', 'video_call'], true);
+        $consultationType = $isTelehealth ? 'video_call' : ($rawConsultationType ?: 'in_clinic');
+
+        if ($consultationType === 'video_call') {
+            $clinic = \App\Models\Clinic::find($clinicId);
+            if (! $clinic || ! $clinic->hasVideoConsultationsEnabled()) {
+                return ['success' => false, 'status_code' => 422, 'message' => 'ميزة الاستشارات الطبية المرئية (كشف أونلاين) غير مفعلة لهذا الطبيب أو العيادة.'];
+            }
+        }
+
         $serviceId = $isTelehealth
-            ? null
+            ? (filter_var($rawServiceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null)
             : filter_var($rawServiceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (! $isTelehealth && ! $serviceId) {
             return ['success' => false, 'status_code' => 422, 'message' => 'الخدمة الطبية المحددة غير صالحة.'];
@@ -458,7 +468,7 @@ class BookingService
             'start_time' => $startTime,
             'clinic_id' => $clinicId,
             'service_id' => $serviceId,
-            'consultation_type' => $data['consultation_type'] ?? ($isTelehealth ? 'video_call' : 'in_clinic'),
+            'consultation_type' => $consultationType,
             'visit_address' => $data['visit_address'] ?? null,
             'visit_latitude' => $data['visit_latitude'] ?? null,
             'visit_longitude' => $data['visit_longitude'] ?? null,

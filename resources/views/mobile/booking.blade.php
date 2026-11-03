@@ -38,8 +38,19 @@
         <x-mobile.booking.step-indicator :hasStep1="$hasStep1" />
 
         @if ($hasStep1)
-            <!-- 🔹 WIZARD STEP 1: Branch & Service Selection (المرحلة 1: الخدمة والفرع) -->
+            <!-- 🔹 WIZARD STEP 1: Branch & Service Selection (المرحلة 1: الخدمة والفرع ونوع الكشف) -->
             <div id="step-view-1" class="space-y-4 transition-all duration-300">
+                @if ($hasVideoEnabled)
+                    <!-- اختيار طريقة الكشف: حضوري بالعيادة أم أونلاين فيديو -->
+                    <x-mobile.booking.consultation-type 
+                        :selectedType="$visitType"
+                        :hasVideoEnabled="$hasVideoEnabled"
+                        :videoFee="$videoFee ?? 300"
+                        :clinicFee="(!empty($services) && isset($services[0]['price'])) ? $services[0]['price'] : 350"
+                        :mainBranchName="(!empty($branches) && isset($branches[0]['name'])) ? $branches[0]['name'] : 'العيادة'"
+                    />
+                @endif
+
                 @if ($hasMultipleBranches)
                     <!-- 1. Branch Selection (يظهر فقط إذا كان هناك أكثر من فرع) -->
                     <x-mobile.booking.branch-selector 
