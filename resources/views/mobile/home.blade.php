@@ -25,6 +25,7 @@
             :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? 'العيادة')"
             :prescriptionCount="$prescriptionCount"
             :labReportCount="$labReportCount"
+            :hasVideoEnabled="$clinic ? $clinic->hasVideoConsultationsEnabled() : false"
         />
 
         <!-- 🔹 5. Upcoming Appointment Spotlight -->

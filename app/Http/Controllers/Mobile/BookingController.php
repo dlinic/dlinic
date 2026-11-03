@@ -81,7 +81,8 @@ class BookingController extends Controller
 
         $hasMultipleBranches = count($branches) > 1;
         $hasMultipleServices = count($services) > 1;
-        $hasStep1 = $hasMultipleBranches || $hasMultipleServices;
+        $hasVideoEnabled = $clinic->hasVideoConsultationsEnabled();
+        $hasStep1 = $hasMultipleBranches || $hasMultipleServices || $hasVideoEnabled;
 
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
         if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
@@ -111,6 +112,25 @@ class BookingController extends Controller
             ->when($effectiveDoctorId, fn ($query) => $query->whereKey($effectiveDoctorId))
             ->first();
 
+        $rawVisitType = (string) $request->query('visit_type', '');
+        $hasVideoEnabled = $clinic->hasVideoConsultationsEnabled();
+
+        $visitType = 'in_clinic';
+        if ($rawVisitType === 'home_visit') {
+            $visitType = 'home_visit';
+        } elseif (in_array($rawVisitType, ['online', 'video', 'video_call'], true) && $hasVideoEnabled) {
+            $visitType = 'video_call';
+        } elseif ($rescheduleAppointment?->consultation_type) {
+            $visitType = $rescheduleAppointment->consultation_type;
+        }
+
+        $videoFee = null;
+        if ($hasVideoEnabled) {
+            $videoFee = (float) (\Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $clinic->id)->value('consultation_fee') ?? 300.00);
+        }
+
+        $hasOnlinePayments = $clinic->hasOnlinePaymentsEnabled();
+
         return view('mobile.booking', [
             'clinic' => $clinic,
             'doctorName' => $doctor?->name ?? $clinic->doctor_name,
@@ -127,7 +147,10 @@ class BookingController extends Controller
             'selectedDate' => $selectedDate,
             'defaultName' => $defaultName,
             'defaultPhone' => $defaultPhone,
-            'visitType' => $request->query('visit_type') === 'home_visit' ? 'home_visit' : ($rescheduleAppointment?->consultation_type ?: 'in_clinic'),
+            'visitType' => $visitType,
+            'hasVideoEnabled' => $hasVideoEnabled,
+            'videoFee' => $videoFee,
+            'hasOnlinePayments' => $hasOnlinePayments,
             'rescheduleAppointment' => $rescheduleAppointment,
         ]);
     }

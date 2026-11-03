@@ -129,6 +129,7 @@ export function initBookingManager() {
         patientName: '',
         patientPhone: '',
         notes: '',
+        consultationType: wizardWrapper.dataset.visitType || 'in_clinic',
 
         isSubmitting: false
     };
@@ -418,6 +419,56 @@ export function initBookingManager() {
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
     }
 
+    // 0. Consultation Type Selector Handler (كشف عيادة أم كشف أونلاين فيديو)
+    function handleConsultationTypeSelect(card) {
+        if (!card) return;
+        const allTypeCards = document.querySelectorAll('.booking-type-card');
+        allTypeCards.forEach(c => {
+            c.classList.remove('bg-clinic-primary-soft/60', 'border-2', 'border-clinic-primary', 'shadow-xs');
+            c.classList.add('bg-clinic-card', 'border-clinic-border');
+            const iconBox = c.querySelector('.type-icon-box');
+            if (iconBox) {
+                iconBox.className = 'type-icon-box w-9 h-9 rounded-xl flex items-center justify-center mb-3 border bg-clinic-primary-soft text-clinic-primary border-clinic-primary/20';
+            }
+            const priceLabel = c.querySelector('.type-price-label');
+            if (priceLabel) {
+                priceLabel.className = 'type-price-label text-xs font-black text-clinic-text font-mono';
+            }
+            const badge = c.querySelector('.type-badge');
+            if (badge) {
+                badge.className = 'type-badge absolute top-2.5 left-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60';
+            }
+        });
+
+        card.classList.remove('bg-clinic-card', 'border-clinic-border');
+        card.classList.add('bg-clinic-primary-soft/60', 'border-2', 'border-clinic-primary', 'shadow-xs');
+        const activeIcon = card.querySelector('.type-icon-box');
+        if (activeIcon) {
+            activeIcon.className = 'type-icon-box w-9 h-9 rounded-xl flex items-center justify-center mb-3 border bg-clinic-primary text-white border-clinic-primary shadow-2xs';
+        }
+        const activePrice = card.querySelector('.type-price-label');
+        if (activePrice) {
+            activePrice.className = 'type-price-label text-xs font-black text-clinic-primary font-mono';
+        }
+        const activeBadge = card.querySelector('.type-badge');
+        if (activeBadge) {
+            activeBadge.className = 'type-badge absolute top-2.5 left-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary text-white shadow-2xs';
+        }
+
+        const typeId = card.dataset.typeId || 'in_clinic';
+        state.consultationType = typeId;
+        wizardWrapper.dataset.visitType = typeId;
+
+        const typePrice = parseInt(card.dataset.price, 10);
+        if (typeId === 'video_call' && !isNaN(typePrice) && typePrice > 0) {
+            state.servicePrice = typePrice;
+            state.servicePriceFormatted = `${typePrice} ج.م`;
+            if (summaryPriceEl) summaryPriceEl.textContent = String(typePrice);
+            if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
+            if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = 'استشارة فيديو أونلاين';
+        }
+    }
+
     // 1. Direct Click Listeners on Initial Branch & Service Cards
     branchCards.forEach((c) => {
         c.addEventListener('click', () => handleBranchSelect(c));
@@ -428,6 +479,12 @@ export function initBookingManager() {
 
     // 2. Global Delegated Click Listener as universal fallback
     document.addEventListener('click', (e) => {
+        const typeCard = e.target.closest('.booking-type-card');
+        if (typeCard) {
+            handleConsultationTypeSelect(typeCard);
+            return;
+        }
+
         const serviceCard = e.target.closest('.booking-service-card');
         if (serviceCard) {
             handleServiceSelect(serviceCard);
@@ -852,7 +909,7 @@ export function initBookingManager() {
             appointment_date: state.date || new Date().toISOString().split('T')[0],
             start_time: isTimeSlotEnabled ? parseTimeTo24H(state.time || state.slotId) : '10:00',
             service_id: serviceIdToSend,
-            consultation_type: state.serviceId === 'telehealth' ? 'video_call' : (document.getElementById('booking-wizard-wrapper')?.dataset.visitType || 'in_clinic'),
+            consultation_type: state.consultationType || (state.serviceId === 'telehealth' ? 'video_call' : (document.getElementById('booking-wizard-wrapper')?.dataset.visitType || 'in_clinic')),
             visit_address: document.getElementById('booking-visit-address')?.value?.trim() || null,
             patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
             patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),

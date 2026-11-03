@@ -15,7 +15,7 @@ class TelehealthPreCallCheckScreenTest extends TestCase
 
     public function test_pre_call_check_screen_loads_successfully_with_data(): void
     {
-        $clinic = Clinic::factory()->create();
+        $clinic = Clinic::factory()->create(['doctor_name' => 'طبيب العيادة']);
         $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
 
         $response = $this->actingAs($patient, 'patient')

@@ -9,7 +9,7 @@
     🎥 Video Consultation Top Header & PiP Component
     ==============================================================================
 --}}
-<div class="relative z-20 p-4 flex items-center justify-between select-none">
+<div class="relative z-20 px-4 pb-4 flex items-center justify-between select-none" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
     <!-- المجموعة اليمنى: زر الرجوع ومعلومات الطبيب وعداد التشفير -->
     <div class="flex items-center gap-3">
         <a href="{{ $backUrl }}" 

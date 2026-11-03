@@ -15,9 +15,16 @@ class NotificationsController extends Controller
      */
     public function index(Request $request): View
     {
-        /** @var Patient $patient */
-        $patient = auth('patient')->user();
-        $clinicId = (int) session('active_clinic_id', $patient->clinic_id);
+        /** @var Patient|null $patient */
+        $patient = auth('patient')->user() 
+            ?? $request->user() 
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+
+        if (! $patient instanceof Patient) {
+            abort(401, 'يجب تسجيل الدخول لعرض التنبيهات.');
+        }
+
+        $clinicId = (int) (session('active_clinic_id') ?? $patient->clinic_id ?? 1);
         $notifications = MobilePatientNotification::query()
             ->where('clinic_id', $clinicId)
             ->where('patient_id', $patient->id)
@@ -52,9 +59,13 @@ class NotificationsController extends Controller
 
     public function markAllRead(Request $request)
     {
-        $patient = auth('patient')->user();
+        $patient = auth('patient')->user() ?? $request->user() ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        if (! $patient instanceof Patient) {
+            return response()->json(['success' => false], 401);
+        }
+
         MobilePatientNotification::query()
-            ->where('clinic_id', (int) session('active_clinic_id', $patient->clinic_id))
+            ->where('clinic_id', (int) (session('active_clinic_id') ?? $patient->clinic_id ?? 1))
             ->where('patient_id', $patient->id)
             ->whereNull('read_at')
             ->update(['read_at' => now(), 'updated_at' => now()]);
@@ -71,11 +82,11 @@ class NotificationsController extends Controller
 
     private function ownedNotification(Request $request, int $notificationId): MobilePatientNotification
     {
-        $patient = auth('patient')->user();
+        $patient = auth('patient')->user() ?? $request->user() ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         abort_unless($patient instanceof Patient, 401);
 
         return MobilePatientNotification::query()
-            ->where('clinic_id', (int) session('active_clinic_id', $patient->clinic_id))
+            ->where('clinic_id', (int) (session('active_clinic_id') ?? $patient->clinic_id ?? 1))
             ->where('patient_id', $patient->id)
             ->whereKey($notificationId)
             ->firstOrFail();

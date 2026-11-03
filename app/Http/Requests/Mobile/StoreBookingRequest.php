@@ -16,6 +16,13 @@ class StoreBookingRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('consultation_type') && in_array($this->input('consultation_type'), ['online', 'video'], true)) {
+            $this->merge(['consultation_type' => 'video_call']);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -31,7 +38,7 @@ class StoreBookingRequest extends FormRequest
             'patient_name' => ['required', 'string', 'min:3', 'max:100'],
             'patient_phone' => ['required', 'string', 'regex:/^(01)[0-25][0-9]{8}$/'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'consultation_type' => ['nullable', 'in:in_clinic,video_call,home_visit'],
+            'consultation_type' => ['nullable', 'in:in_clinic,video_call,online,video,home_visit'],
             'visit_address' => ['required_if:consultation_type,home_visit', 'nullable', 'string', 'max:1000'],
             'idempotency_key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9._:-]{8,100}$/'],
         ];
