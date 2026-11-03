@@ -3,7 +3,7 @@
 @php
     // Map any sub-screen cleanly to its parent navigation group
     $normalizedActive = match ($active) {
-        'dashboard', 'video-calls', 'finance', 'revenue-report', 'audit-logs' => 'dashboard',
+        'dashboard', 'video-calls', 'finance', 'revenue-report' => 'dashboard',
         'patients', 'medical-reports', 'vaccines', 'vaccines-tracker' => 'patients',
         'chat', 'qa', 'qa-management' => 'chat',
         'rx', 'refill', 'refill-approvals', 'medicines-bank', 'printable-rx' => 'rx',

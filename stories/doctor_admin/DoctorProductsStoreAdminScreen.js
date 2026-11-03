@@ -41,7 +41,7 @@ export const createDoctorProductsStoreAdminScreen = () => {
         </header>
 
         <!-- 🔹 3. Store KPI Summary Cards -->
-        <div class="p-4 pb-2 grid grid-cols-3 gap-2 flex-shrink-0 bg-clinic-bg text-right">
+        <div class="p-4 pb-2 grid grid-cols-2 gap-2 flex-shrink-0 bg-clinic-bg text-right">
             <!-- كارت 1: المنتجات المعروضة -->
             <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center space-y-0.5 shadow-2xs">
                 <span class="text-[9px] text-clinic-muted font-bold block">المنتجات المعروضة</span>
@@ -54,13 +54,6 @@ export const createDoctorProductsStoreAdminScreen = () => {
                 <span class="text-[9px] text-clinic-muted font-bold block">مبيعات الشهر</span>
                 <span class="text-sm font-black text-emerald-600 font-mono block">24,500</span>
                 <span class="text-[8px] text-clinic-muted block">ج.م صافي أرباح</span>
-            </div>
-
-            <!-- كارت 3: طلبات قيد التجهيز -->
-            <div data-nav="admin_store_orders" class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center space-y-0.5 shadow-2xs cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                <span class="text-[9px] text-clinic-muted font-bold block">طلبات التوصيل</span>
-                <span class="text-base font-black text-amber-500 font-mono block">6</span>
-                <span class="text-[8px] text-clinic-primary font-bold block">عرض الطلبات ↗</span>
             </div>
         </div>
 
@@ -226,10 +219,6 @@ export const createDoctorProductsStoreAdminScreen = () => {
             <button type="button" data-nav="admin_store_products" class="flex flex-col items-center text-clinic-primary font-bold cursor-pointer">
                 <span class="material-symbols-outlined text-[20px] fill">storefront</span>
                 <span class="text-[9px]">المتجر</span>
-            </button>
-            <button type="button" data-nav="admin_store_orders" class="flex flex-col items-center text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">
-                <span class="material-symbols-outlined text-[20px]">local_shipping</span>
-                <span class="text-[9px]">الطلبات</span>
             </button>
             <button type="button" data-nav="admin_finance" class="flex flex-col items-center text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>

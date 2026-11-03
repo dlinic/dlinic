@@ -314,6 +314,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
         Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
         Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
+        Route::get('/doctor-admin/roles', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'roles'])->name('doctor-admin.roles');
         Route::get('/doctor-admin/rx-builder', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rxBuilder'])->name('doctor-admin.rx-builder');
         Route::get('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'branding'])->name('doctor-admin.branding');
         Route::post('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveBranding'])->name('doctor-admin.branding.save');
@@ -336,7 +337,6 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.finance');
         Route::get('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'broadcast'])->name('doctor-admin.broadcast');
         Route::post('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendBroadcast'])->name('doctor-admin.broadcast.send');
-        Route::get('/doctor-admin/audit-logs', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'auditLogs'])->name('doctor-admin.audit-logs');
         Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
         Route::post('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeCoupon'])->name('doctor-admin.coupons.store');
         Route::get('/doctor-admin/printable-rx', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'printableRx'])->name('doctor-admin.printable-rx');
@@ -344,7 +344,6 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::post('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProduct'])->name('doctor-admin.store-products.store');
         Route::post('/doctor-admin/store-products/toggle-visibility', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleProductVisibility'])->name('doctor-admin.store-products.toggle');
         Route::post('/doctor-admin/store-products/{id}/update', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateProduct'])->name('doctor-admin.store-products.update');
-        Route::get('/doctor-admin/store-orders', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeOrders'])->name('doctor-admin.store-orders');
         Route::post('/doctor-admin/store-orders/{id}/status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateOrderStatus'])->name('doctor-admin.store-orders.status');
         Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
         Route::post('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePatient'])->name('doctor-admin.patients.store');

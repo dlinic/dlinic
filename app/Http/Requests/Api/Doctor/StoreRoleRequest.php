@@ -12,9 +12,19 @@ class StoreRoleRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // Must be authenticated and of staff type 'doctor'
         $user = $this->user();
-        return $user && $user->staff_type === 'doctor';
+        if (!$user) {
+            return false;
+        }
+
+        if ($user->staff_type === 'doctor') {
+            return true;
+        }
+
+        return (bool) ($user->role && $user->role->permissions()
+            ->whereIn('key', ['manage_staff', 'manage_clinic_settings'])
+            ->where('is_active', true)
+            ->exists());
     }
 
     /**

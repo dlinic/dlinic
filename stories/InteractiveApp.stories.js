@@ -35,11 +35,9 @@ export default {
         'admin_finance',
         'admin_reviews',
         'admin_notifications',
-        'admin_audit_log',
         'admin_coupons',
         'admin_printable_rx',
         'admin_store_products',
-        'admin_store_orders',
         'store_catalog',
         'product_detail',
         'store_cart',
@@ -312,11 +310,4 @@ export const LiveAdminStoreProducts = {
     initialScreen: 'admin_store_products',
   },
   name: '🏷️ 33. إدارة منتجات ومخزون المتجر للطبيب (Admin Products & Stock)',
-};
-
-export const LiveAdminStoreOrders = {
-  args: {
-    initialScreen: 'admin_store_orders',
-  },
-  name: '🚚 34. إدارة طلبات التوصيل والشحن للطبيب (Admin Store Orders)',
 };

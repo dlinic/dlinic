@@ -255,33 +255,6 @@ export const createDoctorAdminDashboardScreen = ({
                         </div>
                     </button>
 
-                    <!-- 11. إدارة متجر ومخزون العيادة -->
-                    <button type="button" data-nav="admin_store_products" class="bg-clinic-card hover:bg-clinic-primary/[0.03] border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3 text-right shadow-2xs group cursor-pointer transition-all active:scale-98">
-                        <div class="flex items-center justify-between">
-                            <div class="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 flex items-center justify-center border border-blue-500/20 group-hover:scale-105 transition-transform">
-                                <span class="material-symbols-outlined text-[22px]">storefront</span>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 text-[9px] font-bold">18 منتج</span>
-                        </div>
-                        <div>
-                            <span class="text-xs font-black text-clinic-text block group-hover:text-clinic-primary transition-colors">منتجات ومتجر العيادة</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5">الأسعار • المخزون • التوصيات الطبية</span>
-                        </div>
-                    </button>
-
-                    <!-- 12. طلبات المتجر والتوصيل السريع -->
-                    <button type="button" data-nav="admin_store_orders" class="bg-clinic-card hover:bg-clinic-primary/[0.03] border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3 text-right shadow-2xs group cursor-pointer transition-all active:scale-98">
-                        <div class="flex items-center justify-between">
-                            <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center border border-amber-500/20 group-hover:scale-105 transition-transform">
-                                <span class="material-symbols-outlined text-[22px]">local_shipping</span>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 text-[9px] font-bold">6 طلبات</span>
-                        </div>
-                        <div>
-                            <span class="text-xs font-black text-clinic-text block group-hover:text-clinic-primary transition-colors">طلبات المتجر والتوصيل</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5">إسناد المندوبين • شحن الصيدلية</span>
-                        </div>
-                    </button>
 
                 </div>
             </div>

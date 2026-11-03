@@ -1278,24 +1278,26 @@ class DoctorAdminHubService
         $isPediatric = $capabilities['is_pediatric'];
         $specialtySlug = $capabilities['specialty_slug'];
 
-        if ($isPediatric) {
-            $nurseRole = 'تمريض الأطفال والتطعيمات';
-            $nursePermissions = ['قياس العلامات الحيوية', 'إعطاء التطعيمات', 'جلسات النيبولايزر'];
-            $residentRole = 'طبيب مقيم مساعد أطفال';
-            $rolesList = ['الكل', 'سكرتارية واستقبال', 'تمريض الأطفال والتطعيمات', 'أطباء مقيمين'];
-        } elseif ($specialtySlug === 'dentistry') {
-            $nurseRole = 'مساعد جراحة الأسنان والتعقيم';
-            $nursePermissions = ['تعقيم الأدوات الجراحية', 'تحضير المواد والحشوات', 'تجهيز الأشعة'];
-            $residentRole = 'طبيب أسنان مقيم مساعد';
-            $rolesList = ['الكل', 'سكرتارية واستقبال', 'تمريض ومساعد جراحة', 'أطباء مقيمين'];
-        } else {
-            $nurseRole = 'التمريض والفرز السريري';
-            $nursePermissions = ['قياس الضغط والسكر الحركي', 'سحب العينات وإجراء الفحوصات', 'فرز الحالات'];
-            $residentRole = 'طبيب مقيم مساعد بالعيادة';
-            $rolesList = ['الكل', 'سكرتارية واستقبال', 'التمريض والفرز السريري', 'أطباء مقيمين'];
+        $nurseRole = 'تمريض ورعاية سريرية';
+        $nursePermissions = ['قياس العلامات الحيوية', 'إعطاء التطعيمات', 'جلسات النيبولايزر'];
+        $rolesList = ['الكل', 'سكرتارية واستقبال', 'ممرض'];
+
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $staffUser = auth()->guard('staff')->user() ?? $doctor;
+        $apiToken = session('doctor_admin_api_token');
+        if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
+            try {
+                $clinicId = $clinic?->id ?? $staffUser->clinic_id;
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $apiToken = $token->plainTextToken;
+                session(['doctor_admin_api_token' => $apiToken]);
+            } catch (\Throwable $e) {}
         }
 
         return [
+            'clinic_id' => $clinic?->id ?? $staffUser?->clinic_id ?? 1,
+            'api_token' => $apiToken,
             'total_staff' => 3,
             'roles' => $rolesList,
             'staff' => [
@@ -1325,17 +1327,75 @@ class DoctorAdminHubService
                 ],
                 [
                     'id' => 3,
-                    'name' => 'د/ هاني فوزي',
-                    'role' => $residentRole,
-                    'category' => 'resident',
+                    'name' => 'أ/ أحمد حسام',
+                    'role' => 'سكرتير تنظيم المواعيد والحجوزات',
+                    'category' => 'secretary',
                     'phone' => '01122233344',
                     'shift' => '05:00 م - 09:00 م (فترات مسائية)',
                     'status' => 'إجازة اليوم',
                     'is_online' => false,
-                    'permissions' => ['فحص أولي', 'مراجعة تحاليل', 'صلاحيات سريرية بإشراف'],
+                    'permissions' => ['تنظيم المواعيد', 'تسجيل المرضى', 'إدارة الطابور'],
                     'avatar' => 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=120&auto=format&fit=crop&q=80',
                 ],
             ],
+        ];
+    }
+
+    public function getRolesData(): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $staffUser = auth()->guard('staff')->user() ?? $doctor;
+        $apiToken = session('doctor_admin_api_token') ?? session('auth_token') ?? session('mobile_doctor_api_token');
+        if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
+            try {
+                $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $apiToken = $token->plainTextToken;
+                session(['doctor_admin_api_token' => $apiToken, 'auth_token' => $apiToken]);
+            } catch (\Throwable $e) {}
+        }
+
+        $roles = [];
+        $permissions = [];
+
+        try {
+            $clinicId = $clinic?->id ?? $staffUser?->clinic_id;
+            if ($clinicId && class_exists(\App\Models\Role::class)) {
+                $rolesQuery = \App\Models\Role::where('clinic_id', $clinicId)
+                    ->with(['permissions', 'staff'])
+                    ->orderBy('id', 'desc')
+                    ->get();
+
+                $roles = $rolesQuery->map(function ($r) {
+                    return [
+                        'id' => $r->id,
+                        'name' => $r->name,
+                        'is_default' => (bool) $r->is_default,
+                        'staff_count' => $r->staff ? $r->staff->count() : 0,
+                        'permissions' => $r->permissions ? $r->permissions->map(fn ($p) => [
+                            'id' => $p->id,
+                            'key' => $p->key,
+                            'name' => $p->name,
+                            'description' => $p->description,
+                        ])->values()->toArray() : [],
+                    ];
+                })->values()->toArray();
+            }
+
+            if (class_exists(\App\Models\Permission::class)) {
+                $permissions = \App\Models\Permission::where('is_active', true)
+                    ->orderBy('id', 'asc')
+                    ->get(['id', 'key', 'name', 'description'])
+                    ->toArray();
+            }
+        } catch (\Throwable $e) {}
+
+        return [
+            'clinic_id' => $clinic?->id ?? $staffUser?->clinic_id ?? 1,
+            'api_token' => $apiToken,
+            'roles' => $roles,
+            'permissions' => $permissions,
         ];
     }
 
@@ -2633,46 +2693,6 @@ class DoctorAdminHubService
         ];
 
         return $this->getClinicState('broadcast_history', $default);
-    }
-
-    public function getAuditLogsData(): array
-    {
-        $clinic = $this->getActiveClinic();
-        $realLogs = [];
-        if ($clinic && class_exists(\App\Models\ActivityLog::class)) {
-            try {
-                $logs = \App\Models\ActivityLog::where('clinic_id', $clinic->id)
-                    ->latest()
-                    ->take(15)
-                    ->get();
-
-                foreach ($logs as $log) {
-                    $realLogs[] = [
-                        'user' => $this->getActiveDoctorName(),
-                        'category' => $log->action ?? 'clinical',
-                        'action' => $log->description,
-                        'ip' => request()->ip() ?? '192.168.1.101',
-                        'time' => $log->created_at ? $log->created_at->diffForHumans() : 'الآن',
-                    ];
-                }
-            } catch (\Throwable $e) {}
-        }
-
-        $caps = $this->getClinicCapabilities();
-        $isPediatric = $caps['is_pediatric'];
-        $patientPrefix = $isPediatric ? 'للطفل' : 'للمريض';
-
-        $defaultLogs = [
-            ['user' => 'أ/ سارة محمود (الاستقبال)', 'category' => 'appointments', 'action' => "تعديل موعد حجز كشف {$patientPrefix} آدم حسام", 'ip' => '192.168.1.104', 'time' => 'اليوم 04:15 م'],
-            ['user' => $this->getActiveDoctorName(), 'category' => 'rx', 'action' => "إصدار روشتة إلكترونية رقم RX-712 {$patientPrefix} يوسف قنديل", 'ip' => '192.168.1.101', 'time' => 'اليوم 03:40 م'],
-            ['user' => 'أ/ سارة محمود (الاستقبال)', 'category' => 'payments', 'action' => 'تحصيل رسوم كشف استشاري (350 ج.م) نقداً', 'ip' => '192.168.1.104', 'time' => 'اليوم 03:30 م'],
-            ['user' => $this->getActiveDoctorName(), 'category' => 'auth', 'action' => 'تسجيل دخول ناجح للوحة التحكم بالبصمة البيومترية', 'ip' => '192.168.1.101', 'time' => 'اليوم 02:00 م'],
-            ['user' => 'النظام التلقائي (Security Shield)', 'category' => 'auth', 'action' => 'التحقق الأمني الدوري وتشفير النسخ الاحتياطية', 'ip' => '127.0.0.1', 'time' => 'اليوم 01:00 م'],
-        ];
-
-        return [
-            'logs' => array_merge($realLogs, $defaultLogs),
-        ];
     }
 
     public function getCouponsData(): array

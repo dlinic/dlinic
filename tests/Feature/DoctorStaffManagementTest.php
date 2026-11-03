@@ -116,10 +116,7 @@ class DoctorStaffManagementTest extends TestCase
             ->getJson('/api/v1/doctor/roles');
 
         $response->assertStatus(403)
-            ->assertJson([
-                'success' => false,
-                'message' => 'غير مصرح بهذا الإجراء. هذا الإجراء مخصص للطبيب مالك العيادة فقط.',
-            ]);
+            ->assertJsonPath('success', false);
 
         // Try creating a role
         $response2 = $this->withHeader('Authorization', 'Bearer '.$token)
@@ -523,5 +520,136 @@ class DoctorStaffManagementTest extends TestCase
             'clinic_id' => $otherClinic->id,
             'phone' => $this->secretary->phone,
         ]);
+    }
+
+    /** @test */
+    public function doctor_can_delete_unused_custom_role()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+
+        $customRole = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'دور مؤقت فارغ',
+            'is_default' => false,
+        ]);
+        $customRole->permissions()->attach(Permission::where('key', 'appointments.read')->first());
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->deleteJson("/api/v1/doctor/roles/{$customRole->id}");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'تم حذف الدور بنجاح.',
+            ]);
+
+        $this->assertDatabaseMissing('roles', [
+            'id' => $customRole->id,
+        ]);
+    }
+
+    /** @test */
+    public function doctor_cannot_delete_default_system_role()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+
+        $defaultRole = Role::where('clinic_id', $this->clinic->id)->where('is_default', true)->first();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->deleteJson("/api/v1/doctor/roles/{$defaultRole->id}");
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'لا يمكن حذف الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
+            ]);
+
+        $this->assertDatabaseHas('roles', [
+            'id' => $defaultRole->id,
+        ]);
+    }
+
+    /** @test */
+    public function doctor_cannot_delete_role_assigned_to_staff()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+
+        // $this->secretaryRole has $this->secretary assigned!
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->deleteJson("/api/v1/doctor/roles/{$this->secretaryRole->id}");
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+            ]);
+        $this->assertStringContainsString('لا يمكن حذف هذا الدور لأنه مرتبط بـ', $response->json('message'));
+
+        $this->assertDatabaseHas('roles', [
+            'id' => $this->secretaryRole->id,
+        ]);
+    }
+
+    /** @test */
+    public function doctor_cannot_delete_role_belonging_to_another_clinic()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff'])->plainTextToken;
+
+        $otherClinic = Clinic::create([
+            'name' => 'عيادة أخرى',
+            'doctor_name' => 'د. خالد',
+            'doctor_phone' => '0599999999',
+            'primary_color' => '#10b981',
+            'slug' => 'other-clinic',
+            'status' => 'active',
+        ]);
+
+        $otherRole = Role::create([
+            'clinic_id' => $otherClinic->id,
+            'name' => 'دور عيادة أخرى',
+            'is_default' => false,
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->deleteJson("/api/v1/doctor/roles/{$otherRole->id}");
+
+        $response->assertStatus(404)
+            ->assertJson([
+                'success' => false,
+                'message' => 'الدور المطلوب غير موجود في هذه العيادة.',
+            ]);
+    }
+
+    /** @test */
+    public function doctor_can_access_roles_screen_in_section_6()
+    {
+        $this->actingAs($this->doctor, 'staff');
+
+        $response = $this->withSession([
+            'active_clinic_id' => $this->clinic->id,
+            'active_doctor_id' => $this->doctor->id,
+        ])->get('/mobile/doctor-admin/roles');
+
+        $response->assertStatus(200);
+        $response->assertSee('الأدوار والصلاحيات');
+        $response->assertSee('25_RolesAndPermissionsScreen');
+        $response->assertSee('إضافة دور');
+    }
+
+    /** @test */
+    public function patient_cannot_access_roles_screen()
+    {
+        $patient = Patient::create([
+            'name' => 'أحمد المريض',
+            'phone' => '0566666666',
+        ]);
+
+        $this->actingAs($patient, 'patient');
+
+        $response = $this->get('/mobile/doctor-admin/roles');
+        $response->assertRedirect('/mobile/home');
     }
 }

@@ -130,8 +130,8 @@
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
             'color' => 'blue',
-            'completed' => $hasVaccinesSidebar ? 24 : 23,
-            'total' => $hasVaccinesSidebar ? 24 : 23,
+            'completed' => $hasVaccinesSidebar ? 25 : 24,
+            'total' => $hasVaccinesSidebar ? 25 : 24,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
             'screens' => array_values(array_filter([
                 ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
@@ -155,9 +155,8 @@
                 ['name' => '19_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'completed', 'icon' => 'attach_money'],
                 ['name' => '20_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'completed', 'icon' => 'campaign'],
                 ['name' => '21_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
-                ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
-                ['name' => '23_DoctorStoreOrdersManager', 'label' => 'إدارة طلبات التوصيل والشحن', 'url' => '/mobile/doctor-admin/store-orders', 'status' => 'completed', 'icon' => 'move_to_inbox'],
-                ['name' => '24_DoctorAuditSecurityLog', 'label' => 'سجل النشاط وتدقيق أمان العيادة', 'url' => '/mobile/doctor-admin/audit-logs', 'status' => 'completed', 'icon' => 'security'],
+                // ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'], // مخفي من الدليل مع الحفاظ على الكود
+                ['name' => '25_RolesAndPermissionsScreen', 'label' => 'الأدوار والصلاحيات', 'url' => '/mobile/doctor-admin/roles', 'status' => 'completed', 'icon' => 'admin_panel_settings'],
             ])),
         ],
     ];
