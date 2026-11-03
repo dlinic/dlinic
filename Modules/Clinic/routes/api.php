@@ -101,20 +101,23 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
 Route::prefix('v1/doctor')->middleware([
     'auth:sanctum',
     'ensure.clinic.token',
-    'ensure.doctor',
+    'staff.permission:manage_staff,manage_clinic_settings',
 ])->group(function () {
     Route::get('/permissions', [DoctorStaffManagementController::class, 'listPermissions']);
 
     Route::get('/roles', [DoctorStaffManagementController::class, 'listRoles']);
     Route::get('/roles/{id}', [DoctorStaffManagementController::class, 'showRole']);
     Route::post('/roles', [DoctorStaffManagementController::class, 'storeRole']);
-    Route::put('/roles/{id}', [DoctorStaffManagementController::class, 'updateRole']);
+    Route::match(['put', 'patch', 'post'], '/roles/{id}', [DoctorStaffManagementController::class, 'updateRole']);
+    Route::delete('/roles/{id}', [DoctorStaffManagementController::class, 'destroyRole']);
 
     Route::get('/staff', [DoctorStaffManagementController::class, 'listStaff']);
     Route::get('/staff/{id}', [DoctorStaffManagementController::class, 'showStaff']);
     Route::post('/staff', [DoctorStaffManagementController::class, 'storeStaff']);
     Route::match(['put', 'patch'], '/staff/{id}', [DoctorStaffManagementController::class, 'updateStaff']);
     Route::patch('/staff/{id}/toggle-status', [DoctorStaffManagementController::class, 'toggleStaffStatus']);
+    Route::delete('/staff/{id}', [DoctorStaffManagementController::class, 'destroyStaff']);
+    Route::match(['put', 'post'], '/staff/{id}/permissions', [DoctorStaffManagementController::class, 'updateStaffPermissions']);
 
     Route::get('/branches', [DoctorStaffManagementController::class, 'listBranches']);
 });

@@ -269,6 +269,99 @@ class StaffManagementService
     }
 
     /**
+     * Delete a staff member.
+     */
+    public function destroyStaff(ClinicStaff $doctor, int $id): array
+    {
+        $staff = ClinicStaff::where('clinic_id', $doctor->clinic_id)->find($id);
+
+        if (!$staff) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الموظف المطلوب غير موجود في هذه العيادة.',
+            ];
+        }
+
+        if ($staff->staff_type === 'doctor' || (int) $staff->id === (int) $doctor->id) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'لا يمكن حذف حساب الطبيب أو مالك العيادة.',
+            ];
+        }
+
+        DB::transaction(function () use ($staff) {
+            $staff->tokens()->delete();
+            $staff->branches()->detach();
+            $staff->delete();
+        });
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم حذف الموظف بنجاح.',
+        ];
+    }
+
+    /**
+     * Update permissions for a staff member.
+     */
+    public function updateStaffPermissions(ClinicStaff $doctor, int $id, array $permissions): array
+    {
+        $staff = ClinicStaff::where('clinic_id', $doctor->clinic_id)
+            ->with(['role', 'branches'])
+            ->find($id);
+
+        if (!$staff) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الموظف المطلوب غير موجود في هذه العيادة.',
+            ];
+        }
+
+        if ($staff->staff_type === 'doctor' || (int) $staff->id === (int) $doctor->id) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'لا يمكن تعديل صلاحيات حساب الطبيب من هذه الواجهة.',
+            ];
+        }
+
+        $enabledFeatureIds = $this->roleService->getEnabledFeatureIds((int) $doctor->clinic_id);
+
+        DB::transaction(function () use ($staff, $doctor, $permissions) {
+            $role = $staff->role;
+            $isShared = $role ? ClinicStaff::where('clinic_id', $doctor->clinic_id)->where('role_id', $role->id)->count() > 1 : false;
+
+            if (!$role || $role->is_default || $isShared) {
+                $roleName = $role && !$role->is_default ? ($role->name . ' - ' . $staff->name) : ($staff->name . ' - دور مخصص');
+                $role = \App\Models\Role::create([
+                    'clinic_id'  => $doctor->clinic_id,
+                    'name'       => $roleName,
+                    'is_default' => false,
+                ]);
+                $staff->update(['role_id' => $role->id]);
+            }
+
+            $this->roleService->syncRolePermissions($role, $permissions);
+            $staff->tokens()->delete();
+        });
+
+        $staff->load(['role.permissions', 'branches']);
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم تحديث صلاحيات الموظف بنجاح.',
+            'data'        => (new ClinicStaffResource($staff))
+                ->withEnabledFeatureIds($enabledFeatureIds)
+                ->toArray(request()),
+        ];
+    }
+
+    /**
      * List all active branches belonging to this clinic.
      */
     public function listBranches(ClinicStaff $doctor): Collection

@@ -80,10 +80,7 @@ export const createInteractiveApp = ({ initialScreen = 'onboarding' } = {}) => {
             { key: 'admin_services', label: '7. أسعار الخدمات' },
             { key: 'admin_rx_medicines', label: '8. بنك الأدوية' },
             { key: 'admin_printable_rx', label: '9. طباعة A5' },
-            { key: 'admin_store_products', label: '10. مخزون المتجر' },
-            { key: 'admin_store_orders', label: '11. طلبات التوصيل' },
-            { key: 'admin_finance', label: '12. الخزينة والأرباح' },
-            { key: 'admin_audit_log', label: '13. سجل الأمان' }
+            { key: 'admin_finance', label: '12. الخزينة والأرباح' }
         ],
         staff: [
             { key: 'secretary_scanner', label: '1. باركود الاستقبال' },
@@ -95,9 +92,7 @@ export const createInteractiveApp = ({ initialScreen = 'onboarding' } = {}) => {
             { key: 'store_catalog', label: '1. كتالوج المتجر' },
             { key: 'product_detail', label: '2. تفاصيل المنتج' },
             { key: 'store_cart', label: '3. سلة المشتريات والدفع' },
-            { key: 'order_tracking', label: '4. تتبع الشحنة' },
-            { key: 'admin_store_products', label: '5. إدارة المخزون' },
-            { key: 'admin_store_orders', label: '6. شحن الطلبات' }
+            { key: 'order_tracking', label: '4. تتبع الشحنة' }
         ]
     };
 

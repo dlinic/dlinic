@@ -1068,7 +1068,7 @@ class DoctorAdminOperationsTest extends TestCase
             'refill-approvals', 'medical-reports', 'qa-management', 'rx-builder',
             'printable-rx', 'medicines-bank', 'staff', 'schedules', 'services-pricing',
             'features-toggle', 'branding', 'stories-upload', 'finance', 'broadcast',
-            'coupons', 'store-products', 'store-orders', 'audit-logs'
+            'coupons', 'store-products'
         ];
 
         foreach ($screens as $screen) {

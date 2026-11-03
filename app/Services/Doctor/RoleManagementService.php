@@ -60,7 +60,10 @@ class RoleManagementService
         $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
 
         $roles = Role::where('clinic_id', $doctor->clinic_id)
-            ->with(['permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds)])
+            ->with([
+                'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+                'staff',
+            ])
             ->get();
 
         return $roles->map(fn ($r) => $this->formatRole($r))->values()->toArray();
@@ -74,7 +77,10 @@ class RoleManagementService
         $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
 
         $role = Role::where('clinic_id', $doctor->clinic_id)
-            ->with(['permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds)])
+            ->with([
+                'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+                'staff',
+            ])
             ->find($id);
 
         if (!$role) {
@@ -103,7 +109,10 @@ class RoleManagementService
             return $role;
         });
 
-        $role->load(['permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds)]);
+        $role->load([
+            'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+            'staff',
+        ]);
 
         return [
             'success' => true,
@@ -151,7 +160,10 @@ class RoleManagementService
             }
         });
 
-        $role->load(['permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds)]);
+        $role->load([
+            'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+            'staff',
+        ]);
 
         return [
             'success'     => true,
@@ -162,17 +174,66 @@ class RoleManagementService
     }
 
     /**
+     * Delete an existing role (only if non-default and has no assigned staff).
+     */
+    public function destroyRole(ClinicStaff $doctor, int $id): array
+    {
+        $role = Role::where('clinic_id', $doctor->clinic_id)->find($id);
+
+        if (!$role) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الدور المطلوب غير موجود في هذه العيادة.',
+            ];
+        }
+
+        if ($role->is_default) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'لا يمكن حذف الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
+            ];
+        }
+
+        $staffCount = ClinicStaff::where('role_id', $role->id)->count();
+        if ($staffCount > 0) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'لا يمكن حذف هذا الدور لأنه مرتبط بـ ' . $staffCount . ' من الموظفين في العيادة. يرجى نقل الموظفين لدور آخر أولاً.',
+            ];
+        }
+
+        DB::transaction(function () use ($role) {
+            $role->permissions()->detach();
+            $role->delete();
+        });
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم حذف الدور بنجاح.',
+        ];
+    }
+
+    /**
      * Format a Role model into the standard API array.
      */
     public function formatRole(Role $role): array
     {
+        $staffCount = $role->relationLoaded('staff') ? $role->staff->count() : $role->staff()->count();
+
         return [
             'id'          => $role->id,
             'name'        => $role->name,
             'is_default'  => (bool) $role->is_default,
+            'staff_count' => $staffCount,
             'permissions' => $role->permissions->map(fn ($p) => [
-                'key'  => $p->key,
-                'name' => $p->name,
+                'id'          => $p->id,
+                'key'         => $p->key,
+                'name'        => $p->name,
+                'description' => $p->description,
             ])->values()->toArray(),
         ];
     }

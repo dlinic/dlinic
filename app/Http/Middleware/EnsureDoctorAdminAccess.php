@@ -23,13 +23,34 @@ class EnsureDoctorAdminAccess
         if (auth()->guard('staff')->check()) {
             $staff = auth()->guard('staff')->user();
             if ($staff->staff_type !== 'doctor') {
+                $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
+                    || $request->is('mobile/doctor-admin/staff*')
+                    || $request->routeIs('mobile.doctor-admin.roles*')
+                    || $request->is('mobile/doctor-admin/roles*');
+
+                $hasPermission = false;
+                if ($staff->role) {
+                    $hasPermission = $staff->role->permissions()
+                        ->whereIn('key', ['manage_staff', 'manage_clinic_settings'])
+                        ->where('is_active', true)
+                        ->exists();
+                }
+
+                if ($isStaffManagementRoute && $hasPermission) {
+                    session([
+                        'active_clinic_id' => $staff->clinic_id,
+                        'active_staff_id' => $staff->id,
+                    ]);
+                    return $next($request);
+                }
+
                 if ($request->expectsJson()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'غير مصرح: هذا القسم مخصص لإدارة الأطباء فقط.',
+                        'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.',
                     ], 403);
                 }
-                abort(403, 'غير مصرح: هذا القسم مخصص لإدارة الأطباء فقط.');
+                abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.');
             }
 
             // Bind session to authenticated staff's clinic and doctor ID
@@ -61,12 +82,35 @@ class EnsureDoctorAdminAccess
                         ->orWhere('phone', $user->phone)
                         ->first();
 
-                    if ($staff && $staff->staff_type === 'doctor') {
-                        session([
-                            'active_clinic_id' => $staff->clinic_id,
-                            'active_doctor_id' => $staff->id,
-                        ]);
-                        return $next($request);
+                    if ($staff) {
+                        if ($staff->staff_type === 'doctor') {
+                            session([
+                                'active_clinic_id' => $staff->clinic_id,
+                                'active_doctor_id' => $staff->id,
+                            ]);
+                            return $next($request);
+                        }
+
+                        $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
+                            || $request->is('mobile/doctor-admin/staff*')
+                            || $request->routeIs('mobile.doctor-admin.roles*')
+                            || $request->is('mobile/doctor-admin/roles*');
+
+                        $hasPermission = false;
+                        if ($staff->role) {
+                            $hasPermission = $staff->role->permissions()
+                                ->whereIn('key', ['manage_staff', 'manage_clinic_settings'])
+                                ->where('is_active', true)
+                                ->exists();
+                        }
+
+                        if ($isStaffManagementRoute && $hasPermission) {
+                            session([
+                                'active_clinic_id' => $staff->clinic_id,
+                                'active_staff_id' => $staff->id,
+                            ]);
+                            return $next($request);
+                        }
                     }
                 }
             } catch (\Throwable $e) {}

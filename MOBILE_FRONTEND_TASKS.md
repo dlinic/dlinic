@@ -285,10 +285,7 @@
 - [x] **22_DoctorStoreProductsManager (إدارة منتجات ومخزون متجر العيادة)**
   - View: `resources/views/mobile/doctor-admin/store-products.blade.php`
   - Route: `/mobile/doctor-admin/store-products`
-- [x] **23_DoctorStoreOrdersManager (إدارة طلبات التوصيل وتحديث حالة الشحن)**
-  - View: `resources/views/mobile/doctor-admin/store-orders.blade.php`
-  - Route: `/mobile/doctor-admin/store-orders`
-  - Mutation API: `POST /mobile/doctor-admin/store-orders/{id}/status`
-- [x] **24_DoctorAuditSecurityLog (سجل التدقيق الأمني ونشاط موظفي العيادة اللحظي)**
-  - View: `resources/views/mobile/doctor-admin/audit-logs.blade.php`
-  - Route: `/mobile/doctor-admin/audit-logs`
+- [x] **25_RolesAndPermissionsScreen (الأدوار والصلاحيات وإدارة صلاحيات طاقم العيادة)**
+  - View: `resources/views/mobile/doctor-admin/roles.blade.php`
+  - Route: `/mobile/doctor-admin/roles`
+  - Mutation API: `POST /api/v1/doctor/roles`, `PUT /api/v1/doctor/roles/{id}`, `DELETE /api/v1/doctor/roles/{id}`

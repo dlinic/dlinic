@@ -84,11 +84,9 @@ import { createDoctorContentStoriesScreen } from './doctor_admin/DoctorContentSt
 import { createDoctorFinanceReportsScreen } from './doctor_admin/DoctorFinanceReportsScreen.js';
 import { createDoctorPatientReviewsScreen } from './doctor_admin/DoctorPatientReviewsScreen.js';
 import { createDoctorBroadcastNotificationsScreen } from './doctor_admin/DoctorBroadcastNotificationsScreen.js';
-import { createDoctorAdminAuditLogScreen } from './doctor_admin/DoctorAdminAuditLogScreen.js';
 import { createDoctorPromoCouponsScreen } from './doctor_admin/DoctorPromoCouponsScreen.js';
 import { createDoctorPrintableRxScreen } from './doctor_admin/DoctorPrintableRxScreen.js';
 import { createDoctorProductsStoreAdminScreen } from './doctor_admin/DoctorProductsStoreAdminScreen.js';
-import { createDoctorStoreOrdersManagementScreen } from './doctor_admin/DoctorStoreOrdersManagementScreen.js';
 
 // Dynamic Theme & Typography Manager
 import {
@@ -114,11 +112,9 @@ export const allScreenRenderers = {
     admin_finance: () => createDoctorFinanceReportsScreen(),
     admin_reviews: () => createDoctorPatientReviewsScreen(),
     admin_notifications: () => createDoctorBroadcastNotificationsScreen(),
-    admin_audit_log: () => createDoctorAdminAuditLogScreen(),
     admin_coupons: () => createDoctorPromoCouponsScreen(),
     admin_printable_rx: () => createDoctorPrintableRxScreen(),
     admin_store_products: () => createDoctorProductsStoreAdminScreen(),
-    admin_store_orders: () => createDoctorStoreOrdersManagementScreen(),
     store_catalog: () => createClinicStoreCatalogScreen(),
     product_detail: () => createProductDetailScreen(),
     store_cart: () => createStoreCartCheckoutScreen(),
@@ -614,11 +610,6 @@ export function handleGlobalClick(e) {
         if (text.includes('إدارة منتجات ومتجر العيادة') || text.includes('إدارة المتجر') || text.includes('مخزون المتجر') || text.includes('منتجات ومتجر')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'admin_store_products');
-            return;
-        }
-        if (text.includes('طلبات متجر وتوصيل العيادة') || text.includes('طلبات المتجر') || text.includes('طلبات التوصيل') || text.includes('عرض الطلبات ↗')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'admin_store_orders');
             return;
         }
         if (text.includes('منبه وجدول جرعات الدواء') || text.includes('منبه الدواء') || text.includes('جدول الجرعات') || text.includes('تتبع مواعيد العلاج')) {

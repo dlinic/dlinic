@@ -105,6 +105,18 @@ class DoctorStaffManagementController extends Controller
         return response()->json($result, $result['status_code'] ?? 200);
     }
 
+    /**
+     * Delete an existing role.
+     *
+     * DELETE /api/v1/doctor/roles/{id}
+     */
+    public function destroyRole(Request $request, int $id): JsonResponse
+    {
+        $result = $this->roleService->destroyRole($request->user(), $id);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
     // -------------------------------------------------------------------------
     // STAFF MANAGEMENT
     // -------------------------------------------------------------------------
@@ -168,6 +180,39 @@ class DoctorStaffManagementController extends Controller
             $request->user(),
             $id,
             $request->boolean('is_active')
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Delete a staff member.
+     *
+     * DELETE /api/v1/doctor/staff/{id}
+     */
+    public function destroyStaff(Request $request, int $id): JsonResponse
+    {
+        $result = $this->staffService->destroyStaff($request->user(), $id);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Update permissions for a staff member.
+     *
+     * PUT/POST /api/v1/doctor/staff/{id}/permissions
+     */
+    public function updateStaffPermissions(Request $request, int $id): JsonResponse
+    {
+        $request->validate([
+            'permissions'   => ['present', 'array'],
+            'permissions.*' => ['string'],
+        ]);
+
+        $result = $this->staffService->updateStaffPermissions(
+            $request->user(),
+            $id,
+            $request->input('permissions', [])
         );
 
         return response()->json($result, $result['status_code'] ?? 200);

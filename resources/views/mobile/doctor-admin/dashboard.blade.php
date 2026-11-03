@@ -399,7 +399,20 @@
                             </div>
                             <div>
                                 <span class="text-xs font-bold text-clinic-text block group-hover:text-indigo-600 transition-colors">طاقم عمل العيادة والمساعدين</span>
-                                <span class="text-[9.5px] text-clinic-muted block">السكرتارية والتمريض والصلاحيات</span>
+                                <span class="text-[9.5px] text-clinic-muted block">السكرتارية والتمريض وحسابات الدخول</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.roles') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">security</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-purple-600 transition-colors">الأدوار والصلاحيات</span>
+                                <span class="text-[9.5px] text-clinic-muted block">مجموعات الصلاحيات وباقات صلاحيات الموظفين</span>
                             </div>
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
