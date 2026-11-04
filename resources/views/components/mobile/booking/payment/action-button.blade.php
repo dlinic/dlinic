@@ -128,6 +128,19 @@
             btn.classList.add('opacity-80', 'pointer-events-none');
             if (btnText) btnText.textContent = 'جاري معالجة وتأكيد الحجز...';
 
+            const urlParams = new URLSearchParams(window.location.search);
+            const bookingCode = urlParams.get('booking_code') || urlParams.get('code') || '';
+            const appointmentId = urlParams.get('appointment_id') || '';
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+            const navigateToSuccess = function() {
+                const destUrl = new URL(targetUrl, window.location.origin);
+                if (bookingCode) destUrl.searchParams.set('booking_code', bookingCode);
+                if (appointmentId) destUrl.searchParams.set('appointment_id', appointmentId);
+                destUrl.searchParams.set('payment_method', currentMethod);
+                window.location.href = destUrl.toString();
+            };
+
             if (window.showToast) {
                 if (currentMethod === 'cash') {
                     window.showToast('تم تأكيد الحجز واختيار الدفع عند الوصول بنجاح!', 'success');
@@ -140,15 +153,24 @@
                 }
             }
 
-            setTimeout(function() {
-                const urlParams = new URLSearchParams(window.location.search);
-                const destUrl = new URL(targetUrl, window.location.origin);
-                if (urlParams.has('booking_code')) destUrl.searchParams.set('booking_code', urlParams.get('booking_code'));
-                if (urlParams.has('appointment_id')) destUrl.searchParams.set('appointment_id', urlParams.get('appointment_id'));
-                destUrl.searchParams.set('payment_method', currentMethod);
-
-                window.location.href = destUrl.toString();
-            }, 700);
+            // Persist payment method (e.g. cash on arrival) in backend appointments table
+            fetch('/mobile/booking/payment/confirm', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    booking_code: bookingCode,
+                    appointment_id: appointmentId,
+                    payment_method: currentMethod
+                })
+            }).catch(function(err) {
+                console.warn('[PaymentActionButton] Failed to persist payment method:', err);
+            }).finally(function() {
+                setTimeout(navigateToSuccess, 400);
+            });
         });
     }
 })();

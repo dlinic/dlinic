@@ -350,16 +350,32 @@ class LoginOtpPage {
                         });
 
                         setTimeout(() => {
+                            const urlParams = new URLSearchParams(window.location.search);
+                            const returnTo = urlParams.get('return_to');
+                            const isSafeReturnUrl = (url) => {
+                                if (!url || typeof url !== 'string') return false;
+                                const trimmed = url.trim();
+                                return trimmed.startsWith('/mobile/') && !trimmed.startsWith('//') && !trimmed.includes('\\');
+                            };
+                            const safeReturn = isSafeReturnUrl(returnTo) ? returnTo : null;
+
                             if (this.flow === 'register') {
-                                const targetUrl = (clinicId && isPositiveInteger(clinicId))
+                                const baseTarget = (clinicId && isPositiveInteger(clinicId))
                                     ? `/mobile/complete-profile?clinic_id=${clinicId}`
                                     : '/mobile/complete-profile';
+                                const targetUrl = safeReturn
+                                    ? `${baseTarget}${baseTarget.includes('?') ? '&' : '?'}return_to=${encodeURIComponent(safeReturn)}`
+                                    : baseTarget;
                                 window.location.href = targetUrl;
                             } else {
-                                const targetUrl = (clinicId && isPositiveInteger(clinicId))
-                                    ? `/mobile/active-doctor?clinic_id=${clinicId}`
-                                    : '/mobile/scan-qr';
-                                window.location.href = targetUrl;
+                                if (safeReturn) {
+                                    window.location.href = safeReturn;
+                                } else {
+                                    const targetUrl = (clinicId && isPositiveInteger(clinicId))
+                                        ? `/mobile/active-doctor?clinic_id=${clinicId}`
+                                        : '/mobile/scan-qr';
+                                    window.location.href = targetUrl;
+                                }
                             }
                         }, 600);
                     }

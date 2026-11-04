@@ -13,7 +13,7 @@
         </div>
         <div class="inline-flex items-center gap-1 text-[10px] text-clinic-primary bg-clinic-primary-soft border border-clinic-primary/20 px-2 py-0.5 rounded-lg font-bold">
             <span class="material-symbols-outlined text-[12px]">schedule</span>
-            <span>{{ !empty($upcomingDates[0]['month_name']) ? $upcomingDates[0]['month_name'] . ' ' . \Carbon\Carbon::now()->format('Y') : 'أكتوبر 2026' }}</span>
+            <span>{{ !empty($upcomingDates[0]['month_name']) ? $upcomingDates[0]['month_name'] . ' ' . \Carbon\Carbon::now()->format('Y') : \Carbon\Carbon::now()->locale('ar')->translatedFormat('F Y') }}</span>
         </div>
     </div>
 

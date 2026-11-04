@@ -407,6 +407,19 @@ class CompleteProfilePage {
                     });
 
                     setTimeout(() => {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const returnTo = urlParams.get('return_to');
+                        const isSafeReturnUrl = (url) => {
+                            if (!url || typeof url !== 'string') return false;
+                            const trimmed = url.trim();
+                            return trimmed.startsWith('/mobile/') && !trimmed.startsWith('//') && !trimmed.includes('\\');
+                        };
+
+                        if (isSafeReturnUrl(returnTo)) {
+                            window.location.href = returnTo.trim();
+                            return;
+                        }
+
                         if (clinicId && isPositiveInteger(clinicId)) {
                             window.location.href = `/mobile/active-doctor?clinic_id=${clinicId}`;
                         } else {

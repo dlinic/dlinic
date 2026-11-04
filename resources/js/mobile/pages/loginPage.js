@@ -221,6 +221,19 @@ class LoginPage {
                     });
 
                     setTimeout(() => {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const returnTo = urlParams.get('return_to');
+                        const isSafeReturnUrl = (url) => {
+                            if (!url || typeof url !== 'string') return false;
+                            const trimmed = url.trim();
+                            return trimmed.startsWith('/mobile/') && !trimmed.startsWith('//') && !trimmed.includes('\\');
+                        };
+
+                        if (isSafeReturnUrl(returnTo)) {
+                            window.location.href = returnTo;
+                            return;
+                        }
+
                         if (userType === 'staff') {
                             window.location.href = activeClinicId ? `/mobile/doctor-admin/dashboard?clinic_id=${activeClinicId}` : '/mobile/doctor-admin/dashboard';
                         } else {

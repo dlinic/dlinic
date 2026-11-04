@@ -59,10 +59,51 @@ class BookingFlowController extends Controller
     {
         $code = $request->validated('booking_code') ?? $request->validated('code');
         $id = $request->validated('appointment_id');
-        abort_unless($this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null), 404, 'لا يوجد حجز مرتبط بهذه الصفحة.');
+        $appointment = $this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null);
+        abort_unless($appointment, 404, 'لا يوجد حجز مرتبط بهذه الصفحة.');
+
+        $paymentMethod = $request->validated('payment_method') ?? $request->query('payment_method');
+        if ($paymentMethod && in_array($paymentMethod, ['cash', 'paymob_kiosk', 'paymob_wallet', 'paymob_card', 'paymob_instapay', 'paymob_valu'], true)) {
+            if ($appointment->payment_status !== 'paid' && $appointment->payment_method !== $paymentMethod) {
+                $appointment->payment_method = $paymentMethod;
+                $appointment->save();
+            }
+        }
+
         $data = $this->bookingFlowService->getBookingSuccessData($code, $id);
 
         return view('mobile.booking.success', compact('data'));
+    }
+
+    /**
+     * Confirm appointment payment method (e.g. cash on arrival) and persist to database.
+     */
+    public function confirmPaymentMethod(Request $request): JsonResponse
+    {
+        $code = $request->input('booking_code') ?? $request->input('code');
+        $id = $request->integer('appointment_id');
+        $method = (string) $request->input('payment_method', 'cash');
+
+        if (! in_array($method, ['cash', 'paymob_kiosk', 'paymob_wallet', 'paymob_card', 'paymob_instapay', 'paymob_valu'], true)) {
+            return response()->json(['success' => false, 'message' => 'طريقة الدفع غير صالحة.'], 422);
+        }
+
+        $appointment = $this->bookingFlowService->resolveAppointment($code, $id > 0 ? $id : null);
+        if (! $appointment) {
+            return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+        }
+
+        if ($appointment->payment_status !== 'paid') {
+            $appointment->payment_method = $method;
+            $appointment->save();
+        }
+
+        return response()->json([
+            'success' => true,
+            'status' => 'success',
+            'payment_method' => $appointment->payment_method,
+            'message' => 'تم تثبيت طريقة الدفع بنجاح.',
+        ]);
     }
 
     public function appointmentDetails(BookingFlowQueryRequest $request): View

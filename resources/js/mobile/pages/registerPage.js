@@ -746,10 +746,23 @@ class RegisterPage {
                     });
 
                     setTimeout(() => {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const returnTo = urlParams.get('return_to');
+                        const isSafeReturnUrl = (url) => {
+                            if (!url || typeof url !== 'string') return false;
+                            const trimmed = url.trim();
+                            return trimmed.startsWith('/mobile/') && !trimmed.startsWith('//') && !trimmed.includes('\\');
+                        };
+
                         const targetClinic = activeClinicId || clinicId;
-                        const otpUrl = (targetClinic && isPositiveInteger(targetClinic))
+                        let otpUrl = (targetClinic && isPositiveInteger(targetClinic))
                             ? `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${targetClinic}`
                             : `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register`;
+
+                        if (isSafeReturnUrl(returnTo)) {
+                            otpUrl += `&return_to=${encodeURIComponent(returnTo.trim())}`;
+                        }
+
                         window.location.href = otpUrl;
                     }, 500);
 

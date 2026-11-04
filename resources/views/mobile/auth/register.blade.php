@@ -82,6 +82,14 @@
 
         </div>
 
+        @php
+            $loginParams = array_filter([
+                'clinic_id' => request('clinic_id'),
+                'return_to' => request('return_to'),
+            ]);
+            $loginUrl = '/mobile/login' . (!empty($loginParams) ? '?' . http_build_query($loginParams) : '');
+        @endphp
+
         <!-- 🔹 3. Unified Sticky Action Bottom Bar (Identical to Gateway Pattern) -->
         <x-mobile.auth.sticky-bottom-action
             type="submit"
@@ -93,7 +101,7 @@
             :btnIcon="null"
             :switchText="__('mobile.register.already_have_account')"
             :switchActionText="__('mobile.register.login_link')"
-            switchActionUrl="/mobile/login"
+            :switchActionUrl="$loginUrl"
             :securityText="__('mobile.login.security_badge')"
         />
 
