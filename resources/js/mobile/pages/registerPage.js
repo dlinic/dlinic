@@ -747,20 +747,24 @@ class RegisterPage {
 
                     setTimeout(() => {
                         const urlParams = new URLSearchParams(window.location.search);
-                        const returnTo = urlParams.get('return_to');
-                        const isSafeReturnUrl = (url) => {
-                            if (!url || typeof url !== 'string') return false;
-                            const trimmed = url.trim();
-                            return trimmed.startsWith('/mobile/') && !trimmed.startsWith('//') && !trimmed.includes('\\');
-                        };
+                        const rawReturnTo = urlParams.get('return_to');
+                        let safeReturn = null;
+                        if (rawReturnTo) {
+                            try {
+                                const parsed = new URL(rawReturnTo, window.location.origin);
+                                if (parsed.origin === window.location.origin && parsed.pathname.startsWith('/mobile/')) {
+                                    safeReturn = parsed.pathname + parsed.search;
+                                }
+                            } catch (_) {}
+                        }
 
                         const targetClinic = activeClinicId || clinicId;
                         let otpUrl = (targetClinic && isPositiveInteger(targetClinic))
                             ? `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register&clinic_id=${targetClinic}`
                             : `/mobile/login-otp?phone=${encodeURIComponent(normPhone)}&flow=register`;
 
-                        if (isSafeReturnUrl(returnTo)) {
-                            otpUrl += `&return_to=${encodeURIComponent(returnTo.trim())}`;
+                        if (safeReturn) {
+                            otpUrl += `&return_to=${encodeURIComponent(safeReturn)}`;
                         }
 
                         window.location.href = otpUrl;

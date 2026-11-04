@@ -408,15 +408,19 @@ class CompleteProfilePage {
 
                     setTimeout(() => {
                         const urlParams = new URLSearchParams(window.location.search);
-                        const returnTo = urlParams.get('return_to');
-                        const isSafeReturnUrl = (url) => {
-                            if (!url || typeof url !== 'string') return false;
-                            const trimmed = url.trim();
-                            return trimmed.startsWith('/mobile/') && !trimmed.startsWith('//') && !trimmed.includes('\\');
-                        };
+                        const rawReturnTo = urlParams.get('return_to');
+                        let safeReturn = null;
+                        if (rawReturnTo) {
+                            try {
+                                const parsed = new URL(rawReturnTo, window.location.origin);
+                                if (parsed.origin === window.location.origin && parsed.pathname.startsWith('/mobile/')) {
+                                    safeReturn = parsed.pathname + parsed.search;
+                                }
+                            } catch (_) {}
+                        }
 
-                        if (isSafeReturnUrl(returnTo)) {
-                            window.location.href = returnTo.trim();
+                        if (safeReturn) {
+                            window.location.href = safeReturn;
                             return;
                         }
 

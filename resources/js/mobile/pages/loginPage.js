@@ -222,19 +222,29 @@ class LoginPage {
 
                     setTimeout(() => {
                         const urlParams = new URLSearchParams(window.location.search);
-                        const returnTo = urlParams.get('return_to');
-                        const isSafeReturnUrl = (url) => {
-                            if (!url || typeof url !== 'string') return false;
-                            const trimmed = url.trim();
-                            return trimmed.startsWith('/mobile/') && !trimmed.startsWith('//') && !trimmed.includes('\\');
-                        };
+                        const rawReturnTo = urlParams.get('return_to');
+                        let safeRedirectUrl = null;
 
-                        if (isSafeReturnUrl(returnTo)) {
-                            window.location.href = returnTo;
+                        if (rawReturnTo) {
+                            try {
+                                const parsedUrl = new URL(rawReturnTo, window.location.origin);
+                                // Strict security check: must be same origin and start with /mobile/
+                                if (parsedUrl.origin === window.location.origin && parsedUrl.pathname.startsWith('/mobile/')) {
+                                    safeRedirectUrl = parsedUrl.pathname + parsedUrl.search;
+                                }
+                            } catch (_) {}
+                        }
+
+                        if (safeRedirectUrl && userType !== 'staff') {
+                            window.location.href = safeRedirectUrl;
                             return;
                         }
 
                         if (userType === 'staff') {
+                            if (safeRedirectUrl && safeRedirectUrl.startsWith('/mobile/doctor-admin')) {
+                                window.location.href = safeRedirectUrl;
+                                return;
+                            }
                             window.location.href = activeClinicId ? `/mobile/doctor-admin/dashboard?clinic_id=${activeClinicId}` : '/mobile/doctor-admin/dashboard';
                         } else {
                             if (activeClinicId) {

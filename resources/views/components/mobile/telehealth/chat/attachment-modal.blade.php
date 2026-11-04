@@ -36,7 +36,7 @@
         </button>
     </div>
 
-    <input id="chat-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,audio/*,.webm" class="sr-only" />
+    <input id="chat-attachment-input" data-testid="chat-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,audio/*,.webm" class="sr-only" />
     <div class="grid grid-cols-2 gap-3">
         <button type="button" data-chat-file="image" class="flex flex-col items-center gap-2 p-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text">
             <span class="material-symbols-outlined text-2xl text-clinic-primary">add_photo_alternate</span>
@@ -48,7 +48,7 @@
         </button>
     </div>
     <p id="chat-attachment-name" class="text-[10px] text-clinic-muted text-center min-h-4"></p>
-    <button id="chat-attachment-send" type="button" class="w-full py-3 rounded-xl bg-clinic-primary text-white text-xs font-black disabled:opacity-50" disabled>إرسال الملف بأمان</button>
+    <button id="chat-attachment-send" data-testid="chat-attachment-send" type="button" class="w-full py-3 rounded-xl bg-clinic-primary text-white text-xs font-black disabled:opacity-50" disabled>إرسال الملف بأمان</button>
 
     <!-- تنبيه التشفير والأمان -->
     <div class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[10px] font-medium">

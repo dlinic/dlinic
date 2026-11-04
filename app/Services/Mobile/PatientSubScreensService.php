@@ -277,9 +277,26 @@ class PatientSubScreensService
 
     public function getInsuranceData(?Request $request = null): array
     {
-        [$patient] = $this->resolveContext($request);
+        [$patient, $clinic] = $this->resolveContext($request);
         $notes = is_array($patient?->notes) ? $patient->notes : [];
-        return is_array($notes['insurance'] ?? null) ? $notes['insurance'] : [];
+        if (! is_array($notes['insurance'] ?? null)) {
+            return [];
+        }
+
+        $ins = $notes['insurance'];
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'provider' => $ins['provider'] ?? 'غير مسجل',
+            'card_number' => $ins['card_number'] ?? ($ins['policy_number'] ?? 'غير مسجل'),
+            'policy_number' => $ins['policy_number'] ?? ($ins['card_number'] ?? 'غير مسجل'),
+            'patient_name' => $ins['patient_name'] ?? ($patient?->name ?? 'غير مسجل'),
+            'status' => $ins['status'] ?? 'ساري',
+            'expiry_date' => $ins['expiry_date'] ?? 'غير محدد',
+            'coverage_rate' => $ins['coverage_rate'] ?? 'غير محدد',
+            'copay_amount' => $ins['copay_amount'] ?? 'غير محدد',
+            'network_tier' => $ins['network_tier'] ?? 'غير محدد',
+            'approvals_needed' => $ins['approvals_needed'] ?? 'لا تتطلب موافقة مسبقة',
+        ];
     }
 
     public function getReferralData(?Request $request = null): array

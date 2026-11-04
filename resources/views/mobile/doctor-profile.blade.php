@@ -1,7 +1,10 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
+    @php
+        $cleanDoctorName = $doctor?->name ? preg_replace('/^(دكتور|د\.)\s+/u', '', $doctor->name) : null;
+        $doctorDisplayTitle = $cleanDoctorName ? 'د. ' . $cleanDoctorName : 'ملف الطبيب';
+    @endphp
     <x-slot:title>
-        {{ $doctor?->name ? 'د. ' . $doctor->name : 'ملف الطبيب' }}
-        @if ($clinic?->name) - {{ $clinic->name }} @endif
+        {{ $doctorDisplayTitle }}@if ($clinic?->name) - {{ $clinic->name }}@endif
     </x-slot:title>
 
     @if (! $doctor || ! $clinic)
@@ -34,7 +37,7 @@
             </header>
 
             <section class="relative -mt-5 rounded-t-[28px] border-t border-clinic-border bg-clinic-card px-5 pb-5 pt-5">
-                <h1 class="text-xl font-black text-clinic-text">{{ $doctor->name }}</h1>
+                <h1 class="text-xl font-black text-clinic-text">{{ $doctorDisplayTitle !== 'ملف الطبيب' ? $doctorDisplayTitle : $doctor->name }}</h1>
                 @if ($doctor->specialty || $doctor->title)
                     <p class="mt-1 text-sm font-semibold text-clinic-muted">
                         {{ collect([$doctor->title, $doctor->specialty])->filter()->implode(' · ') }}

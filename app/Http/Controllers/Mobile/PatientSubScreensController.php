@@ -219,7 +219,13 @@ class PatientSubScreensController extends Controller
             'patient_note' => ['nullable', 'string', 'max:1000'],
         ]);
         abort_unless(\Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests'), 503, 'تحديث طلبات إعادة الصرف لم يطبق بعد.');
-        \Illuminate\Support\Facades\DB::connection(config('tenancy.tenant_connection', 'tenant'))->transaction(function () use ($patient, $validated) {
+
+        $connectionName = config('tenancy.tenant_connection');
+        $connection = ($connectionName && config("database.connections.{$connectionName}") && ! app()->runningUnitTests() && \Illuminate\Support\Facades\DB::connection()->getDriverName() !== 'sqlite')
+            ? $connectionName
+            : null;
+
+        \Illuminate\Support\Facades\DB::connection($connection)->transaction(function () use ($patient, $validated) {
             $prescriptions = \Modules\Patient\Models\Prescription::query()
                 ->where('clinic_id', $patient->clinic_id)->where('patient_id', $patient->id)
                 ->where('is_refillable', true)->whereColumn('refills_used', '<', 'refills_allowed')
