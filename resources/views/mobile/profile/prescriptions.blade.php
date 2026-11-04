@@ -36,7 +36,24 @@
                 @endforeach
             </div>
             @if (empty($data['prescriptions']))
-                <div class="bg-clinic-card rounded-3xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">لا توجد روشتات مسجلة في ملفك حالياً.</div>
+                <div class="bg-clinic-card rounded-3xl p-6 border border-dashed border-clinic-border text-center space-y-3 py-8">
+                    <div class="w-14 h-14 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center mx-auto border border-clinic-primary/20 shadow-xs">
+                        <span class="material-symbols-outlined text-[28px]">prescriptions</span>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-sm font-black text-clinic-text">لا توجد روشتات مسجلة في ملفك حالياً</h4>
+                        <p class="text-xs text-clinic-muted max-w-xs mx-auto leading-relaxed">
+                            سيتم توثيق روشتاتك الطبية وتفاصيل الجرعات فور انتهاء كشفك مع الطبيب.
+                        </p>
+                    </div>
+                    <div class="pt-2">
+                        <a href="{{ route('mobile.booking') }}" 
+                           class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-xs transition-all">
+                            <span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
+                            <span>احجز موعد كشفك الأول</span>
+                        </a>
+                    </div>
+                </div>
             @endif
 
             <!-- حالة عدم وجود نتائج عند الفلترة -->

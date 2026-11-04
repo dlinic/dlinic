@@ -30,23 +30,23 @@
                 <div class="grid grid-cols-2 gap-3 text-xs">
                     <div class="bg-clinic-bg-subtle p-3 rounded-xl border border-clinic-border/40">
                         <span class="text-[10px] text-clinic-muted font-bold block mb-1">نسبة التغطية:</span>
-                        <span class="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">{{ $data['coverage_rate'] }}</span>
+                        <span class="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">{{ $data['coverage_rate'] ?? '—' }}</span>
                     </div>
 
                     <div class="bg-clinic-bg-subtle p-3 rounded-xl border border-clinic-border/40">
                         <span class="text-[10px] text-clinic-muted font-bold block mb-1">نسبة التحمل (Copay):</span>
-                        <span class="text-[11px] font-black text-clinic-text">{{ $data['copay_amount'] }}</span>
+                        <span class="text-[11px] font-black text-clinic-text">{{ $data['copay_amount'] ?? '—' }}</span>
                     </div>
                 </div>
 
                 <div class="space-y-1 pt-1 text-xs">
                     <span class="text-[10px] text-clinic-muted font-bold block">الفئة والشبكة الطبية:</span>
-                    <span class="font-bold text-clinic-text block">{{ $data['network_tier'] }}</span>
+                    <span class="font-bold text-clinic-text block">{{ $data['network_tier'] ?? '—' }}</span>
                 </div>
 
                 <div class="space-y-1 pt-1 text-xs">
                     <span class="text-[10px] text-clinic-muted font-bold block">شروط الموافقات المسبقة:</span>
-                    <p class="text-[11px] text-clinic-muted font-medium leading-relaxed">{{ $data['approvals_needed'] }}</p>
+                    <p class="text-[11px] text-clinic-muted font-medium leading-relaxed">{{ $data['approvals_needed'] ?? 'لا تتطلب موافقة مسبقة' }}</p>
                 </div>
             </div>
 

@@ -28,7 +28,7 @@
             :hasVideoEnabled="$clinic ? $clinic->hasVideoConsultationsEnabled() : false"
         />
 
-        <!-- 🔹 5. Upcoming Appointment Spotlight -->
+        <!-- 🔹 5. Upcoming Appointment Spotlight or Interactive Empty State -->
         @if ($upcomingAppointment)
             <x-mobile.home.upcoming-appointment 
                 :doctorName="$clinic?->doctor_name ?: 'العيادة'"
@@ -41,6 +41,36 @@
                 :status="$upcomingAppointment['status']"
                 :upcomingPrep="$upcomingAppointment['prep']"
             />
+        @else
+            <!-- كارت تشجيعي عند عدم وجود موعد قادم -->
+            <section class="bg-clinic-card rounded-3xl p-4.5 border border-clinic-border/80 shadow-2xs space-y-3 transition-all hover:border-clinic-primary/30">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">
+                            <span class="material-symbols-outlined text-[20px]">calendar_today</span>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-black text-clinic-text">الموعد القادم</h3>
+                            <p class="text-[10px] text-clinic-muted font-medium mt-0.5">لا يوجد موعد قادم مسجل</p>
+                        </div>
+                    </div>
+                    <span class="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border">
+                        جاهز للحجز
+                    </span>
+                </div>
+
+                <div class="bg-clinic-bg-subtle/70 rounded-2xl p-3 border border-clinic-border/60 flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-xs font-black text-clinic-text block truncate">احجز استشارتك القادمة الآن</span>
+                        <span class="text-[10px] text-clinic-muted block mt-0.5">اختر التوقيت والفرع الأنسب لك بسهولة</span>
+                    </div>
+                    <a href="{{ route('mobile.booking') }}"
+                       class="shrink-0 px-3.5 py-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-xs flex items-center gap-1.5 transition-all">
+                        <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
+                        <span>احجز الآن</span>
+                    </a>
+                </div>
+            </section>
         @endif
 
         <!-- 🔹 6. Daily Medical Tip Card -->

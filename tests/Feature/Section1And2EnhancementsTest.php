@@ -148,4 +148,60 @@ class Section1And2EnhancementsTest extends TestCase
         $response->assertSee('الدفع عند الوصول (كاش)');
         $this->assertSame('cash', $appointment->fresh()->payment_method);
     }
+
+    /**
+     * Test 5: Verify diet instructions screen does not crash when instructions are missing icon/category.
+     */
+    public function test_diet_instructions_screen_renders_safely_without_crashing(): void
+    {
+        $this->actingAs($this->patient, 'patient');
+
+        $response = $this->get('/mobile/profile/diet-instructions');
+
+        $response->assertOk();
+        $response->assertSee('التعليمات والإرشادات الطبية');
+    }
+
+    /**
+     * Test 6: Verify insurance screen does not crash when insurance details are missing coverage_rate.
+     */
+    public function test_insurance_screen_renders_safely_without_crashing(): void
+    {
+        $this->actingAs($this->patient, 'patient');
+
+        $response = $this->get('/mobile/profile/insurance');
+
+        $response->assertOk();
+        $response->assertSee('بطاقة التأمين الطبي');
+    }
+
+    /**
+     * Test 7: Verify home screen renders interactive empty state when no upcoming appointment exists.
+     */
+    public function test_home_screen_renders_interactive_empty_state_when_no_upcoming_appointment(): void
+    {
+        $this->actingAs($this->patient, 'patient');
+
+        $response = $this->get('/mobile/home?clinic_id=' . $this->clinic->id);
+
+        $response->assertOk();
+        $response->assertSee('الموعد القادم');
+        $response->assertSee('احجز استشارتك القادمة الآن');
+        $response->assertSee(route('mobile.booking'));
+    }
+
+    /**
+     * Test 8: Verify prescriptions screen renders booking CTA in empty state.
+     */
+    public function test_prescriptions_screen_renders_booking_cta_in_empty_state(): void
+    {
+        $this->actingAs($this->patient, 'patient');
+
+        $response = $this->get('/mobile/profile/prescriptions');
+
+        $response->assertOk();
+        $response->assertSee('لا توجد روشتات مسجلة في ملفك حالياً');
+        $response->assertSee('احجز موعد كشفك الأول');
+        $response->assertSee(route('mobile.booking'));
+    }
 }
