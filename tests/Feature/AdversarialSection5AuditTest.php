@@ -283,4 +283,31 @@ class AdversarialSection5AuditTest extends TestCase
         // Stock must be 5 - 3 = 2
         $this->assertEquals($initialStock - 3, $this->product1->fresh()->stock);
     }
+
+    /**
+     * ADVERSARIAL TEST 7: Invalid Egyptian Phone Rejection at Checkout
+     */
+    public function test_checkout_rejects_invalid_egyptian_phone_number(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->actingAs($this->patient1, 'patient')
+            ->post('/mobile/store/cart/items', [
+                'product_id' => $this->product1->id,
+                'quantity' => 1,
+                'clinic_id' => $this->clinic1->id,
+            ]);
+
+        // Attempt checkout with fake/malformed phone number
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->actingAs($this->patient1, 'patient')
+            ->postJson('/mobile/store/checkout', [
+                'customer_name' => 'محمد أحمد',
+                'customer_phone' => '123456', // malformed
+                'delivery_address' => 'القاهرة',
+                'clinic_id' => $this->clinic1->id,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['customer_phone']);
+    }
 }

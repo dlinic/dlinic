@@ -29,7 +29,7 @@
             <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="relative px-3 py-1.5 rounded-xl bg-clinic-primary text-white flex items-center gap-1.5 text-[11px] font-black shrink-0 shadow-xs hover:bg-clinic-primary-hover transition-all active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">shopping_bag</span>
                 <span>السلة</span>
-                <span class="px-1.5 py-0.2 rounded-full bg-white text-clinic-primary text-[10px] font-black font-mono leading-tight">{{ $data['cart_count'] }}</span>
+                <span id="cartBadgeCounter" class="px-1.5 py-0.2 rounded-full bg-white text-clinic-primary text-[10px] font-black font-mono leading-tight transition-transform">{{ $data['cart_count'] }}</span>
             </a>
         </div>
 
@@ -86,7 +86,7 @@
                                     @endif
                                 </div>
 
-                                <form action="{{ route('mobile.store.cart.add') }}" method="POST">
+                                <form action="{{ route('mobile.store.cart.add') }}" method="POST" class="add-to-cart-form">
                                     @csrf
                                     <input type="hidden" name="product_id" value="{{ $product['id'] }}">
                                     <input type="hidden" name="quantity" value="1">
@@ -190,6 +190,60 @@
                         tabs[0].click();
                     }
                 };
+
+                // مزامنة عداد السلة اللحظي بدون إعادة تحميل الصفحة
+                if (!window.__cartUpdatedListenerBound) {
+                    window.__cartUpdatedListenerBound = true;
+                    window.addEventListener('cart:updated', function (e) {
+                        const badge = document.getElementById('cartBadgeCounter');
+                        if (badge && e.detail && typeof e.detail.count !== 'undefined') {
+                            badge.textContent = e.detail.count;
+                            badge.classList.add('scale-125');
+                            setTimeout(() => badge.classList.remove('scale-125'), 250);
+                        }
+                    });
+                }
+
+                document.querySelectorAll('.add-to-cart-form').forEach(form => {
+                    if (form.__bound) return;
+                    form.__bound = true;
+                    form.addEventListener('submit', async function (e) {
+                        e.preventDefault();
+                        const btn = form.querySelector('button[type="submit"]');
+                        if (btn) btn.disabled = true;
+                        try {
+                            const formData = new FormData(form);
+                            const res = await fetch(form.action, {
+                                method: 'POST',
+                                body: formData,
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'application/json'
+                                }
+                            });
+                            if (res.ok) {
+                                const json = await res.json();
+                                if (typeof json.cart_count !== 'undefined') {
+                                    window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: json.cart_count } }));
+                                }
+                                if (btn) {
+                                    const origHtml = btn.innerHTML;
+                                    btn.innerHTML = '<span class="material-symbols-outlined text-[16px] text-white">check</span>';
+                                    btn.classList.add('bg-emerald-600');
+                                    setTimeout(() => {
+                                        btn.innerHTML = origHtml;
+                                        btn.classList.remove('bg-emerald-600');
+                                        btn.disabled = false;
+                                    }, 900);
+                                }
+                            } else {
+                                form.submit();
+                            }
+                        } catch (err) {
+                            form.submit();
+                        }
+                    });
+                });
             }
 
             if (document.readyState === 'loading') {

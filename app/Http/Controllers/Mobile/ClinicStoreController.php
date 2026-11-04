@@ -73,17 +73,25 @@ class ClinicStoreController extends Controller
             'clinic_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $clinicId = $this->resolveActiveClinicId($request);
+
         $this->clinicStoreService->addToCart(
             (int) $validated['product_id'],
             (int) ($validated['quantity'] ?? 1),
-            $this->resolveActiveClinicId($request),
+            $clinicId,
         );
 
+        $cartCount = collect($this->clinicStoreService->getCartItems($clinicId))->sum('quantity');
+
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['success' => true, 'message' => 'تمت إضافة المنتج إلى سلتك.']);
+            return response()->json([
+                'success' => true,
+                'message' => 'تمت إضافة المنتج إلى سلتك.',
+                'cart_count' => $cartCount,
+            ]);
         }
 
-        return redirect()->route('mobile.store.cart', array_filter(['clinic_id' => $this->resolveActiveClinicId($request)]));
+        return redirect()->route('mobile.store.cart', array_filter(['clinic_id' => $clinicId]));
     }
 
     public function updateCartItem(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
@@ -126,7 +134,7 @@ class ClinicStoreController extends Controller
     {
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:120'],
-            'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_phone' => ['required', 'string', new \App\Rules\ValidPhoneNumber()],
             'delivery_address' => ['required', 'string', 'max:500'],
             'clinic_id' => ['nullable', 'integer', 'min:1'],
         ]);
