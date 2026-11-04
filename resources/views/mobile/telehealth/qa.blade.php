@@ -171,17 +171,47 @@
                 });
             }
 
-            // 🌟 3. تفاعل زر الإعجاب والمشاركة
+            // 🌟 3. تفاعل زر الإعجاب والمشاهدات والمشاركة (مربوط بالباك اند)
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const viewedFaqs = new Set();
+
+            function recordFaqView(faqId) {
+                if (!faqId || viewedFaqs.has(faqId)) return;
+                viewedFaqs.add(faqId);
+
+                fetch('/mobile/telehealth/qa/faqs/' + faqId + '/view', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token
+                    }
+                }).catch(() => {});
+            }
+
+            // تسجيل المشاهدة عند التفاعل مع البطاقة
+            document.querySelectorAll('.qa-faq-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const id = this.getAttribute('data-faq-id');
+                    if (id) recordFaqView(id);
+                });
+            });
+
             document.querySelectorAll('.btn-faq-like').forEach(btn => {
-                btn.addEventListener('click', function(e) {
+                btn.addEventListener('click', async function(e) {
                     e.stopPropagation();
+                    const card = this.closest('.qa-faq-card');
+                    const faqId = card?.getAttribute('data-faq-id');
+                    if (!faqId) return;
+
                     const counter = this.querySelector('.like-counter');
                     const icon = this.querySelector('.material-symbols-outlined');
-                    let current = parseInt(this.getAttribute('data-likes') || '0');
-                    const isLiked = this.classList.contains('is-liked');
+                    const wasLiked = this.classList.contains('is-liked');
 
-                    if (isLiked) {
-                        current--;
+                    // Optimistic UI update
+                    let current = parseInt(this.getAttribute('data-likes') || '0');
+                    if (wasLiked) {
+                        current = Math.max(0, current - 1);
                         this.classList.remove('is-liked', 'text-clinic-primary', 'bg-clinic-primary-soft', 'border-clinic-primary/40');
                         this.classList.add('text-clinic-muted', 'bg-clinic-bg-subtle', 'border-clinic-border');
                         icon?.classList.remove('fill');
@@ -192,7 +222,27 @@
                         icon?.classList.add('fill');
                     }
                     this.setAttribute('data-likes', current);
-                    counter.textContent = current;
+                    if (counter) counter.textContent = current;
+
+                    // Sync with backend API
+                    try {
+                        const response = await fetch('/mobile/telehealth/qa/faqs/' + faqId + '/like', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': token
+                            }
+                        });
+                        const result = await response.json();
+                        if (response.ok && result.success && result.data) {
+                            const exactLikes = result.data.likes_count;
+                            this.setAttribute('data-likes', exactLikes);
+                            if (counter) counter.textContent = exactLikes;
+                        }
+                    } catch (err) {
+                        console.error('Like sync failed:', err);
+                    }
                 });
             });
 

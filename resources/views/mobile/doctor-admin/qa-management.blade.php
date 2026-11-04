@@ -63,19 +63,6 @@
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold text-clinic-text block">إجابتك الطبية المعتمدة للمريض:</label>
                             <textarea id="reply-{{ $q['id'] }}" rows="4" class="w-full bg-clinic-card border border-clinic-border/80 rounded-2xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed text-right resize-none shadow-2xs">{{ $q['suggested_answer'] }}</textarea>
-
-                            <!-- Quick Presets -->
-                            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
-                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'يرجى الالتزام بالجرعات الموصوفة وتجنب تغيير العلاج دون استشارة.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
-                                    ⚠️ الالتزام بالجرعة
-                                </button>
-                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'هذا التطور طبيعي وشائع جداً في هذه المرحلة العلاجية ولا يدعو للقلق.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
-                                    ✅ تطور طبيعي
-                                </button>
-                                <button type="button" onclick="insertReplySnippet('{{ $q['id'] }}', 'يرجى حجز كشف بالعيادة لمعاينة الحالة سريرياً وإجراء الفحص اللازم.')" class="text-[9px] font-bold px-2 py-1 rounded-xl bg-clinic-card hover:bg-clinic-primary-soft hover:text-clinic-primary border border-clinic-border whitespace-nowrap">
-                                    🏥 يرجى الحضور للعيادة
-                                </button>
-                            </div>
                         </div>
 
                         <!-- Publish to FAQ Toggle & Action Button -->
@@ -88,18 +75,13 @@
                                         <span class="text-[8px] text-clinic-muted block">يتم إخفاء اسم وبيانات المريض تلقائياً لخصوصية الملف</span>
                                     </div>
                                 </div>
-                                <input type="checkbox" checked class="qa-publish-toggle w-4 h-4 rounded text-clinic-primary accent-clinic-primary cursor-pointer" />
+                                <input type="checkbox" id="publish-{{ $q['id'] }}" checked class="qa-publish-toggle w-4 h-4 rounded text-clinic-primary accent-clinic-primary cursor-pointer" />
                             </label>
 
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="submitDoctorAnswer('{{ $q['id'] }}', '{{ $q['patient_name'] ?? $q['mother_name'] }}')" class="flex-1 py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
-                                    <span class="material-symbols-outlined text-[16px]">send</span>
-                                    <span>إرسال الرد واعتماده</span>
-                                </button>
-                                <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="py-2.5 px-3 bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold rounded-2xl flex items-center justify-center gap-1">
-                                    <span class="material-symbols-outlined text-[16px]">chat</span>
-                                </a>
-                            </div>
+                            <button type="button" onclick="submitDoctorAnswer('{{ $q['id'] }}', '{{ $q['patient_name'] ?? $q['mother_name'] }}')" class="w-full py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 shadow-xs hover:opacity-90 transition-all cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">send</span>
+                                <span>إرسال الرد واعتماده</span>
+                            </button>
                         </div>
                     </div>
                 @empty
@@ -115,24 +97,26 @@
             <div id="section-published" class="hidden space-y-3.5">
                 <div class="flex items-center justify-between px-1">
                     <span class="text-[11px] font-bold text-clinic-muted">الأسئلة الظاهرة لجميع المراجعين بالتطبيق</span>
-                    <button type="button" onclick="openAddFaqModal()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-2.5 py-1 rounded-xl flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[14px]">add</span>
-                        <span>إضافة سؤال شائع</span>
-                    </button>
                 </div>
 
                 <div class="space-y-3">
                     @forelse ($data['published_faqs'] as $faq)
-                        <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5 hover:border-clinic-primary/40 transition-all text-right">
+                        <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5 hover:border-clinic-primary/40 transition-all text-right" id="faq-card-{{ $faq['raw_id'] ?? $faq['id'] }}">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                                     <h4 class="font-extrabold text-xs text-clinic-text leading-tight">{{ $faq['question'] }}</h4>
                                 </div>
-                                <span class="text-[8px] font-mono text-clinic-muted bg-clinic-bg-subtle px-1.5 py-0.5 rounded">{{ $faq['id'] }}</span>
+                                @if (!empty($faq['category']))
+                                    <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/20 whitespace-nowrap">
+                                        {{ $faq['category'] }}
+                                    </span>
+                                @else
+                                    <span class="text-[8px] font-mono text-clinic-muted bg-clinic-bg-subtle px-1.5 py-0.5 rounded">{{ $faq['id'] }}</span>
+                                @endif
                             </div>
 
-                            <p class="text-[11px] text-clinic-muted leading-relaxed bg-clinic-bg-subtle/60 p-2.5 rounded-2xl border border-clinic-border/40">
+                            <p class="text-[11px] text-clinic-muted leading-relaxed bg-clinic-bg-subtle/60 p-2.5 rounded-2xl border border-clinic-border/40" id="faq-answer-{{ $faq['raw_id'] ?? $faq['id'] }}">
                                 {{ $faq['answer'] }}
                             </p>
 
@@ -149,11 +133,11 @@
                                 </div>
 
                                 <div class="flex items-center gap-2">
-                                    <button type="button" onclick="window.showToast('تم تحديث السؤال في مكتبة المعرفة', 'success')" class="text-[9px] font-bold text-clinic-primary hover:underline">
+                                    <button type="button" onclick="openEditAnswerModal('{{ $faq['raw_id'] ?? $faq['id'] }}', @js($faq['question']), @js($faq['answer']))" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">
                                         تعديل
                                     </button>
                                     <span class="text-clinic-muted">•</span>
-                                    <button type="button" onclick="window.showToast('تم إخفاء السؤال مؤقتاً من التطبيق', 'info')" class="text-[9px] font-bold text-rose-500 hover:underline">
+                                    <button type="button" onclick="hideFaq('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
                                         إخفاء
                                     </button>
                                 </div>
@@ -171,44 +155,34 @@
 
         </div>
 
-        <!-- 🔹 Add FAQ Modal -->
-        <div id="add-faq-modal" class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-all duration-300">
+        <!-- 🔹 Edit Answer Modal (تعديل الإجابة الطبية) -->
+        <div id="edit-answer-modal" class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-all duration-300">
             <div class="w-full max-w-md bg-clinic-card rounded-t-3xl border-t border-clinic-border p-4 space-y-3 transform translate-y-full transition-transform duration-300 text-right overflow-hidden shadow-2xl">
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
-                    <h3 class="font-extrabold text-sm text-clinic-text">إضافة سؤال طبي شائع جديد</h3>
-                    <button type="button" onclick="closeAddFaqModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
+                    <h3 class="font-extrabold text-sm text-clinic-text">تعديل الإجابة الطبية</h3>
+                    <button type="button" onclick="closeEditAnswerModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
                         <span class="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
 
                 <div class="space-y-3">
-                    <div>
-                        <label class="block text-[10px] font-bold text-clinic-muted mb-1">صيغة السؤال الطبي *</label>
-                        <input type="text" id="new-faq-q" placeholder="مثال: {{ !empty($data['is_pediatric']) ? 'كيف أتعامل مع القيء المتكرر عند الرضيع؟' : 'ما هي الإرشادات بعد جلسة العلاج؟' }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
-                    </div>
-
-                    <div>
-                        <label class="block text-[10px] font-bold text-clinic-muted mb-1">التصنيف الطبي *</label>
-                        <select class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                            @foreach ($data['categories'] ?? [] as $cat)
-                                @if ($cat !== 'الكل')
-                                    <option>{{ $cat }}</option>
-                                @endif
-                            @endforeach
-                        </select>
+                    <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl border border-clinic-border/60 space-y-1">
+                        <span class="text-[9px] font-bold text-clinic-muted block">السؤال الطبي:</span>
+                        <p id="edit-faq-question" class="text-xs font-bold text-clinic-text leading-relaxed"></p>
                     </div>
 
                     <div>
                         <label class="block text-[10px] font-bold text-clinic-muted mb-1">الإجابة والتوصية الطبية المعتمدة *</label>
-                        <textarea id="new-faq-a" rows="3" placeholder="اكتب التوجيه الطبي الدقيق هنا..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed"></textarea>
+                        <textarea id="edit-faq-answer" rows="5" placeholder="اكتب التعديل على الإجابة هنا..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed resize-none"></textarea>
+                        <input type="hidden" id="edit-faq-id" value="" />
                     </div>
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" onclick="saveNewFaq()" class="flex-1 py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl shadow-xs">
-                        نشر السؤال للجميع
+                    <button type="button" onclick="submitEditAnswer()" class="flex-1 py-2.5 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl shadow-xs hover:opacity-90 transition-all cursor-pointer">
+                        حفظ التعديل
                     </button>
-                    <button type="button" onclick="closeAddFaqModal()" class="px-4 py-2.5 bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold rounded-2xl">
+                    <button type="button" onclick="closeEditAnswerModal()" class="px-4 py-2.5 bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold rounded-2xl cursor-pointer">
                         إلغاء
                     </button>
                 </div>
@@ -251,19 +225,13 @@
             }
         };
 
-        window.insertReplySnippet = function (id, text) {
-            const textarea = document.getElementById('reply-' + id);
-            if (textarea) {
-                textarea.value = text + ' ' + textarea.value;
-                textarea.focus();
-            }
-        };
-
         window.submitDoctorAnswer = async function (id, patientName) {
             const card = document.getElementById('card-' + id);
             const textarea = document.getElementById('reply-' + id);
             const answer = textarea ? textarea.value.trim() : '';
-            const publish = card?.querySelector('.qa-publish-toggle')?.checked ?? false;
+            const publishInput = document.getElementById('publish-' + id) || card?.querySelector('.qa-publish-toggle');
+            const publish = publishInput ? publishInput.checked : false;
+
             if (!answer) {
                 if (window.showToast) window.showToast('اكتب الرد قبل الإرسال.', 'warning');
                 return;
@@ -277,13 +245,13 @@
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             try {
                 const response = await fetch('/mobile/doctor-admin/qa/' + id + '/reply', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': token || ''
-                },
-                body: JSON.stringify({ answer, publish })
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token || ''
+                    },
+                    body: JSON.stringify({ answer, publish })
                 });
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ الرد.');
@@ -295,53 +263,83 @@
             }
         };
 
-        // Add FAQ Modal Logic
-        window.openAddFaqModal = function () {
-            const addModal = document.getElementById('add-faq-modal');
-            if (!addModal) return;
-            const addBody = addModal.querySelector('div');
-            addModal.classList.remove('pointer-events-none', 'opacity-0');
-            if (addBody) addBody.classList.remove('translate-y-full');
+        // 🔹 تعديل إجابة السؤال الطبي الشائع (Edit Answer)
+        window.openEditAnswerModal = function (id, question, answer) {
+            const modal = document.getElementById('edit-answer-modal');
+            if (!modal) return;
+            const qEl = document.getElementById('edit-faq-question');
+            const aEl = document.getElementById('edit-faq-answer');
+            const idEl = document.getElementById('edit-faq-id');
+            if (qEl) qEl.textContent = question;
+            if (aEl) aEl.value = answer;
+            if (idEl) idEl.value = id;
+
+            const modalBody = modal.querySelector('div');
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+            if (modalBody) modalBody.classList.remove('translate-y-full');
+            if (aEl) setTimeout(() => aEl.focus(), 150);
         };
 
-        window.closeAddFaqModal = function () {
-            const addModal = document.getElementById('add-faq-modal');
-            if (!addModal) return;
-            const addBody = addModal.querySelector('div');
-            if (addBody) addBody.classList.add('translate-y-full');
+        window.closeEditAnswerModal = function () {
+            const modal = document.getElementById('edit-answer-modal');
+            if (!modal) return;
+            const modalBody = modal.querySelector('div');
+            if (modalBody) modalBody.classList.add('translate-y-full');
             setTimeout(() => {
-                addModal.classList.add('pointer-events-none', 'opacity-0');
+                modal.classList.add('pointer-events-none', 'opacity-0');
             }, 250);
         };
 
-        window.saveNewFaq = async function () {
-            const qEl = document.getElementById('new-faq-q');
-            const aEl = document.getElementById('new-faq-a');
-            const q = qEl ? qEl.value.trim() : '';
-            const a = aEl ? aEl.value.trim() : '';
-            if (!q || !a) {
-                if (window.showToast) window.showToast('يرجى كتابة السؤال والإجابة أولاً', 'warning');
+        window.submitEditAnswer = async function () {
+            const id = document.getElementById('edit-faq-id')?.value;
+            const answer = document.getElementById('edit-faq-answer')?.value?.trim();
+            if (!answer) {
+                if (window.showToast) window.showToast('يرجى كتابة نص الإجابة قبل الحفظ.', 'warning');
                 return;
             }
 
+            const rawId = String(id).replace(/^FAQ-/, '');
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             try {
-                const response = await fetch('/mobile/doctor-admin/qa', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': token || ''
-                },
-                body: JSON.stringify({ question: q, answer: a })
+                const response = await fetch('/mobile/doctor-admin/qa/' + rawId + '/update-answer', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token || ''
+                    },
+                    body: JSON.stringify({ answer })
                 });
                 const result = await response.json();
-                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر نشر السؤال.');
-                window.closeAddFaqModal();
+                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تعديل الإجابة.');
+                window.closeEditAnswerModal();
                 if (window.showToast) window.showToast(result.message, 'success');
                 window.location.reload();
             } catch (error) {
-                if (window.showToast) window.showToast(error.message || 'تعذر نشر السؤال.', 'error');
+                if (window.showToast) window.showToast(error.message || 'تعذر تعديل الإجابة.', 'error');
+            }
+        };
+
+        // 🔹 إخفاء السؤال وإعادته إلى غير منشور (is_published = 0)
+        window.hideFaq = async function (id) {
+            const rawId = String(id).replace(/^FAQ-/, '');
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            try {
+                const response = await fetch('/mobile/doctor-admin/qa/' + rawId + '/toggle-publish', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token || ''
+                    },
+                    body: JSON.stringify({ publish: false })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر إخفاء السؤال.');
+                if (window.showToast) window.showToast('تم إخفاء السؤال ونقله لغير المنشور بنجاح', 'success');
+                window.location.reload();
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message || 'تعذر إخفاء السؤال.', 'error');
             }
         };
     </script>

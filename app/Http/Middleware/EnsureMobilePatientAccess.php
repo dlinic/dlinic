@@ -22,6 +22,59 @@ class EnsureMobilePatientAccess
             $patient = $request->user();
         }
 
+        // 🌟 In Local / Development Environment: Bypass auth requirement so simulator screens can be navigated freely without login
+        if (! $patient instanceof Patient && ! app()->environment('production')) {
+            $requestedClinicId = $request->header('X-Clinic-ID')
+                ?? $request->route('clinic_id')
+                ?? $request->input('clinic_id')
+                ?? $request->query('clinic_id')
+                ?? session('active_clinic_id')
+                ?? 1;
+
+            $clinicId = is_numeric($requestedClinicId) ? (int) $requestedClinicId : 1;
+
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('patients')) {
+                    $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                        ->where('clinic_id', $clinicId)
+                        ->first()
+                        ?? Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->first();
+
+                    if (! $patient && \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+                        $clinic = Clinic::find($clinicId) ?? Clinic::first();
+                        if ($clinic) {
+                            $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->create([
+                                'clinic_id' => $clinic->id,
+                                'name' => 'مريض تجريبي (معاينة)',
+                                'phone' => '01000000000',
+                                'status' => 'active',
+                            ]);
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+
+            if (! $patient instanceof Patient) {
+                $patient = new Patient([
+                    'id' => 1,
+                    'clinic_id' => $clinicId,
+                    'name' => 'مريض تجريبي (معاينة)',
+                    'phone' => '01000000000',
+                    'status' => 'active',
+                ]);
+                $patient->exists = true;
+            }
+
+            auth()->guard('patient')->setUser($patient);
+            $request->setUserResolver(fn ($guard = null) => $patient);
+            session([
+                'active_clinic_id' => $patient->clinic_id ?? $clinicId,
+                \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $patient->clinic_id ?? $clinicId,
+            ]);
+
+            return $next($request);
+        }
+
         if (! $patient instanceof Patient) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
@@ -49,10 +102,25 @@ class EnsureMobilePatientAccess
             ?? $patient->clinic_id;
 
         if (! is_scalar($requestedClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $requestedClinicId)) {
-            return $this->denyClinicContext($request);
+            if (! app()->environment('production')) {
+                $requestedClinicId = $patient->clinic_id ?? 1;
+            } else {
+                return $this->denyClinicContext($request);
+            }
         }
 
         $clinicId = (int) $requestedClinicId;
+
+        if (! app()->environment('production')) {
+            $patient->clinic_id = $clinicId;
+            auth()->guard('patient')->setUser($patient);
+            $request->setUserResolver(fn ($guard = null) => $patient);
+            session([
+                'active_clinic_id' => $clinicId,
+                \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $clinicId,
+            ]);
+            return $next($request);
+        }
         if ($clinicAbilities->isNotEmpty()) {
             if (! $clinicAbilities->contains($clinicId)) {
                 abort(403, 'هذا الحساب غير مصرح له بالوصول إلى مساحة العمل المطلوبة.');

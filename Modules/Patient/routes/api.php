@@ -80,6 +80,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
 |--------------------------------------------------------------------------
 */
 use Modules\Patient\Http\Controllers\PatientQaController;
+use Modules\Patient\Http\Controllers\StaffQaController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
     ->prefix('v1/patient/qa')->name('patient.qa.')->group(function () {
@@ -90,4 +91,19 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
     Route::post('/questions', [PatientQaController::class, 'submitQuestion'])->name('questions.submit');
     Route::post('/faqs/{id}/like', [PatientQaController::class, 'toggleLike'])->name('faqs.like');
     Route::get('/my-questions', [PatientQaController::class, 'myQuestions'])->name('my-questions');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Doctor & Staff Telehealth Q&A Management APIs
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
+    ->prefix('v1/staff/qa')->name('staff.qa.')->group(function () {
+    Route::get('/pending', [StaffQaController::class, 'pending'])->name('pending');
+    Route::get('/faqs', [StaffQaController::class, 'faqs'])->name('faqs');
+    Route::post('/{id}/reply', [StaffQaController::class, 'reply'])->name('reply');
+    Route::post('/faqs', [StaffQaController::class, 'storeFaq'])->name('faqs.store');
+    Route::patch('/{id}/publish', [StaffQaController::class, 'togglePublish'])->name('publish.toggle');
+    Route::patch('/{id}/answer', [StaffQaController::class, 'updateAnswer'])->name('answer.update');
 });

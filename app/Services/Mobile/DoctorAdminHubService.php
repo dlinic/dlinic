@@ -4348,9 +4348,19 @@ class DoctorAdminHubService
         $specialtySlug = $caps['specialty_slug'];
 
         $clinic = $this->getActiveClinic();
-        if ($clinic
-            && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
-            && \Illuminate\Support\Facades\Schema::hasTable('qa_categories')) {
+        if ($clinic && tenant()?->id !== $clinic->id) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+        }
+
+        $hasQaTables = false;
+        try {
+            $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
+                || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
+        } catch (\Throwable $e) {}
+
+        if ($clinic && $hasQaTables) {
             $pendingRows = \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
                 ->where('status', 'pending')
@@ -4359,7 +4369,6 @@ class DoctorAdminHubService
                 ->get();
             $publishedRows = \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
-                ->where('status', 'answered')
                 ->where('is_published', true)
                 ->with('category')
                 ->latest('published_at')
@@ -4392,11 +4401,13 @@ class DoctorAdminHubService
                 ])->values()->all(),
                 'published_faqs' => $publishedRows->map(fn ($question) => [
                     'id' => 'FAQ-'.$question->id,
+                    'raw_id' => $question->id,
                     'question' => $question->question,
                     'answer' => $question->answer,
                     'views' => (int) $question->views_count,
                     'likes' => (int) $question->likes_count,
                     'is_featured' => false,
+                    'is_published' => (bool) $question->is_published,
                     'category' => $question->category?->name,
                 ])->values()->all(),
             ];
@@ -5207,7 +5218,20 @@ class DoctorAdminHubService
     public function replyQA(string|int $id, string $answer, bool $publish = true): array
     {
         $clinic = $this->getActiveClinic();
-        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+        if ($clinic && tenant()?->id !== $clinic->id) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+        }
+        $doctor = $this->getActiveDoctor();
+
+        $hasQaTables = false;
+        try {
+            $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
+                || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
+        } catch (\Throwable $e) {}
+
+        if ($clinic && $hasQaTables) {
             $rawId = preg_replace('/^QA-/', '', (string) $id);
             $question = is_numeric($rawId)
                 ? \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
@@ -5223,14 +5247,15 @@ class DoctorAdminHubService
             $question->update([
                 'answer' => $answer,
                 'status' => 'answered',
-                'is_published' => $publish,
+                'is_published' => (bool) $publish,
                 'published_at' => $publish ? now() : null,
+                'doctor_id' => $doctor?->id ?? $question->doctor_id,
             ]);
             $this->logAction('qa_replied', "تم الرد على السؤال {$question->id}.");
 
             return [
                 'success' => true,
-                'message' => $publish ? 'تم حفظ الرد ونشره في بنك الأسئلة.' : 'تم حفظ الرد وإرساله للمريض دون نشره للعامة.',
+                'message' => $publish ? 'تم اعتماد الرد الطبي ونشره في بنك الأسئلة الشائعة بنجاح.' : 'تم اعتماد الرد الطبي وإرساله للمريض بنجاح دون نشر.',
                 'data' => $this->getQAManagementData(),
             ];
         }
@@ -5254,61 +5279,181 @@ class DoctorAdminHubService
             ];
         }
 
-        if (class_exists(\Modules\Patient\Models\QaQuestion::class) && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
-            try {
-                $rawId = str_replace('QA-', '', (string) $id);
-                if (is_numeric($rawId)) {
-                    \Modules\Patient\Models\QaQuestion::where('id', (int) $rawId)->update([
-                        'answer' => $answer,
-                        'status' => 'answered',
-                        'is_published' => true,
-                        'published_at' => now(),
-                    ]);
-                }
-            } catch (\Throwable $e) {}
-        }
-
         $data['unanswered_count'] = count($data['pending_questions']);
-        $data['published_count']++;
-
-        array_unshift($data['published_faqs'], [
-            'id' => 'FAQ-' . time(),
-            'question' => $answeredQ['question'],
-            'answer' => $answer,
-            'views' => 1,
-            'likes' => 0,
-            'is_featured' => true,
-        ]);
+        if ($publish) {
+            $data['published_count']++;
+            array_unshift($data['published_faqs'], [
+                'id' => 'FAQ-' . time(),
+                'raw_id' => time(),
+                'question' => $answeredQ['question'],
+                'answer' => $answer,
+                'views' => 1,
+                'likes' => 0,
+                'is_featured' => true,
+                'is_published' => true,
+            ]);
+        }
 
         $this->setClinicState('qa_data', $data);
 
         $this->logAction(
             'qa_replied',
-            "إرسال رد طبي معتمد على السؤال رقم {$id} ونشره في بنك الأسئلة الشائعة."
+            "إرسال رد طبي معتمد على السؤال رقم {$id}."
         );
 
         return [
             'success' => true,
-            'message' => 'تم إرسال الرد الطبي المعتمد ونشره في بنك الأسئلة بنجاح 💬',
+            'message' => $publish ? 'تم اعتماد الرد الطبي ونشره في بنك الأسئلة الشائعة بنجاح.' : 'تم اعتماد الرد الطبي وإرساله للمريض بنجاح دون نشر.',
+            'data' => $data,
+        ];
+    }
+
+    public function togglePublishQA(string|int $id, ?bool $publish = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        if ($clinic && tenant()?->id !== $clinic->id) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+        }
+
+        $hasQaTables = false;
+        try {
+            $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
+                || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
+        } catch (\Throwable $e) {}
+
+        if ($clinic && $hasQaTables) {
+            $rawId = preg_replace('/^FAQ-/', '', (string) $id);
+            $question = is_numeric($rawId)
+                ? \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->whereKey((int) $rawId)
+                    ->first()
+                : null;
+
+            if (! $question) {
+                return ['success' => false, 'message' => 'السؤال غير موجود.', 'error_code' => 404];
+            }
+
+            $newState = $publish !== null ? (bool) $publish : ! $question->is_published;
+            $question->update([
+                'is_published' => $newState,
+                'published_at' => $newState ? ($question->published_at ?? now()) : null,
+            ]);
+
+            return [
+                'success' => true,
+                'message' => $newState ? 'تم نشر السؤال في بنك الأسئلة الشائعة.' : 'تم إلغاء نشر السؤال من بنك الأسئلة الشائعة.',
+                'is_published' => $newState,
+                'data' => $this->getQAManagementData(),
+            ];
+        }
+
+        $data = $this->getQAManagementData();
+        return [
+            'success' => true,
+            'message' => 'تم تحديث حالة النشر.',
+            'data' => $data,
+        ];
+    }
+
+    public function updateAnswer(string|int $id, string $answer): array
+    {
+        $clinic = $this->getActiveClinic();
+        if ($clinic && tenant()?->id !== $clinic->id) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+        }
+
+        $hasQaTables = false;
+        try {
+            $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
+                || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
+        } catch (\Throwable $e) {}
+
+        if ($clinic && $hasQaTables) {
+            $rawId = preg_replace('/^FAQ-/', '', (string) $id);
+            $question = is_numeric($rawId)
+                ? \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->whereKey((int) $rawId)
+                    ->first()
+                : null;
+
+            if (! $question) {
+                return ['success' => false, 'message' => 'السؤال غير موجود.', 'error_code' => 404];
+            }
+
+            $question->update([
+                'answer' => $answer,
+            ]);
+
+            return [
+                'success' => true,
+                'message' => 'تم تعديل الإجابة الطبية بنجاح.',
+                'data' => $this->getQAManagementData(),
+            ];
+        }
+
+        $data = $this->getQAManagementData();
+        foreach ($data['published_faqs'] as &$faq) {
+            if ($faq['id'] == $id || ($faq['raw_id'] ?? null) == $id) {
+                $faq['answer'] = $answer;
+                break;
+            }
+        }
+        $this->setClinicState('qa_data', $data);
+
+        return [
+            'success' => true,
+            'message' => 'تم تعديل الإجابة الطبية بنجاح.',
             'data' => $data,
         ];
     }
 
     public function storeQA(array $input): array
     {
-        $data = $this->getQAManagementData();
-
-        if (class_exists(\Modules\Patient\Models\QaQuestion::class) && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+        $clinic = $this->getActiveClinic();
+        if ($clinic && tenant()?->id !== $clinic->id) {
             try {
-                $clinic = $this->getActiveClinic();
-                $doctor = $this->getActiveDoctor();
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+        }
+        $doctor = $this->getActiveDoctor();
+
+        $hasQaTables = false;
+        try {
+            $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
+                || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
+        } catch (\Throwable $e) {}
+
+        if (class_exists(\Modules\Patient\Models\QaQuestion::class) && $hasQaTables) {
+            try {
+                $catId = null;
+                if (!empty($input['category'])) {
+                    $cat = \Modules\Patient\Models\QaCategory::withoutGlobalScopes()
+                        ->where('clinic_id', $clinic?->id)
+                        ->where(function ($q) use ($input) {
+                            $q->where('name', $input['category'])
+                              ->orWhere('slug', $input['category']);
+                        })
+                        ->first();
+                    $catId = $cat?->id;
+                } elseif (!empty($input['category_id'])) {
+                    $catId = (int) $input['category_id'];
+                }
+
                 \Modules\Patient\Models\QaQuestion::create([
                     'clinic_id' => $clinic?->id,
                     'doctor_id' => $doctor?->id,
+                    'category_id' => $catId,
                     'question' => $input['question'],
                     'answer' => $input['answer'],
                     'status' => 'answered',
                     'is_published' => true,
+                    'is_anonymous' => true,
                     'published_at' => now(),
                     'views_count' => 0,
                     'likes_count' => 0,
@@ -5317,19 +5462,23 @@ class DoctorAdminHubService
 
                 return [
                     'success' => true,
-                    'message' => 'تمت إضافة السؤال الطبي ونشره في بنك المعرفة.',
+                    'message' => 'تمت إضافة السؤال الطبي ونشره في بنك المعرفة بنجاح.',
                     'data' => $this->getQAManagementData(),
                 ];
             } catch (\Throwable $e) {}
         }
 
+        $data = $this->getQAManagementData();
         array_unshift($data['published_faqs'], [
             'id' => 'FAQ-' . time(),
+            'raw_id' => time(),
             'question' => $input['question'],
             'answer' => $input['answer'],
             'views' => 0,
             'likes' => 0,
             'is_featured' => true,
+            'is_published' => true,
+            'category' => $input['category'] ?? null,
         ]);
 
         $data['published_count']++;

@@ -80,9 +80,9 @@
     <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
         <!-- زر الإعجاب والعدد فقط (يتحول للأزرق عند النقر) -->
         <button type="button" 
-                class="btn-faq-like px-3 py-1.5 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/30 flex items-center gap-1.5 font-bold transition-all cursor-pointer group active:scale-95"
+                class="btn-faq-like {{ !empty($faq['is_liked']) ? 'is-liked text-clinic-primary bg-clinic-primary-soft border-clinic-primary/40' : 'text-clinic-muted bg-clinic-bg-subtle border-clinic-border' }} px-3 py-1.5 rounded-xl border hover:text-clinic-primary hover:border-clinic-primary/30 flex items-center gap-1.5 font-bold transition-all cursor-pointer group active:scale-95"
                 data-likes="{{ $likes }}">
-            <span class="material-symbols-outlined text-[15px] group-hover:scale-110 transition-transform">thumb_up</span>
+            <span class="material-symbols-outlined text-[15px] group-hover:scale-110 transition-transform {{ !empty($faq['is_liked']) ? 'fill' : '' }}">thumb_up</span>
             <span class="like-counter font-mono text-[11px]">{{ $likes }}</span>
         </button>
 
