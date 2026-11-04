@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Traits\BelongsToCentral;
+use App\Models\ClinicFeature;
+use App\Models\Feature;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -190,19 +192,26 @@ class Clinic extends Model
     public function hasVideoConsultationsEnabled(): bool
     {
         try {
+            // 1. Direct setting check in clinic_video_settings table
             if (\Illuminate\Support\Facades\Schema::hasTable('clinic_video_settings')) {
-                $settings = \Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $this->id)->first();
-                if ($settings && ! $settings->is_enabled) {
+                $setting = \Illuminate\Support\Facades\DB::table('clinic_video_settings')
+                    ->where('clinic_id', $this->id)
+                    ->first();
+                if (! $setting || ! (bool) $setting->is_enabled) {
                     return false;
                 }
+            } else {
+                return false;
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('features')) {
-                $feature = Feature::where('key', 'video-consultations')->first();
+            // 2. Feature subscription check in clinic_features table
+            if (\Illuminate\Support\Facades\Schema::hasTable('features') && \Illuminate\Support\Facades\Schema::hasTable('clinic_features')) {
+                $feature = \Illuminate\Support\Facades\DB::table('features')->where('key', 'video-consultations')->first();
                 if ($feature) {
-                    return $this->clinicFeatures()
+                    return \Illuminate\Support\Facades\DB::table('clinic_features')
+                        ->where('clinic_id', $this->id)
                         ->where('feature_id', $feature->id)
-                        ->where('is_enabled', true)
+                        ->where('is_enabled', 1)
                         ->exists();
                 }
             }

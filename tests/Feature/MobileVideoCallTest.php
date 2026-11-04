@@ -6,6 +6,8 @@ use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
+use App\Models\ClinicFeature;
+use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\Role;
 use App\Models\Schedule;
@@ -101,6 +103,19 @@ class MobileVideoCallTest extends TestCase
                 'is_active' => true,
             ]);
         }
+
+        $videoFeature = Feature::firstOrCreate(
+            ['key' => 'video-consultations'],
+            ['name' => 'استشارات الفيديو', 'price' => 100, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $videoFeature->id],
+            ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
+        );
+        \Modules\VideoCall\Models\ClinicVideoSetting::updateOrCreate(
+            ['clinic_id' => $this->clinic->id],
+            ['is_enabled' => true, 'consultation_fee' => 300, 'duration_minutes' => 30]
+        );
     }
 
     /**

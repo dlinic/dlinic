@@ -126,7 +126,7 @@ class BookingController extends Controller
 
         $videoFee = null;
         if ($hasVideoEnabled) {
-            $videoFee = (float) (\Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $clinic->id)->value('consultation_fee') ?? 300.00);
+            $videoFee = (float) (\Illuminate\Support\Facades\DB::table('clinic_video_settings')->where('clinic_id', $clinic->id)->value('consultation_fee') ?? 300.00);
         }
 
         $hasOnlinePayments = $clinic->hasOnlinePaymentsEnabled();
