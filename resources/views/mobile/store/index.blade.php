@@ -73,7 +73,7 @@
                         <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
                             <div class="space-y-1">
                                 <span class="text-[9px] text-clinic-muted font-bold block">{{ $product['category'] }}</span>
-                                <a href="{{ route('mobile.store.product-details', $product['id']) }}" class="text-xs font-black text-clinic-text hover:text-clinic-primary transition-colors line-clamp-2 leading-tight">
+                                <a href="{{ route('mobile.store.product-details', ['id' => $product['id'], 'clinic_id' => $clinic?->id]) }}" class="text-xs font-black text-clinic-text hover:text-clinic-primary transition-colors line-clamp-2 leading-tight">
                                     {{ $product['name'] }}
                                 </a>
                             </div>
@@ -147,7 +147,8 @@
                         const cat = prod.getAttribute('data-category');
                         const name = prod.getAttribute('data-name');
 
-                        const matchesCat = (currentCat === 'الكل' || cat === currentCat);
+                        const isAll = currentCat === 'الكل' || currentCat.startsWith('الكل');
+                        const matchesCat = (isAll || cat === currentCat);
                         const matchesQuery = (query === '' || name.includes(query) || cat.toLowerCase().includes(query));
 
                         if (matchesCat && matchesQuery) {
