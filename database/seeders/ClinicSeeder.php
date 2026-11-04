@@ -65,6 +65,9 @@ class ClinicSeeder extends Seeder
         $proPkg   = $packages->firstWhere('slug', 'pro-monthly')   ?? $packages->first();
         $entPkg   = $packages->firstWhere('slug', 'enterprise-monthly') ?? $packages->last();
 
+        if (Feature::count() === 0) {
+            $this->call(FeatureSeeder::class);
+        }
         $allFeatures    = Feature::all();
         $allPermissions = Permission::all();
 

@@ -163,10 +163,12 @@ class AppointmentService
         if ($isFollowup) {
             $amount = $followupFee;
         } elseif ($consultationType === 'video_call') {
-            $videoSettings = \Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $clinicId)->first();
+            $videoSettings = \Illuminate\Support\Facades\DB::table('clinic_video_settings')
+                ->where('clinic_id', $clinicId)
+                ->first();
             if ($videoSettings && (float) $videoSettings->consultation_fee > 0) {
                 $amount = (float) $videoSettings->consultation_fee;
-            } elseif ($serviceId) {
+            } elseif ($serviceId && $serviceId !== 'telehealth') {
                 $service = Service::where('id', $serviceId)->where('clinic_id', $clinicId)->first();
                 $amount = $service ? (float) $service->price : 300.0;
             } else {
@@ -1960,7 +1962,7 @@ class AppointmentService
             'doctor_name' => $appointment->doctor?->name ?? 'غير محدد',
             'doctor_specialty' => $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: ($appointment->branch?->clinic?->specialty?->name ?? 'استشاري أول طب الأطفال وحديثي الولادة')),
             'avatar' => $appointment->doctor?->avatar_url,
-            'branch_name' => $appointment->branch?->name,
+            'branch_name' => $isOnlineConsultation ? 'استشارة فيديو عن بُعد (عبر التطبيق)' : ($appointment->branch?->name ?? 'الفرع الرئيسي'),
             'service' => $appointment->service ? [
                 'id' => $appointment->service->id,
                 'title' => $appointment->service->title,
