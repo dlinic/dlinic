@@ -157,5 +157,42 @@ class QaCategoriesSeeder extends Seeder
                 ]
             );
         }
+
+        // Seed realistic pending questions waiting for doctor reply
+        $pendingQuestions = [
+            [
+                'category_slug' => 'bp',
+                'question' => 'هل من الطبيعي الشعور بدوخة خفيفة عند الوقوف بعد أخذ جرعة علاج الضغط صباحاً؟',
+                'details' => 'بدأت العلاج منذ 3 أيام وأشعر بدوار خفيف فقط عند النهوض السريع من الفراش.',
+                'status' => 'pending',
+                'is_published' => false,
+                'is_anonymous' => false,
+            ],
+            [
+                'category_slug' => 'cath',
+                'question' => 'أجريت قسطرة تشخيصية منذ شهرين، هل ممارسة رياضة المشي السريع آمنة لي حالياً؟',
+                'details' => 'أرغب ببدء نشاط رياضي خفيف لإنقاص الوزن وتحسين اللياقة البدنية.',
+                'status' => 'pending',
+                'is_published' => false,
+                'is_anonymous' => false,
+            ],
+        ];
+
+        foreach ($pendingQuestions as $pq) {
+            $catId = $categoryMap[$pq['category_slug']] ?? null;
+            QaQuestion::firstOrCreate(
+                ['question' => $pq['question']],
+                [
+                    'clinic_id' => $clinicId,
+                    'category_id' => $catId,
+                    'details' => $pq['details'],
+                    'status' => 'pending',
+                    'is_published' => false,
+                    'is_anonymous' => false,
+                    'views_count' => 0,
+                    'likes_count' => 0,
+                ]
+            );
+        }
     }
 }

@@ -211,4 +211,45 @@ class TelehealthController extends Controller
             ['Content-Type' => \Illuminate\Support\Facades\Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream']
         );
     }
+
+    /**
+     * Toggle Like on FAQ (Patient Screen)
+     */
+    public function toggleLikeFaq(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $patient = auth('patient')->user() ?? $request->user();
+        $patientId = $patient instanceof \App\Models\Patient ? (int) $patient->id : null;
+        $deviceUuid = $request->header('X-Device-UUID') ?? $request->input('device_uuid') ?? session()->getId();
+        $clinic = $this->telehealthService->resolveClinic();
+
+        $result = app(\Modules\Patient\Services\PatientQaService::class)->toggleLike(
+            $id,
+            $patientId,
+            $deviceUuid,
+            $clinic?->id
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['is_liked'] ? 'تم تسجيل إعجابك بالسؤال' : 'تم إلغاء الإعجاب',
+            'data' => $result,
+        ]);
+    }
+
+    /**
+     * Increment FAQ Views
+     */
+    public function incrementFaqView(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $clinic = $this->telehealthService->resolveClinic();
+        $viewsCount = app(\Modules\Patient\Services\PatientQaService::class)->incrementView(
+            $id,
+            $clinic?->id
+        );
+
+        return response()->json([
+            'success' => true,
+            'views_count' => $viewsCount,
+        ]);
+    }
 }

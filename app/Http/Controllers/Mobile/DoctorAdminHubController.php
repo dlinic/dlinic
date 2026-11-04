@@ -497,10 +497,42 @@ class DoctorAdminHubController extends Controller
         $validated = $request->validate([
             'question' => 'required|string|max:500',
             'answer' => 'required|string|max:2000',
+            'category' => 'nullable|string|max:100',
+            'category_id' => 'nullable|integer',
         ]);
         $res = $this->adminHubService->storeQA($validated);
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json($res);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function togglePublishQA(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $publish = $request->has('publish') ? $request->boolean('publish') : null;
+        $res = $this->adminHubService->togglePublishQA($id, $publish);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function updateAnswer(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'answer' => 'required|string|max:2000',
+        ]);
+        $res = $this->adminHubService->updateAnswer($id, $validated['answer']);
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            return response()->json($res, $code);
+        }
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
         }
         return redirect()->back()->with('status', $res['message']);
     }
