@@ -8,7 +8,10 @@ Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
     Route::post('/notifications/device-token', [NotificationController::class, 'registerDeviceToken']);
     Route::delete('/notifications/device-token', [NotificationController::class, 'removeDeviceToken']);
 
-    // Broadcast notifications to patients
+    // Broadcast notifications endpoints
+    Route::get('/notifications/broadcast', [NotificationController::class, 'broadcastOverview'])
+        ->middleware(['ensure.clinic.token', 'staff.permission:manage_notifications']);
+
     Route::post('/notifications/broadcast', [NotificationController::class, 'broadcast'])
         ->middleware(['ensure.clinic.token', 'staff.permission:manage_notifications']);
 });

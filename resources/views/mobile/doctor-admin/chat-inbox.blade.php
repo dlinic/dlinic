@@ -8,32 +8,20 @@
         <!-- 🔹 Status & Filter Bar -->
         <div class="px-4 pt-3 pb-2 space-y-2.5 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
             <!-- Doctor Availability Pill Strip -->
-            <div class="flex items-center justify-between bg-clinic-bg-subtle/80 p-2 rounded-2xl border border-clinic-border/60">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="text-[11px] font-bold text-clinic-text">استقبال الاستشارات نشط</span>
-                </div>
-                <div class="flex items-center gap-1.5 text-[10px] font-extrabold text-clinic-muted">
-                    <span class="material-symbols-outlined text-[15px] text-clinic-primary">schedule</span>
-                    <span>ساعات الرد: 6:00 م - 11:00 م</span>
-                </div>
+            <div class="flex items-center justify-center gap-2 bg-clinic-bg-subtle/80 p-2 rounded-2xl border border-clinic-border/60">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-[11px] font-bold text-clinic-text">استقبال الاستشارات نشط</span>
             </div>
 
             <!-- Filter Chips -->
-            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 text-right" id="chat-filter-chips">
-                <button type="button" data-filter="all" class="chat-filter-btn text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap transition-all cursor-pointer bg-clinic-primary text-white shadow-xs">
+            <div class="grid grid-cols-2 gap-2 w-full pb-1" id="chat-filter-chips">
+                <button type="button" data-filter="all" class="chat-filter-btn flex items-center justify-center text-center text-[11px] font-bold py-2 px-3 rounded-xl transition-all cursor-pointer bg-clinic-primary text-white shadow-xs">
                     <span>الكل</span>
-                    <span class="font-mono text-[9px] mr-1 opacity-80">({{ $data['active_chats_count'] }})</span>
+                    <span class="font-mono text-[10px] mr-1 opacity-80">({{ $data['active_chats_count'] }})</span>
                 </button>
-                <button type="button" data-filter="unread" class="chat-filter-btn text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
+                <button type="button" data-filter="unread" class="chat-filter-btn flex items-center justify-center text-center text-[11px] font-bold py-2 px-3 rounded-xl transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
                     <span>غير مقروء</span>
-                    <span class="font-mono text-[9px] mr-1 opacity-80 font-bold text-rose-500">({{ $data['unread_total'] }})</span>
-                </button>
-                <button type="button" data-filter="urgent" class="chat-filter-btn text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
-                    <span>استشارات طارئة 🚨</span>
-                </button>
-                <button type="button" data-filter="attachment" class="chat-filter-btn text-[10px] font-bold px-3 py-1.5 rounded-xl whitespace-nowrap transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
-                    <span>{{ !empty($data['is_pediatric']) ? 'تحاليل وصور طفح 📸' : 'تحاليل ومرفقات طبية 📎' }}</span>
+                    <span id="unread-count-badge" class="font-mono text-[10px] mr-1 opacity-80 font-bold text-rose-500">({{ $data['unread_total'] }})</span>
                 </button>
             </div>
         </div>
@@ -60,7 +48,7 @@
                                         <span class="material-symbols-outlined text-[24px]">{{ !empty($data['is_pediatric']) ? 'child_care' : 'person' }}</span>
                                     </div>
                                     @if ($chat['unread'] > 0)
-                                        <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold flex items-center justify-center border-2 border-clinic-card shadow-xs">
+                                        <span class="chat-unread-badge absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold flex items-center justify-center border-2 border-clinic-card shadow-xs">
                                             {{ $chat['unread'] }}
                                         </span>
                                     @endif
@@ -197,18 +185,19 @@
 
                 <!-- Chat Input Controls Bar -->
                 <div class="p-3 bg-clinic-card border-t border-clinic-border/80 flex items-center gap-2 flex-shrink-0">
-                    <button type="button" onclick="showToast('تم إرفاق روشتة رقمية')" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-primary border border-clinic-border/60 flex items-center justify-center shrink-0">
+                    <button type="button" onclick="attachPrescriptionAction()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-primary border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="كتابة روشتة للحالة">
                         <span class="material-symbols-outlined text-[18px]">prescriptions</span>
                     </button>
-                    <button type="button" onclick="showToast('تم فتح المعرض لإرفاق صورة أو تحليل')" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0">
+                    <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="إرفاق صورة أو تحليل طبي">
                         <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span>
                     </button>
+                    <input type="file" id="doctor-chat-file-input" class="hidden" accept="image/*,.pdf,application/pdf" onchange="uploadDoctorAttachment(this)" />
 
                     <div class="flex-1 relative">
-                        <input type="text" id="doctor-chat-input" placeholder="{{ !empty($data['is_pediatric']) ? 'اكتب ردك الطبي هنا للأم...' : 'اكتب توجيهك الطبي هنا للمريض...' }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
+                        <input type="text" id="doctor-chat-input" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendDoctorMessage(); }" placeholder="{{ !empty($data['is_pediatric']) ? 'اكتب ردك الطبي هنا للأم...' : 'اكتب توجيهك الطبي هنا للمريض...' }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
                     </div>
 
-                    <button type="button" onclick="sendDoctorMessage()" class="w-9 h-9 rounded-2xl bg-clinic-primary text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90">
+                    <button type="button" id="doctor-chat-send-btn" onclick="sendDoctorMessage()" class="w-9 h-9 rounded-2xl bg-clinic-primary text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
                         <span class="material-symbols-outlined text-[18px]">send</span>
                     </button>
                 </div>
@@ -222,16 +211,20 @@
         </div>
     </div>
 
-    <!-- 🔹 Client-Side JavaScript Logic -->
+    <!-- 🔹 Client-Side JavaScript Logic & Real-time WebSockets -->
     <script>
-        // Active Chat State
+        // المتغيرات العامة للمحادثة والعيادة
+        const clinicId = @json($data['clinic_id'] ?? null);
         let currentChatId = @json($data['selected_chat']['id'] ?? null);
         let currentPatientId = @json($data['selected_chat']['patient_id'] ?? null);
+        let activeEchoChatChannel = null;
 
-        // Global Chat Functions
+        /**
+         * فتح درج المحادثة وتحميل الرسائل
+         */
         window.openChatConversation = function (chatId, parentName, childName, isUrgent, patientId) {
             currentChatId = chatId;
-            currentPatientId = patientId || 101;
+            currentPatientId = patientId || null;
 
             const chatDrawer = document.getElementById('active-chat-drawer');
             if (!chatDrawer) return;
@@ -262,47 +255,140 @@
                 callLink.classList.toggle('opacity-40', !phone);
                 callLink.classList.toggle('pointer-events-none', !phone);
             }
+
+            // تصفير شارة غير المقروء للبطاقة المختارة فور فتحها
+            const card = document.querySelector(`.chat-item-card[data-chat-id="${chatId}"]`);
+            if (card && card.getAttribute('data-unread') === 'true') {
+                const badge = card.querySelector('.chat-unread-badge');
+                const count = badge ? (parseInt(badge.textContent) || 1) : 1;
+                if (badge) badge.remove();
+                card.setAttribute('data-unread', 'false');
+                card.classList.remove('ring-1', 'ring-clinic-primary/30');
+                updateTotalUnreadCount(-count);
+            }
+
+            // الاشتراك في قناة المحادثة اللحظية (Echo Private Channel)
+            subscribeToChatChannel(chatId);
+
+            // جلب رسائل المحادثة من الخادم
             if (container) {
                 container.replaceChildren();
-                fetch(`/mobile/doctor-admin/chat/conversations/${encodeURIComponent(chatId)}`, { headers: { 'Accept': 'application/json' } })
-                    .then(async response => {
-                        const result = await response.json();
-                        if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تحميل المحادثة.');
-                        result.data.forEach(appendConversationMessage);
-                        container.scrollTop = container.scrollHeight;
-                    })
-                    .catch(error => window.showToast && window.showToast(error.message, 'error'));
+                fetch(`/mobile/doctor-admin/chat/conversations/${encodeURIComponent(chatId)}`, {
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(async response => {
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تحميل المحادثة.');
+                    result.data.forEach(appendConversationMessage);
+                    container.scrollTop = container.scrollHeight;
+                })
+                .catch(error => window.showToast && window.showToast(error.message, 'error'));
             }
         };
 
+        /**
+         * إضافة رسالة جديدة إلى واجهة الشات
+         */
         function appendConversationMessage(message) {
             const container = document.getElementById('chat-messages-container');
-            if (!container) return;
+            if (!container || !message) return;
+
+            // التحقق من عدم تكرار الرسالة إذا كانت مضافة مسبقاً
+            if (message.id && document.getElementById(`msg-${message.id}`)) {
+                return;
+            }
+
             const fromDoctor = message.sender === 'doctor';
             const row = document.createElement('div');
+            if (message.id) row.id = `msg-${message.id}`;
             row.className = `flex flex-col ${fromDoctor ? 'items-end mr-auto' : 'items-start'} max-w-[85%] space-y-1`;
+
             const bubble = document.createElement('div');
             bubble.className = `p-3 rounded-3xl ${fromDoctor ? 'rounded-tl-xs bg-clinic-primary text-white' : 'rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text'} text-xs leading-relaxed shadow-xs space-y-2`;
+
+            // عرض المرفقات (صور، ملفات، صوتيات)
             if (message.type === 'voice' && message.attachment_url) {
-                const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = message.attachment_url; audio.className = 'max-w-full h-9'; bubble.appendChild(audio);
+                const audio = document.createElement('audio');
+                audio.controls = true;
+                audio.preload = 'metadata';
+                audio.src = message.attachment_url;
+                audio.className = 'max-w-full h-9';
+                bubble.appendChild(audio);
             } else if (message.type === 'attachment' && message.attachment_url) {
-                const link = document.createElement('a'); link.href = message.attachment_url; link.target = '_blank'; link.rel = 'noopener'; link.className = 'underline'; link.textContent = message.filename || 'مرفق طبي'; bubble.appendChild(link);
+                const isImage = message.filename && /\.(jpe?g|png|gif|webp|svg)$/i.test(message.filename);
+                if (isImage) {
+                    const imgLink = document.createElement('a');
+                    imgLink.href = message.attachment_url;
+                    imgLink.target = '_blank';
+                    imgLink.rel = 'noopener';
+                    const img = document.createElement('img');
+                    img.src = message.attachment_url;
+                    img.alt = message.filename || 'مرفق طبي';
+                    img.className = 'max-w-full rounded-2xl max-h-48 object-cover border border-clinic-border/60 hover:opacity-95';
+                    imgLink.appendChild(img);
+                    bubble.appendChild(imgLink);
+                } else {
+                    const link = document.createElement('a');
+                    link.href = message.attachment_url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.className = 'flex items-center gap-2 p-2 rounded-xl bg-black/10 dark:bg-white/10 hover:underline';
+                    link.innerHTML = `<span class="material-symbols-outlined text-[18px]">description</span><span class="truncate">${message.filename || 'مستند طبي'}</span>`;
+                    bubble.appendChild(link);
+                }
             }
-            if (message.text) { const text = document.createElement('p'); text.textContent = message.text; bubble.appendChild(text); }
-            const meta = document.createElement('span'); meta.className = 'block text-[9px] font-mono opacity-75'; meta.textContent = message.time || ''; bubble.appendChild(meta);
-            row.appendChild(bubble); container.appendChild(row);
+
+            // نص الرسالة
+            if (message.text) {
+                const p = document.createElement('p');
+                p.className = 'whitespace-pre-wrap';
+                p.textContent = message.text;
+                bubble.appendChild(p);
+            }
+
+            // الوقت وأيقونة القراءة
+            const footer = document.createElement('div');
+            footer.className = `flex items-center gap-1 text-[9px] font-mono ${fromDoctor ? 'opacity-80 justify-end' : 'text-clinic-muted'}`;
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = message.time || 'الآن';
+            footer.appendChild(timeSpan);
+            if (fromDoctor) {
+                const checkIcon = document.createElement('span');
+                checkIcon.className = 'material-symbols-outlined text-[13px]';
+                checkIcon.textContent = 'done_all';
+                footer.appendChild(checkIcon);
+            }
+            bubble.appendChild(footer);
+
+            row.appendChild(bubble);
+            container.appendChild(row);
         }
 
+        /**
+         * إغلاق درج المحادثة
+         */
         window.closeChatConversation = function () {
             const chatDrawer = document.getElementById('active-chat-drawer');
             if (!chatDrawer) return;
             const drawerBody = chatDrawer.querySelector('div');
             if (drawerBody) drawerBody.classList.add('translate-y-full');
+
+            if (window.Echo && activeEchoChatChannel) {
+                try {
+                    window.Echo.leave(`chat.${activeEchoChatChannel}`);
+                } catch (e) {}
+                activeEchoChatChannel = null;
+            }
+            currentChatId = null;
+
             setTimeout(() => {
                 chatDrawer.classList.add('pointer-events-none', 'opacity-0');
             }, 250);
         };
 
+        /**
+         * وضع رد سريع داخل حقل الإدخال
+         */
         window.insertQuickReply = function (text) {
             const input = document.getElementById('doctor-chat-input');
             if (input) {
@@ -311,36 +397,237 @@
             }
         };
 
+        /**
+         * فتح منشئ الروشتات للحالة المفتوحة
+         */
+        window.attachPrescriptionAction = function () {
+            const rxBase = '{{ route("mobile.doctor-admin.rx-builder") }}';
+            window.location.href = currentPatientId ? `${rxBase}?patient_id=${encodeURIComponent(currentPatientId)}` : rxBase;
+        };
+
+        /**
+         * إرسال رد نصي من الطبيب أو طاقم العيادة
+         */
         window.sendDoctorMessage = async function () {
             const input = document.getElementById('doctor-chat-input');
-            if (!input) return;
+            const sendBtn = document.getElementById('doctor-chat-send-btn');
+            if (!input || !currentChatId) return;
+
             const text = input.value.trim();
             if (!text) return;
 
             const container = document.getElementById('chat-messages-container');
-            if (!container) return;
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            if (sendBtn) sendBtn.disabled = true;
+
             try {
                 const response = await fetch('/mobile/doctor-admin/chat/send', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': token || ''
-                },
-                body: JSON.stringify({ message: text, chat_id: currentChatId })
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token || ''
+                    },
+                    body: JSON.stringify({ message: text, chat_id: currentChatId })
                 });
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.message || 'تعذر إرسال الرد.');
+
                 appendConversationMessage(result.data);
                 input.value = '';
-                container.scrollTop = container.scrollHeight;
-                if (window.showToast) window.showToast('تم حفظ الرد وإرساله للمريض.', 'success');
+                if (container) container.scrollTop = container.scrollHeight;
+
+                // تحديث نص آخر رسالة في القائمة
+                updateConversationLastMessage(currentChatId, text);
+
+                if (window.showToast) window.showToast('تم إرسال الرد للمريض بنجاح.', 'success');
             } catch (error) {
                 if (window.showToast) window.showToast(error.message || 'تعذر إرسال الرد.', 'error');
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
             }
         };
 
+        /**
+         * رفع وإرسال مرفق (صورة أو تقرير طبي)
+         */
+        window.uploadDoctorAttachment = async function (input) {
+            if (!input || !input.files || !input.files[0] || !currentChatId) return;
+            const file = input.files[0];
+
+            const formData = new FormData();
+            formData.append('chat_id', currentChatId);
+            formData.append('file', file);
+            formData.append('type', 'attachment');
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (window.showToast) window.showToast('جاري رفع المرفق الطبي...', 'info');
+
+            try {
+                const response = await fetch('/mobile/doctor-admin/chat/send', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token || ''
+                    },
+                    body: formData
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر رفع المرفق.');
+
+                appendConversationMessage(result.data);
+                const container = document.getElementById('chat-messages-container');
+                if (container) container.scrollTop = container.scrollHeight;
+
+                // تحديث نص آخر رسالة في القائمة
+                updateConversationLastMessage(currentChatId, 'مرفق طبي');
+
+                if (window.showToast) window.showToast('تم إرسال المرفق بنجاح.', 'success');
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message || 'تعذر رفع المرفق.', 'error');
+            } finally {
+                input.value = '';
+            }
+        };
+
+        /**
+         * تحديث نص آخر رسالة ونقل البطاقة لأعلى القائمة
+         */
+        function updateConversationLastMessage(chatId, messageText) {
+            const card = document.querySelector(`.chat-item-card[data-chat-id="${chatId}"]`);
+            if (card) {
+                const textEl = card.querySelector('p.line-clamp-1');
+                if (textEl) textEl.textContent = messageText;
+                const timeEl = card.querySelector('.font-mono.font-bold');
+                if (timeEl) timeEl.textContent = 'الآن';
+
+                const list = document.getElementById('chat-list-container');
+                if (list && list.firstElementChild !== card) {
+                    list.insertBefore(card, list.firstElementChild);
+                }
+            }
+        }
+
+        /**
+         * تحديث عداد غير المقروء الإجمالي في تبويب الفلتر
+         */
+        function updateTotalUnreadCount(delta) {
+            const unreadChip = document.getElementById('unread-count-badge');
+            if (!unreadChip) return;
+            let current = parseInt(unreadChip.textContent.replace(/[^\d]/g, '')) || 0;
+            current = Math.max(0, current + delta);
+            unreadChip.textContent = `(${current})`;
+        }
+
+        /**
+         * الاشتراك في قناة المحادثة الفردية (chat.{conversationId})
+         */
+        function subscribeToChatChannel(chatId) {
+            if (!window.Echo) return;
+
+            if (activeEchoChatChannel && String(activeEchoChatChannel) !== String(chatId)) {
+                try {
+                    window.Echo.leave(`chat.${activeEchoChatChannel}`);
+                } catch (e) {}
+            }
+
+            activeEchoChatChannel = chatId;
+
+            try {
+                window.Echo.private(`chat.${chatId}`)
+                    .listen('.message.sent', (data) => {
+                        if (currentChatId && String(currentChatId) === String(chatId) && data && data.message) {
+                            appendConversationMessage({
+                                id: data.message.id,
+                                sender: data.message.sender_type === 'staff' ? 'doctor' : 'parent',
+                                type: data.message.type,
+                                text: data.message.message,
+                                filename: data.message.file_name,
+                                filesize: data.message.file_size,
+                                duration: data.message.duration,
+                                attachment_url: data.message.attachment_url,
+                                time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                            });
+                            const container = document.getElementById('chat-messages-container');
+                            if (container) container.scrollTop = container.scrollHeight;
+                        }
+                    });
+            } catch (err) {
+                console.warn('Echo chat subscription notice:', err);
+            }
+        }
+
+        /**
+         * الاشتراك في قناة العيادة العامة (clinic.{clinicId}.inbox) لاستقبال تنبيهات الرسائل الجديدة
+         */
+        function initClinicInboxEcho() {
+            if (!window.Echo || !clinicId) {
+                setTimeout(initClinicInboxEcho, 600);
+                return;
+            }
+
+            try {
+                window.Echo.private(`clinic.${clinicId}.inbox`)
+                    .listen('.message.sent', (data) => {
+                        if (!data || !data.message || !data.conversation) return;
+                        const convId = String(data.conversation.id);
+                        const isFromStaff = data.message.sender_type === 'staff';
+
+                        // 1. تحديث بطاقة المحادثة في القائمة
+                        const card = document.querySelector(`.chat-item-card[data-chat-id="${convId}"]`);
+                        if (card) {
+                            const lastText = data.message.message || (data.message.type === 'attachment' ? 'مرفق طبي' : 'تسجيل صوتي');
+                            updateConversationLastMessage(convId, lastText);
+
+                            const isCurrentOpen = currentChatId && String(currentChatId) === convId;
+                            if (!isCurrentOpen && !isFromStaff) {
+                                card.setAttribute('data-unread', 'true');
+                                card.classList.add('ring-1', 'ring-clinic-primary/30');
+
+                                let badge = card.querySelector('.chat-unread-badge');
+                                if (!badge) {
+                                    const avatarWrap = card.querySelector('.relative');
+                                    if (avatarWrap) {
+                                        badge = document.createElement('span');
+                                        badge.className = 'chat-unread-badge absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white font-mono text-[10px] font-extrabold flex items-center justify-center border-2 border-clinic-card shadow-xs';
+                                        badge.textContent = '1';
+                                        avatarWrap.appendChild(badge);
+                                    }
+                                } else {
+                                    badge.textContent = (parseInt(badge.textContent) || 0) + 1;
+                                }
+
+                                updateTotalUnreadCount(1);
+                                if (window.showToast) {
+                                    window.showToast('رسالة جديدة واردة من مريض 💬', 'info');
+                                }
+                            }
+                        }
+
+                        // 2. إذا كانت المحادثة مفتوحة حالياً، تضاف الرسالة مباشرة
+                        if (currentChatId && String(currentChatId) === convId) {
+                            appendConversationMessage({
+                                id: data.message.id,
+                                sender: data.message.sender_type === 'staff' ? 'doctor' : 'parent',
+                                type: data.message.type,
+                                text: data.message.message,
+                                filename: data.message.file_name,
+                                filesize: data.message.file_size,
+                                duration: data.message.duration,
+                                attachment_url: data.message.attachment_url,
+                                time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                            });
+                            const container = document.getElementById('chat-messages-container');
+                            if (container) container.scrollTop = container.scrollHeight;
+                        }
+                    });
+            } catch (err) {
+                console.warn('Echo inbox subscription notice:', err);
+            }
+        }
+
+        // تهيئة الفلاتر وأحداث النقر عند تحميل الصفحة
         (function () {
             function initChatInbox() {
                 const root = document.getElementById('mobile-main-viewport') || document;
@@ -349,14 +636,22 @@
 
                 if (!filterBtns.length) return;
 
-                root.querySelectorAll('.chat-item-card').forEach(card => {
+                // ربط النقر على البطاقات
+                chatCards.forEach(card => {
                     card.onclick = () => {
                         const drawer = document.getElementById('active-chat-drawer');
                         if (drawer) drawer.dataset.patientPhone = card.dataset.patientPhone || '';
-                        window.openChatConversation(card.dataset.chatId, card.dataset.parentName, card.dataset.childName, card.dataset.urgent, card.dataset.patientId);
+                        window.openChatConversation(
+                            card.dataset.chatId,
+                            card.dataset.parentName,
+                            card.dataset.childName,
+                            card.dataset.urgent,
+                            card.dataset.patientId
+                        );
                     };
                 });
 
+                // تفعيل التبديل بين فلاتر "الكل" و "غير مقروء"
                 filterBtns.forEach(btn => {
                     btn.onclick = function () {
                         filterBtns.forEach(b => {
@@ -369,23 +664,22 @@
                         const filter = this.getAttribute('data-filter');
                         chatCards.forEach(card => {
                             const isUnread = card.getAttribute('data-unread') === 'true';
-                            const isUrgent = card.getAttribute('data-urgent') === 'true';
-                            const hasAttachment = card.getAttribute('data-attachment') === 'true';
 
                             if (filter === 'all') {
                                 card.classList.remove('hidden');
-                            } else if (filter === 'unread' && isUnread) {
-                                card.classList.remove('hidden');
-                            } else if (filter === 'urgent' && isUrgent) {
-                                card.classList.remove('hidden');
-                            } else if (filter === 'attachment' && hasAttachment) {
-                                card.classList.remove('hidden');
-                            } else {
-                                card.classList.add('hidden');
+                            } else if (filter === 'unread') {
+                                if (isUnread) {
+                                    card.classList.remove('hidden');
+                                } else {
+                                    card.classList.add('hidden');
+                                }
                             }
                         });
                     };
                 });
+
+                // تشغيل استماع قنوات البث المباشر
+                initClinicInboxEcho();
             }
 
             if (document.readyState === 'loading') {
@@ -395,6 +689,5 @@
             }
             document.addEventListener('mobile:navigated', initChatInbox);
         })();
-    </script>
     </script>
 </x-mobile.layout>

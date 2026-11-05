@@ -508,7 +508,16 @@ class UnifiedAuthService
         }
 
         // Update last login timestamp and preferences
-        $staff->update($prefUpdates);
+        try {
+            $staff->update($prefUpdates);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to update staff preferences on login: '.$e->getMessage());
+            try {
+                $staff->update(['last_login_at' => now()]);
+            } catch (\Throwable $e2) {
+                // Ignore fallback failure to ensure login proceeds
+            }
+        }
 
         // Retrieve permissions from associated role
         $permissions = [];
@@ -992,11 +1001,15 @@ class UnifiedAuthService
             $prefUpdates['theme_mode'] = $themeMode;
         }
         if (! empty($prefUpdates)) {
-            if ($patient) {
-                $patient->update($prefUpdates);
-            }
-            if (isset($globalProfile) && $globalProfile) {
-                $globalProfile->update($prefUpdates);
+            try {
+                if ($patient) {
+                    $patient->update($prefUpdates);
+                }
+                if (isset($globalProfile) && $globalProfile) {
+                    $globalProfile->update($prefUpdates);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Failed to update patient preferences on login: '.$e->getMessage());
             }
         }
 
@@ -2161,11 +2174,15 @@ class UnifiedAuthService
         }
 
         if (! empty($updates)) {
-            if (method_exists($user, 'update')) {
-                $user->update($updates);
-            }
-            if (isset($user->globalProfile) && $user->globalProfile) {
-                $user->globalProfile->update($updates);
+            try {
+                if (method_exists($user, 'update')) {
+                    $user->update($updates);
+                }
+                if (isset($user->globalProfile) && $user->globalProfile) {
+                    $user->globalProfile->update($updates);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Failed to update preferences: '.$e->getMessage());
             }
         }
 

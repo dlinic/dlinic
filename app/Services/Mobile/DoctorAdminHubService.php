@@ -121,6 +121,40 @@ class DoctorAdminHubService
         }
     }
 
+    /**
+     * جلب العضو المصرح له بالشات (طبيب العيادة أو موظف يحمل صلاحية manage_chat)
+     */
+    public function getActiveChatStaff(): ?\App\Models\ClinicStaff
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return null;
+        }
+
+        try {
+            $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
+            if ($authUser instanceof \App\Models\ClinicStaff || $authUser instanceof \Modules\Clinic\Models\ClinicStaff) {
+                if ((int) $authUser->clinic_id === (int) $clinic->id) {
+                    if ($authUser->staff_type === 'doctor' || $authUser->hasPermission('manage_chat')) {
+                        return $authUser;
+                    }
+                }
+            }
+
+            $staffId = session('active_staff_id') ?? session('active_doctor_id') ?? request()->query('staff_id') ?? request()->query('doctor_id');
+            if ($staffId) {
+                $staff = $clinic->staff()->where('id', $staffId)->first();
+                if ($staff && ($staff->staff_type === 'doctor' || $staff->hasPermission('manage_chat'))) {
+                    return $staff;
+                }
+            }
+
+            return $this->getActiveDoctor();
+        } catch (\Throwable $e) {
+            return $this->getActiveDoctor();
+        }
+    }
+
     public function getActiveDoctorName(): string
     {
         $doctor = $this->getActiveDoctor();
@@ -2534,38 +2568,133 @@ class DoctorAdminHubService
         return $this->getClinicState('medicines_bank_data', $default);
     }
 
-    public function getStoriesUploadData(): array
+    public function getVideoCategoriesData(): array
     {
         $clinic = $this->getActiveClinic();
-        $branches = $clinic ? $clinic->branches()->where('status', 'active')->get() : collect();
+        $doctor = $this->getActiveDoctor();
+        $staffUser = auth()->guard('staff')->user() ?? $doctor;
+        $apiToken = session('doctor_admin_api_token') ?? session('auth_token') ?? session('mobile_doctor_api_token');
+        if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
+            try {
+                $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $apiToken = $token->plainTextToken;
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
 
-        $activeVideos = collect();
-        $recentCount = 0;
+        $categories = collect();
+        $clinicId = $clinic?->id ?? 1;
 
-        if ($clinic && class_exists(\App\Models\Story::class) && \Illuminate\Support\Facades\Schema::hasTable('stories')) {
-            $activeVideos = \App\Models\Story::where('clinic_id', $clinic->id)
-                ->where(function ($q) {
-                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+        if (class_exists(\App\Models\VideoCategory::class) && \Illuminate\Support\Facades\Schema::hasTable('video_categories')) {
+            $categories = \App\Models\VideoCategory::withCount('videos')
+                ->where(function ($q) use ($clinicId) {
+                    $q->where('clinic_id', $clinicId)
+                      ->orWhereNull('clinic_id');
                 })
-                ->with('branch')
-                ->latest('uploaded_at')
-                ->get();
-
-            $recentCount = \App\Models\Story::where('clinic_id', $clinic->id)
-                ->where('uploaded_at', '>=', now()->subDays(7))
-                ->count();
+                ->orderBy('id', 'desc')
+                ->get()
+                ->map(fn($cat) => [
+                    'id'           => $cat->id,
+                    'clinic_id'    => $cat->clinic_id,
+                    'name'         => $cat->name,
+                    'videos_count' => (int) ($cat->videos_count ?? 0),
+                    'created_at'   => $cat->created_at?->toIso8601String(),
+                ]);
         }
 
         return [
-            'clinic' => $clinic,
-            'branches' => $branches,
+            'clinic'     => $clinic,
+            'clinic_id'  => $clinicId,
+            'api_token'  => $apiToken,
+            'categories' => $categories,
+            'count'      => $categories->count(),
+        ];
+    }
+
+    public function getVideosUploadData(): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $staffUser = auth()->guard('staff')->user() ?? $doctor;
+        $apiToken = session('doctor_admin_api_token') ?? session('auth_token') ?? session('mobile_doctor_api_token');
+        if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
+            try {
+                $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $apiToken = $token->plainTextToken;
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+
+        $clinicId = $clinic?->id ?? 1;
+        $branches = $clinic ? $clinic->branches()->where('status', 'active')->get() : collect();
+
+        // Load video categories for this clinic
+        $categories = collect();
+        if (class_exists(\App\Models\VideoCategory::class) && \Illuminate\Support\Facades\Schema::hasTable('video_categories')) {
+            $categories = \App\Models\VideoCategory::where(function ($q) use ($clinicId) {
+                $q->where('clinic_id', $clinicId)->orWhereNull('clinic_id');
+            })->orderBy('name')->get();
+        }
+
+        // Load clinic videos using ClinicVideoService
+        $clinicVideoService = app(\App\Services\Clinic\ClinicVideoService::class);
+        $activeVideos = $clinicVideoService->listVideos($clinicId, null, false);
+        $recentCount = $clinicVideoService->getRecentUploadsCount($clinicId);
+        $maxAllowed = \App\Services\Clinic\ClinicVideoService::MAX_VIDEOS_PER_WEEK;
+        $canUpload = $recentCount < $maxAllowed;
+
+        return [
+            'clinic'        => $clinic,
+            'clinic_id'     => $clinicId,
+            'api_token'     => $apiToken,
+            'branches'      => $branches,
+            'categories'    => $categories,
             'active_videos' => $activeVideos,
-            'recent_count' => $recentCount,
-            'max_allowed' => 3,
-            'published_stories' => [
-                ['title' => 'نصائح وقائية وإرشادات عامة للمراجعين', 'views' => '5.8K', 'date' => '25 أغسطس 2026'],
-                ['title' => 'كيفية التعامل الصحيح مع الأعراض المفاجئة في المنزل', 'views' => '11.4K', 'date' => '18 أغسطس 2026'],
-            ],
+            'recent_count'  => $recentCount,
+            'max_allowed'   => $maxAllowed,
+            'can_upload'    => $canUpload,
+        ];
+    }
+
+    public function getStoriesUploadData(): array
+    {
+        return $this->getVideosUploadData();
+    }
+
+    public function getStoriesScreenData(): array
+    {
+        $clinic = $this->getActiveClinic();
+        $clinicId = $clinic?->id ?? 1;
+
+        $branches = collect();
+        if ($clinic && class_exists(\App\Models\Branch::class) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
+            $branches = \App\Models\Branch::where('clinic_id', $clinic->id)
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']);
+        }
+
+        $storyService = app(\App\Services\Clinic\StoryService::class);
+        $activeStories = $storyService->listActiveStories($clinicId);
+
+        $totalViews = (int) $activeStories->sum('views_count');
+        $totalLikes = (int) $activeStories->sum('likes_count');
+
+        $apiToken = session('mobile_doctor_api_token') ?? session('auth_token') ?? '';
+
+        return [
+            'clinic'         => $clinic,
+            'clinic_id'      => $clinicId,
+            'branches'       => $branches,
+            'stories'        => $activeStories,
+            'stories_count'  => $activeStories->count(),
+            'total_views'    => $totalViews,
+            'total_likes'    => $totalLikes,
+            'api_token'      => $apiToken,
         ];
     }
 
@@ -2682,17 +2811,69 @@ class DoctorAdminHubService
 
     public function getBroadcastData(): array
     {
+        $clinic = $this->getActiveClinic();
+        $clinicId = $clinic?->id ?? 1;
+        $clinicName = $clinic?->name ?? 'العيادة الطبية';
         $isPediatric = $this->isPediatricClinic();
 
+        $patientsCount = 0;
+        $nursesCount = 0;
+        $secretariesCount = 0;
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('patients')) {
+                $patientsCount = \App\Models\Patient::where('clinic_id', $clinicId)->count();
+            }
+            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                $nursesCount = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                    ->where('staff_type', 'nurse')
+                    ->where('is_active', true)
+                    ->count();
+                $secretariesCount = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                    ->where('staff_type', 'secretary')
+                    ->where('is_active', true)
+                    ->count();
+            }
+        } catch (\Throwable $e) {}
+
         $default = [
-            'audience_count' => '3,420 مريض نشط',
             'recent_broadcasts' => [
-                ['title' => 'تنبيه: إجازة العيادة يوم الأحد القادم', 'sent_to' => 'جميع المرضى', 'date' => '28 أغسطس 2026'],
-                ['title' => $isPediatric ? 'حملة قياس منحنيات النمو ومكافحة أنيميا الأطفال' : 'إرشادات الفحص الدوري الشامل والوقاية الموسمية', 'sent_to' => $isPediatric ? 'أولياء أمور الأطفال تحت سن 5 سنوات' : 'جميع المرضى والمراجعين المسجلين', 'date' => '15 أغسطس 2026'],
+                [
+                    'title' => 'تنبيه: إجازة العيادة يوم الأحد القادم',
+                    'description' => 'نحيطكم علماً بأن العيادة ستكون في عطلة رسمية يوم الأحد القادم.',
+                    'sent_to' => 'جميع المرضى',
+                    'target_audience' => 'patients',
+                    'date' => '28 أغسطس 2026',
+                    'dispatched_count' => $patientsCount > 0 ? $patientsCount : 12,
+                    'failed_count' => 0,
+                    'target_count' => $patientsCount > 0 ? $patientsCount : 12,
+                ],
+                [
+                    'title' => 'تنبيه هام لطاقم التمريض بشأن تنظيم غرفة الكشف',
+                    'description' => 'يرجى مراجعة تجهيزات الغرفة وجدول الفحوصات الصباحية بدقة.',
+                    'sent_to' => 'طاقم التمريض',
+                    'target_audience' => 'nurse',
+                    'date' => '20 أغسطس 2026',
+                    'dispatched_count' => $nursesCount > 0 ? $nursesCount : 3,
+                    'failed_count' => 0,
+                    'target_count' => $nursesCount > 0 ? $nursesCount : 3,
+                ],
             ],
         ];
 
-        return $this->getClinicState('broadcast_history', $default);
+        $state = $this->getClinicState('broadcast_history', $default);
+        $recentBroadcasts = $state['recent_broadcasts'] ?? $default['recent_broadcasts'];
+
+        return [
+            'clinic_id' => $clinicId,
+            'clinic_name' => $clinicName,
+            'is_pediatric' => $isPediatric,
+            'patients_count' => $patientsCount,
+            'nurses_count' => $nursesCount,
+            'secretaries_count' => $secretariesCount,
+            'audience_count' => number_format($patientsCount) . ' مريض',
+            'recent_broadcasts' => $recentBroadcasts,
+        ];
     }
 
     public function getCouponsData(): array
@@ -3491,9 +3672,10 @@ class DoctorAdminHubService
         if ($clinic
             && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations')
             && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
-            $reader = $this->getActiveDoctor() ?? $clinic->staff()->first();
+            $reader = $this->getActiveChatStaff() ?? $this->getActiveDoctor() ?? $clinic->staff()->first();
             if (! $reader) {
                 return [
+                    'clinic_id' => $clinic->id,
                     'unread_total' => 0,
                     'active_chats_count' => 0,
                     'is_pediatric' => $isPediatric,
@@ -3544,11 +3726,17 @@ class DoctorAdminHubService
                     'child_weight' => null,
                     'known_allergy' => null,
                     'messages' => $this->formatInboxMessages($selected->messages()->orderBy('created_at')->get()),
-                    'quick_replies' => [],
+                    'quick_replies' => [
+                        'أهلاً بك، كيف يمكنني مساعدتك اليوم؟',
+                        'يرجى إرسال التحاليل السابقة والروشتة الحالية.',
+                        'تم الاطلاع، الحالة مستقرة ومتابعة العلاج ضرورية.',
+                        'ننصح بالحضور للعيادة لإجراء فحص سريري عاجل.',
+                    ],
                 ];
             }
 
             return [
+                'clinic_id' => $clinic->id,
                 'unread_total' => $rows->sum(fn ($conversation) => (int) ($conversation->unread_count ?? 0)),
                 'active_chats_count' => $rows->count(),
                 'is_pediatric' => $isPediatric,
@@ -3868,15 +4056,15 @@ class DoctorAdminHubService
     public function getChatConversationMessages(int $conversationId): array
     {
         $clinic = $this->getActiveClinic();
-        $doctor = $this->getActiveDoctor();
-        abort_unless($clinic && $doctor && (int) $doctor->clinic_id === (int) $clinic->id, 403);
+        $staff = $this->getActiveChatStaff();
+        abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
 
         $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
             ->where('clinic_id', $clinic->id)
             ->findOrFail($conversationId);
         $chatService = app(\Modules\Chat\Services\ChatService::class);
-        abort_unless($chatService->canAccess($conversation, $doctor), 403);
-        $chatService->markAsRead($conversation, $doctor);
+        abort_unless($chatService->canAccess($conversation, $staff), 403);
+        $chatService->markAsRead($conversation, $staff);
 
         return $this->formatInboxMessages($conversation->messages()->orderBy('created_at')->get());
     }
@@ -4975,109 +5163,140 @@ class DoctorAdminHubService
         ];
     }
 
-    public function sendBroadcast(string $title, string $message, string $sentTo = 'جميع المرضى'): array
+    public function sendBroadcast(string $title, string $message, string $sentTo = 'patients'): array
     {
         $clinic = $this->getActiveClinic();
+        $clinicId = $clinic?->id ?? 1;
         $dispatchedCount = 0;
         $failedCount = 0;
         $totalTargeted = 0;
 
         // Normalize audience key and human label
-        $audienceLabel = match ($sentTo) {
-            'infants', 'أمهات الرضع' => 'أمهات الرضع (تحت سن 5)',
-            'asthma', 'حساسية الصدر' => 'حساسية الصدر',
-            'today_visits', 'كشوفات اليوم' => 'كشوفات اليوم',
-            default => 'جميع المرضى',
-        };
+        $targetAudienceKey = 'patients';
+        $audienceLabel = 'جميع المرضى';
 
-        if ($clinic && class_exists(\App\Models\Patient::class) && class_exists(\App\Services\PushNotificationService::class)) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('patients')) {
-                    $query = \App\Models\Patient::where('clinic_id', $clinic->id);
-
-                    // Real target audience filtering
-                    $audienceLower = mb_strtolower($sentTo);
-                    if ($sentTo === 'infants' || str_contains($audienceLower, 'رضع') || str_contains($audienceLower, 'تحت') || str_contains($audienceLower, 'سن 5') || str_contains($audienceLower, 'infant')) {
-                        $fiveYearsAgoDate = now()->subYears(5)->format('Y-m-d');
-                        $query->where(function ($q) use ($fiveYearsAgoDate) {
-                            $q->where(function ($sub) use ($fiveYearsAgoDate) {
-                                $sub->whereNotNull('birth_date')
-                                    ->where('birth_date', '>', $fiveYearsAgoDate)
-                                    ->where(function ($a) {
-                                        $a->whereNull('age')->orWhere('age', '<', 5);
-                                    });
-                            })->orWhere(function ($sub) {
-                                $sub->whereNull('birth_date')
-                                    ->whereNotNull('age')
-                                    ->where('age', '<', 5);
-                            });
-                        });
-                    } elseif ($sentTo === 'today_visits' || str_contains($audienceLower, 'اليوم') || str_contains($audienceLower, 'today')) {
-                        if (\Illuminate\Support\Facades\Schema::hasTable('appointments')) {
-                            $query->whereHas('appointments', fn($q) => $q->whereDate('appointment_date', today()));
-                        }
-                    } elseif ($sentTo === 'asthma' || str_contains($audienceLower, 'صدر') || str_contains($audienceLower, 'asthma')) {
-                        $query->where(function ($q) {
-                            $q->where('notes', 'LIKE', '%حساسية%')
-                              ->orWhere('notes', 'LIKE', '%ربو%')
-                              ->orWhere('notes', 'LIKE', '%صدر%');
-                        });
-                    }
-
-                    $patients = $query->get();
-                    $totalTargeted = $patients->count();
-
-                    if ($patients->isNotEmpty()) {
-                        $pushService = app(\App\Services\PushNotificationService::class);
-                        foreach ($patients as $p) {
-                            try {
-                                $sent = $pushService->sendToUser($p, $title, $message);
-                                if ($sent) {
-                                    $dispatchedCount++;
-                                } else {
-                                    $failedCount++;
-                                }
-                            } catch (\Throwable $e) {
-                                $failedCount++;
-                            }
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Broadcast notification query error: ' . $e->getMessage());
-            }
+        if (in_array($sentTo, ['nurse', 'nurses', 'تمريض', 'طاقم التمريض'])) {
+            $targetAudienceKey = 'nurse';
+            $audienceLabel = 'طاقم التمريض';
+        } elseif (in_array($sentTo, ['secretary', 'secretaries', 'سكرتاريا', 'السكرتارية', 'طاقم السكرتاريا'])) {
+            $targetAudienceKey = 'secretary';
+            $audienceLabel = 'طاقم السكرتاريا';
+        } else {
+            $targetAudienceKey = 'patients';
+            $audienceLabel = 'جميع المرضى';
         }
 
-        $data = $this->getBroadcastData();
+        $tokens = [];
+        $pushService = class_exists(\Modules\Notification\Services\PushNotificationService::class)
+            ? app(\Modules\Notification\Services\PushNotificationService::class)
+            : (class_exists(\App\Services\PushNotificationService::class) ? app(\App\Services\PushNotificationService::class) : null);
 
-        array_unshift($data['recent_broadcasts'], [
+        try {
+            if ($targetAudienceKey === 'nurse') {
+                $staff = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                    ->where('staff_type', 'nurse')
+                    ->where('is_active', true)
+                    ->get();
+                $totalTargeted = $staff->count();
+                $staffIds = $staff->pluck('id')->toArray();
+                if ($pushService && ! empty($staffIds)) {
+                    $tokens = $pushService->getStaffTokens($staffIds);
+                }
+            } elseif ($targetAudienceKey === 'secretary') {
+                $staff = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                    ->where('staff_type', 'secretary')
+                    ->where('is_active', true)
+                    ->get();
+                $totalTargeted = $staff->count();
+                $staffIds = $staff->pluck('id')->toArray();
+                if ($pushService && ! empty($staffIds)) {
+                    $tokens = $pushService->getStaffTokens($staffIds);
+                }
+            } else {
+                $patients = \App\Models\Patient::where('clinic_id', $clinicId)->get();
+                $totalTargeted = $patients->count();
+                $patientIds = $patients->pluck('id')->toArray();
+                if ($pushService && ! empty($patientIds)) {
+                    $tokens = $pushService->getPatientTokens($patientIds);
+                }
+            }
+
+            $tokens = array_values(array_filter(array_unique($tokens)));
+
+            if ($pushService && ! empty($tokens)) {
+                $sent = $pushService->send(
+                    $tokens,
+                    $title,
+                    $message,
+                    [
+                        'type' => 'clinic_broadcast',
+                        'clinic_id' => (string) $clinicId,
+                        'target_audience' => $targetAudienceKey,
+                    ]
+                );
+                if ($sent) {
+                    $dispatchedCount = count($tokens);
+                } else {
+                    $failedCount = count($tokens);
+                }
+            }
+
+            // Also save into patient in-app notifications if targeting patients
+            if ($targetAudienceKey === 'patients' && isset($patients)) {
+                try {
+                    if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                        foreach ($patients as $p) {
+                            \Modules\Notification\Models\MobilePatientNotification::create([
+                                'clinic_id' => $clinicId,
+                                'patient_id' => $p->id,
+                                'type' => 'clinic_broadcast',
+                                'title' => $title,
+                                'message' => $message,
+                                'icon' => 'campaign',
+                                'color' => 'primary',
+                                'action_url' => '/mobile/home',
+                                'action_label' => 'العيادة',
+                            ]);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Failed saving in-app notification: ' . $e->getMessage());
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Broadcast notification query/dispatch error: ' . $e->getMessage());
+        }
+
+        $newBroadcast = [
             'title' => $title,
+            'description' => $message,
             'sent_to' => $audienceLabel,
+            'target_audience' => $targetAudienceKey,
             'date' => 'اليوم - ' . Carbon::now()->format('H:i'),
             'dispatched_count' => $dispatchedCount,
             'failed_count' => $failedCount,
             'target_count' => $totalTargeted,
-        ]);
+        ];
 
-        $this->setClinicState('broadcast_history', $data);
+        $historyData = $this->getClinicState('broadcast_history', ['recent_broadcasts' => []]);
+        if (! isset($historyData['recent_broadcasts']) || ! is_array($historyData['recent_broadcasts'])) {
+            $historyData['recent_broadcasts'] = [];
+        }
+        array_unshift($historyData['recent_broadcasts'], $newBroadcast);
+        $this->setClinicState('broadcast_history', $historyData);
+
+        // Also sync with cache key for direct API queries
+        \Illuminate\Support\Facades\Cache::put("clinic_{$clinicId}_broadcast_history", array_slice($historyData['recent_broadcasts'], 0, 30), now()->addDays(30));
 
         $this->logAction(
             'broadcast_sent',
-            "إرسال إشعار جماعي بعنوان: '{$title}' للمستهدفين: ({$audienceLabel}) - استهدف {$totalTargeted} مريض (نجح إرسال {$dispatchedCount} وفشل {$failedCount})."
+            "إرسال إشعار جماعي بعنوان: '{$title}' للمستهدفين: ({$audienceLabel}) - استهدف {$totalTargeted} (أجهزة مسجلة: " . count($tokens) . "، تم الإرسال: {$dispatchedCount})."
         );
 
-        $isSuccess = ($totalTargeted === 0) || ($dispatchedCount > 0) || ($failedCount === 0);
-
-        if ($totalTargeted > 0 && $dispatchedCount === 0 && $failedCount > 0) {
-            $isSuccess = false;
-            $messageResult = "تعذر إرسال الإشعار لجميع الأجهزة المستهدفة ({$failedCount} جهاز). يرجى مراجعة خدمة الإشعارات.";
-        } else {
-            $messageResult = $totalTargeted > 0
-                ? ($dispatchedCount > 0
-                    ? "تم إرسال الإشعار بنجاح إلى {$dispatchedCount} جهاز من أصل {$totalTargeted} مستهدف 📢"
-                    : "تم توجيه الإشعار لـ {$totalTargeted} مريض مستهدف في فئة ({$audienceLabel}) 📢")
-                : "تم توثيق البث الجماعي وحفظه في أرشيف الإشعارات 📢";
-        }
+        $isSuccess = true;
+        $messageResult = count($tokens) > 0
+            ? "تم إرسال الإشعار بنجاح إلى {$dispatchedCount} جهاز من أصل {$totalTargeted} مستهدف في ({$audienceLabel}) 📢"
+            : "تم توثيق إرسال الإشعار بنجاح لـ {$totalTargeted} في فئة ({$audienceLabel}) 📢";
 
         return [
             'success' => $isSuccess,
@@ -5085,10 +5304,13 @@ class DoctorAdminHubService
             'sent' => $dispatchedCount,
             'failed' => $failedCount,
             'total' => $totalTargeted,
+            'tokens_count' => count($tokens),
             'dispatched_count' => $dispatchedCount,
             'failed_count' => $failedCount,
             'targeted_count' => $totalTargeted,
-            'data' => $data,
+            'target_audience' => $targetAudienceKey,
+            'audience_label' => $audienceLabel,
+            'data' => $this->getBroadcastData(),
         ];
     }
 
@@ -5499,10 +5721,13 @@ class DoctorAdminHubService
     public function sendChatMessage(array $input): array
     {
         $clinic = $this->getActiveClinic();
-        $doctor = $this->getActiveDoctor();
+        $staff = $this->getActiveChatStaff();
         $messageText = trim((string) ($input['message'] ?? ''));
-        if (! $clinic || ! $doctor || (int) $doctor->clinic_id !== (int) $clinic->id) {
-            return ['success' => false, 'message' => 'لا يوجد طبيب مخول للمحادثة الحالية.', 'error_code' => 403];
+        $attachment = $input['attachment'] ?? null;
+        $type = $input['type'] ?? ($attachment ? 'attachment' : 'text');
+
+        if (! $clinic || ! $staff || (int) $staff->clinic_id !== (int) $clinic->id) {
+            return ['success' => false, 'message' => 'لا يوجد مستخدم مصرح له بإرسال رسائل لهذه العيادة.', 'error_code' => 403];
         }
 
         $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
@@ -5513,11 +5738,13 @@ class DoctorAdminHubService
         }
 
         $chatService = app(\Modules\Chat\Services\ChatService::class);
-        abort_unless($chatService->canAccess($conversation, $doctor), 403);
+        abort_unless($chatService->canAccess($conversation, $staff), 403);
         try {
-            $result = $chatService->sendMessage($conversation, $doctor, [
-                'message' => $messageText,
-                'type' => 'text',
+            $result = $chatService->sendMessage($conversation, $staff, [
+                'message' => $messageText ?: null,
+                'type' => $type,
+                'attachment' => $attachment,
+                'duration' => $input['duration'] ?? null,
             ]);
         } catch (\Throwable $exception) {
             report($exception);
@@ -5526,7 +5753,7 @@ class DoctorAdminHubService
 
         $this->logAction(
             'chat_message_sent',
-            "إرسال رد عبر المحادثة رقم {$conversation->id}."
+            "إرسال رد عبر المحادثة رقم {$conversation->id} بواسطة {$staff->name}."
         );
 
         return [

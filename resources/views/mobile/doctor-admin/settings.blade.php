@@ -447,6 +447,30 @@
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
+
+                        <a href="{{ route('mobile.doctor-admin.stories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px] text-emerald-500">amp_stories</span>
+                                <span class="text-xs font-bold text-clinic-text">الحالات والفيديوهات القصيرة (WhatsApp Stories)</span>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </a>
+
+                        <a href="{{ route('mobile.doctor-admin.videos-upload') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px] text-blue-500">smart_display</span>
+                                <span class="text-xs font-bold text-clinic-text">محتوى التطبيق وفيديوهات العيادة التعريفية</span>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </a>
+
+                        <a href="{{ url('/mobile/doctor-admin/video-categories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px] text-purple-500">category</span>
+                                <span class="text-xs font-bold text-clinic-text">إدارة تصنيفات الفيديوهات</span>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </a>
                     </div>
                 </div>
 

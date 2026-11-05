@@ -22,34 +22,64 @@ class EnsureDoctorAdminAccess
         // 1. Check if authenticated as staff
         if (auth()->guard('staff')->check()) {
             $staff = auth()->guard('staff')->user();
+            $targetClinicId = $request->header('X-Clinic-ID') ? (int) $request->header('X-Clinic-ID') : $staff->clinic_id;
+
             if ($staff->staff_type !== 'doctor') {
                 $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
                     || $request->is('mobile/doctor-admin/staff*')
                     || $request->routeIs('mobile.doctor-admin.roles*')
                     || $request->is('mobile/doctor-admin/roles*');
 
+                $isBroadcastRoute = $request->routeIs('mobile.doctor-admin.broadcast*')
+                    || $request->is('mobile/doctor-admin/broadcast*');
+
+                $isChatRoute = $request->routeIs('mobile.doctor-admin.chat*')
+                    || $request->is('mobile/doctor-admin/chat*');
+
                 $hasPermission = false;
                 if ($staff->role) {
-                    $hasPermission = $staff->role->permissions()
-                        ->whereIn('key', ['manage_staff', 'manage_clinic_settings'])
-                        ->where('is_active', true)
-                        ->exists();
+                    if ($isStaffManagementRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->whereIn('key', ['manage_staff', 'manage_clinic_settings'])
+                            ->where('is_active', true)
+                            ->exists();
+                    } elseif ($isBroadcastRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->where('key', 'manage_notifications')
+                            ->where('is_active', true)
+                            ->exists();
+                    } elseif ($isChatRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->where('key', 'manage_chat')
+                            ->where('is_active', true)
+                            ->exists();
+                    }
                 }
 
-                if ($isStaffManagementRoute && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute) && $hasPermission) {
                     session([
-                        'active_clinic_id' => $staff->clinic_id,
+                        'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
                     ]);
+                    if ($targetClinicId) {
+                        try {
+                            app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
+                        } catch (\Throwable $e) {}
+                    }
                     return $next($request);
                 }
 
                 if (! app()->environment('production')) {
                     $staff->staff_type = 'doctor';
                     session([
-                        'active_clinic_id' => $staff->clinic_id,
+                        'active_clinic_id' => $targetClinicId,
                         'active_doctor_id' => $staff->id,
                     ]);
+                    if ($targetClinicId) {
+                        try {
+                            app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
+                        } catch (\Throwable $e) {}
+                    }
                     return $next($request);
                 }
 
@@ -64,12 +94,12 @@ class EnsureDoctorAdminAccess
 
             // Bind session to authenticated staff's clinic and doctor ID
             session([
-                'active_clinic_id' => $staff->clinic_id,
+                'active_clinic_id' => $targetClinicId,
                 'active_doctor_id' => $staff->id,
             ]);
-            if ($staff->clinic_id) {
+            if ($targetClinicId) {
                 try {
-                    app(\App\Services\Tenancy\TenantManager::class)->setTenantById($staff->clinic_id);
+                    app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
                 } catch (\Throwable $e) {}
             }
 

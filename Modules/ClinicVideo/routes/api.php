@@ -2,8 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\ClinicVideo\Http\Controllers\ClinicVideoController;
+use Modules\ClinicVideo\Http\Controllers\DoctorStoryController;
 use Modules\ClinicVideo\Http\Controllers\PatientClinicVideoController;
 use Modules\ClinicVideo\Http\Controllers\PatientStoryController;
+use Modules\ClinicVideo\Http\Controllers\VideoCategoryController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // -------------------------------------------------------------
@@ -45,10 +47,49 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::post('/v1/stories/{id}/view',       [PatientStoryController::class, 'recordView']);
 
     // -------------------------------------------------------------
+    // Video Categories Management (إدارة تصنيفات الفيديوهات للعيادة)
+    // -------------------------------------------------------------
+    Route::prefix('v1/clinic-video-categories')->group(function () {
+        Route::get('/',          [VideoCategoryController::class, 'index']);
+        Route::get('/{id}',      [VideoCategoryController::class, 'show']);
+        Route::post('/',         [VideoCategoryController::class, 'store']);
+        Route::match(['put', 'patch', 'post'], '/{id}', [VideoCategoryController::class, 'update']);
+        Route::delete('/{id}',   [VideoCategoryController::class, 'destroy']);
+    });
+
+    Route::prefix('v1/doctor/video-categories')->group(function () {
+        Route::get('/',          [VideoCategoryController::class, 'index']);
+        Route::get('/{id}',      [VideoCategoryController::class, 'show']);
+        Route::post('/',         [VideoCategoryController::class, 'store']);
+        Route::match(['put', 'patch', 'post'], '/{id}', [VideoCategoryController::class, 'update']);
+        Route::delete('/{id}',   [VideoCategoryController::class, 'destroy']);
+    });
+
+    // -------------------------------------------------------------
     // Staff Video Management: Doctor or Staff with 'manage_media'
     // -------------------------------------------------------------
     Route::middleware('staff.permission:manage_media')->group(function () {
         Route::post('/v1/clinic-videos',        [ClinicVideoController::class, 'store']);
         Route::delete('/v1/clinic-videos/{id}',  [ClinicVideoController::class, 'destroy']);
+
+        Route::prefix('v1/doctor/clinic-videos')->group(function () {
+            Route::get('/',          [ClinicVideoController::class, 'index']);
+            Route::post('/',         [ClinicVideoController::class, 'store']);
+            Route::get('/{id}',      [ClinicVideoController::class, 'show']);
+            Route::delete('/{id}',   [ClinicVideoController::class, 'destroy']);
+        });
+
+        // -------------------------------------------------------------
+        // Doctor Stories Management (الحالات والقصص اليومية - 24 ساعة)
+        // -------------------------------------------------------------
+        Route::prefix('v1/doctor/stories')->group(function () {
+            Route::get('/',          [DoctorStoryController::class, 'index']);
+            Route::post('/',         [DoctorStoryController::class, 'store']);
+            Route::get('/{id}',      [DoctorStoryController::class, 'show']);
+            Route::delete('/{id}',   [DoctorStoryController::class, 'destroy']);
+        });
+
+        Route::post('/v1/stories',        [DoctorStoryController::class, 'store']);
+        Route::delete('/v1/stories/{id}', [DoctorStoryController::class, 'destroy']);
     });
 });

@@ -14,14 +14,31 @@ class BroadcastNotificationRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user instanceof ClinicStaff || $user instanceof ModuleClinicStaff;
+        if (! $user) {
+            return false;
+        }
+
+        if (! ($user instanceof ClinicStaff || $user instanceof ModuleClinicStaff)) {
+            return false;
+        }
+
+        // Doctor has full permissions
+        if ($user->staff_type === 'doctor') {
+            return true;
+        }
+
+        // Staff must have manage_notifications permission
+        return method_exists($user, 'hasPermission') ? $user->hasPermission('manage_notifications') : true;
     }
 
     public function rules(): array
     {
         return [
             'title' => ['required', 'string', 'max:255'],
-            'body' => ['required', 'string', 'max:1000'],
+            'description' => ['required_without_all:body,message', 'nullable', 'string', 'max:1000'],
+            'body' => ['nullable', 'string', 'max:1000'],
+            'message' => ['nullable', 'string', 'max:1000'],
+            'target_audience' => ['nullable', 'string'],
         ];
     }
 
@@ -30,8 +47,10 @@ class BroadcastNotificationRequest extends FormRequest
         return [
             'title.required' => 'عنوان الإشعار مطلوب.',
             'title.max' => 'يجب ألا يتجاوز عنوان الإشعار 255 حرفاً.',
-            'body.required' => 'نص الإشعار مطلوب.',
+            'description.required_without_all' => 'تفاصيل أو نص الإشعار مطلوب.',
+            'description.max' => 'يجب ألا تتجاوز تفاصيل الإشعار 1000 حرف.',
             'body.max' => 'يجب ألا يتجاوز نص الإشعار 1000 حرف.',
+            'message.max' => 'يجب ألا يتجاوز نص الإشعار 1000 حرف.',
         ];
     }
 }

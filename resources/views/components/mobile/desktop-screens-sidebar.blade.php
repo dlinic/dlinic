@@ -130,8 +130,8 @@
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
             'color' => 'blue',
-            'completed' => $hasVaccinesSidebar ? 25 : 24,
-            'total' => $hasVaccinesSidebar ? 25 : 24,
+            'completed' => $hasVaccinesSidebar ? 27 : 26,
+            'total' => $hasVaccinesSidebar ? 27 : 26,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
             'screens' => array_values(array_filter([
                 ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
@@ -151,7 +151,9 @@
                 ['name' => '15_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'completed', 'icon' => 'sell'],
                 ['name' => '16_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'completed', 'icon' => 'toggle_on'],
                 ['name' => '17_AppBrandingCustomizerScreen', 'label' => 'تخصيص هوية وألوان التطبيق', 'url' => '/mobile/doctor-admin/branding', 'status' => 'completed', 'icon' => 'palette'],
-                ['name' => '18_ClinicStoriesContentManager', 'label' => 'محتوى التطبيق والمقالات والاستوري', 'url' => '/mobile/doctor-admin/stories-upload', 'status' => 'completed', 'icon' => 'auto_stories'],
+                ['name' => '17b_ClinicVideoCategoriesScreen', 'label' => 'تصنيفات الفيديوهات', 'url' => '/mobile/doctor-admin/video-categories', 'status' => 'completed', 'icon' => 'category'],
+                ['name' => '18_ClinicStoriesContentManager', 'label' => 'محتوى التطبيق وفيديوهات العيادة', 'url' => '/mobile/doctor-admin/videos-upload', 'status' => 'completed', 'icon' => 'smart_display'],
+                ['name' => '18b_DoctorStoriesScreen', 'label' => 'الحالات والفيديوهات القصيرة', 'url' => '/mobile/doctor-admin/stories', 'status' => 'completed', 'icon' => 'amp_stories'],
                 ['name' => '19_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'completed', 'icon' => 'attach_money'],
                 ['name' => '20_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'completed', 'icon' => 'campaign'],
                 ['name' => '21_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
@@ -160,6 +162,13 @@
             ])),
         ],
     ];
+
+    foreach ($sections as &$sec) {
+        $sec['screens'] = array_values(array_filter($sec['screens']));
+        $sec['total'] = count($sec['screens']);
+        $sec['completed'] = count(array_filter($sec['screens'], fn($s) => ($s['status'] ?? '') === 'completed'));
+    }
+    unset($sec);
 
     $totalCompleted = array_sum(array_column($sections, 'completed'));
     $totalAll = array_sum(array_column($sections, 'total'));

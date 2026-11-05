@@ -66,7 +66,7 @@ class ChatConversation extends Model
         return $query->addSelect([
             'last_message_text' => ChatMessage::select('message')
                 ->whereColumn('chat_conversation_id', 'chat_conversations.id')
-                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->limit(1),
         ]);
     }
