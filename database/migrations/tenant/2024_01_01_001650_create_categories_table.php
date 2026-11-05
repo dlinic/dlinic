@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('categories')) {
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('clinic_id')->nullable();
@@ -24,6 +25,7 @@ return new class extends Migration
             // فهرس العيادة لدعم تعدد المستأجرين (Multi-Tenancy)
             $table->index('clinic_id');
         });
+        }
     }
 
     /**

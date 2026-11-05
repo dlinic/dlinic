@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('clinic_billing')) {
         Schema::create('clinic_billing', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
@@ -32,6 +33,7 @@ return new class extends Migration
             $table->enum('payment_status', ['pending', 'paid', 'failed', 'refunded'])->default('pending'); // حالة دفع الفاتورة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

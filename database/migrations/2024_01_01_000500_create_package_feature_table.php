@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('package_feature')) {
         Schema::create('package_feature', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->foreignId('package_id')->constrained()->cascadeOnDelete(); // معرف الباقة
@@ -22,6 +23,7 @@ return new class extends Migration
             $table->timestamps(); // تاريخ الإنشاء والتحديث
             $table->unique(['package_id', 'feature_id']); // منع تكرار نفس الميزة داخل نفس الباقة
         });
+        }
     }
 
     /**

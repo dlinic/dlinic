@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('device_tokens')) {
         Schema::create('device_tokens', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('tokenable_type'); // نوع صاحب التوكن (Patient أو ClinicStaff)
@@ -24,6 +25,7 @@ return new class extends Migration
             $table->timestamps(); // تاريخ الإنشاء والتحديث
             $table->index(['tokenable_type', 'tokenable_id']); // فهرسة للبحث السريع حسب صاحب التوكن
         });
+        }
     }
 
     /**

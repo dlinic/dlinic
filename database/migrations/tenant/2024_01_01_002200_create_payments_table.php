@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('payments')) {
         Schema::create('payments', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
@@ -40,6 +41,7 @@ return new class extends Migration
 
             $table->index(['clinic_id', 'status'], 'payments_clinic_status_idx');
         });
+        }
     }
 
     /**

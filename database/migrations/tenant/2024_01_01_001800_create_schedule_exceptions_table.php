@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('schedule_exceptions')) {
         Schema::create('schedule_exceptions', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
@@ -30,6 +31,7 @@ return new class extends Migration
 
             $table->index(['clinic_id', 'date']);
         });
+        }
     }
 
     /**

@@ -22,20 +22,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('patient_global_profiles', function (Blueprint $table) {
-            $table->id(); // المعرف الفريد
-            $table->string('phone')->unique(); // رقم الجوال — المعرف الحقيقي للهوية العامة، فريد عالميًا
-            $table->string('name'); // الاسم
-            $table->string('email')->nullable(); // البريد الإلكتروني
-            $table->string('password'); // كلمة مرور واحدة فقط لكل حياة المريض داخل Dlinic
-            $table->date('birth_date')->nullable(); // تاريخ الميلاد
-            $table->unsignedTinyInteger('age')->nullable(); // السن
-            $table->enum('gender', ['male', 'female'])->nullable(); // النوع
-            $table->timestamp('terms_accepted_at')->nullable(); // تاريخ الموافقة على الشروط والأحكام
-            $table->timestamp('phone_verified_at')->nullable(); // تاريخ التحقق من الجوال عبر OTP وقت التسجيل
-            $table->rememberToken(); // توكن تذكرني
-            $table->timestamps(); // تاريخ الإنشاء والتحديث
-        });
+        if (!Schema::hasTable('patient_global_profiles')) {
+            Schema::create('patient_global_profiles', function (Blueprint $table) {
+                $table->id(); // المعرف الفريد
+                $table->string('phone')->unique(); // رقم الجوال — المعرف الحقيقي للهوية العامة، فريد عالميًا
+                $table->string('name'); // الاسم
+                $table->string('email')->nullable(); // البريد الإلكتروني
+                $table->string('password'); // كلمة مرور واحدة فقط لكل حياة المريض داخل Dlinic
+                $table->date('birth_date')->nullable(); // تاريخ الميلاد
+                $table->unsignedTinyInteger('age')->nullable(); // السن
+                $table->enum('gender', ['male', 'female'])->nullable(); // النوع
+                $table->timestamp('terms_accepted_at')->nullable(); // تاريخ الموافقة على الشروط والأحكام
+                $table->timestamp('phone_verified_at')->nullable(); // تاريخ التحقق من الجوال عبر OTP وقت التسجيل
+                $table->rememberToken(); // توكن تذكرني
+                $table->timestamps(); // تاريخ الإنشاء والتحديث
+            });
+        }
     }
 
     /**

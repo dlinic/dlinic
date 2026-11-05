@@ -12,6 +12,7 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (!Schema::hasTable('stories')) {
         Schema::create('stories', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('clinic_id')->index();
@@ -25,6 +26,7 @@ return new class extends Migration
             $table->timestamp('expires_at')->nullable(); // تاريخ الحذف والانتهاء (24 ساعة من تاريخ النشر)
             $table->timestamps();
         });
+            }
     }
 
     public function down(): void

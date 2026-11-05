@@ -13,6 +13,7 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (!Schema::hasTable('story_likes')) {
         // 1. جدول الإعجابات
         Schema::create('story_likes', function (Blueprint $table) {
             $table->id();
@@ -34,6 +35,7 @@ return new class extends Migration
             $table->text('user_agent')->nullable();
             $table->timestamps();
         });
+            }
     }
 
     public function down(): void

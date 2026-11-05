@@ -1,13 +1,14 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
     @php
-        $cleanDoctorName = $doctor?->name ? preg_replace('/^(دكتور|د\.)\s+/u', '', $doctor->name) : null;
+        $doc = $doctor ?? null;
+        $cleanDoctorName = $doc?->name ? preg_replace('/^(دكتور|د\.)\s+/u', '', $doc->name) : null;
         $doctorDisplayTitle = $cleanDoctorName ? 'د. ' . $cleanDoctorName : 'ملف الطبيب';
     @endphp
     <x-slot:title>
-        {{ $doctorDisplayTitle }}@if ($clinic?->name) - {{ $clinic->name }}@endif
+        {{ $doctorDisplayTitle }}@if (($clinic ?? null)?->name) - {{ $clinic->name }}@endif
     </x-slot:title>
 
-    @if (! $doctor || ! $clinic)
+    @if (! ($doctor ?? null) || ! ($clinic ?? null))
         <main class="min-h-full bg-clinic-bg p-5 flex flex-col items-center justify-center text-center">
             <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_information</span>
             <h1 class="mt-3 text-base font-black text-clinic-text">ملف الطبيب غير متاح</h1>

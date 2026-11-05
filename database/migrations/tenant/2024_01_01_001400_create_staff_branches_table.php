@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('staff_branches')) {
         Schema::create('staff_branches', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->foreignId('clinic_staff_id')->constrained('clinic_staff')->cascadeOnDelete(); // معرف الموظف
@@ -22,6 +23,7 @@ return new class extends Migration
             $table->timestamps(); // تاريخ الإنشاء والتحديث
             $table->unique(['clinic_staff_id', 'branch_id']); // منع تكرار نفس الفرع لنفس الموظف
         });
+        }
     }
 
     /**

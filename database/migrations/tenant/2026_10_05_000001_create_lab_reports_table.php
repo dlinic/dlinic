@@ -11,6 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('lab_reports')) {
         Schema::create('lab_reports', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة (Tenant)
@@ -29,6 +30,7 @@ return new class extends Migration
 
             $table->index(['clinic_id', 'patient_id']);
         });
+        }
     }
 
     /**

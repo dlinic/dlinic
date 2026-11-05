@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('chat_messages')) {
         Schema::create('chat_messages', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->foreignId('chat_conversation_id')->constrained()->cascadeOnDelete(); // معرف المحادثة
@@ -30,6 +31,7 @@ return new class extends Migration
             $table->timestamp('read_at')->nullable(); // وقت قراءة الرسالة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

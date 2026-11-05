@@ -11,6 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('qa_categories')) {
         Schema::create('qa_categories', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('clinic_id')->nullable()->index();
@@ -21,6 +22,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
+        }
     }
 
     /**

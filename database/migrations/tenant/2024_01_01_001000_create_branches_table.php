@@ -15,19 +15,21 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('branches', function (Blueprint $table) {
-            $table->id(); // المعرف الفريد
-            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
-            $table->string('name'); // اسم الفرع
-            $table->string('phone')->nullable(); // رقم هاتف الفرع
-            $table->text('address'); // العنوان التفصيلي
-            $table->string('google_maps_url')->nullable(); // رابط الموقع على خرائط جوجل
-            $table->decimal('latitude', 10, 7)->nullable(); // خط العرض
-            $table->decimal('longitude', 10, 7)->nullable(); // خط الطول
-            $table->enum('status', ['active', 'inactive'])->default('active'); // حالة الفرع
-            $table->index(['clinic_id', 'status'], 'branches_clinic_status_idx');
-            $table->timestamps(); // تاريخ الإنشاء والتحديث
-        });
+        if (!Schema::hasTable('branches')) {
+            Schema::create('branches', function (Blueprint $table) {
+                $table->id(); // المعرف الفريد
+                $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
+                $table->string('name'); // اسم الفرع
+                $table->string('phone')->nullable(); // رقم هاتف الفرع
+                $table->text('address'); // العنوان التفصيلي
+                $table->string('google_maps_url')->nullable(); // رابط الموقع على خرائط جوجل
+                $table->decimal('latitude', 10, 7)->nullable(); // خط العرض
+                $table->decimal('longitude', 10, 7)->nullable(); // خط الطول
+                $table->enum('status', ['active', 'inactive'])->default('active'); // حالة الفرع
+                $table->index(['clinic_id', 'status'], 'branches_clinic_status_idx');
+                $table->timestamps(); // تاريخ الإنشاء والتحديث
+            });
+        }
     }
 
     /**

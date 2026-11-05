@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('video_calls')) {
         Schema::create('video_calls', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
@@ -47,6 +48,7 @@ return new class extends Migration
             $table->timestamp('ended_at')->nullable(); // وقت انتهاء المكالمة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

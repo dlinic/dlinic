@@ -383,7 +383,7 @@ class TelehealthService
         $patientId = $user instanceof \App\Models\Patient ? (int) $user->id : null;
         $clinic = $this->resolveClinic();
 
-        return app(PatientQaService::class)->getOverview($patientId, null, $clinic?->id);
+        return app(\Modules\Patient\Services\PatientQaService::class)->getOverview($patientId, null, $clinic?->id);
 
     }
 
