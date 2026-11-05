@@ -247,6 +247,9 @@ class SlotGenerationService
             $currentStart = Carbon::parse("{$date} {$shift->start_time}");
             $shiftEnd = Carbon::parse("{$date} {$shift->end_time}");
             $duration = (int) $shift->slot_duration;
+            if ($duration <= 0) {
+                continue;
+            }
 
             while ($currentStart->copy()->addMinutes($duration)->lte($shiftEnd)) {
                 $slotStart = $currentStart->format('H:i:s');

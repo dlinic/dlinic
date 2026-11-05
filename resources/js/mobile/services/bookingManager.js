@@ -133,7 +133,9 @@ export function initBookingManager() {
     const confirmedServicePriceEl = document.getElementById('confirmed-service-price');
 
     // Header Back Link
-    const headerBackBtn = document.querySelector('header a[title="الرجوع"]');
+    const headerBackBtn = document.getElementById('header-back-btn')
+        || document.querySelector('[data-header-back]')
+        || document.querySelector('header a[title="الرجوع"]');
 
     // --- State Initialization ---
     let currentStep = hasStep1 ? 1 : 2;
@@ -495,7 +497,21 @@ export function initBookingManager() {
             if (summaryPriceEl) summaryPriceEl.textContent = String(typePrice);
             if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
             if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = 'استشارة فيديو أونلاين';
+        } else if (typeId === 'in_clinic') {
+            const activeService = document.querySelector('.booking-service-card[aria-checked="true"]') || document.getElementById('selected-service-auto');
+            if (activeService) {
+                const sPrice = parseInt(activeService.dataset.servicePrice, 10) || 350;
+                state.servicePrice = sPrice;
+                state.servicePriceFormatted = activeService.dataset.servicePriceFormatted || `${sPrice} ج.م`;
+                state.serviceTitle = activeService.dataset.serviceTitle || 'كشف عيادة';
+                if (summaryPriceEl) summaryPriceEl.textContent = String(sPrice);
+                if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
+                if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
+            }
         }
+
+        // Dynamically reload calendar days & slots for the chosen consultation type
+        fetchCalendarDays(state.branchId || (autoBranch ? autoBranch.dataset.branchId : ''));
     }
 
     // 1. Direct Click Listeners on Initial Branch & Service Cards
@@ -625,7 +641,8 @@ export function initBookingManager() {
     function fetchSlotsForDate(date, branchId) {
         if (!date) return;
         const branchParam = branchId ? `&branch_id=${encodeURIComponent(branchId)}` : '';
-        fetch(`/mobile/booking/slots?date=${encodeURIComponent(date)}${branchParam}`)
+        const visitTypeParam = state.consultationType ? `&visit_type=${encodeURIComponent(state.consultationType)}` : '';
+        fetch(`/mobile/booking/slots?date=${encodeURIComponent(date)}${branchParam}${visitTypeParam}`)
             .then(res => res.json())
             .then(res => {
                 if (res?.status === 'success' && res?.data) {
@@ -633,6 +650,71 @@ export function initBookingManager() {
                 }
             })
             .catch(() => {});
+    }
+
+    function fetchCalendarDays(branchId) {
+        const bId = branchId || state.branchId || (autoBranch ? autoBranch.dataset.branchId : '');
+        if (!bId) return;
+        const visitTypeParam = state.consultationType ? `&visit_type=${encodeURIComponent(state.consultationType)}` : '';
+        fetch(`/mobile/booking/calendar-days?branch_id=${encodeURIComponent(bId)}${visitTypeParam}`)
+            .then(res => res.json())
+            .then(res => {
+                if (res?.status === 'success' && Array.isArray(res?.data?.days)) {
+                    renderCalendarDays(res.data.days);
+                }
+            })
+            .catch(() => {});
+    }
+
+    function renderCalendarDays(days) {
+        const container = document.getElementById('date-strip-container');
+        if (!container || !Array.isArray(days) || days.length === 0) return;
+
+        let firstAvailableDay = null;
+        let html = '';
+
+        days.forEach(day => {
+            const dateStr = day.date_string || day.date || '';
+            const dayName = day.day_name || '';
+            const dayNum = day.day_number || day.dayNum || '';
+            const isAvailable = day.is_available ?? true;
+
+            if (isAvailable && !firstAvailableDay) {
+                firstAvailableDay = day;
+            }
+
+            const isSelected = firstAvailableDay && (firstAvailableDay.date_string === dateStr);
+
+            html += `
+                <button type="button" 
+                    data-date="${dateStr}" 
+                    data-day-name="${dayName}"
+                    data-day-number="${dayNum}"
+                    data-is-available="${isAvailable ? 'true' : 'false'}"
+                    data-status-text="${day.status_text || ''}"
+                    ${!isAvailable ? 'disabled' : ''} 
+                    class="booking-date-chip flex-shrink-0 w-16 py-3 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer border active:scale-95 ${!isAvailable ? 'bg-clinic-card/40 border-dashed border-clinic-border/60 opacity-40 cursor-not-allowed' : (isSelected ? 'bg-gradient-to-b from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs font-bold' : 'bg-clinic-card border-clinic-border hover:border-clinic-primary/50 text-clinic-text hover:bg-clinic-bg-subtle/60 shadow-2xs')}">
+                    <span class="chip-day-label text-[10px] font-bold ${isSelected ? 'text-white/90' : 'text-clinic-muted'}">${dayName}</span>
+                    <span class="chip-day-number text-base font-black ${isSelected ? 'text-white' : 'text-clinic-text'} font-mono">${dayNum}</span>
+                    <span class="chip-dot w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : ''} mt-0.5"></span>
+                </button>
+            `;
+        });
+
+        container.innerHTML = html;
+
+        if (firstAvailableDay) {
+            state.date = firstAvailableDay.date_string;
+            state.dateDayName = firstAvailableDay.day_name;
+            state.dateDayNumber = firstAvailableDay.day_number;
+            if (reviewDateEl) {
+                reviewDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
+            }
+            fetchSlotsForDate(state.date, state.branchId);
+        } else {
+            state.date = '';
+            renderTimeSlots({ morning: [], evening: [], is_time_slot_enabled: true });
+        }
     }
 
     function renderTimeSlots(data) {
@@ -1053,6 +1135,8 @@ export function initBookingManager() {
         step2PrevBtn.addEventListener('click', () => {
             if (hasStep1) {
                 updateStepUI(1);
+            } else if (window.history.length > 1) {
+                window.history.back();
             }
         });
     }
@@ -1078,6 +1162,11 @@ export function initBookingManager() {
             } else if (!hasStep1 && currentStep === 3) {
                 e.preventDefault();
                 updateStepUI(2);
+            } else if (currentStep === 1 || (!hasStep1 && currentStep === 2)) {
+                if (window.history.length > 1) {
+                    e.preventDefault();
+                    window.history.back();
+                }
             }
         });
     }
