@@ -1,0 +1,239 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\Chat\MessageSent;
+use App\Models\ChatConversation;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Patient;
+use App\Models\Specialty;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class DoctorAdminChatInboxTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Clinic $clinic;
+    protected Patient $patient;
+    protected ClinicStaff $doctor;
+    protected ClinicStaff $staffWithChat;
+    protected ChatConversation $conversation;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->artisan('migrate', [
+            '--path' => 'database/migrations/tenant',
+            '--force' => true,
+        ]);
+
+        Event::fake([MessageSent::class]);
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $specialty = Specialty::firstOrCreate(
+            ['name' => 'طب الأطفال'],
+            ['slug' => 'pediatrics']
+        );
+
+        $this->clinic = Clinic::create([
+            'name' => 'عيادة الأمل للأطفال',
+            'doctor_name' => 'د. سارة محمود',
+            'doctor_phone' => '01019998888',
+            'primary_color' => '#0284c7',
+            'specialty_id' => $specialty->id,
+            'status' => 'active',
+        ]);
+
+        $roleDoctor = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'طبيب',
+            'slug' => 'doctor',
+            'is_system' => true,
+        ]);
+
+        $this->doctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $roleDoctor->id,
+            'staff_type' => 'doctor',
+            'name' => 'د. سارة محمود',
+            'email' => 'doctor@clinic.com',
+            'phone' => '01019998888',
+            'password' => bcrypt('password'),
+            'status' => 'active',
+        ]);
+
+        $roleStaff = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'مساعد طبي',
+            'slug' => 'assistant',
+            'is_system' => false,
+        ]);
+
+        $permChat = Permission::firstOrCreate([
+            'key' => 'manage_chat',
+            'name' => 'إدارة الشات الطبي',
+            'group' => 'chat',
+            'is_active' => true,
+        ]);
+        $roleStaff->permissions()->attach($permChat->id);
+
+        $this->staffWithChat = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $roleStaff->id,
+            'staff_type' => 'nurse',
+            'name' => 'ممرضة العيادة',
+            'email' => 'nurse@clinic.com',
+            'phone' => '01021112222',
+            'password' => bcrypt('password'),
+            'status' => 'active',
+        ]);
+
+        $this->patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'أم يوسف',
+            'phone' => '01034445555',
+        ]);
+
+        $this->conversation = ChatConversation::create([
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'status' => 'open',
+            'last_message_at' => now(),
+        ]);
+    }
+
+    public function test_doctor_can_view_chat_inbox(): void
+    {
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->get('/mobile/doctor-admin/chat-inbox');
+
+        $response->assertStatus(200);
+        $response->assertSee('أم يوسف');
+        $response->assertSee('الكل');
+        $response->assertSee('غير مقروء');
+    }
+
+    public function test_staff_with_manage_chat_can_view_chat_inbox(): void
+    {
+        $response = $this->actingAs($this->staffWithChat, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_staff_id' => $this->staffWithChat->id,
+            ])
+            ->get('/mobile/doctor-admin/chat-inbox');
+
+        $response->assertStatus(200);
+        $response->assertSee('أم يوسف');
+    }
+
+    public function test_doctor_and_staff_can_fetch_messages(): void
+    {
+        // Add a message from patient
+        $chatService = app(\Modules\Chat\Services\ChatService::class);
+        $chatService->sendMessage($this->conversation, $this->patient, [
+            'message' => 'ابني يعاني من ارتفاع بالحرارة 38.5',
+            'type' => 'text',
+        ]);
+
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->getJson("/mobile/doctor-admin/chat/conversations/{$this->conversation->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonFragment(['text' => 'ابني يعاني من ارتفاع بالحرارة 38.5']);
+    }
+
+    public function test_doctor_can_send_text_message(): void
+    {
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->postJson('/mobile/doctor-admin/chat/send', [
+                'chat_id' => $this->conversation->id,
+                'message' => 'يرجى إعطاء خافض حرارة سيتال 5 سم وعمل كمادات ماء فاتر.',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.sender', 'doctor')
+            ->assertJsonPath('data.text', 'يرجى إعطاء خافض حرارة سيتال 5 سم وعمل كمادات ماء فاتر.');
+
+        $this->assertDatabaseHas('chat_messages', [
+            'chat_conversation_id' => $this->conversation->id,
+            'message' => 'يرجى إعطاء خافض حرارة سيتال 5 سم وعمل كمادات ماء فاتر.',
+            'sender_type' => 'staff',
+            'sender_id' => $this->doctor->id,
+        ]);
+
+        Event::assertDispatched(MessageSent::class);
+    }
+
+    public function test_staff_with_permission_can_send_text_message(): void
+    {
+        $response = $this->actingAs($this->staffWithChat, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_staff_id' => $this->staffWithChat->id,
+            ])
+            ->postJson('/mobile/doctor-admin/chat/send', [
+                'chat_id' => $this->conversation->id,
+                'message' => 'تم استلام استفسارك وسيتم الرد بعد مراجعة الطبيبة.',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('chat_messages', [
+            'chat_conversation_id' => $this->conversation->id,
+            'sender_type' => 'staff',
+            'sender_id' => $this->staffWithChat->id,
+        ]);
+    }
+
+    public function test_doctor_can_send_attachment(): void
+    {
+        $fakeFile = UploadedFile::fake()->create('medical_lab.pdf', 500, 'application/pdf');
+
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->postJson('/mobile/doctor-admin/chat/send', [
+                'chat_id' => $this->conversation->id,
+                'file' => $fakeFile,
+                'type' => 'attachment',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.type', 'attachment')
+            ->assertJsonPath('data.filename', 'medical_lab.pdf');
+
+        $this->assertDatabaseHas('chat_messages', [
+            'chat_conversation_id' => $this->conversation->id,
+            'type' => 'attachment',
+            'file_name' => 'medical_lab.pdf',
+        ]);
+    }
+}

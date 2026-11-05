@@ -132,11 +132,20 @@
                 return `${hours}:${minutes} ${ampm}`;
             }
 
-            function appendMessage(message) {
+            function appendMessage(message, fromClinic = false) {
+                if (message.id && document.getElementById(`patient-msg-${message.id}`)) {
+                    return;
+                }
+                const isPatient = !fromClinic && message.sender !== 'clinic' && message.sender !== 'staff' && message.sender !== 'doctor';
                 const row = document.createElement('div');
-                row.className = 'flex items-end justify-start gap-2 max-w-[88%] mr-auto animate-fadeIn';
+                if (message.id) row.id = `patient-msg-${message.id}`;
+                row.className = `flex items-end ${isPatient ? 'justify-start mr-auto' : ''} gap-2 max-w-[88%] animate-fadeIn select-none`;
+                
                 const bubble = document.createElement('div');
-                bubble.className = 'bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white p-3 rounded-2xl rounded-bl-xs shadow-xs space-y-2 min-w-0';
+                bubble.className = isPatient
+                    ? 'bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white p-3 rounded-2xl rounded-bl-xs shadow-xs space-y-2 min-w-0'
+                    : 'bg-clinic-card text-clinic-text p-3 rounded-2xl rounded-br-xs border border-clinic-border shadow-2xs space-y-2 min-w-0';
+
                 if (message.type === 'voice' && message.attachment_url) {
                     const audio = document.createElement('audio');
                     audio.controls = true;
@@ -145,24 +154,41 @@
                     audio.src = message.attachment_url;
                     bubble.appendChild(audio);
                 } else if (message.type === 'attachment' && message.attachment_url) {
-                    const link = document.createElement('a');
-                    link.href = message.attachment_url;
-                    link.target = '_blank';
-                    link.rel = 'noopener';
-                    link.className = 'flex items-center gap-2 rounded-xl bg-white/15 p-2 text-xs';
-                    link.textContent = `${message.filename || 'مرفق طبي'} · ${message.filesize || 'فتح الملف'}`;
-                    bubble.appendChild(link);
+                    const isImage = message.filename && /\.(jpe?g|png|gif|webp|svg)$/i.test(message.filename);
+                    if (isImage) {
+                        const imgLink = document.createElement('a');
+                        imgLink.href = message.attachment_url;
+                        imgLink.target = '_blank';
+                        imgLink.rel = 'noopener';
+                        const img = document.createElement('img');
+                        img.src = message.attachment_url;
+                        img.alt = message.filename || 'صورة طبية';
+                        img.className = 'max-w-full rounded-xl max-h-48 object-cover border border-white/20';
+                        imgLink.appendChild(img);
+                        bubble.appendChild(imgLink);
+                    } else {
+                        const link = document.createElement('a');
+                        link.href = message.attachment_url;
+                        link.target = '_blank';
+                        link.rel = 'noopener';
+                        link.className = isPatient ? 'flex items-center gap-2 rounded-xl bg-white/15 p-2 text-xs text-white' : 'flex items-center gap-2 rounded-xl bg-black/5 dark:bg-white/10 p-2 text-xs text-clinic-primary';
+                        link.innerHTML = `<span class="material-symbols-outlined text-base">description</span><span class="truncate">${message.filename || 'مرفق طبي'}</span>`;
+                        bubble.appendChild(link);
+                    }
                 }
+
                 if (message.text) {
                     const text = document.createElement('p');
-                    text.className = 'text-xs font-medium leading-relaxed text-white';
+                    text.className = `text-xs font-medium leading-relaxed ${isPatient ? 'text-white' : 'text-clinic-text'}`;
                     text.textContent = message.text;
                     bubble.appendChild(text);
                 }
+
                 const time = document.createElement('span');
-                time.className = 'block text-left text-[9px] text-white/85 font-mono';
+                time.className = `block text-left text-[9px] ${isPatient ? 'text-white/85' : 'text-clinic-muted'} font-mono`;
                 time.textContent = message.time || formatArabicTime();
                 bubble.appendChild(time);
+
                 row.appendChild(bubble);
                 messagesStream.appendChild(row);
                 scrollToBottom();
@@ -277,6 +303,41 @@
                 });
             }
 
+            // 🔹 الاستماع اللحظي لرسائل الطبيب والعيادة (Real-time WebSockets)
+            const convId = @json($data['conversation_id'] ?? null);
+
+            function initPatientEcho() {
+                if (!window.Echo || !convId) {
+                    setTimeout(initPatientEcho, 600);
+                    return;
+                }
+
+                try {
+                    window.Echo.private(`chat.${convId}`)
+                        .listen('.message.sent', (data) => {
+                            if (data && data.message) {
+                                const isStaff = data.message.sender_type === 'staff';
+                                if (isStaff) {
+                                    appendMessage({
+                                        id: data.message.id,
+                                        sender: 'clinic',
+                                        type: data.message.type,
+                                        text: data.message.message,
+                                        filename: data.message.file_name,
+                                        filesize: data.message.file_size,
+                                        duration: data.message.duration,
+                                        attachment_url: data.message.attachment_url,
+                                        time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                                    }, true);
+                                }
+                            }
+                        });
+                } catch (e) {
+                    console.warn('Patient Echo subscription notice:', e);
+                }
+            }
+
+            initPatientEcho();
         });
     </script>
 </x-mobile.layout>

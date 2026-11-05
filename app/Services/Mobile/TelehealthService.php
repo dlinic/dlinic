@@ -84,10 +84,18 @@ class TelehealthService
         $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
         $patientId = $user instanceof \App\Models\Patient ? $user->id : null;
 
+        $conversationId = null;
         if ($patientId && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations') && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
-            $conversation = \App\Models\ChatConversation::where('clinic_id', $clinic->id)
-                ->where('patient_id', $patientId)
-                ->first();
+            if (class_exists(\Modules\Chat\Services\ChatService::class)) {
+                $chatService = app(\Modules\Chat\Services\ChatService::class);
+                $conversation = $chatService->getOrCreateConversation($patientId, $clinic->id);
+                $conversationId = $conversation->id;
+            } else {
+                $conversation = \App\Models\ChatConversation::where('clinic_id', $clinic->id)
+                    ->where('patient_id', $patientId)
+                    ->first();
+                $conversationId = $conversation?->id;
+            }
 
             if ($conversation) {
                 $dbMessages = \App\Models\ChatMessage::where('chat_conversation_id', $conversation->id)
@@ -115,6 +123,8 @@ class TelehealthService
         }
 
         return [
+            'clinic_id' => $clinic->id,
+            'conversation_id' => $conversationId,
             'doctor_name' => $doctorName,
             'clinic_name' => 'طاقم وسكرتارية '.$clinic->name,
             'avatar' => asset('images/default-doctor.svg'),

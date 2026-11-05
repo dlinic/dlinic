@@ -330,10 +330,21 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::patch('/doctor-admin/services/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleServiceStatus'])->name('doctor-admin.services.toggle-status');
         Route::get('/doctor-admin/medicines-bank', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicinesBank'])->name('doctor-admin.medicines-bank');
         Route::post('/doctor-admin/medicines', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeMedicine'])->name('doctor-admin.medicines.store');
-        Route::get('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storiesUpload'])->name('doctor-admin.stories-upload');
-        Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories-upload.store');
+        Route::get('/doctor-admin/video-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCategories'])->name('doctor-admin.video-categories');
+        Route::get('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videosUpload'])->name('doctor-admin.videos-upload');
+        Route::post('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeVideo'])->name('doctor-admin.videos-upload.store');
+        Route::delete('/doctor-admin/videos-upload/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete');
+        Route::post('/doctor-admin/videos-upload/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete-post');
+
+        // الحالات والفيديوهات القصيرة (Stories - 24 ساعة)
+        Route::get('/doctor-admin/stories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'stories'])->name('doctor-admin.stories');
+        Route::post('/doctor-admin/stories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories.store');
         Route::delete('/doctor-admin/stories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete');
         Route::post('/doctor-admin/stories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete-post');
+
+        // Aliases & Redirects for backward compatibility
+        Route::get('/doctor-admin/stories-upload', fn () => redirect('/mobile/doctor-admin/videos-upload'))->name('doctor-admin.stories-upload');
+        Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeVideo'])->name('doctor-admin.stories-upload.store');
         Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
         Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
         Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.finance');

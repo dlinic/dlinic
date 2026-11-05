@@ -16,11 +16,19 @@ class VideoCategoryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $videosCount = $this->videos_count;
+        if ($videosCount === null) {
+            $videosCount = $this->relationLoaded('videos') ? $this->videos->count() : $this->videos()->count();
+        }
+
         return [
             'id'           => $this->id,
+            'clinic_id'    => $this->clinic_id,
             'name'         => $this->name,
-            'videos_count' => $this->whenCounted('videos', fn() => (int) $this->videos_count, fn() => $this->videos?->count() ?? 0),
+            'videos_count' => (int) $videosCount,
             'videos'       => ClinicVideoResource::collection($this->whenLoaded('videos')),
+            'created_at'   => $this->created_at?->toIso8601String(),
+            'updated_at'   => $this->updated_at?->toIso8601String(),
         ];
     }
 }

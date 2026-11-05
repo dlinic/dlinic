@@ -213,6 +213,23 @@ class StoryService
      */
     public function storeStory(int $clinicId, array $data, UploadedFile $file): array
     {
+        // 0. Verify feature flag if configured
+        if (class_exists(\App\Models\Feature::class) && class_exists(\App\Models\ClinicFeature::class)) {
+            $feature = \App\Models\Feature::where('key', 'clinic-stories-video')->first();
+            if ($feature) {
+                $clinicFeature = \App\Models\ClinicFeature::where('clinic_id', $clinicId)
+                    ->where('feature_id', $feature->id)
+                    ->first();
+                if ($clinicFeature && ! $clinicFeature->is_enabled) {
+                    return [
+                        'success'     => false,
+                        'status_code' => 403,
+                        'message'     => 'ميزة نشر الحالات والقصص غير مفعلة لهذه العيادة حالياً.',
+                    ];
+                }
+            }
+        }
+
         // 1. Verify branch belongs to clinic if provided
         $branchId = ! empty($data['branch_id']) ? (int) $data['branch_id'] : null;
         if ($branchId) {

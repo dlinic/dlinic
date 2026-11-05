@@ -267,10 +267,18 @@
   - View: `resources/views/mobile/doctor-admin/branding.blade.php`
   - Route: `/mobile/doctor-admin/branding`
   - Mutation API: `POST /mobile/doctor-admin/branding`
-- [x] **18_ClinicStoriesContentManager (رفع ونشر فيديوهات وقصص العيادة القصيرة)**
-  - View: `resources/views/mobile/doctor-admin/stories-upload.blade.php`
-  - Route: `/mobile/doctor-admin/stories-upload`
-  - Mutation API: `POST /mobile/doctor-admin/stories-upload`
+- [x] **17b_ClinicVideoCategoriesScreen (تصنيفات الفيديوهات للعيادة - عرض وإضافة وتعديل وحذف بـ Popups)**
+  - View: `resources/views/mobile/doctor-admin/video-categories.blade.php`
+  - Route: `/mobile/doctor-admin/video-categories`
+  - Mutation API: `POST /api/v1/clinic-video-categories`, `PUT /api/v1/clinic-video-categories/{id}`, `DELETE /api/v1/clinic-video-categories/{id}`
+- [x] **18_ClinicVideosContentManager (رفع ونشر فيديوهات العيادة القصيرة والتصنيفات)**
+  - View: `resources/views/mobile/doctor-admin/videos-upload.blade.php`
+  - Route: `/mobile/doctor-admin/videos-upload`
+  - Mutation API: `POST /api/v1/clinic-videos`, `DELETE /api/v1/clinic-videos/{id}`
+- [x] **18b_DoctorStoriesScreen (الحالات والفيديوهات القصيرة - WhatsApp Stories مدة 24 ساعة)**
+  - View: `resources/views/mobile/doctor-admin/stories.blade.php`
+  - Route: `/mobile/doctor-admin/stories`
+  - Mutation API: `POST /api/v1/doctor/stories`, `DELETE /api/v1/doctor/stories/{id}`
 - [x] **19_ClinicFinanceRevenueReports (التقارير المالية والخزينة والأرباح)**
   - View: `resources/views/mobile/doctor-admin/finance.blade.php`
   - Route: `/mobile/doctor-admin/finance`

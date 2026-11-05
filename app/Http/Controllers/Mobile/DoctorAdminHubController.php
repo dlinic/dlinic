@@ -290,10 +290,27 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.medicines-bank', compact('data'));
     }
 
+    public function videoCategories(): View
+    {
+        $data = $this->adminHubService->getVideoCategoriesData();
+        return view('mobile.doctor-admin.video-categories', compact('data'));
+    }
+
+    public function videosUpload(): View
+    {
+        $data = $this->adminHubService->getVideosUploadData();
+        return view('mobile.doctor-admin.videos-upload', compact('data'));
+    }
+
+    public function stories(): View
+    {
+        $data = $this->adminHubService->getStoriesScreenData();
+        return view('mobile.doctor-admin.stories', compact('data'));
+    }
+
     public function storiesUpload(): View
     {
-        $data = $this->adminHubService->getStoriesUploadData();
-        return view('mobile.doctor-admin.stories-upload', compact('data'));
+        return $this->videosUpload();
     }
 
     public function payments(): View
@@ -308,9 +325,23 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.revenue-report', compact('data'));
     }
 
-    public function broadcast(): View
+    public function broadcast(\Illuminate\Http\Request $request): View|\Illuminate\Http\JsonResponse
     {
+        if ($headerClinicId = $request->header('X-Clinic-ID')) {
+            if (app()->has('session')) {
+                session(['active_clinic_id' => (int) $headerClinicId]);
+            }
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
+            } catch (\Throwable $e) {}
+        }
         $data = $this->adminHubService->getBroadcastData();
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+            ]);
+        }
         return view('mobile.doctor-admin.broadcast', compact('data'));
     }
 
@@ -421,12 +452,31 @@ class DoctorAdminHubController extends Controller
 
     public function sendBroadcast(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
+        if ($headerClinicId = $request->header('X-Clinic-ID')) {
+            if (app()->has('session')) {
+                session(['active_clinic_id' => (int) $headerClinicId]);
+            }
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
+            } catch (\Throwable $e) {}
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'message' => 'required|string|max:1000',
+            'description' => 'nullable|string|max:1000',
+            'message' => 'nullable|string|max:1000',
+            'body' => 'nullable|string|max:1000',
             'target_audience' => 'nullable|string',
         ]);
-        $res = $this->adminHubService->sendBroadcast($validated['title'], $validated['message'], $validated['target_audience'] ?? 'جميع المرضى');
+
+        $description = $validated['description'] ?? $validated['message'] ?? $validated['body'] ?? '';
+
+        $res = $this->adminHubService->sendBroadcast(
+            $validated['title'],
+            $description,
+            $validated['target_audience'] ?? 'patients'
+        );
+
         $status = !empty($res['success']) ? 200 : 422;
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json($res, $status);
@@ -540,9 +590,27 @@ class DoctorAdminHubController extends Controller
     public function sendChatMessage(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $validated = $request->validate([
-            'message' => 'required|string|max:2000',
+            'message' => 'nullable|string|max:2000',
             'chat_id' => 'required|integer|min:1',
+            'type' => 'nullable|string|in:text,attachment,voice',
+            'attachment' => 'nullable|file|max:10240',
+            'file' => 'nullable|file|max:10240',
+            'duration' => 'nullable|integer|min:0',
         ]);
+
+        if (empty($validated['message']) && ! $request->hasFile('file') && ! $request->hasFile('attachment')) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.'], 422);
+            }
+            return redirect()->back()->withErrors(['message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.']);
+        }
+
+        if ($request->hasFile('file')) {
+            $validated['attachment'] = $request->file('file');
+        } elseif ($request->hasFile('attachment')) {
+            $validated['attachment'] = $request->file('attachment');
+        }
+
         $res = $this->adminHubService->sendChatMessage($validated);
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json($res, $res['success'] ? 200 : ($res['error_code'] ?? 422));
@@ -561,8 +629,8 @@ class DoctorAdminHubController extends Controller
     public function downloadChatAttachment(int $conversationId, int $messageId): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
-        $doctor = $this->adminHubService->getActiveDoctor();
-        abort_unless($clinic && $doctor && (int) $doctor->clinic_id === (int) $clinic->id, 403);
+        $staff = $this->adminHubService->getActiveChatStaff();
+        abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
 
         $message = \App\Models\ChatMessage::query()
             ->whereKey($messageId)
@@ -671,45 +739,83 @@ class DoctorAdminHubController extends Controller
         return redirect()->back()->with('status', $res['message']);
     }
 
-    public function storeStory(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    public function storeVideo(\App\Http\Requests\Api\ClinicVideo\StoreClinicVideoRequest $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'type' => 'nullable|string',
-            'caption' => 'nullable|string|max:1000',
-            'video' => 'required|file|mimes:mp4,mov,webm|max:51200',
-            'branch_id' => 'nullable|integer',
-            'duration' => 'nullable|integer',
-        ], [
-            'title.required' => 'عنوان القصة التوعوية مطلوب.',
-            'video.required' => 'ملف الفيديو مطلوب لنشر القصة.',
-            'video.file' => 'الملف المرفق يجب أن يكون ملف فيديو صالح.',
-            'video.mimes' => 'صيغة الفيديو يجب أن تكون mp4 أو mov أو webm.',
-            'video.max' => 'حجم ملف الفيديو يجب ألا يتجاوز 50 ميجابايت.',
-        ]);
+        $clinic = $this->adminHubService->getActiveClinic();
+        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
 
-        $videoFile = $request->file('video');
-        $res = $this->adminHubService->storeStory($validated, $videoFile);
+        $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
+        $res = $videoService->storeVideo($clinicId, $request->validated(), $request->file('video'));
+
         if ($request->expectsJson() || $request->ajax()) {
-            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
             return response()->json($res, $code);
         }
+
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
         }
+
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function deleteVideo(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
+
+        $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
+        $res = $videoService->deleteVideo($clinicId, $id);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = $res['status_code'] ?? ($res['success'] ? 200 : 400);
+            return response()->json($res, $code);
+        }
+
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function storeStory(\App\Http\Requests\Api\Story\StoreStoryRequest $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
+
+        $storyService = app(\App\Services\Clinic\StoryService::class);
+        $res = $storyService->storeStory($clinicId, $request->validated(), $request->file('video'));
+
+        if ($request->expectsJson() || $request->ajax()) {
+            $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
+            return response()->json($res, $code);
+        }
+
+        if (empty($res['success'])) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+
         return redirect()->back()->with('status', $res['message']);
     }
 
     public function deleteStory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $res = $this->adminHubService->deleteStory($id);
+        $clinic = $this->adminHubService->getActiveClinic();
+        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
+
+        $storyService = app(\App\Services\Clinic\StoryService::class);
+        $res = $storyService->deleteStory($clinicId, $id);
+
         if ($request->expectsJson() || $request->ajax()) {
-            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
+            $code = $res['status_code'] ?? ($res['success'] ? 200 : 400);
             return response()->json($res, $code);
         }
+
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
         }
+
         return redirect()->back()->with('status', $res['message']);
     }
 

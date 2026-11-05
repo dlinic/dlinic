@@ -466,4 +466,75 @@ class ClinicVideoTest extends TestCase
         $response->assertJsonCount(1, 'data');
         $this->assertEquals('فيديو فرع المعادي', $response->json('data.0.description'));
     }
+
+    public function test_doctor_admin_videos_upload_screen_accessible(): void
+    {
+        $this->actingAs($this->doctor, 'staff');
+
+        session([
+            'auth_token' => 'test-token',
+            'mobile_active_clinic_id' => $this->clinic->id,
+        ]);
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->get('/mobile/doctor-admin/videos-upload');
+
+        $response->assertStatus(200);
+        $response->assertSee('فيديوهات العيادة التعريفية');
+        $response->assertSee('تصنيف الفيديو');
+        $response->assertDontSee('حذف تلقائي بعد انتهاء الصلاحية (24 ساعة من النشر)');
+    }
+
+    public function test_doctor_admin_stories_upload_redirects_to_videos_upload(): void
+    {
+        $this->actingAs($this->doctor, 'staff');
+
+        session([
+            'auth_token' => 'test-token',
+            'mobile_active_clinic_id' => $this->clinic->id,
+        ]);
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->get('/mobile/doctor-admin/stories-upload');
+
+        $response->assertRedirect('/mobile/doctor-admin/videos-upload');
+    }
+
+    public function test_doctor_can_upload_video_with_category_via_api(): void
+    {
+        $category = \App\Models\VideoCategory::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'استشارات وجراحات القلب',
+        ]);
+
+        Sanctum::actingAs($this->doctor, ['clinic:' . $this->clinic->id]);
+
+        $videoFile = UploadedFile::fake()->create('clinic_tour.mp4', 1024, 'video/mp4');
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson('/api/v1/clinic-videos', [
+                'video'             => $videoFile,
+                'video_category_id' => $category->id,
+                'title'             => 'جولة في وحدة القسطرة',
+                'description'       => 'شرح مبسط للأجهزة الطبية الحديثة',
+                'branch_id'         => $this->branch->id,
+                'duration_seconds'  => 30,
+            ]);
+
+        $response->assertStatus(201);
+        $response->assertJson([
+            'success' => true,
+            'message' => 'تم رفع وحفظ فيديو العيادة بنجاح.',
+            'data'    => [
+                'title'             => 'جولة في وحدة القسطرة',
+                'video_category_id' => $category->id,
+            ],
+        ]);
+
+        $this->assertDatabaseHas('clinic_videos', [
+            'clinic_id'         => $this->clinic->id,
+            'video_category_id' => $category->id,
+            'title'             => 'جولة في وحدة القسطرة',
+        ]);
+    }
 }
