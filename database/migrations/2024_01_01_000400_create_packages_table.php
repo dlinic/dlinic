@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('packages')) {
         Schema::create('packages', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('name'); // اسم الباقة
@@ -25,6 +26,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true); // حالة الباقة (نشطة / موقوفة)
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

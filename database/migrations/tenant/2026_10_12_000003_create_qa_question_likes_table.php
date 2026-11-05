@@ -11,6 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('qa_question_likes')) {
         Schema::create('qa_question_likes', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('clinic_id')->nullable()->index();
@@ -24,6 +25,7 @@ return new class extends Migration
             $table->index(['question_id', 'patient_id']);
             $table->index(['question_id', 'device_uuid']);
         });
+        }
     }
 
     /**

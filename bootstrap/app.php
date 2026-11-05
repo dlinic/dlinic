@@ -119,6 +119,15 @@ return Application::configure(basePath: dirname(__DIR__))
                     return response()->view('mobile.errors.404', [], 404);
                 }
 
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    $status = $e->getStatusCode();
+                    if ($status < 500) {
+                        return response()->view('mobile.errors.500', [
+                            'exception' => $e,
+                        ], $status);
+                    }
+                }
+
                 // If exception occurs on logout or auth entry points, safely redirect
                 if ($request->is('mobile/logout') || $request->is('mobile/auth-welcome')) {
                     return redirect()->route('mobile.auth-welcome');

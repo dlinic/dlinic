@@ -36,8 +36,8 @@ class TenancyServiceProvider extends ServiceProvider
             __DIR__ . '/../../config/tenancy.php' => config_path('tenancy.php'),
         ], 'tenancy-config');
 
-        // During unit testing, register tenant migrations so in-memory test databases include all tenant schemas
-        if ($this->app->runningUnitTests()) {
+        // During unit testing or SQLite mode (NativePHP / mobile embedded app), register tenant migrations
+        if ($this->app->runningUnitTests() || config('database.default') === 'sqlite') {
             $this->loadMigrationsFrom(database_path('migrations/tenant'));
         }
     }

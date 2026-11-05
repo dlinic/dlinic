@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('reviews')) {
         Schema::create('reviews', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->foreignId('appointment_id')->constrained()->cascadeOnDelete()->unique(); // معرف الموعد (تقييم واحد فقط لكل موعد)
@@ -24,6 +25,7 @@ return new class extends Migration
             $table->text('comment')->nullable(); // تعليق المريض الاختياري
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

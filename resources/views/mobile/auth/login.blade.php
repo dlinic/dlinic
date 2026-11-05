@@ -64,6 +64,26 @@
 
         </div>
 
+        @php
+            $rawReturnTo = request('return_to');
+            $safeReturnTo = null;
+            if ($rawReturnTo && is_string($rawReturnTo)) {
+                $host = parse_url($rawReturnTo, PHP_URL_HOST);
+                $path = parse_url($rawReturnTo, PHP_URL_PATH);
+                $query = parse_url($rawReturnTo, PHP_URL_QUERY);
+                $isSameHost = empty($host) || $host === request()->getHost();
+                if ($isSameHost && is_string($path) && str_starts_with($path, '/mobile/') && !str_starts_with($path, '//') && !str_contains($path, '\\')) {
+                    $safeReturnTo = $path . ($query ? '?' . $query : '');
+                }
+            }
+
+            $registerParams = array_filter([
+                'clinic_id' => request('clinic_id'),
+                'return_to' => $safeReturnTo,
+            ]);
+            $registerUrl = '/mobile/register' . (!empty($registerParams) ? '?' . http_build_query($registerParams) : '');
+        @endphp
+
         <!-- 🔹 3. Unified Sticky Action Bottom Bar (Identical to Gateway Pattern) -->
         <x-mobile.auth.sticky-bottom-action
             type="submit"
@@ -75,7 +95,7 @@
             :btnIcon="null"
             :switchText="__('mobile.login.no_account')"
             :switchActionText="__('mobile.login.register_link')"
-            switchActionUrl="/mobile/register"
+            :switchActionUrl="$registerUrl"
             :securityText="__('mobile.login.security_badge')"
         />
 

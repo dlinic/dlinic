@@ -1,10 +1,14 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
+    @php
+        $doc = $doctor ?? null;
+        $cleanDoctorName = $doc?->name ? preg_replace('/^(دكتور|د\.)\s+/u', '', $doc->name) : null;
+        $doctorDisplayTitle = $cleanDoctorName ? 'د. ' . $cleanDoctorName : 'ملف الطبيب';
+    @endphp
     <x-slot:title>
-        {{ $doctor?->name ? 'د. ' . $doctor->name : 'ملف الطبيب' }}
-        @if ($clinic?->name) - {{ $clinic->name }} @endif
+        {{ $doctorDisplayTitle }}@if (($clinic ?? null)?->name) - {{ $clinic->name }}@endif
     </x-slot:title>
 
-    @if (! $doctor || ! $clinic)
+    @if (! ($doctor ?? null) || ! ($clinic ?? null))
         <main class="min-h-full bg-clinic-bg p-5 flex flex-col items-center justify-center text-center">
             <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_information</span>
             <h1 class="mt-3 text-base font-black text-clinic-text">ملف الطبيب غير متاح</h1>
@@ -34,7 +38,7 @@
             </header>
 
             <section class="relative -mt-5 rounded-t-[28px] border-t border-clinic-border bg-clinic-card px-5 pb-5 pt-5">
-                <h1 class="text-xl font-black text-clinic-text">{{ $doctor->name }}</h1>
+                <h1 class="text-xl font-black text-clinic-text">{{ $doctorDisplayTitle !== 'ملف الطبيب' ? $doctorDisplayTitle : $doctor->name }}</h1>
                 @if ($doctor->specialty || $doctor->title)
                     <p class="mt-1 text-sm font-semibold text-clinic-muted">
                         {{ collect([$doctor->title, $doctor->specialty])->filter()->implode(' · ') }}

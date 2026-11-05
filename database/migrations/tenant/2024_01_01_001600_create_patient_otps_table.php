@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('patient_otps')) {
         Schema::create('patient_otps', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             // Note: clinic_id is intentionally nullable and no foreign key constraint is added
@@ -36,6 +37,7 @@ return new class extends Migration
             $table->index(['clinic_id', 'phone', 'purpose', 'is_used'], 'patient_otps_clinic_lookup_idx');
             $table->index(['phone', 'created_at'], 'patient_otps_phone_created_idx');
         });
+        }
     }
 
     /**

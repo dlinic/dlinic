@@ -100,7 +100,8 @@ export function initServiceModal() {
 
         // 6. Populate Booking URL
         if (bookingBtnEl) {
-            bookingBtnEl.href = serviceData.booking_url || `/booking?service=${serviceData.id || ''}`;
+            const clinicParam = serviceData.clinic_id ? `&clinic_id=${serviceData.clinic_id}` : '';
+            bookingBtnEl.href = serviceData.booking_url || `/mobile/booking?service_id=${serviceData.id || ''}${clinicParam}`;
         }
 
         // 7. Show with Animation

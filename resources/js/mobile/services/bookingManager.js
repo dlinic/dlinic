@@ -30,6 +30,35 @@ function parseTimeTo24H(timeStr) {
     return `${String(hours).padStart(2, '0')}:${minutes}`;
 }
 
+const ARABIC_MONTHS = [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+];
+
+function getArabicMonthName(dateStr) {
+    if (!dateStr) return '';
+    try {
+        const parts = String(dateStr).split('-');
+        if (parts.length >= 2) {
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            if (monthIdx >= 0 && monthIdx < 12) {
+                return ARABIC_MONTHS[monthIdx];
+            }
+        }
+        const d = new Date(dateStr);
+        if (!isNaN(d.getTime())) {
+            return ARABIC_MONTHS[d.getMonth()];
+        }
+    } catch (_) {}
+    return '';
+}
+
+function formatBookingDate(dayName, dayNumber, dateStr) {
+    const month = getArabicMonthName(dateStr);
+    const parts = [dayName, dayNumber, month].filter(Boolean);
+    return parts.join(' ');
+}
+
 export function initBookingManager() {
     const wizardWrapper = document.getElementById('booking-wizard-wrapper');
     if (!wizardWrapper) return;
@@ -342,7 +371,7 @@ export function initBookingManager() {
         if (reviewBranchNameEl) reviewBranchNameEl.textContent = state.branchName;
         if (reviewBranchAddressEl) reviewBranchAddressEl.textContent = state.branchAddress;
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
-        if (reviewDateEl) reviewDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
+        if (reviewDateEl) reviewDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
         if (reviewTimeEl) reviewTimeEl.textContent = state.time || 'بأسبقية الحضور';
         if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || 'المريض';
         if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || (patientPhoneInput ? patientPhoneInput.value.trim() : '') || '';
@@ -552,7 +581,7 @@ export function initBookingManager() {
         }
 
         if (reviewDateEl) {
-            reviewDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
+            reviewDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
         }
 
         // Dynamically fetch and update slots for the selected date & branch
@@ -933,7 +962,7 @@ export function initBookingManager() {
                         branch_address: state.branchAddress,
                         service_title: state.serviceTitle,
                         service_price: state.servicePriceFormatted,
-                        date: `${state.dateDayName} ${state.dateDayNumber} أكتوبر`,
+                        date: formatBookingDate(state.dateDayName, state.dateDayNumber, state.date),
                         time: state.time || 'بأسبقية الحضور',
                         patient_name: state.patientName,
                         patient_phone: state.patientPhone,
@@ -946,7 +975,7 @@ export function initBookingManager() {
                 if (confirmedCodeEl) confirmedCodeEl.textContent = bookingCode;
                 if (confirmedBranchNameEl) confirmedBranchNameEl.textContent = state.branchName;
                 if (confirmedBranchAddressEl) confirmedBranchAddressEl.textContent = state.branchAddress;
-                if (confirmedDateEl) confirmedDateEl.textContent = `${state.dateDayName} ${state.dateDayNumber} أكتوبر`;
+                if (confirmedDateEl) confirmedDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
                 if (confirmedTimeEl) confirmedTimeEl.textContent = state.time || 'بأسبقية الحضور';
                 if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
                 if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;

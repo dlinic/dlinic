@@ -15,18 +15,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('clinic_features', function (Blueprint $table) {
-            $table->id(); // المعرف الفريد
-            $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
-            $table->unsignedBigInteger('feature_id')->nullable()->index(); // معرف الميزة
-            $table->boolean('is_enabled')->default(true); // هل الميزة مفعّلة لهذه العيادة
-            $table->decimal('price', 10, 2); // سعر الميزة وقت التفعيل (نسخة محفوظة لا تتأثر بتغيير السعر لاحقًا)
-            $table->timestamp('enabled_at')->nullable(); // تاريخ تفعيل الميزة
-            $table->timestamp('disabled_at')->nullable(); // تاريخ تعطيل الميزة
-            $table->text('notes')->nullable(); // ملاحظات سبب التغيير أو التعطيل
-            $table->timestamps(); // تاريخ الإنشاء والتحديث
-            $table->unique(['clinic_id', 'feature_id']); // منع تكرار نفس الميزة لنفس العيادة
-        });
+        if (!Schema::hasTable('clinic_features')) {
+            Schema::create('clinic_features', function (Blueprint $table) {
+                $table->id(); // المعرف الفريد
+                $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
+                $table->unsignedBigInteger('feature_id')->nullable()->index(); // معرف الميزة
+                $table->boolean('is_enabled')->default(true); // هل الميزة مفعّلة لهذه العيادة
+                $table->decimal('price', 10, 2); // سعر الميزة وقت التفعيل (نسخة محفوظة لا تتأثر بتغيير السعر لاحقًا)
+                $table->timestamp('enabled_at')->nullable(); // تاريخ تفعيل الميزة
+                $table->timestamp('disabled_at')->nullable(); // تاريخ تعطيل الميزة
+                $table->text('notes')->nullable(); // ملاحظات سبب التغيير أو التعطيل
+                $table->timestamps(); // تاريخ الإنشاء والتحديث
+                $table->unique(['clinic_id', 'feature_id']); // منع تكرار نفس الميزة لنفس العيادة
+            });
+        }
     }
 
     /**

@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('support_tickets')) {
         Schema::create('support_tickets', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة صاحبة التذكرة
@@ -25,6 +26,7 @@ return new class extends Migration
             $table->unsignedBigInteger('assigned_to')->nullable()->index(); // موظف الدعم الفني المسؤول عن التذكرة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

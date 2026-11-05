@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('clinic_apps')) {
         Schema::create('clinic_apps', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
@@ -37,6 +38,7 @@ return new class extends Migration
             $table->json('build_artifacts')->nullable(); // روابط ملفات البناء AAB/IPA/Config
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

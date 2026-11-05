@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('activity_logs')) {
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('causer_type')->nullable(); // نوع من قام بالعملية (User أو ClinicStaff)
@@ -28,6 +29,7 @@ return new class extends Migration
             $table->json('new_values')->nullable(); // القيم بعد التغيير
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

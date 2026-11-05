@@ -28,18 +28,18 @@
 @endphp
 
 <div class="diet-instruction-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 transition-all duration-300"
-     data-category="{{ $plan['category'] }}"
+     data-category="{{ $plan['category'] ?? 'عام' }}"
      data-id="{{ $plan['id'] ?? '' }}">
 
     <!-- رأس البطاقة: الصف الأول: الأيقونة والتصنيف وزر التنبيه -->
     <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
             <div class="w-10 h-10 rounded-2xl {{ $styles['iconBg'] }} flex items-center justify-center shrink-0 border shadow-2xs">
-                <span class="material-symbols-outlined text-[20px]">{{ $plan['icon'] }}</span>
+                <span class="material-symbols-outlined text-[20px]">{{ $plan['icon'] ?? 'health_and_safety' }}</span>
             </div>
             <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full {{ $styles['badge'] }} border inline-block">
-                    {{ $plan['category'] }}
+                    {{ $plan['category'] ?? 'عام' }}
                 </span>
                 <span
                     class="text-[9px] text-clinic-muted font-bold flex items-center gap-1 bg-clinic-bg-subtle px-2 py-0.5 rounded-full border border-clinic-border">
@@ -59,7 +59,7 @@
     </div>
 
     <!-- عنوان الخطة العلاجية (كامل العرض وبمحاذاة تامة) -->
-    <h4 class="text-xs font-black text-clinic-text leading-snug pt-0.5">{{ $plan['title'] }}</h4>
+    <h4 class="text-xs font-black text-clinic-text leading-snug pt-0.5">{{ $plan['title'] ?? 'إرشادات طبية' }}</h4>
 
     <!-- الهدف الأساسي (Core Goal Box) -->
     <div class="p-3 rounded-2xl {{ $styles['summaryBg'] }} border space-y-1 text-right">
@@ -68,7 +68,7 @@
             <span>{{ $plan['goal_label'] ?? 'الهدف الموصى به من الطبيب' }}</span>
         </div>
         <p class="text-[11px] font-bold text-clinic-text leading-relaxed">
-            {{ $plan['summary'] }}
+            {{ $plan['summary'] ?? '' }}
         </p>
     </div>
 
@@ -86,7 +86,7 @@
         </div>
 
         <div class="space-y-2">
-            @foreach ($plan['tips'] as $idx => $tip)
+            @foreach (($plan['tips'] ?? []) as $idx => $tip)
                 <div
                     class="tip-checkbox-item group flex items-start gap-3 p-2.5 rounded-2xl hover:bg-clinic-bg-subtle/80 border border-transparent hover:border-clinic-border/60 transition-all cursor-pointer select-none"
                     onclick="window.toggleTipItem && window.toggleTipItem(this)">

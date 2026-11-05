@@ -84,7 +84,7 @@ class EnsureMobilePatientAccess
             }
 
             return redirect()->route('mobile.login', [
-                'return_to' => $request->fullUrl(),
+                'return_to' => $this->getSafeReturnUrl($request),
             ]);
         }
 
@@ -168,5 +168,15 @@ class EnsureMobilePatientAccess
         }
 
         return redirect()->route('mobile.workspaces');
+    }
+
+    protected function getSafeReturnUrl(Request $request): string
+    {
+        $uri = $request->getRequestUri();
+        if (str_starts_with($uri, '/mobile/') && ! str_starts_with($uri, '//') && ! str_contains($uri, '\\')) {
+            return $uri;
+        }
+
+        return '/mobile/workspaces';
     }
 }

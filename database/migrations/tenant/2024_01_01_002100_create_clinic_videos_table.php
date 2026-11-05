@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('clinic_videos')) {
         Schema::create('clinic_videos', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
@@ -26,6 +27,7 @@ return new class extends Migration
             $table->timestamp('expires_at')->nullable(); // تاريخ انتهاء صلاحية الفيديو (يُحسب تلقائيًا: تاريخ الرفع + 7 أيام)
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

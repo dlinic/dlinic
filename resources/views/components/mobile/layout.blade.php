@@ -228,6 +228,7 @@
             padding-bottom: calc(0.75rem + 16px) !important;
             padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 16px), 16px)) !important;
         }
+        @if ($showSimulator ?? false)
         @media (min-width: 640px) {
             #phone-simulator-shell {
                 transform: translateZ(0);
@@ -241,6 +242,7 @@
                 padding-bottom: 1rem !important;
             }
         }
+        @endif
 
         /* 📱 Seamless Virtual Keyboard Handling: Prevent squishing scrollable forms */
         body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
@@ -258,6 +260,19 @@
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
+@php
+    $userAgent = request()->header('User-Agent') ?? '';
+    $isMobileDevice = preg_match('/(Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|wv|Mobile|NativePHP)/i', $userAgent)
+        || request()->header('X-Native-App') === '1'
+        || request()->header('X-NativePHP') === '1'
+        || request()->header('X-NativePHP-Req-Id') !== null
+        || request()->cookie('is_native_app') === '1'
+        || request()->has('native');
+
+    // Desktop simulator preview is ONLY enabled if explicitly requested in query string: ?simulator=1
+    $showSimulator = !$isMobileDevice && request()->has('simulator');
+@endphp
+@if ($showSimulator)
 <body class="bg-[#EDF4FA] dark:bg-slate-950 h-screen sm:min-h-screen py-0 sm:py-4 antialiased text-clinic-text select-none flex flex-col sm:flex-row sm:items-start sm:justify-center overflow-hidden sm:overflow-auto">
 
 <!-- 🌟 Master Workspace Container: Side Navigator + Phone Simulator -->
@@ -381,6 +396,47 @@
     </div>
 
 </div>
+@else
+{{-- 📱 Real Native / Mobile Full-Screen Layout (100% full screen, zero desktop frames, zero sidebars) --}}
+<body class="bg-clinic-bg dark:bg-slate-950 min-h-screen h-full w-full antialiased text-clinic-text select-none overflow-x-hidden flex flex-col m-0 p-0">
+
+    <div id="phone-simulator-shell" class="w-full h-full min-h-screen bg-clinic-bg flex flex-col flex-1 relative overflow-hidden m-0 p-0">
+
+        <!-- Main Scrollable Viewport -->
+        <main id="mobile-main-viewport" class="flex-1 w-full overflow-y-auto hide-scrollbar relative">
+            {{ $slot }}
+        </main>
+
+        <!-- Bottom Navigation Bar or Custom Page Footer -->
+        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav {{ (!isset($footer) && ($hideBottomNav ?? false)) ? 'hidden' : '' }}">
+            @if (isset($footer))
+                {{ $footer }}
+            @elseif (!isset($hideBottomNav) || !$hideBottomNav)
+                @if (request()->is('mobile/doctor-admin*'))
+                    <x-mobile.doctor-bottom-nav :active="$activeTab ?? 'dashboard'"/>
+                @else
+                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'"/>
+                @endif
+            @endif
+        </div>
+
+        <!-- Global Sliding Side Drawer -->
+        <div id="mobile-drawer-container">
+            @if (!isset($hideBottomNav) || !$hideBottomNav)
+                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'"/>
+            @endif
+        </div>
+
+        <!-- Page Modals Slot -->
+        <div id="mobile-modals-container">
+            {{ $modals ?? '' }}
+        </div>
+
+        <!-- In-App Toast & Alerts Floating Container -->
+        <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+    </div>
+@endif
 
 @if(app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled())
 <!-- Global Language Switcher Modal (Fixed Bottom Sheet across Viewport) -->

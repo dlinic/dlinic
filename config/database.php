@@ -66,7 +66,7 @@ return [
         | Central Platform Database
         | Used for platform management, clinic registry, super admins, packages
         */
-        'central' => env('DB_CONNECTION') === 'sqlite' ? [
+        'central' => (env('DB_CONNECTION') === 'sqlite' || env('NATIVEPHP_PLATFORM') || isset($_SERVER['NATIVEPHP_PLATFORM'])) ? [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
@@ -99,7 +99,7 @@ return [
         | Dynamic Tenant Connection
         | Database name is swapped dynamically at runtime per active clinic
         */
-        'tenant' => env('DB_CONNECTION') === 'sqlite' ? [
+        'tenant' => (env('DB_CONNECTION') === 'sqlite' || env('NATIVEPHP_PLATFORM') || isset($_SERVER['NATIVEPHP_PLATFORM'])) ? [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
             'database' => env('DB_DATABASE', database_path('database.sqlite')),

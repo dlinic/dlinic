@@ -1,4 +1,16 @@
 @php
+    $userAgent = request()->header('User-Agent') ?? '';
+    $isMobileDevice = preg_match('/(Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|wv|Mobile|NativePHP)/i', $userAgent)
+        || request()->header('X-Native-App') === '1'
+        || request()->header('X-NativePHP') === '1'
+        || request()->header('X-NativePHP-Req-Id') !== null
+        || request()->cookie('is_native_app') === '1'
+        || request()->has('native');
+
+    if ($isMobileDevice || !request()->has('simulator')) {
+        return;
+    }
+
     $currentUrl = request()->path();
 
     try {

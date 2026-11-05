@@ -15,17 +15,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('users', function (Blueprint $table) {
-            $table->id(); // المعرف الفريد
-            $table->uuid('uuid')->unique(); // المعرف الـ UUID الفريد
-            $table->string('name'); // الاسم
-            $table->string('email')->unique(); // البريد الإلكتروني
-            $table->string('phone')->nullable()->unique(); // رقم الهاتف
-            $table->timestamp('email_verified_at')->nullable(); // تاريخ توثيق البريد الإلكتروني
-            $table->string('password'); // كلمة المرور
-            $table->rememberToken(); // توكن تذكرني
-            $table->timestamps(); // تاريخ الإنشاء والتحديث
-        });
+        if (!Schema::hasTable('users')) {
+            Schema::create('users', function (Blueprint $table) {
+                $table->id(); // المعرف الفريد
+                $table->uuid('uuid')->unique(); // المعرف الـ UUID الفريد
+                $table->string('name'); // الاسم
+                $table->string('email')->unique(); // البريد الإلكتروني
+                $table->string('phone')->nullable()->unique(); // رقم الهاتف
+                $table->timestamp('email_verified_at')->nullable(); // تاريخ توثيق البريد الإلكتروني
+                $table->string('password'); // كلمة المرور
+                $table->rememberToken(); // توكن تذكرني
+                $table->timestamps(); // تاريخ الإنشاء والتحديث
+            });
+        }
     }
 
     /**

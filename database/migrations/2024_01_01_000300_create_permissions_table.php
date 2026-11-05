@@ -15,6 +15,7 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (!Schema::hasTable('permissions')) {
         Schema::create('permissions', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('key')->unique(); // المفتاح التقني للصلاحية (يُستخدم في الكود)
@@ -24,6 +25,7 @@ return new class extends Migration
             $table->foreignId('feature_id')->nullable()->constrained('features')->nullOnDelete(); // معرف الميزة المرتبطة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
+        }
     }
 
     /**

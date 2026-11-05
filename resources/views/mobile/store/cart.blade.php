@@ -44,7 +44,7 @@
                     <h5 class="font-black text-clinic-text">ملخص الطلب</h5>
                     <div class="flex justify-between text-clinic-muted"><span>إجمالي المنتجات:</span><span class="font-mono font-bold">{{ number_format($data['subtotal']) }} ج.م</span></div>
                     <div class="flex justify-between text-clinic-muted"><span>تكلفة التوصيل:</span><span class="font-bold">يحدد عند تأكيد العيادة</span></div>
-                    <div class="flex justify-between font-black text-clinic-text pt-2 border-t border-clinic-border"><span>إجمالي المنتجات:</span><span class="font-mono text-clinic-primary text-sm">{{ number_format($data['total']) }} ج.م</span></div>
+                    <div class="flex justify-between font-black text-clinic-text pt-2 border-t border-clinic-border"><span>الإجمالي الكلي:</span><span class="font-mono text-clinic-primary text-sm">{{ number_format($data['total']) }} ج.م</span></div>
                 </div>
 
                 <form action="{{ route('mobile.store.checkout') }}" method="POST" class="w-full space-y-2">
