@@ -234,6 +234,10 @@
 
                         <div class="text-center space-y-1.5">
                             <h3 class="text-base font-black text-white">الاستشارات الطبية المرئية (فيديو)</h3>
+                            <p class="text-xs font-bold text-emerald-300">الاستشارات الطبية المتخصصة</p>
+                            @if(empty($data['video_feature_enabled']))
+                                <p class="text-[11px] text-amber-300">لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.</p>
+                            @endif
                             <p class="text-xs text-slate-400 max-w-[280px] leading-relaxed mx-auto">
                                 تواصل مع الطبيب بالصوت والصورة بجودة عالية وخصوصية تامة، مع تقرير طبي وروشتة إلكترونية بعد المكالمة.
                             </p>

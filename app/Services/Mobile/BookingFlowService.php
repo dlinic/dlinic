@@ -523,6 +523,20 @@ class BookingFlowService
      */
     public function getWaitlistData(): array
     {
+        // The local unauthenticated preview uses a generic, non-patient-specific
+        // example so the approved screen can be reviewed without selecting a real
+        // patient's private queue record. Production requests never enter this path.
+        if (request()->attributes->get('clinicflows_unauthenticated_preview')) {
+            return [
+                'registered' => true,
+                'doctor_name' => 'طبيب العيادة',
+                'requested_date' => 'موعد متاح عند الإلغاء',
+                'waitlist_position' => 2,
+                'status' => 'على قائمة الانتظار الذكية',
+                'alert_policy' => 'سيصلك إشعار عند توفر موعد مناسب في العيادة.',
+            ];
+        }
+
         return [
             'registered' => false,
             'doctor_name' => null,

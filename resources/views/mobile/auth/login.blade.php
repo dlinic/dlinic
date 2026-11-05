@@ -1,7 +1,10 @@
 <x-mobile.layout :hideBottomNav="true">
-    <x-slot:title>{{ __('mobile.login.page_title') }}</x-slot:title>
+    @php
+        $role = $role ?? (request('role') === 'doctor' ? 'doctor' : 'patient');
+    @endphp
+    <x-slot:title>{{ $role === 'doctor' ? 'دخول الطبيب' : 'دخول المريض' }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" data-role="{{ $role }}" data-testid="{{ $role }}-login-page">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header
@@ -18,14 +21,14 @@
 
             <!-- Welcome Intro & Brand Greeting -->
             <div class="space-y-2">
-                <x-mobile.auth.intro
-                    :title="__('mobile.login.intro_title')"
+                    <x-mobile.auth.intro
+                        :title="$role === 'doctor' ? 'تسجيل دخول الطبيب' : __('mobile.login.intro_title')"
                     :description="__('mobile.login.intro_desc')"
                 />
             </div>
 
             <!-- Login Form -->
-            <form id="login-form" method="POST" action="/mobile/login" class="space-y-4" novalidate onsubmit="return false;">
+            <form id="login-form" data-role="{{ $role }}" method="POST" action="/mobile/login" class="space-y-4" novalidate onsubmit="return false;">
                 @csrf
 
                 <!-- Phone Field -->
@@ -85,7 +88,7 @@
         @endphp
 
         <!-- 🔹 3. Unified Sticky Action Bottom Bar (Identical to Gateway Pattern) -->
-        <x-mobile.auth.sticky-bottom-action
+            <x-mobile.auth.sticky-bottom-action
             type="submit"
             formId="login-form"
             buttonId="login-submit-btn"
@@ -97,7 +100,8 @@
             :switchActionText="__('mobile.login.register_link')"
             :switchActionUrl="$registerUrl"
             :securityText="__('mobile.login.security_badge')"
-        />
+            />
+            <div class="text-center text-xs mt-3"><a data-testid="switch-role-link" href="{{ $role === 'doctor' ? '/mobile/login?role=patient' : '/mobile/login?role=doctor' }}" class="text-clinic-primary font-bold">{{ $role === 'doctor' ? 'دخول المريض' : 'دخول الطبيب' }}</a></div>
 
     </div>
 

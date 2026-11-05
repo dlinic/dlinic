@@ -15,6 +15,9 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\ScheduleException;
 use App\Models\Service;
+use App\Models\SlotReservation;
+use App\Models\AppointmentHistory;
+use App\Services\ActivityLogService;
 use App\Services\PushNotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -258,8 +261,17 @@ class AppointmentService
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment,
                 $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval, $data,
-                $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName
+                $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName,
+                $requestIdempotencyKey, $actingUser
             ) {
+                if ($requestIdempotencyKey !== '' && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'idempotency_key')) {
+                    $replayed = Appointment::withoutGlobalScopes()
+                        ->where('clinic_id', $clinicId)
+                        ->where('idempotency_key', $requestIdempotencyKey)
+                        ->first();
+                    if ($replayed) return ['replay' => $replayed];
+                }
+
                 $setting = $this->getClinicAppointmentSetting($clinicId);
                 $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
@@ -275,6 +287,20 @@ class AppointmentService
 
                     if ($clash) {
                         return 'clash';
+                    }
+
+                    if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations') && $clinicStaffId !== null) {
+                        $inserted = DB::table('slot_reservations')->insertOrIgnore([
+                            'clinic_id' => $clinicId,
+                            'branch_id' => $branchId,
+                            'clinic_staff_id' => $clinicStaffId,
+                            'appointment_date' => $date,
+                            'start_time' => $formattedStart,
+                            'state' => 'held',
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                        if ((int) $inserted !== 1) return 'reservation_conflict';
                     }
                 } else {
                     $shift = $this->findShiftForAppointment($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
@@ -345,6 +371,7 @@ class AppointmentService
                     'is_followup' => $isFollowup,
                     'payment_deadline_at' => $initialDeadline,
                     'notes' => $notes,
+                    'idempotency_key' => $requestIdempotencyKey !== '' ? $requestIdempotencyKey : null,
                 ];
                 if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
                     $appointmentData['consultation_type'] = $consultationType;
@@ -359,6 +386,14 @@ class AppointmentService
                 $safeAppointmentData = array_intersect_key($appointmentData, array_flip($existingColumns));
 
                 $appointment = Appointment::create($safeAppointmentData);
+
+                if ($isTimeSlotEnabled && $clinicStaffId !== null && \Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) {
+                    DB::table('slot_reservations')
+                        ->where('clinic_id', $clinicId)->where('branch_id', $branchId)->where('clinic_staff_id', $clinicStaffId)
+                        ->whereDate('appointment_date', $date)->where('start_time', $formattedStart)
+                        ->update(['appointment_id' => $appointment->id, 'state' => 'booked', 'updated_at' => now()]);
+                }
+                $this->recordTransition($appointment, null, $initialStatus, $actingUser, 'appointment.created');
 
                 if ($consultationType === 'video_call' && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
                     app(\Modules\VideoCall\Services\VideoCallBookingService::class)
@@ -386,6 +421,15 @@ class AppointmentService
 
         if ($appointment === 'full') {
             return $this->error(422, 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إضافة حجز جديد.');
+        }
+
+        if ($appointment === 'reservation_conflict') {
+            return $this->error(409, 'الفترة المختارة لم تعد متاحة.', 'SLOT_UNAVAILABLE');
+        }
+
+        if (is_array($appointment) && isset($appointment['replay'])) {
+            $replayed = $appointment['replay']->fresh(['branch', 'doctor', 'patient', 'service', 'clinic']);
+            return ['success' => true, 'status_code' => 200, 'message' => 'تمت إعادة نتيجة الطلب السابق.', 'idempotent_replay' => true, 'booking_code' => $replayed->booking_code, 'data' => $this->formatAppointmentItem($replayed)];
         }
 
         if (! $appointment || ! ($appointment instanceof Appointment)) {
@@ -466,6 +510,8 @@ class AppointmentService
                     'payment_status' => 'unpaid',
                     'rejection_reason' => 'تعذر إنشاء جلسة الدفع الإلكتروني.',
                 ]);
+                $this->releaseReservation($appointment);
+                $this->recordTransition($appointment, 'pending', 'rejected', $actingUser, 'payment.session_failed');
 
                 return $this->error(502, 'تعذر إنشاء جلسة الدفع الإلكتروني. حاول مرة أخرى لاحقاً.');
             }
@@ -497,6 +543,8 @@ class AppointmentService
                     'payment_status' => 'unpaid',
                     'rejection_reason' => 'تعذر حفظ جلسة الدفع الإلكترونية محلياً.',
                 ]);
+                $this->releaseReservation($appointment);
+                $this->recordTransition($appointment, 'pending', 'rejected', $actingUser, 'payment.persistence_failed');
 
                 return $this->error(502, 'تعذر حفظ جلسة الدفع الإلكترونية. حاول مرة أخرى لاحقاً.');
             }
@@ -661,7 +709,9 @@ class AppointmentService
             ];
         }
 
+        $fromStatus = $appointment->status;
         $appointment->update(['status' => 'confirmed']);
+        $this->recordTransition($appointment, $fromStatus, 'confirmed', $actingUser, 'appointment.confirmed');
         $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
 
         // Send Push Notification to patient with operational details (date, time, branch location)
@@ -689,10 +739,13 @@ class AppointmentService
             return $this->error(400, 'لا يمكن رفض موعد بهذه الحالة. الحالة الحالية: '.$appointment->status);
         }
 
+        $fromStatus = $appointment->status;
         $appointment->update([
             'status' => 'rejected',
             'rejection_reason' => $reason ?: 'تم الرفض من قِبل العيادة.',
         ]);
+        $this->releaseReservation($appointment);
+        $this->recordTransition($appointment, $fromStatus, 'rejected', $actingUser, $reason ?: 'appointment.rejected');
 
         // Send Push Notification to patient
         $this->pushNotification->notifyAppointmentRejected($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']), $reason);
@@ -719,7 +772,9 @@ class AppointmentService
             return $this->error(400, 'يمكن إكمال المواعيد المؤكدة أو المعاد جدولتها فقط. الحالة الحالية: '.$appointment->status);
         }
 
+        $fromStatus = $appointment->status;
         $appointment->update(['status' => 'completed']);
+        $this->recordTransition($appointment, $fromStatus, 'completed', $actingUser, 'appointment.completed');
 
         return [
             'success' => true,
@@ -743,7 +798,10 @@ class AppointmentService
             return $this->error(400, 'يمكن تسجيل الغياب للمواعيد المؤكدة فقط. الحالة الحالية: '.$appointment->status);
         }
 
+        $fromStatus = $appointment->status;
         $appointment->update(['status' => 'no_show']);
+        $this->releaseReservation($appointment);
+        $this->recordTransition($appointment, $fromStatus, 'no_show', $actingUser, 'appointment.no_show');
 
         return [
             'success' => true,
@@ -919,11 +977,14 @@ class AppointmentService
             }
         }
 
+        $fromStatus = $appointment->status;
         $appointment->update([
             'status' => 'cancelled',
             'payment_status' => $appointment->payment_status,
             'rejection_reason' => $reason ?: ($refundNotice ?: 'تم الإلغاء بناءً على طلب المستخدم.'),
         ]);
+        $this->releaseReservation($appointment);
+        $this->recordTransition($appointment, $fromStatus, 'cancelled', $actingUser, $reason ?: 'appointment.cancelled');
 
         // Send Push Notification
         $this->pushNotification->notifyAppointmentCancelled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser, $reason);
@@ -1211,11 +1272,13 @@ class AppointmentService
         }
 
         // 8. Atomic Clash Check & Database Update
+        $oldStatus = (string) $appointment->status;
+        $oldSlot = ['branch_id' => $appointment->branch_id, 'clinic_staff_id' => $appointment->clinic_staff_id, 'appointment_date' => (string) $appointment->appointment_date, 'start_time' => $appointment->start_time, 'end_time' => $appointment->end_time];
         $updated = DB::transaction(function () use (
             $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
             $newDate, $formattedStart, $formattedEnd, $data,
             $newPaymentMethod, $paidAmount, $depositAmount, $remainingAmount,
-            $paymentStatus, $refundDue, $refundType
+            $paymentStatus, $refundDue, $refundType, $oldSlot
         ) {
             $clinicId = $appointment->clinic_id;
             $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
@@ -1286,6 +1349,16 @@ class AppointmentService
                 'notes' => $notes,
             ]);
 
+            if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations') && $clinicStaffId !== null) {
+                DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
+                $inserted = DB::table('slot_reservations')->insertOrIgnore([
+                    'clinic_id' => $clinicId, 'branch_id' => $targetBranchId, 'clinic_staff_id' => $clinicStaffId,
+                    'appointment_date' => $newDate, 'start_time' => $formattedStart, 'appointment_id' => $appointment->id,
+                    'state' => 'booked', 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                if ((int) $inserted !== 1) return 'reservation_conflict';
+            }
+
             return true;
         });
 
@@ -1297,9 +1370,15 @@ class AppointmentService
             return $this->error(422, 'اكتملت سعة الحجوزات لهذا الشيفت. لا يمكن إعادة الجدولة إليه.');
         }
 
+        if ($updated === 'reservation_conflict') {
+            return $this->error(409, 'الفترة المختارة لم تعد متاحة.', 'SLOT_UNAVAILABLE');
+        }
+
         if (! $updated) {
             return $this->error(422, 'تعذر إعادة جدولة الموعد.');
         }
+
+        $this->recordTransition($appointment, $oldStatus, 'rescheduled', $actingUser, 'appointment.rescheduled', $oldSlot, ['branch_id' => $targetBranchId, 'clinic_staff_id' => $clinicStaffId, 'appointment_date' => $newDate, 'start_time' => $formattedStart, 'end_time' => $formattedEnd]);
 
         // Send Push Notification
         $this->pushNotification->notifyAppointmentRescheduled($appointment->fresh(['branch.clinic', 'doctor', 'patient', 'service']), $actingUser);
@@ -2513,6 +2592,8 @@ class AppointmentService
                 'payment_status' => 'unpaid',
                 'rejection_reason' => $reason,
             ]);
+            $this->releaseReservation($apt);
+            $this->recordTransition($apt, 'pending', 'rejected', null, 'payment.expired');
 
             try {
                 $this->pushNotification->notifyAppointmentRejected(
@@ -2852,8 +2933,37 @@ class AppointmentService
     /**
      * Build a standard error response array.
      */
-    private function error(int $code, string $message): array
+    private function error(int $code, string $message, ?string $errorCode = null): array
     {
-        return ['success' => false, 'status_code' => $code, 'message' => $message];
+        return ['success' => false, 'status_code' => $code, 'error_code' => $errorCode ?: match ($code) {
+            401 => 'AUTHENTICATION_REQUIRED', 403 => 'FORBIDDEN', 404 => 'NOT_FOUND', 409 => 'CONFLICT', 422 => 'VALIDATION_ERROR', default => 'REQUEST_FAILED',
+        }, 'message' => $message, 'errors' => []];
+    }
+
+    private function releaseReservation(Appointment $appointment): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) return;
+        DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
+    }
+
+    private function recordTransition(Appointment $appointment, ?string $from, string $to, $actor, ?string $reason = null, ?array $oldSlot = null, ?array $newSlot = null): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('appointment_histories')) return;
+        try {
+            AppointmentHistory::withoutGlobalScopes()->create([
+                'clinic_id' => $appointment->clinic_id,
+                'appointment_id' => $appointment->id,
+                'from_status' => $from,
+                'to_status' => $to,
+                'actor_type' => $actor ? get_class($actor) : null,
+                'actor_id' => $actor?->id,
+                'reason' => $reason,
+                'old_slot' => $oldSlot,
+                'new_slot' => $newSlot,
+            ]);
+            app(ActivityLogService::class)->log((int) $appointment->clinic_id, $reason ?: 'appointment.status_transition', $reason ?: 'Appointment status changed', $appointment, $actor ? get_class($actor) : null, $actor?->id, 'passed', ['from_status' => $from, 'to_status' => $to]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

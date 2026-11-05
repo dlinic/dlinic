@@ -6,7 +6,8 @@ import sys
 import time
 import os
 
-TARGET_PREFIX = "http://10.0.2.2:8002"
+TARGET_PREFIX = os.getenv("CLINICFLOWS_ANDROID_BASE_URL", "http://10.0.2.2:8002")
+CDP_ENDPOINT = os.getenv("CLINICFLOWS_ANDROID_CDP_ENDPOINT", "http://127.0.0.1:9223")
 
 class SimulatorTester:
     def __init__(self):
@@ -19,7 +20,7 @@ class SimulatorTester:
                 await self.ws.close()
             except Exception:
                 pass
-        req = urllib.request.urlopen("http://127.0.0.1:9222/json")
+        req = urllib.request.urlopen(f"{CDP_ENDPOINT}/json")
         data = json.loads(req.read().decode())
         page = [p for p in data if p.get('type') == 'page'][0]
         self.ws_url = page['webSocketDebuggerUrl']

@@ -3,13 +3,19 @@ const path = require('path');
 const fs = require('fs');
 
 const ARTIFACT_DIR = '/home/mosaber/.gemini/antigravity/brain/2fba9e39-9eaf-424f-9faf-a1284a0ddb03';
-const BASE_URL = 'http://127.0.0.1:8000';
+const BASE_URL = process.env.CLINICFLOWS_BASE_URL || 'http://127.0.0.1:8010';
+const CHROMIUM_CANDIDATES = [
+    '/home/mosaber/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome',
+    '/home/mosaber/.cache/ms-playwright/chromium-1194/chrome-linux/chrome',
+    '/home/mosaber/.local/bin/google-chrome',
+];
 
 async function runAudit() {
     console.log('🚀 Starting Comprehensive Mobile & WebRTC Audit with Playwright...');
     
+    const executablePath = CHROMIUM_CANDIDATES.find((candidate) => fs.existsSync(candidate));
     const browser = await chromium.launch({
-        executablePath: '/home/mosaber/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome',
+        ...(executablePath ? { executablePath } : {}),
         headless: true,
         args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
     });

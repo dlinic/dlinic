@@ -1,0 +1,40 @@
+{
+  "requested_abi": "x86_64",
+  "release_abis": [
+    "arm64-v8a"
+  ],
+  "emulator": {
+    "avd": "GoogleApiAVD",
+    "api_level": 30,
+    "abi": "x86_64",
+    "device": "emulator-5554"
+  },
+  "cdp_port": 9223,
+  "build": {
+    "command": "./nativephp/android/gradlew -p nativephp/android clean assembleDebug",
+    "status": "passed",
+    "artifact": "nativephp/android/app/build/outputs/apk/debug/app-debug.apk"
+  },
+  "install": {
+    "command": "adb -s emulator-5554 install --streaming app-debug.apk",
+    "status": "passed"
+  },
+  "launch": {
+    "command": "php artisan native:run android --build=debug --no-tty",
+    "status": "passed",
+    "detail": "App launched and WebView CDP target was reachable after adb port forwarding."
+  },
+  "runner": {
+    "command": "CLINICFLOWS_ANDROID_NAVIGATION_TIMEOUT=45 python3 tests/native_android_e2e_runner.py",
+    "status": "partial_timeout",
+    "detail": "Classic NativePHP WebView rendered routes, but the AVD required roughly 7–23 seconds per PHP request. The bounded run timed out before all screens completed; no credentials or tokens were persisted in evidence.",
+    "observed": [
+      "Auth/login navigation attempted",
+      "Home route rendered in a prior run",
+      "WebView CDP target reachable",
+      "remaining screens exceeded bounded runner window"
+    ]
+  },
+  "redacted_failure": "Environment-specific NativePHP classic startup/render latency exceeded the bounded Android E2E window; rerun with a longer navigation timeout or a faster AVD.",
+  "status": "environment_limited"
+}

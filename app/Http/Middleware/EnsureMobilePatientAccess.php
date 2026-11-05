@@ -24,6 +24,29 @@ class EnsureMobilePatientAccess
 
         // 🌟 In Local / Development Environment: Bypass auth requirement so simulator screens can be navigated freely without login
         if (! $patient instanceof Patient && ! app()->environment('production')) {
+            // Keep data-bearing appointment screens in a neutral preview state.  The
+            // development preview fallback below is useful for static UI screens, but
+            // must never turn an unauthenticated request into a real patient actor.
+            // Otherwise a guessed appointment id (or /appointments) could render the
+            // first patient's private booking history during local/e2e runs.
+            $routeName = $request->route()?->getName();
+            $sensitivePreview = in_array($routeName, [
+                'mobile.appointments',
+                'mobile.booking.appointment-details',
+                'mobile.booking.queue-tracker',
+                'mobile.booking.reschedule-cancel',
+                'mobile.booking.waitlist',
+            ], true)
+                || $request->query->has('appointment_id')
+                || $request->query->has('booking_code')
+                || $request->query->has('code');
+
+            if ($sensitivePreview) {
+                $request->attributes->set('clinicflows_unauthenticated_preview', true);
+
+                return $next($request);
+            }
+
             $requestedClinicId = $request->header('X-Clinic-ID')
                 ?? $request->route('clinic_id')
                 ?? $request->input('clinic_id')

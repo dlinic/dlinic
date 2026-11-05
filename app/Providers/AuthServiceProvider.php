@@ -6,15 +6,12 @@ use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
-    /**
-     * The policy mappings for the application.
-     *
-     * @var array<class-string, class-string>
-     */
     protected $policies = [
-        // 'App\Models\Model' => 'App\Policies\ModelPolicy',
+        \App\Models\Appointment::class => \App\Policies\AppointmentPolicy::class,
+        \App\Models\Schedule::class => \App\Policies\SchedulePolicy::class,
+        \App\Models\ClinicStaff::class => \App\Policies\ClinicStaffPolicy::class,
+        \App\Models\Patient::class => \App\Policies\PatientPolicy::class,
     ];
-
     /**
      * Register any authentication / authorization services.
      */

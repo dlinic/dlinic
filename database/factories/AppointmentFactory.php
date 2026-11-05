@@ -30,7 +30,15 @@ class AppointmentFactory extends Factory
             'الجدول اكمل الفترات المتاحة لهذا اليوم',
         ];
 
-        $status = fake()->randomElement(['pending', 'confirmed', 'completed', 'cancelled', 'rejected']);
+        $status = fake()->randomElement([
+            'pending',
+            'confirmed',
+            'rescheduled',
+            'completed',
+            'cancelled',
+            'no_show',
+            'rejected',
+        ]);
 
         return [
             'clinic_id' => Clinic::factory(),

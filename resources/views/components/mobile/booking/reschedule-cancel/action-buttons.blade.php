@@ -16,15 +16,15 @@
          handleCancel() {
              this.isCancelling = true;
              const api = window.api || window.clinicApi;
-             const appointmentId = {{ (int)$appointmentId }};
+             const rescheduleAppointmentId = {{ (int)$appointmentId }};
 
-             if (!api || !Number.isInteger(appointmentId) || appointmentId < 1) {
+             if (!api || !Number.isInteger(rescheduleAppointmentId) || rescheduleAppointmentId < 1) {
                  this.isCancelling = false;
                  if (window.showToast) window.showToast('تعذر الاتصال بخدمة إلغاء المواعيد. لم يتم تغيير الموعد.', 'error');
                  return;
              }
 
-             api.post(`/v1/appointments/${appointmentId}/cancel`, { reason: 'إلغاء من شاشة إدارة الموعد' })
+             api.post(`/v1/appointments/${rescheduleAppointmentId}/cancel`, { reason: 'إلغاء من شاشة إدارة الموعد' })
                  .then((res) => {
                      if (window.showToast) window.showToast(res.message || 'تم إلغاء الموعد.', 'success');
                      setTimeout(() => { window.location.href = '/mobile/appointments'; }, 600);

@@ -9,6 +9,17 @@ Artisan::command('inspire', function () {
 
 use Illuminate\Support\Facades\Schedule;
 
+Artisan::command('clinicflows:seed', function () {
+    if (app()->environment('production')) {
+        $this->error('Clinic flow fixtures are disabled in production.');
+        return 1;
+    }
+
+    $this->call('db:seed', ['--class' => \Database\Seeders\ClinicFlowBaselineSeeder::class]);
+    $this->info('Clinic flow baseline seeded idempotently.');
+    return 0;
+})->purpose('Seed the deterministic patient/doctor clinic flow fixture');
+
 Schedule::command('subscriptions:check-expiring')->daily();
 Schedule::command('contracts:check-expiring')->daily();
 Schedule::command('clinic-videos:delete-expired')->daily();

@@ -1,0 +1,54 @@
+{
+  "schema": "clinic-flow-evidence/v1",
+  "entries": [
+    {
+      "run_id": "clinicflows-php-targeted-2026-11-06",
+      "role": "patient/doctor",
+      "clinic_id": "fixture",
+      "action": "PHPUnit appointment, payment, auth, seed, WebRTC journeys",
+      "result": "passed",
+      "http_ui_result": "Targeted PHPUnit gate: 75 tests passed (418 assertions), plus the waitlist preview regression passed separately; includes Section1And2AndWebRtcE2ETest, TelehealthE2EJourneyTest, audio/video consultation, payment, auth, seeder, capacity, redaction and query-budget suites.",
+      "database_assertion": "slot reservations, histories, idempotency, ownership and payment state assertions passed",
+      "artifact_paths": [
+        "/tmp/clinicflows-phpunit.log"
+      ]
+    },
+    {
+      "run_id": "clinicflows-js-2026-11-06",
+      "role": "patient/doctor",
+      "clinic_id": "fixture",
+      "action": "Vitest and Node mobile JavaScript contracts",
+      "result": "passed",
+      "http_ui_result": "Vitest 4 tests passed; Node test suite 118/118 passed",
+      "database_assertion": "not applicable",
+      "artifact_paths": [
+        "tests/js/mobile/clinicFlowContracts.test.js"
+      ]
+    },
+    {
+      "run_id": "clinicflows-playwright-2026-11-06",
+      "role": "patient/doctor",
+      "clinic_id": "fixture",
+      "action": "browser control audit",
+      "result": "passed_with_console_warnings",
+      "http_ui_result": "All scripted auth, booking, payment, success, dashboard, schedule and WebRTC screens completed; 0 page errors and 12 console errors captured by the audit script.",
+      "database_assertion": "not applicable",
+      "artifact_paths": [
+        "tests/playwright_audit.cjs"
+      ]
+    },
+    {
+      "run_id": "clinicflows-android-2026-11-06",
+      "role": "patient/doctor",
+      "clinic_id": "fixture",
+      "action": "Android build, install, launch and WebView CDP smoke",
+      "result": "environment_limited",
+      "http_ui_result": "Debug APK built and installed on GoogleApiAVD API 30 x86_64; app launched and CDP was reachable, but classic PHP render latency exceeded the bounded runner timeout.",
+      "database_assertion": "not applicable",
+      "artifact_paths": [
+        "tests/evidence/android-environment.json",
+        "tests/native_android_e2e_runner.py"
+      ]
+    }
+  ]
+}

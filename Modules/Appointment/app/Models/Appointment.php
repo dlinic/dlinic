@@ -50,6 +50,7 @@ class Appointment extends Model
         'checked_in_at',
         'called_in_at',
         'served_at',
+        'idempotency_key',
     ];
 
     protected $casts = [
@@ -143,5 +144,15 @@ class Appointment extends Model
     public function review()
     {
         return $this->hasOne(Review::class);
+    }
+
+    public function slotReservation()
+    {
+        return $this->hasOne(\App\Models\SlotReservation::class);
+    }
+
+    public function histories()
+    {
+        return $this->hasMany(\App\Models\AppointmentHistory::class);
     }
 }

@@ -89,7 +89,9 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     })->name('logout');
 
     // 06_LoginScreen (Direct Login)
-    Route::view('/login', 'mobile.auth.login')->name('login');
+    Route::get('/login', fn (\Illuminate\Http\Request $request) => view('mobile.auth.login', ['role' => in_array($request->query('role'), ['patient', 'doctor'], true) ? $request->query('role') : 'patient']))->name('login');
+    Route::get('/patient-login', fn (\Illuminate\Http\Request $request) => redirect()->route('mobile.login', array_merge($request->query(), ['role' => 'patient'])))->name('patient-login');
+    Route::get('/doctor-login', fn (\Illuminate\Http\Request $request) => redirect()->route('mobile.login', array_merge($request->query(), ['role' => 'doctor'])))->name('doctor-login');
     Route::post('/auth/session', [\App\Http\Controllers\Mobile\MobileAuthSessionController::class, 'establish'])
         ->middleware(['auth:sanctum', 'throttle:12,1'])
         ->name('auth.session');

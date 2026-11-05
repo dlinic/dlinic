@@ -482,9 +482,9 @@
         const authToken = localStorage.getItem('myclinic_auth_token') || '';
         const clinicId = localStorage.getItem('myclinic_clinic_id') || '';
         const urlParams = new URLSearchParams(window.location.search);
-        const appointmentId = Number.parseInt(urlParams.get('appointment_id') || '', 10);
+        const paymobAppointmentId = Number.parseInt(urlParams.get('appointment_id') || '', 10);
 
-        if (!authToken || !Number.isInteger(appointmentId) || appointmentId < 1) {
+        if (!authToken || !Number.isInteger(paymobAppointmentId) || paymobAppointmentId < 1) {
             if (loadingState) {
                 loadingState.classList.add('hidden');
                 loadingState.classList.remove('flex');
@@ -512,7 +512,7 @@
             },
             body: JSON.stringify({
                 method: activeMethod,
-                appointment_id: appointmentId
+                appointment_id: paymobAppointmentId
             })
         })
         .then(res => res.json())
@@ -626,15 +626,15 @@
     async function verifyPaymentStatus() {
         const authToken = localStorage.getItem('myclinic_auth_token') || '';
         const clinicId = localStorage.getItem('myclinic_clinic_id') || '';
-        const appointmentId = Number.parseInt(new URLSearchParams(window.location.search).get('appointment_id') || '', 10);
+        const statusAppointmentId = Number.parseInt(new URLSearchParams(window.location.search).get('appointment_id') || '', 10);
 
-        if (!authToken || !Number.isInteger(appointmentId) || appointmentId < 1) {
+        if (!authToken || !Number.isInteger(statusAppointmentId) || statusAppointmentId < 1) {
             if (window.showToast) window.showToast('تعذر التحقق من حالة السداد. أعد فتح الحجز من حسابك.', 'warning');
             return;
         }
 
         try {
-            const response = await fetch(`/api/v1/appointments/${appointmentId}/payment-status`, {
+            const response = await fetch(`/api/v1/appointments/${statusAppointmentId}/payment-status`, {
                 headers: {
                     'Accept': 'application/json',
                     'Authorization': `Bearer ${authToken}`,

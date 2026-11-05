@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\ClinicFeature;
+use App\Http\Resources\Api\ApiResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,30 +33,21 @@ class CheckStaffPermission
     {
         $user = $request->user();
 
-        if (! $user && ! app()->environment('production')) {
-            $user = auth('staff')->user()
-                ?? \App\Models\ClinicStaff::where('staff_type', 'doctor')->first();
-            if ($user) {
-                $request->setUserResolver(fn () => $user);
-            }
-        }
-
         if (! $user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'يجب تسجيل الدخول أولاً.',
-            ], 401);
+            return ApiResponse::error(401, 'يجب تسجيل الدخول أولاً.', 'AUTHENTICATION_REQUIRED');
         }
 
         // هذا الإجراء مخصص لطاقم العيادة فقط
         if (! ($user instanceof \App\Models\ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.',
-            ], 403);
+            return ApiResponse::error(403, 'هذا الإجراء متاح لطاقم العيادة فقط.', 'STAFF_ONLY');
         }
 
-        // الدكتور يملك كل الصلاحيات دائماً بلا استثناء
+        if (! $user->is_active || ($request->user()->clinic_id && (int) $request->user()->clinic_id !== (int) ($request->header('X-Clinic-ID') ?: $request->input('clinic_id') ?: $request->user()->clinic_id))) {
+            return $this->forbidden();
+        }
+
+        // An active doctor is the clinic owner/operator and may administer the
+        // clinic. The tenant and active-account checks above still apply.
         if ($user->staff_type === 'doctor') {
             return $next($request);
         }
@@ -109,11 +101,13 @@ class CheckStaffPermission
             'view_payments' => 'ليس لديك صلاحية للاطلاع على المدفوعات والتقارير المالية للعيادة.',
         ];
 
-        return response()->json([
-            'success' => false,
-            'message' => ($permission && isset($messages[$permission]))
+        return ApiResponse::error(
+            403,
+            ($permission && isset($messages[$permission]))
                 ? $messages[$permission]
                 : 'ليس لديك صلاحية للقيام بهذا الإجراء.',
-        ], 403);
+            'PERMISSION_DENIED',
+            $permission ? ['permission' => [$permission]] : []
+        );
     }
 }

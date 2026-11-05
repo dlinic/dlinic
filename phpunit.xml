@@ -33,5 +33,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="CLINIC_MULTI_LANGUAGE_ENABLED" value="false"/>
+        <env name="CLINICFLOWS_FIXTURES" value="false"/>
+        <env name="CLINICFLOWS_ANDROID_CDP_PORT" value="9223"/>
     </php>
 </phpunit>

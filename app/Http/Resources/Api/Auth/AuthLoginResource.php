@@ -26,6 +26,8 @@ class AuthLoginResource extends JsonResource
             'success' => true,
             'message' => $this->resource['message'],
             'guard' => $this->resource['guard'],
+            'role' => $this->resource['guard'] === 'staff' ? 'doctor' : 'patient',
+            'clinic_id' => $this->resource['clinic_id'] ?? $this->resource['user']?->clinic_id,
             'token' => $this->resource['token'],
             'is_new_patient' => $this->resource['is_new_patient'] ?? false,
             'user' => $userResource,

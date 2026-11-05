@@ -6,7 +6,10 @@
         "build": "vite build",
         "dev": "vite",
         "storybook": "storybook dev -p 6006",
-        "build-storybook": "storybook build"
+        "build-storybook": "storybook build",
+        "test:vitest": "node node_modules/vitest/vitest.mjs run --config vitest.config.js",
+        "test:playwright": "node tests/playwright_audit.cjs",
+        "test:android": "python3 tests/simulator_runner.py && python3 tests/native_android_e2e_runner.py"
     },
     "devDependencies": {
         "@chromatic-com/storybook": "latest",

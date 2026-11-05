@@ -72,9 +72,14 @@
             <div class="space-y-4 pt-4 pb-2">
                 <div class="space-y-3">
                     <!-- Login Button (Standardized Unified Height: 52px) -->
-                    <a href="{{ $clinicId ? '/mobile/login?clinic_id=' . $clinicId : '/mobile/login' }}"
+                    <a data-testid="patient-login-link" data-role="patient" href="{{ $clinicId ? '/mobile/login?role=patient&clinic_id=' . $clinicId : '/mobile/login?role=patient' }}"
                        class="w-full h-13 min-h-[52px] px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-sm rounded-2xl flex items-center justify-center shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer text-center">
-                        <span>{{ __('mobile.auth_welcome.login_account') }}</span>
+                        <span>دخول المريض</span>
+                    </a>
+
+                    <a data-testid="doctor-login-link" data-role="doctor" href="{{ $clinicId ? '/mobile/login?role=doctor&clinic_id=' . $clinicId : '/mobile/login?role=doctor' }}"
+                       class="w-full h-13 min-h-[52px] px-5 bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-primary border-2 border-clinic-primary/30 font-black text-sm rounded-2xl flex items-center justify-center shadow-xs transition-all cursor-pointer text-center">
+                        <span>دخول الطبيب</span>
                     </a>
 
                     <!-- Register Button (Standardized Unified Height: 52px) -->

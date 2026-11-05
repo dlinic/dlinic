@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ActivityLog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class ActivityLogService
 {
@@ -24,7 +25,9 @@ class ActivityLogService
         string $description,
         ?Model $subject = null,
         ?string $causerType = null,
-        ?int $causerId = null
+        ?int $causerId = null,
+        ?string $result = null,
+        array $metadata = []
     ): ActivityLog {
         // Resolve causer from authenticated user if not provided
         if (is_null($causerType) && is_null($causerId)) {
@@ -35,6 +38,10 @@ class ActivityLogService
             }
         }
 
+        $description = (string) $this->redact($description);
+        $metadata = (array) $this->redact($metadata);
+        if ($result !== null) $description = trim($description.' ['.$result.']');
+
         return ActivityLog::create([
             'clinic_id'    => $clinicId,
             'causer_type'  => $causerType ?: (auth()->check() ? get_class(auth()->user()) : null),
@@ -43,6 +50,23 @@ class ActivityLogService
             'subject_id'   => $subject ? $subject->id : null,
             'action'       => $action,
             'description'  => $description,
+            'metadata' => $metadata,
         ]);
+    }
+
+    public function redact(mixed $value): mixed
+    {
+        $blocked = ['password', 'otp', 'token', 'authorization', 'bearer', 'qr_token', 'recovery_url', 'reset_token'];
+        if (is_array($value)) {
+            $out = [];
+            foreach ($value as $key => $item) {
+                $keyString = strtolower((string) $key);
+                $out[$key] = in_array($keyString, $blocked, true) || Str::contains($keyString, ['password', 'otp', 'token'])
+                    ? '[REDACTED]' : $this->redact($item);
+            }
+            return $out;
+        }
+        if (is_string($value)) return preg_replace('/(bearer\s+)[^\s]+/i', '$1[REDACTED]', $value) ?? $value;
+        return $value;
     }
 }
