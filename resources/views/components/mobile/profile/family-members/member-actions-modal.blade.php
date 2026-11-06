@@ -42,7 +42,7 @@
                class="w-full p-3 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-border/50 border border-clinic-border text-clinic-text flex items-center justify-between transition-colors">
                 <div class="flex items-center gap-2.5">
                     <span class="material-symbols-outlined text-[18px] text-clinic-primary">calendar_add_on</span>
-                    <span class="text-xs font-bold">حجز موعد كشف جديد للفرد</span>
+                    <span class="text-xs font-bold">حجز كشف للفرد</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
             </a>
@@ -52,7 +52,7 @@
                class="w-full p-3 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-border/50 border border-clinic-border text-clinic-text flex items-center justify-between transition-colors">
                 <div class="flex items-center gap-2.5">
                     <span class="material-symbols-outlined text-[18px] text-clinic-primary">clinical_notes</span>
-                    <span class="text-xs font-bold">عرض السجل الصحي والتاريخ المرضي</span>
+                    <span class="text-xs font-bold">السجل الطبي</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
             </a>

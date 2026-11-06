@@ -37,7 +37,7 @@
             <span class="text-xs font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5 block">{{ $summary['upcoming_appointments'] ?? 0 }}</span>
         </div>
         <div class="bg-blue-500/5 p-2.5 rounded-2xl border border-blue-500/20">
-            <span class="text-[9px] font-bold text-blue-600 dark:text-blue-400 block">وصفات مسجلة</span>
+            <span class="text-[9px] font-bold text-blue-600 dark:text-blue-400 block">وصفات سارية</span>
             <span class="text-xs font-black font-mono text-blue-600 dark:text-blue-400 mt-0.5 block">{{ $summary['active_prescriptions'] ?? 0 }}</span>
         </div>
     </div>

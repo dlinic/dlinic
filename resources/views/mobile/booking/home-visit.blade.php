@@ -5,19 +5,25 @@
         <x-mobile.header :showBack="true" backUrl="/mobile/booking" title="الزيارة المنزلية" subtitle="خدمة الكشف في المنزل" :showMenu="true" :showThemeToggle="false" />
 
         <div class="flex-1 overflow-y-auto hide-scrollbar p-4 pb-28">
-            <div class="rounded-3xl border border-clinic-border bg-clinic-card p-6 text-center space-y-3">
-                <span class="material-symbols-outlined text-4xl text-clinic-primary">home_health</span>
-                <h2 class="text-sm font-black text-clinic-text">احجز زيارة منزلية</h2>
-                <p class="text-xs leading-6 text-clinic-muted">اختر الفرع والخدمة والموعد، ثم أضف عنوان الزيارة لإرسال طلبك إلى العيادة.</p>
-                @if (!empty($data['clinic_name']))
-                    <p class="text-[11px] text-clinic-muted">{{ $data['clinic_name'] }}</p>
-                @endif
-                @if (!empty($data['booking_url']))
-                    <a href="{{ $data['booking_url'] }}" class="inline-flex rounded-xl bg-clinic-primary px-4 py-2.5 text-xs font-black text-white">اختيار موعد الزيارة</a>
-                @elseif (!empty($data['clinic_phone']))
-                    <a href="tel:{{ $data['clinic_phone'] }}" class="inline-flex rounded-xl bg-clinic-primary px-4 py-2.5 text-xs font-black text-white">اتصل بالعيادة</a>
-                @endif
-            </div>
+            <form method="POST" action="{{ $data['booking_url'] ?? '/mobile/booking' }}" class="space-y-4" id="home-visit-form">
+                @csrf
+                <div class="rounded-3xl border border-clinic-border bg-clinic-card p-5 text-right space-y-2">
+                    <h2 class="text-sm font-black text-clinic-text">احجز زيارة منزلية</h2>
+                    <p class="text-xs leading-6 text-clinic-muted">خدمة الكشف في المنزل مع فريق طبي مؤهل.</p>
+                </div>
+                <x-mobile.booking.home-visit.service-card
+                    :fee="$data['fee'] ?? '1,200 ج.م'"
+                    :duration="$data['duration'] ?? '45 - 60 دقيقة'"
+                    :includes="$data['includes'] ?? []"
+                />
+                <x-mobile.booking.home-visit.timing-selector />
+                <x-mobile.booking.home-visit.patient-form
+                    :availableZones="$data['available_zones'] ?? []"
+                    :defaultName="$data['patient_name'] ?? ''"
+                    :defaultPhone="$data['patient_phone'] ?? ''"
+                />
+                <button type="submit" id="submit-home-visit-btn" class="w-full rounded-2xl bg-clinic-primary px-4 py-3 text-xs font-black text-white">إرسال طلب الكشف المنزلي</button>
+            </form>
         </div>
     </div>
 </x-mobile.layout>

@@ -27,6 +27,7 @@ class StoreStoryRequest extends FormRequest
             'branch_id'        => ['nullable', 'integer', 'exists:branches,id'],
             'title'            => ['nullable', 'string', 'max:255'],
             'duration_seconds' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'duration'        => ['nullable', 'integer', 'min:1', 'max:60'],
         ];
     }
 

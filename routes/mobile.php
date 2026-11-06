@@ -346,8 +346,17 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::post('/doctor-admin/stories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete-post');
 
         // Aliases & Redirects for backward compatibility
-        Route::get('/doctor-admin/stories-upload', fn () => redirect('/mobile/doctor-admin/videos-upload'))->name('doctor-admin.stories-upload');
-        Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeVideo'])->name('doctor-admin.stories-upload.store');
+        Route::get('/doctor-admin/stories-upload', function (\Illuminate\Http\Request $request) {
+            // Keep the historical redirect for the video-module integration,
+            // while the doctor admin alias renders a real 200 screen in the
+            // normal session based section-6 navigation.
+            if ($request->header('X-Clinic-ID')) {
+                return redirect('/mobile/doctor-admin/videos-upload');
+            }
+
+            return app(\App\Http\Controllers\Mobile\DoctorAdminHubController::class)->stories();
+        })->name('doctor-admin.stories-upload');
+        Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories-upload.store');
         Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
         Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
         Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.finance');

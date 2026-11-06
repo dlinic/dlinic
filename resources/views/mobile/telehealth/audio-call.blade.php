@@ -9,7 +9,7 @@
                 </div>
                 <h2 class="text-base font-black text-clinic-text">جاري المحادثة الصوتية مع الطبيب</h2>
                 <p class="text-xs text-clinic-muted">{{ $data['status'] ?? 'تبدأ المكالمة من موعد مؤكد بعد تفعيل خدمة الاتصال.' }}</p>
-                <p class="text-xs text-clinic-muted">طبيب العيادة · الاستشارات الطبية المتخصصة</p>
+                <p class="text-xs text-clinic-muted">{{ $data['doctor_name'] ?? 'طبيب العيادة' }} · {{ $data['specialty'] ?? 'الاستشارات الطبية المتخصصة' }}</p>
                 <div class="flex items-center justify-center gap-2 text-xs text-clinic-muted" id="audioCallTimer" aria-live="polite">00:00</div>
                 <div id="audioEqualizerBars" class="flex justify-center gap-1" aria-label="مؤشر جودة الصوت">
                     @for($i = 0; $i < 8; $i++)<span class="w-1 rounded-full bg-clinic-primary" style="height: {{ 8 + (($i % 4) * 5) }}px"></span>@endfor

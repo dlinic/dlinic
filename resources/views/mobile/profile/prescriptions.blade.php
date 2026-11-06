@@ -70,6 +70,8 @@
 
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
+        <x-mobile.profile.prescriptions.upload-modal/>
+        <x-mobile.profile.prescriptions.image-preview-modal/>
     </x-slot:modals>
 
     @push('scripts')

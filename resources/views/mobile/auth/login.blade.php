@@ -1,6 +1,26 @@
 <x-mobile.layout :hideBottomNav="true">
     @php
         $role = $role ?? (request('role') === 'doctor' ? 'doctor' : 'patient');
+
+        $rawReturnTo = request('return_to');
+        $safeReturnTo = null;
+        if ($rawReturnTo && is_string($rawReturnTo)) {
+            $host = parse_url($rawReturnTo, PHP_URL_HOST);
+            $path = parse_url($rawReturnTo, PHP_URL_PATH);
+            $query = parse_url($rawReturnTo, PHP_URL_QUERY);
+            $isSameHost = empty($host) || $host === request()->getHost();
+            if ($isSameHost && is_string($path) && str_starts_with($path, '/mobile/') && !str_starts_with($path, '//') && !str_contains($path, '\\')) {
+                $safeReturnTo = $path . ($query ? '?' . $query : '');
+            }
+        }
+
+        $loginContextParams = array_filter([
+            'clinic_id' => request('clinic_id'),
+            'return_to' => $safeReturnTo,
+            'simulator' => request()->has('simulator') ? '1' : null,
+        ]);
+        $patientLoginUrl = '/mobile/login?' . http_build_query(array_merge($loginContextParams, ['role' => 'patient']));
+        $doctorLoginUrl = '/mobile/login?' . http_build_query(array_merge($loginContextParams, ['role' => 'doctor']));
     @endphp
     <x-slot:title>{{ $role === 'doctor' ? 'دخول الطبيب' : 'دخول المريض' }}</x-slot:title>
 
@@ -18,6 +38,29 @@
 
         <!-- 🔹 2. Scrollable Login Form Content (Centered Vertically) -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-start">
+
+            <!-- Account type switch: one form, explicit role context -->
+            <div class="w-full max-w-md mx-auto space-y-2" data-login-role-tabs role="tablist" aria-label="نوع الحساب">
+                <p class="text-[11px] font-bold text-clinic-muted text-center">اختر نوع الحساب للمتابعة</p>
+                <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border p-1.5">
+                    <a href="{{ $patientLoginUrl }}"
+                       data-login-role="patient"
+                       role="tab"
+                       aria-selected="{{ $role === 'patient' ? 'true' : 'false' }}"
+                       class="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition-all {{ $role === 'patient' ? 'bg-gradient-to-r from-clinic-primary to-clinic-accent text-white shadow-md' : 'text-clinic-muted hover:bg-clinic-card hover:text-clinic-primary' }}">
+                        <span class="material-symbols-outlined text-[18px]">person</span>
+                        <span>دخول مريض</span>
+                    </a>
+                    <a href="{{ $doctorLoginUrl }}"
+                       data-login-role="doctor"
+                       role="tab"
+                       aria-selected="{{ $role === 'doctor' ? 'true' : 'false' }}"
+                       class="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition-all {{ $role === 'doctor' ? 'bg-gradient-to-r from-clinic-primary to-clinic-accent text-white shadow-md' : 'text-clinic-muted hover:bg-clinic-card hover:text-clinic-primary' }}">
+                        <span class="material-symbols-outlined text-[18px]">medical_services</span>
+                        <span>دخول طبيب</span>
+                    </a>
+                </div>
+            </div>
 
             <!-- Welcome Intro & Brand Greeting -->
             <div class="space-y-2">
@@ -68,18 +111,6 @@
         </div>
 
         @php
-            $rawReturnTo = request('return_to');
-            $safeReturnTo = null;
-            if ($rawReturnTo && is_string($rawReturnTo)) {
-                $host = parse_url($rawReturnTo, PHP_URL_HOST);
-                $path = parse_url($rawReturnTo, PHP_URL_PATH);
-                $query = parse_url($rawReturnTo, PHP_URL_QUERY);
-                $isSameHost = empty($host) || $host === request()->getHost();
-                if ($isSameHost && is_string($path) && str_starts_with($path, '/mobile/') && !str_starts_with($path, '//') && !str_contains($path, '\\')) {
-                    $safeReturnTo = $path . ($query ? '?' . $query : '');
-                }
-            }
-
             $registerParams = array_filter([
                 'clinic_id' => request('clinic_id'),
                 'return_to' => $safeReturnTo,
@@ -101,7 +132,6 @@
             :switchActionUrl="$registerUrl"
             :securityText="__('mobile.login.security_badge')"
             />
-            <div class="text-center text-xs mt-3"><a data-testid="switch-role-link" href="{{ $role === 'doctor' ? '/mobile/login?role=patient' : '/mobile/login?role=doctor' }}" class="text-clinic-primary font-bold">{{ $role === 'doctor' ? 'دخول المريض' : 'دخول الطبيب' }}</a></div>
 
     </div>
 

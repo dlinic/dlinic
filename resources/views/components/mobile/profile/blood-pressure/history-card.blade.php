@@ -15,6 +15,8 @@
         <!-- فلاتر تصفية السجل -->
         <div class="flex items-center gap-1 text-[9px] font-bold">
             <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-primary text-white shadow-2xs cursor-pointer" data-filter="all">الكل</button>
+            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-card text-clinic-muted border border-clinic-border cursor-pointer" data-filter="normal">طبيعي</button>
+            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-card text-clinic-muted border border-clinic-border cursor-pointer" data-filter="elevated">مرتفع</button>
         </div>
     </div>
 
@@ -22,8 +24,12 @@
     <div class="bg-clinic-card rounded-3xl border border-clinic-border shadow-xs divide-y divide-clinic-border/60 overflow-hidden" id="bp-history-list">
         @forelse ($history as $item)
             @php
-                $filterCategory = 'recorded';
-                $badgeClass = 'bg-clinic-bg-subtle text-clinic-muted border-clinic-border';
+                $filterCategory = $item['category'] ?? 'recorded';
+                $badgeClass = $filterCategory === 'elevated'
+                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                    : ($filterCategory === 'normal'
+                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                        : 'bg-clinic-bg-subtle text-clinic-muted border-clinic-border');
             @endphp
 
             <div class="bp-history-item p-4 flex items-center justify-between gap-3 hover:bg-clinic-bg-subtle/50 transition-colors"

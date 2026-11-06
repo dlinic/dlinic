@@ -22,6 +22,8 @@ class EnsureMobilePatientAccess
             $patient = $request->user();
         }
 
+        $isPreviewPatient = ! $patient instanceof Patient;
+
         // 🌟 In Local / Development Environment: Bypass auth requirement so simulator screens can be navigated freely without login
         if (! $patient instanceof Patient && ! app()->environment('production')) {
             // Keep data-bearing appointment screens in a neutral preview state.  The
@@ -90,6 +92,9 @@ class EnsureMobilePatientAccess
 
             auth()->guard('patient')->setUser($patient);
             $request->setUserResolver(fn ($guard = null) => $patient);
+            if ($isPreviewPatient) {
+                $request->attributes->set('clinicflows_preview_patient', true);
+            }
             session([
                 'active_clinic_id' => $patient->clinic_id ?? $clinicId,
                 \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $patient->clinic_id ?? $clinicId,

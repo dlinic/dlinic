@@ -228,7 +228,7 @@ class TelehealthService
         // A neutral room with no confirmed call must not present a clinic's
         // owner as if a consultation had been established. Use the generic
         // label until an authorized appointment supplies the real doctor.
-        if (! $videoCall && ! $upcomingData) {
+        if (! $videoCall && ! $upcomingData && (! $clinic || ! $videoFeatureEnabled)) {
             $doctorName = 'طبيب العيادة';
             $specialty = 'الاستشارات الطبية المتخصصة';
         }

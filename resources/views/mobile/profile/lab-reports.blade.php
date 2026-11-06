@@ -52,6 +52,9 @@
 
     <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
+        <x-mobile.profile.lab-reports.upload-modal/>
+        <x-mobile.profile.lab-reports.preview-modal/>
+        <x-mobile.profile.lab-reports.doctor-requests-modal/>
     </x-slot:modals>
 
     @push('scripts')

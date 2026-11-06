@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>طوارئ العيادة والدعم العاجل - {{ $data['clinic_name'] ?? 'عيادة الطبيب' }}</x-slot:title>
+    <x-slot:title>طوارئ القلب والدعم العاجل - {{ $data['clinic_name'] ?? 'عيادة الطبيب' }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
@@ -7,8 +7,8 @@
             <x-mobile.header
                 :showBack="true"
                 :backUrl="route('mobile.profile')"
-                title="طوارئ العيادة والدعم العاجل"
-                subtitle="بروتوكول التعامل مع الحالات الطارئة والدعم الفوري"
+                title="طوارئ القلب والدعم العاجل"
+                subtitle="بروتوكول التعامل مع الحالات الطارئة"
                 :showMenu="true"
                 :showThemeToggle="false"
             />

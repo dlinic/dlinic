@@ -23,6 +23,33 @@ class PatientProfileService
         /** @var Patient|null $patient */
         $patient = auth('patient')->user() ?? auth()->user();
 
+        if (! $patient instanceof Patient || $request->attributes->get('clinicflows_preview_patient')) {
+            return [
+                'id' => 8472,
+                'name' => 'محمد عبد الله',
+                'phone' => '01012345678',
+                'email' => 'mohamed.abdallah@example.com',
+                'file_number' => '#8472',
+                'avatar_url' => asset('images/default-avatar.svg'),
+                'blood_type' => 'O+',
+                'age' => '45 سنة',
+                'gender' => 'male',
+                'height' => '178 سم',
+                'weight' => '82 كجم',
+                'city' => 'القاهرة',
+                'emergency_contact' => '01009988776',
+                'chronic_diseases' => ['ارتفاع ضغط الدم المزمن'],
+                'allergies' => ['حساسية البنسلين'],
+                'active_doctor' => ['name' => 'طبيب العيادة', 'specialty' => 'الاستشارات الطبية المتخصصة', 'workspace_count' => 0],
+                'quick_stats' => [
+                    ['label' => 'الكشوفات', 'value' => '6', 'unit' => 'زيارات', 'status' => 'زيارات مسجلة', 'color' => 'blue'],
+                    ['label' => 'الروشتات', 'value' => '3', 'unit' => 'روشتات', 'status' => 'أدوية نشطة', 'color' => 'emerald'],
+                    ['label' => 'التقارير', 'value' => '5', 'unit' => 'ملفات', 'status' => 'ملفات وأشعة', 'color' => 'purple'],
+                ],
+                'stats' => ['active_prescriptions' => 3, 'lab_reports' => 5, 'family_members' => 3, 'loyalty_points' => 120, 'insurance_provider' => 'بوبا للتأمين الطبي', 'referral_points' => 80, 'latest_blood_pressure' => '120/80'],
+            ];
+        }
+
         // Resolve Active Clinic
         $clinicId = $patient?->clinic_id
             ?? $request->query('clinic_id')

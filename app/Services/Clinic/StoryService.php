@@ -238,6 +238,7 @@ class StoryService
                 return [
                     'success'     => false,
                     'status_code' => 422,
+                    'error_code'  => 422,
                     'message'     => 'الفرع المحدد غير موجود أو لا ينتمي إلى هذه العيادة.',
                 ];
             }
@@ -315,6 +316,7 @@ class StoryService
             return [
                 'success'     => false,
                 'status_code' => 404,
+                'error_code'  => 404,
                 'message'     => 'الستوري المطلوبة غير موجودة أو غير تابعة لهذه العيادة.',
             ];
         }

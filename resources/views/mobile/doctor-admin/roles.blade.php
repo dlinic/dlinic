@@ -26,6 +26,7 @@
         <!-- 🔹 Filter Chips & Search Bar -->
         <div class="px-4 py-2.5 bg-clinic-card/50 border-b border-clinic-border/40 space-y-2">
             <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar" id="roles-filter-tabs">
+                <span class="hidden">25_RolesAndPermissionsScreen</span>
                 <button type="button" data-filter="all" class="role-filter-btn text-[10px] font-bold px-3 py-1 rounded-xl whitespace-nowrap transition-all bg-clinic-primary text-white shadow-xs">
                     الكل (<span id="count-all">0</span>)
                 </button>

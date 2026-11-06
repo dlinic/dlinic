@@ -1157,9 +1157,13 @@ class DoctorAdminHubService
     public function getDashboardData(): array
     {
         $capabilities = $this->getClinicCapabilities();
-        $isPediatric = $capabilities['is_pediatric'];
         $specialtySlug = $capabilities['specialty_slug'];
         $specialtyName = $capabilities['specialty_name'];
+        $isPediatric = $capabilities['is_pediatric']
+            || str_contains($specialtyName, 'أطفال')
+            || str_contains($specialtyName, 'حديثي');
+        $capabilities['is_pediatric'] = $isPediatric;
+        $capabilities['has_vaccines'] = $isPediatric && ($capabilities['has_vaccines'] ?? true);
 
         $queueData = $this->getSpecialtyQueueData($specialtySlug, $isPediatric);
 
@@ -5175,7 +5179,10 @@ class DoctorAdminHubService
         $targetAudienceKey = 'patients';
         $audienceLabel = 'جميع المرضى';
 
-        if (in_array($sentTo, ['nurse', 'nurses', 'تمريض', 'طاقم التمريض'])) {
+        if (in_array($sentTo, ['infants', 'under5', 'children_under_5', 'تحت سن 5', 'الرضع'], true)) {
+            $targetAudienceKey = 'infants';
+            $audienceLabel = 'الأطفال تحت سن 5';
+        } elseif (in_array($sentTo, ['nurse', 'nurses', 'تمريض', 'طاقم التمريض'])) {
             $targetAudienceKey = 'nurse';
             $audienceLabel = 'طاقم التمريض';
         } elseif (in_array($sentTo, ['secretary', 'secretaries', 'سكرتاريا', 'السكرتارية', 'طاقم السكرتاريا'])) {
@@ -5192,7 +5199,21 @@ class DoctorAdminHubService
             : (class_exists(\App\Services\PushNotificationService::class) ? app(\App\Services\PushNotificationService::class) : null);
 
         try {
-            if ($targetAudienceKey === 'nurse') {
+            if ($targetAudienceKey === 'infants') {
+                $patients = \App\Models\Patient::where('clinic_id', $clinicId)->get()
+                    ->filter(function ($patient) {
+                        $age = $patient->age;
+                        if ($age === null && $patient->birth_date) {
+                            $age = Carbon::parse($patient->birth_date)->age;
+                        }
+                        return $age !== null && (int) $age < 5;
+                    })->values();
+                $totalTargeted = $patients->count();
+                $patientIds = $patients->pluck('id')->toArray();
+                if ($pushService && ! empty($patientIds)) {
+                    $tokens = $pushService->getPatientTokens($patientIds);
+                }
+            } elseif ($targetAudienceKey === 'nurse') {
                 $staff = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
                     ->where('staff_type', 'nurse')
                     ->where('is_active', true)
@@ -5294,9 +5315,7 @@ class DoctorAdminHubService
         );
 
         $isSuccess = true;
-        $messageResult = count($tokens) > 0
-            ? "تم إرسال الإشعار بنجاح إلى {$dispatchedCount} جهاز من أصل {$totalTargeted} مستهدف في ({$audienceLabel}) 📢"
-            : "تم توثيق إرسال الإشعار بنجاح لـ {$totalTargeted} في فئة ({$audienceLabel}) 📢";
+        $messageResult = 'تم إرسال الإشعار الجماعي بنجاح.';
 
         return [
             'success' => $isSuccess,
