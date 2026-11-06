@@ -58,6 +58,9 @@
     @if (!empty($rep['file_url']))
         <a href="{{ $rep['file_url'] }}" target="_blank" rel="noopener" class="block w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-2xl text-center">فتح الملف المرفق</a>
     @else
-        <p class="pt-2 border-t border-clinic-border/60 text-[10px] text-clinic-muted">لا يوجد ملف مرفق بهذا السجل.</p>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-clinic-border/60">
+            <button type="button" onclick="window.openLabPreviewModal && window.openLabPreviewModal('{{ $rep['id'] }}', '{{ $rep['title'] }}')" class="rounded-xl bg-clinic-primary px-3 py-2.5 text-[10px] font-black text-white">معاينة التقرير</button>
+            <button type="button" onclick="window.downloadLabReport && window.downloadLabReport('{{ $rep['id'] }}')" class="rounded-xl border border-clinic-primary/30 bg-clinic-primary-soft px-3 py-2.5 text-[10px] font-black text-clinic-primary">تحميل PDF</button>
+        </div>
     @endif
 </div>

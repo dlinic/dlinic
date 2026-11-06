@@ -87,7 +87,7 @@
         const cancelModal = document.getElementById('cancel-appointment-modal');
         const cancelSheet = document.getElementById('cancel-modal-sheet');
 
-        const appointmentId = {{ (int)$appointmentId }};
+        const cancelAppointmentId = {{ (int)$appointmentId }};
 
         function openModal() {
             if (!cancelModal || !cancelSheet) return;
@@ -134,8 +134,8 @@
                 };
 
                 const requestPromise = (api && typeof api.post === 'function')
-                    ? api.post(`/v1/appointments/${appointmentId}/cancel`, {reason})
-                    : fetch(`/api/v1/appointments/${appointmentId}/cancel`, {
+                    ? api.post(`/v1/appointments/${cancelAppointmentId}/cancel`, {reason})
+                    : fetch(`/api/v1/appointments/${cancelAppointmentId}/cancel`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

@@ -53,6 +53,7 @@
     <!-- 🔹 3. نوافذ المودال الخاصة بالشاشة (Page Modals Slot) -->
     <x-slot:modals>
         <x-mobile.profile.family-members.add-member-modal/>
+        <x-mobile.profile.family-members.member-actions-modal/>
     </x-slot:modals>
 
     <!-- 🌟 JavaScript Interactions (معرفة مباشرة وفورية على window) -->

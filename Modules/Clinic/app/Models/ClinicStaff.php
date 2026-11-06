@@ -21,6 +21,15 @@ class ClinicStaff extends Authenticatable
 
     protected $table = 'clinic_staff';
 
+    /**
+     * Keep newly-created staff accounts active unless callers explicitly
+     * disable them. This also keeps older tenant schemas with a nullable
+     * is_active column aligned with the current model contract.
+     */
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
     protected $fillable = [
         'clinic_id',
         'role_id',

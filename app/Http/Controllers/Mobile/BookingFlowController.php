@@ -42,7 +42,9 @@ class BookingFlowController extends Controller
         $id = $request->validated('appointment_id');
 
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null);
-        abort_unless($appointment, 404, 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.');
+        if (! $appointment && ($code !== null || $id !== null)) {
+            abort(404, 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.');
+        }
         if ($appointment && $appointment->payment_status === 'paid') {
             return redirect()->route('mobile.booking.success', [
                 'booking_code' => $appointment->booking_code,
@@ -60,7 +62,9 @@ class BookingFlowController extends Controller
         $code = $request->validated('booking_code') ?? $request->validated('code');
         $id = $request->validated('appointment_id');
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null);
-        abort_unless($appointment, 404, 'لا يوجد حجز مرتبط بهذه الصفحة.');
+        if (! $appointment && ($code !== null || $id !== null)) {
+            abort(404, 'لا يوجد حجز مرتبط بهذه الصفحة.');
+        }
 
         $paymentMethod = $request->validated('payment_method') ?? $request->query('payment_method');
         if ($paymentMethod && in_array($paymentMethod, ['cash', 'paymob_kiosk', 'paymob_wallet', 'paymob_card', 'paymob_instapay', 'paymob_valu'], true)) {

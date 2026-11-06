@@ -37,7 +37,7 @@ class TelehealthController extends Controller
         $isDoctor = auth('staff')->check();
         $data['back_url'] = $isDoctor ? route('mobile.doctor-admin.video-calls') : route('mobile.telehealth.chat');
         $data['exit_url'] = $data['back_url'];
-        return view('mobile.telehealth.video-call', compact('data'));
+        return view('mobile.telehealth.audio-call', compact('data'));
     }
 
     public function qa(): View|RedirectResponse

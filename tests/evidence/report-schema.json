@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema", "entries"],
+  "properties": {
+    "schema": {"const": "clinic-flow-evidence/v1"},
+    "entries": {"type": "array", "items": {"type": "object", "required": ["run_id", "role", "action", "result", "recorded_at"]}}
+  }
+}

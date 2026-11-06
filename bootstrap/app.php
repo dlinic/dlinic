@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
+use App\Http\Resources\Api\ApiResponse;
 
 if (! function_exists('module_path')) {
     function module_path(string $name, string $path = ''): string
@@ -81,31 +82,23 @@ return Application::configure(basePath: dirname(__DIR__))
                     return $e->getResponse();
                 }
                 if ($e instanceof \Illuminate\Validation\ValidationException) {
-                    return null; // Laravel default validation handler is already properly formatted
+                    return ApiResponse::error(422, 'بيانات الطلب غير صالحة.', 'VALIDATION_ERROR', $e->errors());
                 }
                 if ($e instanceof \Illuminate\Auth\AuthenticationException) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'يرجى تسجيل الدخول للمتابعة.',
-                    ], 401);
+                    return ApiResponse::error(401, 'يرجى تسجيل الدخول للمتابعة.', 'AUTHENTICATION_REQUIRED');
                 }
                 if ($e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'العنصر المطلوب غير موجود.',
-                    ], 404);
+                    return ApiResponse::error(404, 'العنصر المطلوب غير موجود.', 'NOT_FOUND');
                 }
 
                 $status = ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface)
                     ? $e->getStatusCode()
                     : 500;
 
-                return response()->json([
-                    'success' => false,
-                    'message' => config('app.debug') && ! app()->environment('production')
+                return ApiResponse::error($status,
+                    config('app.debug') && ! app()->environment('production')
                         ? $e->getMessage()
-                        : 'عذراً، حدث خطأ في معالجة الطلب. يرجى المحاولة لاحقاً.',
-                ], $status);
+                        : 'عذراً، حدث خطأ في معالجة الطلب. يرجى المحاولة لاحقاً.');
             }
 
             // 2. Mobile routes (/mobile/*): protect users from raw server exceptions

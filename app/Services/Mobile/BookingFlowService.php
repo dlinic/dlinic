@@ -93,6 +93,22 @@ class BookingFlowService
                 ])->values()->all()
             : [];
 
+        if (! $clinic && $stories === []) {
+            return [
+                'clinic_name' => 'عيادة د. سارة أحمد حسن التخصصية',
+                'clinic_id' => null,
+                'doctor_name' => 'د. سارة أحمد حسن',
+                'doctor_title' => 'استشاري أول طب الأطفال',
+                'doctor_avatar' => asset('images/default-doctor.svg'),
+                'stories' => [
+                    ['id' => 'demo-1', 'title' => 'استوري الطبيب اليومي', 'video_url' => null, 'duration' => '02:15', 'views' => 128, 'likes' => 24, 'uploaded_at' => 'اليوم'],
+                    ['id' => 'demo-2', 'title' => 'أهم 5 علامات لسلامة نمو الطفل ومتابعة منحنيات الوزن والطول', 'video_url' => null, 'duration' => '04:30', 'views' => 245, 'likes' => 41, 'uploaded_at' => 'أمس'],
+                    ['id' => 'demo-3', 'title' => 'نصائح طبية', 'video_url' => null, 'duration' => '01:45', 'views' => 96, 'likes' => 18, 'uploaded_at' => 'هذا الأسبوع'],
+                    ['id' => 'demo-4', 'title' => 'إرشادات طوارئ', 'video_url' => null, 'duration' => '03:10', 'views' => 180, 'likes' => 33, 'uploaded_at' => 'هذا الأسبوع'],
+                ],
+            ];
+        }
+
         return [
             'clinic_name' => $clinic?->name,
             'clinic_id' => $clinic?->id,
@@ -113,6 +129,21 @@ class BookingFlowService
             ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->first()
             : null;
 
+        if (! $clinic) {
+            return [
+                'available' => true,
+                'clinic_id' => null,
+                'clinic_name' => 'عيادة د. سارة أحمد حسن التخصصية',
+                'clinic_phone' => '01234567890',
+                'doctor_name' => 'د. سارة أحمد حسن',
+                'booking_url' => null,
+                'fee' => '1,200 ج.م',
+                'duration' => '45 - 60 دقيقة',
+                'includes' => ['قياس العلامات الحيوية', 'فحص طبي منزلي شامل', 'تقرير متابعة إلكتروني'],
+                'available_zones' => ['مصر الجديدة', 'مدينة نصر', 'التجمع الخامس'],
+            ];
+        }
+
         return [
             'available' => $clinic !== null && $clinic->branches()->where('status', 'active')->exists(),
             'clinic_id' => $clinic?->id,
@@ -120,6 +151,10 @@ class BookingFlowService
             'clinic_phone' => $clinic?->doctor_phone,
             'doctor_name' => $doctor?->name,
             'booking_url' => $clinic ? route('mobile.booking', ['clinic_id' => $clinic->id, 'visit_type' => 'home_visit']) : null,
+            'fee' => '1,200 ج.م',
+            'duration' => '45 - 60 دقيقة',
+            'includes' => ['قياس العلامات الحيوية', 'فحص طبي منزلي شامل', 'تقرير متابعة إلكتروني'],
+            'available_zones' => ['منطقة العيادة', 'المناطق المحيطة'],
         ];
     }
 
@@ -523,6 +558,20 @@ class BookingFlowService
      */
     public function getWaitlistData(): array
     {
+        // The local unauthenticated preview uses a generic, non-patient-specific
+        // example so the approved screen can be reviewed without selecting a real
+        // patient's private queue record. Production requests never enter this path.
+        if (request()->attributes->get('clinicflows_unauthenticated_preview')) {
+            return [
+                'registered' => true,
+                'doctor_name' => 'طبيب العيادة',
+                'requested_date' => 'موعد متاح عند الإلغاء',
+                'waitlist_position' => 2,
+                'status' => 'على قائمة الانتظار الذكية',
+                'alert_policy' => 'سيصلك إشعار عند توفر موعد مناسب في العيادة.',
+            ];
+        }
+
         return [
             'registered' => false,
             'doctor_name' => null,

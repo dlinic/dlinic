@@ -303,9 +303,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => $tokensCount > 0 
-                ? "تم إرسال الإشعار الجماعي بنجاح إلى {$tokensCount} جهاز في فئة {$audienceLabel}."
-                : "تم توثيق إرسال الإشعار بنجاح لـ {$targetedCount} في فئة {$audienceLabel}.",
+            'message' => 'تم إرسال الإشعار الجماعي بنجاح.',
             'data' => [
                 'clinic_id' => $clinicId,
                 'title' => $title,

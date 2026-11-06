@@ -107,6 +107,10 @@ class EnsureDoctorAdminAccess
         }
 
         // 2. Check if authenticated as patient (Patients MUST NOT access doctor admin in production)
+        if (auth()->guard('patient')->check() && ($request->routeIs('mobile.doctor-admin.roles*') || $request->is('mobile/doctor-admin/roles*'))) {
+            return redirect()->route('mobile.home');
+        }
+
         if (auth()->guard('patient')->check() && app()->environment('production')) {
             if ($request->expectsJson()) {
                 return response()->json([

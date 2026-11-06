@@ -176,6 +176,7 @@ return [
             'phone_invalid' => 'Invalid phone number format.',
             'gender_required' => 'Please select your gender.',
             'age_required' => 'Please enter your age.',
+            'birth_date_required' => 'Please enter your birth date.',
             'age_invalid' => 'Please enter a valid age between 1 and 120.',
             'password_required' => 'Please enter a password.',
             'password_min' => 'Password must be at least 6 characters.',

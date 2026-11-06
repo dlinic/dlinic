@@ -83,8 +83,8 @@
         btn.addEventListener('click', function(e) {
             e.preventDefault();
 
-            const appointmentId = Number.parseInt(btn.dataset.appointmentId || '', 10);
-            if (!Number.isInteger(appointmentId) || appointmentId < 1) {
+            const paymentAppointmentId = Number.parseInt(btn.dataset.appointmentId || '', 10);
+            if (!Number.isInteger(paymentAppointmentId) || paymentAppointmentId < 1) {
                 if (window.showToast) window.showToast('لا يوجد موعد صالح لإتمام السداد.', 'warning');
                 return;
             }
@@ -130,13 +130,13 @@
 
             const urlParams = new URLSearchParams(window.location.search);
             const bookingCode = urlParams.get('booking_code') || urlParams.get('code') || '';
-            const appointmentId = urlParams.get('appointment_id') || '';
+            const cashAppointmentId = urlParams.get('appointment_id') || '';
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
             const navigateToSuccess = function() {
                 const destUrl = new URL(targetUrl, window.location.origin);
                 if (bookingCode) destUrl.searchParams.set('booking_code', bookingCode);
-                if (appointmentId) destUrl.searchParams.set('appointment_id', appointmentId);
+                if (cashAppointmentId) destUrl.searchParams.set('appointment_id', cashAppointmentId);
                 destUrl.searchParams.set('payment_method', currentMethod);
                 window.location.href = destUrl.toString();
             };
@@ -163,7 +163,7 @@
                 },
                 body: JSON.stringify({
                     booking_code: bookingCode,
-                    appointment_id: appointmentId,
+                    appointment_id: cashAppointmentId,
                     payment_method: currentMethod
                 })
             }).catch(function(err) {

@@ -463,13 +463,16 @@ class UnifiedAuthService
     public function staffLogin(
         string $phone,
         string $password,
-        int $clinicId,
+        ?int $clinicId,
         ?string $deviceToken = null,
         ?string $platform = null,
         bool $rememberMe = false,
         ?string $locale = null,
         ?string $themeMode = null
     ): array {
+        if (! $clinicId) {
+            return $this->errorResponse('CLINIC_REQUIRED', 'معرف العيادة مطلوب لتسجيل دخول الطبيب.', 'Clinic context is required for staff login.', 422);
+        }
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
@@ -480,6 +483,7 @@ class UnifiedAuthService
             ->first();
 
         if (! $staff || ! Hash::check($password, $staff->password)) {
+            $this->logAuthEvent('auth.login.denied', $clinicId, 'staff', null, 'invalid_credentials');
             return $this->errorResponse(
                 'INVALID_CREDENTIALS',
                 'بيانات الدخول غير صحيحة.',
@@ -489,6 +493,7 @@ class UnifiedAuthService
         }
 
         if (! $staff->is_active) {
+            $this->logAuthEvent('auth.login.denied', $clinicId, 'staff', $staff->id, 'disabled_account');
             return $this->errorResponse(
                 'ACCOUNT_DISABLED',
                 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
@@ -560,6 +565,7 @@ class UnifiedAuthService
             $this->storeDeviceToken($staff, $deviceToken, $platform);
         }
 
+        $this->logAuthEvent('auth.login.success', $clinicId, 'staff', $staff->id, 'success');
         return [
             'success' => true,
             'status_code' => 200,
@@ -928,6 +934,7 @@ class UnifiedAuthService
             }
 
             if (! $globalProfile || ! Hash::check($password, $globalProfile->password)) {
+                $this->logAuthEvent('auth.login.denied', $clinicId, 'patient', null, 'invalid_credentials');
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
                     'بيانات الدخول غير صحيحة.',
@@ -967,6 +974,7 @@ class UnifiedAuthService
                 ->first();
 
             if (! $patient || ! Hash::check($password, $patient->password)) {
+                $this->logAuthEvent('auth.login.denied', $clinicId, 'patient', null, 'invalid_credentials');
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
                     'بيانات الدخول غير صحيحة.',
@@ -1018,6 +1026,7 @@ class UnifiedAuthService
             $this->storeDeviceToken($tokenSubject, $deviceToken, $platform);
         }
 
+        $this->logAuthEvent('auth.login.success', $patient?->clinic_id ?: $clinicId, 'patient', $tokenSubject->id, 'success');
         return [
             'success' => true,
             'status_code' => 200,
@@ -1818,11 +1827,21 @@ class UnifiedAuthService
                 ->delete();
         }
 
+        $this->logAuthEvent('auth.logout', $user?->clinic_id, $user ? (str_contains(get_class($user), 'ClinicStaff') ? 'staff' : 'patient') : null, $user?->id, 'success');
         return [
             'success' => true,
             'status_code' => 200,
             'message' => self::isEnglish() ? 'Logged out successfully.' : 'تم تسجيل الخروج بنجاح.',
         ];
+    }
+
+    private function logAuthEvent(string $action, ?int $clinicId, ?string $role, ?int $actorId, string $result): void
+    {
+        try {
+            app(\App\Services\ActivityLogService::class)->log($clinicId, $action, "Authentication event: {$role}", null, $role, $actorId, $result, ['role' => $role]);
+        } catch (\Throwable) {
+            // Authentication must remain available when audit storage is unavailable.
+        }
     }
 
     /**

@@ -5,6 +5,20 @@
         <x-mobile.header :showBack="true" backUrl="/mobile/home" title="محتوى العيادة" subtitle="الفيديوهات المنشورة فعلياً" :showMenu="true" :showThemeToggle="false" />
 
         <div class="flex-1 overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-base font-black text-clinic-text">فيديوهات واستوري الطبيب</h1>
+                        <p class="text-[10px] text-clinic-muted mt-1">نصائح طبية وإرشادات طوارئ موثقة من الطبيب</p>
+                    </div>
+                    <span class="material-symbols-outlined text-clinic-primary">video_library</span>
+                </div>
+                <div class="flex gap-2 overflow-x-auto hide-scrollbar text-[10px] font-bold">
+                    <button type="button" class="rounded-xl bg-clinic-primary px-3 py-1.5 text-white">الكل</button>
+                    <button type="button" class="rounded-xl border border-clinic-border bg-clinic-card px-3 py-1.5 text-clinic-muted">نصائح طبية</button>
+                    <button type="button" class="rounded-xl border border-clinic-border bg-clinic-card px-3 py-1.5 text-clinic-muted">إرشادات طوارئ</button>
+                </div>
+            </div>
             @if (empty($data['stories']))
                 <div class="rounded-3xl border border-dashed border-clinic-border bg-clinic-card p-8 text-center space-y-2">
                     <span class="material-symbols-outlined text-4xl text-clinic-muted">video_library</span>
@@ -41,7 +55,11 @@
 
             @if ($data['clinic_id'])
                 <a href="{{ route('mobile.booking', ['clinic_id' => $data['clinic_id']]) }}" class="block rounded-2xl bg-clinic-primary px-4 py-3 text-center text-xs font-black text-white">عرض مواعيد العيادة</a>
+            @else
+                <a href="/mobile/booking" class="block rounded-2xl bg-clinic-primary px-4 py-3 text-center text-xs font-black text-white">احجز كشفاً الآن</a>
             @endif
         </div>
     </div>
+
+    <div id="story-player-modal" class="hidden" aria-hidden="true"></div>
 </x-mobile.layout>

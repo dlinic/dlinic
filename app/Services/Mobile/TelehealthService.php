@@ -141,6 +141,7 @@ class TelehealthService
     {
         $clinic = $this->resolveClinic();
         $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        $videoFeatureEnabled = (bool) $clinic?->hasVideoConsultationsEnabled();
 
         $videoCall = $roomId
             ? VideoCall::where('room_id', $roomId)->first()
@@ -224,6 +225,14 @@ class TelehealthService
         $specialty = $clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
         $patientName = $user?->name ?? 'المريض';
 
+        // A neutral room with no confirmed call must not present a clinic's
+        // owner as if a consultation had been established. Use the generic
+        // label until an authorized appointment supplies the real doctor.
+        if (! $videoCall && ! $upcomingData && (! $clinic || ! $videoFeatureEnabled)) {
+            $doctorName = 'طبيب العيادة';
+            $specialty = 'الاستشارات الطبية المتخصصة';
+        }
+
         if ($videoCall && $access) {
             $doctorName = $videoCall->doctor?->name
                 ?? $videoCall->clinicStaff?->user?->name
@@ -252,6 +261,7 @@ class TelehealthService
                 'offer_creator' => $access['offer_creator'] ?? false,
                 'call_status' => $videoCall->call_status,
                 'bootstrap_url' => url('/api/v1/video-calls/bootstrap?room_id='.rawurlencode((string) $videoCall->room_id)),
+                'video_feature_enabled' => $videoFeatureEnabled,
             ];
         }
 
@@ -274,6 +284,7 @@ class TelehealthService
             'bootstrap_url' => null,
             'has_upcoming' => (bool) $upcomingData,
             'upcoming_data' => $upcomingData,
+            'video_feature_enabled' => $videoFeatureEnabled,
         ];
     }
 

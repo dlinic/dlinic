@@ -29,3 +29,17 @@ storybook-static
 # Screenshots & Previews (Ignored from GitHub)
 screenshots
 /graphify-out
+.agents
+.specify
+/tests/evidence/*
+!/tests/evidence/README.md
+!/tests/evidence/.gitignore
+!/tests/evidence/android-environment.json
+!/tests/evidence/release-report.json
+!/tests/evidence/report-schema.json
+!/tests/evidence/ClinicFlowEvidenceReport.php
+coverage/
+playwright-report/
+test-results/
+__pycache__/
+specs

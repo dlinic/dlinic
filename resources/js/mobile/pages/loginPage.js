@@ -88,6 +88,7 @@ class LoginPage {
         const phoneInput = document.getElementById('login-phone-input');
         const passwordInput = document.getElementById('login-password-input');
         const rememberCheckbox = document.querySelector('input[name="remember"]');
+        const role = form.dataset.role || document.querySelector('[data-role]')?.dataset.role || new URLSearchParams(window.location.search).get('role') || 'patient';
         const submitBtn = document.getElementById('login-submit-btn');
         const submitText = document.getElementById('login-submit-text');
         const submitIcon = document.getElementById('login-submit-icon');
@@ -161,49 +162,24 @@ class LoginPage {
                 try {
                     sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, normPhone);
 
-                    // Step 1: Check phone to identify account type (staff or patient)
-                    const checkRes = await authService.checkPhone(normPhone, clinicId || undefined);
-                    const detectedUserType = checkRes?.data?.user_type || checkRes?.user_type || 'patient';
-                    const requiresRegister = checkRes?.data?.requires_register || checkRes?.requires_register;
-                    const resolvedClinicId = checkRes?.clinic_id || checkRes?.data?.clinic_id || clinicId;
-                    if (resolvedClinicId) {
-                        setClinicId(resolvedClinicId);
-                        clinicId = resolvedClinicId;
-                    }
-
-                    if (requiresRegister) {
-                        setFieldError(
-                            phoneInput,
-                            t('login.phone_not_registered', 'رقم الهاتف غير مسجل لدينا. يرجى التأكد من صحة الرقم أو الضغط على "أنشئ حسابك الآن" بالأسفل.')
-                        );
-                        phoneInput.focus();
-                        return;
-                    }
-
-                    // Step 2: Try the patient and staff contracts without exposing account type.
+                    // The visible role is a hard boundary: one form calls one contract.
                     let loginRes;
-                    let userType = "patient";
-                    try {
-                        loginRes = await authService.patientLogin({
-                            phone: normPhone,
-                            password,
-                            clinic_id: clinicId || undefined,
-                            remember_me: rememberMe,
-                        });
-
-                        try {
-                            await processPendingWorkspaceJoin();
-                        } catch (_) {}
-                    } catch (patientError) {
-                        if (![401, 404].includes(patientError?.status)) throw patientError;
-
+                    let userType = role === 'doctor' ? 'staff' : 'patient';
+                    if (role === 'doctor') {
                         loginRes = await authService.staffLogin({
                             phone: normPhone,
                             password,
                             clinic_id: clinicId || undefined,
                             remember_me: rememberMe,
                         });
-                        userType = "staff";
+                    } else {
+                        loginRes = await authService.patientLogin({
+                            phone: normPhone,
+                            password,
+                            clinic_id: clinicId || undefined,
+                            remember_me: rememberMe,
+                        });
+                        try { await processPendingWorkspaceJoin(); } catch (_) {}
                     }
 
                     const activeClinicId = loginRes?.clinic_id || loginRes?.user?.clinic_id || null;

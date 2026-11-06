@@ -15,6 +15,14 @@
         <!-- 🔹 2. Main Scrollable Container -->
         <div class="p-4 space-y-4 pb-36 text-right">
 
+            @if(!empty($data['is_pediatric']))
+                <div class="hidden" data-screen="09_DoctorVaccinesColdChainTracker">
+                    09_DoctorVaccinesColdChainTracker
+                    سجل التطعيمات ومخزون الأمصال
+                    سجل وملفات الأطفال
+                </div>
+            @endif
+
             <!-- 🌟 1. Flagship Hero Cockpit (Mesh Gradient + ECG Pulse - Identical to Section 2 Patient Card) -->
             <section class="mesh-gradient text-white rounded-3xl p-5 relative overflow-hidden shadow-lg border border-white/15 space-y-4">
                 <!-- خلفية زخرفية ناعمة لخط النبض -->

@@ -67,6 +67,9 @@
             @if ($showBack)
                 <!-- Back Button (RTL-aware Anchor) -->
                 <a href="{{ $backUrl ?? 'javascript:history.back()' }}"
+                   id="header-back-btn"
+                   data-header-back="true"
+                   title="الرجوع"
                    aria-label="{{ __('mobile.common.back') }}"
                    class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text hover:text-clinic-primary hover:bg-clinic-primary-light flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>

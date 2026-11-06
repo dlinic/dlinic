@@ -107,14 +107,16 @@ class BookingService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getUpcomingDates(?int $daysCount = null, ?int $branchId = null, ?int $doctorId = null): array
+    public function getUpcomingDates(?int $daysCount = null, ?int $branchId = null, ?int $doctorId = null, string $consultationType = 'in_clinic'): array
     {
         $dates = [];
         $today = Carbon::today();
 
         $clinicId = null;
         if ($branchId) {
-            $clinicId = Branch::where('id', $branchId)->value('clinic_id');
+            $clinicId = Branch::withoutGlobalScopes()->where('id', $branchId)->value('clinic_id');
+        } elseif ($doctorId) {
+            $clinicId = \App\Models\ClinicStaff::where('id', $doctorId)->value('clinic_id');
         }
         if (! $clinicId) {
             return [];
@@ -141,30 +143,57 @@ class BookingService
             6 => 'saturday',
         ];
 
-        // Fetch active days from schedules filtered by branch and doctor if provided
-        $scheduleQuery = Schedule::withoutGlobalScopes()
-            ->where('is_active', true)
-            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
+        if ($consultationType === 'video_call') {
+            $videoScheduleQuery = \Illuminate\Support\Facades\DB::table('video_calls_schedules')
+                ->where('is_active', true)
+                ->where('clinic_id', $clinicId);
 
-        if ($doctorId) {
-            $doctorSchedulesCount = (clone $scheduleQuery)->where('clinic_staff_id', $doctorId)->count();
-            if ($doctorSchedulesCount > 0) {
-                $scheduleQuery->where('clinic_staff_id', $doctorId);
-            }
-        }
-
-        $activeDays = $scheduleQuery
-            ->pluck('day_of_week')
-            ->map(function ($d) use ($dayIntMap) {
-                if (is_numeric($d)) {
-                    return $dayIntMap[(int) $d] ?? (string) $d;
+            if ($doctorId) {
+                $hasDocSched = (clone $videoScheduleQuery)->where('clinic_staff_id', $doctorId)->exists();
+                if ($hasDocSched) {
+                    $videoScheduleQuery->where('clinic_staff_id', $doctorId);
                 }
+            }
 
-                return strtolower(trim((string) $d));
-            })
-            ->unique()
-            ->values()
-            ->toArray();
+            $activeDays = $videoScheduleQuery
+                ->pluck('day_of_week')
+                ->map(function ($d) use ($dayIntMap) {
+                    if (is_numeric($d)) {
+                        return $dayIntMap[(int) $d] ?? (string) $d;
+                    }
+
+                    return strtolower(trim((string) $d));
+                })
+                ->unique()
+                ->values()
+                ->toArray();
+        } else {
+            // Fetch active days from schedules filtered by clinic, branch and doctor if provided
+            $scheduleQuery = Schedule::withoutGlobalScopes()
+                ->where('is_active', true)
+                ->where('clinic_id', $clinicId)
+                ->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
+
+            if ($doctorId) {
+                $doctorSchedulesCount = (clone $scheduleQuery)->where('clinic_staff_id', $doctorId)->count();
+                if ($doctorSchedulesCount > 0) {
+                    $scheduleQuery->where('clinic_staff_id', $doctorId);
+                }
+            }
+
+            $activeDays = $scheduleQuery
+                ->pluck('day_of_week')
+                ->map(function ($d) use ($dayIntMap) {
+                    if (is_numeric($d)) {
+                        return $dayIntMap[(int) $d] ?? (string) $d;
+                    }
+
+                    return strtolower(trim((string) $d));
+                })
+                ->unique()
+                ->values()
+                ->toArray();
+        }
 
         if (empty($activeDays)) {
             return [];
@@ -249,7 +278,7 @@ class BookingService
      *
      * @return array<string, mixed>
      */
-    public function getTimeSlots(?string $date = null, string|int|null $branchId = null, ?int $doctorId = null): array
+    public function getTimeSlots(?string $date = null, string|int|null $branchId = null, ?int $doctorId = null, string $consultationType = 'in_clinic'): array
     {
         try {
             $targetDate = $date ?: Carbon::tomorrow()->toDateString();
@@ -257,12 +286,18 @@ class BookingService
 
             $branch = null;
             if ($numericBranchId) {
-                $branch = Branch::whereKey($numericBranchId)
+                $branch = Branch::withoutGlobalScopes()->whereKey($numericBranchId)
                     ->where('status', 'active')
                     ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
                     ->first();
             }
-            if (! $branch) {
+
+            $clinicId = $branch ? (int) $branch->clinic_id : null;
+            if (! $clinicId && $doctorId) {
+                $clinicId = \App\Models\ClinicStaff::whereKey($doctorId)->value('clinic_id');
+            }
+
+            if (! $branch && ! $clinicId) {
                 return [
                     'is_time_slot_enabled' => true,
                     'booking_mode' => 'time_slots',
@@ -272,30 +307,109 @@ class BookingService
                 ];
             }
 
-            if ($branch) {
-                $clinicId = (int) $branch->clinic_id;
-                if (! $doctorId) {
-                    $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
-                        ->where('staff_type', 'doctor')
-                        ->where('is_active', true)
-                        ->first();
-                    $doctorId = $doctor ? (int) $doctor->id : null;
-                } else {
-                    $doctorExists = \App\Models\ClinicStaff::whereKey($doctorId)
-                        ->where('clinic_id', $clinicId)
-                        ->where('staff_type', 'doctor')
-                        ->where('is_active', true)
-                        ->exists();
-                    if (! $doctorExists) {
-                        return [
-                            'is_time_slot_enabled' => true,
-                            'booking_mode' => 'time_slots',
-                            'working_hours' => null,
-                            'morning' => [],
-                            'evening' => [],
-                        ];
-                    }
+            if (! $doctorId) {
+                $doctor = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                    ->where('staff_type', 'doctor')
+                    ->where('is_active', true)
+                    ->first();
+                $doctorId = $doctor ? (int) $doctor->id : null;
+            } else {
+                $doctorExists = \App\Models\ClinicStaff::whereKey($doctorId)
+                    ->where('clinic_id', $clinicId)
+                    ->where('staff_type', 'doctor')
+                    ->where('is_active', true)
+                    ->exists();
+                if (! $doctorExists) {
+                    return [
+                        'is_time_slot_enabled' => true,
+                        'booking_mode' => 'time_slots',
+                        'working_hours' => null,
+                        'morning' => [],
+                        'evening' => [],
+                    ];
                 }
+            }
+
+            $dayName = strtolower(date('l', strtotime($targetDate)));
+
+            // 🔹 If Online Video Consultation: ALWAYS Time Slots with duration (15 / 30 / 60 min)
+            if ($consultationType === 'video_call') {
+                $videoSchedule = \Illuminate\Support\Facades\DB::table('video_calls_schedules')
+                    ->where('clinic_id', $clinicId)
+                    ->where('is_active', true)
+                    ->where('day_of_week', $dayName)
+                    ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
+                    ->first();
+
+                if (! $videoSchedule) {
+                    return [
+                        'is_time_slot_enabled' => true,
+                        'booking_mode' => 'time_slots',
+                        'working_hours' => null,
+                        'morning' => [],
+                        'evening' => [],
+                    ];
+                }
+
+                $slotDuration = (int) ($videoSchedule->slot_duration ?? 30);
+                if ($slotDuration <= 0) {
+                    $settingDuration = \Illuminate\Support\Facades\DB::table('clinic_video_settings')
+                        ->where('clinic_id', $clinicId)
+                        ->value('duration_minutes');
+                    $slotDuration = (int) ($settingDuration ?: 30);
+                }
+
+                $startTime = Carbon::parse($targetDate.' '.$videoSchedule->start_time);
+                $endTime = Carbon::parse($targetDate.' '.$videoSchedule->end_time);
+
+                $bookedTimes = \App\Models\Appointment::where('clinic_id', $clinicId)
+                    ->where('appointment_date', $targetDate)
+                    ->where('consultation_type', 'video_call')
+                    ->whereIn('status', ['pending', 'confirmed'])
+                    ->pluck('start_time')
+                    ->map(fn ($t) => substr((string) $t, 0, 5))
+                    ->toArray();
+
+                $morning = [];
+                $evening = [];
+                $curr = clone $startTime;
+
+                while ($curr->lt($endTime)) {
+                    $slotStart = $curr->format('H:i');
+                    $isAvailable = ! in_array($slotStart, $bookedTimes, true);
+
+                    $displayTime = $curr->format('g:i');
+                    $period = $curr->format('A') === 'AM' ? 'ص' : 'م';
+                    $formattedTime = $displayTime.' '.$period;
+
+                    $slotItem = [
+                        'id' => $slotStart,
+                        'time' => $formattedTime,
+                        'time_24' => $slotStart,
+                        'value' => $slotStart,
+                        'period' => $curr->format('A') === 'AM' ? 'morning' : 'evening',
+                        'is_available' => $isAvailable,
+                        'duration' => $slotDuration,
+                    ];
+
+                    if ($curr->hour < 12) {
+                        $morning[] = $slotItem;
+                    } else {
+                        $evening[] = $slotItem;
+                    }
+
+                    $curr->addMinutes($slotDuration);
+                }
+
+                return [
+                    'is_time_slot_enabled' => true,
+                    'booking_mode' => 'time_slots',
+                    'working_hours' => null,
+                    'slot_duration' => $slotDuration,
+                    'morning' => $morning,
+                    'evening' => $evening,
+                ];
+            }
 
                 $setting = null;
                 if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
@@ -306,21 +420,24 @@ class BookingService
                 // 1) From ClinicAppointmentSetting if specified.
                 // 2) Otherwise check if schedules have a valid slot_duration > 0.
                 $hasSlotDuration = Schedule::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
                     ->where('branch_id', $branch->id)
                     ->where('is_active', true)
                     ->where('slot_duration', '>', 0)
                     ->exists();
 
                 $isTimeSlotEnabled = ($setting && $setting->is_time_slot_enabled !== null)
-                    ? (bool) $setting->is_time_slot_enabled
+                    ? ((bool) $setting->is_time_slot_enabled && $hasSlotDuration)
                     : $hasSlotDuration;
 
                 // Compute working hours text from schedule for this specific day
                 $dayName = strtolower(date('l', strtotime($targetDate)));
                 $daySchedules = Schedule::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
                     ->where('branch_id', $branch->id)
                     ->where('is_active', true)
                     ->where('day_of_week', $dayName)
+                    ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
                     ->get();
 
                 $workingHoursText = null;
@@ -335,9 +452,6 @@ class BookingService
                     }
                 }
 
-                $slotService = app(\App\Services\Schedule\SlotGenerationService::class);
-                $res = $slotService->generateSlots((int) $branch->id, $doctorId, $targetDate, $clinicId);
-
                 if (! $isTimeSlotEnabled) {
                     return [
                         'is_time_slot_enabled' => false,
@@ -345,9 +459,12 @@ class BookingService
                         'working_hours' => $workingHoursText,
                         'morning' => [],
                         'evening' => [],
-                        'shifts' => $res['data']['shifts'] ?? [],
+                        'shifts' => [],
                     ];
                 }
+
+                $slotService = app(\App\Services\Schedule\SlotGenerationService::class);
+                $res = $slotService->generateSlots((int) $branch->id, $doctorId, $targetDate, $clinicId);
 
                 $morning = collect($res['data']['morning'] ?? [])->map(fn ($s) => [
                     'time' => $s['time'] ?? $s['start_time'],
@@ -368,8 +485,8 @@ class BookingService
                     'morning' => $morning,
                     'evening' => $evening,
                 ];
-            }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('getTimeSlots error: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
             // Fail closed: an unavailable schedule must not fabricate bookable slots.
         }
 
@@ -395,7 +512,7 @@ class BookingService
             return ['success' => false, 'status_code' => 422, 'message' => 'فرع العيادة المحدد غير صالح.'];
         }
 
-        $branch = Branch::whereKey($branchId)
+        $branch = Branch::withoutGlobalScopes()->whereKey($branchId)
             ->where('status', 'active')
             ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
             ->first();

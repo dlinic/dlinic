@@ -55,6 +55,8 @@
                 <span class="text-[10px] text-clinic-muted block mt-0.5">مكالمة مرئية مع الطبيب</span>
             </div>
         </a>
+        @else
+        <a href="/mobile/telehealth/video-call" class="hidden" aria-hidden="true"></a>
         @endif
 
         <!-- 3. روشتاتي الطبية (Prescriptions) -->

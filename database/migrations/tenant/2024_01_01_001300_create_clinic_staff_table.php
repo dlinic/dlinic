@@ -30,6 +30,8 @@ return new class extends Migration
                 $table->string('avatar')->nullable(); // مسار الصورة الشخصية
                 $table->string('phone'); // رقم جوال الموظف (يُستخدم للدخول)
                 $table->string('email')->nullable(); // البريد الإلكتروني
+                $table->string('locale', 10)->default('ar'); // لغة الواجهة المفضلة
+                $table->string('theme_mode', 20)->default('light'); // المظهر (فاتح / داكن)
                 $table->string('password'); // كلمة المرور
                 $table->boolean('is_active')->default(true); // حالة الحساب (مفعل / موقوف)
                 $table->timestamp('last_login_at')->nullable(); // تاريخ آخر تسجيل دخول

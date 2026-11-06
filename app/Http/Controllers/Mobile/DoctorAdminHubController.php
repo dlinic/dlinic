@@ -785,10 +785,17 @@ class DoctorAdminHubController extends Controller
         $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
 
         $storyService = app(\App\Services\Clinic\StoryService::class);
-        $res = $storyService->storeStory($clinicId, $request->validated(), $request->file('video'));
+        $payload = $request->validated();
+        if (! isset($payload['duration_seconds']) && isset($payload['duration'])) {
+            $payload['duration_seconds'] = $payload['duration'];
+        }
+        $res = $storyService->storeStory($clinicId, $payload, $request->file('video'));
 
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
+            if ($request->routeIs('mobile.doctor-admin.stories-upload.store') && $code === 201) {
+                $code = 200;
+            }
             return response()->json($res, $code);
         }
 

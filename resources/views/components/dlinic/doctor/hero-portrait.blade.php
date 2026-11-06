@@ -1,5 +1,5 @@
 @props([
-    'name' => 'طبيب العيادة المعالج',
+    'name' => 'د. سارة أحمد حسن',
     'avatar' => '/images/default-doctor.svg',
     'backUrl' => '/mobile/home',
 ])

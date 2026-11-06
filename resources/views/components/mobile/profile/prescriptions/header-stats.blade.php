@@ -15,6 +15,7 @@
                 <p class="text-[10px] text-clinic-muted font-medium mt-0.5">
                     لديك {{ $totalCount }} سجل روشتة. حالة الصرف تظهر فقط عند تسجيلها من العيادة.
                 </p>
+                <p class="text-[10px] font-black text-emerald-600 dark:text-emerald-400 mt-1">{{ $activeCount }} روشتات نشطة</p>
             </div>
         </div>
     </div>
@@ -27,6 +28,10 @@
             <span class="material-symbols-outlined text-[16px] text-clinic-primary">autorenew</span>
             <span>طلب تجديد روشتة</span>
         </a>
+        <button type="button" onclick="window.openPrescriptionUploadModal && window.openPrescriptionUploadModal()" class="bg-clinic-bg-subtle text-clinic-text border border-clinic-border text-[11px] font-black py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">upload_file</span>
+            <span>تصوير ورفع روشتة</span>
+        </button>
     </div>
     @endif
 </div>

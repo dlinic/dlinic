@@ -90,16 +90,29 @@ class BookingController extends Controller
         }
         $effectiveDoctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
 
+        $rawVisitType = (string) $request->query('visit_type', $request->query('consultation_type', ''));
+        $hasVideoEnabled = $clinic->hasVideoConsultationsEnabled();
+
+        $visitType = 'in_clinic';
+        if ($rawVisitType === 'home_visit') {
+            $visitType = 'home_visit';
+        } elseif (in_array($rawVisitType, ['online', 'video', 'video_call'], true) && $hasVideoEnabled) {
+            $visitType = 'video_call';
+        } elseif ($rescheduleAppointment?->consultation_type) {
+            $visitType = $rescheduleAppointment->consultation_type;
+        }
+
         $upcomingDates = $this->bookingService->getUpcomingDates(
             null,
             is_numeric($effectiveBranchId) ? (int) $effectiveBranchId : null,
-            $effectiveDoctorId
+            $effectiveDoctorId,
+            $visitType
         );
 
         $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? null;
         $selectedDate = $request->query('date') ?: ($rescheduleAppointment?->appointment_date?->format('Y-m-d') ?: $firstAvailableDate);
 
-        $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId, $effectiveDoctorId);
+        $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId, $effectiveDoctorId, $visitType);
 
         $patientUser = auth('patient')->user() ?? auth()->user();
         $defaultName = $patientUser?->name ?? '';
@@ -112,18 +125,6 @@ class BookingController extends Controller
             ->when($effectiveDoctorId, fn ($query) => $query->whereKey($effectiveDoctorId))
             ->first();
 
-        $rawVisitType = (string) $request->query('visit_type', '');
-        $hasVideoEnabled = $clinic->hasVideoConsultationsEnabled();
-
-        $visitType = 'in_clinic';
-        if ($rawVisitType === 'home_visit') {
-            $visitType = 'home_visit';
-        } elseif (in_array($rawVisitType, ['online', 'video', 'video_call'], true) && $hasVideoEnabled) {
-            $visitType = 'video_call';
-        } elseif ($rescheduleAppointment?->consultation_type) {
-            $visitType = $rescheduleAppointment->consultation_type;
-        }
-
         $videoFee = null;
         if ($hasVideoEnabled) {
             $videoFee = (float) (\Illuminate\Support\Facades\DB::table('clinic_video_settings')->where('clinic_id', $clinic->id)->value('consultation_fee') ?? 300.00);
@@ -134,6 +135,7 @@ class BookingController extends Controller
         return view('mobile.booking', [
             'clinic' => $clinic,
             'doctorName' => $doctor?->name ?? $clinic->doctor_name,
+            'doctor' => $doctor,
             'clinicName' => $clinic->name,
             'branches' => $branches,
             'services' => $services,
@@ -206,7 +208,10 @@ class BookingController extends Controller
         }
         $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 
-        $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId);
+        $rawVisitType = (string) $request->query('visit_type', $request->query('consultation_type', 'in_clinic'));
+        $visitType = in_array($rawVisitType, ['video_call', 'video', 'online'], true) ? 'video_call' : 'in_clinic';
+
+        $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId, $visitType);
 
         return response()->json([
             'status' => 'success',
@@ -230,7 +235,10 @@ class BookingController extends Controller
         }
         $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 
-        $upcomingDates = $this->bookingService->getUpcomingDates(null, $numericBranchId, $doctorId);
+        $rawVisitType = (string) $request->query('visit_type', $request->query('consultation_type', 'in_clinic'));
+        $visitType = in_array($rawVisitType, ['video_call', 'video', 'online'], true) ? 'video_call' : 'in_clinic';
+
+        $upcomingDates = $this->bookingService->getUpcomingDates(null, $numericBranchId, $doctorId, $visitType);
 
         $clinicId = \App\Models\Branch::whereKey($numericBranchId)->value('clinic_id');
 

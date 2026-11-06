@@ -55,7 +55,7 @@
                 <span class="text-[11px] font-bold text-clinic-text truncate">العيادة النشطة: {{ $patient['active_doctor']['name'] ?? 'غير محددة' }}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0 text-clinic-primary text-[10px] font-black">
-                <span>إدارة العيادات</span>
+                <span>تغيير</span>
                 <span class="material-symbols-outlined text-[14px] group-hover:-translate-x-0.5 transition-transform">chevron_left</span>
             </div>
         </a>

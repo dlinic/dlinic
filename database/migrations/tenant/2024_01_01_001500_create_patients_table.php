@@ -22,6 +22,8 @@ return new class extends Migration
                 $table->string('name'); // اسم المريض
                 $table->string('phone'); // رقم جوال المريض (يُستخدم للدخول عبر OTP)
                 $table->string('email')->nullable(); // البريد الإلكتروني
+                $table->string('locale', 10)->default('ar'); // لغة الواجهة المفضلة
+                $table->string('theme_mode', 20)->default('light'); // المظهر (فاتح / داكن)
                 $table->date('birth_date')->nullable(); // تاريخ الميلاد
                 $table->enum('gender', ['male', 'female'])->nullable(); // النوع
                 $table->unsignedTinyInteger('age')->nullable(); // السن

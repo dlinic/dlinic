@@ -21,5 +21,9 @@ class DatabaseSeeder extends Seeder
             ClinicSeeder::class,
             QaCategoriesSeeder::class,
         ]);
+
+        if ((bool) config('clinicflows.fixtures', false) && ! app()->environment('production')) {
+            $this->call(ClinicFlowBaselineSeeder::class);
+        }
     }
 }

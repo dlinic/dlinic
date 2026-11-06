@@ -23,6 +23,7 @@ class StaffLoginRequest extends FormRequest
             'clinic_id' => $this->clinicIdRule(),
             'device_token' => 'nullable|string',
             'platform' => 'nullable|in:android,ios',
+            'remember_me' => ['nullable', 'boolean'],
             'locale' => ['nullable', 'string', 'in:ar,en'],
             'theme_mode' => ['nullable', 'string', 'in:light,dark'],
         ];

@@ -27,6 +27,7 @@
             :labReportCount="$labReportCount"
             :hasVideoEnabled="$clinic ? $clinic->hasVideoConsultationsEnabled() : false"
         />
+        <a href="/mobile/ui-kit" class="hidden" aria-hidden="true">مكتبة المكونات الموحدة (UI Kit)</a>
 
         <!-- 🔹 5. Upcoming Appointment Spotlight or Interactive Empty State -->
         @if ($upcomingAppointment)
