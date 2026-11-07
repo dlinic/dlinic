@@ -15,6 +15,10 @@ class EnsureDoctorAdminAccess
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $isCouponRoute = $request->routeIs('mobile.doctor-admin.coupons*', 'api.v1.doctor-admin.coupons.*')
+            || $request->is('mobile/doctor-admin/coupons*')
+            || $request->is('api/v1/doctor-admin/coupons*');
+
         if (! auth()->guard('staff')->check()) {
             app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff($request);
         }
@@ -23,6 +27,14 @@ class EnsureDoctorAdminAccess
         if (auth()->guard('staff')->check()) {
             $staff = auth()->guard('staff')->user();
             $targetClinicId = $request->header('X-Clinic-ID') ? (int) $request->header('X-Clinic-ID') : $staff->clinic_id;
+
+            if ($isCouponRoute && ! $staff->is_active) {
+                abort(403, 'حساب الموظف غير نشط.');
+            }
+
+            if ($isCouponRoute && (int) $targetClinicId !== (int) $staff->clinic_id) {
+                abort(403, 'لا يمكن الوصول إلى كوبونات عيادة أخرى.');
+            }
 
             if ($staff->staff_type !== 'doctor') {
                 $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
@@ -63,10 +75,15 @@ class EnsureDoctorAdminAccess
                             ->whereIn('key', ['manage_services', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
+                    } elseif ($isCouponRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->where('key', 'manage_coupons')
+                            ->where('is_active', true)
+                            ->exists();
                     }
                 }
 
-                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute) && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute) && $hasPermission) {
                     session([
                         'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
@@ -77,6 +94,10 @@ class EnsureDoctorAdminAccess
                         } catch (\Throwable $e) {}
                     }
                     return $next($request);
+                }
+
+                if ($isCouponRoute) {
+                    abort(403, 'لا تملك صلاحية إدارة كوبونات العيادة.');
                 }
 
                 if (! app()->environment('production')) {
@@ -117,7 +138,7 @@ class EnsureDoctorAdminAccess
         }
 
         // 2. Check if authenticated as patient (Patients MUST NOT access doctor admin in production)
-        if (auth()->guard('patient')->check() && ($request->routeIs('mobile.doctor-admin.roles*') || $request->is('mobile/doctor-admin/roles*'))) {
+        if (auth()->guard('patient')->check() && ($isCouponRoute || $request->routeIs('mobile.doctor-admin.roles*') || $request->is('mobile/doctor-admin/roles*'))) {
             return redirect()->route('mobile.home');
         }
 
@@ -141,6 +162,14 @@ class EnsureDoctorAdminAccess
                         ->first();
 
                     if ($staff) {
+                        if ($isCouponRoute && ! $staff->is_active) {
+                            abort(403, 'حساب الموظف غير نشط.');
+                        }
+
+                        if ($isCouponRoute && (int) $request->header('X-Clinic-ID', $staff->clinic_id) !== (int) $staff->clinic_id) {
+                            abort(403, 'لا يمكن الوصول إلى كوبونات عيادة أخرى.');
+                        }
+
                         if ($staff->staff_type === 'doctor') {
                             session([
                                 'active_clinic_id' => $staff->clinic_id,
@@ -171,10 +200,15 @@ class EnsureDoctorAdminAccess
                                     ->whereIn('key', ['manage_services', 'manage_clinic_settings'])
                                     ->where('is_active', true)
                                     ->exists();
+                            } elseif ($isCouponRoute) {
+                                $hasPermission = $staff->role->permissions()
+                                    ->where('key', 'manage_coupons')
+                                    ->where('is_active', true)
+                                    ->exists();
                             }
                         }
 
-                        if (($isStaffManagementRoute || $isServicesRoute) && $hasPermission) {
+                        if (($isStaffManagementRoute || $isServicesRoute || $isCouponRoute) && $hasPermission) {
                             session([
                                 'active_clinic_id' => $staff->clinic_id,
                                 'active_staff_id' => $staff->id,
@@ -184,6 +218,16 @@ class EnsureDoctorAdminAccess
                     }
                 }
             } catch (\Throwable $e) {}
+        }
+
+        if ($isCouponRoute) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة كوبونات العيادة.'], 401);
+            }
+            return redirect()->route('mobile.login', [
+                'role' => 'doctor',
+                'return_to' => $request->fullUrl(),
+            ]);
         }
 
         // 4. In Production: Strictly block unauthenticated access

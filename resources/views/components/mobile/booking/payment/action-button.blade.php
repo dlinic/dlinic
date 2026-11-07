@@ -147,17 +147,6 @@
             }
         }
 
-        // For Paymob electronic channels: open in-app Paymob modal
-        if (currentMethod !== 'cash') {
-            window.dispatchEvent(new CustomEvent('paymob:open-iframe', {
-                detail: {
-                    method: currentMethod,
-                    total: currentTotal,
-                }
-            }));
-            return;
-        }
-
         if (btn) {
             btn.disabled = true;
             btn.classList.add('opacity-80', 'pointer-events-none');
@@ -201,10 +190,19 @@
                 coupon_code: currentCouponCode,
                 discount: currentDiscount
             })
-        }).catch(function(err) {
-            console.warn('[PaymentActionButton] Failed to persist payment method:', err);
-        }).finally(function() {
+        }).then(async function(response) {
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تأكيد الحجز.');
+            currentTotal = Number(result.total ?? currentTotal);
+            if (currentMethod !== 'cash') {
+                window.dispatchEvent(new CustomEvent('paymob:open-iframe', { detail: { method: currentMethod, total: currentTotal } }));
+                return;
+            }
             setTimeout(navigateToSuccess, 400);
+        }).catch(function(error) {
+            if (btn) { btn.disabled = false; btn.classList.remove('opacity-80', 'pointer-events-none'); }
+            if (btnText) btnText.textContent = `تأكيد الحجز (${currentTotal} ج.م)`;
+            if (window.showToast) window.showToast(error.message, 'error');
         });
     };
 

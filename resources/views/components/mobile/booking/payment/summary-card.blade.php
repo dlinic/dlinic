@@ -66,7 +66,7 @@
 
     window.addEventListener('payment:coupon-applied', function(e) {
         const discount = e.detail?.discountAmount || 0;
-        const newTotal = Math.max(0, baseTotal - discount);
+        const newTotal = Number.isFinite(Number(e.detail?.total)) ? Number(e.detail.total) : Math.max(0, baseTotal - discount);
         if (totalEl) totalEl.textContent = newTotal + ' ج.م';
         if (couponRow) couponRow.classList.remove('hidden');
         const discountEl = document.getElementById('coupon-discount-value');

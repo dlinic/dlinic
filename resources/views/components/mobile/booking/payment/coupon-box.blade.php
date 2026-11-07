@@ -1,117 +1,65 @@
 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border/80 shadow-xs space-y-3" id="coupon-box-wrapper">
-    <!-- Header -->
     <div class="flex items-center justify-between">
         <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[16px] text-clinic-primary">sell</span>
             <span>كوبون الخصم أو كود التخفيض</span>
         </h4>
-        <span id="coupon-status-badge" class="hidden text-[9px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-            مفعل 🎉
-        </span>
+        <span id="coupon-status-badge" class="hidden text-[9px] text-emerald-600 font-bold">مُفعّل</span>
     </div>
-
-    <!-- Input Row -->
     <div class="flex items-center gap-2">
-        <div class="relative flex-1">
-            <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-clinic-muted pointer-events-none">
-                local_activity
-            </span>
-            <input type="text"
-                   id="coupon-input"
-                   placeholder="أدخل كود الكوبون (مثال DLINIC50)"
-                   class="w-full bg-clinic-bg-subtle/80 border border-clinic-border rounded-2xl py-2.5 pr-9 pl-3 text-xs font-bold text-clinic-text placeholder:text-clinic-muted placeholder:font-normal focus:outline-hidden focus:border-clinic-primary transition-all font-mono uppercase tracking-wider text-right" />
-        </div>
-        <button type="button"
-                id="apply-coupon-btn"
-                class="px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl hover:bg-clinic-primary-hover active:scale-95 transition-all shadow-xs cursor-pointer shrink-0">
-            تطبيق
-        </button>
+        <input type="text" id="coupon-input" placeholder="أدخل كود الكوبون" class="w-full bg-clinic-bg-subtle/80 border border-clinic-border rounded-2xl py-2.5 px-3 text-xs font-bold font-mono uppercase" />
+        <button type="button" id="apply-coupon-btn" class="px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl">تطبيق</button>
     </div>
-
-    <!-- Quick Sample Suggestions -->
-    <div class="flex items-center gap-1.5 pt-0.5 text-[10px]" id="coupon-suggestions">
-        <span class="text-clinic-muted font-bold">كوبونات متاحة:</span>
-        <button type="button" class="coupon-chip px-2 py-0.5 bg-clinic-primary-light/60 dark:bg-clinic-primary/10 text-clinic-primary font-mono font-bold rounded-lg border border-clinic-primary/20 hover:border-clinic-primary active:scale-95 transition-all cursor-pointer" data-code="DLINIC50">
-            DLINIC50 — خصم 50 ج.م
-        </button>
-    </div>
+    <p id="coupon-error" class="hidden text-[10px] text-rose-600"></p>
 </div>
 
 <script>
 (function() {
-    const couponInput = document.getElementById('coupon-input');
-    const applyBtn = document.getElementById('apply-coupon-btn');
-    const statusBadge = document.getElementById('coupon-status-badge');
-    const chips = document.querySelectorAll('.coupon-chip');
+    const input = document.getElementById('coupon-input');
+    const button = document.getElementById('apply-coupon-btn');
+    const badge = document.getElementById('coupon-status-badge');
+    const errorEl = document.getElementById('coupon-error');
+    let applied = false;
+    let appliedDiscount = 0;
 
-    let isApplied = false;
-
-    chips.forEach(chip => {
-        chip.addEventListener('click', () => {
-            if (couponInput) {
-                couponInput.value = chip.dataset.code;
-                applyCoupon();
-            }
-        });
-    });
-
-    if (applyBtn) {
-        applyBtn.addEventListener('click', () => {
-            if (isApplied) {
-                removeCoupon();
-            } else {
-                applyCoupon();
-            }
-        });
-    }
-
-    function applyCoupon() {
-        const code = (couponInput?.value || '').trim().toUpperCase();
-        if (!code) {
-            if (window.showToast) window.showToast('يرجى كتابة كود الكوبون أولاً', 'warning');
+    button?.addEventListener('click', async function() {
+        if (applied) {
+            applied = false;
+            input.disabled = false;
+            input.value = '';
+            badge.classList.add('hidden');
+            button.textContent = 'تطبيق';
+            button.className = 'px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl';
+            window.dispatchEvent(new CustomEvent('payment:coupon-removed'));
             return;
         }
-
-        if (code === 'DLINIC50' || code === 'SAVE50' || code === 'HEALTH20') {
-            isApplied = true;
-            if (statusBadge) statusBadge.classList.remove('hidden');
-            if (couponInput) {
-                couponInput.disabled = true;
-                couponInput.classList.add('border-emerald-500', 'bg-emerald-500/5');
-            }
-            if (applyBtn) {
-                applyBtn.textContent = 'إلغاء';
-                applyBtn.className = 'px-4 py-2.5 bg-rose-500 text-white text-xs font-black rounded-2xl hover:bg-rose-600 active:scale-95 transition-all shadow-xs cursor-pointer shrink-0';
-            }
-
-            window.dispatchEvent(new CustomEvent('payment:coupon-applied', {
-                detail: { code: code, discountAmount: 50 }
-            }));
-
-            if (window.showToast) window.showToast('تم تطبيق كود الخصم بنجاح! تم خصم 50 ج.م 🎉', 'success');
-        } else {
-            if (window.showToast) window.showToast('كود الكوبون غير صحيح أو منتهي الصلاحية', 'error');
-        }
-    }
-
-    function removeCoupon() {
-        isApplied = false;
-        if (statusBadge) statusBadge.classList.add('hidden');
-        if (couponInput) {
-            couponInput.disabled = false;
-            couponInput.value = '';
-            couponInput.classList.remove('border-emerald-500', 'bg-emerald-500/5');
-        }
-        if (applyBtn) {
-            applyBtn.textContent = 'تطبيق';
-            applyBtn.className = 'px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl hover:bg-clinic-primary-hover active:scale-95 transition-all shadow-xs cursor-pointer shrink-0';
-        }
-
-        window.dispatchEvent(new CustomEvent('payment:coupon-removed', {
-            detail: { discountAmount: 50 }
-        }));
-
-        if (window.showToast) window.showToast('تم إلغاء كود الخصم', 'info');
-    }
+        const code = (input?.value || '').trim().toUpperCase();
+        if (!code) { if (window.showToast) window.showToast('اكتب كود الكوبون أولاً', 'warning'); return; }
+        const params = new URLSearchParams(window.location.search);
+        const clinicId = localStorage.getItem('myclinic_clinic_id') || '';
+        button.disabled = true;
+        errorEl.classList.add('hidden');
+        try {
+            const response = await fetch('/mobile/booking/payment/coupon', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', ...(clinicId ? { 'X-Clinic-ID': clinicId } : {}) },
+                body: JSON.stringify({ booking_code: params.get('booking_code') || params.get('code'), appointment_id: params.get('appointment_id'), coupon_code: code })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || 'الكوبون غير صالح.');
+            applied = true;
+            appliedDiscount = Number(result.data.discount_amount || 0);
+            input.disabled = true;
+            badge.classList.remove('hidden');
+            button.textContent = 'إلغاء';
+            button.className = 'px-4 py-2.5 bg-rose-500 text-white text-xs font-black rounded-2xl';
+            window.dispatchEvent(new CustomEvent('payment:coupon-applied', { detail: { code: result.data.code, discountAmount: appliedDiscount, total: result.data.total } }));
+            if (window.showToast) window.showToast('تم التحقق من الكوبون وتطبيق الخصم.', 'success');
+        } catch (error) {
+            errorEl.textContent = error.message;
+            errorEl.classList.remove('hidden');
+            if (window.showToast) window.showToast(error.message, 'error');
+        } finally { button.disabled = false; }
+    });
 })();
 </script>

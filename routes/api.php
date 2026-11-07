@@ -24,6 +24,18 @@ Route::get('/health', function () {
     return response()->json(['status' => 'healthy', 'timestamp' => now()->toIso8601String()]);
 });
 
+Route::middleware(['web', \App\Http\Middleware\EnsureDoctorAdminAccess::class])
+    ->prefix('v1/doctor-admin/coupons')
+    ->name('api.v1.doctor-admin.coupons.')
+    ->controller(\App\Http\Controllers\Api\DoctorAdminCouponController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+        Route::patch('/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->name('toggle-status');
+    });
+
 /*
 |--------------------------------------------------------------------------
 | Telehealth Q&A APIs (Patient & Consultation Portal)
