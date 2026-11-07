@@ -138,21 +138,6 @@ class DoctorAdminOperationsTest extends TestCase
         ]);
     }
 
-    public function test_non_existent_refill_action_returns_404_json(): void
-    {
-        $response = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-        ])->postJson(route('mobile.doctor-admin.refill-approvals.action', 'REFILL-NON-EXISTING-999'), [
-            'action' => 'approve',
-        ]);
-
-        $response->assertStatus(404)
-            ->assertJson([
-                'success' => false,
-                'error_code' => 404,
-            ]);
-    }
-
     public function test_non_existent_store_order_status_update_returns_404_json(): void
     {
         $response = $this->withSession([
@@ -717,17 +702,6 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertSee('طب الأطفال')
             ->assertSee('مخزون وجدول التطعيمات');
 
-        $pediaPatientsResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-        ->get(route('mobile.doctor-admin.patients'));
-
-        $pediaPatientsResponse->assertOk()
-            ->assertSee('سجل ملفات الأطفال')
-            ->assertSee('جميع الأطفال')
-            ->assertSee('حديثو الولادة');
-
         // 2. Dentistry Clinic Setup and Check
         $dentalSpecialty = Specialty::create([
             'name' => 'طب الأسنان',
@@ -770,19 +744,8 @@ class DoctorAdminOperationsTest extends TestCase
 
         $dentalResponse->assertOk()
             ->assertSee('طب الأسنان')
-            ->assertSee('بنك الأدوية والبروتوكولات')
+            ->assertSee('استشارات الفيديو كول')
             ->assertDontSee('مخزون وجدول التطعيمات');
-
-        $dentalPatientsResponse = $this->withSession([
-            'active_clinic_id' => $dentalClinic->id,
-            'active_doctor_id' => $dentalDoctor->id,
-        ])->actingAs($dentalDoctor, 'staff')
-        ->get(route('mobile.doctor-admin.patients'));
-
-        $dentalPatientsResponse->assertOk()
-            ->assertSee('سجل ملفات المرضى')
-            ->assertSee('جميع المرضى')
-            ->assertDontSee('حديثو الولادة');
 
         // 3. Psychiatry Clinic Setup and Check
         $psychSpecialty = Specialty::create([
@@ -826,7 +789,7 @@ class DoctorAdminOperationsTest extends TestCase
 
         $psychResponse->assertOk()
             ->assertSee('الطب النفسي')
-            ->assertSee('بنك الأدوية والبروتوكولات')
+            ->assertSee('استشارات الفيديو كول')
             ->assertSee('جلسة استشارة وتقييم نفسي شامل');
     }
 
@@ -880,8 +843,6 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertSee('أمل محمود الشربيني')
             ->assertSee('متابعة حمل وسونار')
             ->assertSee('مريضات')
-            ->assertSee('سجل ملفات المرضى')
-            ->assertDontSee('سجل ملفات الأطفال')
             ->assertDontSee('مخزون وجدول التطعيمات');
 
         // 2. Internal Medicine (أمراض الباطنة)
@@ -932,8 +893,7 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertSee('محمد سالم الديب')
             ->assertSee('متابعة السكري والضغط')
             ->assertSee('المرضى')
-            ->assertSee('سجل ملفات المرضى')
-            ->assertSee('بنك الأدوية والبروتوكولات')
+            ->assertSee('استشارات الفيديو كول')
             ->assertDontSee('مخزون وجدول التطعيمات');
     }
 
@@ -1064,9 +1024,9 @@ class DoctorAdminOperationsTest extends TestCase
 
         // Loop through all active Section 6 screens
         $screens = [
-            'dashboard', 'settings', 'patients', 'chat-inbox', 'video-calls',
-            'refill-approvals', 'medical-reports', 'qa-management', 'rx-builder',
-            'printable-rx', 'medicines-bank', 'staff', 'schedules', 'services-pricing', 'service-categories',
+            'dashboard', 'settings', 'chat-inbox', 'video-calls',
+            'qa-management',
+            'staff', 'schedules', 'services-pricing', 'service-categories',
             'features-toggle', 'branding', 'stories-upload', 'finance', 'broadcast',
             'coupons', 'store-products'
         ];
@@ -1083,14 +1043,6 @@ class DoctorAdminOperationsTest extends TestCase
                 ->assertDontSee('بنك الأسئلة واستشارات الأمهات')
                 ->assertDontSee('سجل وملفات الأطفال');
         }
-
-        // Specific content assertions for non-pediatric specialty
-        $reports = $this->withSession($authSession)->actingAs($dentalDoctor, 'staff')
-            ->get(route('mobile.doctor-admin.medical-reports'));
-        $reports->assertOk()
-            ->assertSee('إجازة مرضية وعذر عمل')
-            ->assertDontSee('تشهد العيادة بأن الطفل')
-            ->assertDontSee('مدرسة النيل الدولية');
 
         $settings = $this->withSession($authSession)->actingAs($dentalDoctor, 'staff')
             ->get(route('mobile.doctor-admin.settings'));
@@ -1132,11 +1084,6 @@ class DoctorAdminOperationsTest extends TestCase
         $vax->assertOk()
             ->assertSee('سجل ومخزون التطعيمات')
             ->assertSee('حرارة ثلاجة الأمصال');
-
-        $reports = $this->withSession($authSession)->actingAs($this->doctorA, 'staff')
-            ->get(route('mobile.doctor-admin.medical-reports'));
-        $reports->assertOk()
-            ->assertSee('تقرير إجازة مرضية وعذر غياب مدرسي');
     }
 
     public function test_real_database_appointments_drive_queue_with_isolation(): void

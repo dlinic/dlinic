@@ -111,9 +111,9 @@
 
                             <div class="action-buttons-container flex items-center gap-1.5">
                                 @if ($isInside)
-                                    <a href="{{ route('mobile.doctor-admin.rx-builder', ['ticket' => $qp['ticket']]) }}" class="h-8 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="بدء الفحص والروشتة">
-                                        <span class="material-symbols-outlined text-[15px]">stethoscope</span>
-                                        <span>جلسة الكشف</span>
+                                    <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="h-8 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="محادثة المريض">
+                                        <span class="material-symbols-outlined text-[15px]">chat</span>
+                                        <span>المحادثة</span>
                                     </a>
 
                                     <button type="button" onclick="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="إنهاء الكشف والخروج">
@@ -369,9 +369,9 @@
                 const actionsContainer = currentCard.querySelector('.action-buttons-container');
                 if (actionsContainer) {
                     actionsContainer.innerHTML = `
-                        <a href="/mobile/doctor-admin/rx-builder?ticket=${ticket}" class="h-8 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="بدء الفحص والروشتة">
-                            <span class="material-symbols-outlined text-[15px]">stethoscope</span>
-                            <span>جلسة الكشف</span>
+                        <a href="/mobile/doctor-admin/chat-inbox" class="h-8 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="محادثة المريض">
+                            <span class="material-symbols-outlined text-[15px]">chat</span>
+                            <span>المحادثة</span>
                         </a>
                         <button type="button" onclick="finishExamination('${ticket}', '${name}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="إنهاء الكشف والخروج">
                             <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>

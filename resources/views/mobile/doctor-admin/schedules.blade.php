@@ -1,4 +1,4 @@
-<x-mobile.layout :activeTab="'settings'">
+<x-mobile.layout :activeTab="'schedules'">
     <x-slot:title>مواعيد العمل والفروع | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
