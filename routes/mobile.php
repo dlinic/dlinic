@@ -155,6 +155,9 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
             ? $clinic->branches()->where('status', 'active')->orderBy('name')->get()
             : collect();
         $services = $bookingService->getAvailableServices($clinic?->id);
+        $services = array_values(array_filter($services, function ($service) {
+            return !isset($service['is_active']) || (bool) $service['is_active'] === true;
+        }));
 
         foreach ($services as &$service) {
             $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
@@ -183,7 +186,18 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         $clinic = $rawClinicId
             ? \App\Models\Clinic::whereKey((int) $rawClinicId)->where('status', 'active')->first()
             : null;
+
+        // Fallback to active clinic in preview/simulator or single clinic mode
+        if (! $clinic && (! app()->environment('production') || config('clinicapps.app_mode') === 'single_clinic')) {
+            $clinic = \App\Models\Clinic::where('status', 'active')->first();
+        }
+
         $services = $bookingService->getAvailableServices($clinic?->id);
+
+        // التأكد التام من استبعاد أي خدمة غير مفعلة من العرض للمريض
+        $services = array_values(array_filter($services, function ($service) {
+            return !isset($service['is_active']) || (bool) $service['is_active'] === true;
+        }));
 
         foreach ($services as &$service) {
             $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
@@ -328,6 +342,11 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::post('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveFeaturesToggle'])->name('doctor-admin.features-toggle.save');
         Route::get('/doctor-admin/schedules', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'schedules'])->name('doctor-admin.schedules');
         Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
+        Route::get('/doctor-admin/service-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'serviceCategories'])->name('doctor-admin.service-categories');
+        Route::post('/doctor-admin/service-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeServiceCategory'])->name('doctor-admin.service-categories.store');
+        Route::match(['put', 'patch', 'post'], '/doctor-admin/service-categories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateServiceCategory'])->name('doctor-admin.service-categories.update');
+        Route::delete('/doctor-admin/service-categories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteServiceCategory'])->name('doctor-admin.service-categories.delete');
+        Route::post('/doctor-admin/service-categories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteServiceCategory'])->name('doctor-admin.service-categories.delete-post');
         Route::post('/doctor-admin/services', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeService'])->name('doctor-admin.services.store');
         Route::put('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateService'])->name('doctor-admin.services.update');
         Route::delete('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteService'])->name('doctor-admin.services.delete');

@@ -63,6 +63,10 @@ class BranchController extends Controller
             ], 404);
         }
 
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+        } catch (\Throwable $e) {}
+
         $branches = $this->branchService->getActiveBranches((int) $clinic->id);
 
         return response()->json([
@@ -117,6 +121,10 @@ class BranchController extends Controller
             ], 404);
         }
 
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+        } catch (\Throwable $e) {}
+
         $doctorId = $request->filled('doctor_id') ? $request->integer('doctor_id') : null;
         $branches = $this->branchService->getActiveBranchesForPatient((int) $clinic->id, $doctorId);
 
@@ -169,6 +177,10 @@ class BranchController extends Controller
             ], 404);
         }
 
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+        } catch (\Throwable $e) {}
+
         $branch = $this->branchService->createBranch((int) $clinic->id, $request->validated(), $user);
 
         return response()->json([
@@ -219,6 +231,10 @@ class BranchController extends Controller
                 'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
             ], 404);
         }
+
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+        } catch (\Throwable $e) {}
 
         $doctorId = $request->filled('doctor_id') ? (int) $request->input('doctor_id') : null;
         $branchesData = $this->branchService->getBranchesWithSchedules((int) $clinic->id, $doctorId);
@@ -274,6 +290,10 @@ class BranchController extends Controller
                 'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
             ], 404);
         }
+
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+        } catch (\Throwable $e) {}
 
         $doctorId = $request->filled('clinic_staff_id') ? (int) $request->input('clinic_staff_id') : null;
 

@@ -7,7 +7,11 @@
         || request()->cookie('is_native_app') === '1'
         || request()->has('native');
 
-    if ($isMobileDevice || !request()->has('simulator')) {
+    $isSimulatorActive = request()->has('simulator')
+        ? (request('simulator') !== '0' && request('simulator') !== 'false')
+        : (session('mobile_simulator_active', request()->cookie('mobile_simulator_active') === '1'));
+
+    if ($isMobileDevice || !$isSimulatorActive) {
         return;
     }
 
@@ -142,8 +146,8 @@
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
             'color' => 'blue',
-            'completed' => $hasVaccinesSidebar ? 27 : 26,
-            'total' => $hasVaccinesSidebar ? 27 : 26,
+            'completed' => $hasVaccinesSidebar ? 28 : 27,
+            'total' => $hasVaccinesSidebar ? 28 : 27,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
             'screens' => array_values(array_filter([
                 ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
@@ -161,6 +165,7 @@
                 ['name' => '13_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'completed', 'icon' => 'group'],
                 ['name' => '14_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'completed', 'icon' => 'apartment'],
                 ['name' => '15_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'completed', 'icon' => 'sell'],
+                ['name' => '15b_DoctorServiceCategoriesScreen', 'label' => 'تصنيفات الخدمات', 'url' => '/mobile/doctor-admin/service-categories', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '16_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'completed', 'icon' => 'toggle_on'],
                 ['name' => '17_AppBrandingCustomizerScreen', 'label' => 'تخصيص هوية وألوان التطبيق', 'url' => '/mobile/doctor-admin/branding', 'status' => 'completed', 'icon' => 'palette'],
                 ['name' => '17b_ClinicVideoCategoriesScreen', 'label' => 'تصنيفات الفيديوهات', 'url' => '/mobile/doctor-admin/video-categories', 'status' => 'completed', 'icon' => 'category'],
@@ -281,7 +286,15 @@
                             $isCompleted = $screen['status'] === 'completed';
                         @endphp
 
-                        <a href="{{ $screen['url'] }}"
+                        @php
+                            $targetUrl = $screen['url'];
+                            if ($targetUrl !== '#' && $isSimulatorActive && !str_contains($targetUrl, 'simulator=')) {
+                                $separator = str_contains($targetUrl, '?') ? '&' : '?';
+                                $targetUrl .= $separator . 'simulator=1';
+                            }
+                        @endphp
+
+                        <a href="{{ $targetUrl }}"
                            class="desktop-screen-item flex items-center justify-between p-2 rounded-xl {{ $isCurrent ? 'bg-clinic-primary text-white shadow-md font-black' : 'bg-slate-950/40 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800/60 hover:border-clinic-primary/40' }} transition-all group cursor-pointer"
                            data-screen-name="{{ $screen['name'] }} {{ $screen['label'] }}">
                             <div class="flex items-center gap-2 min-w-0">
@@ -327,7 +340,7 @@
             <span class="material-symbols-outlined text-[14px]">auto_stories</span>
             <span>فتح Storybook التفاعلي (6006)</span>
         </a>
-        <a href="/mobile/home" title="العودة للرئيسية"
+        <a href="{{ $isSimulatorActive ? '/mobile/home?simulator=1' : '/mobile/home' }}" title="العودة للرئيسية"
            class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-clinic-primary hover:text-white text-slate-300 border border-slate-700 transition-all active:scale-98">
             <span class="material-symbols-outlined text-[15px]">home</span>
         </a>

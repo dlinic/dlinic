@@ -471,6 +471,14 @@
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
+
+                        <a href="{{ route('mobile.doctor-admin.service-categories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px] text-amber-500">category</span>
+                                <span class="text-xs font-bold text-clinic-text">إدارة تصنيفات الخدمات الطبية</span>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </a>
                     </div>
                 </div>
 

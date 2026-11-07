@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ==============================================================================
  * 📱 Mobile Application Base Entry Point
  * ==============================================================================
@@ -16,7 +16,7 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
-import { initInFrameNavigator, prefetchUrl } from './services/inFrameNavigator.js';
+import { initInFrameNavigator } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
 import { api, getAuthToken, getAuthUser, getClinicId, authService, clearAuthData } from './services/apiService.js';
 import { t, getLocale, getDirection, isRtl } from './services/i18n.js';
@@ -70,6 +70,15 @@ window.removeDeviceTokenFromBackend = removeDeviceTokenFromBackend;
 
 // Automatically initialize core mobile systems on DOM Ready
 function setupGlobalMobileBehaviors() {
+    if (window.__mobileBehaviorsInitialized) {
+        routeCurrentPage();
+        if (typeof window.updateThemeIcons === 'function') {
+            window.updateThemeIcons();
+        }
+        return;
+    }
+    window.__mobileBehaviorsInitialized = true;
+
     // 1. Initialize Theme (Dark/Light mode & custom branding)
     initTheme();
 
@@ -108,7 +117,7 @@ function setupGlobalMobileBehaviors() {
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();
 
-    // 5. Intelligent Fast Prefetching on Hover/Touch to eliminate navigation lag
+    // 5. Intelligent Fast Prefetching on Hover/Touch (safely disabled on local dev to prevent choking single-threaded server)
     setupLinkPrefetcher();
 
     // 6. Zero-Flash In-Frame SPA Navigator
@@ -159,34 +168,51 @@ function setupGlobalMobileBehaviors() {
 }
 
 function setupLinkPrefetcher() {
-    const prefetch = (anchor) => {
-        if (!anchor) return;
-        const href = anchor.getAttribute('href');
-        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
-        try {
-            const url = new URL(href, window.location.origin).href;
-            prefetchUrl(url);
-        } catch (_) {}
+    if (window.__prefetcherInitialized) return;
+    window.__prefetcherInitialized = true;
+
+    // In local development, completely bypass document prefetching.
+    // The PHP built-in web server (php artisan serve) is single-threaded.
+    // Prefetching dozens of sidebar links on hover locks the PHP process and causes severe lag/freezing.
+    const isLocalDev = window.location.hostname === 'localhost' ||
+                       window.location.hostname === '127.0.0.1' ||
+                       window.location.hostname === '10.0.2.2' ||
+                       window.location.port === '8000' ||
+                       window.location.port === '8002' ||
+                       window.location.port === '5173';
+
+    if (isLocalDev) {
+        return;
+    }
+
+    const prefetchedUrls = new Set();
+    let hoverTimer = null;
+
+    const prefetch = (url) => {
+        if (!url || prefetchedUrls.has(url)) return;
+        if (!url.startsWith('/mobile') && !url.startsWith(window.location.origin + '/mobile')) return;
+        prefetchedUrls.add(url);
+
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = url;
+        link.as = 'document';
+        document.head.appendChild(link);
     };
 
     document.addEventListener('mouseover', (e) => {
-        prefetch(e.target.closest('a[href]'));
+        const anchor = e.target.closest('a[href]');
+        if (anchor) {
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => {
+                prefetch(anchor.getAttribute('href'));
+            }, 300);
+        }
     }, { passive: true });
 
-    document.addEventListener('touchstart', (e) => {
-        prefetch(e.target.closest('a[href]'));
+    document.addEventListener('mouseout', () => {
+        clearTimeout(hoverTimer);
     }, { passive: true });
-
-    // Preload bottom navigation tabs during idle time for instant (0ms) switching
-    const preloadNavTabs = () => {
-        document.querySelectorAll('#mobile-footer-container a[href]').forEach(prefetch);
-    };
-
-    if (typeof requestIdleCallback !== 'undefined') {
-        requestIdleCallback(preloadNavTabs, { timeout: 1500 });
-    } else {
-        setTimeout(preloadNavTabs, 600);
-    }
 }
 
 if (document.readyState === 'loading') {

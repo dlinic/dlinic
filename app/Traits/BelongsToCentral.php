@@ -20,15 +20,8 @@ trait BelongsToCentral
 
         try {
             $centralConn = (string) config('tenancy.central_connection', 'central');
-            $centralDriver = config("database.connections.{$centralConn}.driver");
-            $defaultDriver = config('database.connections.'.config('database.default').'.driver');
-
-            if ($centralDriver === 'sqlite' || $defaultDriver === 'sqlite' || config('database.default') === 'sqlite') {
-                return null;
-            }
-
-            if (\Illuminate\Support\Facades\DB::connection()->getDriverName() === 'sqlite') {
-                return null;
+            if (config("database.connections.{$centralConn}")) {
+                return $centralConn;
             }
         } catch (\Throwable $e) {
             return null;

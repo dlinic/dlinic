@@ -1066,7 +1066,7 @@ class DoctorAdminOperationsTest extends TestCase
         $screens = [
             'dashboard', 'settings', 'patients', 'chat-inbox', 'video-calls',
             'refill-approvals', 'medical-reports', 'qa-management', 'rx-builder',
-            'printable-rx', 'medicines-bank', 'staff', 'schedules', 'services-pricing',
+            'printable-rx', 'medicines-bank', 'staff', 'schedules', 'services-pricing', 'service-categories',
             'features-toggle', 'branding', 'stories-upload', 'finance', 'broadcast',
             'coupons', 'store-products'
         ];

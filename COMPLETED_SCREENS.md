@@ -228,6 +228,22 @@
 
 ---
 
+### 4. 👨‍⚕️ لوحة تحكم الطبيب وطاقم العيادة (Doctor Hub & Admin Portal)
+
+#### 1️⃣5️⃣ تصنيفات الخدمات الطبية (Service Categories Screen)
+* **المسار (Route)**: `/mobile/doctor-admin/service-categories`
+* **الصلاحية والأمان**: الطبيب وطاقم العيادة المصرح لهم (`manage_services` / `manage_clinic_settings`).
+* **جدول البيانات**: جدول `categories` (حقل `name` وعزل العيادة `clinic_id`).
+* **الهيدرز المرسلة**: دعم وإلزام هيدر العيادة `X-Clinic-ID` و `Authorization Bearer Token` و `X-CSRF-TOKEN`.
+* **ملف الواجهة (Blade View)**: [`resources/views/mobile/doctor-admin/service-categories.blade.php`](file:///home/mosaber/laravel_projects/my_clinic/resources/views/mobile/doctor-admin/service-categories.blade.php)
+* **النوافذ المنبثقة (Popups)**:
+  - مودال منبثق (Popup 1) لإضافة وتعديل التصنيف مع حقل `name` فقط وزر الحفظ التفاعلي.
+  - مودال منبثق (Popup 2) لتأكيد الحذف وحماية البيانات من حذف التصنيفات المرتبطة بخدمات.
+* **شاشة Storybook**: [`stories/doctor_admin/07b_DoctorServiceCategoriesScreen.stories.js`](file:///home/mosaber/laravel_projects/my_clinic/stories/doctor_admin/07b_DoctorServiceCategoriesScreen.stories.js)
+* **ملف الاختبارات (Feature Tests)**: [`tests/Feature/DoctorServiceCategoriesTest.php`](file:///home/mosaber/laravel_projects/my_clinic/tests/Feature/DoctorServiceCategoriesTest.php) (9 اختبارات ناجحة 100%).
+
+---
+
 ## 🎯 معايير الجودة الثابتة المطبقة في كل شاشة
 - [x] **تسميات واضحة باللغة العربية (RTL First)**
 - [x] **تصميم ذري خفيف وقابل لإعادة الاستخدام (Thin Blade Components)**

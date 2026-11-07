@@ -16,6 +16,7 @@ class ClinicFeature extends Model
         'clinic_id',
         'feature_id',
         'is_enabled',
+        'is_active',
         'price',
         'enabled_at',
         'disabled_at',
@@ -24,6 +25,7 @@ class ClinicFeature extends Model
 
     protected $casts = [
         'is_enabled' => 'boolean',
+        'is_active' => 'boolean',
         'price' => 'decimal:2',
         'enabled_at' => 'datetime',
         'disabled_at' => 'datetime',

@@ -58,6 +58,30 @@ class FeatureSeeder extends Seeder
                 'price_type' => 'monthly',
                 'is_active' => true,
             ],
+            [
+                'name' => 'شاشة الطابور اللحظي الذكي',
+                'key' => 'smart-queue',
+                'description' => 'إظهار ترتيب المريض التقديري وزمن الانتظار المتوقع عبر التطبيق.',
+                'price' => 250.00,
+                'price_type' => 'monthly',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'المحادثة الطبية السريعة',
+                'key' => 'medical-chat',
+                'description' => 'تواصل ومحادثة فورية مع المريض وإرسال صور الفحوصات والتقارير الطبية.',
+                'price' => 350.00,
+                'price_type' => 'monthly',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'كوبونات الخصم والعروض الترويجية',
+                'key' => 'discount-coupons',
+                'description' => 'إتاحة إنشاء وتطبيق أكواد الخصم والعروض الترويجية عند تأكيد الحجز.',
+                'price' => 200.00,
+                'price_type' => 'monthly',
+                'is_active' => true,
+            ],
         ];
 
         foreach ($features as $feature) {

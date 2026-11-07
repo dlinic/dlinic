@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>تسعير وإدارة الخدمات الطبية - عيادة الطبيب</x-slot:title>
 
-    <div class="min-h-full flex flex-col select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col select-none relative bg-clinic-bg" id="services-pricing-root">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تسعير وإدارة الخدمات" subtitle="الخدمات الطبية والأسعار وفروع العيادة" :showMenu="true" :showThemeToggle="false" />
 
         <div class="p-4 space-y-4 pb-28 text-right">
 
-            {{-- رسالة النجاح عند الحفظ أو التعديل --}}
+            {{-- رسالة النجاح عند الحفظ أو التعديل (SSR Fallback) --}}
             @if (session('status'))
                 <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2">
                     <span class="material-symbols-outlined text-base">check_circle</span>
@@ -14,7 +14,7 @@
                 </div>
             @endif
 
-            {{-- عرض أخطاء الـ Validation إن وُجدت --}}
+            {{-- عرض أخطاء الـ Validation إن وُجدت (SSR Fallback) --}}
             @if ($errors->any())
                 <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1">
                     @foreach ($errors->all() as $error)
@@ -34,7 +34,7 @@
                     </div>
                     <div>
                         <span class="text-[10px] text-clinic-muted block font-medium">إجمالي الخدمات</span>
-                        <span class="text-sm font-black text-clinic-text">{{ count($data['services']) }}</span>
+                        <span class="text-sm font-black text-clinic-text" id="stat-total-services">{{ count($data['services'] ?? []) }}</span>
                     </div>
                 </div>
 
@@ -44,102 +44,170 @@
                     </div>
                     <div>
                         <span class="text-[10px] text-clinic-muted block font-medium">الخدمات المفعّلة</span>
-                        <span class="text-sm font-black text-clinic-text">
-                            {{ $data['services']->where('is_active', true)->count() }}
+                        <span class="text-sm font-black text-clinic-text" id="stat-active-services">
+                            {{ ($data['services'] ?? collect())->where('is_active', true)->count() }}
                         </span>
                     </div>
                 </div>
             </div>
 
-            {{-- قائمة الخدمات --}}
-            <div class="space-y-3">
+            {{-- شريط البحث وتحديث الـ API --}}
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                    <input type="text" id="services-search-input" oninput="filterServices()" placeholder="ابحث باسم الخدمة، الوصف، أو التصنيف..." class="w-full bg-clinic-card border border-clinic-border rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary shadow-2xs transition-all" />
+                    <span class="material-symbols-outlined absolute left-3 top-2.5 text-clinic-muted text-base pointer-events-none">search</span>
+                </div>
+                <button type="button" onclick="fetchServicesFromApi(true)" title="تحديث من API" class="w-10 h-10 rounded-2xl bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/40 flex items-center justify-center transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95">
+                    <span class="material-symbols-outlined text-lg transition-transform" id="refresh-icon">sync</span>
+                </button>
+            </div>
+
+            {{-- قائمة تصنيفات سريعة للفلترة (Pills) --}}
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none" id="category-filter-pills">
+                <a href="{{ route('mobile.doctor-admin.service-categories') }}" class="px-2.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500 hover:text-white flex items-center gap-1" title="إدارة تصنيفات الخدمات">
+                    <span class="material-symbols-outlined text-[13px]">category</span>
+                    <span>تصنيفات الخدمات</span>
+                </a>
+                <button type="button" onclick="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 bg-clinic-primary text-white shadow-2xs">
+                    الكل (<span id="count-cat-all">{{ count($data['services'] ?? []) }}</span>)
+                </button>
+                @foreach ($data['categories'] ?? [] as $cat)
+                    <button type="button" onclick="selectCategoryFilter({{ $cat->id }})" data-cat-id="{{ $cat->id }}" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer shrink-0 bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text hover:border-clinic-primary/30">
+                        {{ $cat->name }}
+                    </button>
+                @endforeach
+            </div>
+
+            {{-- حاوية قائمة الخدمات --}}
+            <div class="space-y-3" id="services-container">
                 <div class="flex items-center justify-between px-1">
                     <h3 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-base text-clinic-primary">receipt_long</span>
                         <span>قائمة الخدمات الطبية</span>
                     </h3>
-                    <span class="text-[10px] font-bold text-clinic-muted">مرتبة بالأحدث</span>
+                    <span class="text-[10px] font-bold text-clinic-muted" id="services-counter-badge">مرتبة بالأحدث</span>
                 </div>
 
-                @forelse ($data['services'] as $srv)
-                    <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 transition-all">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="space-y-1 flex-1 min-w-0">
-                                <h4 class="text-xs font-black text-clinic-text truncate">{{ $srv->title }}</h4>
-                                
-                                {{-- شارة الفرع (كل الفروع أو فرع محدد) --}}
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    @if ($srv->branch_id && $srv->branch)
-                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-text border border-clinic-border">
-                                            <span class="material-symbols-outlined text-[12px] text-clinic-primary">location_on</span>
-                                            <span>{{ $srv->branch->name }}</span>
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                                            <span class="material-symbols-outlined text-[12px]">domain</span>
-                                            <span>جميع فروع العيادة</span>
-                                        </span>
-                                    @endif
+                {{-- الحاوية الديناميكية للبطاقات --}}
+                <div id="services-cards-wrapper" class="space-y-3">
+                    @forelse ($data['services'] ?? [] as $srv)
+                        <div class="service-card bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 transition-all" data-id="{{ $srv->id }}" data-category-id="{{ $srv->category_id ?? '' }}" data-branch-id="{{ $srv->branch_id ?? '' }}">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="space-y-1.5 flex-1 min-w-0">
+                                    <h4 class="text-xs font-black text-clinic-text truncate">{{ $srv->title }}</h4>
+                                    
+                                    {{-- الشارات: الفرع، التصنيف، المدة التقديرية، حالة النشاط --}}
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        {{-- شارة الفرع --}}
+                                        @if ($srv->branch_id && $srv->branch)
+                                            <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-text border border-clinic-border">
+                                                <span class="material-symbols-outlined text-[12px] text-clinic-primary">location_on</span>
+                                                <span>{{ $srv->branch->name }}</span>
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                                                <span class="material-symbols-outlined text-[12px]">domain</span>
+                                                <span>جميع الفروع</span>
+                                            </span>
+                                        @endif
 
-                                    {{-- شارة حالة النشاط --}}
-                                    @if ($srv->is_active)
-                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                            <span>مفعّلة</span>
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                            <span>معطّلة</span>
-                                        </span>
-                                    @endif
+                                        {{-- شارة التصنيف --}}
+                                        @if ($srv->category)
+                                            <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                                                <span class="material-symbols-outlined text-[12px]">category</span>
+                                                <span>{{ $srv->category->name }}</span>
+                                            </span>
+                                        @endif
+
+                                        {{-- شارة المدة التقديرية للكشف --}}
+                                        @if ($srv->estimated_duration)
+                                            <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                                <span class="material-symbols-outlined text-[12px]">schedule</span>
+                                                <span>{{ $srv->estimated_duration }}</span>
+                                            </span>
+                                        @endif
+
+                                        {{-- شارة حالة النشاط --}}
+                                        @if ($srv->is_active)
+                                            <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                <span>مفعّلة</span>
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                <span>معطّلة</span>
+                                            </span>
+                                        @endif
+                                    </div>
                                 </div>
+
+                                {{-- سعر الخدمة --}}
+                                <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1.5 rounded-xl shrink-0">
+                                    {{ number_format((float) $srv->price, 0) }} ج.م
+                                </span>
                             </div>
 
-                            {{-- سعر الخدمة --}}
-                            <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1.5 rounded-xl shrink-0">
-                                {{ number_format((float) $srv->price, 0) }} ج.م
-                            </span>
-                        </div>
+                            {{-- وصف الخدمة إن وجد --}}
+                            @if (!empty($srv->description))
+                                <div class="text-[10px] font-medium text-clinic-muted leading-relaxed pt-1 border-t border-clinic-border/40">
+                                    {{ $srv->description }}
+                                </div>
+                            @endif
 
-                        {{-- أزرار الإجراءات السريعة (تعديل / تفعيل / حذف) --}}
-                        <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-clinic-border/60">
-                            {{-- زر تبديل الحالة (Toggle Status) --}}
-                            <form action="{{ route('mobile.doctor-admin.services.toggle-status', $srv->id) }}" method="POST" class="inline">
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit" class="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer {{ $srv->is_active ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20' }}" title="{{ $srv->is_active ? 'تعطيل الخدمة' : 'تفعيل الخدمة' }}">
+                            {{-- تعليمات المريض إن وجدت --}}
+                            @if (!empty($srv->instructions))
+                                <div class="p-2 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/60 text-[9px] text-clinic-text flex items-start gap-1.5">
+                                    <span class="material-symbols-outlined text-[13px] text-amber-500 shrink-0 mt-0.5">info</span>
+                                    <span class="leading-relaxed"><strong class="font-bold text-clinic-primary">إرشادات التحضير:</strong> {{ $srv->instructions }}</span>
+                                </div>
+                            @endif
+
+                            {{-- أزرار الإجراءات السريعة (تعديل / تفعيل / حذف) --}}
+                            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-clinic-border/60">
+                                {{-- زر تبديل الحالة --}}
+                                <button type="button" 
+                                    onclick="handleToggleServiceStatus({{ $srv->id }})" 
+                                    class="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer {{ $srv->is_active ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20' }}" 
+                                    title="{{ $srv->is_active ? 'تعطيل الخدمة' : 'تفعيل الخدمة' }}">
                                     <span class="material-symbols-outlined text-[14px]">{{ $srv->is_active ? 'toggle_on' : 'toggle_off' }}</span>
                                     <span>{{ $srv->is_active ? 'تعطيل' : 'تفعيل' }}</span>
                                 </button>
-                            </form>
 
-                            {{-- زر التعديل (Edit) --}}
-                            <button type="button" 
-                                onclick="openEditModal({{ $srv->id }}, '{{ addslashes($srv->title) }}', {{ (float) $srv->price }}, {{ $srv->branch_id ? (int) $srv->branch_id : 'null' }}, {{ $srv->is_active ? 'true' : 'false' }})"
-                                class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border transition-all flex items-center gap-1 cursor-pointer">
-                                <span class="material-symbols-outlined text-[14px] text-clinic-primary">edit</span>
-                                <span>تعديل</span>
-                            </button>
+                                {{-- زر التعديل --}}
+                                <button type="button" 
+                                    onclick="prepareEditModalFromElement(this)"
+                                    data-id="{{ $srv->id }}"
+                                    data-title="{{ $srv->title }}"
+                                    data-price="{{ (float) $srv->price }}"
+                                    data-branch-id="{{ $srv->branch_id ?? '' }}"
+                                    data-category-id="{{ $srv->category_id ?? '' }}"
+                                    data-estimated-duration="{{ $srv->estimated_duration ?? '' }}"
+                                    data-description="{{ $srv->description ?? '' }}"
+                                    data-instructions="{{ $srv->instructions ?? '' }}"
+                                    data-is-active="{{ $srv->is_active ? '1' : '0' }}"
+                                    class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border transition-all flex items-center gap-1 cursor-pointer">
+                                    <span class="material-symbols-outlined text-[14px] text-clinic-primary">edit</span>
+                                    <span>تعديل</span>
+                                </button>
 
-                            {{-- زر الحذف (Delete) --}}
-                            <form action="{{ route('mobile.doctor-admin.services.delete', $srv->id) }}" method="POST" class="inline" onsubmit="return confirm('هل أنت متأكد من رغبتك في حذف خدمة ({{ addslashes($srv->title) }})؟');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
+                                {{-- زر الحذف --}}
+                                <button type="button" 
+                                    onclick="promptDeleteService({{ $srv->id }}, '{{ addslashes($srv->title) }}')" 
+                                    class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[14px]">delete</span>
                                     <span>حذف</span>
                                 </button>
-                            </form>
+                            </div>
                         </div>
-                    </div>
-                @empty
-                    <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
-                        <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_services</span>
-                        <h4 class="text-xs font-black text-clinic-text">لا توجد خدمات مضافة حتى الآن</h4>
-                        <p class="text-[10px] text-clinic-muted">أضف خدمات العيادة الطبية وأسعارها وحدد الفروع التابعة لها.</p>
-                    </div>
-                @endforelse
+                    @empty
+                        <div id="no-services-placeholder" class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                            <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_services</span>
+                            <h4 class="text-xs font-black text-clinic-text">لا توجد خدمات مضافة حتى الآن</h4>
+                            <p class="text-[10px] text-clinic-muted">أضف خدمات العيادة الطبية وأسعارها وحدد التصنيف والمدة والفروع التابعة لها.</p>
+                        </div>
+                    @endforelse
+                </div>
             </div>
 
             {{-- زر فتح نافذة إضافة خدمة جديدة --}}
@@ -149,10 +217,10 @@
             </button>
         </div>
 
-        {{-- 1. نافذة (Modal) إضافة خدمة جديدة --}}
+        {{-- 1. نافذة (Modal) إضافة خدمة جديدة (Create Popup) --}}
         <div id="add-service-modal" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-200">
-            <div class="bg-clinic-card border border-clinic-border rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 space-y-4 shadow-xl transform translate-y-full sm:translate-y-0 transition-transform duration-200">
-                <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3">
+            <div class="bg-clinic-card border border-clinic-border rounded-t-3xl sm:rounded-3xl w-full max-w-lg p-5 space-y-4 shadow-xl transform translate-y-full sm:translate-y-0 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3 sticky top-0 bg-clinic-card z-10">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-clinic-primary text-xl">add_circle</span>
                         <h3 class="text-xs font-black text-clinic-text">إضافة خدمة طبية جديدة</h3>
@@ -162,109 +230,924 @@
                     </button>
                 </div>
 
-                <form action="{{ route('mobile.doctor-admin.services.store') }}" method="POST" class="space-y-3.5 text-right">
+                {{-- رسالة أخطاء الـ API --}}
+                <div id="add-modal-errors" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1"></div>
+
+                <form id="add-service-form" action="{{ route('mobile.doctor-admin.services.store') }}" method="POST" onsubmit="handleCreateService(event)" class="space-y-3.5 text-right">
                     @csrf
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
-                        <input type="text" name="title" required placeholder="مثال: كشف استشاري تخصصي / جلسة فحص وتشخيص شامل" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        <input type="text" id="add_title" name="title" required placeholder="مثال: كشف استشاري تخصصي / جلسة فحص وتشخيص شامل" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
 
-                    <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">سعر الخدمة (بالجنيه المصري) <span class="text-rose-500">*</span></label>
-                        <input type="number" name="price" step="0.5" min="0" required placeholder="مثال: 450" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text font-mono focus:outline-none focus:border-clinic-primary" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">سعر الخدمة (ج.م) <span class="text-rose-500">*</span></label>
+                            <input type="number" id="add_price" name="price" step="0.5" min="0" required placeholder="مثال: 450" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text font-mono focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        {{-- المدة التقديرية للكشف --}}
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">المدة التقديرية للكشف</label>
+                            <div class="relative">
+                                <input type="text" id="add_estimated_duration" name="estimated_duration" placeholder="مثال: 30 دقيقة / 45 دقيقة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
+                                <span class="material-symbols-outlined absolute left-2 top-2 text-clinic-muted text-base pointer-events-none">schedule</span>
+                            </div>
+                        </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {{-- تصنيف الخدمة --}}
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">تصنيف الخدمة</label>
+                            <select id="add_category_id" name="category_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
+                                <option value="">بدون تصنيف (عام)</option>
+                                @foreach ($data['categories'] ?? [] as $category)
+                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- الفرع المتاح به الخدمة --}}
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع المتاح به الخدمة</label>
+                            <select id="add_branch_id" name="branch_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
+                                <option value="">جميع فروع العيادة (خدمة عامة)</option>
+                                @foreach ($data['branches'] ?? [] as $branch)
+                                    <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    {{-- وصف الخدمة --}}
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع المتاح به الخدمة</label>
-                        <select name="branch_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                            <option value="">جميع فروع العيادة (خدمة عامة)</option>
-                            @foreach ($data['branches'] as $branch)
-                                <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                            @endforeach
-                        </select>
-                        <span class="text-[9px] text-clinic-muted block mt-1">ترك هذا الحقل على (جميع الفروع) يجعل الخدمة متاحة في كل الفروع.</span>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">وصف الخدمة الطبية</label>
+                        <textarea id="add_description" name="description" rows="2" placeholder="أدخل تفاصيل ومحتوى الخدمة وما تشمله من فحوصات طبية..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                    </div>
+
+                    {{-- تعليمات وإرشادات المريض --}}
+                    <div>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">تعليمات وإرشادات المريض قبل الخدمة</label>
+                        <textarea id="add_instructions" name="instructions" rows="2" placeholder="مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، الحضور قبل الموعد بـ 15 دقيقة..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
                     </div>
 
                     <div class="flex items-center gap-2 pt-1">
-                        <input type="checkbox" name="is_active" id="add_is_active" value="1" checked class="rounded border-clinic-border text-clinic-primary focus:ring-clinic-primary" />
+                        <input type="checkbox" name="is_active" id="add_is_active" value="1" checked class="rounded border-clinic-border text-clinic-primary focus:ring-clinic-primary cursor-pointer" />
                         <label for="add_is_active" class="text-xs font-bold text-clinic-text select-none cursor-pointer">تفعيل الخدمة فور الإضافة</label>
                     </div>
 
-                    <div class="flex items-center gap-2 pt-2">
+                    <div class="flex items-center gap-2 pt-2 border-t border-clinic-border/60">
                         <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
                             إلغاء
                         </button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer">
-                            حفظ الخدمة
+                        <button type="submit" id="add-service-submit-btn" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">save</span>
+                            <span>حفظ الخدمة</span>
                         </button>
                     </div>
                 </form>
             </div>
         </div>
 
-        {{-- 2. نافذة (Modal) تعديل الخدمة --}}
+        {{-- 2. نافذة (Modal) تعديل الخدمة (Edit Popup) --}}
         <div id="edit-service-modal" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-200">
-            <div class="bg-clinic-card border border-clinic-border rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 space-y-4 shadow-xl transform translate-y-full sm:translate-y-0 transition-transform duration-200">
-                <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3">
+            <div class="bg-clinic-card border border-clinic-border rounded-t-3xl sm:rounded-3xl w-full max-w-lg p-5 space-y-4 shadow-xl transform translate-y-full sm:translate-y-0 transition-transform duration-200 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3 sticky top-0 bg-clinic-card z-10">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-clinic-primary text-xl">edit_note</span>
-                        <h3 class="text-xs font-black text-clinic-text">تعديل بيانات الخدمة</h3>
+                        <h3 class="text-xs font-black text-clinic-text">تعديل بيانات الخدمة الطبية</h3>
                     </div>
                     <button type="button" onclick="closeEditModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-base">close</span>
                     </button>
                 </div>
 
-                <form id="edit-service-form" action="" method="POST" class="space-y-3.5 text-right">
+                {{-- رسالة أخطاء الـ API --}}
+                <div id="edit-modal-errors" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1"></div>
+
+                <form id="edit-service-form" action="" method="POST" onsubmit="handleUpdateService(event)" class="space-y-3.5 text-right">
                     @csrf
                     @method('PUT')
+                    <input type="hidden" id="edit_service_id" name="service_id" value="" />
+
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
                         <input type="text" id="edit_title" name="title" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
 
-                    <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">سعر الخدمة (بالجنيه المصري) <span class="text-rose-500">*</span></label>
-                        <input type="number" id="edit_price" name="price" step="0.5" min="0" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text font-mono focus:outline-none focus:border-clinic-primary" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">سعر الخدمة (ج.م) <span class="text-rose-500">*</span></label>
+                            <input type="number" id="edit_price" name="price" step="0.5" min="0" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text font-mono focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        {{-- المدة التقديرية للكشف --}}
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">المدة التقديرية للكشف</label>
+                            <div class="relative">
+                                <input type="text" id="edit_estimated_duration" name="estimated_duration" placeholder="مثال: 30 دقيقة / 45 دقيقة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
+                                <span class="material-symbols-outlined absolute left-2 top-2 text-clinic-muted text-base pointer-events-none">schedule</span>
+                            </div>
+                        </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {{-- تصنيف الخدمة --}}
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">تصنيف الخدمة</label>
+                            <select id="edit_category_id" name="category_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
+                                <option value="">بدون تصنيف (عام)</option>
+                                @foreach ($data['categories'] ?? [] as $category)
+                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- الفرع المتاح به الخدمة --}}
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع المتاح به الخدمة</label>
+                            <select id="edit_branch_id" name="branch_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
+                                <option value="">جميع فروع العيادة (خدمة عامة)</option>
+                                @foreach ($data['branches'] ?? [] as $branch)
+                                    <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    {{-- وصف الخدمة --}}
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع المتاح به الخدمة</label>
-                        <select id="edit_branch_id" name="branch_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                            <option value="">جميع فروع العيادة (خدمة عامة)</option>
-                            @foreach ($data['branches'] as $branch)
-                                <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                            @endforeach
-                        </select>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">وصف الخدمة الطبية</label>
+                        <textarea id="edit_description" name="description" rows="2" placeholder="أدخل تفاصيل ومحتوى الخدمة الطبية..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                    </div>
+
+                    {{-- تعليمات وإرشادات المريض --}}
+                    <div>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">تعليمات وإرشادات المريض قبل الخدمة</label>
+                        <textarea id="edit_instructions" name="instructions" rows="2" placeholder="مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، إلخ..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
                     </div>
 
                     <div class="flex items-center gap-2 pt-1">
-                        <input type="checkbox" name="is_active" id="edit_is_active" value="1" class="rounded border-clinic-border text-clinic-primary focus:ring-clinic-primary" />
+                        <input type="checkbox" name="is_active" id="edit_is_active" value="1" class="rounded border-clinic-border text-clinic-primary focus:ring-clinic-primary cursor-pointer" />
                         <label for="edit_is_active" class="text-xs font-bold text-clinic-text select-none cursor-pointer">الخدمة نشطة ومتاحة للحجز</label>
                     </div>
 
-                    <div class="flex items-center gap-2 pt-2">
+                    <div class="flex items-center gap-2 pt-2 border-t border-clinic-border/60">
                         <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
                             إلغاء
                         </button>
-                        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer">
-                            حفظ التعديلات
+                        <button type="submit" id="edit-service-submit-btn" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">check</span>
+                            <span>حفظ التعديلات</span>
                         </button>
                     </div>
                 </form>
             </div>
         </div>
+
+        {{-- 3. نافذة (Modal) تأكيد حذف الخدمة --}}
+        <div id="delete-service-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-200">
+            <div class="bg-clinic-card border border-clinic-border rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-xl transform scale-95 transition-transform duration-200 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center">
+                    <span class="material-symbols-outlined text-2xl">delete_forever</span>
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-xs font-black text-clinic-text">تأكيد حذف الخدمة الطبية</h3>
+                    <p class="text-[11px] text-clinic-muted" id="delete-service-message">هل أنت متأكد من رغبتك في حذف هذه الخدمة؟</p>
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="button" id="confirm-delete-btn" onclick="executeDeleteService()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs cursor-pointer flex items-center justify-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">delete</span>
+                        <span>نعم، حذف الخدمة</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     @push('scripts')
     <script>
-        // دالة فتح نافذة إضافة خدمة
+        // إعداد بيانات العميل وترويسات الـ API
+        const clinicId = {{ (int) ($data['clinic_id'] ?? 1) }};
+        const csrfToken = '{{ csrf_token() }}';
+        let authToken = '{{ $data['api_token'] ?? '' }}' || localStorage.getItem('myclinic_auth_token') || localStorage.getItem('token') || '';
+        if ('{{ $data['api_token'] ?? '' }}') {
+            localStorage.setItem('myclinic_auth_token', '{{ $data['api_token'] ?? '' }}');
+        }
+
+        // بيانات الخدمات والتصنيفات في الواجهة (Client State)
+        let loadedServices = @json($data['services'] ?? []);
+        let loadedCategories = @json($data['categories'] ?? []);
+        let loadedBranches = @json($data['branches'] ?? []);
+        let activeCategoryFilter = 'all';
+        let servicePendingDeleteId = null;
+
+        function getApiHeaders() {
+            const headers = {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-Clinic-ID': String(clinicId),
+                'X-CSRF-TOKEN': csrfToken
+            };
+            if (authToken) {
+                headers['Authorization'] = 'Bearer ' + authToken;
+            }
+            return headers;
+        }
+
+        // نظام الإشعارات العائمة Toast
+        function showToastNotification(message, type = 'info') {
+            if (typeof window.showToast === 'function') {
+                window.showToast(message, type);
+                return;
+            }
+            const toastId = 'services-floating-toast';
+            let toast = document.getElementById(toastId);
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = toastId;
+                document.body.appendChild(toast);
+            }
+
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-clinic-primary text-white'
+            };
+
+            const icons = {
+                success: 'check_circle',
+                error: 'error',
+                warning: 'warning',
+                info: 'info'
+            };
+
+            toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-right pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${message}</span>`;
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 3500);
+        }
+
+        // 🔹 1. API: GET /api/v1/services (عرض وجلب قائمة الخدمات)
+        async function fetchServicesFromApi(showToast = false) {
+            const refreshIcon = document.getElementById('refresh-icon');
+            if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+            try {
+                const response = await fetch('/api/v1/services', {
+                    method: 'GET',
+                    headers: getApiHeaders(),
+                    credentials: 'same-origin'
+                });
+
+                if (!response.ok) {
+                    throw new Error('فشل جلب الخدمات من الخادم (كود: ' + response.status + ')');
+                }
+
+                const result = await response.json();
+                if (result.success !== false && Array.isArray(result.data)) {
+                    loadedServices = result.data;
+                    renderServicesCards();
+                    updateStats();
+                    if (showToast) {
+                        showToastNotification('تم تحديث قائمة الخدمات بنجاح من API', 'success');
+                    }
+                }
+            } catch (err) {
+                console.warn('API fetchServicesFromApi error:', err);
+                if (showToast) {
+                    showToastNotification(err.message || 'تعذر تحديث الخدمات من API', 'error');
+                }
+            } finally {
+                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        // 🔹 جلب التصنيفات من API: GET /api/v1/categories
+        async function fetchCategoriesFromApi() {
+            try {
+                const response = await fetch('/api/v1/categories', {
+                    method: 'GET',
+                    headers: getApiHeaders(),
+                    credentials: 'same-origin'
+                });
+
+                if (!response.ok) return;
+                const result = await response.json();
+                if (result.success !== false && Array.isArray(result.data) && result.data.length > 0) {
+                    loadedCategories = result.data;
+                    populateCategoryDropdowns();
+                    renderCategoryFilterPills();
+                }
+            } catch (err) {
+                console.warn('API fetchCategories error:', err);
+            }
+        }
+
+        // 🔹 جلب الفروع من API: GET /api/v1/branches (من جدول branches في الداتا بيز الفرعية)
+        async function fetchBranchesFromApi() {
+            try {
+                const response = await fetch('/api/v1/branches', {
+                    method: 'GET',
+                    headers: getApiHeaders(),
+                    credentials: 'same-origin'
+                });
+
+                if (!response.ok) return;
+                const result = await response.json();
+                if (result.success !== false && Array.isArray(result.data) && result.data.length > 0) {
+                    loadedBranches = result.data;
+                    populateBranchDropdowns();
+                }
+            } catch (err) {
+                console.warn('API fetchBranches error:', err);
+            }
+        }
+
+        // تحديث خيارات الـ Select Box للتصنيفات
+        function populateCategoryDropdowns() {
+            const addSelect = document.getElementById('add_category_id');
+            const editSelect = document.getElementById('edit_category_id');
+
+            const makeOptionsHtml = (selectedId = null) => {
+                let html = '<option value="">بدون تصنيف (عام)</option>';
+                loadedCategories.forEach(cat => {
+                    const isSel = selectedId && String(selectedId) === String(cat.id);
+                    html += `<option value="${cat.id}" ${isSel ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`;
+                });
+                return html;
+            };
+
+            if (addSelect) {
+                const currentVal = addSelect.value;
+                addSelect.innerHTML = makeOptionsHtml(currentVal);
+            }
+            if (editSelect) {
+                const currentVal = editSelect.value;
+                editSelect.innerHTML = makeOptionsHtml(currentVal);
+            }
+        }
+
+        // تحديث خيارات الـ Select Box للفروع ديناميكياً من بيانات جدول branches في الداتا بيز الفرعية
+        function populateBranchDropdowns(selectedId = null) {
+            const addSelect = document.getElementById('add_branch_id');
+            const editSelect = document.getElementById('edit_branch_id');
+
+            const makeOptionsHtml = (selId = null) => {
+                let html = '<option value="">جميع فروع العيادة (خدمة عامة)</option>';
+                loadedBranches.forEach(branch => {
+                    const isSel = selId && String(selId) === String(branch.id);
+                    html += `<option value="${branch.id}" ${isSel ? 'selected' : ''}>${escapeHtml(branch.name)}</option>`;
+                });
+                return html;
+            };
+
+            if (addSelect) {
+                const currentVal = selectedId !== null ? selectedId : addSelect.value;
+                addSelect.innerHTML = makeOptionsHtml(currentVal);
+            }
+            if (editSelect) {
+                const currentVal = selectedId !== null ? selectedId : editSelect.value;
+                editSelect.innerHTML = makeOptionsHtml(currentVal);
+            }
+        }
+
+        // تحديث أزرار فلترة التصنيفات
+        function renderCategoryFilterPills() {
+            const container = document.getElementById('category-filter-pills');
+            if (!container) return;
+
+            let html = `
+                <button type="button" onclick="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 ${activeCategoryFilter === 'all' ? 'bg-clinic-primary text-white shadow-2xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text'}">
+                    الكل (<span id="count-cat-all">${loadedServices.length}</span>)
+                </button>
+            `;
+
+            loadedCategories.forEach(cat => {
+                const isSelected = String(activeCategoryFilter) === String(cat.id);
+                const count = loadedServices.filter(s => String(s.category_id) === String(cat.id)).length;
+                html += `
+                    <button type="button" onclick="selectCategoryFilter(${cat.id})" data-cat-id="${cat.id}" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer shrink-0 ${isSelected ? 'bg-clinic-primary text-white shadow-2xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text'}">
+                        ${escapeHtml(cat.name)} (${count})
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function selectCategoryFilter(catId) {
+            activeCategoryFilter = catId === 'all' ? 'all' : Number(catId);
+            renderCategoryFilterPills();
+            filterServices();
+        }
+
+        function filterServices() {
+            const searchTerm = (document.getElementById('services-search-input')?.value || '').trim().toLowerCase();
+            const cards = document.querySelectorAll('.service-card');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const cardCatId = card.getAttribute('data-category-id');
+                const text = card.textContent.toLowerCase();
+
+                const matchesCat = activeCategoryFilter === 'all' || (cardCatId && String(cardCatId) === String(activeCategoryFilter));
+                const matchesSearch = !searchTerm || text.includes(searchTerm);
+
+                if (matchesCat && matchesSearch) {
+                    card.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            const placeholder = document.getElementById('no-services-placeholder');
+            if (placeholder) {
+                placeholder.style.display = visibleCount === 0 ? 'block' : 'none';
+            }
+        }
+
+        // تحديث العدادات والإحصائيات
+        function updateStats() {
+            const total = loadedServices.length;
+            const active = loadedServices.filter(s => s.is_active).length;
+
+            const statTotal = document.getElementById('stat-total-services');
+            const statActive = document.getElementById('stat-active-services');
+            const countAll = document.getElementById('count-cat-all');
+
+            if (statTotal) statTotal.textContent = total;
+            if (statActive) statActive.textContent = active;
+            if (countAll) countAll.textContent = total;
+
+            renderCategoryFilterPills();
+        }
+
+        // رسم بطاقات الخدمات ديناميكياً
+        function renderServicesCards() {
+            const wrapper = document.getElementById('services-cards-wrapper');
+            if (!wrapper) return;
+
+            if (loadedServices.length === 0) {
+                wrapper.innerHTML = `
+                    <div id="no-services-placeholder" class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                        <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_services</span>
+                        <h4 class="text-xs font-black text-clinic-text">لا توجد خدمات مضافة حتى الآن</h4>
+                        <p class="text-[10px] text-clinic-muted">أضف خدمات العيادة الطبية وأسعارها وحدد التصنيف والمدة والفروع التابعة لها.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            loadedServices.forEach(srv => {
+                const categoryName = srv.category ? (srv.category.name || '') : getCategoryName(srv.category_id);
+                const branchName = srv.branch ? (srv.branch.name || '') : getBranchName(srv.branch_id);
+
+                html += `
+                    <div class="service-card bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 transition-all" data-id="${srv.id}" data-category-id="${srv.category_id || ''}" data-branch-id="${srv.branch_id || ''}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-1.5 flex-1 min-w-0">
+                                <h4 class="text-xs font-black text-clinic-text truncate">${escapeHtml(srv.title)}</h4>
+                                
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    ${srv.branch_id && branchName ? `
+                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-text border border-clinic-border">
+                                            <span class="material-symbols-outlined text-[12px] text-clinic-primary">location_on</span>
+                                            <span>${escapeHtml(branchName)}</span>
+                                        </span>
+                                    ` : `
+                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                                            <span class="material-symbols-outlined text-[12px]">domain</span>
+                                            <span>جميع الفروع</span>
+                                        </span>
+                                    `}
+
+                                    ${categoryName ? `
+                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                                            <span class="material-symbols-outlined text-[12px]">category</span>
+                                            <span>${escapeHtml(categoryName)}</span>
+                                        </span>
+                                    ` : ''}
+
+                                    ${srv.estimated_duration ? `
+                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                            <span class="material-symbols-outlined text-[12px]">schedule</span>
+                                            <span>${escapeHtml(srv.estimated_duration)}</span>
+                                        </span>
+                                    ` : ''}
+
+                                    ${srv.is_active ? `
+                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                            <span>مفعّلة</span>
+                                        </span>
+                                    ` : `
+                                        <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                            <span>معطّلة</span>
+                                        </span>
+                                    `}
+                                </div>
+                            </div>
+
+                            <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1.5 rounded-xl shrink-0">
+                                ${formatPrice(srv.price)} ج.م
+                            </span>
+                        </div>
+
+                        ${srv.description ? `
+                            <div class="text-[10px] font-medium text-clinic-muted leading-relaxed pt-1 border-t border-clinic-border/40">
+                                ${escapeHtml(srv.description)}
+                            </div>
+                        ` : ''}
+
+                        ${srv.instructions ? `
+                            <div class="p-2 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/60 text-[9px] text-clinic-text flex items-start gap-1.5">
+                                <span class="material-symbols-outlined text-[13px] text-amber-500 shrink-0 mt-0.5">info</span>
+                                <span class="leading-relaxed"><strong class="font-bold text-clinic-primary">إرشادات التحضير:</strong> ${escapeHtml(srv.instructions)}</span>
+                            </div>
+                        ` : ''}
+
+                        <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-clinic-border/60">
+                            <button type="button" 
+                                onclick="handleToggleServiceStatus(${srv.id})" 
+                                class="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer ${srv.is_active ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'}" 
+                                title="${srv.is_active ? 'تعطيل الخدمة' : 'تفعيل الخدمة'}">
+                                <span class="material-symbols-outlined text-[14px]">${srv.is_active ? 'toggle_on' : 'toggle_off'}</span>
+                                <span>${srv.is_active ? 'تعطيل' : 'تفعيل'}</span>
+                            </button>
+
+                            <button type="button" 
+                                onclick="openEditModalById(${srv.id})"
+                                class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border transition-all flex items-center gap-1 cursor-pointer">
+                                <span class="material-symbols-outlined text-[14px] text-clinic-primary">edit</span>
+                                <span>تعديل</span>
+                            </button>
+
+                            <button type="button" 
+                                onclick="promptDeleteService(${srv.id}, '${escapeJs(srv.title)}')" 
+                                class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
+                                <span class="material-symbols-outlined text-[14px]">delete</span>
+                                <span>حذف</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            wrapper.innerHTML = html;
+            filterServices();
+        }
+
+        function getCategoryName(categoryId) {
+            if (!categoryId) return '';
+            const cat = loadedCategories.find(c => String(c.id) === String(categoryId));
+            return cat ? cat.name : '';
+        }
+
+        function getBranchName(branchId) {
+            if (!branchId) return '';
+            const br = loadedBranches.find(b => String(b.id) === String(branchId));
+            return br ? br.name : '';
+        }
+
+        // 🔹 2. API: POST /api/v1/services (إنشاء وحفظ خدمة طبية)
+        async function handleCreateService(event) {
+            event.preventDefault();
+            const submitBtn = document.getElementById('add-service-submit-btn');
+            const errorBox = document.getElementById('add-modal-errors');
+            errorBox.classList.add('hidden');
+            errorBox.innerHTML = '';
+
+            const title = document.getElementById('add_title').value.trim();
+            const price = parseFloat(document.getElementById('add_price').value);
+            const categoryId = document.getElementById('add_category_id').value;
+            const branchId = document.getElementById('add_branch_id').value;
+            const estimatedDuration = document.getElementById('add_estimated_duration').value.trim();
+            const description = document.getElementById('add_description').value.trim();
+            const instructions = document.getElementById('add_instructions').value.trim();
+            const isActive = document.getElementById('add_is_active').checked;
+
+            if (!title) {
+                showModalError(errorBox, 'يرجى إدخال اسم الخدمة الطبية.');
+                return;
+            }
+            if (isNaN(price) || price < 0) {
+                showModalError(errorBox, 'يرجى إدخال سعر صحيح للخدمة.');
+                return;
+            }
+
+            const payload = {
+                title: title,
+                price: price,
+                category_id: categoryId ? parseInt(categoryId) : null,
+                branch_id: branchId ? parseInt(branchId) : null,
+                estimated_duration: estimatedDuration || null,
+                description: description || null,
+                instructions: instructions || null,
+                is_active: isActive
+            };
+
+            const originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جاري الحفظ...</span>`;
+
+            try {
+                const response = await fetch('/api/v1/services', {
+                    method: 'POST',
+                    headers: getApiHeaders(),
+                    credentials: 'same-origin',
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.status === 201 || (response.ok && result.success !== false)) {
+                    showToastNotification(result.message || 'تمت إضافة الخدمة الطبية بنجاح', 'success');
+                    closeAddModal();
+                    document.getElementById('add-service-form').reset();
+                    document.getElementById('add_is_active').checked = true;
+
+                    // تحديث الحالة المحلية
+                    if (result.data) {
+                        loadedServices.unshift(result.data);
+                        renderServicesCards();
+                        updateStats();
+                    } else {
+                        fetchServicesFromApi();
+                    }
+                    return;
+                }
+
+                if (response.status === 422) {
+                    const errorMsgs = [];
+                    if (result.errors) {
+                        Object.values(result.errors).forEach(errArray => {
+                            if (Array.isArray(errArray)) errorMsgs.push(...errArray);
+                            else if (typeof errArray === 'string') errorMsgs.push(errArray);
+                        });
+                    }
+                    showModalError(errorBox, errorMsgs.length > 0 ? errorMsgs.join('<br>') : (result.message || 'خطأ في صحة البيانات المدخلة'));
+                } else if (response.status === 401 || response.status === 403) {
+                    // Fallback إلى إرسال الفورم العادي
+                    document.getElementById('add-service-form').submit();
+                } else {
+                    showModalError(errorBox, result.message || 'تعذر إضافة الخدمة (كود: ' + response.status + ')');
+                }
+            } catch (err) {
+                console.warn('API storeService error:', err);
+                // Fallback إلى Submit العادي إذا حدث خطأ اتصال
+                document.getElementById('add-service-form').submit();
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        // 🔹 3. API: PUT/PATCH /api/v1/services/{id} (تعديل بيانات الخدمة)
+        async function handleUpdateService(event) {
+            event.preventDefault();
+            const submitBtn = document.getElementById('edit-service-submit-btn');
+            const errorBox = document.getElementById('edit-modal-errors');
+            errorBox.classList.add('hidden');
+            errorBox.innerHTML = '';
+
+            const serviceId = document.getElementById('edit_service_id').value;
+            const title = document.getElementById('edit_title').value.trim();
+            const price = parseFloat(document.getElementById('edit_price').value);
+            const categoryId = document.getElementById('edit_category_id').value;
+            const branchId = document.getElementById('edit_branch_id').value;
+            const estimatedDuration = document.getElementById('edit_estimated_duration').value.trim();
+            const description = document.getElementById('edit_description').value.trim();
+            const instructions = document.getElementById('edit_instructions').value.trim();
+            const isActive = document.getElementById('edit_is_active').checked;
+
+            if (!serviceId) return;
+
+            if (!title) {
+                showModalError(errorBox, 'يرجى إدخال اسم الخدمة الطبية.');
+                return;
+            }
+            if (isNaN(price) || price < 0) {
+                showModalError(errorBox, 'يرجى إدخال سعر صحيح للخدمة.');
+                return;
+            }
+
+            const payload = {
+                title: title,
+                price: price,
+                category_id: categoryId ? parseInt(categoryId) : null,
+                branch_id: branchId ? parseInt(branchId) : null,
+                estimated_duration: estimatedDuration || null,
+                description: description || null,
+                instructions: instructions || null,
+                is_active: isActive
+            };
+
+            const originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جاري حفظ التعديلات...</span>`;
+
+            try {
+                const response = await fetch(`/api/v1/services/${serviceId}`, {
+                    method: 'PUT',
+                    headers: getApiHeaders(),
+                    credentials: 'same-origin',
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success !== false) {
+                    showToastNotification(result.message || 'تم تحديث بيانات الخدمة بنجاح', 'success');
+                    closeEditModal();
+
+                    if (result.data) {
+                        const idx = loadedServices.findIndex(s => String(s.id) === String(serviceId));
+                        if (idx !== -1) {
+                            loadedServices[idx] = result.data;
+                        }
+                        renderServicesCards();
+                        updateStats();
+                    } else {
+                        fetchServicesFromApi();
+                    }
+                    return;
+                }
+
+                if (response.status === 422) {
+                    const errorMsgs = [];
+                    if (result.errors) {
+                        Object.values(result.errors).forEach(errArray => {
+                            if (Array.isArray(errArray)) errorMsgs.push(...errArray);
+                            else if (typeof errArray === 'string') errorMsgs.push(errArray);
+                        });
+                    }
+                    showModalError(errorBox, errorMsgs.length > 0 ? errorMsgs.join('<br>') : (result.message || 'خطأ في صحة البيانات'));
+                } else if (response.status === 401 || response.status === 403) {
+                    document.getElementById('edit-service-form').submit();
+                } else {
+                    showModalError(errorBox, result.message || 'تعذر تعديل الخدمة (كود: ' + response.status + ')');
+                }
+            } catch (err) {
+                console.warn('API updateService error:', err);
+                document.getElementById('edit-service-form').submit();
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        // 🔹 4. API: DELETE /api/v1/services/{id} (حذف خدمة طبية)
+        function promptDeleteService(id, title) {
+            servicePendingDeleteId = id;
+            const msg = document.getElementById('delete-service-message');
+            if (msg) {
+                msg.textContent = `هل أنت متأكد من رغبتك في حذف خدمة "${title}" نهائياً من العيادة؟`;
+            }
+
+            const modal = document.getElementById('delete-service-modal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+        }
+
+        function closeDeleteModal() {
+            servicePendingDeleteId = null;
+            const modal = document.getElementById('delete-service-modal');
+            modal.querySelector('div').classList.remove('scale-100');
+            modal.querySelector('div').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.remove('opacity-100');
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            }, 200);
+        }
+
+        async function executeDeleteService() {
+            if (!servicePendingDeleteId) return;
+            const deleteBtn = document.getElementById('confirm-delete-btn');
+            const originalBtnHtml = deleteBtn.innerHTML;
+            deleteBtn.disabled = true;
+            deleteBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جاري الحذف...</span>`;
+
+            const idToDelete = servicePendingDeleteId;
+
+            try {
+                const response = await fetch(`/api/v1/services/${idToDelete}`, {
+                    method: 'DELETE',
+                    headers: getApiHeaders(),
+                    credentials: 'same-origin'
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success !== false) {
+                    showToastNotification(result.message || 'تم حذف الخدمة بنجاح', 'success');
+                    closeDeleteModal();
+
+                    loadedServices = loadedServices.filter(s => String(s.id) !== String(idToDelete));
+                    renderServicesCards();
+                    updateStats();
+                    return;
+                }
+
+                if (response.status === 401 || response.status === 403) {
+                    submitLegacyDeleteForm(idToDelete);
+                } else {
+                    showToastNotification(result.message || 'تعذر حذف الخدمة', 'error');
+                }
+            } catch (err) {
+                console.warn('API deleteService error:', err);
+                submitLegacyDeleteForm(idToDelete);
+            } finally {
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        function submitLegacyDeleteForm(id) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/mobile/doctor-admin/services/${id}`;
+            form.innerHTML = `
+                <input type="hidden" name="_token" value="${csrfToken}">
+                <input type="hidden" name="_method" value="DELETE">
+            `;
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        // 🔹 5. API: PATCH /api/v1/services/{id}/toggle-status (تبديل حالة التفعيل)
+        async function handleToggleServiceStatus(id) {
+            try {
+                const response = await fetch(`/api/v1/services/${id}/toggle-status`, {
+                    method: 'PATCH',
+                    headers: getApiHeaders(),
+                    credentials: 'same-origin'
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success !== false) {
+                    const srv = loadedServices.find(s => String(s.id) === String(id));
+                    if (srv) {
+                        srv.is_active = !srv.is_active;
+                    }
+                    renderServicesCards();
+                    updateStats();
+                    showToastNotification(result.message || 'تم تحديث حالة الخدمة بنجاح', 'success');
+                    return;
+                }
+
+                if (response.status === 401 || response.status === 403) {
+                    submitLegacyToggleForm(id);
+                } else {
+                    showToastNotification(result.message || 'تعذر تحديث حالة الخدمة', 'error');
+                }
+            } catch (err) {
+                console.warn('API toggleStatus error:', err);
+                submitLegacyToggleForm(id);
+            }
+        }
+
+        function submitLegacyToggleForm(id) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/mobile/doctor-admin/services/${id}/toggle-status`;
+            form.innerHTML = `
+                <input type="hidden" name="_token" value="${csrfToken}">
+                <input type="hidden" name="_method" value="PATCH">
+            `;
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        // دوال فتح وإغلاق النوافذ المنبثقة Modals
         function openAddModal() {
+            populateCategoryDropdowns();
+            populateBranchDropdowns();
+            const errorBox = document.getElementById('add-modal-errors');
+            errorBox.classList.add('hidden');
+            errorBox.innerHTML = '';
+
             const modal = document.getElementById('add-service-modal');
             modal.classList.remove('opacity-0', 'pointer-events-none');
             modal.classList.add('opacity-100');
             modal.querySelector('div').classList.remove('translate-y-full');
             modal.querySelector('div').classList.add('translate-y-0');
+            setTimeout(() => document.getElementById('add_title')?.focus(), 150);
         }
 
         function closeAddModal() {
@@ -277,20 +1160,62 @@
             }, 200);
         }
 
-        // دالة فتح وتعبئة نافذة تعديل خدمة
-        function openEditModal(id, title, price, branchId, isActive) {
+        function openEditModalById(id) {
+            const srv = loadedServices.find(s => String(s.id) === String(id));
+            if (!srv) return;
+
+            openEditModal(
+                srv.id,
+                srv.title,
+                srv.price,
+                srv.branch_id,
+                srv.category_id,
+                srv.estimated_duration,
+                srv.description,
+                srv.instructions,
+                srv.is_active
+            );
+        }
+
+        function prepareEditModalFromElement(el) {
+            const id = el.getAttribute('data-id');
+            const title = el.getAttribute('data-title');
+            const price = parseFloat(el.getAttribute('data-price') || 0);
+            const branchId = el.getAttribute('data-branch-id');
+            const categoryId = el.getAttribute('data-category-id');
+            const estimatedDuration = el.getAttribute('data-estimated-duration');
+            const description = el.getAttribute('data-description');
+            const instructions = el.getAttribute('data-instructions');
+            const isActive = el.getAttribute('data-is-active') === '1';
+
+            openEditModal(id, title, price, branchId, categoryId, estimatedDuration, description, instructions, isActive);
+        }
+
+        function openEditModal(id, title, price, branchId, categoryId, estimatedDuration, description, instructions, isActive) {
+            populateCategoryDropdowns();
+            populateBranchDropdowns(branchId);
             const form = document.getElementById('edit-service-form');
             form.action = `/mobile/doctor-admin/services/${id}`;
-            document.getElementById('edit_title').value = title;
-            document.getElementById('edit_price').value = price;
-            document.getElementById('edit_branch_id').value = branchId !== null ? branchId : '';
+            document.getElementById('edit_service_id').value = id;
+            document.getElementById('edit_title').value = title || '';
+            document.getElementById('edit_price').value = price !== null && price !== undefined ? price : '';
+            document.getElementById('edit_category_id').value = categoryId !== null && categoryId !== undefined && categoryId !== '' ? categoryId : '';
+            document.getElementById('edit_branch_id').value = branchId !== null && branchId !== undefined && branchId !== '' ? branchId : '';
+            document.getElementById('edit_estimated_duration').value = estimatedDuration || '';
+            document.getElementById('edit_description').value = description || '';
+            document.getElementById('edit_instructions').value = instructions || '';
             document.getElementById('edit_is_active').checked = Boolean(isActive);
+
+            const errorBox = document.getElementById('edit-modal-errors');
+            errorBox.classList.add('hidden');
+            errorBox.innerHTML = '';
 
             const modal = document.getElementById('edit-service-modal');
             modal.classList.remove('opacity-0', 'pointer-events-none');
             modal.classList.add('opacity-100');
             modal.querySelector('div').classList.remove('translate-y-full');
             modal.querySelector('div').classList.add('translate-y-0');
+            setTimeout(() => document.getElementById('edit_title')?.focus(), 150);
         }
 
         function closeEditModal() {
@@ -302,6 +1227,44 @@
                 modal.classList.add('opacity-0', 'pointer-events-none');
             }, 200);
         }
+
+        function showModalError(container, message) {
+            container.innerHTML = `
+                <div class="flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-sm shrink-0">error</span>
+                    <span>${message}</span>
+                </div>
+            `;
+            container.classList.remove('hidden');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJs(str) {
+            if (!str) return '';
+            return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+
+        function formatPrice(val) {
+            const num = parseFloat(val);
+            if (isNaN(num)) return '0';
+            return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        // عند تحميل الصفحة، نقوم بجلب أحدث البيانات من API
+        document.addEventListener('DOMContentLoaded', function () {
+            fetchCategoriesFromApi();
+            fetchBranchesFromApi();
+            fetchServicesFromApi(false);
+        });
     </script>
     @endpush
 </x-mobile.layout>

@@ -21,6 +21,12 @@ class ServiceManagementService
         ?bool $isActive = null,
         mixed $categoryId = null
     ): Collection {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         $query = Service::where('clinic_id', $clinicId)
             ->with(['branch:id,name', 'category:id,name']);
 
@@ -57,6 +63,12 @@ class ServiceManagementService
      */
     public function createService(int $clinicId, array $data): array
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         // التحقق من تبعية الفرع للعيادة إن وُجد
         if (!empty($data['branch_id'])) {
             $branchExists = Branch::where('id', $data['branch_id'])
@@ -116,6 +128,12 @@ class ServiceManagementService
      */
     public function findService(int $clinicId, int $id): ?Service
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         return Service::where('id', $id)
             ->where('clinic_id', $clinicId)
             ->with(['branch:id,name', 'category:id,name'])

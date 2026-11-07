@@ -36,6 +36,11 @@ class EnsureDoctorAdminAccess
                 $isChatRoute = $request->routeIs('mobile.doctor-admin.chat*')
                     || $request->is('mobile/doctor-admin/chat*');
 
+                $isServicesRoute = $request->routeIs('mobile.doctor-admin.service-categories*')
+                    || $request->is('mobile/doctor-admin/service-categories*')
+                    || $request->routeIs('mobile.doctor-admin.services-pricing*')
+                    || $request->is('mobile/doctor-admin/services-pricing*');
+
                 $hasPermission = false;
                 if ($staff->role) {
                     if ($isStaffManagementRoute) {
@@ -53,10 +58,15 @@ class EnsureDoctorAdminAccess
                             ->where('key', 'manage_chat')
                             ->where('is_active', true)
                             ->exists();
+                    } elseif ($isServicesRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->whereIn('key', ['manage_services', 'manage_clinic_settings'])
+                            ->where('is_active', true)
+                            ->exists();
                     }
                 }
 
-                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute) && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute) && $hasPermission) {
                     session([
                         'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
@@ -144,15 +154,27 @@ class EnsureDoctorAdminAccess
                             || $request->routeIs('mobile.doctor-admin.roles*')
                             || $request->is('mobile/doctor-admin/roles*');
 
+                        $isServicesRoute = $request->routeIs('mobile.doctor-admin.service-categories*')
+                            || $request->is('mobile/doctor-admin/service-categories*')
+                            || $request->routeIs('mobile.doctor-admin.services-pricing*')
+                            || $request->is('mobile/doctor-admin/services-pricing*');
+
                         $hasPermission = false;
                         if ($staff->role) {
-                            $hasPermission = $staff->role->permissions()
-                                ->whereIn('key', ['manage_staff', 'manage_clinic_settings'])
-                                ->where('is_active', true)
-                                ->exists();
+                            if ($isStaffManagementRoute) {
+                                $hasPermission = $staff->role->permissions()
+                                    ->whereIn('key', ['manage_staff', 'manage_clinic_settings'])
+                                    ->where('is_active', true)
+                                    ->exists();
+                            } elseif ($isServicesRoute) {
+                                $hasPermission = $staff->role->permissions()
+                                    ->whereIn('key', ['manage_services', 'manage_clinic_settings'])
+                                    ->where('is_active', true)
+                                    ->exists();
+                            }
                         }
 
-                        if ($isStaffManagementRoute && $hasPermission) {
+                        if (($isStaffManagementRoute || $isServicesRoute) && $hasPermission) {
                             session([
                                 'active_clinic_id' => $staff->clinic_id,
                                 'active_staff_id' => $staff->id,
