@@ -278,6 +278,11 @@ class ClinicFeatureService
                     'secondary_color' => $clinic->secondary_color,
                     'status' => $clinic->status,
                 ],
+                'branding' => [
+                    'primary_color'   => $clinic->primary_color,
+                    'secondary_color' => $clinic->secondary_color,
+                    'logo_url'        => $clinic->logo ? '/storage/'.ltrim($clinic->logo, '/') : null,
+                ],
                 'features' => $activeFeatures,
                 // Documented null: No database table or column exists for dynamic onboarding slides; client falls back cleanly to local icon-based slides
                 'onboarding_slides' => null,

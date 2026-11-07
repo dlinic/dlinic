@@ -2419,7 +2419,11 @@ class AppointmentService
             return $this->error(422, 'الدفع الإلكتروني غير متاح لهذه العيادة.');
         }
 
-        $amount = (float) ($appointment->deposit_amount ?: ($appointment->service?->price ?? 100.0));
+        $grossAmount = (float) ($appointment->deposit_amount ?: ($appointment->service?->price ?? 100.0));
+        $amount = max(0, round($grossAmount - min($grossAmount, (float) ($appointment->coupon_discount ?? 0)), 2));
+        if ($amount <= 0) {
+            return $this->error(422, 'قيمة الحجز بعد الخصم صفر؛ أكّد الحجز دون بدء جلسة دفع إلكتروني.');
+        }
         $paymentMethodType = ($channel === 'wallet') ? 'wallet' : 'card';
         $paymentGatewayName = $this->gatewayNameForPaymentMethod($channel);
 

@@ -1,4 +1,4 @@
-<x-mobile.layout :activeTab="'dashboard'">
+<x-mobile.layout :activeTab="'video-calls'">
     <x-slot:title>استشارات الفيديو الطبية (Telehealth) | لوحة الطبيب</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" data-api-endpoint="/api/v1/video-calls" dir="rtl">

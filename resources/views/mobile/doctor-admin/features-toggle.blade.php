@@ -16,7 +16,21 @@
                 </p>
             </div>
 
+            @php
+                $anyFeatureVisible = false;
+            @endphp
             @foreach ($data['sections'] as $sec)
+                @php
+                    $visibleFeatures = collect($sec['features'] ?? [])->reject(function ($feat) {
+                        return in_array($feat['key'] ?? '', ['home_visit', 'qa_bank', 'clinic_store', 'online_booking']);
+                    });
+                @endphp
+                @if ($visibleFeatures->isEmpty())
+                    @continue
+                @endif
+                @php
+                    $anyFeatureVisible = true;
+                @endphp
                 <div class="space-y-2.5">
                     <div class="flex items-center gap-2 px-1 text-clinic-text">
                         <span class="material-symbols-outlined text-[18px] text-clinic-primary">{{ $sec['icon'] }}</span>
@@ -24,7 +38,7 @@
                     </div>
 
                     <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
-                        @foreach ($sec['features'] as $feat)
+                        @foreach ($visibleFeatures as $feat)
                             <div class="p-3.5 flex items-center justify-between gap-3">
                                 <div class="space-y-0.5 flex-1 min-w-0">
                                     <div class="flex items-center gap-2">
@@ -47,13 +61,22 @@
                 </div>
             @endforeach
 
+            @if (!$anyFeatureVisible)
+                <div class="bg-clinic-card rounded-3xl border border-clinic-border p-8 text-center space-y-2">
+                    <span class="material-symbols-outlined text-4xl text-clinic-muted">tune</span>
+                    <p class="text-xs font-bold text-clinic-muted">لا توجد ميزات مفعلة لهذه العيادة حالياً في باقة الاشتراك.</p>
+                </div>
+            @endif
+
             <!-- زر الحفظ العائم -->
-            <div class="pt-2">
-                <button type="button" onclick="saveAllFeatures()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                    <span>حفظ الميزات المحدثة</span>
-                </button>
-            </div>
+            @if ($anyFeatureVisible)
+                <div class="pt-2">
+                    <button type="button" onclick="saveAllFeatures()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                        <span>حفظ الميزات المحدثة</span>
+                    </button>
+                </div>
+            @endif
 
         </div>
     </div>
@@ -70,13 +93,19 @@
             });
 
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const clinicId = '{{ $data["clinic_id"] ?? session("active_clinic_id") ?? request()->header("X-Clinic-ID") ?? "" }}';
+            const headers = {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': token || ''
+            };
+            if (clinicId) {
+                headers['X-Clinic-ID'] = clinicId;
+            }
+
             fetch('/mobile/doctor-admin/features-toggle', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': token || ''
-                },
+                headers: headers,
                 body: JSON.stringify(data)
             }).then(r => r.json()).then(res => {
                 if (window.showToast) window.showToast('تم حفظ وتحديث إعدادات الميزات بنجاح وتوثيقها ⚙️', 'success');

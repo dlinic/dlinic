@@ -161,10 +161,9 @@ export function applyClinicFontScale(scale, saveToStorage = true) {
 export function applyClinicColors(branding = {}, saveToStorage = true) {
     if (!branding || typeof branding !== 'object') return;
 
-    // In Aggregator Mode (Dlinic), lock the theme palette to official Dlinic branding (#0875D1 / #00A6B5)
-    // Custom clinic branding is strictly reserved for dedicated White-Label builds
+    // In Aggregator Mode (Dlinic), fallback to official Dlinic branding (#0875D1 / #00A6B5) if no custom clinic branding is passed
     const appMode = (typeof window !== 'undefined' && window.__appMode) ? window.__appMode : 'aggregator';
-    if (appMode === 'aggregator') {
+    if (appMode === 'aggregator' && !branding.primary_color) {
         branding = {
             ...branding,
             primary_color: '#0875D1',

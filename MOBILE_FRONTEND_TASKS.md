@@ -214,10 +214,7 @@
 - [x] **02_DoctorClinicSettings (التحكم وإعدادات العيادة)**
   - View: `resources/views/mobile/doctor-admin/settings.blade.php`
   - Route: `/mobile/doctor-admin/settings`
-- [x] **03_DoctorPatientsDirectory (سجل وملفات الأطفال والمرضى مع حفظ مريض جديد)**
-  - View: `resources/views/mobile/doctor-admin/patients.blade.php`
-  - Route: `/mobile/doctor-admin/patients`
-  - Mutation API: `POST /mobile/doctor-admin/patients`
+- [x] ~~**03_DoctorPatientsDirectory (تم حذفها بناءً على طلب المستخدم)**~~
 - [x] **04_DoctorChatInbox (استشارات الشات الطبي للأمهات مع معالجة آمنة ضد XSS)**
   - View: `resources/views/mobile/doctor-admin/chat-inbox.blade.php`
   - Route: `/mobile/doctor-admin/chat-inbox`
@@ -225,13 +222,8 @@
 - [x] **05_DoctorVideoCalls (استشارات الفيديو كول مع روابط فحص وتحويل معتمدة)**
   - View: `resources/views/mobile/doctor-admin/video-calls.blade.php`
   - Route: `/mobile/doctor-admin/video-calls`
-- [x] **06_DoctorRefillApprovals (طلبات إعادة صرف الأدوية مع الموافقة والتعديل السريري)**
-  - View: `resources/views/mobile/doctor-admin/refill-approvals.blade.php`
-  - Route: `/mobile/doctor-admin/refill-approvals`
-  - Mutation API: `POST /mobile/doctor-admin/refill-approvals/{id}/action`
-- [x] **07_DoctorMedicalReportsCertificates (مُولّد التقارير الطبية والإجازات المدرسية)**
-  - View: `resources/views/mobile/doctor-admin/medical-reports.blade.php`
-  - Route: `/mobile/doctor-admin/medical-reports`
+- [x] ~~**06_DoctorRefillApprovals (تم حذفها بناءً على طلب المستخدم)**~~
+- [x] ~~**07_DoctorMedicalReportsCertificates (تم حذفها بناءً على طلب المستخدم)**~~
 - [x] **08_DoctorQAManagementScreen (بنك الأسئلة واستشارات الأمهات مع إجابة فورية)**
   - View: `resources/views/mobile/doctor-admin/qa-management.blade.php`
   - Route: `/mobile/doctor-admin/qa-management`
@@ -240,16 +232,9 @@
   - View: `resources/views/mobile/doctor-admin/vaccines-tracker.blade.php`
   - Route: `/mobile/doctor-admin/vaccines-tracker`
   - Mutation API: `POST /mobile/doctor-admin/vaccines-tracker/dose`, `POST /mobile/doctor-admin/vaccines-tracker/stock`, `POST /mobile/doctor-admin/vaccines-tracker/remind`
-- [x] **10_DoctorRxBuilderScreen (الروشتة الإلكترونية الذكية وحاسبة الجرعات)**
-  - View: `resources/views/mobile/doctor-admin/rx-builder.blade.php`
-  - Route: `/mobile/doctor-admin/rx-builder`
-- [x] **11_DoctorPrintableRxScreen (معاينة وطباعة الروشتة الرسمية A5)**
-  - View: `resources/views/mobile/doctor-admin/printable-rx.blade.php`
-  - Route: `/mobile/doctor-admin/printable-rx`
-- [x] **12_DoctorMedicinesBankScreen (بنك الأدوية والجرعات الافتراضية مع إصلاح JavaScript)**
-  - View: `resources/views/mobile/doctor-admin/medicines-bank.blade.php`
-  - Route: `/mobile/doctor-admin/medicines-bank`
-  - Mutation API: `POST /mobile/doctor-admin/medicines-bank`
+- [x] ~~**10_DoctorRxBuilderScreen (تم حذفها بناءً على طلب المستخدم)**~~
+- [x] ~~**11_DoctorPrintableRxScreen (تم حذفها بناءً على طلب المستخدم)**~~
+- [x] ~~**12_DoctorMedicinesBankScreen (تم حذفها بناءً على طلب المستخدم)**~~
 - [x] **13_StaffManagementScreen (إدارة الطاقم وصلاحيات الموظفين)**
   - View: `resources/views/mobile/doctor-admin/staff.blade.php`
   - Route: `/mobile/doctor-admin/staff`
@@ -259,6 +244,12 @@
 - [x] **15_ClinicServicesPricing (إدارة الخدمات والأسعار والباقات الطبية)**
   - View: `resources/views/mobile/doctor-admin/services-pricing.blade.php`
   - Route: `/mobile/doctor-admin/services-pricing`
+- [x] **15b_DoctorServiceCategories (تصنيفات الخدمات الطبية بالعيادة)**
+  - View: `resources/views/mobile/doctor-admin/service-categories.blade.php`
+  - Route: `/mobile/doctor-admin/service-categories`
+  - Mutation API: `POST /api/v1/clinic-service-categories`, `PUT /api/v1/clinic-service-categories/{id}`, `DELETE /api/v1/clinic-service-categories/{id}`
+  - Popups: نافذة منبثقة للإضافة والتعديل بحقل `name` فقط في جدول `categories` + نافذة منبثقة لتأكيد الحذف
+  - Header: تمرير `X-Clinic-ID` و `Bearer Token` تلقائياً
 - [x] **16_AppFeaturesToggleScreen (التحكم في تفعيل وتعطيل ميزات التطبيق وحفظها)**
   - View: `resources/views/mobile/doctor-admin/features-toggle.blade.php`
   - Route: `/mobile/doctor-admin/features-toggle`

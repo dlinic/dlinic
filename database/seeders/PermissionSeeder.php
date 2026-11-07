@@ -117,6 +117,12 @@ class PermissionSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'key' => 'manage_coupons',
+                'name' => 'إدارة كوبونات الخصم',
+                'description' => 'إنشاء وتعديل وإيقاف وحذف كوبونات الخصم الخاصة بالعيادة.',
+                'is_active' => true,
+            ],
+            [
                 'key' => 'manage_terms_and_policies',
                 'name' => 'إدارة الشروط والأحكام وسياسة الخصوصية',
                 'description' => 'تعديل وصياغة بنود الشروط والأحكام وسياسة الخصوصية بالعيادة.',

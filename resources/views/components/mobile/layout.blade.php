@@ -13,6 +13,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
+        $userAgent = request()->header('User-Agent') ?? '';
+        $isMobileDevice = preg_match('/(Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|wv|Mobile|NativePHP)/i', $userAgent)
+            || request()->header('X-Native-App') === '1'
+            || request()->header('X-NativePHP') === '1'
+            || request()->header('X-NativePHP-Req-Id') !== null
+            || request()->cookie('is_native_app') === '1'
+            || request()->has('native');
+
+        if (request()->has('simulator')) {
+            $simulatorParam = request('simulator');
+            $isSimulatorActive = ($simulatorParam === '1' || $simulatorParam === 'true' || $simulatorParam === '');
+            cookie()->queue('mobile_simulator_active', $isSimulatorActive ? '1' : '0', 60 * 24 * 7);
+            session(['mobile_simulator_active' => $isSimulatorActive]);
+        } else {
+            $isSimulatorActive = session('mobile_simulator_active', request()->cookie('mobile_simulator_active') === '1');
+        }
+
+        $showSimulator = !$isMobileDevice && $isSimulatorActive;
+
         $appMode = config('clinicapps.app_mode', 'aggregator');
         $isPreauthFlow = request()->routeIs('mobile.login*', 'mobile.register*', 'mobile.workspaces*', 'mobile.choose-doctor*', 'mobile.scan-qr*')
             || request()->is('mobile/login*', 'mobile/register*', 'mobile/workspaces*', 'mobile/choose-doctor*', 'mobile/scan-qr*');
@@ -50,6 +69,18 @@
                 }
             } catch (\Throwable $e) {}
         }
+
+        $activeClinicForBranding = null;
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+            try {
+                if ($resolvedClinicId) {
+                    $activeClinicForBranding = \App\Models\Clinic::find($resolvedClinicId);
+                }
+                if (! $activeClinicForBranding && request()->is('mobile/doctor-admin*')) {
+                    $activeClinicForBranding = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveClinic();
+                }
+            } catch (\Throwable $e) {}
+        }
     @endphp
     @if($resolvedClinicId)
         <meta name="clinic-id" content="{{ $resolvedClinicId }}">
@@ -58,6 +89,32 @@
     <meta name="color-scheme" content="light dark">
     <meta name="view-transition" content="same-origin">
     <title>{{ $pageTitle }}</title>
+
+    @if($activeClinicForBranding && !empty($activeClinicForBranding->primary_color))
+        @php
+            $brandHex = $activeClinicForBranding->primary_color;
+            $cleanHex = ltrim($brandHex, '#');
+            if (strlen($cleanHex) === 3) {
+                $cleanHex = $cleanHex[0].$cleanHex[0].$cleanHex[1].$cleanHex[1].$cleanHex[2].$cleanHex[2];
+            }
+            $r = hexdec(substr($cleanHex, 0, 2));
+            $g = hexdec(substr($cleanHex, 2, 2));
+            $b = hexdec(substr($cleanHex, 4, 2));
+        @endphp
+        <style id="clinic-server-branding">
+            :root {
+                --clinic-primary: {{ $brandHex }};
+                --clinic-primary-hover: {{ $brandHex }};
+                --clinic-primary-soft: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.15);
+                --clinic-primary-ghost: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.06);
+                --clinic-primary-light: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.10);
+                --clinic-primary-ring: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.25);
+                @if(!empty($activeClinicForBranding->secondary_color) && $activeClinicForBranding->secondary_color !== 'default')
+                    --clinic-border: {{ $activeClinicForBranding->secondary_color }};
+                @endif
+            }
+        </style>
+    @endif
 
     <!-- 🌐 Global Mobile i18n & Localization Context -->
     <script>
@@ -260,18 +317,6 @@
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
 </head>
-@php
-    $userAgent = request()->header('User-Agent') ?? '';
-    $isMobileDevice = preg_match('/(Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|wv|Mobile|NativePHP)/i', $userAgent)
-        || request()->header('X-Native-App') === '1'
-        || request()->header('X-NativePHP') === '1'
-        || request()->header('X-NativePHP-Req-Id') !== null
-        || request()->cookie('is_native_app') === '1'
-        || request()->has('native');
-
-    // Desktop simulator preview is ONLY enabled if explicitly requested in query string: ?simulator=1
-    $showSimulator = !$isMobileDevice && request()->has('simulator');
-@endphp
 @if ($showSimulator)
 <body class="bg-[#EDF4FA] dark:bg-slate-950 h-screen sm:min-h-screen py-0 sm:py-4 antialiased text-clinic-text select-none flex flex-col sm:flex-row sm:items-start sm:justify-center overflow-hidden sm:overflow-auto">
 

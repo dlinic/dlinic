@@ -15,13 +15,29 @@ class StoreServiceRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $clinicId = $this->header('X-Clinic-ID')
+            ?? $this->input('clinic_id')
+            ?? optional($this->user())->clinic_id;
+
+        if ($clinicId) {
+            $clinic = \App\Models\Clinic::find((int) $clinicId);
+            if ($clinic) {
+                try {
+                    app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+                } catch (\Throwable $e) {}
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [
             'title'              => ['required', 'string', 'max:255'],
             'price'              => ['required', 'numeric', 'min:0'],
-            'branch_id'          => ['nullable', 'integer', 'exists:branches,id'],
-            'category_id'        => ['nullable', 'integer', 'exists:categories,id'],
+            'branch_id'          => ['nullable', 'integer', \Illuminate\Validation\Rule::exists(\App\Models\Branch::class, 'id')],
+            'category_id'        => ['nullable', 'integer', \Illuminate\Validation\Rule::exists(\App\Models\Category::class, 'id')],
             'estimated_duration' => ['nullable', 'string', 'max:100'],
             'description'        => ['nullable', 'string'],
             'instructions'       => ['nullable', 'string'],

@@ -55,6 +55,9 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
             return;
         }
 
+        // The coupon redemption timestamp makes this safe when fulfillment is retried.
+        app(\App\Services\Coupons\AppointmentCouponService::class)->consume($appointment);
+
         // Idempotency Guard (Scenario 30: Queue job executes twice)
         // If appointment already confirmed and paid, don't re-trigger duplicate side-effects
         $alreadyFulfilled = ($appointment->status === 'confirmed' && in_array($appointment->payment_status, ['paid', 'partial_paid'], true));

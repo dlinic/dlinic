@@ -51,6 +51,10 @@ class Appointment extends Model
         'called_in_at',
         'served_at',
         'idempotency_key',
+        'coupon_id',
+        'coupon_code',
+        'coupon_discount',
+        'coupon_used_at',
     ];
 
     protected $casts = [
@@ -67,6 +71,8 @@ class Appointment extends Model
         'payment_reminder_sent_at' => 'datetime',
         'visit_latitude'           => 'decimal:7',
         'visit_longitude'          => 'decimal:7',
+        'coupon_discount'          => 'decimal:2',
+        'coupon_used_at'           => 'datetime',
     ];
 
     protected $appends = [

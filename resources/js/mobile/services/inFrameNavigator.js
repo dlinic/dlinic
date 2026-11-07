@@ -1,6 +1,15 @@
 /**
- * In-frame SPA navigation with a short-lived, identity-scoped warm-page cache.
- * Only stable top-level patient and doctor tabs are cacheable.
+ * ==============================================================================
+ * 🚀 inFrameNavigator.js — Zero-Flash Seamless In-Frame SPA Router
+ * ==============================================================================
+ *
+ * Intercepts internal mobile navigations and swaps only the viewport content
+ * inside the phone simulator, completely eliminating browser page reloads,
+ * white flashes, FOUC, and desktop frame blinks.
+ *
+ * Includes short-lived, identity-scoped warm-page cache & idle prefetching
+ * for instant (0ms) tab switches. Only stable top-level patient and doctor tabs
+ * are cacheable.
  */
 import {initTheme} from './themeManager.js';
 import {initDrawer} from './drawerManager.js';

@@ -70,6 +70,15 @@ window.removeDeviceTokenFromBackend = removeDeviceTokenFromBackend;
 
 // Automatically initialize core mobile systems on DOM Ready
 function setupGlobalMobileBehaviors() {
+    if (window.__mobileBehaviorsInitialized) {
+        routeCurrentPage();
+        if (typeof window.updateThemeIcons === 'function') {
+            window.updateThemeIcons();
+        }
+        return;
+    }
+    window.__mobileBehaviorsInitialized = true;
+
     // 1. Initialize Theme (Dark/Light mode & custom branding)
     initTheme();
 
@@ -108,7 +117,7 @@ function setupGlobalMobileBehaviors() {
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();
 
-    // 5. Intelligent Fast Prefetching on Hover/Touch to eliminate navigation lag
+    // 5. Intelligent Fast Prefetching on Hover/Touch (safely disabled on local dev to prevent choking single-threaded server)
     setupLinkPrefetcher();
 
     // 6. Zero-Flash In-Frame SPA Navigator
@@ -159,6 +168,16 @@ function setupGlobalMobileBehaviors() {
 }
 
 function setupLinkPrefetcher() {
+    if (window.__prefetcherInitialized) return;
+    window.__prefetcherInitialized = true;
+
+    // In single-threaded local development (php artisan serve), bypass prefetching to avoid locking PHP process
+    const isSingleThreadDevServer = (window.location.port === '8000' || window.location.port === '8002') &&
+                                    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    if (isSingleThreadDevServer) {
+        return;
+    }
+
     let idleCallbackId = null;
     let idleTimerId = null;
 

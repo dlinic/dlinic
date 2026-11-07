@@ -107,12 +107,6 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.roles', compact('data'));
     }
 
-    public function rxBuilder(): View
-    {
-        $data = $this->adminHubService->getRxBuilderData();
-        return view('mobile.doctor-admin.rx-builder', compact('data'));
-    }
-
     public function branding(): View
     {
         $data = $this->adminHubService->getBrandingData();
@@ -192,31 +186,69 @@ class DoctorAdminHubController extends Controller
 
     public function servicesPricing(): View
     {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+        $apiToken = null;
+
+        if ($authUser && $clinic) {
+            $apiToken = session('auth_token') ?? session('mobile_doctor_api_token') ?? session('doctor_admin_api_token');
+            if (!$apiToken) {
+                try {
+                    $plainToken = $authUser->createToken('doctor-mobile-session', [
+                        'guard:clinic_staff',
+                        'clinic:' . $clinic->id,
+                    ])->plainTextToken;
+                    session(['mobile_doctor_api_token' => $plainToken, 'auth_token' => $plainToken, 'doctor_admin_api_token' => $plainToken]);
+                    $apiToken = $plainToken;
+                } catch (\Throwable $e) {
+                    // ignore if token creation fails
+                }
+            }
+        }
+
         $data = $this->adminHubService->getServicesPricingData();
+        $data['clinic_id'] = $clinic?->id ?? 1;
+        $data['api_token'] = $apiToken;
+
         return view('mobile.doctor-admin.services-pricing', compact('data'));
     }
 
     public function storeService(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
+        $clinic = $this->adminHubService->getActiveClinic();
+        if ($clinic) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+        }
+
         $validated = $request->validate([
-            'title'     => 'required|string|max:255',
-            'price'     => 'required|numeric|min:0',
-            'branch_id' => 'nullable|exists:branches,id',
-            'is_active' => 'nullable',
+            'title'              => 'required|string|max:255',
+            'price'              => 'required|numeric|min:0',
+            'branch_id'          => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Branch::class, 'id')],
+            'category_id'        => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Category::class, 'id')],
+            'estimated_duration' => 'nullable|string|max:100',
+            'description'        => 'nullable|string',
+            'instructions'       => 'nullable|string',
+            'is_active'          => 'nullable',
         ], [
             'title.required' => 'اسم الخدمة مطلوب.',
             'price.required' => 'سعر الخدمة مطلوب.',
             'price.numeric'  => 'سعر الخدمة يجب أن يكون رقماً صحيحاً أو عشرياً.',
         ]);
 
-        $clinic = $this->adminHubService->getActiveClinic();
         if ($clinic) {
             \App\Models\Service::create([
-                'clinic_id' => $clinic->id,
-                'branch_id' => !empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
-                'title'     => $validated['title'],
-                'price'     => $validated['price'],
-                'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
+                'clinic_id'          => $clinic->id,
+                'branch_id'          => !empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
+                'category_id'        => !empty($validated['category_id']) ? (int) $validated['category_id'] : null,
+                'title'              => $validated['title'],
+                'price'              => $validated['price'],
+                'estimated_duration' => $validated['estimated_duration'] ?? null,
+                'description'        => $validated['description'] ?? null,
+                'instructions'       => $validated['instructions'] ?? null,
+                'is_active'          => $request->has('is_active') ? (bool) $request->input('is_active') : true,
             ]);
         }
 
@@ -226,28 +258,46 @@ class DoctorAdminHubController extends Controller
 
     public function updateService(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\RedirectResponse
     {
+        $clinic = $this->adminHubService->getActiveClinic();
+        if ($clinic) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+        }
+
         $validated = $request->validate([
-            'title'     => 'required|string|max:255',
-            'price'     => 'required|numeric|min:0',
-            'branch_id' => 'nullable|exists:branches,id',
-            'is_active' => 'nullable',
+            'title'              => 'required|string|max:255',
+            'price'              => 'required|numeric|min:0',
+            'branch_id'          => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Branch::class, 'id')],
+            'category_id'        => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Category::class, 'id')],
+            'estimated_duration' => 'nullable|string|max:100',
+            'description'        => 'nullable|string',
+            'instructions'       => 'nullable|string',
+            'is_active'          => 'nullable',
         ], [
             'title.required' => 'اسم الخدمة مطلوب.',
             'price.required' => 'سعر الخدمة مطلوب.',
         ]);
 
-        $clinic = $this->adminHubService->getActiveClinic();
         $query = \App\Models\Service::where('id', $id);
+        if ($clinic) {
+            $query->where('clinic_id', $clinic->id);
+        }
+        $service = $query->firstOrFail();
         if ($clinic) {
             $query->where('clinic_id', $clinic->id);
         }
         $service = $query->firstOrFail();
 
         $service->update([
-            'branch_id' => !empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
-            'title'     => $validated['title'],
-            'price'     => $validated['price'],
-            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : false,
+            'branch_id'          => !empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
+            'category_id'        => !empty($validated['category_id']) ? (int) $validated['category_id'] : null,
+            'title'              => $validated['title'],
+            'price'              => $validated['price'],
+            'estimated_duration' => $validated['estimated_duration'] ?? null,
+            'description'        => $validated['description'] ?? null,
+            'instructions'       => $validated['instructions'] ?? null,
+            'is_active'          => $request->has('is_active') ? (bool) $request->input('is_active') : false,
         ]);
 
         return redirect()->route('mobile.doctor-admin.services-pricing')
@@ -284,10 +334,88 @@ class DoctorAdminHubController extends Controller
             ->with('status', $msg);
     }
 
-    public function medicinesBank(): View
+    public function serviceCategories(): View
     {
-        $data = $this->adminHubService->getMedicinesBankData();
-        return view('mobile.doctor-admin.medicines-bank', compact('data'));
+        $data = $this->adminHubService->getServiceCategoriesData();
+        return view('mobile.doctor-admin.service-categories', compact('data'));
+    }
+
+    public function storeServiceCategory(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+        ], [
+            'name.required' => 'اسم التصنيف مطلوب.',
+            'name.string'   => 'اسم التصنيف يجب أن يكون نصاً صالحاً.',
+            'name.max'      => 'اسم التصنيف يجب ألا يتجاوز 255 حرفاً.',
+        ]);
+
+        $clinic = $this->adminHubService->getActiveClinic();
+        $clinicId = (int) ($request->header('X-Clinic-ID') ?? $clinic?->id ?? 1);
+
+        $categoryService = app(\Modules\Appointment\Services\CategoryManagementService::class);
+        $result = $categoryService->createCategory($clinicId, $validated);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $result['message'],
+                'data'    => $result['category'],
+            ], 201);
+        }
+
+        return redirect()->route('mobile.doctor-admin.service-categories')
+            ->with('status', $result['message']);
+    }
+
+    public function updateServiceCategory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+        ], [
+            'name.required' => 'اسم التصنيف مطلوب.',
+            'name.string'   => 'اسم التصنيف يجب أن يكون نصاً صالحاً.',
+            'name.max'      => 'اسم التصنيف يجب ألا يتجاوز 255 حرفاً.',
+        ]);
+
+        $clinic = $this->adminHubService->getActiveClinic();
+        $clinicId = (int) ($request->header('X-Clinic-ID') ?? $clinic?->id ?? 1);
+
+        $categoryService = app(\Modules\Appointment\Services\CategoryManagementService::class);
+        $result = $categoryService->updateCategory($clinicId, $id, $validated);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (!($result['success'] ?? false)) {
+            return redirect()->route('mobile.doctor-admin.service-categories')
+                ->withErrors(['name' => $result['message']]);
+        }
+
+        return redirect()->route('mobile.doctor-admin.service-categories')
+            ->with('status', $result['message']);
+    }
+
+    public function deleteServiceCategory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $clinicId = (int) ($request->header('X-Clinic-ID') ?? $clinic?->id ?? 1);
+
+        $categoryService = app(\Modules\Appointment\Services\CategoryManagementService::class);
+        $result = $categoryService->deleteCategory($clinicId, $id);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (!($result['success'] ?? false)) {
+            return redirect()->route('mobile.doctor-admin.service-categories')
+                ->withErrors(['category' => $result['message']]);
+        }
+
+        return redirect()->route('mobile.doctor-admin.service-categories')
+            ->with('status', $result['message']);
     }
 
     public function videoCategories(): View
@@ -351,40 +479,16 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.coupons', compact('data'));
     }
 
-    public function printableRx(): View
-    {
-        $data = $this->adminHubService->getPrintableRxData();
-        return view('mobile.doctor-admin.printable-rx', compact('data'));
-    }
-
     public function storeProducts(): View
     {
         $data = $this->adminHubService->getStoreProductsAdminData();
         return view('mobile.doctor-admin.store-products', compact('data'));
     }
 
-    public function patients(): View
-    {
-        $data = $this->adminHubService->getPatientsDirectoryData();
-        return view('mobile.doctor-admin.patients', compact('data'));
-    }
-
     public function chatInbox(): View
     {
         $data = $this->adminHubService->getChatInboxData();
         return view('mobile.doctor-admin.chat-inbox', compact('data'));
-    }
-
-    public function refillApprovals(): View
-    {
-        $data = $this->adminHubService->getRefillApprovalsData();
-        return view('mobile.doctor-admin.refill-approvals', compact('data'));
-    }
-
-    public function medicalReports(): View
-    {
-        $data = $this->adminHubService->getMedicalReportsData();
-        return view('mobile.doctor-admin.medical-reports', compact('data'));
     }
 
     public function qaManagement(): View
@@ -397,22 +501,6 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getVaccinesTrackerData();
         return view('mobile.doctor-admin.vaccines-tracker', compact('data'));
-    }
-
-    public function actionRefill(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $action = $request->input('action', 'approve');
-        $notes = $request->input('notes');
-        $dose = $request->input('dose');
-        $res = $this->adminHubService->actionRefillRequest($id, $action, $notes, $dose);
-        if ($request->expectsJson() || $request->ajax()) {
-            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
-            return response()->json($res, $code);
-        }
-        if (empty($res['success'])) {
-            return redirect()->back()->with('error', $res['message']);
-        }
-        return redirect()->back()->with('status', $res['message']);
     }
 
     public function recordVaccineDose(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
@@ -489,8 +577,22 @@ class DoctorAdminHubController extends Controller
 
     public function saveBranding(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $data = $request->except(['_token']);
-        $res = $this->adminHubService->saveBranding($data);
+        $validated = $request->validate([
+            'clinic_name'     => 'required|string|max:255',
+            'tagline'         => 'nullable|string|max:1500',
+            'primary_color'   => 'required|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
+            'secondary_color' => 'nullable|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
+            'logo'            => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+        ], [
+            'clinic_name.required'   => 'اسم العيادة مطلوب.',
+            'primary_color.required' => 'اللون الأساسي مطلوب.',
+            'primary_color.regex'    => 'صيغة اللون الأساسي غير صحيحة.',
+            'secondary_color.regex'  => 'صيغة اللون الثانوي غير صحيحة.',
+            'logo.image'             => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
+            'logo.max'               => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+        ]);
+
+        $res = $this->adminHubService->saveBranding($validated, $request->file('logo'));
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json($res);
         }
@@ -499,26 +601,28 @@ class DoctorAdminHubController extends Controller
 
     public function saveFeaturesToggle(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
+        $authUser = auth()->guard('staff')->user();
+        if ($authUser && $authUser->staff_type !== 'doctor') {
+            $hasPermission = false;
+            if ($authUser->role) {
+                $hasPermission = $authUser->role->permissions()
+                    ->whereIn('key', ['manage_clinic_settings', 'manage_staff'])
+                    ->where('is_active', true)
+                    ->exists();
+            }
+            if (!$hasPermission && app()->environment('production')) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.',
+                    ], 403);
+                }
+                abort(403, 'غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.');
+            }
+        }
+
         $data = $request->except(['_token']);
         $res = $this->adminHubService->saveFeaturesToggle($data);
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
-        }
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function storePatient(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'parent_name' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:30',
-            'gender' => 'nullable|string',
-            'dob' => 'nullable|string',
-            'chronic_condition' => 'nullable|string',
-            'notes' => 'nullable|string',
-        ]);
-        $res = $this->adminHubService->storePatient($validated);
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json($res);
         }
@@ -826,22 +930,6 @@ class DoctorAdminHubController extends Controller
             return redirect()->back()->with('error', $res['message']);
         }
 
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function storeMedicine(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'scientific_name' => 'nullable|string|max:255',
-            'category' => 'nullable|string',
-            'form' => 'nullable|string',
-            'default_dose' => 'nullable|string',
-        ]);
-        $res = $this->adminHubService->storeMedicine($validated);
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
-        }
         return redirect()->back()->with('status', $res['message']);
     }
 

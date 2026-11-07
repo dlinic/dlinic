@@ -129,8 +129,8 @@
                         <span class="font-extrabold text-amber-800 dark:text-amber-300">{{ !empty($data['is_pediatric']) ? 'الوزن المسجل: ' . ($data['selected_chat']['child_weight'] ?? '8.9 كجم') : 'العمر: ' . ($data['selected_chat']['child_age'] ?? '35 سنة') }}</span>
                         <span class="text-clinic-muted">| {{ $data['selected_chat']['known_allergy'] ?? 'متابعة دورية' }}</span>
                     </div>
-                    <a href="{{ route('mobile.doctor-admin.rx-builder') }}" class="text-[9px] font-extrabold text-clinic-primary hover:underline">
-                        كتابة روشتة
+                    <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="text-[9px] font-extrabold text-clinic-primary hover:underline">
+                        مكالمة فيديو
                     </a>
                 </div>
 
@@ -185,8 +185,8 @@
 
                 <!-- Chat Input Controls Bar -->
                 <div class="p-3 bg-clinic-card border-t border-clinic-border/80 flex items-center gap-2 flex-shrink-0">
-                    <button type="button" onclick="attachPrescriptionAction()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-primary border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="كتابة روشتة للحالة">
-                        <span class="material-symbols-outlined text-[18px]">prescriptions</span>
+                    <button type="button" onclick="openVideoCallAction()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-primary border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="بدء مكالمة فيديو">
+                        <span class="material-symbols-outlined text-[18px]">videocam</span>
                     </button>
                     <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="إرفاق صورة أو تحليل طبي">
                         <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span>
@@ -398,11 +398,10 @@
         };
 
         /**
-         * فتح منشئ الروشتات للحالة المفتوحة
+         * فتح استشارات الفيديو كول
          */
-        window.attachPrescriptionAction = function () {
-            const rxBase = '{{ route("mobile.doctor-admin.rx-builder") }}';
-            window.location.href = currentPatientId ? `${rxBase}?patient_id=${encodeURIComponent(currentPatientId)}` : rxBase;
+        window.openVideoCallAction = function () {
+            window.location.href = '{{ route("mobile.doctor-admin.video-calls") }}';
         };
 
         /**

@@ -144,7 +144,11 @@ export function toggleDrawer() {
  *
  * @returns {void}
  */
+let drawerInitialized = false;
+
 export function initDrawer() {
+    if (drawerInitialized || typeof document === 'undefined') return;
+    drawerInitialized = true;
     // --------------------------------------------------------------------------
     // 1. Global Click Event Delegation
     // --------------------------------------------------------------------------

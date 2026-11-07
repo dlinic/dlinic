@@ -51,8 +51,8 @@
                                 <span>داخل غرفة الكشف الآن</span>
                                 <span class="font-mono text-white bg-white/15 px-1 rounded mr-1">#{{ $data['live_queue']['current_ticket'] }}</span>
                             </span>
-                            <a href="{{ route('mobile.doctor-admin.rx-builder') }}" class="bg-white hover:bg-white/90 text-clinic-primary font-black px-3.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition-all shrink-0">
-                                <span>الروشتة</span>
+                            <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="bg-white hover:bg-white/90 text-clinic-primary font-black px-3.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition-all shrink-0">
+                                <span>محادثة فورية</span>
                                 <span class="material-symbols-outlined text-[14px]">arrow_back</span>
                             </a>
                         </div>
@@ -153,9 +153,9 @@
                             <span>نداء لدخول غرفة الكشف</span>
                         </button>
 
-                        <a href="{{ route('mobile.doctor-admin.rx-builder') }}" class="px-4 py-2.5 bg-clinic-card border border-clinic-border text-clinic-text hover:bg-clinic-bg-subtle rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0">
-                            <span class="material-symbols-outlined text-[15px] text-clinic-primary">receipt_long</span>
-                            <span>تجهيز الروشتة</span>
+                        <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="px-4 py-2.5 bg-clinic-card border border-clinic-border text-clinic-text hover:bg-clinic-bg-subtle rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0">
+                            <span class="material-symbols-outlined text-[15px] text-clinic-primary">chat</span>
+                            <span>شات الحالة</span>
                         </a>
                     </div>
                 </div>
@@ -172,35 +172,35 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
-                    <!-- 1. الروشتة الذكية -->
-                    <a href="{{ route('mobile.doctor-admin.rx-builder') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-clinic-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
+                    <!-- 1. استشارات الفيديو كول -->
+                    <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-clinic-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-clinic-primary-light text-clinic-primary group-hover:bg-clinic-primary group-hover:text-white transition-all flex items-center justify-center border border-clinic-primary/15 shadow-2xs">
-                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">receipt_long</span>
+                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">videocam</span>
                             </div>
                             <span class="px-2 py-0.5 rounded-full bg-clinic-primary-light text-clinic-primary text-[9px] font-bold border border-clinic-primary/15">
-                                {{ !empty($data['capabilities']['has_weight_dosing']) ? 'حساب بالوزن' : 'بروتوكول معتمد' }}
+                                أونلاين
                             </span>
                         </div>
                         <div>
-                            <span class="text-xs text-clinic-text font-bold block group-hover:text-clinic-primary transition-colors">{{ !empty($data['is_pediatric']) ? 'الروشتة الذكية للأطفال' : 'الروشتة الطبية الذكية' }}</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5">{{ !empty($data['is_pediatric']) ? 'جرعات دقيقة وطباعة A5 فورية' : 'وصفات طبية وطباعة فورية' }}</span>
+                            <span class="text-xs text-clinic-text font-bold block group-hover:text-clinic-primary transition-colors">استشارات الفيديو كول</span>
+                            <span class="text-[10px] text-clinic-muted block mt-0.5">الكشف والمتابعة الطبية أونلاين</span>
                         </div>
                     </a>
 
-                    <!-- 2. سجل ملفات المرضى -->
-                    <a href="{{ route('mobile.doctor-admin.patients') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-indigo-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
+                    <!-- 2. جدول ومواعيد العيادة -->
+                    <a href="{{ route('mobile.doctor-admin.schedules') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-indigo-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-all flex items-center justify-center border border-indigo-500/15 shadow-2xs">
-                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">folder_shared</span>
+                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
                             </div>
                             <span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[9px] font-bold border border-indigo-500/15 font-mono">
-                                284 ملف
+                                مواعيد اليوم
                             </span>
                         </div>
                         <div>
-                            <span class="text-xs text-clinic-text font-bold block group-hover:text-indigo-600 transition-colors">{{ !empty($data['is_pediatric']) ? 'سجل ملفات الأطفال' : 'سجل ملفات المرضى' }}</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5">{{ !empty($data['is_pediatric']) ? 'منحنيات نمو وسجلات تطعيم' : 'ملفات طبية وسجل الزيارات' }}</span>
+                            <span class="text-xs text-clinic-text font-bold block group-hover:text-indigo-600 transition-colors">جدول ومواعيد العيادة</span>
+                            <span class="text-[10px] text-clinic-muted block mt-0.5">ساعات العمل والفروع والحجوزات</span>
                         </div>
                     </a>
 
@@ -221,7 +221,7 @@
                         </div>
                     </a>
 
-                    <!-- 4. التطعيمات أو بنك الأدوية حسب التخصص -->
+                    <!-- 4. التطعيمات أو مكالمات الفيديو حسب التخصص -->
                     @if(!empty($data['capabilities']['has_vaccines']))
                     <a href="{{ route('mobile.doctor-admin.vaccines-tracker') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
@@ -238,18 +238,18 @@
                         </div>
                     </a>
                     @else
-                    <a href="{{ route('mobile.doctor-admin.medicines-bank') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-teal-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
+                    <a href="{{ route('mobile.doctor-admin.qa-management') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-teal-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 group-hover:bg-teal-600 group-hover:text-white transition-all flex items-center justify-center border border-teal-500/15 shadow-2xs">
-                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">medication</span>
+                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">quiz</span>
                             </div>
                             <span class="px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-300 text-[9px] font-bold border border-teal-500/15">
-                                بروتوكولات معتمدة
+                                استشارات
                             </span>
                         </div>
                         <div>
-                            <span class="text-xs text-clinic-text font-bold block group-hover:text-teal-600 transition-colors">بنك الأدوية والبروتوكولات</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5">الأدوية المعتمدة والجرعات التخصصية</span>
+                            <span class="text-xs text-clinic-text font-bold block group-hover:text-teal-600 transition-colors">بنك الأسئلة والاستشارات</span>
+                            <span class="text-[10px] text-clinic-muted block mt-0.5">إجابات وتوجيهات الحالات</span>
                         </div>
                     </a>
                     @endif
@@ -308,43 +308,17 @@
                             <span class="material-symbols-outlined text-[14px] text-clinic-primary">clinical_notes</span>
                             <span>الخدمات الطبية والأدوات السريرية</span>
                         </span>
-                        <span class="text-[9px] text-clinic-muted font-bold">4 أقسام</span>
+                        <span class="text-[9px] text-clinic-muted font-bold">قسمان</span>
                     </div>
 
-                    <a href="{{ route('mobile.doctor-admin.medical-reports') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/15 shrink-0 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
-                                <span class="material-symbols-outlined text-[17px]">{{ !empty($data['is_pediatric']) ? 'school' : 'description' }}</span>
-                            </div>
-                            <div>
-                                <span class="text-xs font-bold text-clinic-text block group-hover:text-clinic-primary transition-colors">مُولّد التقارير والشهادات الطبية</span>
-                                <span class="text-[9.5px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'أعذار غياب المدرسة، لياقة النادي، وتصريح السفر الجوي' : 'إجازات مرضية معتمدة، تقارير طبية وتصاريح لياقة' }}</span>
-                            </div>
-                        </div>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
-                    </a>
-
-                    <a href="{{ route('mobile.doctor-admin.refill-approvals') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
-                                <span class="material-symbols-outlined text-[17px]">verified</span>
-                            </div>
-                            <div>
-                                <span class="text-xs font-bold text-clinic-text block group-hover:text-amber-600 transition-colors">طلبات إعادة صرف الأدوية</span>
-                                <span class="text-[9.5px] text-clinic-muted block">{{ !empty($data['is_pediatric']) ? 'مراجعة وتجديد الوصفات الطبية للأمهات' : 'مراجعة وتجديد الوصفات الطبية للمرضى' }}</span>
-                            </div>
-                        </div>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
-                    </a>
-
-                    <a href="{{ route('mobile.doctor-admin.medicines-bank') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                    <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                                <span class="material-symbols-outlined text-[17px]">medication</span>
+                                <span class="material-symbols-outlined text-[17px]">videocam</span>
                             </div>
                             <div>
-                                <span class="text-xs font-bold text-clinic-text block group-hover:text-emerald-600 transition-colors">{{ !empty($data['capabilities']['has_weight_dosing']) ? 'بنك الأدوية وجرعات الأطفال' : 'بنك الأدوية والبروتوكولات' }}</span>
-                                <span class="text-[9.5px] text-clinic-muted block">{{ !empty($data['capabilities']['has_weight_dosing']) ? 'حساب الجرعات الدوائية حسب الوزن والسن' : 'الأدوية المعتمدة وبروتوكولات الجرعات' }}</span>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-emerald-600 transition-colors">استشارات الفيديو كول</span>
+                                <span class="text-[9.5px] text-clinic-muted block">جلسات الكشف عن بعد والمكالمات المرئية للمرضى</span>
                             </div>
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
@@ -555,10 +529,10 @@
                 @endif
 
                 <div class="pt-1.5">
-                    <a href="{{ route('mobile.doctor-admin.rx-builder') }}" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-sm transition-transform active:scale-98 flex items-center justify-center gap-2">
-                        <span>إدراج هذه الجرعات بالروشتة الحالية</span>
-                        <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-                    </a>
+                    <button type="button" onclick="closeDoseCalcModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-sm transition-transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer">
+                        <span>اعتماد الجرعة المحسوبة</span>
+                        <span class="material-symbols-outlined text-[16px]">check</span>
+                    </button>
                 </div>
             </div>
         </div>

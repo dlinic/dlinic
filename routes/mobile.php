@@ -155,6 +155,9 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
             ? $clinic->branches()->where('status', 'active')->orderBy('name')->get()
             : collect();
         $services = $bookingService->getAvailableServices($clinic?->id);
+        $services = array_values(array_filter($services, function ($service) {
+            return !isset($service['is_active']) || (bool) $service['is_active'] === true;
+        }));
 
         foreach ($services as &$service) {
             $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
@@ -183,7 +186,18 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         $clinic = $rawClinicId
             ? \App\Models\Clinic::whereKey((int) $rawClinicId)->where('status', 'active')->first()
             : null;
+
+        // Fallback to active clinic in preview/simulator or single clinic mode
+        if (! $clinic && (! app()->environment('production') || config('clinicapps.app_mode') === 'single_clinic')) {
+            $clinic = \App\Models\Clinic::where('status', 'active')->first();
+        }
+
         $services = $bookingService->getAvailableServices($clinic?->id);
+
+        // التأكد التام من استبعاد أي خدمة غير مفعلة من العرض للمريض
+        $services = array_values(array_filter($services, function ($service) {
+            return !isset($service['is_active']) || (bool) $service['is_active'] === true;
+        }));
 
         foreach ($services as &$service) {
             $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
@@ -212,6 +226,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/booking/home-visit', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'homeVisit'])->name('booking.home-visit');
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->post('/booking/payment/confirm', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'confirmPaymentMethod'])->name('booking.payment.confirm');
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->post('/booking/payment/coupon', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'validateCoupon'])->name('booking.payment.coupon');
     Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'throttle:payment-init'])->post('/booking/paymob/initiate', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'initiatePaymobPayment'])->name('booking.paymob.initiate');
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
         Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
@@ -321,19 +336,21 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
         Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
         Route::get('/doctor-admin/roles', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'roles'])->name('doctor-admin.roles');
-        Route::get('/doctor-admin/rx-builder', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rxBuilder'])->name('doctor-admin.rx-builder');
         Route::get('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'branding'])->name('doctor-admin.branding');
         Route::post('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveBranding'])->name('doctor-admin.branding.save');
         Route::get('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'featuresToggle'])->name('doctor-admin.features-toggle');
         Route::post('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveFeaturesToggle'])->name('doctor-admin.features-toggle.save');
         Route::get('/doctor-admin/schedules', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'schedules'])->name('doctor-admin.schedules');
         Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
+        Route::get('/doctor-admin/service-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'serviceCategories'])->name('doctor-admin.service-categories');
+        Route::post('/doctor-admin/service-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeServiceCategory'])->name('doctor-admin.service-categories.store');
+        Route::match(['put', 'patch', 'post'], '/doctor-admin/service-categories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateServiceCategory'])->name('doctor-admin.service-categories.update');
+        Route::delete('/doctor-admin/service-categories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteServiceCategory'])->name('doctor-admin.service-categories.delete');
+        Route::post('/doctor-admin/service-categories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteServiceCategory'])->name('doctor-admin.service-categories.delete-post');
         Route::post('/doctor-admin/services', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeService'])->name('doctor-admin.services.store');
         Route::put('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateService'])->name('doctor-admin.services.update');
         Route::delete('/doctor-admin/services/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteService'])->name('doctor-admin.services.delete');
         Route::patch('/doctor-admin/services/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleServiceStatus'])->name('doctor-admin.services.toggle-status');
-        Route::get('/doctor-admin/medicines-bank', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicinesBank'])->name('doctor-admin.medicines-bank');
-        Route::post('/doctor-admin/medicines', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeMedicine'])->name('doctor-admin.medicines.store');
         Route::get('/doctor-admin/video-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCategories'])->name('doctor-admin.video-categories');
         Route::get('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videosUpload'])->name('doctor-admin.videos-upload');
         Route::post('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeVideo'])->name('doctor-admin.videos-upload.store');
@@ -365,21 +382,15 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::post('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendBroadcast'])->name('doctor-admin.broadcast.send');
         Route::get('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'coupons'])->name('doctor-admin.coupons');
         Route::post('/doctor-admin/coupons', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeCoupon'])->name('doctor-admin.coupons.store');
-        Route::get('/doctor-admin/printable-rx', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'printableRx'])->name('doctor-admin.printable-rx');
         Route::get('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProducts'])->name('doctor-admin.store-products');
         Route::post('/doctor-admin/store-products', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeProduct'])->name('doctor-admin.store-products.store');
         Route::post('/doctor-admin/store-products/toggle-visibility', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleProductVisibility'])->name('doctor-admin.store-products.toggle');
         Route::post('/doctor-admin/store-products/{id}/update', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateProduct'])->name('doctor-admin.store-products.update');
         Route::post('/doctor-admin/store-orders/{id}/status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateOrderStatus'])->name('doctor-admin.store-orders.status');
-        Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
-        Route::post('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePatient'])->name('doctor-admin.patients.store');
         Route::get('/doctor-admin/chat-inbox', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatInbox'])->name('doctor-admin.chat-inbox');
         Route::get('/doctor-admin/chat/conversations/{conversationId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'chatMessages'])->whereNumber('conversationId')->name('doctor-admin.chat.messages');
         Route::get('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'downloadChatAttachment'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.attachment');
         Route::post('/doctor-admin/chat/send', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendChatMessage'])->name('doctor-admin.chat.send');
-        Route::get('/doctor-admin/refill-approvals', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refillApprovals'])->name('doctor-admin.refill-approvals');
-        Route::post('/doctor-admin/refill-approvals/{id}/action', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'actionRefill'])->name('doctor-admin.refill-approvals.action');
-        Route::get('/doctor-admin/medical-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'medicalReports'])->name('doctor-admin.medical-reports');
         Route::get('/doctor-admin/qa-management', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'qaManagement'])->name('doctor-admin.qa-management');
         Route::post('/doctor-admin/qa/{id}/reply', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'replyQA'])->name('doctor-admin.qa.reply');
         Route::post('/doctor-admin/qa/{id}/toggle-publish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'togglePublishQA'])->name('doctor-admin.qa.toggle-publish');

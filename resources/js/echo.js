@@ -76,7 +76,24 @@ try {
 
         window.__echoReady = true;
         window.dispatchEvent(new CustomEvent('echo:ready', { detail: { echo: window.Echo } }));
-        console.log('[Echo] Reverb WebSockets connected on', wsHost + ':' + wsPort);
+
+        // Graceful reconnect throttling for local development when Reverb is not running
+        if (window.Echo.connector && window.Echo.connector.pusher && window.Echo.connector.pusher.connection) {
+            let consecutiveFailures = 0;
+            window.Echo.connector.pusher.connection.bind('error', (err) => {
+                consecutiveFailures++;
+                if (consecutiveFailures >= 3) {
+                    console.info('[Echo] Reverb WebSocket unreachable locally. Pausing reconnection attempts to keep simulator smooth.');
+                    try {
+                        window.Echo.connector.pusher.disconnect();
+                    } catch (_) {}
+                }
+            });
+            window.Echo.connector.pusher.connection.bind('connected', () => {
+                consecutiveFailures = 0;
+                console.log('[Echo] Reverb WebSockets connected on', wsHost + ':' + wsPort);
+            });
+        }
     }
 } catch (e) {
     console.error('[Echo] Initialization error:', e);
