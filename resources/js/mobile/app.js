@@ -16,7 +16,7 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
-import { initInFrameNavigator } from './services/inFrameNavigator.js';
+import { initInFrameNavigator, prefetchUrl } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
 import { api, getAuthToken, getAuthUser, getClinicId, authService, clearAuthData } from './services/apiService.js';
 import { t, getLocale, getDirection, isRtl } from './services/i18n.js';
@@ -159,33 +159,34 @@ function setupGlobalMobileBehaviors() {
 }
 
 function setupLinkPrefetcher() {
-    const prefetchedUrls = new Set();
-
-    const prefetch = (url) => {
-        if (!url || prefetchedUrls.has(url)) return;
-        if (!url.startsWith('/mobile') && !url.startsWith(window.location.origin + '/mobile')) return;
-        prefetchedUrls.add(url);
-
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.href = url;
-        link.as = 'document';
-        document.head.appendChild(link);
+    const prefetch = (anchor) => {
+        if (!anchor) return;
+        const href = anchor.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+        try {
+            const url = new URL(href, window.location.origin).href;
+            prefetchUrl(url);
+        } catch (_) {}
     };
 
     document.addEventListener('mouseover', (e) => {
-        const anchor = e.target.closest('a[href]');
-        if (anchor) {
-            prefetch(anchor.getAttribute('href'));
-        }
+        prefetch(e.target.closest('a[href]'));
     }, { passive: true });
 
     document.addEventListener('touchstart', (e) => {
-        const anchor = e.target.closest('a[href]');
-        if (anchor) {
-            prefetch(anchor.getAttribute('href'));
-        }
+        prefetch(e.target.closest('a[href]'));
     }, { passive: true });
+
+    // Preload bottom navigation tabs during idle time for instant (0ms) switching
+    const preloadNavTabs = () => {
+        document.querySelectorAll('#mobile-footer-container a[href]').forEach(prefetch);
+    };
+
+    if (typeof requestIdleCallback !== 'undefined') {
+        requestIdleCallback(preloadNavTabs, { timeout: 1500 });
+    } else {
+        setTimeout(preloadNavTabs, 600);
+    }
 }
 
 if (document.readyState === 'loading') {

@@ -32,16 +32,24 @@ class EnsureMobilePatientAccess
             // Otherwise a guessed appointment id (or /appointments) could render the
             // first patient's private booking history during local/e2e runs.
             $routeName = $request->route()?->getName();
-            $sensitivePreview = in_array($routeName, [
-                'mobile.appointments',
-                'mobile.booking.appointment-details',
-                'mobile.booking.queue-tracker',
-                'mobile.booking.reschedule-cancel',
-                'mobile.booking.waitlist',
-            ], true)
+            $isPaymentOrSuccess = in_array($routeName, [
+                'mobile.booking.payment',
+                'mobile.booking.success',
+                'mobile.booking.payment.confirm',
+            ], true);
+
+            $sensitivePreview = ! $isPaymentOrSuccess && (
+                in_array($routeName, [
+                    'mobile.appointments',
+                    'mobile.booking.appointment-details',
+                    'mobile.booking.queue-tracker',
+                    'mobile.booking.reschedule-cancel',
+                    'mobile.booking.waitlist',
+                ], true)
                 || $request->query->has('appointment_id')
                 || $request->query->has('booking_code')
-                || $request->query->has('code');
+                || $request->query->has('code')
+            );
 
             if ($sensitivePreview) {
                 $request->attributes->set('clinicflows_unauthenticated_preview', true);

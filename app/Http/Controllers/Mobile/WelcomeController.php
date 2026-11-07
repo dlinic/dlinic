@@ -109,13 +109,66 @@ class WelcomeController extends Controller
 
     /**
      * Displays the active doctor workspace screen for returning authenticated patients.
-     * Security hardening: Does not leak default clinic or doctor data to visitors.
-     * Authenticated patients fetch live workspace context via JS from /v1/workspace/current.
+     * Pre-renders workspace and doctor details on server-side to eliminate client-side skeleton flashes.
      */
     public function activeDoctor(Request $request): View
     {
+        $patient = auth('patient')->user();
+        $workspaceData = null;
+
+        if ($patient) {
+            try {
+                $requestedClinicId = $request->query('clinic_id')
+                    ?? session('active_clinic_id')
+                    ?? request()->cookie('active_clinic_id');
+                $requestedClinicId = ($requestedClinicId && preg_match('/^[1-9][0-9]*$/', (string) $requestedClinicId))
+                    ? (int) $requestedClinicId
+                    : null;
+
+                $workspaceService = app(\App\Services\Admin\WorkspaceService::class);
+                $workspaceData = $workspaceService->getCurrentPatientWorkspace($patient, $requestedClinicId);
+            } catch (\Throwable $e) {
+                // If patient isn't in multi-tenant workspace yet, proceed to fallback
+            }
+        }
+
+        if (! $workspaceData) {
+            $clinicId = $request->query('clinic_id')
+                ?? session('active_clinic_id')
+                ?? request()->cookie('active_clinic_id')
+                ?? $patient?->clinic_id;
+
+            $clinic = null;
+            if ($clinicId && preg_match('/^[1-9][0-9]*$/', (string) $clinicId)) {
+                $clinic = $this->clinicFeatureService->findActiveClinicWithSpecialty((int) $clinicId);
+            }
+            if (! $clinic) {
+                $clinic = Clinic::where('status', 'active')->first();
+            }
+
+            if ($clinic) {
+                $workspaceData = [
+                    'clinic' => [
+                        'id' => $clinic->id,
+                        'name' => $clinic->name,
+                        'doctor_name' => $clinic->doctor_name ?? $clinic->name,
+                        'specialty' => $clinic->specialty?->name ?? 'طبيب العيادة',
+                        'logo_url' => $clinic->logo_url ?? asset('images/default-doctor.svg'),
+                        'branches' => [],
+                        'is_available_today' => true,
+                    ],
+                    'patient' => [
+                        'name' => $patient?->name ?? 'مريض العيادة',
+                        'file_number' => $patient?->file_number ?? '1',
+                    ],
+                ];
+            }
+        }
+
         return view('mobile.gateway.active-doctor', [
-            'clinic' => null,
+            'workspaceData' => $workspaceData,
+            'clinic' => $workspaceData['clinic'] ?? null,
+            'patient' => $workspaceData['patient'] ?? null,
         ]);
     }
 

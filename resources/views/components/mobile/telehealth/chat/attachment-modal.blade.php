@@ -36,13 +36,16 @@
         </button>
     </div>
 
-    <input id="chat-attachment-input" data-testid="chat-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,audio/*,.webm" class="sr-only" />
+    <input id="chat-attachment-input" data-testid="chat-attachment-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx" class="hidden" />
+    <input id="chat-attachment-image-input" data-testid="chat-attachment-image-input" type="file" accept="image/*" class="hidden" />
+    <input id="chat-attachment-doc-input" data-testid="chat-attachment-doc-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf" class="hidden" />
+
     <div class="grid grid-cols-2 gap-3">
-        <button type="button" data-chat-file="image" class="flex flex-col items-center gap-2 p-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text">
+        <button type="button" data-chat-file="image" class="flex flex-col items-center gap-2 p-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text cursor-pointer transition-all active:scale-95 text-center">
             <span class="material-symbols-outlined text-2xl text-clinic-primary">add_photo_alternate</span>
             <span class="text-[11px] font-bold">صورة أو أشعة</span>
         </button>
-        <button type="button" data-chat-file="document" class="flex flex-col items-center gap-2 p-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text">
+        <button type="button" data-chat-file="document" class="flex flex-col items-center gap-2 p-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text cursor-pointer transition-all active:scale-95 text-center">
             <span class="material-symbols-outlined text-2xl text-clinic-primary">description</span>
             <span class="text-[11px] font-bold">تحليل أو مستند</span>
         </button>

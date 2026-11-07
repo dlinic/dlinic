@@ -79,11 +79,15 @@ async function loadActiveDoctorData() {
     const enterBtn = document.getElementById('active-enter-clinic-btn');
     const bottomBar = document.getElementById('active-doctor-bottom-bar');
 
+    const isServerRendered = content?.getAttribute('data-server-rendered') === 'true';
+
     // Reset visibility
     if (unauthState) unauthState.classList.add('hidden');
     if (errorState) errorState.classList.add('hidden');
-    if (content) content.classList.add('hidden');
-    if (bottomBar) bottomBar.classList.add('hidden');
+    if (!isServerRendered) {
+        if (content) content.classList.add('hidden');
+        if (bottomBar) bottomBar.classList.add('hidden');
+    }
 
     // 1. Immediate redirect for unauthenticated visitor (No content leakage)
     if (!isAuthenticated()) {
@@ -94,8 +98,10 @@ async function loadActiveDoctorData() {
         return;
     }
 
-    // 2. Authenticated Patient: Show Loading Skeleton
-    if (skeleton) skeleton.classList.remove('hidden');
+    // 2. Authenticated Patient: Show Loading Skeleton only if not server-rendered
+    if (!isServerRendered && skeleton) {
+        skeleton.classList.remove('hidden');
+    }
 
     try {
         const res = await workspaceService.getCurrentClinic();
