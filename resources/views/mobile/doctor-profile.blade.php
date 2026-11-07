@@ -79,6 +79,7 @@
                 @else
                     <div class="mt-3 space-y-2">
                         @foreach ($services as $service)
+                            @if (!isset($service['is_active']) || $service['is_active'])
                             <article class="rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3">
                                 <div class="flex items-start justify-between gap-3">
                                     <div>
@@ -97,6 +98,7 @@
                                     {{ $service['button_text'] }}
                                 </a>
                             </article>
+                            @endif
                         @endforeach
                     </div>
                 @endif

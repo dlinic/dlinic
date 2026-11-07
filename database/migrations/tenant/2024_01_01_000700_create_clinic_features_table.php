@@ -21,6 +21,7 @@ return new class extends Migration
                 $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
                 $table->unsignedBigInteger('feature_id')->nullable()->index(); // معرف الميزة
                 $table->boolean('is_enabled')->default(true); // هل الميزة مفعّلة لهذه العيادة
+                $table->boolean('is_active')->default(true); // تفعيل/تعطيل الميزة بواسطة الطبيب أو طاقم العيادة المصرح له
                 $table->decimal('price', 10, 2); // سعر الميزة وقت التفعيل (نسخة محفوظة لا تتأثر بتغيير السعر لاحقًا)
                 $table->timestamp('enabled_at')->nullable(); // تاريخ تفعيل الميزة
                 $table->timestamp('disabled_at')->nullable(); // تاريخ تعطيل الميزة

@@ -20,31 +20,37 @@
  *
  * @returns {void}
  */
+let clockInterval = null;
+
 export function initSimulatorClock() {
-    // Step 1: Find the clock container element in the DOM
     const clockEl = document.getElementById('sim-clock');
 
-    // Step 2: Guard clause — exit if the simulator clock element is not on the page
-    if (!clockEl) return;
-
-    // Step 3: Inner function that calculates and renders the current local time
-    function updateTime() {
-        // Create a new Date object representing the current instant
-        const now = new Date();
-
-        // Extract hour (0-23) and ensure 2 digits with padStart (e.g., '9' -> '09')
-        const hours = String(now.getHours()).padStart(2, '0');
-
-        // Extract minute (0-59) and ensure 2 digits with padStart (e.g., '5' -> '05')
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-
-        // Inject the formatted 'HH:MM' string into the clock element's text content
-        clockEl.textContent = `${hours}:${minutes}`;
+    if (!clockEl) {
+        if (clockInterval) {
+            clearInterval(clockInterval);
+            clockInterval = null;
+        }
+        return;
     }
 
-    // Step 4: Run once immediately so the user doesn't see a delay or placeholder
+    function updateTime() {
+        const el = document.getElementById('sim-clock');
+        if (!el) {
+            if (clockInterval) {
+                clearInterval(clockInterval);
+                clockInterval = null;
+            }
+            return;
+        }
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        el.textContent = `${hours}:${minutes}`;
+    }
+
     updateTime();
 
-    // Step 5: Start recurring interval timer to refresh every 1000ms (1 second)
-    setInterval(updateTime, 1000);
+    if (!clockInterval) {
+        clockInterval = setInterval(updateTime, 1000);
+    }
 }

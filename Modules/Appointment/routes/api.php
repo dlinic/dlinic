@@ -102,3 +102,12 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:mana
     Route::patch('/v1/services/{id}/toggle-status',      [ServiceController::class, 'toggleStatus']);
 });
 
+// Clinic Service Categories (Direct / AJAX endpoints supporting X-Clinic-ID header & Tenancy)
+Route::prefix('v1/clinic-service-categories')->group(function () {
+    Route::get('/',                                     [CategoryController::class, 'index']);
+    Route::get('/{id}',                                 [CategoryController::class, 'show']);
+    Route::post('/',                                    [CategoryController::class, 'store']);
+    Route::match(['put', 'patch', 'post'], '/{id}',    [CategoryController::class, 'update']);
+    Route::delete('/{id}',                              [CategoryController::class, 'destroy']);
+});
+

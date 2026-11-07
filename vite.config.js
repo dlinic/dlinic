@@ -11,9 +11,24 @@ const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(file
 export default defineConfig({
   publicDir: 'public',
   server: {
-    host: '127.0.0.1',
+    host: '0.0.0.0',
     port: 5173,
     cors: true,
+    hmr: {
+      host: 'localhost',
+    },
+    watch: {
+      ignored: [
+        '**/storage/**',
+        '**/.git/**',
+        '**/node_modules/**',
+        '**/.phpunit.result.cache',
+        '**/scratch/**',
+        '**/tests/**',
+        '**/*.log',
+        '**/vendor/**',
+      ],
+    },
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
@@ -44,7 +59,12 @@ export default defineConfig({
       'resources/js/mobile/pages/authWelcomePage.js',
       'resources/js/mobile/pages/preferencesPage.js'
     ],
-    refresh: true
+    refresh: [
+      'resources/views/**',
+      'routes/**',
+      'app/View/Components/**',
+      'lang/**',
+    ]
   })],
   test: {
     projects: [{

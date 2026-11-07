@@ -13,9 +13,32 @@ import {initDrawer} from './drawerManager.js';
 import {initSimulatorClock} from './simulatorClock.js';
 
 let isNavigating = false;
+let navigatorInitialized = false;
+
+function preserveSimulatorParams(rawUrl) {
+    try {
+        const currentUrl = new URL(window.location.href);
+        const targetUrl = new URL(rawUrl, window.location.origin);
+
+        // Retain simulator parameter if present in current URL
+        if (currentUrl.searchParams.has('simulator') && !targetUrl.searchParams.has('simulator')) {
+            targetUrl.searchParams.set('simulator', currentUrl.searchParams.get('simulator') || '1');
+        }
+
+        // Retain specialty filter if present
+        if (currentUrl.searchParams.has('specialty') && !targetUrl.searchParams.has('specialty')) {
+            targetUrl.searchParams.set('specialty', currentUrl.searchParams.get('specialty'));
+        }
+
+        return targetUrl.href;
+    } catch {
+        return rawUrl;
+    }
+}
 
 export function initInFrameNavigator() {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (navigatorInitialized || typeof window === 'undefined' || typeof document === 'undefined') return;
+    navigatorInitialized = true;
 
     // 1. Intercept all internal mobile link clicks
     document.addEventListener('click', handleLinkClick);
@@ -56,7 +79,7 @@ function handleLinkClick(e) {
         return;
     }
 
-    const targetUrl = new URL(href, window.location.origin).href;
+    const targetUrl = preserveSimulatorParams(new URL(href, window.location.origin).href);
     if (!isMobileUrl(targetUrl)) {
         return;
     }
@@ -71,8 +94,9 @@ function handleLinkClick(e) {
     navigateToUrl(targetUrl, true);
 }
 
-export async function navigateToUrl(url, pushState = true) {
+export async function navigateToUrl(rawUrl, pushState = true) {
     if (isNavigating) return;
+    const url = preserveSimulatorParams(rawUrl);
     isNavigating = true;
 
     const progressBar = document.getElementById('simulator-progress-bar');
@@ -104,8 +128,16 @@ export async function navigateToUrl(url, pushState = true) {
         });
 
         if (!response.ok) {
-            // If server error or redirect, fallback to normal navigation
-            window.location.href = url;
+            console.warn(`[inFrameNavigator] Server responded with status ${response.status} for ${url}`);
+            // If it's a client/server error (400-599), avoid jarring full-page crash reloads
+            if (response.status >= 400 && response.status < 600) {
+                if (window.showToast) {
+                    window.showToast('تعذر فتح الصفحة (' + response.status + ')', 'error');
+                }
+                return;
+            }
+            // If redirected by server (e.g. auth redirect to login), navigate preserving simulator params
+            window.location.href = preserveSimulatorParams(response.url || url);
             return;
         }
 
@@ -183,14 +215,17 @@ export async function navigateToUrl(url, pushState = true) {
             document.dispatchEvent(new CustomEvent('mobile:navigated', {
                 detail: {url, pathname: parsedUrl.pathname}
             }));
-            // Re-dispatch DOMContentLoaded so any scripts listening for it run immediately
-            document.dispatchEvent(new Event('DOMContentLoaded'));
         } catch (_) {
         }
 
     } catch (err) {
-        console.warn('[inFrameNavigator] Navigation error, falling back:', err);
-        window.location.href = url;
+        if (err && err.name === 'AbortError') return;
+        console.warn('[inFrameNavigator] Navigation error:', err);
+        if (window.showToast) {
+            window.showToast('تعذر الانتقال، يرجى المحاولة مرة أخرى', 'warning');
+        } else {
+            window.location.href = preserveSimulatorParams(url);
+        }
     } finally {
         // Complete progress bar and restore opacity
         if (progressBar) {

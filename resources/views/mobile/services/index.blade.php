@@ -37,7 +37,9 @@
             </div>
         @else
             @foreach ($services as $service)
-                <x-mobile.services.service-card :service="$service" />
+                @if (!isset($service['is_active']) || $service['is_active'])
+                    <x-mobile.services.service-card :service="$service" />
+                @endif
             @endforeach
         @endif
     </main>

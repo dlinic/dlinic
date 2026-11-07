@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Mobile;
 
 use App\Models\Branch;
+use App\Models\Clinic;
 use App\Models\ClinicAppointmentSetting;
 use App\Models\Schedule;
 use App\Models\ScheduleException;
@@ -24,10 +25,24 @@ class BookingService
         }
 
         try {
-            $query = Branch::where('status', 'active')
-                ->whereHas('clinic', fn ($q) => $q->where('status', 'active'));
-            $query->where('clinic_id', $clinicId);
-            $dbBranches = $query->get();
+            $centralConn = config('tenancy.central_connection', 'central');
+            $clinic = Clinic::on($centralConn)->whereKey($clinicId)->where('status', 'active')->first();
+            if (! $clinic) {
+                return [];
+            }
+
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+
+            $branchConn = (new Branch)->getConnectionName() ?: config('tenancy.tenant_connection', 'tenant');
+
+            $dbBranches = Branch::on($branchConn)
+                ->where('clinic_id', $clinicId)
+                ->where('status', 'active')
+                ->orderBy('id', 'asc')
+                ->get();
+
             if ($dbBranches->isNotEmpty()) {
                 return $dbBranches->map(function ($b, $index) {
                     $city = str_contains($b->address ?? '', 'الجيزة') ? 'الجيزة' : (str_contains($b->address ?? '', 'الإسكندرية') ? 'الإسكندرية' : 'القاهرة');
@@ -71,35 +86,51 @@ class BookingService
         }
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('services')) {
-                $query = \Illuminate\Support\Facades\DB::table('services')->where('is_active', 1);
-                $query->where('clinic_id', $clinicId);
-                $dbServices = $query->get();
-                if ($dbServices->isNotEmpty()) {
-                    return $dbServices->map(function ($s, $index) {
-                        return [
-                            'id' => (string) $s->id,
-                            'slug' => 'service-'.$s->id,
-                            'title' => $s->title,
-                            'description' => $s->description,
-                            'instructions' => $s->instructions
-                                ? array_values(array_filter(preg_split('/\\R/u', (string) $s->instructions) ?: []))
-                                : [],
-                            'duration' => $s->estimated_duration,
-                            'price' => (float) $s->price,
-                            'price_formatted' => number_format((float) $s->price).' ج.م',
-                            'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'medical_services'),
-                            'badge' => null,
-                            'type' => 'primary',
-                        ];
-                    })->toArray();
-                }
+            $centralConn = config('tenancy.central_connection', 'central');
+            $clinic = Clinic::on($centralConn)->whereKey($clinicId)->where('status', 'active')->first();
+            if (! $clinic) {
+                return [];
+            }
+
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            } catch (\Throwable $e) {}
+
+            $serviceConn = (new \App\Models\Service)->getConnectionName() ?: config('tenancy.tenant_connection', 'tenant');
+
+            $dbServices = \App\Models\Service::on($serviceConn)
+                ->where('clinic_id', $clinicId)
+                ->where('is_active', true)
+                ->with('category:id,name')
+                ->orderBy('id', 'asc')
+                ->get();
+
+            if ($dbServices->isNotEmpty()) {
+                return $dbServices->map(function ($s, $index) {
+                    return [
+                        'id' => (string) $s->id,
+                        'slug' => 'service-'.$s->id,
+                        'title' => $s->title,
+                        'description' => $s->description,
+                        'instructions' => $s->instructions
+                            ? array_values(array_filter(preg_split('/\\R/u', (string) $s->instructions) ?: []))
+                            : [],
+                        'duration' => $s->estimated_duration,
+                        'price' => (float) $s->price,
+                        'price_formatted' => number_format((float) $s->price).' ج.م',
+                        'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'medical_services'),
+                        'badge' => null,
+                        'type' => 'primary',
+                        'is_active' => (bool) $s->is_active,
+                        'category' => $s->category?->name ?? 'consultations',
+                        'category_id' => $s->category_id,
+                    ];
+                })->toArray();
             }
         } catch (\Throwable) {
         }
 
         return [];
-
     }
 
     /**
@@ -288,8 +319,15 @@ class BookingService
             if ($numericBranchId) {
                 $branch = Branch::withoutGlobalScopes()->whereKey($numericBranchId)
                     ->where('status', 'active')
-                    ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
                     ->first();
+
+                if ($branch) {
+                    $centralConn = config('tenancy.central_connection', 'central');
+                    $isClinicActive = Clinic::on($centralConn)->whereKey($branch->clinic_id)->where('status', 'active')->exists();
+                    if (! $isClinicActive) {
+                        $branch = null;
+                    }
+                }
             }
 
             $clinicId = $branch ? (int) $branch->clinic_id : null;
@@ -514,10 +552,15 @@ class BookingService
 
         $branch = Branch::withoutGlobalScopes()->whereKey($branchId)
             ->where('status', 'active')
-            ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
             ->first();
         if (! $branch) {
             return ['success' => false, 'status_code' => 403, 'message' => 'الفرع المحدد غير موجود أو غير متاح.'];
+        }
+
+        $centralConn = config('tenancy.central_connection', 'central');
+        $isClinicActive = Clinic::on($centralConn)->whereKey($branch->clinic_id)->where('status', 'active')->exists();
+        if (! $isClinicActive) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'الفرع المحدد غير تابع لعيادة نشطة.'];
         }
 
         $clinicId = (int) $branch->clinic_id;

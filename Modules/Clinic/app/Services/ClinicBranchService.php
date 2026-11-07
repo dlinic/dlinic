@@ -64,6 +64,12 @@ class ClinicBranchService
      */
     public function getActiveBranches(int $clinicId): Collection
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         return Branch::where('clinic_id', $clinicId)
             ->where('status', 'active')
             ->orderBy('id', 'asc')
@@ -75,6 +81,12 @@ class ClinicBranchService
      */
     public function getActiveBranchesForPatient(int $clinicId, ?int $doctorId = null): Collection
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         return Branch::where('clinic_id', $clinicId)
             ->where('status', 'active')
             ->with(['schedules' => function ($q) use ($doctorId) {
@@ -96,6 +108,12 @@ class ClinicBranchService
      */
     public function getBranch(int $clinicId, int $branchId): ?Branch
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         return Branch::where('clinic_id', $clinicId)
             ->where('id', $branchId)
             ->where('status', 'active')
@@ -107,6 +125,12 @@ class ClinicBranchService
      */
     public function createBranch(int $clinicId, array $data, ?Authenticatable $user = null): Branch
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         $branch = Branch::create([
             'clinic_id'       => $clinicId,
             'name'            => $data['name'],
@@ -141,6 +165,12 @@ class ClinicBranchService
      */
     public function getBranchesWithSchedules(int $clinicId, ?int $doctorId = null): array
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         $branches = Branch::where('clinic_id', $clinicId)
             ->where('status', 'active')
             ->orderBy('id', 'asc')
@@ -230,6 +260,12 @@ class ClinicBranchService
      */
     public function updateBranchSchedule(int $clinicId, int $branchId, array $data, ?int $doctorId = null): array
     {
+        if ($clinicId) {
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
+            } catch (\Throwable $e) {}
+        }
+
         $branch = Branch::where('id', $branchId)
             ->where('clinic_id', $clinicId)
             ->first();

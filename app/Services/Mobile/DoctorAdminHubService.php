@@ -22,6 +22,16 @@ class DoctorAdminHubService
         }
 
         try {
+            // 0. Explicit X-Clinic-ID header takes highest precedence
+            $headerClinicId = request()->header('X-Clinic-ID') ?? request()->header('x-clinic-id');
+            if ($headerClinicId) {
+                $clinic = Clinic::find($headerClinicId);
+                if ($clinic) {
+                    session(['active_clinic_id' => $clinic->id]);
+                    return $clinic;
+                }
+            }
+
             $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
             if ($authUser && isset($authUser->clinic_id) && $authUser->clinic) {
                 return $authUser->clinic;
@@ -1738,14 +1748,62 @@ class DoctorAdminHubService
     public function getBrandingData(): array
     {
         $clinic = $this->getActiveClinic();
-        $default = [
-            'clinic_name' => $clinic?->name ?? $this->getActiveClinicName(),
-            'tagline' => $clinic?->description ?? 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
-            'primary_color' => $clinic?->primary_color ?? '#0d9488',
-            'branches_count' => $clinic?->branches()->count() ?: 2,
-        ];
+        if ($clinic) {
+            $clinic->loadMissing(['specialty', 'branches', 'app']);
+        }
 
-        return $this->getClinicState('branding_data', $default);
+        $capabilities = $this->getClinicCapabilities();
+        $specialtySlug = $capabilities['specialty_slug'] ?? 'general';
+        $specialtyName = $capabilities['specialty_name'] ?? 'الطب العام';
+
+        $specialtyIcon = match ($specialtySlug) {
+            'pediatrics' => 'child_care',
+            'gynecology' => 'female',
+            'dentistry' => 'dentistry',
+            'ophthalmology' => 'visibility',
+            'dermatology' => 'dermatology',
+            'cardiology' => 'cardiology',
+            'psychiatry' => 'psychology',
+            'orthopedics' => 'orthopedics',
+            default => 'medical_services',
+        };
+
+        $appConfig = null;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+                $appConfig = $clinic?->app;
+            }
+        } catch (\Throwable $e) {}
+
+        $appStatus = $appConfig?->status ?? $clinic?->app_store_status ?? 'draft';
+        $statusLabels = [
+            'published'    => ['label' => 'منشور ومحدث على المتاجر', 'color' => 'emerald'],
+            'ready'        => ['label' => 'جاهز للنشر على المتاجر', 'color' => 'blue'],
+            'needs_update' => ['label' => 'بانتظار بناء تحديث الهوية', 'color' => 'amber'],
+            'building'     => ['label' => 'قيد إنشاء حزمة البناء', 'color' => 'indigo'],
+            'in_review'    => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
+            'under_review' => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
+            'draft'        => ['label' => 'مسودة هوية العيادة', 'color' => 'slate'],
+            'rejected'     => ['label' => 'مرفوض - يلزم تعديل البيانات', 'color' => 'rose'],
+        ];
+        $appStatusInfo = $statusLabels[$appStatus] ?? ['label' => 'مظهر متناسق ومحدث', 'color' => 'emerald'];
+
+        return [
+            'clinic_name'      => $clinic?->name ?? $this->getActiveClinicName(),
+            'tagline'          => $clinic?->description ?? 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
+            'primary_color'    => $clinic?->primary_color ?? '#0875D1',
+            'secondary_color'  => $clinic?->secondary_color ?? '#00A6B5',
+            'logo'             => $clinic?->logo,
+            'logo_url'         => $clinic?->logo ? asset('storage/' . ltrim($clinic->logo, '/')) : null,
+            'branches_count'   => $clinic?->branches()->count() ?: 1,
+            'specialty_slug'   => $specialtySlug,
+            'specialty_name'   => $specialtyName,
+            'specialty_icon'   => $specialtyIcon,
+            'is_pediatric'     => $capabilities['is_pediatric'] ?? false,
+            'app_status_key'   => $appStatus,
+            'app_status_label' => $appStatusInfo['label'],
+            'app_status_color' => $appStatusInfo['color'],
+        ];
     }
 
     public function getClinicProfileData(?Clinic $clinic = null): array
@@ -1967,9 +2025,10 @@ class DoctorAdminHubService
             $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
             if ($clinicApp) {
                 $clinicApp->update([
-                    'app_name' => $clinic->name,
-                    'primary_color' => $clinic->primary_color,
+                    'app_name'        => $clinic->name,
+                    'primary_color'   => $clinic->primary_color,
                     'secondary_color' => $clinic->secondary_color,
+                    'icon'            => $clinic->logo ?: $clinicApp->icon,
                 ]);
             }
 
@@ -1980,7 +2039,13 @@ class DoctorAdminHubService
                 $clinic->google_play_status = 'needs_update';
             }
 
+            Cache::forget("doctor_hub_c{$clinic->id}_branding_data");
             Cache::forget("api_clinic_app_config_{$clinic->id}");
+            Cache::forget("api_clinic_app_config_{$clinic->id}_0");
+            Cache::forget("api_clinic_app_config_{$clinic->id}_1");
+            if (!empty($clinic->slug)) {
+                Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+            }
             Cache::forget("clinic_{$clinic->id}_features_matrix");
             Cache::forget("clinic_{$clinic->id}_active_features");
 
@@ -1997,43 +2062,280 @@ class DoctorAdminHubService
         return $clinic;
     }
 
+    /**
+     * Map of frontend toggle keys to immutable system feature keys in `features` table.
+     */
+    protected array $featureKeyMap = [
+        'smart_queue'         => 'smart-queue',
+        'video_consultations' => 'video-consultations',
+        'medical_chat'        => 'medical-chat',
+        'electronic_payments' => 'online-payments',
+        'discount_coupons'    => 'discount-coupons',
+    ];
+
+    /**
+     * Check if a clinic has an active subscription/permission for a feature in `clinic_features` (Central DB).
+     */
+    public function clinicHasSystemFeature(string $featureKey, ?Clinic $clinic = null): bool
+    {
+        $clinic = $clinic ?? $this->getActiveClinic();
+        if (!$clinic) {
+            return false;
+        }
+
+        $connections = array_unique(array_filter([
+            (new Clinic())->getConnectionName(),
+            config('tenancy.central_connection'),
+            config('database.default'),
+        ]));
+
+        foreach ($connections as $conn) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::connection($conn)->hasTable('features') &&
+                    \Illuminate\Support\Facades\Schema::connection($conn)->hasTable('clinic_features')) {
+
+                    $featureId = \Illuminate\Support\Facades\DB::connection($conn)->table('features')
+                        ->where('key', $featureKey)
+                        ->value('id');
+
+                    if ($featureId) {
+                        return \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
+                            ->where('clinic_id', $clinic->id)
+                            ->where('feature_id', $featureId)
+                            ->where('is_enabled', 1)
+                            ->exists();
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        return false;
+    }
+
+    /**
+     * Get the doctor/clinic staff toggle state (`is_active`) from `clinic_features`.
+     */
+    public function getClinicFeatureIsActive(string $featureKey, ?Clinic $clinic = null, bool $default = true): bool
+    {
+        $clinic = $clinic ?? $this->getActiveClinic();
+        if (!$clinic) {
+            return false;
+        }
+
+        $connections = array_unique(array_filter([
+            (new Clinic())->getConnectionName(),
+            config('tenancy.central_connection'),
+            config('database.default'),
+        ]));
+
+        foreach ($connections as $conn) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::connection($conn)->hasTable('features') &&
+                    \Illuminate\Support\Facades\Schema::connection($conn)->hasTable('clinic_features')) {
+
+                    $featureId = \Illuminate\Support\Facades\DB::connection($conn)->table('features')
+                        ->where('key', $featureKey)
+                        ->value('id');
+
+                    if ($featureId) {
+                        $cf = \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
+                            ->where('clinic_id', $clinic->id)
+                            ->where('feature_id', $featureId)
+                            ->where('is_enabled', 1)
+                            ->first();
+
+                        if ($cf) {
+                            if (property_exists($cf, 'is_active') && $cf->is_active !== null) {
+                                return (bool) $cf->is_active;
+                            }
+                            return $default;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        return false;
+    }
+
+    /**
+     * Update the `is_active` column in `clinic_features` when the doctor/staff toggles it.
+     */
+    public function setClinicFeatureIsActive(string $featureKey, bool $isActive, ?Clinic $clinic = null): void
+    {
+        $clinic = $clinic ?? $this->getActiveClinic();
+        if (!$clinic) {
+            return;
+        }
+
+        $connections = array_unique(array_filter([
+            (new Clinic())->getConnectionName(),
+            config('tenancy.central_connection'),
+            config('database.default'),
+        ]));
+
+        foreach ($connections as $conn) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::connection($conn)->hasTable('features') &&
+                    \Illuminate\Support\Facades\Schema::connection($conn)->hasTable('clinic_features')) {
+
+                    $featureId = \Illuminate\Support\Facades\DB::connection($conn)->table('features')
+                        ->where('key', $featureKey)
+                        ->value('id');
+
+                    if ($featureId) {
+                        $updateData = [];
+                        if (\Illuminate\Support\Facades\Schema::connection($conn)->hasColumn('clinic_features', 'is_active')) {
+                            $updateData['is_active'] = $isActive ? 1 : 0;
+                        }
+                        if (!empty($updateData)) {
+                            \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
+                                ->where('clinic_id', $clinic->id)
+                                ->where('feature_id', $featureId)
+                                ->where('is_enabled', 1)
+                                ->update($updateData);
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        // Feature-specific synchronization hooks
+        if ($featureKey === 'video-consultations') {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_video_settings')) {
+                    \Illuminate\Support\Facades\DB::table('clinic_video_settings')
+                        ->where('clinic_id', $clinic->id)
+                        ->update(['is_enabled' => $isActive ? 1 : 0]);
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        if ($featureKey === 'online-payments') {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+                    \Illuminate\Support\Facades\DB::table('clinic_payment_gateways')
+                        ->where('clinic_id', $clinic->id)
+                        ->update(['is_active' => $isActive ? 1 : 0]);
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        if ($featureKey === 'discount-coupons') {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_coupons')) {
+                    \Illuminate\Support\Facades\DB::table('clinic_coupons')
+                        ->where('clinic_id', $clinic->id)
+                        ->update(['is_active' => $isActive ? 1 : 0]);
+                }
+            } catch (\Throwable $e) {}
+        }
+    }
+
+    /**
+     * Backward-compatibility aliases for video consultations
+     */
+    public function clinicHasVideoConsultationsFeature(?Clinic $clinic = null): bool
+    {
+        return $this->clinicHasSystemFeature('video-consultations', $clinic);
+    }
+
+    public function getVideoConsultationsIsActive(?Clinic $clinic = null): bool
+    {
+        return $this->getClinicFeatureIsActive('video-consultations', $clinic);
+    }
+
+    public function setVideoConsultationsIsActive(bool $isActive, ?Clinic $clinic = null): void
+    {
+        $this->setClinicFeatureIsActive('video-consultations', $isActive, $clinic);
+    }
+
     public function getFeaturesToggleData(): array
     {
         $isPediatric = $this->isPediatricClinic();
+        $clinic = $this->getActiveClinic();
 
-        $default = [
-            'sections' => [
-                [
-                    'category' => 'خدمات الكشف والحجوزات',
-                    'icon' => 'calendar_month',
-                    'features' => [
-                        ['key' => 'online_booking', 'title' => 'الحجز الإلكتروني المباشر', 'desc' => 'إتاحة اختيار المواعيد وفترات الكشف من التطبيق', 'enabled' => true],
-                        ['key' => 'home_visit', 'title' => 'طلب الكشف والزيارات المنزلية', 'desc' => $isPediatric ? 'إتاحة حجز الكشف والزيارات المنزلية للأطفال' : 'إتاحة طلب الكشف والزيارة المنزلية للحالات الخاصة وكبار السن', 'enabled' => true],
-                        ['key' => 'smart_queue', 'title' => 'شاشة الطابور اللحظي الذكي', 'desc' => 'إظهار ترتيب المريض التقديري وزمن الانتظار المتوقع', 'enabled' => true],
-                    ],
-                ],
-                [
-                    'category' => 'الاستشارات عن بُعد (Telehealth)',
-                    'icon' => 'video_call',
-                    'features' => [
-                        ['key' => 'video_consultations', 'title' => 'مكالمات الفيديو الطبية', 'desc' => 'استقبال استشارات الفيديو ومناظرة الحالات أونلاين', 'enabled' => true],
-                        ['key' => 'medical_chat', 'title' => 'المحادثة الطبية السريعة', 'desc' => $isPediatric ? 'تواصل أولياء الأمور للشات وإرسال صور التحاليل والأعراض' : 'محادثة فورية مع المريض وإرسال صور الفحوصات والتقارير الطبية', 'enabled' => true],
-                        ['key' => 'qa_bank', 'title' => 'بنك استشارات وأسئلة العيادة', 'desc' => 'نشر الإجابات الطبية الشائعة لجميع المرضى', 'enabled' => true],
-                    ],
-                ],
-                [
-                    'category' => 'متجر العيادة والمدفوعات',
-                    'icon' => 'shopping_bag',
-                    'features' => [
-                        ['key' => 'clinic_store', 'title' => 'متجر المستلزمات والأجهزة', 'desc' => $isPediatric ? 'عرض وبيع أجهزة النيبولايزر ومستلزمات رعاية الطفل' : 'عرض مستلزمات العناية الطبية والأجهزة المعتمدة بالعيادة', 'enabled' => true],
-                        ['key' => 'electronic_payments', 'title' => 'بوابات الدفع الإلكتروني (Paymob)', 'desc' => 'قبول الدفع بالفيزا والمحافظ الإلكترونية وفوري', 'enabled' => true],
-                        ['key' => 'discount_coupons', 'title' => 'كوبونات الخصم والعروض الترويجية', 'desc' => 'إتاحة تطبيق أكواد الخصم عند تأكيد الحجز', 'enabled' => true],
-                    ],
-                ],
-            ],
+        $sections = [];
+
+        // 1. قسم خدمات الكشف والحجوزات
+        $bookingFeatures = [];
+        if ($this->clinicHasSystemFeature('smart-queue', $clinic)) {
+            $bookingFeatures[] = [
+                'key' => 'smart_queue',
+                'title' => 'شاشة الطابور اللحظي الذكي',
+                'desc' => 'إظهار ترتيب المريض التقديري وزمن الانتظار المتوقع',
+                'enabled' => $this->getClinicFeatureIsActive('smart-queue', $clinic),
+            ];
+        }
+
+        if (!empty($bookingFeatures)) {
+            $sections[] = [
+                'category' => 'خدمات الكشف والحجوزات',
+                'icon' => 'calendar_month',
+                'features' => $bookingFeatures,
+            ];
+        }
+
+        // 2. قسم الاستشارات عن بُعد (Telehealth)
+        $telehealthFeatures = [];
+        if ($this->clinicHasSystemFeature('video-consultations', $clinic)) {
+            $telehealthFeatures[] = [
+                'key' => 'video_consultations',
+                'title' => 'مكالمات الفيديو الطبية',
+                'desc' => 'استقبال استشارات الفيديو ومناظرة الحالات أونلاين',
+                'enabled' => $this->getClinicFeatureIsActive('video-consultations', $clinic),
+            ];
+        }
+
+        if ($this->clinicHasSystemFeature('medical-chat', $clinic)) {
+            $telehealthFeatures[] = [
+                'key' => 'medical_chat',
+                'title' => 'المحادثة الطبية السريعة',
+                'desc' => $isPediatric ? 'تواصل أولياء الأمور للشات وإرسال صور التحاليل والأعراض' : 'محادثة فورية مع المريض وإرسال صور الفحوصات والتقارير الطبية',
+                'enabled' => $this->getClinicFeatureIsActive('medical-chat', $clinic),
+            ];
+        }
+
+        if (!empty($telehealthFeatures)) {
+            $sections[] = [
+                'category' => 'الاستشارات عن بُعد (Telehealth)',
+                'icon' => 'video_call',
+                'features' => $telehealthFeatures,
+            ];
+        }
+
+        // 3. قسم متجر العيادة والمدفوعات
+        $paymentFeatures = [];
+        if ($this->clinicHasSystemFeature('online-payments', $clinic)) {
+            $paymentFeatures[] = [
+                'key' => 'electronic_payments',
+                'title' => 'بوابات الدفع الإلكتروني (Paymob)',
+                'desc' => 'قبول الدفع بالفيزا والمحافظ الإلكترونية وفوري',
+                'enabled' => $this->getClinicFeatureIsActive('online-payments', $clinic),
+            ];
+        }
+
+        if ($this->clinicHasSystemFeature('discount-coupons', $clinic)) {
+            $paymentFeatures[] = [
+                'key' => 'discount_coupons',
+                'title' => 'كوبونات الخصم والعروض الترويجية',
+                'desc' => 'إتاحة تطبيق أكواد الخصم عند تأكيد الحجز',
+                'enabled' => $this->getClinicFeatureIsActive('discount-coupons', $clinic),
+            ];
+        }
+
+        if (!empty($paymentFeatures)) {
+            $sections[] = [
+                'category' => 'متجر العيادة والمدفوعات',
+                'icon' => 'shopping_bag',
+                'features' => $paymentFeatures,
+            ];
+        }
+
+        return [
+            'clinic_id' => $clinic?->id,
+            'sections' => $sections,
         ];
-
-        return $this->getClinicState('features_toggle', $default);
     }
 
     public function getSchedulesData(): array
@@ -2147,8 +2449,13 @@ class DoctorAdminHubService
                 'clinic' => null,
                 'services' => collect(),
                 'branches' => collect(),
+                'categories' => collect(),
             ];
         }
+
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+        } catch (\Throwable $e) {}
 
         // إذا لم توجد أي خدمات بعد، نقوم بتهيئة خدمات أساسية للعيادة وفق تخصصها
         if (\App\Models\Service::where('clinic_id', $clinic->id)->count() === 0) {
@@ -2203,19 +2510,47 @@ class DoctorAdminHubService
             }
         }
 
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+        } catch (\Throwable $e) {}
+
         $services = \App\Models\Service::where('clinic_id', $clinic->id)
-            ->with('branch:id,name')
+            ->with(['branch:id,name', 'category:id,name'])
             ->orderBy('id', 'desc')
             ->get();
 
-        $branches = \App\Models\Branch::where('clinic_id', $clinic->id)
+        $branchConn = (new \App\Models\Branch)->getConnectionName() ?: config('tenancy.tenant_connection', 'tenant');
+
+        $branches = \App\Models\Branch::on($branchConn)
+            ->where('clinic_id', $clinic->id)
             ->where('status', 'active')
             ->get(['id', 'name']);
+
+        $categories = \App\Models\Category::where('clinic_id', $clinic->id)
+            ->get(['id', 'name']);
+
+        if ($categories->isEmpty()) {
+            $defaultCategories = [
+                'كشوفات واستشارات عامة',
+                'فحوصات وتشخيص متقدم',
+                'جلسات وإجراءات علاجية',
+                'متابعات دورية',
+            ];
+            foreach ($defaultCategories as $catName) {
+                \App\Models\Category::firstOrCreate([
+                    'clinic_id' => $clinic->id,
+                    'name'      => $catName,
+                ]);
+            }
+            $categories = \App\Models\Category::where('clinic_id', $clinic->id)
+                ->get(['id', 'name']);
+        }
 
         return [
             'clinic' => $clinic,
             'services' => $services,
             'branches' => $branches,
+            'categories' => $categories,
         ];
     }
 
@@ -2572,6 +2907,51 @@ class DoctorAdminHubService
         return $this->getClinicState('medicines_bank_data', $default);
     }
 
+    public function getServiceCategoriesData(): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $staffUser = auth()->guard('staff')->user() ?? $doctor;
+        $apiToken = session('doctor_admin_api_token') ?? session('auth_token') ?? session('mobile_doctor_api_token');
+        if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
+            try {
+                $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $apiToken = $token->plainTextToken;
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+
+        $categories = collect();
+        $clinicId = $clinic?->id ?? 1;
+
+        if (class_exists(\App\Models\Category::class) && \Illuminate\Support\Facades\Schema::hasTable('categories')) {
+            $categories = \App\Models\Category::withCount('services')
+                ->where(function ($q) use ($clinicId) {
+                    $q->where('clinic_id', $clinicId)
+                      ->orWhereNull('clinic_id');
+                })
+                ->orderBy('id', 'desc')
+                ->get()
+                ->map(fn($cat) => [
+                    'id'             => $cat->id,
+                    'clinic_id'      => $cat->clinic_id,
+                    'name'           => $cat->name,
+                    'services_count' => (int) ($cat->services_count ?? 0),
+                    'created_at'     => $cat->created_at?->toIso8601String(),
+                ]);
+        }
+
+        return [
+            'clinic'     => $clinic,
+            'clinic_id'  => $clinicId,
+            'api_token'  => $apiToken,
+            'categories' => $categories,
+            'count'      => $categories->count(),
+        ];
+    }
+
     public function getVideoCategoriesData(): array
     {
         $clinic = $this->getActiveClinic();
@@ -2882,33 +3262,51 @@ class DoctorAdminHubService
 
     public function getCouponsData(): array
     {
+        $clinic = $this->getActiveClinic();
         $caps = $this->getClinicCapabilities();
         $isPediatric = $caps['is_pediatric'];
         $clinicName = $this->getActiveClinicName();
 
-        if ($isPediatric) {
-            $default = [
-                'clinic_name' => $clinicName,
-                'is_pediatric' => true,
-                'coupons' => [
+        $couponsList = [];
+        try {
+            if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_coupons')) {
+                $dbCoupons = \App\Models\ClinicCoupon::where('clinic_id', $clinic->id)->latest()->get();
+                foreach ($dbCoupons as $c) {
+                    $couponsList[] = [
+                        'code' => $c->code,
+                        'discount' => $c->discount_type === 'percentage' 
+                            ? "خصم {$c->discount_value}%" 
+                            : "خصم {$c->discount_value} ج.م",
+                        'used' => "{$c->used_count} مرة",
+                        'status' => $c->is_active ? 'نشط' : 'معطل',
+                        'expires' => $c->expires_at ? $c->expires_at->translatedFormat('d F Y') : 'مستمر',
+                        'type' => $c->discount_type === 'percentage' ? 'percent' : 'fixed',
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        if (empty($couponsList)) {
+            if ($isPediatric) {
+                $couponsList = [
                     ['code' => 'KIDS2026', 'discount' => 'خصم 50 ج.م على كشف الأطفال', 'used' => '94 مرة', 'status' => 'نشط', 'expires' => '31 ديسمبر 2026', 'type' => 'fixed'],
                     ['code' => 'BABY20', 'discount' => 'خصم 20% على باقة المبتسرين', 'used' => '41 مرة', 'status' => 'نشط', 'expires' => '15 نوفمبر 2026', 'type' => 'percent'],
                     ['code' => 'NEBULIZER10', 'discount' => 'خصم 10% على جلسات الاستنشاق', 'used' => '18 مرة', 'status' => 'نشط', 'expires' => '30 نوفمبر 2026', 'type' => 'percent'],
-                ],
-            ];
-        } else {
-            $default = [
-                'clinic_name' => $clinicName,
-                'is_pediatric' => false,
-                'coupons' => [
+                ];
+            } else {
+                $couponsList = [
                     ['code' => 'CARE2026', 'discount' => 'خصم 50 ج.م على الكشف والاستشارة', 'used' => '82 مرة', 'status' => 'نشط', 'expires' => '31 ديسمبر 2026', 'type' => 'fixed'],
                     ['code' => 'CHECKUP20', 'discount' => 'خصم 20% على باقة الفحص الشامل', 'used' => '45 مرة', 'status' => 'نشط', 'expires' => '15 نوفمبر 2026', 'type' => 'percent'],
                     ['code' => 'FAMILY10', 'discount' => 'خصم 10% لكشف أفراد العائلة', 'used' => '29 مرة', 'status' => 'نشط', 'expires' => '30 نوفمبر 2026', 'type' => 'percent'],
-                ],
-            ];
+                ];
+            }
         }
 
-        return $this->getClinicState('coupons_data', $default);
+        return [
+            'clinic_name' => $clinicName,
+            'is_pediatric' => $isPediatric,
+            'coupons' => $couponsList,
+        ];
     }
 
     public function getPrintableRxData(): array
@@ -5333,48 +5731,98 @@ class DoctorAdminHubService
         ];
     }
 
-    public function saveBranding(array $input): array
+    public function saveBranding(array $input, $logoFile = null): array
     {
         $clinic = $this->getActiveClinic();
         if ($clinic) {
-            if (!empty($input['clinic_name'])) {
-                $clinic->name = $input['clinic_name'];
+            $identityChanged = false;
+
+            if ($logoFile) {
+                $uploadService = app(FileUploadService::class);
+                if ($clinic->logo) {
+                    $uploadService->delete($clinic->logo);
+                }
+                $clinic->logo = $uploadService->upload($logoFile, 'clinics/logos');
+                $identityChanged = true;
             }
-            if (!empty($input['tagline'])) {
+
+            if (!empty($input['clinic_name']) && $input['clinic_name'] !== $clinic->name) {
+                $clinic->name = $input['clinic_name'];
+                $identityChanged = true;
+            }
+            if (array_key_exists('tagline', $input) && $input['tagline'] !== $clinic->description) {
                 $clinic->description = $input['tagline'];
             }
-            if (!empty($input['primary_color'])) {
+            if (!empty($input['primary_color']) && $input['primary_color'] !== $clinic->primary_color) {
                 $clinic->primary_color = $input['primary_color'];
+                $identityChanged = true;
             }
-            if (!empty($input['secondary_color'])) {
+            if (isset($input['secondary_color']) && $input['secondary_color'] !== $clinic->secondary_color) {
                 $clinic->secondary_color = $input['secondary_color'];
+                $identityChanged = true;
             }
+
+            if ($identityChanged) {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+                    $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
+                    if ($clinicApp) {
+                        $clinicApp->update([
+                            'app_name'        => $clinic->name,
+                            'primary_color'   => $clinic->primary_color,
+                            'secondary_color' => $clinic->secondary_color,
+                            'icon'            => $clinic->logo ?: $clinicApp->icon,
+                        ]);
+                    }
+                }
+
+                if ($clinic->app_store_status === 'published') {
+                    $clinic->app_store_status = 'needs_update';
+                }
+                if ($clinic->google_play_status === 'published') {
+                    $clinic->google_play_status = 'needs_update';
+                }
+            }
+
             $clinic->save();
+
+            // Clear all relevant caches for mobile and API consumers
+            \Illuminate\Support\Facades\Cache::forget("doctor_hub_c{$clinic->id}_branding_data");
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}_0");
+            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}_1");
+            if (!empty($clinic->slug)) {
+                \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+            }
+            \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
+            \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_active_features");
         }
 
-        $branding = [
-            'clinic_name' => $input['clinic_name'] ?? $this->getActiveClinicName(),
-            'tagline' => $input['tagline'] ?? 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
-            'primary_color' => $input['primary_color'] ?? '#0d9488',
-            'branches_count' => $clinic?->branches()->count() ?: 2,
-        ];
-
+        $branding = $this->getBrandingData();
         $this->setClinicState('branding_data', $branding);
 
         $this->logAction(
             'branding_updated',
-            "تحديث هوية وألوان العيادة في واجهة الموبايل وتطبيق المرضى."
+            "تحديث هوية وألوان العيادة في واجهة الموبايل وتطبيق المرضى ومزامنة إعدادات المتاجر."
         );
 
         return [
             'success' => true,
             'message' => 'تم حفظ وتطبيق هوية وألوان العيادة بنجاح 🎨',
-            'data' => $branding,
+            'data'    => $branding,
         ];
     }
 
     public function saveFeaturesToggle(array $input): array
     {
+        $clinic = $this->getActiveClinic();
+
+        foreach ($this->featureKeyMap as $frontKey => $systemKey) {
+            if ($clinic && isset($input[$frontKey]) && $this->clinicHasSystemFeature($systemKey, $clinic)) {
+                $isActive = filter_var($input[$frontKey], FILTER_VALIDATE_BOOLEAN);
+                $this->setClinicFeatureIsActive($systemKey, $isActive, $clinic);
+            }
+        }
+
         $current = $this->getFeaturesToggleData();
 
         foreach ($current['sections'] as &$sec) {
@@ -5385,12 +5833,13 @@ class DoctorAdminHubService
                 }
             }
         }
+        unset($feat, $sec);
 
         $this->setClinicState('features_toggle', $current);
 
         $this->logAction(
             'features_toggle_updated',
-            "تحديث مصفوفة تفعيل وتعطيل ميزات التطبيق للمرضى."
+            "تحديث مصفوفة تفعيل وتعطيل ميزات التطبيق للعيادة: " . ($clinic?->name ?? '')
         );
 
         return [
@@ -6056,28 +6505,59 @@ class DoctorAdminHubService
 
     public function storeCoupon(array $input): array
     {
-        $data = $this->getCouponsData();
+        $clinic = $this->getActiveClinic();
+        $code = strtoupper(trim($input['code']));
+        $rawType = $input['type'] ?? 'fixed';
+        $discountType = ($rawType === 'percent' || $rawType === 'percentage') ? 'percentage' : 'fixed';
+        $rawVal = $input['value'] ?? $input['discount'] ?? 50.00;
+        $discountValue = (float) filter_var((string)$rawVal, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+        if ($discountValue <= 0) {
+            $discountValue = 50.00;
+        }
+        $expiresAt = !empty($input['expires']) ? \Carbon\Carbon::parse($input['expires']) : now()->addMonths(6);
+
+        if ($clinic) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_coupons')) {
+                    \App\Models\ClinicCoupon::updateOrCreate(
+                        [
+                            'clinic_id' => $clinic->id,
+                            'code' => $code,
+                        ],
+                        [
+                            'discount_type' => $discountType,
+                            'discount_value' => $discountValue,
+                            'expires_at' => $expiresAt,
+                            'is_active' => true,
+                        ]
+                    );
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        $formattedDiscount = $input['discount'] ?? ($discountType === 'percentage' ? "خصم {$discountValue}%" : "خصم {$discountValue} ج.م");
 
         $newCoupon = [
-            'code' => strtoupper($input['code']),
-            'discount' => $input['discount'],
+            'code' => $code,
+            'discount' => $formattedDiscount,
             'used' => '0 مرة',
             'status' => 'نشط',
-            'expires' => $input['expires'] ?? '31 ديسمبر 2026',
-            'type' => $input['type'] ?? 'fixed',
+            'expires' => !empty($input['expires']) ? \Carbon\Carbon::parse($input['expires'])->translatedFormat('d F Y') : '31 ديسمبر 2026',
+            'type' => $discountType === 'percentage' ? 'percent' : 'fixed',
         ];
 
+        $data = $this->getCouponsData();
         array_unshift($data['coupons'], $newCoupon);
         $this->setClinicState('coupons_data', $data);
 
         $this->logAction(
             'coupon_created',
-            "إنشاء كود خصم ترويجي جديد: '{$input['code']}' بقيمة: '{$input['discount']}'."
+            "إنشاء كود خصم ترويجي جديد: '{$code}' بقيمة: '{$formattedDiscount}'."
         );
 
         return [
             'success' => true,
-            'message' => "تم إنشاء وتفعيل كود الخصم الجديد بنجاح ({$input['code']}) 🎟️",
+            'message' => "تم إنشاء وتفعيل كود الخصم الجديد بنجاح ({$code}) 🎟️",
             'coupon' => $newCoupon,
         ];
     }

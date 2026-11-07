@@ -36,6 +36,13 @@
         } catch (\Throwable $e) {}
     }
 
+    // In doctor admin hub routes, resolve active clinic from hub service if not set
+    if (! $activeClinic && request()->is('mobile/doctor-admin*')) {
+        try {
+            $activeClinic = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveClinic();
+        } catch (\Throwable $e) {}
+    }
+
     $hasActiveClinic = ($activeClinic !== null);
 
     // If active clinic is chosen: display doctor/clinic name and logo
@@ -48,7 +55,8 @@
         ? ($activeClinic->doctor_name ?: (app()->getLocale() === 'ar' ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic'))
         : (app()->getLocale() === 'ar' ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic');
     $displaySubtitle = $subtitle ?: ($specialtyName ?: ($hasActiveClinic ? $clinicFallbackSubtitle : 'Care Closer To You'));
-    $displayAvatar = $avatar ?: ($hasActiveClinic && $activeClinic->logo_url ? $activeClinic->logo_url : $appLogoPng);
+    $clinicLogo = $hasActiveClinic ? ($activeClinic->logo_url ?: ($activeClinic->logo ? asset('storage/'.ltrim($activeClinic->logo, '/')) : null)) : null;
+    $displayAvatar = $avatar ?: ($clinicLogo ?: $appLogoPng);
     if (! $displayAvatar) {
         $displayAvatar = $appLogoPng;
     }

@@ -86,6 +86,13 @@ trait ResolvesActingClinicContext
             $clinicId = (int) ($user->clinic_id ?? 0);
         }
 
+        if ($clinicId <= 0) {
+            $headerId = $request->header('X-Clinic-ID') ?? $request->header('X-Clinic-Id') ?? $request->input('clinic_id');
+            if ($headerId && is_numeric($headerId)) {
+                $clinicId = (int) $headerId;
+            }
+        }
+
         if ($clinicId > 0 && tenant_id() !== $clinicId) {
             app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinicId);
         }

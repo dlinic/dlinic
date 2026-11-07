@@ -128,7 +128,7 @@ class Clinic extends Model
     public function features()
     {
         return $this->belongsToMany(Feature::class, 'clinic_features')
-            ->withPivot(['is_enabled', 'price', 'enabled_at', 'disabled_at'])
+            ->withPivot(['is_enabled', 'is_active', 'price', 'enabled_at', 'disabled_at'])
             ->withTimestamps();
     }
 
@@ -149,7 +149,15 @@ class Clinic extends Model
     }
 
     /**
-     * Check if a specific feature is enabled for the clinic.
+     * Relationship: Clinic has many ClinicCoupons.
+     */
+    public function coupons()
+    {
+        return $this->hasMany(ClinicCoupon::class);
+    }
+
+    /**
+     * Check if a specific feature is enabled and active for the clinic.
      */
     public function hasFeature(string $featureKey): bool
     {
@@ -158,10 +166,15 @@ class Clinic extends Model
             return false;
         }
 
-        return $this->clinicFeatures()
+        $query = $this->clinicFeatures()
             ->where('feature_id', $feature->id)
-            ->where('is_enabled', true)
-            ->exists();
+            ->where('is_enabled', true);
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active')) {
+            $query->where('is_active', true);
+        }
+
+        return $query->exists();
     }
 
     /**
@@ -208,11 +221,16 @@ class Clinic extends Model
             if (\Illuminate\Support\Facades\Schema::hasTable('features') && \Illuminate\Support\Facades\Schema::hasTable('clinic_features')) {
                 $feature = \Illuminate\Support\Facades\DB::table('features')->where('key', 'video-consultations')->first();
                 if ($feature) {
-                    return \Illuminate\Support\Facades\DB::table('clinic_features')
+                    $q = \Illuminate\Support\Facades\DB::table('clinic_features')
                         ->where('clinic_id', $this->id)
                         ->where('feature_id', $feature->id)
-                        ->where('is_enabled', 1)
-                        ->exists();
+                        ->where('is_enabled', 1);
+
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active')) {
+                        $q->where('is_active', 1);
+                    }
+
+                    return $q->exists();
                 }
             }
 

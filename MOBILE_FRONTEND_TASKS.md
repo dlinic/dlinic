@@ -259,6 +259,12 @@
 - [x] **15_ClinicServicesPricing (إدارة الخدمات والأسعار والباقات الطبية)**
   - View: `resources/views/mobile/doctor-admin/services-pricing.blade.php`
   - Route: `/mobile/doctor-admin/services-pricing`
+- [x] **15b_DoctorServiceCategories (تصنيفات الخدمات الطبية بالعيادة)**
+  - View: `resources/views/mobile/doctor-admin/service-categories.blade.php`
+  - Route: `/mobile/doctor-admin/service-categories`
+  - Mutation API: `POST /api/v1/clinic-service-categories`, `PUT /api/v1/clinic-service-categories/{id}`, `DELETE /api/v1/clinic-service-categories/{id}`
+  - Popups: نافذة منبثقة للإضافة والتعديل بحقل `name` فقط في جدول `categories` + نافذة منبثقة لتأكيد الحذف
+  - Header: تمرير `X-Clinic-ID` و `Bearer Token` تلقائياً
 - [x] **16_AppFeaturesToggleScreen (التحكم في تفعيل وتعطيل ميزات التطبيق وحفظها)**
   - View: `resources/views/mobile/doctor-admin/features-toggle.blade.php`
   - Route: `/mobile/doctor-admin/features-toggle`

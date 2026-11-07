@@ -64,7 +64,7 @@ class Feature extends Model
     public function clinics()
     {
         return $this->belongsToMany(Clinic::class, 'clinic_features')
-            ->withPivot(['is_enabled', 'price', 'enabled_at', 'disabled_at'])
+            ->withPivot(['is_enabled', 'is_active', 'price', 'enabled_at', 'disabled_at'])
             ->withTimestamps();
     }
 

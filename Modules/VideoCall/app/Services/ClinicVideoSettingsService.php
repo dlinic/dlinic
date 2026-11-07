@@ -22,10 +22,15 @@ class ClinicVideoSettingsService
             return false;
         }
 
-        return ClinicFeature::where('clinic_id', $clinicId)
+        $query = ClinicFeature::where('clinic_id', $clinicId)
             ->where('feature_id', $feature->id)
-            ->where('is_enabled', true)
-            ->exists();
+            ->where('is_enabled', true);
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active')) {
+            $query->where('is_active', true);
+        }
+
+        return $query->exists();
     }
 
     /**
