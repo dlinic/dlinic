@@ -349,6 +349,17 @@ class AppointmentService
                         ->max('queue_number');
 
                     $assignedQueueNumber = ($maxQueue ? (int) $maxQueue : 0) + 1;
+                } else {
+                    $existingCount = Appointment::withoutGlobalScopes()
+                        ->where('clinic_id', $clinicId)
+                        ->where('branch_id', $branchId)
+                        ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                        ->whereDate('appointment_date', $date)
+                        ->where('start_time', '<=', $formattedStart)
+                        ->whereNotIn('status', ['cancelled', 'rejected'])
+                        ->count();
+
+                    $assignedQueueNumber = max(1, $existingCount + 1);
                 }
 
                 $appointmentData = [

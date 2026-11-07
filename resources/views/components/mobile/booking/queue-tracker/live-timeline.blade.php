@@ -55,8 +55,9 @@
                 </div>
             </div>
         @empty
-            <div class="p-4 text-center text-xs text-clinic-muted">
-                لا توجد سجلات طابور متاحة لهذا اليوم.
+            <div class="p-4 text-center text-xs text-clinic-muted space-y-1">
+                <span class="material-symbols-outlined text-2xl text-clinic-muted block mx-auto">history_toggle_off</span>
+                <span>لا توجد سجلات طابور مسجلة حالياً. سيبدأ التحديث المباشر فور بدء الطبيب باستقبال الحالات.</span>
             </div>
         @endforelse
     </div>

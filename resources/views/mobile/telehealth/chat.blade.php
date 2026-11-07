@@ -21,22 +21,14 @@
         @endif
 
         <!-- 🔹 شريط الوصول السريع لأقسام الاستشارة والاتصال -->
-        <div class="px-3 py-1.5 bg-clinic-card/95 border-b border-clinic-border/60 flex items-center justify-between gap-1 text-[11px] font-bold overflow-x-auto hide-scrollbar z-20">
-            <a href="{{ route('mobile.telehealth.qa') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border shrink-0 transition-colors">
-                <span class="material-symbols-outlined text-[15px] text-clinic-primary">quiz</span>
+        <div class="px-3 py-1.5 bg-clinic-card/95 border-b border-clinic-border/60 flex items-center justify-between gap-2 text-[11px] font-bold overflow-x-auto hide-scrollbar z-20">
+            <a href="{{ route('mobile.telehealth.qa') }}" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border shrink-0 transition-colors">
+                <span class="material-symbols-outlined text-[16px] text-clinic-primary">quiz</span>
                 <span>بنك الأسئلة (FAQ)</span>
             </a>
-            <a href="{{ route('mobile.telehealth.pre-call-check') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border shrink-0 transition-colors">
-                <span class="material-symbols-outlined text-[15px] text-clinic-primary">settings_voice</span>
-                <span>فحص الكاميرا والمايك</span>
-            </a>
-            <a href="{{ route('mobile.telehealth.audio-call') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border shrink-0 transition-colors">
-                <span class="material-symbols-outlined text-[15px] text-emerald-500">call</span>
-                <span>مكالمة صوتية</span>
-            </a>
-            <a href="{{ route('mobile.telehealth.video-call') }}" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary border border-clinic-primary/20 shrink-0 transition-all">
-                <span class="material-symbols-outlined text-[15px]">videocam</span>
-                <span>استشارة فيديو</span>
+            <a href="{{ route('mobile.booking', ['type' => 'online']) }}" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary border border-clinic-primary/25 shrink-0 transition-all">
+                <span class="material-symbols-outlined text-[16px]">calendar_month</span>
+                <span>حجز استشارة فيديو</span>
             </a>
         </div>
 
@@ -77,15 +69,26 @@
             const btnSend = document.getElementById('btn-send-message');
             const btnAttach = document.getElementById('btn-open-attachments');
             const btnVoice = document.getElementById('btn-chat-voice');
+            const normalInputBar = document.getElementById('chat-normal-input-bar');
+            const recordingBar = document.getElementById('chat-recording-bar');
+            const recordingTimerEl = document.getElementById('chat-recording-timer');
+            const btnCancelRecording = document.getElementById('btn-cancel-recording');
+            const btnSendRecording = document.getElementById('btn-send-recording');
             const modalWrapper = document.getElementById('attachment-modal-wrapper');
             const sheetBackdrop = document.getElementById('attachment-sheet-backdrop');
             const attachmentSheet = document.getElementById('attachment-sheet');
             const attachmentInput = document.getElementById('chat-attachment-input');
             const attachmentName = document.getElementById('chat-attachment-name');
             const attachmentSend = document.getElementById('chat-attachment-send');
+
+            const convId = @json($data['conversation_id'] ?? null);
+            let lastMessageId = @json(!empty($data['messages']) ? max(array_column($data['messages'], 'id')) : 0);
+
             let mediaRecorder = null;
             let recordingChunks = [];
-            let recordingStartedAt = 0;
+            let recordingTimerInterval = null;
+            let recordingSeconds = 0;
+            let isDiscardingRecording = false;
 
             function scrollToBottom() {
                 if (scrollContainer) {
@@ -132,6 +135,24 @@
                 return `${hours}:${minutes} ${ampm}`;
             }
 
+            function formatTimer(sec) {
+                const m = Math.floor(sec / 60).toString().padStart(2, '0');
+                const s = (sec % 60).toString().padStart(2, '0');
+                return `${m}:${s}`;
+            }
+
+            function resetRecordingUI() {
+                if (recordingTimerInterval) {
+                    clearInterval(recordingTimerInterval);
+                    recordingTimerInterval = null;
+                }
+                recordingSeconds = 0;
+                if (recordingTimerEl) recordingTimerEl.textContent = '00:00';
+                if (recordingBar) recordingBar.classList.add('hidden');
+                if (normalInputBar) normalInputBar.classList.remove('hidden');
+                isDiscardingRecording = false;
+            }
+
             function appendMessage(message, fromClinic = false) {
                 if (message.id && document.getElementById(`patient-msg-${message.id}`)) {
                     return;
@@ -139,20 +160,29 @@
                 const isPatient = !fromClinic && message.sender !== 'clinic' && message.sender !== 'staff' && message.sender !== 'doctor';
                 const row = document.createElement('div');
                 if (message.id) row.id = `patient-msg-${message.id}`;
-                row.className = `flex items-end ${isPatient ? 'justify-start mr-auto' : ''} gap-2 max-w-[88%] animate-fadeIn select-none`;
+                row.className = `flex items-end ${isPatient ? 'justify-start mr-auto' : 'justify-end ml-auto'} gap-2 max-w-[88%] animate-fadeIn select-none`;
                 
                 const bubble = document.createElement('div');
                 bubble.className = isPatient
-                    ? 'bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white p-3 rounded-2xl rounded-bl-xs shadow-xs space-y-2 min-w-0'
-                    : 'bg-clinic-card text-clinic-text p-3 rounded-2xl rounded-br-xs border border-clinic-border shadow-2xs space-y-2 min-w-0';
+                    ? 'bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white p-3 rounded-2xl rounded-bl-xs shadow-xs space-y-2 min-w-0 max-w-full'
+                    : 'bg-clinic-card text-clinic-text p-3 rounded-2xl rounded-br-xs border border-clinic-border shadow-2xs space-y-2 min-w-0 max-w-full';
 
                 if (message.type === 'voice' && message.attachment_url) {
+                    const audioBox = document.createElement('div');
+                    audioBox.className = 'space-y-1';
                     const audio = document.createElement('audio');
                     audio.controls = true;
                     audio.preload = 'metadata';
-                    audio.className = 'max-w-full h-9';
+                    audio.className = 'max-w-full h-8';
                     audio.src = message.attachment_url;
-                    bubble.appendChild(audio);
+                    audioBox.appendChild(audio);
+                    if (message.duration) {
+                        const dur = document.createElement('span');
+                        dur.className = 'text-[9px] opacity-75 block text-left font-mono';
+                        dur.textContent = `مدة التسجيل: ${message.duration} ثانية`;
+                        audioBox.appendChild(dur);
+                    }
+                    bubble.appendChild(audioBox);
                 } else if (message.type === 'attachment' && message.attachment_url) {
                     const isImage = message.filename && /\.(jpe?g|png|gif|webp|svg)$/i.test(message.filename);
                     if (isImage) {
@@ -160,10 +190,12 @@
                         imgLink.href = message.attachment_url;
                         imgLink.target = '_blank';
                         imgLink.rel = 'noopener';
+                        imgLink.className = 'block rounded-xl overflow-hidden border border-white/20';
                         const img = document.createElement('img');
                         img.src = message.attachment_url;
                         img.alt = message.filename || 'صورة طبية';
-                        img.className = 'max-w-full rounded-xl max-h-48 object-cover border border-white/20';
+                        img.loading = 'lazy';
+                        img.className = 'max-w-full rounded-xl max-h-48 object-cover';
                         imgLink.appendChild(img);
                         bubble.appendChild(imgLink);
                     } else {
@@ -171,21 +203,23 @@
                         link.href = message.attachment_url;
                         link.target = '_blank';
                         link.rel = 'noopener';
-                        link.className = isPatient ? 'flex items-center gap-2 rounded-xl bg-white/15 p-2 text-xs text-white' : 'flex items-center gap-2 rounded-xl bg-black/5 dark:bg-white/10 p-2 text-xs text-clinic-primary';
-                        link.innerHTML = `<span class="material-symbols-outlined text-base">description</span><span class="truncate">${message.filename || 'مرفق طبي'}</span>`;
+                        link.className = isPatient
+                            ? 'flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/20 p-2.5 text-xs text-white border border-white/10 transition-colors'
+                            : 'flex items-center gap-2 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 p-2.5 text-xs text-clinic-primary border border-clinic-border transition-colors';
+                        link.innerHTML = `<span class="material-symbols-outlined text-xl shrink-0">description</span><span class="truncate flex-1 text-right font-bold text-[11px]">${message.filename || 'مستند طبي'}</span><span class="material-symbols-outlined text-base shrink-0">download</span>`;
                         bubble.appendChild(link);
                     }
                 }
 
                 if (message.text) {
                     const text = document.createElement('p');
-                    text.className = `text-xs font-medium leading-relaxed ${isPatient ? 'text-white' : 'text-clinic-text'}`;
+                    text.className = `text-xs font-medium leading-relaxed whitespace-pre-wrap break-words ${isPatient ? 'text-white' : 'text-clinic-text'}`;
                     text.textContent = message.text;
                     bubble.appendChild(text);
                 }
 
                 const time = document.createElement('span');
-                time.className = `block text-left text-[9px] ${isPatient ? 'text-white/85' : 'text-clinic-muted'} font-mono`;
+                time.className = `block text-left text-[9px] ${isPatient ? 'text-white/80' : 'text-clinic-muted'} font-mono`;
                 time.textContent = message.time || formatArabicTime();
                 bubble.appendChild(time);
 
@@ -214,10 +248,21 @@
                     });
                     const data = await response.json();
                     if (!response.ok || !data.success) throw new Error(data.message || 'تعذر إرسال الرسالة.');
-                    appendMessage(data.message || { text });
-                    if (!file && chatInput) chatInput.value = '';
-                    if (file && attachmentInput) {
-                        attachmentInput.value = '';
+                    if (data.message && data.message.id) {
+                        if (data.message.id > lastMessageId) {
+                            lastMessageId = data.message.id;
+                        }
+                        appendMessage(data.message);
+                    } else {
+                        appendMessage({ text });
+                    }
+                    if (file) {
+                        selectedAttachmentFile = null;
+                        if (attachmentInput) attachmentInput.value = '';
+                        const imgInp = document.getElementById('chat-attachment-image-input');
+                        if (imgInp) imgInp.value = '';
+                        const docInp = document.getElementById('chat-attachment-doc-input');
+                        if (docInp) docInp.value = '';
                         if (attachmentName) attachmentName.textContent = '';
                         if (attachmentSend) attachmentSend.disabled = true;
                         window.closeAttachmentSheet();
@@ -234,60 +279,129 @@
                 if (chatInput) sendMessage({ text: chatInput.value.trim() });
             }
 
-            document.querySelectorAll('[data-chat-file]').forEach(button => {
-                button.addEventListener('click', () => {
-                    if (!attachmentInput) return;
-                    attachmentInput.accept = button.dataset.chatFile === 'image'
-                        ? 'image/jpeg,image/png,image/webp'
-                        : 'application/pdf,.doc,.docx,.xls,.xlsx';
-                    attachmentInput.click();
-                });
-            });
-            attachmentInput?.addEventListener('change', () => {
-                const file = attachmentInput.files?.[0];
-                if (attachmentName) attachmentName.textContent = file ? `${file.name} (${Math.ceil(file.size / 1024)} KB)` : '';
-                if (attachmentSend) attachmentSend.disabled = !file;
-            });
-            attachmentSend?.addEventListener('click', () => {
-                const file = attachmentInput?.files?.[0];
-                if (file) sendMessage({ file, type: 'attachment' });
+            // 🔹 معالجة المرفقات (صور ومستندات طبية)
+            let selectedAttachmentFile = null;
+            const imageInput = document.getElementById('chat-attachment-image-input');
+            const docInput = document.getElementById('chat-attachment-doc-input');
+
+            function handleFileSelect(input) {
+                const file = input?.files?.[0];
+                if (file) {
+                    selectedAttachmentFile = file;
+                    if (attachmentName) attachmentName.textContent = `${file.name} (${Math.ceil(file.size / 1024)} KB)`;
+                    if (attachmentSend) attachmentSend.disabled = false;
+                }
+            }
+
+            [attachmentInput, imageInput, docInput].forEach(inp => {
+                inp?.addEventListener('change', () => handleFileSelect(inp));
             });
 
-            if (btnVoice) {
-                btnVoice.addEventListener('click', async () => {
-                    if (mediaRecorder?.state === 'recording') {
-                        mediaRecorder.stop();
-                        btnVoice.classList.remove('bg-rose-600', 'text-white');
-                        btnVoice.querySelector('span').textContent = 'mic';
-                        return;
-                    }
-                    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-                        if (window.showToast) window.showToast('تسجيل الصوت غير مدعوم على هذا الجهاز أو المتصفح.', 'error');
-                        return;
-                    }
-                    try {
-                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                        recordingChunks = [];
-                        const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
-                        mediaRecorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
-                        mediaRecorder.ondataavailable = event => { if (event.data.size) recordingChunks.push(event.data); };
-                        mediaRecorder.onstop = async () => {
-                            const blob = new Blob(recordingChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-                            stream.getTracks().forEach(track => track.stop());
-                            const extension = blob.type.includes('mp4') ? 'm4a' : 'webm';
-                            const file = new File([blob], `voice-note-${Date.now()}.${extension}`, { type: blob.type });
-                            const duration = Math.max(1, Math.round((Date.now() - recordingStartedAt) / 1000));
-                            await sendMessage({ file, type: 'voice', duration });
-                        };
-                        recordingStartedAt = Date.now();
-                        mediaRecorder.start();
-                        btnVoice.classList.add('bg-rose-600', 'text-white');
-                        btnVoice.querySelector('span').textContent = 'stop';
-                        if (window.showToast) window.showToast('جارٍ التسجيل. اضغط مرة أخرى للإرسال.', 'info');
-                    } catch (error) {
-                        if (window.showToast) window.showToast('تعذر فتح الميكروفون. تحقق من إذن التسجيل.', 'error');
+            document.querySelectorAll('[data-chat-file]').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const fileType = el.dataset.chatFile;
+                    if (fileType === 'image' && imageInput) {
+                        imageInput.click();
+                    } else if (fileType === 'document' && docInput) {
+                        docInput.click();
+                    } else if (attachmentInput) {
+                        attachmentInput.accept = fileType === 'image' ? 'image/*' : 'application/pdf,.doc,.docx,.xls,.xlsx';
+                        attachmentInput.click();
                     }
                 });
+            });
+
+            attachmentSend?.addEventListener('click', () => {
+                const file = selectedAttachmentFile || attachmentInput?.files?.[0] || imageInput?.files?.[0] || docInput?.files?.[0];
+                if (file) {
+                    sendMessage({ file, type: 'attachment' });
+                    selectedAttachmentFile = null;
+                }
+            });
+
+            // 🔹 معالجة التسجيل الصوتي الفعلي (MediaRecorder)
+            async function startRecording() {
+                if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+                    if (window.showToast) window.showToast('تسجيل الصوت غير مدعوم على هذا المتصفح أو الجهاز.', 'error');
+                    return;
+                }
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recordingChunks = [];
+                    isDiscardingRecording = false;
+                    const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'].find(type => MediaRecorder.isTypeSupported(type));
+                    mediaRecorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+
+                    mediaRecorder.ondataavailable = event => {
+                        if (event.data && event.data.size > 0) {
+                            recordingChunks.push(event.data);
+                        }
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        stream.getTracks().forEach(track => track.stop());
+                        if (isDiscardingRecording) {
+                            recordingChunks = [];
+                            return;
+                        }
+                        if (recordingChunks.length === 0) return;
+
+                        const mimeType = mediaRecorder.mimeType || 'audio/webm';
+                        const blob = new Blob(recordingChunks, { type: mimeType });
+                        const extension = mimeType.includes('mp4') ? 'm4a' : (mimeType.includes('aac') ? 'aac' : 'webm');
+                        const file = new File([blob], `voice-note-${Date.now()}.${extension}`, { type: mimeType });
+                        const duration = Math.max(1, recordingSeconds);
+                        await sendMessage({ file, type: 'voice', duration });
+                    };
+
+                    mediaRecorder.start(250);
+                    recordingSeconds = 0;
+                    if (recordingTimerEl) recordingTimerEl.textContent = '00:00';
+                    if (normalInputBar) normalInputBar.classList.add('hidden');
+                    if (recordingBar) recordingBar.classList.remove('hidden');
+
+                    recordingTimerInterval = setInterval(() => {
+                        recordingSeconds++;
+                        if (recordingTimerEl) recordingTimerEl.textContent = formatTimer(recordingSeconds);
+                    }, 1000);
+
+                } catch (error) {
+                    console.error('Audio capture error:', error);
+                    resetRecordingUI();
+                    const errMsg = (error && error.name === 'NotAllowedError')
+                        ? 'يرجى السماح بصلاحية الميكروفون من إعدادات الهاتف لتسجيل الصوت.'
+                        : 'تعذر فتح الميكروفون. يرجى تفعيل إذن الميكروفون.';
+                    if (window.showToast) window.showToast(errMsg, 'error');
+                }
+            }
+
+            function stopAndSendRecording() {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    isDiscardingRecording = false;
+                    mediaRecorder.stop();
+                }
+                resetRecordingUI();
+            }
+
+            function cancelRecording() {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    isDiscardingRecording = true;
+                    mediaRecorder.stop();
+                }
+                resetRecordingUI();
+                if (window.showToast) window.showToast('تم إلغاء التسجيل الصوتي.', 'info');
+            }
+
+            if (btnVoice) {
+                btnVoice.addEventListener('click', startRecording);
+            }
+            if (btnCancelRecording) {
+                btnCancelRecording.addEventListener('click', cancelRecording);
+            }
+            if (btnSendRecording) {
+                btnSendRecording.addEventListener('click', stopAndSendRecording);
             }
 
             if (btnSend) {
@@ -303,12 +417,37 @@
                 });
             }
 
-            // 🔹 الاستماع اللحظي لرسائل الطبيب والعيادة (Real-time WebSockets)
-            const convId = @json($data['conversation_id'] ?? null);
+            // 🔹 الاسترجاع اللحظي الدوري للرسائل الجديدة (Smart Polling Fallback)
+            async function pollNewMessages() {
+                if (!convId) return;
+                try {
+                    const url = `{{ route('mobile.telehealth.chat.messages') }}?conversation_id=${convId}&after_id=${lastMessageId}`;
+                    const res = await fetch(url, {
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'same-origin'
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data.success && Array.isArray(data.messages) && data.messages.length > 0) {
+                        data.messages.forEach(msg => {
+                            if (msg.id > lastMessageId) {
+                                lastMessageId = msg.id;
+                            }
+                            appendMessage(msg, msg.sender === 'clinic');
+                        });
+                    }
+                } catch (e) {
+                    // تجاهل انقطاع الشبكة المؤقت بدون إزعاج المستخدم
+                }
+            }
 
+            // استعلام لحظي كل 2.5 ثانية لجلب أي رسائل فورية من العيادة/الطبيب
+            setInterval(pollNewMessages, 2500);
+
+            // 🔹 الاستماع اللحظي الفوري عبر الـ WebSockets إن وجد
             function initPatientEcho() {
                 if (!window.Echo || !convId) {
-                    setTimeout(initPatientEcho, 600);
+                    setTimeout(initPatientEcho, 800);
                     return;
                 }
 
@@ -318,6 +457,9 @@
                             if (data && data.message) {
                                 const isStaff = data.message.sender_type === 'staff';
                                 if (isStaff) {
+                                    if (data.message.id && data.message.id > lastMessageId) {
+                                        lastMessageId = data.message.id;
+                                    }
                                     appendMessage({
                                         id: data.message.id,
                                         sender: 'clinic',

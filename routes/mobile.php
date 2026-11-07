@@ -252,6 +252,7 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
     Route::get('/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('chat');
     Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
+    Route::get('/telehealth/chat/messages', [\App\Http\Controllers\Mobile\TelehealthController::class, 'fetchMessages'])->name('telehealth.chat.messages');
     Route::post('/telehealth/chat/send', [\App\Http\Controllers\Mobile\TelehealthController::class, 'sendMessage'])->name('telehealth.chat.send');
     Route::get('/telehealth/chat/attachments/{messageId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'downloadChatAttachment'])->whereNumber('messageId')->name('telehealth.chat.attachment');
     Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');

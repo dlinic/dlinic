@@ -391,6 +391,9 @@
         <!-- In-App Toast & Alerts Floating Container -->
         <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
 
+        <!-- 💓 Medical Heartbeat Pulse Page Transition Loader -->
+        <x-mobile.pulse-loader />
+
     </div>
     <!-- End 2. Mobile Device Simulator Wrapper -->
     </div>
@@ -434,6 +437,9 @@
 
         <!-- In-App Toast & Alerts Floating Container -->
         <div id="toast-container" class="absolute top-14 left-3 right-3 z-[80] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+        <!-- 💓 Medical Heartbeat Pulse Page Transition Loader -->
+        <x-mobile.pulse-loader />
 
     </div>
 @endif

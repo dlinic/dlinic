@@ -107,6 +107,11 @@ class BookingFlowController extends Controller
             'status' => 'success',
             'payment_method' => $appointment->payment_method,
             'message' => 'تم تثبيت طريقة الدفع بنجاح.',
+            'redirect_url' => route('mobile.booking.success', [
+                'booking_code' => $appointment->booking_code,
+                'appointment_id' => $appointment->id,
+                'payment_method' => $appointment->payment_method,
+            ]),
         ]);
     }
 

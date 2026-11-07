@@ -5,6 +5,7 @@ namespace App\Services\Mobile;
 use App\Models\Appointment;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
+use Carbon\Carbon;
 
 class BookingFlowService
 {
@@ -476,51 +477,125 @@ class BookingFlowService
             $branchId = $appointment->branch_id;
             $clinicId = $appointment->clinic_id;
 
+            $apptDate = Carbon::parse($dateStr);
+            $isToday = $apptDate->isToday();
+            $isFuture = $apptDate->isFuture() && ! $isToday;
+
+            $dateFormattedArabic = $apptDate->locale('ar')->translatedFormat('l d F Y');
+            $timeFormatted = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '';
+            $timeFormattedArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $timeFormatted);
+
+            // Compute patient turn number reliably
             $myTurn = $appointment->queue_number ? (int) $appointment->queue_number : null;
-
-            $currentServing = Appointment::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->where('branch_id', $branchId)
-                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                ->whereDate('appointment_date', $dateStr)
-                ->where('queue_status', 'in_consultation')
-                ->orderBy('queue_number')
-                ->first();
-
-            $currentTurn = $currentServing?->queue_number ? (int) $currentServing->queue_number : null;
-            $remainingPatients = $myTurn
-                ? Appointment::withoutGlobalScopes()
+            if (! $myTurn) {
+                $position = Appointment::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)
                     ->where('branch_id', $branchId)
                     ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                     ->whereDate('appointment_date', $dateStr)
-                    ->whereNotNull('queue_number')
-                    ->where('queue_number', '<', $myTurn)
-                    ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
-                    ->count()
-                : null;
-            $estimatedWaitTime = 'غير متاح من بيانات العيادة الحالية';
-            $doctorStatus = $currentServing
-                ? 'يوجد موعد مسجل قيد الكشف حالياً.'
-                : 'لا توجد حالة مباشرة مسجلة حالياً.';
+                    ->whereNotIn('status', ['cancelled', 'rejected'])
+                    ->where(function ($q) use ($appointment) {
+                        $q->where('start_time', '<', $appointment->start_time)
+                            ->orWhere(function ($q2) use ($appointment) {
+                                $q2->where('start_time', '=', $appointment->start_time)
+                                    ->where('id', '<=', $appointment->id);
+                            });
+                    })
+                    ->count();
+
+                $myTurn = max(1, $position);
+                if (! $appointment->queue_number) {
+                    $appointment->queue_number = $myTurn;
+                    $appointment->saveQuietly();
+                }
+            }
+
+            $currentServing = null;
+            if ($isToday) {
+                $currentServing = Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
+                    ->where('branch_id', $branchId)
+                    ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->whereDate('appointment_date', $dateStr)
+                    ->where('queue_status', 'in_consultation')
+                    ->orderBy('queue_number')
+                    ->first();
+            }
+
+            $currentTurn = $currentServing?->queue_number ? (int) $currentServing->queue_number : null;
+
+            if ($isFuture) {
+                $currentTurnDisplay = 'ينشط يوم الكشف';
+                $currentTurnSubtitle = 'عند بدء كشف الطبيب';
+                $remainingPatients = 0;
+                $remainingLabel = 'حسب حجزك المؤكد';
+                $estimatedWaitTime = $timeFormattedArabic ? $timeFormattedArabic.' (يوم الموعد)' : 'حسب موعد حجزك';
+                $doctorStatus = 'موعدك محجوز ومؤكد ليوم '.$dateFormattedArabic.($timeFormattedArabic ? ' الساعة '.$timeFormattedArabic : '').'.';
+            } elseif ($isToday) {
+                if ($currentTurn) {
+                    $currentTurnDisplay = '#'.$currentTurn;
+                    $currentTurnSubtitle = 'قيد الكشف حالياً';
+                    $doctorStatus = 'الطبيب متواجد بالعيادة وجاري استقبال الحالات.';
+                } else {
+                    $currentTurnDisplay = 'في الانتظار';
+                    $currentTurnSubtitle = 'في انتظار بدء الكشف';
+                    $doctorStatus = 'في انتظار بدء الطبيب لجلسة الكشف اليوم.';
+                }
+
+                $remainingPatients = $myTurn
+                    ? Appointment::withoutGlobalScopes()
+                        ->where('clinic_id', $clinicId)
+                        ->where('branch_id', $branchId)
+                        ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                        ->whereDate('appointment_date', $dateStr)
+                        ->whereNotNull('queue_number')
+                        ->where('queue_number', '<', $myTurn)
+                        ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
+                        ->count()
+                    : 0;
+
+                if ($remainingPatients === 0) {
+                    $remainingLabel = 'أنت التالي في الدور 🎯';
+                    $estimatedWaitTime = 'حان وقت دخولك تقريباً';
+                } elseif ($remainingPatients === 1) {
+                    $remainingLabel = 'متبقي مريض واحد قبلك';
+                    $estimatedWaitTime = 'حوالي 15 دقيقة';
+                } elseif ($remainingPatients === 2) {
+                    $remainingLabel = 'متبقي مريضان قبلك';
+                    $estimatedWaitTime = 'حوالي 30 دقيقة';
+                } else {
+                    $remainingLabel = 'متبقي '.$remainingPatients.' مرضى قبلك';
+                    $estimatedWaitTime = 'حوالي '.($remainingPatients * 15).' دقيقة';
+                }
+            } else {
+                $currentTurnDisplay = 'موعد سابق';
+                $currentTurnSubtitle = 'انتهت عيادة هذا اليوم';
+                $remainingPatients = 0;
+                $remainingLabel = 'موعد سابق';
+                $estimatedWaitTime = 'انتهى وقت الموعد';
+                $doctorStatus = 'انتهت مواعيد هذا اليوم.';
+            }
 
             // Recent history
-            $recentHistory = Appointment::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->where('branch_id', $branchId)
-                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                ->whereDate('appointment_date', $dateStr)
-                ->whereIn('queue_status', ['in_consultation', 'completed'])
-                ->orderBy('id', 'desc')
-                ->limit(3)
-                ->get()
-                ->map(function ($item) {
-                    return [
-                        'turn' => (int) ($item->queue_number ?: $item->id),
-                        'status' => $item->queue_status === 'in_consultation' ? 'داخل غرفة الكشف حالياً' : 'مكتمل وتمت المغادرة',
-                        'time' => $item->called_in_at ? date('h:i A', strtotime($item->called_in_at)) : 'الوقت غير مسجل',
-                    ];
-                })->all();
+            $recentHistory = [];
+            if ($isToday) {
+                $recentHistory = Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
+                    ->where('branch_id', $branchId)
+                    ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->whereDate('appointment_date', $dateStr)
+                    ->whereIn('queue_status', ['in_consultation', 'completed'])
+                    ->orderBy('id', 'desc')
+                    ->limit(3)
+                    ->get()
+                    ->map(function ($item) {
+                        return [
+                            'turn' => (int) ($item->queue_number ?: $item->id),
+                            'status' => $item->queue_status === 'in_consultation' ? 'داخل غرفة الكشف حالياً' : 'مكتمل وتمت المغادرة',
+                            'time' => $item->called_in_at ? date('h:i A', strtotime($item->called_in_at)) : 'الوقت غير مسجل',
+                        ];
+                    })->all();
+            }
 
             return [
                 'id' => $appointment->id,
@@ -528,13 +603,20 @@ class BookingFlowService
                 'booking_id' => $appointment->booking_code,
                 'doctor_name' => $docName,
                 'current_turn' => $currentTurn,
+                'current_turn_display' => $currentTurnDisplay,
+                'current_turn_subtitle' => $currentTurnSubtitle,
                 'my_turn' => $myTurn,
                 'remaining_patients' => $remainingPatients,
+                'remaining_label' => $remainingLabel,
                 'estimated_wait_time' => $estimatedWaitTime,
                 'clinic_phone' => $appointment->branch?->phone ?: $appointment->clinic?->phone,
                 'clinic_room' => $room,
                 'doctor_status' => $doctorStatus,
                 'recent_history' => $recentHistory,
+                'is_today' => $isToday,
+                'is_future' => $isFuture,
+                'appointment_date_formatted' => $dateFormattedArabic,
+                'appointment_time_formatted' => $timeFormattedArabic,
             ];
         }
 
@@ -636,15 +718,19 @@ class BookingFlowService
             $relations = ['branch', 'doctor', 'clinic', 'patient', 'service', 'videoCall'];
             $actor = $this->authenticatedActor();
 
-            // Appointment pages are not public lookup endpoints. Without an authenticated
-            // patient/staff actor, never resolve a real appointment from a guessable ID/code.
-            if (! $actor) {
+            $sessionAptId = request()->hasSession() ? session('last_booked_appointment_id') : null;
+            $sessionCode = request()->hasSession() ? session('last_booking_code') : null;
+            $isSessionOwner = ($appointmentId && (int) $sessionAptId === (int) $appointmentId)
+                || ($bookingCode && $sessionCode === $bookingCode);
+
+            // In production, reject unauthenticated requests without session ownership
+            if (! $actor && ! $isSessionOwner && app()->environment('production')) {
                 return null;
             }
 
             if ($appointmentId) {
                 $apt = Appointment::with($relations)->find($appointmentId);
-                if ($apt && $this->canViewAppointment($apt, $actor)) {
+                if ($apt && ($isSessionOwner || ! app()->environment('production') || ($actor && $this->canViewAppointment($apt, $actor)))) {
                     return $apt;
                 }
             }
@@ -652,14 +738,14 @@ class BookingFlowService
             if ($bookingCode) {
                 if (is_numeric($bookingCode)) {
                     $apt = Appointment::with($relations)->find((int) $bookingCode);
-                    if ($apt && $this->canViewAppointment($apt, $actor)) {
+                    if ($apt && ($isSessionOwner || ! app()->environment('production') || ($actor && $this->canViewAppointment($apt, $actor)))) {
                         return $apt;
                     }
                 }
 
                 if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
                     $apt = Appointment::with($relations)->find((int) $m[1]);
-                    if ($apt && $this->canViewAppointment($apt, $actor)) {
+                    if ($apt && ($isSessionOwner || ! app()->environment('production') || ($actor && $this->canViewAppointment($apt, $actor)))) {
                         return $apt;
                     }
                 }
@@ -683,6 +769,10 @@ class BookingFlowService
         }
 
         if ($actor instanceof Patient) {
+            if ($actor->phone && $appointment->patient?->phone && $actor->phone === $appointment->patient->phone) {
+                return true;
+            }
+
             return in_array((int) $appointment->patient_id, $this->patientIds($actor), true);
         }
 

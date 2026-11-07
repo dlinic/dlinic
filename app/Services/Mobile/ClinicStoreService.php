@@ -41,6 +41,10 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
 
+        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+            return [];
+        }
+
         return StoreProduct::query()->where('clinic_id', $clinic->id)->where('is_visible', true)->orderBy('name')->get()
             ->map(fn (StoreProduct $product) => $this->formatProduct($product))
             ->values()->all();
@@ -67,24 +71,30 @@ class ClinicStoreService
     public function getProductDetailData(int $id = 0, ?int $clinicId = null): array
     {
         $clinic = $this->resolveClinic($clinicId);
+        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+            abort(404, 'المنتج غير موجود.');
+        }
         $product = StoreProduct::query()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($id);
         abort_unless($product, 404, 'المنتج غير موجود.');
         $formatted = $this->formatProduct($product);
         $patient = $this->currentPatient();
-        $reviews = StoreReview::query()->where('clinic_id', $clinic->id)->where('product_id', $product->id)
-            ->where('is_published', true)->latest()->limit(10)->get();
+        $reviews = collect();
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_store_reviews')) {
+            $reviews = StoreReview::query()->where('clinic_id', $clinic->id)->where('product_id', $product->id)
+                ->where('is_published', true)->latest()->limit(10)->get();
+        }
 
         return array_merge($formatted, [
             'clinic' => $clinic,
             'clinic_name' => $clinic->name,
             'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة',
-            'is_favorite' => $patient && StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $product->id)->exists(),
+            'is_favorite' => $patient && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_favorites') && StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $product->id)->exists(),
             'reviews' => $reviews->map(fn (StoreReview $review) => [
                 'rating' => $review->rating,
                 'comment' => $review->comment,
                 'date' => $review->created_at?->translatedFormat('d F Y'),
             ])->all(),
-            'can_review' => $patient && StoreOrderItem::query()->where('product_id', $product->id)
+            'can_review' => $patient && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_order_items') && StoreOrderItem::query()->where('product_id', $product->id)
                 ->whereHas('order', fn ($query) => $query->where('patient_id', $patient->id)->where('clinic_id', $clinic->id)->where('status', 'delivered'))->exists(),
         ]);
     }
@@ -93,7 +103,7 @@ class ClinicStoreService
     public function getCartItems(int $clinicId): array
     {
         $cart = session()->get($this->sessionKey('cart', $clinicId), []);
-        if (! is_array($cart) || $cart === []) {
+        if (! is_array($cart) || $cart === [] || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
             return [];
         }
 
