@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>التقرير التحليلي الشامل لمنظومة MyClinic</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: A4;
+            margin: 14mm 14mm 14mm 14mm;
+            @bottom-center {
+                content: "صفحة " counter(page) " من " counter(pages);
+                font-family: 'Cairo', sans-serif;
+                font-size: 8pt;
+                color: #64748b;
+            }
+        }
+        
+        * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+            background-color: #ffffff;
+            color: #1e293b;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            font-size: 9.5pt;
+            direction: rtl;
+            text-align: right;
+        }
+
+        .page-break {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .no-break {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        /* Cover Page */
+        .cover-page {
+            height: 98vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0369a1 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cover-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            padding-bottom: 15px;
+        }
+
+        .cover-logo {
+            font-size: 22pt;
+            font-weight: 900;
+            letter-spacing: -1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cover-logo span {
+            color: #38bdf8;
+        }
+
+        .cover-badge {
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #38bdf8;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 9pt;
+            font-weight: 700;
+        }
+
+        .cover-center {
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        .cover-title {
+            font-size: 27pt;
+            font-weight: 900;
+            line-height: 1.25;
+            margin-bottom: 15px;
+            color: #ffffff;
+        }
+
+        .cover-subtitle {
+            font-size: 13pt;
+            color: #cbd5e1;
+            font-weight: 600;
+            line-height: 1.6;
+            max-width: 90%;
+        }
+
+        .cover-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 35px;
+        }
+
+        .cover-stat-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .cover-stat-num {
+            font-size: 18pt;
+            font-weight: 900;
+            color: #38bdf8;
+            margin-bottom: 2px;
+        }
+
+        .cover-stat-label {
+            font-size: 8.5pt;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        .cover-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            padding-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 9pt;
+            color: #94a3b8;
+        }
+
+        /* Section Headers */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+            margin-top: 20px;
+            margin-bottom: 15px;
+        }
+
+        .section-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #1e3a8a;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14pt;
+            font-weight: bold;
+        }
+
+        .section-title {
+            font-size: 14pt;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .section-desc {
+            font-size: 9pt;
+            color: #64748b;
+            margin-top: -8px;
+            margin-bottom: 12px;
+        }
+
+        /* Subsections */
+        .subsection-title {
+            font-size: 11pt;
+            font-weight: 800;
+            color: #1e3a8a;
+            margin-top: 14px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .subsection-title::before {
+            content: "";
+            width: 4px;
+            height: 16px;
+            background-color: #0284c7;
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        /* Cards & Callouts */
+        .card {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .card-alert {
+            background-color: #fff1f2;
+            border: 1px solid #fecdd3;
+            border-right: 4px solid #e11d48;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: 10px 0;
+        }
+
+        .card-alert-title {
+            color: #9f1239;
+            font-weight: 800;
+            font-size: 10pt;
+            margin-bottom: 3px;
+        }
+
+        .card-success {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-right: 4px solid #16a34a;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: 10px 0;
+        }
+
+        .card-success-title {
+            color: #14532d;
+            font-weight: 800;
+            font-size: 10pt;
+            margin-bottom: 3px;
+        }
+
+        .card-warning {
+            background-color: #fffbeb;
+            border: 1px solid #fef3c7;
+            border-right: 4px solid #d97706;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin: 10px 0;
+        }
+
+        .card-warning-title {
+            color: #92400e;
+            font-weight: 800;
+            font-size: 10pt;
+            margin-bottom: 3px;
+        }
+
+        /* Numbered Points */
+        .point-item {
+            margin-bottom: 10px;
+            padding-right: 4px;
+        }
+
+        .point-title {
+            font-weight: 800;
+            color: #0f172a;
+            font-size: 9.8pt;
+            margin-bottom: 2px;
+        }
+
+        .point-body {
+            color: #334155;
+            font-size: 9pt;
+            line-height: 1.5;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 7.5pt;
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        .badge-success {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+        }
+
+        .badge-danger {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+
+        .badge-warning {
+            background-color: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+        }
+
+        .badge-info {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #7dd3fc;
+        }
+
+        .badge-purple {
+            background-color: #f3e8ff;
+            color: #6b21a8;
+            border: 1px solid #d8b4fe;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0 15px 0;
+            font-size: 8.5pt;
+        }
+
+        th {
+            background-color: #0f172a;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 8px 10px;
+            text-align: right;
+            border: 1px solid #334155;
+        }
+
+        td {
+            padding: 7px 10px;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        /* Matrix Grid */
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .matrix-box {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .matrix-box-header {
+            font-weight: 800;
+            font-size: 9.5pt;
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px dashed #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        ul {
+            margin: 4px 0;
+            padding-right: 18px;
+        }
+
+        li {
+            margin-bottom: 4px;
+        }
+
+        .doc-footer {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 8pt;
+            color: #94a3b8;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== COVER PAGE ==================== -->
+    <div class="cover-page">
+        <div class="cover-top">
+            <div class="cover-logo">My<span>Clinic</span> Architecture</div>
+            <div class="cover-badge">وثيقة تدقيق هندسي شاملة</div>
+        </div>
+
+        <div class="cover-center">
+            <div class="cover-title">التقرير الفني الشامل والمدقق<br>لمنظومة MyClinic (الويب والموبايل)</div>
+            <div class="cover-subtitle">
+                تحليل تفصيلي لحالة ربط شاشات لوحة الويب، أقسام المريض الأربعة، ولوحة تحكم الطبيب داخل الموبايل (Section 6)، مع بيان مصفوفة التأثيرات المتبادلة وتحديد الحلقات المفقودة.
+            </div>
+
+            <div class="cover-stats-grid">
+                <div class="cover-stat-card">
+                    <div class="cover-stat-num">40+</div>
+                    <div class="cover-stat-label">شاشة تم تدقيقها</div>
+                </div>
+                <div class="cover-stat-card">
+                    <div class="cover-stat-num">24</div>
+                    <div class="cover-stat-label">شاشة تحكم للطبيب</div>
+                </div>
+                <div class="cover-stat-card">
+                    <div class="cover-stat-num">78%</div>
+                    <div class="cover-stat-label">ربط فعلي بالداتا بيز</div>
+                </div>
+                <div class="cover-stat-card">
+                    <div class="cover-stat-num">6</div>
+                    <div class="cover-stat-label">فجوات جوهرية للتطوير</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cover-bottom">
+            <div><strong>تاريخ الإصدار:</strong> نوفمبر 2026</div>
+            <div><strong>البيئة البرمجية:</strong> Laravel 11/12 • NativePHP • Modular Monolith</div>
+            <div><strong>إعداد:</strong> فريق التطوير والهندسة البرمجية</div>
+        </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ==================== EXECUTIVE SUMMARY ==================== -->
+    <div class="section-header">
+        <div class="section-icon">📌</div>
+        <div>
+            <h2 class="section-title">الملخص التنفيذي وأهم النتائج الفنية</h2>
+        </div>
+    </div>
+    <div class="section-desc">خلاصة فحص الشفرة المصدرية، المسارات (Routes)، قواعد البيانات، والمتحكمات (Controllers).</div>
+
+    <div class="card-alert no-break">
+        <div class="card-alert-title">🚨 النتيجة المحورية الأبرز (The Critical Gap)</div>
+        <div class="point-body">
+            الباك إند وقواعد البيانات في النظام مبنية بجودة عالية واحترافية متقدمة في مجالات الحجز، المدفوعات، والمحادثات واستشارات الفيديو (WebRTC). 
+            <strong>إلا أن الفجوة التشغيلية الكبرى تكمن في انقطاع الدورة السريرية (Broken Clinical Loop) بين المريض والطبيب:</strong>
+            المريض يمتلك شاشات لعرض الروشتات وتجديد الدواء، بينما <strong>تفتقر واجهة الطبيب لشاشة كتابة الروشتة أو شاشة اعتماد تجديد الدواء أو شاشة اعتماد الحجوزات المعلقة</strong>!
+        </div>
+    </div>
+
+    <div class="matrix-grid no-break">
+        <div class="matrix-box">
+            <div class="matrix-box-header" style="color: #16a34a;">
+                <span>✅ نقاط القوة المكتملة 100%</span>
+            </div>
+            <ul>
+                <li><strong>محرك الحجوزات الذكي:</strong> منع التعارض (lockForUpdate)، وتتبع الطابور الحي وحساب الأدوار بدقة.</li>
+                <li><strong>التطبيب عن بُعد (Telehealth):</strong> محادثات فورية حقيقية بمرفقات، واستشارات فيديو WebRTC مؤمنة بغرف معزولة.</li>
+                <li><strong>المدفوعات الإلكترونية:</strong> ربط حقيقي مع Paymob وبوابات الدفع مع التحقق التام من الكوبونات.</li>
+                <li><strong>هوية العيادة (White-Label):</strong> تغيير الألوان والشعار ينعكس فورياً بين لوحة الطبيب وواجهة المريض.</li>
+            </ul>
+        </div>
+        <div class="matrix-box">
+            <div class="matrix-box-header" style="color: #d97706;">
+                <span>⚠️ أبرز النواقص التي تعتمد على Mock</span>
+            </div>
+            <ul>
+                <li><strong>شاشات الطبيب المالية:</strong> سجل المدفوعات وتقرير الإيرادات بياناتها وهمية ثابتة ولا تقرأ جدول payments.</li>
+                <li><strong>قائمة طاقم العيادة:</strong> أسماء الموظفين (سكرتيرة، ممرض) معروضة بشكل ثابت Mock رغم وجود جدول بالداتا بيز.</li>
+                <li><strong>سجل التطعيمات:</strong> مخزن في كاش مؤقت (Cache) يزول بمسح الكاش، وليس في جدول قاعدة بيانات مهيكل.</li>
+                <li><strong>قائمة الانتظار بالموبايل:</strong> واجهة فقط (UI Stub) بدون جدول أو تخزين فعلي.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION 1 ==================== -->
+    <div class="section-header" style="margin-top: 25px;">
+        <div class="section-icon">🏛️</div>
+        <div>
+            <h2 class="section-title">أولاً: لوحة التحكم الويب (Master Web Admin Dashboard)</h2>
+        </div>
+    </div>
+    <div class="section-desc">فحص مسار /admin ومتحكمات لوحة الإدارة العامة (Super Admin / SaaS Platform Owner).</div>
+
+    <div class="subsection-title">1. ما هو المفروض تواجده في لوحة تحكم الويب ومرتبط بالموبايل ولم يتم تنفيذه بعد؟</div>
+    
+    <div class="point-item no-break">
+        <div class="point-title">1.1 نظام إرسال الإشعارات اللحظية العامة (Push Broadcast Console):</div>
+        <div class="point-body">لوحة التحكم تحتوي على إشعارات داخلية للمشرفين فقط (NotificationController)، ولكن <strong>لا توجد شاشة تمكّن إدارة المنصة من إرسال إشعار Push عام عبر Firebase FCM</strong> لجميع مستخدمي تطبيق الموبايل (سواء لكل المرضى، أو لكل الأطباء، أو لعيادة معينة) للإعلان عن تحديثات، صيانة، أو عروض منصة MyClinic.</div>
+    </div>
+
+    <div class="point-item no-break">
+        <div class="point-title">1.2 إدارة إصدارات التطبيق والتحديث الإجباري (App Versioning & Force Update):</div>
+        <div class="point-body">تفتقر لوحة الويب لجدول وشاشة للتحكم في الإصدار الأدنى المدعوم (min_supported_version) وروابط المتاجر (Google Play / App Store). عند إطلاق ترقية جوهرية في الباك إند، لا تملك المنصة وسيلة لإجبار التطبيقات القديمة على التحديث التلقائي.</div>
+    </div>
+
+    <div class="point-item no-break">
+        <div class="point-title">1.3 مركز الرقابة الطبية على المحتوى والفيديوهات (Content Moderation Queue):</div>
+        <div class="point-body">بما أن تطبيق الموبايل يتيح للأطباء رفع فيديوهات طبية وحالات 24 ساعة (Stories) والإجابة على استشارات Q&A؛ <strong>يجب توفير شاشة في لوحة الويب لمراجعة المحتوى المرفوع، اعتماده، أو حظره</strong> لضمان الالتزام بالمعايير الطبية والقانونية.</div>
+    </div>
+
+    <div class="point-item no-break">
+        <div class="point-title">1.4 إدارة الشكاوى، بلاغات المرضى، والتقييمات المسيئة (Reviews & Dispute Center):</div>
+        <div class="point-body">المرضى يقومون بتقييم الخدمات والعيادات، لكن لوحة الويب لا تمتلك واجهة لمراقبة التقييمات، حذف المراجعات الكيدية، أو استقبال ومتابعة نزاعات المرضى حول المدفوعات المستردة.</div>
+    </div>
+
+    <div class="point-item no-break">
+        <div class="point-title">1.5 لوحة استقبال وعيادة عبر متصفح الويب (Web Clinic Reception Desk):</div>
+        <div class="point-body">إدارة العيادة بالكامل محصورة حالياً في شاشات الموبايل (Section 6). في الواقع الطبي، <strong>تحتاج سكرتيرة العيادة وموظف الاستقبال إلى لوحة ويب Desktop</strong> على جهاز كمبيوتر العيادة لإدارة الطابور، طباعة تذاكر الانتظار، وطباعة الروشتات.</div>
+    </div>
+
+    <div class="subsection-title">2. ما تم تنفيذه في لوحة تحكم الويب والمفروض ربطه بالموبايل أو له تأثير ولم يكتمل؟</div>
+
+    <div class="point-item no-break">
+        <div class="point-title">2.1 حزم الميزات والاشتراكات (ClinicFeature & Packages):</div>
+        <div class="point-body">تم بناء نظام باقات كامل وميزات بالويب (ClinicFeatureController) لتمكين أو تعطيل ميزات مثل (Telehealth, Store, Tracker). <strong>الخلل الحالي:</strong> شاشات المريض بالموبايل (مثل /mobile/telehealth أو /mobile/store) لا تفحص باقة العيادة عبر Middleware، فيستطيع المريض دخول الميزة حتى لو عطلها المشرف للعيادة!</div>
+    </div>
+
+    <div class="point-item no-break">
+        <div class="point-title">2.2 إيقاف وتجميد العيادة (Clinic Toggle Status):</div>
+        <div class="point-body">عند تعطيل عيادة في الويب (status = inactive)، يحتاج تطبيق الموبايل لآلية اعتراض واضحة تظهر شاشة "العيادة متوقفة مؤقتاً لمراجعة الحساب" بدلاً من إلقاء خطأ 404 غامض عند دخول المريض.</div>
+    </div>
+
+    <div class="point-item no-break">
+        <div class="point-title">2.3 بناء تطبيقات العيادات المستقلة (ClinicApp Management):</div>
+        <div class="point-body">شاشة توليد الـ APK موجودة في الويب؛ لكن التطبيق المبني لا يرسل تقارير تشخيصية أو سجلات الأخطاء (Crash Telemetry) للربط مع سجل البناء في الويب.</div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ==================== SECTION 2: PATIENT SCREENS ==================== -->
+    <div class="section-header">
+        <div class="section-icon">📱</div>
+        <div>
+            <h2 class="section-title">ثانياً: شاشات المريض بالموبايل (الأقسام 1 إلى 4)</h2>
+        </div>
+    </div>
+    <div class="section-desc">تدقيق شامل لكافة شاشات المريض وبيان حالة ربطها بالداتا بيز وانعكاساتها المطلوبة عند الطبيب.</div>
+
+    <!-- Section 1: Auth & Onboarding -->
+    <div class="card no-break">
+        <div style="font-weight: 800; font-size: 10.5pt; color: #1e3a8a; margin-bottom: 6px;">
+            🟢 القسم الأول: البداية وتسجيل الدخول واستكشاف العيادة (Onboarding & Auth)
+        </div>
+        <div class="point-body">
+            <strong>1. حالة الربط بالباك إند والداتا بيز:</strong>
+            <ul>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>المصادقة والأمان:</strong> شاشات الدخول، التسجيل، التحقق برمز OTP، واستعادة كلمة المرور (/login, /register, /otp) تعمل بتوكنات Sanctum وتفحص جداول patients و patient_otps بأمان تام.</li>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>بوابة العيادات ومسح الكود:</strong> شاشات (/choose-doctor, /workspaces, /scan-qr) تجلب مساحات العمل الحقيقية لهاتف المريض وتربط المريض بالعيادة عبر كود QR الفعلي.</li>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>الرئيسية وبروفايل الطبيب:</strong> شاشتا (/home, /doctor-profile) تقرآن الموعد القادم الفعلي، الخدمات النشطة بأسعارها من جدول services، ونبذة الطبيب الحقيقية.</li>
+            </ul>
+            <strong>2. ما يجب أن ينعكس عند الطبيب بناءً على هذا القسم:</strong>
+            <ul>
+                <li><strong>إشعار المريض الجديد:</strong> بمجرد تسجيل المريض أو مسحه لكود العيادة لأول مرة، يجب أن يظهر إشعار للسكرتارية والطبيب بانضمام مريض جديد.</li>
+                <li><strong>دليل مرضى العيادة (Patient Directory):</strong> شاشة تمكّن الطبيب من تصفح قاعدة بيانات المرضى المسجلين بعيادته دون انتظار حجز موعد.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Section 2: Booking Flow -->
+    <div class="card no-break">
+        <div style="font-weight: 800; font-size: 10.5pt; color: #1e3a8a; margin-bottom: 6px;">
+            🔵 القسم الثاني: تدفق الحجوزات وإدارة المواعيد (Booking Flow & Appointments)
+        </div>
+        <div class="point-body">
+            <strong>1. حالة الربط بالباك إند والداتا بيز:</strong>
+            <ul>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>الحجز والتقويم:</strong> شاشة (/booking) تحسب الفترات المتاحة (/booking/slots) من جداول schedules و services مع منع الحجز المزدوج عبر lockForUpdate.</li>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>الدفع والكوبونات:</strong> شاشة (/booking/payment) تدعم الدفع النقدي والإلكتروني عبر Paymob، مع محرك خصم يفحص جدول clinic_coupons بدقة.</li>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>متتبع الطابور الذكي:</strong> شاشة (/booking/queue-tracker) تقرأ ترتيب المريض الفعلي (queue_number) والموقع الحالي للنداء الآلي.</li>
+                <li><span class="badge badge-danger">واجهة Mock جزئية</span> <strong>الزيارة المنزلية (/home-visit):</strong> السعر (1,200 ج.م)، والمدة، ومناطق التغطية نصوص برمجية ثابتة ولا يوجد لها جدول تسعير بالداتا بيز.</li>
+                <li><span class="badge badge-danger">واجهة Mock بالكامل</span> <strong>قائمة الانتظار (/waitlist):</strong> واجهة عرض فقط بدون جدول waitlist بقاعدة البيانات وبدون كود تخزين فعلي للطلب.</li>
+            </ul>
+            <strong>2. ما يجب أن ينعكس عند الطبيب بناءً على هذا القسم (حرج جداً):</strong>
+            <ul>
+                <li><strong>شاشة اعتمادات الحجوزات المعلقة (Pending Approvals Screen):</strong> النظام يدعم خيار "يتطلب موافقة الطبيب على الحجز"، لكن الطبيب <strong>لا يملك شاشة في الموبايل لمراجعة الحجوزات المعلقة والموافقة عليها أو رفضها</strong>!</li>
+                <li><strong>رزنامة مواعيد العيادة المستقبلية:</strong> الطبيب يملك فقط طابور اليوم، ويفتقر لشاشة تقويم أسبوعي/شهري لاستعراض مواعيد الأيام القادمة.</li>
+                <li><strong>شاشة إدارة قائمة الانتظار:</strong> لعرض المرضى الراغبين في أقرب موعد شاغر وتحويلهم تلقائياً عند حدوث إلغاء.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Section 3: EMR & Medical Records -->
+    <div class="card no-break">
+        <div style="font-weight: 800; font-size: 10.5pt; color: #1e3a8a; margin-bottom: 6px;">
+            🟣 القسم الثالث: الملف الطبي والسجلات وإدارة الصحة (EMR & Medical Records)
+        </div>
+        <div class="point-body">
+            <strong>1. حالة الربط بالباك إند والداتا بيز:</strong>
+            <ul>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>السجل الطبي والتاريخ المرضي:</strong> حفظ الحساسية والأمراض المزمنة في حقل notes المهيكل بجدول patients.</li>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>الروشتات والتحاليل:</strong> قراءة حقيقية من جدولي prescriptions و lab_reports مع بيانات الجرعات والأدوية.</li>
+                <li><span class="badge badge-success">مربوط بالكامل</span> <strong>طلب إعادة صرف الدواء:</strong> شاشة (/profile/refill-request) تنقص مرات الصرف من جدول prescriptions مع فحص صلاحية الدواء للتكرار.</li>
+                <li><span class="badge badge-warning">تخزين JSON</span> <strong>متتبع ضغط الدم:</strong> يسجل القراءات بدقة، لكنها مخزنة كـ JSON داخل سجل المريض ولا يوجد جدول منفصل للعلامات الحيوية.</li>
+                <li><span class="badge badge-danger">واجهة Mock</span> <strong>البطاقات المحفوظة وبرنامج الإحالة:</strong> ترجع مصفوفات فارغة دون ربط بمحرك توكنات دفع أو محرك نقاط إحالة.</li>
+            </ul>
+            <strong>2. ما يجب أن ينعكس عند الطبيب بناءً على هذا القسم (أهم فجوة بالمنظومة):</strong>
+            <ul>
+                <li><strong>🚨 شاشة كتابة وإصدار الروشتة الطبية (E-Prescription Writer):</strong> الطبيب داخل تطبيقه لا يملك شاشة لكتابة روشتة لمريضه! كيف ستظهر الروشتة للمريض إذا كان الطبيب عاجزاً عن إدخالها من التطبيق؟!</li>
+                <li><strong>شاشة الملف الطبي السريري للمريض أثناء الكشف:</strong> في شاشة الطابور، يحتاج الطبيب لزر لفتح ملف المريض واستعراض الحساسية والأمراض المزمنة فورياً قبل وصف الدواء.</li>
+                <li><strong>شاشة مراجعة واعتماد طلبات تجديد الدواء (Refills Manager):</strong> شاشة للطبيب لقبول أو رفض طلبات التجديد المرسلة من المرضى بضغطة زر.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Section 4: Telehealth -->
+    <div class="card no-break">
+        <div style="font-weight: 800; font-size: 10.5pt; color: #1e3a8a; margin-bottom: 6px;">
+            🟡 القسم الرابع: الرعاية عن بعد والتطبيب والاتصال (Telehealth & Comms)
+        </div>
+        <div class="point-body">
+            <strong>1. حالة الربط بالباك إند والداتا بيز:</strong>
+            <ul>
+                <li><span class="badge badge-success">مربوط بالكامل 100%</span> <strong>الدردشة الطبية:</strong> محرك مراسلة متكامل (Modules/Chat) يدعم تبادل الرسائل الفورية، إرفاق التقارير والصور، وعدّاد الرسائل غير المقروءة.</li>
+                <li><span class="badge badge-success">مربوط بالكامل 100%</span> <strong>استشارات الفيديو WebRTC:</strong> محرك متكامل (Modules/VideoCall) مع تبادل إشارات SDP/ICE وحماية تامة للغرف الافتراضية.</li>
+                <li><span class="badge badge-success">مربوط بالكامل 100%</span> <strong>الاستشارات العامة Q&A والإشعارات:</strong> ترتبط بجداول qa_questions و notifications مع الإعجابات وتصفية التخصصات.</li>
+            </ul>
+            <strong>2. ما ينقص عند الطبيب:</strong> زر لإصدار توصية طبية أو روشتة إلكترونية مباشرة فور إنهاء مكالمة الفيديو.
+        </div>
+    </div>
+
+    <!-- Section 5: Clinic Store Note -->
+    <div class="card-warning no-break">
+        <div class="card-warning-title">⏸️ القسم الخامس: متجر العيادة والمستلزمات الطبية (Clinic Store)</div>
+        <div class="point-body">وفقاً لتوجيهاتك الكريمة في نص الطلب، هذا القسم <strong>مؤجل ومتروك مؤقتاً</strong> ولا يدخل في نطاق التحليل أو الربط حالياً.</div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ==================== SECTION 3: DOCTOR ADMIN HUB ==================== -->
+    <div class="section-header">
+        <div class="section-icon">🩺</div>
+        <div>
+            <h2 class="section-title">ثالثاً: القسم السادس (لوحة تحكم الطبيب بالموبايل - 24 شاشة)</h2>
+        </div>
+    </div>
+    <div class="section-desc">فحص تفصيلي لـ 24 شاشة إدارية للطبيب في متحكم DoctorAdminHubController وخدمة DoctorAdminHubService.</div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 20%;">اسم الشاشة</th>
+                <th style="width: 25%;">المسار (Route)</th>
+                <th style="width: 20%;">حالة الربط البرمجي</th>
+                <th style="width: 35%;">الملاحظات والتقييم الفني الدقيق</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>لوحة المتابعة</strong></td>
+                <td><code>/doctor-admin/dashboard</code></td>
+                <td><span class="badge badge-warning">مربوطة جزئياً</span></td>
+                <td>الطابور حي من الداتا بيز، لكن <strong>أرقام الـ KPIs (كشوفات: 18، إيراد: 7450) نصوص ثابتة Mock</strong>.</td>
+            </tr>
+            <tr>
+                <td><strong>إدارة الطابور الحي</strong></td>
+                <td><code>/doctor-admin/queue-manager</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تتحكم في جدول appointments وتسجيل الدخول والنداء الآلي وحالات الكشف.</td>
+            </tr>
+            <tr>
+                <td><strong>إعدادات العيادة</strong></td>
+                <td><code>/doctor-admin/settings</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تحفظ مدة الكشف وسياسة الإلغاء والعربون في جدول clinic_appointment_settings.</td>
+            </tr>
+            <tr>
+                <td><strong>مكالمات الفيديو</strong></td>
+                <td><code>/doctor-admin/video-calls</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تسترجع مكالمات اليوم المؤكدة من جدول video_calls وتربط الطبيب بغرفة WebRTC.</td>
+            </tr>
+            <tr>
+                <td><strong>ملف العيادة والطبيب</strong></td>
+                <td><code>/doctor-admin/clinic-profile</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تعدل الاسم والتخصص والشعار والعنوان الجغرافي بجدول clinics مباشرة.</td>
+            </tr>
+            <tr>
+                <td><strong>طاقم العيادة</strong></td>
+                <td><code>/doctor-admin/staff</code></td>
+                <td><span class="badge badge-danger">واجهة Mock</span></td>
+                <td><strong>قائمة الموظفين ثابتة بنصوص وهمية (أ/ سارة، أ/ مروة...)</strong> ولا تقرأ جدول clinic_staff!</td>
+            </tr>
+            <tr>
+                <td><strong>الأدوار والصلاحيات</strong></td>
+                <td><code>/doctor-admin/roles</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تقرأ وتحدث جدول الأدوار roles وصلاحيات الطاقم بالعيادة.</td>
+            </tr>
+            <tr>
+                <td><strong>الهوية البصرية</strong></td>
+                <td><code>/doctor-admin/branding</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تحدث الألوان الأساسية والثانوية والشعار بجدول clinics وتنعكس على المريض فوراً.</td>
+            </tr>
+            <tr>
+                <td><strong>تفعيل الميزات</strong></td>
+                <td><code>/doctor-admin/features-toggle</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تتحكم في تفعيل أو تعطيل الميزات في جدول clinic_features.</td>
+            </tr>
+            <tr>
+                <td><strong>جداول المواعيد</strong></td>
+                <td><code>/doctor-admin/schedules</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تدير فترات العمل وأيام الدوام والاستثناءات والعطلات بجدول schedules.</td>
+            </tr>
+            <tr>
+                <td><strong>تسعير الخدمات</strong></td>
+                <td><code>/doctor-admin/services-pricing</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>إضافة، تعديل، حذف، وتفعيل الخدمات في جدول services بالداتا بيز.</td>
+            </tr>
+            <tr>
+                <td><strong>تصنيفات الخدمات</strong></td>
+                <td><code>/doctor-admin/service-categories</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تدير تصنيفات الخدمات الطبية في جدول categories.</td>
+            </tr>
+            <tr>
+                <td><strong>تصنيفات الفيديو</strong></td>
+                <td><code>/doctor-admin/video-categories</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>تدير تصنيفات المحتوى التوعوي في جدول video_categories.</td>
+            </tr>
+            <tr>
+                <td><strong>رفع الفيديوهات</strong></td>
+                <td><code>/doctor-admin/videos-upload</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>ترفع وتخزن الفيديوهات الطبية في جدول clinic_videos وتظهر للمرضى.</td>
+            </tr>
+            <tr>
+                <td><strong>القصص (Stories)</strong></td>
+                <td><code>/doctor-admin/stories</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>ترفع وتحذف الستوري وتحدد صلاحيتها بـ 24 ساعة في جدول stories.</td>
+            </tr>
+            <tr>
+                <td><strong>سجل المدفوعات</strong></td>
+                <td><code>/doctor-admin/payments</code></td>
+                <td><span class="badge badge-danger">واجهة Mock</span></td>
+                <td><strong>المدفوعات والمبالغ معروضة ببيانات وهمية ثابتة (112,350 ج.م)</strong> ولا تقرأ جدول payments!</td>
+            </tr>
+            <tr>
+                <td><strong>تقرير الإيرادات</strong></td>
+                <td><code>/doctor-admin/revenue-report</code></td>
+                <td><span class="badge badge-danger">واجهة Mock</span></td>
+                <td><strong>إحصائيات الإيراد مصفوفة وهمية ثابتة</strong> ولا تجمع حسابياً من مدفوعات المواعيد الحقيقية.</td>
+            </tr>
+            <tr>
+                <td><strong>الإشعارات الجماعية</strong></td>
+                <td><code>/doctor-admin/broadcast</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>ترسل إشعارات Push حقيقية عبر Firebase مع تصفية المرضى بحسب الفئات العمرية.</td>
+            </tr>
+            <tr>
+                <td><strong>كوبونات الخصم</strong></td>
+                <td><code>/doctor-admin/coupons</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>إنشاء وإدارة كوبونات الخصم بجدول clinic_coupons وتعمل عند دفع المريض.</td>
+            </tr>
+            <tr>
+                <td><strong>منتجات المتجر</strong></td>
+                <td><code>/doctor-admin/store-products</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>إدارة المنتجات والمخزون في جدول clinic_store_products (القسم مؤجل حالياً).</td>
+            </tr>
+            <tr>
+                <td><strong>محادثات المرضى</strong></td>
+                <td><code>/doctor-admin/chat-inbox</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>استعراض محادثات المرضى والرد اللحظي وتبادل المرفقات الطبية.</td>
+            </tr>
+            <tr>
+                <td><strong>إدارة أسئلة Q&A</strong></td>
+                <td><code>/doctor-admin/qa-management</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>استعراض استفسارات المرضى والرد عليها ونشرها للعامة بقاعدة البيانات.</td>
+            </tr>
+            <tr>
+                <td><strong>سجل التطعيمات</strong></td>
+                <td><code>/doctor-admin/vaccines-tracker</code></td>
+                <td><span class="badge badge-purple">مربوطة بالكاش</span></td>
+                <td><strong>لا يوجد جدول للتطعيمات</strong>؛ تخزن البيانات في Cache مؤقت لمدة 30 يوماً وتزول بتفريغ الكاش!</td>
+            </tr>
+            <tr>
+                <td><strong>المكالمة الصوتية</strong></td>
+                <td><code>/doctor-admin/telehealth/audio-call</code></td>
+                <td><span class="badge badge-success">مربوطة بالكامل</span></td>
+                <td>واجهة اتصال صوتي آمنة عبر شبكة المنصة.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- ==================== SECTION 4: CROSS-IMPACT & MISSING SCREENS ==================== -->
+    <div class="section-header">
+        <div class="section-icon">🔄</div>
+        <div>
+            <h2 class="section-title">رابعاً: مصفوفة التأثيرات المتبادلة (Cross-Impact Matrix)</h2>
+        </div>
+    </div>
+    <div class="section-desc">ماذا يحدث إذا عُدّل شيء عند الطبيب وأثره على المريض، والعكس بالعكس.</div>
+
+    <div class="matrix-grid no-break">
+        <div class="matrix-box">
+            <div class="matrix-box-header" style="color: #0369a1;">
+                <span>👨‍⚕️ إجراء يقوم به الطبيب</span>
+            </div>
+            <ul>
+                <li><strong>تعديل الجدول أو إضافة عطلة:</strong> ينعكس فوراً بحجب الأيام من تقويم حجز المريض. <em>(فجوة: لا يُرسل تنبيه للمحجوزين مسبقاً)</em>.</li>
+                <li><strong>تغيير سعر خدمة أو إيقافها:</strong> ينعكس لحظياً في قائمة خدمات العيادة وفاتورة كشف المريض.</li>
+                <li><strong>إنشاء كوبون خصم جديد:</strong> يتيح للمريض إدخال الرمز في شاشة الدفع والاستفادة من الخصم.</li>
+                <li><strong>الضغط على نداء المريض التالي:</strong> يغير فورياً عداد الطابور عند المريض ويكتب: "دورك الآن ادخل الغرفة".</li>
+                <li><strong>الرد على سؤال Q&A ونشره:</strong> يصل إشعار للمريض وتظهر الإجابة في بنك الأسئلة العام للجميع.</li>
+                <li><strong>تعديل ألوان العيادة والشعار:</strong> تتبدل ألوان وثيم تطبيق المريض بالكامل في نفس اللحظة.</li>
+            </ul>
+        </div>
+        <div class="matrix-box">
+            <div class="matrix-box-header" style="color: #0d9488;">
+                <span>🧑‍🦽 إجراء يقوم به المريض</span>
+            </div>
+            <ul>
+                <li><strong>حجز كشف جديد واختيار الوقت:</strong> يظهر اسم المريض في طابور عيادة الطبيب لليوم المحدد.</li>
+                <li><strong>إلغاء حجز الموعد:</strong> يتم إخلاء الفترة الزمنية فوراً للطبيب وتحديث إحصائيات الحضور.</li>
+                <li><strong>سداد قيمة الكشف إلكترونياً:</strong> تتحول حالة الدفع في طابور الطبيب إلى "مدفوع بالكامل".</li>
+                <li><strong>إرسال استفسار طبي جديد:</strong> يظهر السؤال في صندوق وارد الطبيب بانتظار الرد.</li>
+                <li><strong>إرسال رسالة في الشات مع صورة:</strong> يظهر إشعار فوري للطبيب مع عداد الرسائل غير المقروءة.</li>
+                <li><strong>طلب تجديد دواء (Refill):</strong> <em>(فجوة: ينقص رصيد المريض ولكن لا توجد شاشة عند الطبيب لاعتماده)</em>.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="section-header" style="margin-top: 25px;">
+        <div class="section-icon">🧩</div>
+        <div>
+            <h2 class="section-title">خامساً: دليل الشاشات الناقصة كلياً المطلوب إضافتها</h2>
+        </div>
+    </div>
+    <div class="section-desc">شاشات غير موجودة حالياً في النظام ويجب برمجتها لاكتمال دورة العمل من البداية للنهاية.</div>
+
+    <div class="card no-break">
+        <div style="font-weight: 800; font-size: 10pt; color: #1e3a8a; margin-bottom: 6px;">1. شاشات مفقودة في تطبيق الطبيب (Doctor App):</div>
+        <ul>
+            <li><strong>شاشة كتابة الروشتة الإلكترونية (E-Prescription Creator):</strong> شاشة يفتحها الطبيب أثناء الكشف لاختيار الأدوية والجرعات وتحديد تكرار الصرف وتوليد الروشتة للمريض.</li>
+            <li><strong>شاشة استعراض الملف السريري للمريض (EMR Viewer):</strong> تنبثق في شاشة الطابور لعرض حساسية الأدوية والأمراض المزمنة قبل كتابة العلاج.</li>
+            <li><strong>شاشة اعتمادات الحجوزات المعلقة (Pending Booking Approvals):</strong> لاستعراض المواعيد المستقبلية التي تتطلب موافقة واعتمادها أو رفضها.</li>
+            <li><strong>شاشة مراجعة طلبات تجديد الدواء (Refill Requests Screen):</strong> لقبول أو رفض طلبات إعادة صرف الروشتات الصادرة من المرضى.</li>
+            <li><strong>شاشة رفع تقارير التحاليل والأشعة:</strong> تمكّن الطبيب أو السكرتارية من رفع مستندات الفحوصات لملف المريض.</li>
+        </ul>
+    </div>
+
+    <div class="card no-break">
+        <div style="font-weight: 800; font-size: 10pt; color: #0f766e; margin-bottom: 6px;">2. شاشات مفقودة في تطبيق المريض (Patient App):</div>
+        <ul>
+            <li><strong>شاشة تتبع حالة طلب تجديد الدواء:</strong> ليعرف المريض هل وافق الطبيب على الـ Refill أم رفض وطلب زيارة العيادة.</li>
+            <li><strong>شاشة تقييم الكشف بعد الانتهاء (Post-Visit Review Prompt):</strong> تظهر للمريض عقب خروجه من العيادة لتقييم الطبيب بالنجوم والتعليق.</li>
+            <li><strong>شاشة طباعة وتحميل الروشتة PDF:</strong> زر لتصدير الروشتة بتنسيق رسمي يحمل شعار وبيانات العيادة لتقديمه للصيدليات.</li>
+            <li><strong>شاشة حقيقية لقائمة الانتظار (Persistent Waitlist):</strong> حفظ طلب الانتظار بقاعدة البيانات وإشعار المريض عند توفر موعد شاغر.</li>
+        </ul>
+    </div>
+
+    <div class="card no-break">
+        <div style="font-weight: 800; font-size: 10pt; color: #4338ca; margin-bottom: 6px;">3. شاشات مفقودة في لوحة التحكم الويب (Super Admin Web):</div>
+        <ul>
+            <li><strong>شاشة الرقابة على المحتوى والفيديوهات والقصص الطبية:</strong> لمراجعة واعتماد الوسائط المرفوعة وحماية المنصة طبياً.</li>
+            <li><strong>شاشة إرسال الإشعارات اللحظية العامة (FCM Broadcast):</strong> لبث تنبيهات عامة لجميع مستخدمي الموبايل.</li>
+            <li><strong>شاشة إدارة تحديثات وإصدارات الموبايل (App Versions & Force Update):</strong> للتحكم في الإصدارات الإلزامية.</li>
+            <li><strong>بوابة الاستقبال والعيادة لسطح المكتب (Web Reception Desktop):</strong> لإدارة الطابور وطباعة التذاكر من كمبيوتر الاستقبال.</li>
+        </ul>
+    </div>
+
+    <div class="doc-footer">
+        <div>منظومة MyClinic الطبية المتكاملة • تقرير التدقيق المعماري الشامل</div>
+        <div>نوفمبر 2026 • تم التوليد بنجاح كملف PDF</div>
+    </div>
+
+</body>
+</html>

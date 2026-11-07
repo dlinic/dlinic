@@ -3,12 +3,12 @@
 @php
     // Map any sub-screen cleanly to its parent navigation group
     $normalizedActive = match ($active) {
-        'dashboard', 'video-calls', 'finance', 'revenue-report' => 'dashboard',
-        'patients', 'medical-reports', 'vaccines', 'vaccines-tracker' => 'patients',
+        'dashboard', 'finance', 'revenue-report' => 'dashboard',
+        'schedules', 'schedule', 'appointments' => 'schedules',
         'chat', 'qa', 'qa-management' => 'chat',
-        'rx', 'refill', 'refill-approvals', 'medicines-bank', 'printable-rx' => 'rx',
-        'settings', 'staff', 'schedules', 'services', 'branding', 'features', 'broadcast', 'stories', 'coupons', 'store' => 'settings',
-        default => in_array($active, ['dashboard', 'patients', 'chat', 'rx', 'settings']) ? $active : 'dashboard',
+        'video-calls', 'telehealth' => 'video-calls',
+        'settings', 'staff', 'services', 'branding', 'features', 'broadcast', 'stories', 'coupons', 'store', 'vaccines', 'vaccines-tracker' => 'settings',
+        default => in_array($active, ['dashboard', 'schedules', 'chat', 'video-calls', 'settings']) ? $active : 'dashboard',
     };
 @endphp
 
@@ -30,13 +30,13 @@
             <span class="text-[11px] mt-0.5">الرئيسية</span>
         </a>
 
-        <!-- 2. Patients Directory -->
-        <a href="/mobile/doctor-admin/patients" 
-           aria-label="سجل المرضى"
-           aria-current="{{ $normalizedActive === 'patients' ? 'page' : 'false' }}"
-           class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $normalizedActive === 'patients' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
-            <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'patients' ? 'fill' : '' }}" aria-hidden="true">folder_shared</span>
-            <span class="text-[11px] mt-0.5">المرضى</span>
+        <!-- 2. Schedules & Appointments -->
+        <a href="/mobile/doctor-admin/schedules" 
+           aria-label="جدول ومواعيد العمل"
+           aria-current="{{ $normalizedActive === 'schedules' ? 'page' : 'false' }}"
+           class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $normalizedActive === 'schedules' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
+            <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'schedules' ? 'fill' : '' }}" aria-hidden="true">calendar_month</span>
+            <span class="text-[11px] mt-0.5">المواعيد</span>
         </a>
 
         <!-- 3. Medical Chat Inbox -->
@@ -49,13 +49,13 @@
             <span class="absolute top-1 right-1/4 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-clinic-card animate-pulse" title="رسائل جديدة"></span>
         </a>
 
-        <!-- 4. Smart Rx Builder -->
-        <a href="/mobile/doctor-admin/rx-builder" 
-           aria-label="الروشتة الإلكترونية"
-           aria-current="{{ $normalizedActive === 'rx' ? 'page' : 'false' }}"
-           class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $normalizedActive === 'rx' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
-            <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'rx' ? 'fill' : '' }}" aria-hidden="true">edit_document</span>
-            <span class="text-[11px] mt-0.5">الروشتة</span>
+        <!-- 4. Video Consultations -->
+        <a href="/mobile/doctor-admin/video-calls" 
+           aria-label="استشارات الفيديو"
+           aria-current="{{ $normalizedActive === 'video-calls' ? 'page' : 'false' }}"
+           class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $normalizedActive === 'video-calls' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
+            <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'video-calls' ? 'fill' : '' }}" aria-hidden="true">videocam</span>
+            <span class="text-[11px] mt-0.5">الفيديو</span>
         </a>
 
         <!-- 5. Clinic Settings -->

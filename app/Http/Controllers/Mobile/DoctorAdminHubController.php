@@ -107,12 +107,6 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.roles', compact('data'));
     }
 
-    public function rxBuilder(): View
-    {
-        $data = $this->adminHubService->getRxBuilderData();
-        return view('mobile.doctor-admin.rx-builder', compact('data'));
-    }
-
     public function branding(): View
     {
         $data = $this->adminHubService->getBrandingData();
@@ -340,12 +334,6 @@ class DoctorAdminHubController extends Controller
             ->with('status', $msg);
     }
 
-    public function medicinesBank(): View
-    {
-        $data = $this->adminHubService->getMedicinesBankData();
-        return view('mobile.doctor-admin.medicines-bank', compact('data'));
-    }
-
     public function serviceCategories(): View
     {
         $data = $this->adminHubService->getServiceCategoriesData();
@@ -491,40 +479,16 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.coupons', compact('data'));
     }
 
-    public function printableRx(): View
-    {
-        $data = $this->adminHubService->getPrintableRxData();
-        return view('mobile.doctor-admin.printable-rx', compact('data'));
-    }
-
     public function storeProducts(): View
     {
         $data = $this->adminHubService->getStoreProductsAdminData();
         return view('mobile.doctor-admin.store-products', compact('data'));
     }
 
-    public function patients(): View
-    {
-        $data = $this->adminHubService->getPatientsDirectoryData();
-        return view('mobile.doctor-admin.patients', compact('data'));
-    }
-
     public function chatInbox(): View
     {
         $data = $this->adminHubService->getChatInboxData();
         return view('mobile.doctor-admin.chat-inbox', compact('data'));
-    }
-
-    public function refillApprovals(): View
-    {
-        $data = $this->adminHubService->getRefillApprovalsData();
-        return view('mobile.doctor-admin.refill-approvals', compact('data'));
-    }
-
-    public function medicalReports(): View
-    {
-        $data = $this->adminHubService->getMedicalReportsData();
-        return view('mobile.doctor-admin.medical-reports', compact('data'));
     }
 
     public function qaManagement(): View
@@ -537,22 +501,6 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getVaccinesTrackerData();
         return view('mobile.doctor-admin.vaccines-tracker', compact('data'));
-    }
-
-    public function actionRefill(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $action = $request->input('action', 'approve');
-        $notes = $request->input('notes');
-        $dose = $request->input('dose');
-        $res = $this->adminHubService->actionRefillRequest($id, $action, $notes, $dose);
-        if ($request->expectsJson() || $request->ajax()) {
-            $code = !empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
-            return response()->json($res, $code);
-        }
-        if (empty($res['success'])) {
-            return redirect()->back()->with('error', $res['message']);
-        }
-        return redirect()->back()->with('status', $res['message']);
     }
 
     public function recordVaccineDose(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
@@ -675,24 +623,6 @@ class DoctorAdminHubController extends Controller
 
         $data = $request->except(['_token']);
         $res = $this->adminHubService->saveFeaturesToggle($data);
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
-        }
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function storePatient(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'parent_name' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:30',
-            'gender' => 'nullable|string',
-            'dob' => 'nullable|string',
-            'chronic_condition' => 'nullable|string',
-            'notes' => 'nullable|string',
-        ]);
-        $res = $this->adminHubService->storePatient($validated);
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json($res);
         }
@@ -997,22 +927,6 @@ class DoctorAdminHubController extends Controller
             return redirect()->back()->with('error', $res['message']);
         }
 
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function storeMedicine(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'scientific_name' => 'nullable|string|max:255',
-            'category' => 'nullable|string',
-            'form' => 'nullable|string',
-            'default_dose' => 'nullable|string',
-        ]);
-        $res = $this->adminHubService->storeMedicine($validated);
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
-        }
         return redirect()->back()->with('status', $res['message']);
     }
 
