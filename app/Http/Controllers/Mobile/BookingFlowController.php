@@ -98,14 +98,31 @@ class BookingFlowController extends Controller
         }
 
         if ($appointment->payment_status !== 'paid') {
-            $appointment->payment_method = $method;
-            $appointment->save();
+            try {
+                $couponCode = trim((string) $request->input('coupon_code', ''));
+                $couponService = app(\App\Services\Coupons\AppointmentCouponService::class);
+                $couponService->apply($appointment, $couponCode !== '' ? $couponCode : null, $method === 'cash');
+                $appointment->refresh();
+                $finalTotal = max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2));
+                if ($method !== 'cash' && $finalTotal <= 0) {
+                    $couponService->consume($appointment);
+                    $appointment->status = 'confirmed';
+                    $appointment->payment_status = 'paid';
+                    $appointment->paid_amount = 0;
+                }
+                $appointment->payment_method = $method;
+                $appointment->save();
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return response()->json(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
+            }
         }
 
         return response()->json([
             'success' => true,
             'status' => 'success',
             'payment_method' => $appointment->payment_method,
+            'total' => max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2)),
+            'coupon_discount' => (float) ($appointment->coupon_discount ?? 0),
             'message' => 'تم تثبيت طريقة الدفع بنجاح.',
             'redirect_url' => route('mobile.booking.success', [
                 'booking_code' => $appointment->booking_code,
@@ -113,6 +130,23 @@ class BookingFlowController extends Controller
                 'payment_method' => $appointment->payment_method,
             ]),
         ]);
+    }
+
+    public function validateCoupon(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'booking_code' => ['nullable', 'string', 'max:80'],
+            'appointment_id' => ['nullable', 'integer', 'min:1'],
+            'coupon_code' => ['required', 'string', 'max:50'],
+        ]);
+        $appointment = $this->bookingFlowService->resolveAppointment($validated['booking_code'] ?? null, isset($validated['appointment_id']) ? (int) $validated['appointment_id'] : null);
+        if (! $appointment) return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+        try {
+            $quote = app(\App\Services\Coupons\AppointmentCouponService::class)->quote($appointment, $validated['coupon_code']);
+            return response()->json(['success' => true, 'data' => $quote]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
+        }
     }
 
     public function appointmentDetails(BookingFlowQueryRequest $request): View

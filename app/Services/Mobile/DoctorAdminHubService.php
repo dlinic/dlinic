@@ -3286,24 +3286,9 @@ class DoctorAdminHubService
             }
         } catch (\Throwable $e) {}
 
-        if (empty($couponsList)) {
-            if ($isPediatric) {
-                $couponsList = [
-                    ['code' => 'KIDS2026', 'discount' => 'خصم 50 ج.م على كشف الأطفال', 'used' => '94 مرة', 'status' => 'نشط', 'expires' => '31 ديسمبر 2026', 'type' => 'fixed'],
-                    ['code' => 'BABY20', 'discount' => 'خصم 20% على باقة المبتسرين', 'used' => '41 مرة', 'status' => 'نشط', 'expires' => '15 نوفمبر 2026', 'type' => 'percent'],
-                    ['code' => 'NEBULIZER10', 'discount' => 'خصم 10% على جلسات الاستنشاق', 'used' => '18 مرة', 'status' => 'نشط', 'expires' => '30 نوفمبر 2026', 'type' => 'percent'],
-                ];
-            } else {
-                $couponsList = [
-                    ['code' => 'CARE2026', 'discount' => 'خصم 50 ج.م على الكشف والاستشارة', 'used' => '82 مرة', 'status' => 'نشط', 'expires' => '31 ديسمبر 2026', 'type' => 'fixed'],
-                    ['code' => 'CHECKUP20', 'discount' => 'خصم 20% على باقة الفحص الشامل', 'used' => '45 مرة', 'status' => 'نشط', 'expires' => '15 نوفمبر 2026', 'type' => 'percent'],
-                    ['code' => 'FAMILY10', 'discount' => 'خصم 10% لكشف أفراد العائلة', 'used' => '29 مرة', 'status' => 'نشط', 'expires' => '30 نوفمبر 2026', 'type' => 'percent'],
-                ];
-            }
-        }
-
         return [
             'clinic_name' => $clinicName,
+            'clinic_id' => $clinic?->id,
             'is_pediatric' => $isPediatric,
             'coupons' => $couponsList,
         ];

@@ -1,224 +1,227 @@
-<x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>كوبونات الخصم والعروض الترويجية | لوحة إدارة الطبيب</x-slot:title>
+﻿<x-mobile.layout :activeTab="'settings'">
+    <x-slot:title>كوبونات الخصم والعروض الترويجية</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
-        <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="كوبونات الخصم والعروض" subtitle="إدارة أكواد الخصم والعروض الترويجية للحجوزات" :showMenu="true" :showThemeToggle="false" />
 
-        <!-- 🔹 Main Container -->
         <div class="p-4 space-y-4 pb-32 text-right">
-
-            <!-- ملخص إحصائي للكوبونات -->
             <div class="grid grid-cols-3 gap-2">
                 <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center shadow-2xs">
-                    <span class="text-xs font-mono font-black text-clinic-primary block">3</span>
+                    <span id="coupon-active-count" class="text-xs font-mono font-black text-clinic-primary block">0</span>
                     <span class="text-[9px] text-clinic-muted font-bold">كوبونات نشطة</span>
                 </div>
                 <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center shadow-2xs">
-                    <span class="text-xs font-mono font-black text-emerald-600 dark:text-emerald-400 block">153</span>
+                    <span id="coupon-use-count" class="text-xs font-mono font-black text-emerald-600 dark:text-emerald-400 block">0</span>
                     <span class="text-[9px] text-clinic-muted font-bold">مرة استخدام</span>
                 </div>
                 <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center shadow-2xs">
-                    <span class="text-xs font-mono font-black text-clinic-primary block">6,200</span>
-                    <span class="text-[9px] text-clinic-muted font-bold">ج.م خصومات</span>
+                    <span id="coupon-total-count" class="text-xs font-mono font-black text-clinic-primary block">0</span>
+                    <span class="text-[9px] text-clinic-muted font-bold">إجمالي الكوبونات</span>
                 </div>
             </div>
 
-            <!-- بطاقات الكوبونات المتاحة -->
-            <div class="space-y-3">
-                @foreach ($data['coupons'] as $cpn)
-                    <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all">
-                        <div class="flex items-start justify-between">
-                            <div class="space-y-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl border border-clinic-primary/20 inline-block tracking-wider">
-                                        {{ $cpn['code'] }}
-                                    </span>
-                                    <button type="button" onclick="navigator.clipboard.writeText('{{ $cpn['code'] }}'); window.showToast('تم نسخ كود الخصم: {{ $cpn['code'] }} 📋', 'success')" class="w-6 h-6 rounded-lg bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-primary flex items-center justify-center transition-colors" title="نسخ الكود">
-                                        <span class="material-symbols-outlined text-[14px]">content_copy</span>
-                                    </button>
-                                </div>
-                                <h5 class="text-xs font-black text-clinic-text pt-0.5">{{ $cpn['discount'] }}</h5>
-                            </div>
-
-                            <span class="text-[9px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                                {{ $cpn['status'] }}
-                            </span>
-                        </div>
-
-                        <!-- إحصائيات الكوبون وتاريخ الانتهاء -->
-                        <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-[10px]">
-                            <span class="text-clinic-muted">استخدم: <strong class="font-mono text-clinic-text">{{ $cpn['used'] }}</strong></span>
-                            <span class="text-clinic-muted">ينتهي: <strong class="font-mono text-clinic-text">{{ $cpn['expires'] }}</strong></span>
-                        </div>
-
-                        <!-- أزرار الإجراءات والمشاركة -->
-                        <div class="pt-1 flex items-center justify-between border-t border-clinic-border/50 text-[10px]">
-                            <a href="https://wa.me/?text={{ urlencode('استخدم كود خصم ' . ($data['clinic_name'] ?? 'العيادة') . ': ' . $cpn['code'] . ' للحصول على ' . $cpn['discount']) }}" target="_blank" class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 hover:underline">
-                                <span class="material-symbols-outlined text-[15px]">share</span>
-                                <span>مشاركة واتساب</span>
-                            </a>
-
-                            <div class="flex items-center gap-2">
-                                <button type="button" class="text-rose-500 font-bold hover:underline">
-                                    إيقاف مؤقت
-                                </button>
-                                <span>•</span>
-                                <button type="button" class="text-clinic-text font-bold hover:underline">
-                                    تعديل
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
+            <div id="coupons-list" class="space-y-3" aria-live="polite">
+                <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center text-xs text-clinic-muted">جاري تحميل الكوبونات...</div>
             </div>
 
-            <!-- زر إنشاء كوبون جديد -->
             <div class="pt-2">
                 <button type="button" onclick="openAddCouponModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_circle</span>
                     <span>إنشاء كود خصم ترويجي جديد</span>
                 </button>
             </div>
-
         </div>
 
-        <!-- 🔹 مودال إنشاء كوبون جديد -->
         <div id="add-coupon-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
             <div id="add-coupon-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right">
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">redeem</span>
-                        <h3 class="text-xs font-black text-clinic-text">إنشاء كود خصم جديد</h3>
+                        <h3 id="coupon-modal-title" class="text-xs font-black text-clinic-text">إنشاء كود خصم جديد</h3>
                     </div>
-                    <button type="button" onclick="closeAddCouponModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
-                        <span class="material-symbols-outlined text-[16px]">close</span>
-                    </button>
+                    <button type="button" onclick="closeAddCouponModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">close</span></button>
                 </div>
 
                 <div class="space-y-3">
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">كود الخصم (أحرف إنجليزية وأرقام)</label>
-                        <input id="coupon-code-input" type="text" placeholder="مثال: KIDS2026" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left uppercase" dir="ltr" />
+                        <label for="coupon-code-input" class="text-[10px] font-black text-clinic-muted block mb-1">كود الخصم</label>
+                        <input id="coupon-code-input" type="text" maxlength="50" placeholder="مثال: CARE2026" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left uppercase" dir="ltr" />
                     </div>
-
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">نوع الخصم</label>
+                            <label for="coupon-type-input" class="text-[10px] font-black text-clinic-muted block mb-1">نوع الخصم</label>
                             <select id="coupon-type-input" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                <option value="مبلغ ثابت">مبلغ ثابت (ج.م)</option>
-                                <option value="نسبة مئوية">نسبة مئوية (%)</option>
+                                <option value="fixed">مبلغ ثابت (ج.م)</option>
+                                <option value="percentage">نسبة مئوية (%)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">قيمة الخصم</label>
-                            <input id="coupon-val-input" type="number" placeholder="50" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
+                            <label for="coupon-val-input" class="text-[10px] font-black text-clinic-muted block mb-1">قيمة الخصم</label>
+                            <input id="coupon-val-input" type="number" min="0.01" step="0.01" placeholder="50" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                         </div>
                     </div>
-
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="coupon-start-input" class="text-[10px] font-black text-clinic-muted block mb-1">تاريخ البداية</label>
+                            <input id="coupon-start-input" type="date" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        </div>
+                        <div>
+                            <label for="coupon-exp-input" class="text-[10px] font-black text-clinic-muted block mb-1">تاريخ الانتهاء</label>
+                            <input id="coupon-exp-input" type="date" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        </div>
+                    </div>
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">تاريخ انتهاء الصلاحية</label>
-                        <input id="coupon-exp-input" type="date" value="2026-12-31" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        <label for="coupon-max-uses-input" class="text-[10px] font-black text-clinic-muted block mb-1">الحد الأقصى للاستخدام (اختياري)</label>
+                        <input id="coupon-max-uses-input" type="number" min="1" step="1" placeholder="بدون حد" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                     </div>
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="submit-coupon-btn" onclick="submitNewCoupon()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">
-                        تفعيل وإصدار الكوبون
-                    </button>
-                    <button type="button" onclick="closeAddCouponModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text">
-                        إلغاء
-                    </button>
+                    <button type="button" id="submit-coupon-btn" onclick="submitCoupon()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">حفظ الكوبون</button>
+                    <button type="button" onclick="closeAddCouponModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text">إلغاء</button>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        window.openAddCouponModal = function () {
-            const modal = document.getElementById('add-coupon-modal');
-            const card = document.getElementById('add-coupon-card');
-            if (!modal || !card) return;
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            modal.classList.add('opacity-100', 'pointer-events-auto');
-            setTimeout(() => {
-                card.classList.remove('translate-y-full');
-                card.classList.add('translate-y-0');
-            }, 10);
-        };
+        (() => {
+            const apiUrl = '/api/v1/doctor-admin/coupons';
+            const clinicId = document.querySelector('meta[name="clinic-id"]')?.content || @json($data['clinic_id'] ?? session('active_clinic_id'));
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            let coupons = [];
+            let editingId = null;
 
-        window.closeAddCouponModal = function () {
-            const modal = document.getElementById('add-coupon-modal');
-            const card = document.getElementById('add-coupon-card');
-            if (!modal || !card) return;
-            card.classList.remove('translate-y-0');
-            card.classList.add('translate-y-full');
-            setTimeout(() => {
-                modal.classList.remove('opacity-100', 'pointer-events-auto');
-                modal.classList.add('opacity-0', 'pointer-events-none');
-            }, 300);
-        };
+            const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
+            const headers = () => ({ 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'X-Clinic-ID': String(clinicId || '') });
+            const showMessage = (message, type = 'error') => window.showToast?.(message, type);
 
-        window.submitNewCoupon = function () {
-            const codeInput = document.getElementById('coupon-code-input');
-            const typeInput = document.getElementById('coupon-type-input');
-            const valInput = document.getElementById('coupon-val-input');
-            const expInput = document.getElementById('coupon-exp-input');
-            const btn = document.getElementById('submit-coupon-btn');
-
-            const code = codeInput ? codeInput.value.trim().toUpperCase() : '';
-            const type = typeInput ? typeInput.value : 'مبلغ ثابت';
-            const val = valInput ? valInput.value.trim() : '';
-            const exp = expInput ? expInput.value : '2026-12-31';
-
-            if (!code || !val) {
-                window.showToast('يرجى إدخال كود الخصم وقيمة الخصم المطلوبة ⚠️', 'warning');
-                return;
+            async function request(path = '', options = {}) {
+                const response = await fetch(apiUrl + path, { ...options, headers: { ...headers(), ...(options.headers || {}) } });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || result.success === false) throw new Error(result.message || 'تعذر تنفيذ الطلب.');
+                return result.data;
             }
 
-            const discountText = type === 'نسبة مئوية' ? `خصم ${val}%` : `خصم ${val} ج.م`;
+            function render() {
+                const list = document.getElementById('coupons-list');
+                const active = coupons.filter((coupon) => coupon.is_active).length;
+                const uses = coupons.reduce((sum, coupon) => sum + Number(coupon.used_count || 0), 0);
+                document.getElementById('coupon-active-count').textContent = active;
+                document.getElementById('coupon-use-count').textContent = uses;
+                document.getElementById('coupon-total-count').textContent = coupons.length;
 
-            if (btn) {
-                btn.disabled = true;
-                btn.textContent = 'جاري الإصدار...';
+                if (!coupons.length) {
+                    list.innerHTML = '<div class="bg-clinic-card rounded-2xl p-5 border border-clinic-border text-center text-xs text-clinic-muted">لا توجد كوبونات حتى الآن. أنشئ أول كود خصم للعيادة.</div>';
+                    return;
+                }
+
+                list.innerHTML = coupons.map((coupon) => {
+                    const discount = coupon.discount_type === 'percentage' ? `خصم ${coupon.discount_value}%` : `خصم ${coupon.discount_value} ج.م`;
+                    const expiry = coupon.expires_at || 'بدون تاريخ انتهاء';
+                    const activeClass = coupon.is_active ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-slate-500/10 text-slate-500 border-slate-500/20';
+                    const statusLabel = coupon.is_active ? 'نشط' : 'معطل';
+                    const toggleLabel = coupon.is_active ? 'إيقاف مؤقت' : 'تفعيل';
+                    const shareText = encodeURIComponent(`استخدم كود خصم ${coupon.code} للحصول على ${discount}`);
+                    return `<article class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all" data-coupon-id="${coupon.id}">
+                        <div class="flex items-start justify-between"><div class="space-y-1"><div class="flex items-center gap-2"><span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl border border-clinic-primary/20 inline-block tracking-wider">${escapeHtml(coupon.code)}</span><button type="button" data-action="copy" data-id="${coupon.id}" class="w-6 h-6 rounded-lg bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-primary flex items-center justify-center" title="نسخ الكود"><span class="material-symbols-outlined text-[14px]">content_copy</span></button></div><h5 class="text-xs font-black text-clinic-text pt-0.5">${escapeHtml(discount)}</h5></div><span class="text-[9px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${activeClass}">${statusLabel}</span></div>
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-[10px]"><span class="text-clinic-muted">الاستخدام: <strong class="font-mono text-clinic-text">${Number(coupon.used_count || 0)}</strong></span><span class="text-clinic-muted">ينتهي: <strong class="font-mono text-clinic-text">${escapeHtml(expiry)}</strong></span></div>
+                        <div class="pt-1 flex items-center justify-between border-t border-clinic-border/50 text-[10px]"><a href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 hover:underline"><span class="material-symbols-outlined text-[15px]">share</span><span>مشاركة واتساب</span></a><div class="flex items-center gap-2"><button type="button" data-action="toggle" data-id="${coupon.id}" class="text-rose-500 font-bold hover:underline">${toggleLabel}</button><span>•</span><button type="button" data-action="edit" data-id="${coupon.id}" class="text-clinic-text font-bold hover:underline">تعديل</button><span>•</span><button type="button" data-action="delete" data-id="${coupon.id}" class="text-rose-500 font-bold hover:underline">حذف</button></div></div>
+                    </article>`;
+                }).join('');
             }
 
-            fetch('{{ route('mobile.doctor-admin.coupons.store') }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-                },
-                body: JSON.stringify({
-                    code: code,
-                    discount: discountText,
-                    type: type,
-                    expires: exp
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = 'تفعيل وإصدار الكوبون';
+            async function loadCoupons() {
+                try {
+                    const data = await request();
+                    coupons = Array.isArray(data) ? data : (data?.coupons || []);
+                    render();
+                } catch (error) {
+                    document.getElementById('coupons-list').innerHTML = '<div class="bg-clinic-card rounded-2xl p-4 border border-rose-500/30 text-center text-xs text-rose-500">تعذر تحميل الكوبونات. تحقق من اتصالك ثم أعد تحميل الصفحة.</div>';
+                    showMessage(error.message);
                 }
-                closeAddCouponModal();
-                if (data.status === 'success') {
-                    window.showToast(data.message || 'تم إصدار كود الخصم بنجاح 🎟️', 'success');
-                    setTimeout(() => location.reload(), 700);
-                } else {
-                    window.showToast(data.message || 'حدث خطأ أثناء إصدار الكوبون', 'error');
+            }
+
+            function openModal(coupon = null) {
+                editingId = coupon?.id ?? null;
+                document.getElementById('coupon-modal-title').textContent = coupon ? 'تعديل الكوبون' : 'إنشاء كود خصم جديد';
+                document.getElementById('coupon-code-input').value = coupon?.code || '';
+                document.getElementById('coupon-type-input').value = coupon?.discount_type || 'fixed';
+                document.getElementById('coupon-val-input').value = coupon?.discount_value ?? '';
+                document.getElementById('coupon-start-input').value = coupon?.start_date || '';
+                document.getElementById('coupon-exp-input').value = coupon?.expires_at || '';
+                document.getElementById('coupon-max-uses-input').value = coupon?.max_uses ?? '';
+                const modal = document.getElementById('add-coupon-modal');
+                const card = document.getElementById('add-coupon-card');
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                modal.classList.add('opacity-100', 'pointer-events-auto');
+                setTimeout(() => { card.classList.remove('translate-y-full'); card.classList.add('translate-y-0'); }, 10);
+            }
+
+            window.openAddCouponModal = () => openModal();
+            window.closeAddCouponModal = () => {
+                const modal = document.getElementById('add-coupon-modal');
+                const card = document.getElementById('add-coupon-card');
+                card.classList.remove('translate-y-0');
+                card.classList.add('translate-y-full');
+                setTimeout(() => { modal.classList.remove('opacity-100', 'pointer-events-auto'); modal.classList.add('opacity-0', 'pointer-events-none'); }, 300);
+            };
+
+            window.submitCoupon = async () => {
+                const button = document.getElementById('submit-coupon-btn');
+                const payload = {
+                    code: document.getElementById('coupon-code-input').value.trim().toUpperCase(),
+                    discount_type: document.getElementById('coupon-type-input').value,
+                    discount_value: document.getElementById('coupon-val-input').value,
+                    start_date: document.getElementById('coupon-start-input').value || null,
+                    expires_at: document.getElementById('coupon-exp-input').value || null,
+                    max_uses: document.getElementById('coupon-max-uses-input').value || null,
+                };
+                if (!payload.code || !payload.discount_value) return showMessage('أدخل كود الخصم وقيمته.', 'warning');
+                button.disabled = true;
+                try {
+                    const updated = await request(editingId ? `/${editingId}` : '', { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+                    showMessage(editingId ? 'تم تحديث الكوبون بنجاح.' : 'تم إنشاء الكوبون بنجاح.', 'success');
+                    window.closeAddCouponModal();
+                    if (editingId) coupons = coupons.map((coupon) => coupon.id === editingId ? updated : coupon);
+                    else coupons.unshift(updated);
+                    render();
+                } catch (error) {
+                    showMessage(error.message);
+                } finally {
+                    button.disabled = false;
                 }
-            })
-            .catch(() => {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = 'تفعيل وإصدار الكوبون';
+            };
+
+            document.getElementById('coupons-list').addEventListener('click', async (event) => {
+                const button = event.target.closest('button[data-action]');
+                if (!button) return;
+                const id = Number(button.dataset.id);
+                const coupon = coupons.find((item) => Number(item.id) === id);
+                if (!coupon) return;
+                if (button.dataset.action === 'copy') {
+                    try { await navigator.clipboard.writeText(coupon.code); showMessage(`تم نسخ الكود: ${coupon.code}`, 'success'); }
+                    catch { showMessage('تعذر نسخ الكود.', 'error'); }
+                } else if (button.dataset.action === 'edit') {
+                    openModal(coupon);
+                } else if (button.dataset.action === 'toggle') {
+                    try {
+                        const updated = await request(`/${id}/toggle-status`, { method: 'PATCH', body: JSON.stringify({}) });
+                        coupons = coupons.map((item) => item.id === id ? updated : item);
+                        render();
+                        showMessage('تم تحديث حالة الكوبون.', 'success');
+                    } catch (error) { showMessage(error.message); }
+                } else if (button.dataset.action === 'delete' && confirm('هل تريد حذف هذا الكوبون؟')) {
+                    try {
+                        await request(`/${id}`, { method: 'DELETE' });
+                        coupons = coupons.filter((item) => item.id !== id);
+                        render();
+                        showMessage('تم حذف الكوبون.', 'success');
+                    } catch (error) { showMessage(error.message); }
                 }
-                closeAddCouponModal();
-                window.showToast('تم حفظ الكوبون محلياً وتفعيله بنجاح 🎟️', 'success');
             });
-        };
+
+            loadCoupons();
+        })();
     </script>
 </x-mobile.layout>
