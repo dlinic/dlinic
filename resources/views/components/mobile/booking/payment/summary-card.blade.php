@@ -69,15 +69,17 @@
         const newTotal = Math.max(0, baseTotal - discount);
         if (totalEl) totalEl.textContent = newTotal + ' ج.م';
         if (couponRow) couponRow.classList.remove('hidden');
+        const discountEl = document.getElementById('coupon-discount-value');
+        if (discountEl) discountEl.textContent = '-' + discount + ' ج.م';
         window.__currentTotal = newTotal;
-        window.dispatchEvent(new CustomEvent('payment:total-updated', { detail: { total: newTotal } }));
+        window.dispatchEvent(new CustomEvent('payment:total-updated', { detail: { total: newTotal, discount: discount, code: e.detail?.code } }));
     });
 
     window.addEventListener('payment:coupon-removed', function() {
         if (totalEl) totalEl.textContent = baseTotal + ' ج.م';
         if (couponRow) couponRow.classList.add('hidden');
         window.__currentTotal = baseTotal;
-        window.dispatchEvent(new CustomEvent('payment:total-updated', { detail: { total: baseTotal } }));
+        window.dispatchEvent(new CustomEvent('payment:total-updated', { detail: { total: baseTotal, discount: 0 } }));
     });
 })();
 </script>

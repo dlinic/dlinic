@@ -129,7 +129,7 @@ class TelehealthController extends Controller
     {
         $validated = $request->validate([
             'message' => 'nullable|string|max:5000|required_without:attachment',
-            'attachment' => 'nullable|file|max:25600|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,wav,ogg,aac,webm|required_without:message',
+            'attachment' => 'nullable|file|max:25600|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,wav,ogg,aac,webm,weba|required_without:message',
             'type' => 'nullable|string|in:text,voice,attachment',
             'duration' => 'nullable|integer|min:1|max:7200',
         ]);
@@ -187,9 +187,79 @@ class TelehealthController extends Controller
         ]);
     }
 
+    /**
+     * Fetch latest messages for real-time polling.
+     */
+    public function fetchMessages(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $patient = auth('patient')->user() ?? $request->user();
+        if (! $patient instanceof \App\Models\Patient) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+        }
+        $clinic = $this->telehealthService->resolveClinic();
+        if (! $clinic) {
+            return response()->json(['success' => false, 'message' => 'لا توجد عيادة مرتبطة بهذا الحساب.'], 422);
+        }
+
+        $afterId = (int) $request->query('after_id', 0);
+        $conversationId = (int) $request->query('conversation_id', 0);
+
+        $conversation = null;
+        if ($conversationId > 0) {
+            $conversation = \App\Models\ChatConversation::where('id', $conversationId)
+                ->where('patient_id', $patient->id)
+                ->where('clinic_id', $clinic->id)
+                ->first();
+        }
+
+        if (! $conversation) {
+            if (class_exists(\Modules\Chat\Services\ChatService::class)) {
+                $chatService = app(\Modules\Chat\Services\ChatService::class);
+                $conversation = $chatService->getOrCreateConversation($patient->id, $clinic->id);
+            } else {
+                $conversation = \App\Models\ChatConversation::where('clinic_id', $clinic->id)
+                    ->where('patient_id', $patient->id)
+                    ->first();
+            }
+        }
+
+        if (! $conversation) {
+            return response()->json([
+                'success' => true,
+                'conversation_id' => null,
+                'messages' => [],
+            ]);
+        }
+
+        $messages = \App\Models\ChatMessage::where('chat_conversation_id', $conversation->id)
+            ->when($afterId > 0, fn ($q) => $q->where('id', '>', $afterId))
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $formatted = $messages->map(fn ($msg) => [
+            'id' => (int) $msg->id,
+            'sender' => $msg->sender_type === 'patient' ? 'patient' : 'clinic',
+            'text' => $msg->message,
+            'type' => $msg->type ?? 'text',
+            'filename' => $msg->file_name,
+            'filesize' => $msg->file_size,
+            'duration' => $msg->duration,
+            'attachment_url' => $msg->attachment_path
+                ? route('mobile.telehealth.chat.attachment', $msg->id)
+                : null,
+            'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
+        ])->values()->all();
+
+        return response()->json([
+            'success' => true,
+            'conversation_id' => $conversation->id,
+            'messages' => $formatted,
+        ]);
+    }
+
     public function downloadChatAttachment(int $messageId): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $patient = auth('patient')->user();
+        $patient = auth('patient')->user() ?? request()->user();
         abort_unless($patient instanceof \App\Models\Patient, 401);
         $clinic = $this->telehealthService->resolveClinic();
         abort_unless($clinic, 404);

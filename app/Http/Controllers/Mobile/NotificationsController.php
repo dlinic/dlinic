@@ -25,24 +25,28 @@ class NotificationsController extends Controller
         }
 
         $clinicId = (int) (session('active_clinic_id') ?? $patient->clinic_id ?? 1);
-        $notifications = MobilePatientNotification::query()
-            ->where('clinic_id', $clinicId)
-            ->where('patient_id', $patient->id)
-            ->latest()
-            ->limit(100)
-            ->get()
-            ->map(fn (MobilePatientNotification $notification) => [
-                'id' => $notification->id,
-                'type' => $notification->type,
-                'title' => $notification->title,
-                'body' => $notification->message,
-                'time' => $notification->created_at?->format('Y/m/d H:i') ?? '',
-                'unread' => $notification->read_at === null,
-                'icon' => $notification->icon,
-                'color' => $notification->color,
-                'action_url' => $notification->action_url ?: route('mobile.home'),
-                'action_label' => $notification->action_label ?: 'فتح',
-            ]);
+        $notifications = collect();
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            $notifications = MobilePatientNotification::query()
+                ->where('clinic_id', $clinicId)
+                ->where('patient_id', $patient->id)
+                ->latest()
+                ->limit(100)
+                ->get()
+                ->map(fn (MobilePatientNotification $notification) => [
+                    'id' => $notification->id,
+                    'type' => $notification->type,
+                    'title' => $notification->title,
+                    'body' => $notification->message,
+                    'time' => $notification->created_at?->format('Y/m/d H:i') ?? '',
+                    'unread' => $notification->read_at === null,
+                    'icon' => $notification->icon,
+                    'color' => $notification->color,
+                    'action_url' => $notification->action_url ?: route('mobile.home'),
+                    'action_label' => $notification->action_label ?: 'فتح',
+                ]);
+        }
 
         $unreadCount = $notifications->where('unread', true)->count();
 

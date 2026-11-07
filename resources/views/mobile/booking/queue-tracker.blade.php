@@ -28,9 +28,16 @@
             <!-- 🌟 2.1 كارت رقم الطابور الحي والعد التنازلي -->
             <x-mobile.booking.queue-tracker.hero-turn-card
                 :currentTurn="$data['current_turn']"
+                :currentTurnDisplay="$data['current_turn_display'] ?? null"
+                :currentTurnSubtitle="$data['current_turn_subtitle'] ?? null"
                 :myTurn="$data['my_turn']"
                 :remainingPatients="$data['remaining_patients'] ?? 0"
+                :remainingLabel="$data['remaining_label'] ?? null"
                 :estimatedWaitTime="$data['estimated_wait_time']"
+                :isToday="$data['is_today'] ?? false"
+                :isFuture="$data['is_future'] ?? false"
+                :appointmentDateFormatted="$data['appointment_date_formatted'] ?? ''"
+                :appointmentTimeFormatted="$data['appointment_time_formatted'] ?? ''"
             />
 
             <!-- 🌟 2.2 كارت مكان الكشف وتواجد الطبيب -->
@@ -40,7 +47,16 @@
                 :doctorName="$data['doctor_name'] ?? 'غير محدد'"
             />
 
-            <p class="rounded-2xl border border-clinic-border bg-clinic-card p-3 text-[11px] leading-relaxed text-clinic-muted">لا تتوفر تنبيهات تلقائية أو تحديثات مباشرة من هذه الشاشة.</p>
+            <div class="rounded-2xl border border-clinic-border/80 bg-clinic-card p-3 text-[11px] leading-relaxed text-clinic-muted flex items-center gap-2">
+                <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0">info</span>
+                <span>
+                    @if ($data['is_future'] ?? false)
+                        سيتم تفعيل متابعة الطابور المباشر تلقائياً يوم موعدك بمجرد بدء الطبيب باستقبال الحالات.
+                    @else
+                        يتم تحديث حركة الدور لحظياً، ويمكنك الضغط على "إعادة تحميل بيانات الدور" للتحديث الفوري.
+                    @endif
+                </span>
+            </div>
 
             <!-- 🌟 2.4 سجل الحالات المباشرة في الطابور اليوم -->
             <x-mobile.booking.queue-tracker.live-timeline

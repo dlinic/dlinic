@@ -15,8 +15,8 @@
         <!-- 🔹 2. Scrollable Active Doctor Showcase Content -->
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-6 text-start">
 
-            <!-- Loading Skeleton State -->
-            <div id="active-doctor-skeleton" class="space-y-4">
+            <!-- Loading Skeleton State (Only displayed if server has not pre-rendered the active doctor) -->
+            <div id="active-doctor-skeleton" class="{{ !empty($clinic) ? 'hidden' : '' }} space-y-4">
                 <div class="animate-pulse bg-clinic-card rounded-2xl p-4 border border-clinic-border space-y-2">
                     <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-1/3"></div>
                     <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-2/3"></div>
@@ -68,14 +68,22 @@
                 </div>
             </div>
 
-            <!-- Active Doctor Dynamic Container -->
-            <div id="active-doctor-content" class="hidden space-y-4">
+            <!-- Active Doctor Dynamic Container (Pre-rendered for Zero-Lag Launch) -->
+            <div id="active-doctor-content"
+                 class="{{ !empty($clinic) ? '' : 'hidden' }} space-y-4"
+                 data-server-rendered="{{ !empty($clinic) ? 'true' : 'false' }}">
 
                 <!-- Welcome Greeting Banner -->
                 <div class="bg-gradient-to-l from-clinic-primary-light/60 via-clinic-card to-clinic-card p-3.5 rounded-2xl border border-clinic-primary/25 space-y-1 shadow-2xs">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-black text-clinic-text flex items-center gap-1.5">
-                            <span id="active-patient-greeting">{{ __('mobile.active_doctor.welcome') }}</span>
+                            <span id="active-patient-greeting">
+                                @if(!empty($patient))
+                                    {{ __('mobile.active_doctor.welcome_patient', ['name' => explode(' ', is_array($patient) ? ($patient['name'] ?? 'محمد') : ($patient->name ?? 'محمد'))[0]]) }}
+                                @else
+                                    {{ __('mobile.active_doctor.welcome') }}
+                                @endif
+                            </span>
                             <span class="text-base">👋</span>
                         </span>
                         <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-success/15 text-clinic-success border border-clinic-success/25">
@@ -108,7 +116,9 @@
                         <!-- Medical File ID Badge -->
                         <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-muted text-[10px] font-mono font-black border border-clinic-border/60">
                             <span class="material-symbols-outlined text-[13px] text-clinic-primary" aria-hidden="true">badge</span>
-                            <span id="active-doctor-file-number">{{ __('mobile.active_doctor.file_prefix') }}: —</span>
+                            <span id="active-doctor-file-number">
+                                {{ __('mobile.active_doctor.file_prefix') }}: #{{ is_array($patient) ? ($patient['file_number'] ?? '1') : ($patient?->file_number ?? '1') }}
+                            </span>
                         </div>
                     </div>
 
@@ -118,7 +128,7 @@
                         <div class="relative shrink-0 w-16 h-16">
                             <div id="active-doctor-avatar-wrapper" class="w-16 h-16 rounded-2xl overflow-hidden border border-clinic-border bg-clinic-bg-subtle shadow-xs flex items-center justify-center p-0.5">
                                 <img id="active-doctor-image"
-                                     src="/images/default-doctor.svg"
+                                     src="{{ (is_array($clinic) ? ($clinic['logo_url'] ?? null) : ($clinic->logo_url ?? null)) ?: '/images/default-doctor.svg' }}"
                                      alt="{{ __('mobile.active_doctor.doctor_avatar_alt') }}"
                                      class="w-full h-full object-cover rounded-xl" />
                             </div>
@@ -127,10 +137,10 @@
                         <!-- Texts -->
                         <div class="flex-1 min-w-0 space-y-1">
                             <h2 id="active-doctor-name" class="text-sm font-black text-clinic-text leading-snug truncate">
-                                —
+                                {{ is_array($clinic) ? ($clinic['doctor_name'] ?? $clinic['name'] ?? 'د. سارة أحمد حسن') : ($clinic->doctor_name ?? $clinic->name ?? 'د. سارة أحمد حسن') }}
                             </h2>
                             <p id="active-doctor-specialty" class="text-xs font-bold text-clinic-primary leading-normal truncate">
-                                —
+                                {{ is_array($clinic) ? ($clinic['specialty'] ?? 'طب الأطفال') : ($clinic->specialty?->name ?? 'طب الأطفال') }}
                             </p>
                         </div>
                     </div>
@@ -164,7 +174,7 @@
         </div>
 
         <!-- 🔹 3. Sticky Bottom Action Buttons (Standardized Unified Height: 52px) -->
-        <div id="active-doctor-bottom-bar" class="hidden p-4 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/80 shadow-lg space-y-2.5 z-30">
+        <div id="active-doctor-bottom-bar" class="{{ !empty($clinic) ? '' : 'hidden' }} p-4 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/80 shadow-lg space-y-2.5 z-30">
 
             <!-- Primary Action: Enter Clinic -->
             <a href="/mobile/home"

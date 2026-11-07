@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ==============================================================================
  * 🚀 inFrameNavigator.js — Zero-Flash Seamless In-Frame SPA Router
  * ==============================================================================
@@ -6,6 +6,9 @@
  * Intercepts internal mobile navigations and swaps only the viewport content
  * inside the phone simulator, completely eliminating browser page reloads,
  * white flashes, FOUC, and desktop frame blinks.
+ *
+ * Includes ultra-fast in-memory page caching & idle prefetching for instant (0ms)
+ * tab switches and fluid native feel.
  */
 
 import {initTheme} from './themeManager.js';
@@ -13,32 +16,20 @@ import {initDrawer} from './drawerManager.js';
 import {initSimulatorClock} from './simulatorClock.js';
 
 let isNavigating = false;
-let navigatorInitialized = false;
+const pageCache = new Map();
+const pendingRequests = new Map();
+const MAX_CACHE_AGE_MS = 60000; // 60 seconds fresh cache
 
-function preserveSimulatorParams(rawUrl) {
-    try {
-        const currentUrl = new URL(window.location.href);
-        const targetUrl = new URL(rawUrl, window.location.origin);
+function isNativeWebView() {
+    return typeof navigator !== 'undefined' && /NativePHP/i.test(navigator.userAgent);
+}
 
-        // Retain simulator parameter if present in current URL
-        if (currentUrl.searchParams.has('simulator') && !targetUrl.searchParams.has('simulator')) {
-            targetUrl.searchParams.set('simulator', currentUrl.searchParams.get('simulator') || '1');
-        }
-
-        // Retain specialty filter if present
-        if (currentUrl.searchParams.has('specialty') && !targetUrl.searchParams.has('specialty')) {
-            targetUrl.searchParams.set('specialty', currentUrl.searchParams.get('specialty'));
-        }
-
-        return targetUrl.href;
-    } catch {
-        return rawUrl;
-    }
+export function clearPageCache() {
+    pageCache.clear();
 }
 
 export function initInFrameNavigator() {
-    if (navigatorInitialized || typeof window === 'undefined' || typeof document === 'undefined') return;
-    navigatorInitialized = true;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
     // 1. Intercept all internal mobile link clicks
     document.addEventListener('click', handleLinkClick);
@@ -79,7 +70,7 @@ function handleLinkClick(e) {
         return;
     }
 
-    const targetUrl = preserveSimulatorParams(new URL(href, window.location.origin).href);
+    const targetUrl = new URL(href, window.location.origin).href;
     if (!isMobileUrl(targetUrl)) {
         return;
     }
@@ -94,145 +85,131 @@ function handleLinkClick(e) {
     navigateToUrl(targetUrl, true);
 }
 
-export async function navigateToUrl(rawUrl, pushState = true) {
+/**
+ * Prefetch a URL into the in-memory cache for instant navigation on tap
+ */
+export async function prefetchUrl(url) {
+    // NativePHP renders each page through the embedded PHP runtime. Background
+    // page requests compete with the screen the user actually wants to open.
+    if (isNativeWebView()) return;
+    if (!url || !isMobileUrl(url)) return;
+    if (url.includes('/logout') || url.includes('/payment') || url.includes('/booking/payment')) return;
+
+    const cached = pageCache.get(url);
+    if (cached && (Date.now() - cached.timestamp < MAX_CACHE_AGE_MS)) {
+        return;
+    }
+
+    try {
+        const html = await fetchPageHtml(url);
+        if (html) {
+            pageCache.set(url, { html, timestamp: Date.now() });
+        }
+    } catch (_) {}
+}
+
+/**
+ * Fetch raw page HTML with proper authorization & clinic context headers
+ */
+async function fetchPageHtml(url) {
+    if (pendingRequests.has(url)) {
+        return pendingRequests.get(url);
+    }
+
+    const request = requestPageHtml(url);
+    pendingRequests.set(url, request);
+    try {
+        return await request;
+    } finally {
+        if (pendingRequests.get(url) === request) pendingRequests.delete(url);
+    }
+}
+
+async function requestPageHtml(url) {
+    const token = localStorage.getItem('myclinic_auth_token')
+        || localStorage.getItem('patient_token')
+        || localStorage.getItem('sanctum_token');
+    const clinicId = localStorage.getItem('myclinic_clinic_id')
+        || sessionStorage.getItem('myclinic_clinic_id');
+
+    const response = await fetch(url, {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(token ? {'Authorization': `Bearer ${token}`} : {}),
+            ...(clinicId && /^[1-9][0-9]*$/.test(clinicId) ? {'X-Clinic-ID': clinicId} : {}),
+        }
+    });
+
+    if (!response.ok) {
+        return null;
+    }
+
+    return await response.text();
+}
+
+/**
+ * Main in-frame navigation orchestrator
+ */
+export async function navigateToUrl(url, pushState = true) {
     if (isNavigating) return;
-    const url = preserveSimulatorParams(rawUrl);
     isNavigating = true;
 
     const progressBar = document.getElementById('simulator-progress-bar');
     const mainViewport = document.getElementById('mobile-main-viewport');
 
-    // Start subtle top loading bar
+    // 1. Instant Cache Hit Check (0ms switch)
+    const cached = isNativeWebView() ? null : pageCache.get(url);
+    if (cached && (Date.now() - cached.timestamp < MAX_CACHE_AGE_MS)) {
+        applyPageHtml(cached.html, url, pushState);
+
+        // Background silent revalidation
+        fetchPageHtml(url).then(freshHtml => {
+            if (freshHtml) {
+                pageCache.set(url, { html: freshHtml, timestamp: Date.now() });
+            }
+        }).catch(() => {});
+
+        isNavigating = false;
+        return;
+    }
+
+    // 2. Cache Miss: Immediate subtle top loading bar
     if (progressBar) {
         progressBar.style.transform = 'scaleX(0.4)';
     }
 
-    // Subtle gentle fade
+    // Subtle gentle fade for responsive feedback
     if (mainViewport) {
-        mainViewport.style.transition = 'opacity 0.12s ease';
-        mainViewport.style.opacity = '0.5';
+        mainViewport.style.transition = 'opacity 0.1s ease';
+        mainViewport.style.opacity = '0.65';
     }
 
     try {
-        const token = localStorage.getItem('myclinic_auth_token')
-            || localStorage.getItem('patient_token')
-            || localStorage.getItem('sanctum_token');
-        const clinicId = localStorage.getItem('myclinic_clinic_id')
-            || sessionStorage.getItem('myclinic_clinic_id');
-        const response = await fetch(url, {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                ...(token ? {'Authorization': `Bearer ${token}`} : {}),
-                ...(clinicId && /^[1-9][0-9]*$/.test(clinicId) ? {'X-Clinic-ID': clinicId} : {}),
-            }
-        });
+        const html = await fetchPageHtml(url);
 
-        if (!response.ok) {
-            console.warn(`[inFrameNavigator] Server responded with status ${response.status} for ${url}`);
-            // If it's a client/server error (400-599), avoid jarring full-page crash reloads
-            if (response.status >= 400 && response.status < 600) {
-                if (window.showToast) {
-                    window.showToast('تعذر فتح الصفحة (' + response.status + ')', 'error');
-                }
-                return;
-            }
-            // If redirected by server (e.g. auth redirect to login), navigate preserving simulator params
-            window.location.href = preserveSimulatorParams(response.url || url);
+        if (!html) {
+            window.location.href = url;
             return;
         }
 
-        const html = await response.text();
-        const parser = new DOMParser();
-        const newDoc = parser.parseFromString(html, 'text/html');
+        // Cache the fetched page
+        if (!isNativeWebView()) pageCache.set(url, { html, timestamp: Date.now() });
 
-        // Progress bar to 80%
         if (progressBar) {
             progressBar.style.transform = 'scaleX(0.85)';
         }
 
-        // 1. Swap Main Viewport
-        const newMain = newDoc.getElementById('mobile-main-viewport');
-        if (mainViewport && newMain) {
-            mainViewport.innerHTML = newMain.innerHTML;
-            mainViewport.scrollTop = 0;
-        }
-
-        // 2. Swap Footer Container (Bottom Nav / Custom Footer)
-        const currentFooter = document.getElementById('mobile-footer-container');
-        const newFooter = newDoc.getElementById('mobile-footer-container');
-        if (currentFooter && newFooter) {
-            currentFooter.innerHTML = newFooter.innerHTML;
-            currentFooter.className = newFooter.className;
-        } else if (newFooter && mainViewport) {
-            mainViewport.insertAdjacentElement('afterend', newFooter.cloneNode(true));
-        } else if (currentFooter && !newFooter) {
-            currentFooter.innerHTML = '';
-            currentFooter.classList.add('hidden');
-        }
-
-        // 3. Swap Drawer Container
-        const currentDrawer = document.getElementById('mobile-drawer-container');
-        const newDrawer = newDoc.getElementById('mobile-drawer-container');
-        if (currentDrawer && newDrawer) {
-            currentDrawer.innerHTML = newDrawer.innerHTML;
-        }
-
-        // 4. Swap Modals Container
-        const currentModals = document.getElementById('mobile-modals-container');
-        const newModals = newDoc.getElementById('mobile-modals-container');
-        if (currentModals && newModals) {
-            currentModals.innerHTML = newModals.innerHTML;
-        }
-
-        // 5. Update Desktop Sidebar Active Link State
-        const currentSidebar = document.getElementById('desktop-screens-sidebar');
-        const newSidebar = newDoc.getElementById('desktop-screens-sidebar');
-        if (currentSidebar && newSidebar) {
-            currentSidebar.innerHTML = newSidebar.innerHTML;
-        }
-
-        // 6. Update Document Title
-        if (newDoc.title) {
-            document.title = newDoc.title;
-        }
-
-        // 7. Update History
-        if (pushState) {
-            window.history.pushState({url}, newDoc.title, url);
-        }
-
-        // 8. Execute any embedded scripts in the newly loaded main/body
-        executePageScripts(newDoc);
-
-        // 9. Reinitialize global widgets (Theme, Clock, Drawer)
-        initTheme();
-        initDrawer();
-        initSimulatorClock();
-
-        // 10. Notify document of seamless in-frame SPA navigation
-        try {
-            const parsedUrl = new URL(url, window.location.origin);
-            document.dispatchEvent(new CustomEvent('mobile:navigated', {
-                detail: {url, pathname: parsedUrl.pathname}
-            }));
-        } catch (_) {
-        }
+        applyPageHtml(html, url, pushState);
 
     } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        console.warn('[inFrameNavigator] Navigation error:', err);
-        if (window.showToast) {
-            window.showToast('تعذر الانتقال، يرجى المحاولة مرة أخرى', 'warning');
-        } else {
-            window.location.href = preserveSimulatorParams(url);
-        }
+        console.warn('[inFrameNavigator] Navigation error, falling back:', err);
+        window.location.href = url;
     } finally {
-        // Complete progress bar and restore opacity
         if (progressBar) {
             progressBar.style.transform = 'scaleX(1)';
             setTimeout(() => {
                 progressBar.style.transform = 'scaleX(0)';
-            }, 180);
+            }, 150);
         }
 
         if (mainViewport) {
@@ -240,6 +217,84 @@ export async function navigateToUrl(rawUrl, pushState = true) {
         }
 
         isNavigating = false;
+    }
+}
+
+/**
+ * Apply parsed HTML into the DOM viewports
+ */
+function applyPageHtml(html, url, pushState = true) {
+    const parser = new DOMParser();
+    const newDoc = parser.parseFromString(html, 'text/html');
+    const mainViewport = document.getElementById('mobile-main-viewport');
+
+    // 1. Swap Main Viewport
+    const newMain = newDoc.getElementById('mobile-main-viewport');
+    if (mainViewport && newMain) {
+        mainViewport.innerHTML = newMain.innerHTML;
+        mainViewport.scrollTop = 0;
+        mainViewport.style.opacity = '1';
+    }
+
+    // 2. Swap Footer Container (Bottom Nav / Custom Footer)
+    const currentFooter = document.getElementById('mobile-footer-container');
+    const newFooter = newDoc.getElementById('mobile-footer-container');
+    if (currentFooter && newFooter) {
+        currentFooter.innerHTML = newFooter.innerHTML;
+        currentFooter.className = newFooter.className;
+    } else if (newFooter && mainViewport) {
+        mainViewport.insertAdjacentElement('afterend', newFooter.cloneNode(true));
+    } else if (currentFooter && !newFooter) {
+        currentFooter.innerHTML = '';
+        currentFooter.classList.add('hidden');
+    }
+
+    // 3. Swap Drawer Container
+    const currentDrawer = document.getElementById('mobile-drawer-container');
+    const newDrawer = newDoc.getElementById('mobile-drawer-container');
+    if (currentDrawer && newDrawer) {
+        currentDrawer.innerHTML = newDrawer.innerHTML;
+    }
+
+    // 4. Swap Modals Container
+    const currentModals = document.getElementById('mobile-modals-container');
+    const newModals = newDoc.getElementById('mobile-modals-container');
+    if (currentModals && newModals) {
+        currentModals.innerHTML = newModals.innerHTML;
+    }
+
+    // 5. Update Desktop Sidebar Active Link State
+    const currentSidebar = document.getElementById('desktop-screens-sidebar');
+    const newSidebar = newDoc.getElementById('desktop-screens-sidebar');
+    if (currentSidebar && newSidebar) {
+        currentSidebar.innerHTML = newSidebar.innerHTML;
+    }
+
+    // 6. Update Document Title
+    if (newDoc.title) {
+        document.title = newDoc.title;
+    }
+
+    // 7. Update History
+    if (pushState) {
+        window.history.pushState({url}, newDoc.title, url);
+    }
+
+    // 8. Execute any embedded scripts in the newly loaded main/body
+    executePageScripts(newDoc);
+
+    // 9. Reinitialize global widgets (Theme, Clock, Drawer)
+    initTheme();
+    initDrawer();
+    initSimulatorClock();
+
+    // 10. Notify document of seamless in-frame SPA navigation
+    try {
+        const parsedUrl = new URL(url, window.location.origin);
+        document.dispatchEvent(new CustomEvent('mobile:navigated', {
+            detail: {url, pathname: parsedUrl.pathname}
+        }));
+    } catch (_) {
     }
 }
 
