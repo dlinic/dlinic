@@ -18,6 +18,8 @@ class ClinicStoreController extends Controller
     {
         $id = $request->query('clinic_id')
             ?? $request->query('doctor_id')
+            ?? $request->header('X-Clinic-ID')
+            ?? $request->input('clinic_id')
             ?? session('active_clinic_id')
             ?? $request->cookie('active_clinic_id')
             ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);

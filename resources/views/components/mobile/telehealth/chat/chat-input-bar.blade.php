@@ -1,81 +1,120 @@
 {{--
     ==============================================================================
-    ✍️ Live Chat Interactive Input Bar Component
+    ✍️ Messenger-Style Interactive Chat Input Bar Component
     ==============================================================================
 --}}
-{{--
-    ==============================================================================
-    ✍️ Live Chat Interactive Input Bar Component (Normal & Voice Recording Modes)
-    ==============================================================================
---}}
-<div class="p-3 bg-clinic-card border-t border-clinic-border flex items-center gap-2 flex-shrink-0 z-40 select-none shadow-xs">
-    <!-- 🔹 1. الوضع الافتراضي لكتابة الرسالة والمرفقات -->
-    <div id="chat-normal-input-bar" class="flex-1 flex items-center gap-2 min-w-0">
-        <!-- زر إرفاق الملفات والأشعة -->
-        <button type="button"
-                id="btn-open-attachments"
-                data-testid="chat-attach-btn"
-                title="إرفاق تحليل أو صورة"
-                class="w-9 h-9 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-muted hover:text-clinic-primary flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0">
-            <span class="material-symbols-outlined text-[20px]">attach_file</span>
-        </button>
-
-        <!-- زر التسجيل الصوتي -->
-        <button type="button"
-                id="btn-chat-voice"
-                data-testid="chat-voice-btn"
-                title="تسجيل رسالة صوتية"
-                class="w-9 h-9 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-muted hover:text-clinic-primary flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0">
-            <span class="material-symbols-outlined text-[20px]">mic</span>
-        </button>
-
-        <!-- حقل كتابة الرسالة -->
-        <div class="flex-1 relative min-w-0">
-            <input type="text"
-                   id="chat-input"
-                   data-testid="chat-input"
-                   placeholder="اكتب استفسارك الطبي هنا..."
-                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2 text-xs font-medium text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary transition-colors text-right"
-                   autocomplete="off" />
+<div class="bg-clinic-card border-t border-clinic-border flex flex-col flex-shrink-0 z-40 select-none shadow-xs">
+    <!-- 🔹 1. صينية المعاينة المباشرة للصور والمستندات المختارة (فوق حقل الكتابة مثل ماسنجر) -->
+    <div id="chat-media-tray" class="hidden px-3.5 pt-2.5 pb-2 bg-clinic-card/95 border-b border-clinic-border/80 animate-fadeIn">
+        <div class="flex items-center justify-between mb-2">
+            <span id="chat-media-tray-count" class="text-[11px] font-bold text-clinic-primary flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">photo_library</span>
+                <span>المرفقات المختارة</span>
+            </span>
+            <button type="button"
+                    id="btn-clear-media-tray"
+                    title="مسح جميع المرفقات المختارة"
+                    class="text-[11px] font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 cursor-pointer active:scale-95 transition-transform">
+                <span class="material-symbols-outlined text-[14px]">delete</span>
+                <span>مسح الكل</span>
+            </button>
         </div>
-
-        <!-- زر الإرسال -->
-        <button type="button"
-                id="btn-send-message"
-                data-testid="chat-send-btn"
-                title="إرسال الرسالة"
-                class="w-9 h-9 rounded-xl bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 text-white flex items-center justify-center shadow-xs shadow-clinic-primary/25 transition-all active:scale-95 cursor-pointer shrink-0">
-            <span class="material-symbols-outlined text-[18px] -scale-x-100">send</span>
-        </button>
+        <!-- شريط المصغرات والبطاقات -->
+        <div id="chat-media-tray-items" class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar py-1.5 px-0.5"></div>
     </div>
 
-    <!-- 🔹 2. وضع تسجيل الرسالة الصوتية المباشر (مخفي افتراضياً) -->
-    <div id="chat-recording-bar" class="hidden flex-1 flex items-center justify-between gap-2 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-1.5 animate-fadeIn">
-        <div class="flex items-center gap-2">
-            <span class="relative flex h-2.5 w-2.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
-            </span>
-            <span class="text-xs font-black text-rose-600 dark:text-rose-400 font-mono" id="chat-recording-timer">00:00</span>
-            <span class="text-[11px] text-rose-700/80 dark:text-rose-300 font-medium">تسجيل صوتي...</span>
+    <!-- 🔹 2. شريط الأدوات الرئيسي بنمط ماسنجر -->
+    <div class="p-2.5 flex items-end gap-1.5 min-w-0">
+        <!-- أزرار الإجراءات السريعة (معرض الصور، المستندات، التسجيل) -->
+        <div id="chat-normal-input-bar" class="flex-1 flex items-end gap-1.5 min-w-0">
+            <!-- 1. إرفاق صورة أو فيديو مباشرة من المعرض -->
+            <input id="direct-image-input" type="file" accept="image/*,video/*" multiple class="hidden" />
+            <button type="button"
+                    id="btn-open-gallery"
+                    title="إضافة صور أو فيديو من المعرض"
+                    class="w-9 h-9 rounded-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-muted hover:text-[#0084FF] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 mb-0.5">
+                <span class="material-symbols-outlined text-[20px]">image</span>
+            </button>
+
+            <!-- 2. إرفاق ملف أو تقرير طبي (PDF، مستندات، تحاليل، فحوصات) -->
+            <input id="direct-doc-input" type="file" accept="*/*" multiple class="hidden" />
+            <button type="button"
+                    id="btn-open-files"
+                    title="إرفاق مستند أو تقرير طبي"
+                    class="w-9 h-9 rounded-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-muted hover:text-[#0084FF] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 mb-0.5">
+                <span class="material-symbols-outlined text-[20px]">attach_file</span>
+            </button>
+
+            <!-- 3. زر التسجيل الصوتي المباشر -->
+            <button type="button"
+                    id="btn-chat-voice"
+                    data-testid="chat-voice-btn"
+                    title="تسجيل رسالة صوتية"
+                    class="w-9 h-9 rounded-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-muted hover:text-[#0084FF] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 mb-0.5">
+                <span class="material-symbols-outlined text-[20px]">mic</span>
+            </button>
+
+            <!-- 4. حقل كتابة الرسالة (متعدد الأسطر ويتوسع بنمط ماسنجر) -->
+            <div class="flex-1 relative min-w-0">
+                <textarea id="chat-input"
+                          data-testid="chat-input"
+                          rows="1"
+                          placeholder="اكتب استفسارك الطبي هنا..."
+                          class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2 text-xs font-medium text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-[#0084FF] transition-colors text-right resize-none max-h-28 overflow-y-auto leading-relaxed"
+                          autocomplete="off"></textarea>
+            </div>
+
+            <!-- 5. زر الإرسال بنمط ماسنجر (أزرق دائري) -->
+            <button type="button"
+                    id="btn-send-message"
+                    data-testid="chat-send-btn"
+                    title="إرسال"
+                    class="w-9 h-9 rounded-full bg-[#0084FF] hover:bg-blue-600 text-white flex items-center justify-center shadow-xs shadow-blue-500/25 transition-all active:scale-95 cursor-pointer shrink-0 mb-0.5">
+                <span class="material-symbols-outlined text-[18px] -scale-x-100">send</span>
+            </button>
         </div>
-        <div class="flex items-center gap-1.5">
-            <!-- إلغاء التسجيل -->
-            <button type="button"
-                    id="btn-cancel-recording"
-                    title="إلغاء التسجيل"
-                    class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-200 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer">
-                <span class="material-symbols-outlined text-[15px]">delete</span>
-                <span>إلغاء</span>
-            </button>
-            <!-- إيقاف وإرسال التسجيل -->
-            <button type="button"
-                    id="btn-send-recording"
-                    title="إرسال التسجيل الصوتي"
-                    class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer">
-                <span class="material-symbols-outlined text-[15px]">send</span>
-                <span>إرسال</span>
-            </button>
+
+        <!-- 🔹 3. شريط وضع التسجيل الصوتي المباشر بنمط ماسنجر (Sleek Messenger Voice Recording Dock) -->
+        <div id="chat-recording-bar" class="hidden flex-1 flex items-center justify-between gap-3 bg-clinic-card/95 border border-clinic-border/90 rounded-2xl px-3 py-1.5 shadow-sm animate-fadeIn">
+            <!-- المؤقت ونقطة التسجيل الحمراء -->
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                </span>
+                <span class="text-xs font-black text-clinic-text font-mono" id="chat-recording-timer">00:00</span>
+            </div>
+
+            <!-- موجات صوتية حية بنمط ماسنجر -->
+            <div class="flex items-center gap-1 h-5 px-1 flex-1 justify-center overflow-hidden">
+                <span class="w-1 rounded-full bg-[#0084FF] h-2 animate-[pulse_0.6s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-4 animate-[pulse_0.8s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-3 animate-[pulse_0.5s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-5 animate-[pulse_0.7s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-2.5 animate-[pulse_0.9s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-4.5 animate-[pulse_0.6s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-3 animate-[pulse_0.7s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-5 animate-[pulse_0.8s_ease-in-out_infinite]"></span>
+                <span class="w-1 rounded-full bg-[#0084FF] h-2 animate-[pulse_0.5s_ease-in-out_infinite]"></span>
+            </div>
+
+            <!-- أزرار الإجراءات (إلغاء وإرسال دائري ماسنجر) -->
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- زر إلغاء التسجيل -->
+                <button type="button"
+                        id="btn-cancel-recording"
+                        title="إلغاء التسجيل"
+                        class="w-8 h-8 rounded-full bg-clinic-bg-subtle hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border flex items-center justify-center transition-all active:scale-95 cursor-pointer">
+                    <span class="material-symbols-outlined text-[17px]">delete</span>
+                </button>
+                <!-- زر إرسال التسجيل الصوتي -->
+                <button type="button"
+                        id="btn-send-recording"
+                        title="إرسال التسجيل الصوتي"
+                        class="w-9 h-9 rounded-full bg-[#0084FF] hover:bg-blue-600 text-white flex items-center justify-center shadow-xs shadow-blue-500/25 transition-all active:scale-95 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] -scale-x-100">send</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>

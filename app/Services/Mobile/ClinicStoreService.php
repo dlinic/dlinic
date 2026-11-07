@@ -28,7 +28,7 @@ class ClinicStoreService
             return $clinic;
         }
 
-        $clinicId = $clinicId ?: (session('active_clinic_id') ?? request()->cookie('active_clinic_id'));
+        $clinicId = $clinicId ?: (session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->header('X-Clinic-ID') ?? request()->input('clinic_id'));
         $clinic = $clinicId
             ? Clinic::whereKey($clinicId)->where('status', 'active')->first()
             : Clinic::where('status', 'active')->orderBy('id')->first();
@@ -310,13 +310,38 @@ class ClinicStoreService
             'original_price' => null,
             'rating' => $rating,
             'reviews_count' => $count,
-            'image' => $product->image,
+            'image' => $this->resolveProductImage($product),
             'doctor_recommended' => false,
             'doctor_recommendation' => null,
             'in_stock' => (int) $product->stock > 0,
             'stock' => (int) $product->stock,
             'features' => is_array($product->features) ? $product->features : [],
         ];
+    }
+
+    private function resolveProductImage(StoreProduct $product): string
+    {
+        if (! empty($product->image)) {
+            return $product->image;
+        }
+
+        $name = mb_strtolower($product->name ?? '');
+        $category = mb_strtolower($product->category ?? '');
+
+        if (str_contains($name, 'حرارة') || str_contains($name, 'ميزان')) {
+            return '/images/store/thermometer.svg';
+        }
+        if (str_contains($name, 'ضغط') || str_contains($name, 'جهاز')) {
+            return '/images/store/blood-pressure.svg';
+        }
+        if (str_contains($name, 'إسعافات') || str_contains($name, 'حقيبة') || str_contains($category, 'مستلزمات')) {
+            return '/images/store/first-aid.svg';
+        }
+        if (str_contains($name, 'فيتامين') || str_contains($category, 'مكملات')) {
+            return '/images/store/vitamins.svg';
+        }
+
+        return '/images/store/medical-supplies.svg';
     }
 
     private function formatOrder(StoreOrder $order, Clinic $clinic): array

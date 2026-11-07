@@ -18,9 +18,9 @@
             <!-- صورة المنتج الكبيرة -->
             <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border shadow-xs flex items-center justify-center relative">
                 @if (!empty($data['image']))
-                    <img src="{{ $data['image'] }}" alt="{{ $data['name'] }}" class="h-48 object-contain" />
+                    <img src="{{ $data['image'] }}" alt="{{ $data['name'] }}" loading="lazy" onerror="this.onerror=null; this.src='/images/store/medical-supplies.svg';" class="h-48 object-contain" />
                 @else
-                    <span class="material-symbols-outlined text-6xl text-clinic-muted">inventory_2</span>
+                    <img src="/images/store/medical-supplies.svg" alt="{{ $data['name'] }}" loading="lazy" class="h-48 object-contain" />
                 @endif
                 <span class="absolute top-3 right-3 bg-clinic-primary-soft text-clinic-primary text-[10px] font-black px-2.5 py-1 rounded-full border border-clinic-primary/20">
                     {{ $data['category'] }}
@@ -72,7 +72,7 @@
             @endif
 
             <!-- زر إضافة للسلة والشراء -->
-            <form action="{{ route('mobile.store.cart.add') }}" method="POST" class="pt-2 flex items-center gap-2">
+            <form action="{{ route('mobile.store.cart.add') }}" method="POST" id="product-detail-cart-form" class="pt-2 flex items-center gap-2">
                 @csrf
                 <input type="hidden" name="product_id" value="{{ $data['id'] }}">
                 <input type="hidden" name="quantity" value="1">
@@ -113,4 +113,104 @@
 
         </div>
     </div>
+
+    <script>
+        (function () {
+            function initProductDetails() {
+                const form = document.getElementById('product-detail-cart-form');
+                if (!form || form.__bound) return;
+                form.__bound = true;
+
+                function getDetailsHeaders() {
+                    const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                    const clinicId = '{{ $clinic?->id ?? "" }}' || localStorage.getItem('myclinic_clinic_id') || '';
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+                    const headers = {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken
+                    };
+                    if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+                    if (clinicId && /^[1-9][0-9]*$/.test(String(clinicId))) headers['X-Clinic-ID'] = String(clinicId);
+                    return headers;
+                }
+
+                form.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    const btn = form.querySelector('button[type="submit"]');
+                    const btnText = btn?.querySelector('span:last-child');
+                    if (btn) btn.disabled = true;
+                    if (btnText) btnText.textContent = 'جاري الإضافة...';
+
+                    const productId = parseInt(form.querySelector('[name="product_id"]')?.value, 10);
+                    const quantity = parseInt(form.querySelector('[name="quantity"]')?.value || '1', 10);
+                    const clinicIdVal = form.querySelector('[name="clinic_id"]')?.value;
+
+                    const payload = {
+                        product_id: productId,
+                        quantity: quantity,
+                        clinic_id: clinicIdVal ? parseInt(clinicIdVal, 10) : undefined,
+                        _token: form.querySelector('[name="_token"]')?.value || '{{ csrf_token() }}'
+                    };
+
+                    try {
+                        const res = await fetch(form.action, {
+                            method: 'POST',
+                            headers: getDetailsHeaders(),
+                            credentials: 'same-origin',
+                            body: JSON.stringify(payload)
+                        });
+                        const json = await res.json().catch(() => ({}));
+
+                        if (res.ok && json.success) {
+                            if (typeof json.cart_count !== 'undefined') {
+                                window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: json.cart_count } }));
+                            }
+                            if (window.showToast) {
+                                window.showToast(json.message || 'تمت إضافة المنتج إلى السلة بنجاح.', 'success');
+                            }
+                            if (btnText) btnText.textContent = 'تمت الإضافة بنجاح ✓';
+                            if (btn) {
+                                btn.classList.add('bg-emerald-600');
+                                setTimeout(() => {
+                                    btn.classList.remove('bg-emerald-600');
+                                    if (btnText) btnText.textContent = 'إضافة إلى السلة';
+                                    btn.disabled = false;
+                                }, 1200);
+                            }
+                        } else {
+                            let errorMsg = json.message || 'تعذر إضافة المنتج إلى السلة.';
+                            if (json.errors && typeof json.errors === 'object') {
+                                const firstKey = Object.keys(json.errors)[0];
+                                if (firstKey && json.errors[firstKey] && json.errors[firstKey][0]) {
+                                    errorMsg = json.errors[firstKey][0];
+                                }
+                            }
+                            if (window.showToast) {
+                                window.showToast(errorMsg, 'error');
+                            }
+                            if (btnText) btnText.textContent = 'إضافة إلى السلة';
+                            if (btn) btn.disabled = false;
+                        }
+                    } catch (err) {
+                        console.error('Detail add to cart error:', err);
+                        if (window.showToast) {
+                            window.showToast('حدث خطأ في الاتصال أثناء إضافة المنتج.', 'error');
+                        }
+                        if (btnText) btnText.textContent = 'إضافة إلى السلة';
+                        if (btn) btn.disabled = false;
+                    }
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initProductDetails);
+            } else {
+                initProductDetails();
+            }
+            document.addEventListener('mobile:navigated', initProductDetails);
+        })();
+    </script>
 </x-mobile.layout>

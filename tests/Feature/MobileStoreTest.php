@@ -269,4 +269,39 @@ class MobileStoreTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true);
     }
+
+    public function test_product_without_image_gets_smart_medical_svg_fallback(): void
+    {
+        $thermometer = StoreProduct::create([
+            'clinic_id' => $this->clinicDental->id,
+            'name' => 'ميزان حرارة إلكتروني متطور',
+            'category' => 'أجهزة قياس',
+            'description' => 'ميزان حرارة سريع ودقيق',
+            'price' => 150.00,
+            'stock' => 10,
+            'is_visible' => true,
+            'image' => null,
+        ]);
+
+        $service = app(\App\Services\Mobile\ClinicStoreService::class);
+        $products = $service->getClinicProducts($this->clinicDental->id);
+
+        $found = collect($products)->firstWhere('id', $thermometer->id);
+        $this->assertNotNull($found);
+        $this->assertEquals('/images/store/thermometer.svg', $found['image']);
+    }
+
+    public function test_add_to_cart_via_json_request_succeeds_and_updates_count(): void
+    {
+        $response = $this->actingAs($this->patientDental, 'patient')
+            ->postJson(route('mobile.store.cart.add'), [
+                'product_id' => $this->dentalProduct->id,
+                'quantity' => 2,
+                'clinic_id' => $this->clinicDental->id,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('cart_count', 2);
+    }
 }

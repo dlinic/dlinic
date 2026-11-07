@@ -4,37 +4,296 @@ vi.mock('../../../resources/js/mobile/services/themeManager.js', () => ({ initTh
 vi.mock('../../../resources/js/mobile/services/drawerManager.js', () => ({ initDrawer: vi.fn() }));
 vi.mock('../../../resources/js/mobile/services/simulatorClock.js', () => ({ initSimulatorClock: vi.fn() }));
 
-const { clearPageCache, prefetchUrl } = await import('../../../resources/js/mobile/services/inFrameNavigator.js');
+const navigator = await import('../../../resources/js/mobile/services/inFrameNavigator.js');
+const {
+  clearPageCache,
+  dispatchNavigationEvent,
+  executePageScripts,
+  installPageCacheMutationInvalidation,
+  prefetchUrl,
+  prefetchUrlsSequentially,
+  prioritizeNavigationRequest,
+} = navigator;
 
-describe('mobile navigation prefetching', () => {
+function makeStorage(values = {}) {
+  const data = new Map(Object.entries(values));
+  return {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, String(value)),
+    removeItem: key => data.delete(key),
+  };
+}
+
+function makeResponse(url, html = '<html><body><main>ok</main></body></html>', overrides = {}) {
+  return {
+    ok: true,
+    status: 200,
+    url: String(url),
+    redirected: false,
+    text: vi.fn().mockResolvedValue(html),
+    ...overrides,
+  };
+}
+
+function setupNativeContext({ user = 'patient-1', guard = 'patient', clinic = '12', token = 'token-1' } = {}) {
+  const localStorage = makeStorage({
+    myclinic_auth_token: token,
+    myclinic_auth_guard: guard,
+    myclinic_auth_user: JSON.stringify({ id: user }),
+    myclinic_clinic_id: clinic,
+  });
+  const sessionStorage = makeStorage();
+  const fetch = vi.fn(async url => makeResponse(url));
+
+  vi.stubGlobal('navigator', { userAgent: 'Android WebView NativePHP/Android' });
+  vi.stubGlobal('window', {
+    location: { origin: 'http://localhost', href: 'http://localhost/mobile/home' },
+  });
+  vi.stubGlobal('localStorage', localStorage);
+  vi.stubGlobal('sessionStorage', sessionStorage);
+  vi.stubGlobal('fetch', fetch);
+
+  return { fetch, localStorage, sessionStorage };
+}
+
+describe('NativePHP mobile navigation performance', () => {
   afterEach(() => {
     clearPageCache();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it('does not issue speculative page requests inside NativePHP', async () => {
-    const fetch = vi.fn();
-    vi.stubGlobal('navigator', { userAgent: 'Android WebView NativePHP/Android' });
-    vi.stubGlobal('fetch', fetch);
+  it('warms eligible NativePHP tabs and reuses a fresh response', async () => {
+    const { fetch } = setupNativeContext();
+    const url = 'http://localhost/mobile/home';
 
-    await prefetchUrl('http://localhost/mobile/home');
+    await prefetchUrl(url);
+    await prefetchUrl(url);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith(url, expect.objectContaining({ cache: 'no-store' }));
+  });
+
+  it('expires warm pages after ten seconds', async () => {
+    const { fetch } = setupNativeContext();
+    const url = 'http://localhost/mobile/home';
+    vi.useFakeTimers();
+    vi.setSystemTime(1000);
+
+    await prefetchUrl(url);
+    vi.advanceTimersByTime(10001);
+    await prefetchUrl(url);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not cache an error response or a sign-in redirect', async () => {
+    const { fetch } = setupNativeContext();
+    const url = 'http://localhost/mobile/home';
+    fetch
+      .mockImplementationOnce(async requestUrl => makeResponse(requestUrl, '<html>login</html>', {
+        url: 'http://localhost/mobile/login',
+        redirected: true,
+      }))
+      .mockImplementationOnce(async requestUrl => makeResponse(requestUrl, 'error', { ok: false }))
+      .mockImplementation(async requestUrl => makeResponse(requestUrl));
+
+    await prefetchUrl(url);
+    await prefetchUrl(url);
+    await prefetchUrl(url);
+
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('never warms authentication, chat, notifications, booking, payment, or queue screens', async () => {
+    const { fetch } = setupNativeContext();
+    const unsafePaths = [
+      '/mobile/login',
+      '/mobile/chat',
+      '/mobile/notifications',
+      '/mobile/booking',
+      '/mobile/booking/payment',
+      '/mobile/booking/queue-tracker',
+      '/mobile/doctor-admin/chat-inbox',
+    ];
+
+    await Promise.all(unsafePaths.map(path => prefetchUrl(`http://localhost${path}`)));
 
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('shares an in-flight prefetch between concurrent requests on the web', async () => {
-    let finish;
-    const fetch = vi.fn(() => new Promise(resolve => { finish = resolve; }));
-    vi.stubGlobal('navigator', { userAgent: 'Desktop Chrome' });
-    vi.stubGlobal('window', { location: { origin: 'http://localhost' } });
-    vi.stubGlobal('localStorage', { getItem: () => null });
-    vi.stubGlobal('sessionStorage', { getItem: () => null });
-    vi.stubGlobal('fetch', fetch);
+  it('does not share a warm page across users, roles, or clinics', async () => {
+    const { fetch, localStorage } = setupNativeContext();
+    const url = 'http://localhost/mobile/home';
 
-    const first = prefetchUrl('http://localhost/mobile/home');
-    const second = prefetchUrl('http://localhost/mobile/home');
+    await prefetchUrl(url);
+    localStorage.setItem('myclinic_auth_token', 'token-2');
+    localStorage.setItem('myclinic_auth_guard', 'staff');
+    localStorage.setItem('myclinic_auth_user', JSON.stringify({ id: 'doctor-1' }));
+    localStorage.setItem('myclinic_clinic_id', '44');
+    await prefetchUrl(url);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('limits the cache to five recent pages', async () => {
+    const { fetch } = setupNativeContext();
+    const pages = [
+      '/mobile/home',
+      '/mobile/appointments',
+      '/mobile/profile',
+      '/mobile/doctor-admin/dashboard',
+      '/mobile/doctor-admin/patients',
+      '/mobile/doctor-admin/settings',
+    ];
+
+    for (const path of pages) await prefetchUrl(`http://localhost${path}`);
+    await prefetchUrl('http://localhost/mobile/home');
+
+    expect(fetch).toHaveBeenCalledTimes(7);
+  });
+
+  it('starts only one speculative page request at a time', async () => {
+    const { fetch } = setupNativeContext();
+    let finishFirst;
+    fetch.mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve; }));
+    const firstUrl = 'http://localhost/mobile/home';
+    const secondUrl = 'http://localhost/mobile/appointments';
+
+    const first = prefetchUrl(firstUrl);
+    const second = prefetchUrl(secondUrl);
+    await Promise.resolve();
     expect(fetch).toHaveBeenCalledTimes(1);
-    finish({ ok: true, text: async () => '<main>home</main>' });
+
+    finishFirst(makeResponse(firstUrl));
     await Promise.all([first, second]);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('sequentially warms idle tabs and stops when navigation takes priority', async () => {
+    const { fetch } = setupNativeContext();
+    const firstUrl = 'http://localhost/mobile/home';
+    const secondUrl = 'http://localhost/mobile/profile';
+    const pending = prefetchUrlsSequentially([firstUrl, secondUrl]);
+    await Promise.resolve();
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    prioritizeNavigationRequest('http://localhost/mobile/appointments');
+    await pending;
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('invalidates warm pages when a non-GET request starts', async () => {
+    const { fetch } = setupNativeContext();
+    installPageCacheMutationInvalidation();
+    for (const method of ['POST', 'PATCH', 'PUT', 'DELETE']) {
+      const url = `http://localhost/mobile/home?mutation=${method}`;
+      await prefetchUrl(url);
+      await window.fetch('/api/v1/appointments', { method });
+      await prefetchUrl(url);
+    }
+
+    expect(fetch).toHaveBeenCalledTimes(12);
+  });
+
+  it('waits for newly added external page scripts before initialization continues', async () => {
+    let finishLoad;
+    const script = {
+      getAttribute: name => name === 'src' ? '/assets/doctor-page.js' : null,
+      attributes: [{ name: 'src', value: '/assets/doctor-page.js' }, { name: 'type', value: 'module' }],
+      textContent: '',
+    };
+    const newScript = {
+      setAttribute() {},
+      addEventListener(event, callback) {
+        if (event === 'load') finishLoad = callback;
+      },
+    };
+    vi.stubGlobal('document', {
+      querySelector: () => null,
+      createElement: () => newScript,
+      body: { appendChild: vi.fn() },
+    });
+
+    let resolved = false;
+    const loading = executePageScripts({ querySelectorAll: () => [script] }).then(() => { resolved = true; });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+    finishLoad();
+    await loading;
+    expect(resolved).toBe(true);
+  });
+
+  it('bubbles the navigation event to global page initializers', () => {
+    const events = [];
+    vi.stubGlobal('CustomEvent', class {
+      constructor(type, init) { this.type = type; Object.assign(this, init); }
+    });
+    vi.stubGlobal('document', { dispatchEvent: event => events.push(event) });
+
+    dispatchNavigationEvent('/mobile/home');
+
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe('mobile:navigated');
+    expect(events[0].bubbles).toBe(true);
+  });
+
+  it('keeps an interacted screen intact during refresh and applies a later safe refresh', async () => {
+    let finishFirstRefresh;
+    let finishSecondRefresh;
+    const { fetch } = setupNativeContext();
+    const url = 'http://localhost/mobile/home';
+    fetch
+      .mockImplementationOnce(async requestUrl => makeResponse(requestUrl, '<main>old</main>'))
+      .mockImplementationOnce(() => new Promise(resolve => { finishFirstRefresh = resolve; }))
+      .mockImplementationOnce(() => new Promise(resolve => { finishSecondRefresh = resolve; }));
+
+    const listeners = new Map();
+    const viewport = { innerHTML: '', scrollTop: 0, style: {} };
+    const fakeDocument = {
+      title: '',
+      body: { appendChild() {} },
+      addEventListener(type, callback) { listeners.set(type, callback); },
+      dispatchEvent() {},
+      getElementById(id) { return id === 'mobile-main-viewport' ? viewport : null; },
+    };
+    vi.stubGlobal('document', fakeDocument);
+    vi.stubGlobal('window', {
+      location: { origin: 'http://localhost', href: url },
+      history: { pushState: (_state, _title, nextUrl) => { window.location.href = nextUrl; } },
+      addEventListener() {},
+    });
+    vi.stubGlobal('DOMParser', class {
+      parseFromString(html) {
+        return {
+          title: 'Home',
+          getElementById(id) { return id === 'mobile-main-viewport' ? { innerHTML: html } : null; },
+          querySelectorAll() { return []; },
+        };
+      }
+    });
+    vi.stubGlobal('CustomEvent', class { constructor(type, init) { this.type = type; Object.assign(this, init); } });
+
+    navigator.initInFrameNavigator();
+    await prefetchUrl(url);
+    await navigator.navigateToUrl(url);
+    viewport.innerHTML = 'user is editing';
+    viewport.scrollTop = 73;
+    listeners.get('input')();
+    finishFirstRefresh(makeResponse(url, '<main>fresh but keep current input</main>'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(viewport.innerHTML).toBe('user is editing');
+    expect(viewport.scrollTop).toBe(73);
+
+    await navigator.navigateToUrl(url);
+    viewport.scrollTop = 29;
+    finishSecondRefresh(makeResponse(url, '<main>fresh and applied</main>'));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(viewport.innerHTML).toBe('<main>fresh and applied</main>');
+    expect(viewport.scrollTop).toBe(29);
   });
 });

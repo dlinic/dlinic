@@ -272,9 +272,9 @@ class MobileJourneyDemoSeeder extends Seeder
     {
         $products = [];
         foreach ([
-            ['name' => 'ميزان حرارة رقمي - عينة تجريبية', 'category' => 'أجهزة منزلية', 'description' => 'منتج تجريبي لاختبار كتالوج العيادة والطلب.', 'price' => 180, 'stock' => 20, 'features' => ['بيانات عرض تجريبية']],
-            ['name' => 'حقيبة إسعافات أولية - عينة تجريبية', 'category' => 'مستلزمات', 'description' => 'منتج تجريبي لاختبار السلة وتدفق الطلب.', 'price' => 250, 'stock' => 12, 'features' => ['محتوى توضيحي']],
-            ['name' => 'جهاز قياس ضغط - عينة تجريبية', 'category' => 'أجهزة منزلية', 'description' => 'بيانات منتج تجريبية للعرض فقط.', 'price' => 950, 'stock' => 8, 'features' => ['بيانات عرض تجريبية']],
+            ['name' => 'ميزان حرارة رقمي - عينة تجريبية', 'category' => 'أجهزة منزلية', 'description' => 'منتج تجريبي لاختبار كتالوج العيادة والطلب.', 'price' => 180, 'stock' => 20, 'image' => '/images/store/thermometer.svg', 'features' => ['بيانات عرض تجريبية']],
+            ['name' => 'حقيبة إسعافات أولية - عينة تجريبية', 'category' => 'مستلزمات', 'description' => 'منتج تجريبي لاختبار السلة وتدفق الطلب.', 'price' => 250, 'stock' => 12, 'image' => '/images/store/first-aid.svg', 'features' => ['محتوى توضيحي']],
+            ['name' => 'جهاز قياس ضغط - عينة تجريبية', 'category' => 'أجهزة منزلية', 'description' => 'بيانات منتج تجريبية للعرض فقط.', 'price' => 950, 'stock' => 8, 'image' => '/images/store/blood-pressure.svg', 'features' => ['بيانات عرض تجريبية']],
         ] as $productData) {
             $products[] = StoreProduct::withoutGlobalScopes()->updateOrCreate(
                 ['clinic_id' => $clinic->id, 'name' => $productData['name']],
