@@ -24,7 +24,7 @@ if (! function_exists('module_path')) {
     }
 }
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -136,3 +136,20 @@ return Application::configure(basePath: dirname(__DIR__))
         App\Providers\AuthServiceProvider::class,
     ])
     ->create();
+
+$storagePath = env('LARAVEL_STORAGE_PATH')
+    ?: getenv('LARAVEL_STORAGE_PATH')
+    ?: ($_SERVER['LARAVEL_STORAGE_PATH'] ?? null);
+
+if (empty($storagePath) || ! is_dir($storagePath)) {
+    $fallbackStorage = dirname(__DIR__, 2).'/persisted_data/storage';
+    if (is_dir($fallbackStorage)) {
+        $storagePath = $fallbackStorage;
+    }
+}
+
+if (! empty($storagePath) && is_dir($storagePath)) {
+    $app->useStoragePath($storagePath);
+}
+
+return $app;

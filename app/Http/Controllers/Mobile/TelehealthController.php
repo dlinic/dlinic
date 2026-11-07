@@ -127,10 +127,22 @@ class TelehealthController extends Controller
      */
     public function sendMessage(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
     {
+        $hasAttachment = $request->hasFile('attachment')
+            || ! empty($request->input('attachment_data'))
+            || ! empty($request->input('attachments'))
+            || in_array($request->input('type'), ['voice', 'attachment', 'video'], true);
+
         $validated = $request->validate([
-            'message' => 'nullable|string|max:5000|required_without:attachment',
-            'attachment' => 'nullable|file|max:25600|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,wav,ogg,aac,webm,weba|required_without:message',
-            'type' => 'nullable|string|in:text,voice,attachment',
+            'message' => $hasAttachment ? 'nullable|string|max:5000' : 'required|string|max:5000',
+            'attachment' => 'nullable|file|max:51200|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,mov,avi,mkv,wav,ogg,oga,aac,3gp,3gpp,amr,webm,weba',
+            'attachment_data' => 'nullable|string',
+            'attachment_name' => 'nullable|string|max:255',
+            'attachment_size' => 'nullable|string|max:50',
+            'attachments' => 'nullable|array',
+            'attachments.*.data' => 'nullable|string',
+            'attachments.*.name' => 'nullable|string|max:255',
+            'attachments.*.size' => 'nullable|string|max:50',
+            'type' => 'nullable|string|in:text,voice,attachment,video',
             'duration' => 'nullable|integer|min:1|max:7200',
         ]);
 
@@ -148,41 +160,193 @@ class TelehealthController extends Controller
             return response()->json(['success' => false, 'message' => 'المحادثة غير متاحة حالياً.'], 503);
         }
 
-        $message = $validated['message'] ?? null;
+        $messageText = $validated['message'] ?? null;
+        $type = $validated['type'] ?? 'text';
+        $attachmentFile = $request->file('attachment');
+
+        $attachmentsList = [];
+        if (! empty($validated['attachments']) && is_array($validated['attachments'])) {
+            foreach ($validated['attachments'] as $item) {
+                if (! empty($item['data'])) {
+                    $attachmentsList[] = [
+                        'data' => $item['data'],
+                        'name' => $item['name'] ?? null,
+                        'size' => $item['size'] ?? null,
+                    ];
+                }
+            }
+        } elseif (! empty($validated['attachment_data'])) {
+            $attachmentsList[] = [
+                'data' => $validated['attachment_data'],
+                'name' => $validated['attachment_name'] ?? null,
+                'size' => $validated['attachment_size'] ?? null,
+            ];
+        }
+
         try {
             $chatService = app(\Modules\Chat\Services\ChatService::class);
             $conversation = $chatService->getOrCreateConversation($patient->id, $clinic->id);
-            $type = $validated['type'] ?? 'text';
-            if (! empty($validated['attachment']) && $type === 'text') {
-                $type = str_starts_with((string) $request->file('attachment')->getMimeType(), 'audio/') ? 'voice' : 'attachment';
+            $savedMessages = [];
+
+            if (! empty($attachmentsList)) {
+                foreach ($attachmentsList as $index => $item) {
+                    $dataUrl = $item['data'];
+                    $mimeType = 'application/octet-stream';
+                    $decodedData = null;
+
+                    if (str_contains($dataUrl, ';base64,')) {
+                        [$header, $base64Payload] = explode(';base64,', $dataUrl, 2);
+                        $rawMime = str_replace('data:', '', $header);
+                        $mimeType = explode(';', $rawMime)[0] ?: 'application/octet-stream';
+                        $decodedData = base64_decode($base64Payload);
+                    } else {
+                        $decodedData = base64_decode($dataUrl);
+                    }
+
+                    if ($decodedData === false || strlen($decodedData) === 0) {
+                        continue;
+                    }
+
+                    if (str_starts_with($mimeType, 'video/')) {
+                        $msgType = 'video';
+                        $folder = 'chat/attachments';
+                    } elseif (str_starts_with($mimeType, 'audio/')) {
+                        $msgType = 'voice';
+                        $folder = 'chat/voices';
+                    } elseif (str_starts_with($mimeType, 'image/')) {
+                        $msgType = 'attachment';
+                        $folder = 'chat/attachments';
+                    } else {
+                        $msgType = ($type === 'voice') ? 'voice' : 'attachment';
+                        $folder = ($msgType === 'voice') ? 'chat/voices' : 'chat/attachments';
+                    }
+
+                    $origName = $item['name'] ?: ($msgType === 'voice' ? 'voice-note.webm' : ($msgType === 'video' ? 'video.mp4' : 'attachment.bin'));
+                    $extension = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+
+                    if (! $extension) {
+                        $extension = match ($mimeType) {
+                            'image/jpeg', 'image/jpg' => 'jpg',
+                            'image/png' => 'png',
+                            'image/webp' => 'webp',
+                            'image/gif' => 'gif',
+                            'video/mp4' => 'mp4',
+                            'video/webm' => 'webm',
+                            'video/quicktime' => 'mov',
+                            'video/3gpp' => '3gp',
+                            'video/x-matroska' => 'mkv',
+                            'application/pdf' => 'pdf',
+                            'audio/webm' => 'webm',
+                            'audio/mp4', 'audio/m4a' => 'm4a',
+                            'audio/aac' => 'aac',
+                            'audio/ogg', 'audio/oga' => 'ogg',
+                            'audio/3gpp', 'audio/3gp' => '3gp',
+                            'audio/amr' => 'amr',
+                            'audio/wav' => 'wav',
+                            default => 'bin',
+                        };
+                    }
+
+                    $storedFileName = \Illuminate\Support\Str::random(40).'.'.$extension;
+                    $attachmentPath = $folder.'/'.$storedFileName;
+                    \Illuminate\Support\Facades\Storage::disk('public')->put($attachmentPath, $decodedData);
+                    \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData);
+
+                    $fileName = $item['name'] ?: $origName;
+                    $fileSize = $item['size'];
+                    if (! $fileSize) {
+                        $bytes = strlen($decodedData);
+                        $fileSize = $bytes >= 1048576
+                            ? round($bytes / 1048576, 1).' MB'
+                            : round($bytes / 1024, 1).' KB';
+                    }
+
+                    // Attach message caption to the first attachment only
+                    $caption = ($index === 0) ? $messageText : null;
+
+                    $result = $chatService->sendMessage($conversation, $patient, [
+                        'message' => $caption,
+                        'type' => $msgType,
+                        'attachment' => null,
+                        'attachment_path' => $attachmentPath,
+                        'file_name' => $fileName,
+                        'file_size' => $fileSize,
+                        'duration' => $validated['duration'] ?? null,
+                    ]);
+                    $saved = $result['data'];
+
+                    $attachmentUrl = ($msgType === 'voice')
+                        ? 'data:'.$mimeType.';base64,'.base64_encode($decodedData)
+                        : asset('images/'.$saved->attachment_path);
+
+                    $savedMessages[] = [
+                        'id' => $saved->id,
+                        'sender' => 'patient',
+                        'text' => $caption,
+                        'type' => $saved->type,
+                        'filename' => $saved->file_name,
+                        'filesize' => $saved->file_size,
+                        'duration' => $saved->duration,
+                        'attachment_url' => $attachmentUrl,
+                        'time' => $saved->created_at?->translatedFormat('h:i A'),
+                    ];
+                }
+            } else {
+                if (! empty($attachmentFile) && $type === 'text') {
+                    $type = str_starts_with((string) $attachmentFile->getMimeType(), 'audio/') ? 'voice' : 'attachment';
+                }
+                $result = $chatService->sendMessage($conversation, $patient, [
+                    'message' => $messageText,
+                    'type' => $type,
+                    'attachment' => $attachmentFile,
+                    'attachment_path' => null,
+                    'file_name' => $validated['attachment_name'] ?? null,
+                    'file_size' => $validated['attachment_size'] ?? null,
+                    'duration' => $validated['duration'] ?? null,
+                ]);
+                $saved = $result['data'];
+
+                $attachmentUrl = null;
+                if ($saved->attachment_path) {
+                    if ($saved->type === 'voice' && \Illuminate\Support\Facades\Storage::disk('local')->exists($saved->attachment_path)) {
+                        $ext = strtolower(pathinfo($saved->attachment_path, PATHINFO_EXTENSION));
+                        $mime = match ($ext) {
+                            'mp4', 'm4a' => 'audio/mp4',
+                            'aac' => 'audio/aac',
+                            'ogg', 'oga' => 'audio/ogg',
+                            'wav' => 'audio/wav',
+                            default => 'audio/webm',
+                        };
+                        $attachmentUrl = 'data:'.$mime.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('local')->get($saved->attachment_path));
+                    } else {
+                        $attachmentUrl = asset('images/'.$saved->attachment_path);
+                    }
+                }
+
+                $savedMessages[] = [
+                    'id' => $saved->id,
+                    'sender' => 'patient',
+                    'text' => $messageText,
+                    'type' => $saved->type,
+                    'filename' => $saved->file_name,
+                    'filesize' => $saved->file_size,
+                    'duration' => $saved->duration,
+                    'attachment_url' => $attachmentUrl,
+                    'time' => $saved->created_at?->translatedFormat('h:i A'),
+                ];
             }
-            $result = $chatService->sendMessage($conversation, $patient, [
-                'message' => $message,
-                'type' => $type,
-                'attachment' => $request->file('attachment'),
-                'duration' => $validated['duration'] ?? null,
-            ]);
-            $saved = $result['data'];
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Patient chat DB dispatch failed: '.$e->getMessage());
             return response()->json(['success' => false, 'message' => 'تعذر إرسال الرسالة الآن. حاول مرة أخرى.'], 503);
         }
 
+        $lastMessage = end($savedMessages);
+
         return response()->json([
             'success' => true,
-            'message' => [
-                'id' => $saved->id,
-                'sender' => 'patient',
-                'text' => $message,
-                'type' => $saved->type,
-                'filename' => $saved->file_name,
-                'filesize' => $saved->file_size,
-                'duration' => $saved->duration,
-                'attachment_url' => $saved->attachment_path
-                    ? route('mobile.telehealth.chat.attachment', $saved->id)
-                    : null,
-                'time' => $saved->created_at?->translatedFormat('h:i A'),
-            ],
+            'conversation_id' => (int) $conversation->id,
+            'message' => $lastMessage,
+            'messages' => $savedMessages,
             'delivery_status' => 'تم حفظ الرسالة وإرسالها إلى العيادة.',
         ]);
     }
@@ -236,19 +400,55 @@ class TelehealthController extends Controller
             ->orderBy('id', 'asc')
             ->get();
 
-        $formatted = $messages->map(fn ($msg) => [
-            'id' => (int) $msg->id,
-            'sender' => $msg->sender_type === 'patient' ? 'patient' : 'clinic',
-            'text' => $msg->message,
-            'type' => $msg->type ?? 'text',
-            'filename' => $msg->file_name,
-            'filesize' => $msg->file_size,
-            'duration' => $msg->duration,
-            'attachment_url' => $msg->attachment_path
-                ? route('mobile.telehealth.chat.attachment', $msg->id)
-                : null,
-            'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
-        ])->values()->all();
+        $formatted = $messages->map(function ($msg) {
+            $attachmentUrl = null;
+            if (! empty($msg->attachment_path)) {
+                if ($msg->type === 'voice') {
+                    $rawBinary = null;
+                    if (\Illuminate\Support\Facades\Storage::disk('local')->exists($msg->attachment_path)) {
+                        $rawBinary = \Illuminate\Support\Facades\Storage::disk('local')->get($msg->attachment_path);
+                    } elseif (\Illuminate\Support\Facades\Storage::disk('public')->exists($msg->attachment_path)) {
+                        $rawBinary = \Illuminate\Support\Facades\Storage::disk('public')->get($msg->attachment_path);
+                    } elseif (file_exists(public_path('images/'.$msg->attachment_path))) {
+                        $rawBinary = file_get_contents(public_path('images/'.$msg->attachment_path));
+                    }
+
+                    if ($rawBinary) {
+                        $ext = strtolower(pathinfo($msg->attachment_path, PATHINFO_EXTENSION));
+                        $mime = match ($ext) {
+                            'mp4', 'm4a' => 'audio/mp4',
+                            'aac' => 'audio/aac',
+                            'ogg', 'oga' => 'audio/ogg',
+                            'wav' => 'audio/wav',
+                            default => 'audio/webm',
+                        };
+                        $attachmentUrl = 'data:'.$mime.';base64,'.base64_encode($rawBinary);
+                    } else {
+                        $attachmentUrl = asset('images/'.$msg->attachment_path);
+                    }
+                } else {
+                    $attachmentUrl = asset('images/'.$msg->attachment_path);
+                }
+            }
+
+            $isVideo = ! empty($msg->file_name) && preg_match('/\.(mp4|webm|mov|3gp|mkv)$/i', $msg->file_name);
+            $msgType = $msg->type ?? ($isVideo ? 'video' : 'text');
+            if ($isVideo && $msgType === 'attachment') {
+                $msgType = 'video';
+            }
+
+            return [
+                'id' => (int) $msg->id,
+                'sender' => $msg->sender_type === 'patient' ? 'patient' : 'clinic',
+                'text' => $msg->message,
+                'type' => $msgType,
+                'filename' => $msg->file_name,
+                'filesize' => $msg->file_size,
+                'duration' => $msg->duration,
+                'attachment_url' => $attachmentUrl,
+                'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
+            ];
+        })->values()->all();
 
         return response()->json([
             'success' => true,
@@ -257,7 +457,7 @@ class TelehealthController extends Controller
         ]);
     }
 
-    public function downloadChatAttachment(int $messageId): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function downloadChatAttachment(int $messageId): \Symfony\Component\HttpFoundation\Response
     {
         $patient = auth('patient')->user() ?? request()->user();
         abort_unless($patient instanceof \App\Models\Patient, 401);
@@ -266,20 +466,22 @@ class TelehealthController extends Controller
 
         $message = \App\Models\ChatMessage::query()
             ->where('id', $messageId)
-            ->whereIn('type', ['voice', 'attachment'])
+            ->whereIn('type', ['voice', 'attachment', 'video'])
             ->whereNotNull('attachment_path')
             ->whereHas('conversation', fn ($query) => $query
                 ->where('clinic_id', $clinic->id)
                 ->where('patient_id', $patient->id))
             ->firstOrFail();
 
-        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($message->attachment_path), 404);
+        $disk = \Illuminate\Support\Facades\Storage::disk('local')->exists($message->attachment_path) ? 'local' : 'public';
+        if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($message->attachment_path)) {
+            return \Illuminate\Support\Facades\Storage::disk($disk)->download(
+                $message->attachment_path,
+                $message->file_name ?? basename($message->attachment_path)
+            );
+        }
 
-        return \Illuminate\Support\Facades\Storage::disk('local')->response(
-            $message->attachment_path,
-            null,
-            ['Content-Type' => \Illuminate\Support\Facades\Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream']
-        );
+        return redirect('/images/'.$message->attachment_path);
     }
 
     /**

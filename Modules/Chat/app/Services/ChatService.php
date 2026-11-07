@@ -136,9 +136,9 @@ class ChatService
         $duration = isset($data['duration']) ? (int) $data['duration'] : null;
         $type = $data['type'] ?? 'text';
 
-        $attachmentPath = null;
-        $fileName = null;
-        $fileSize = null;
+        $attachmentPath = $data['attachment_path'] ?? null;
+        $fileName = $data['file_name'] ?? null;
+        $fileSize = $data['file_size'] ?? null;
 
         if ($attachmentFile instanceof UploadedFile) {
             $fileName = $attachmentFile->getClientOriginalName();
@@ -154,7 +154,11 @@ class ChatService
 
             // مجلد التخزين بناءً على النوع: فويس نوتس أو مرفقات عامة
             $folder = $type === 'voice' ? 'chat/voices' : 'chat/attachments';
-            $attachmentPath = $attachmentFile->store($folder, 'local');
+            $attachmentPath = $attachmentFile->store($folder, 'public');
+            \Illuminate\Support\Facades\Storage::disk('local')->put(
+                $attachmentPath,
+                \Illuminate\Support\Facades\Storage::disk('public')->get($attachmentPath)
+            );
         }
 
         // 2. حفظ سجل الرسالة في قاعدة البيانات

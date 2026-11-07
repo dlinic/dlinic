@@ -626,7 +626,7 @@ class DoctorAdminHubController extends Controller
         ]);
     }
 
-    public function downloadChatAttachment(int $conversationId, int $messageId): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function downloadChatAttachment(int $conversationId, int $messageId): \Symfony\Component\HttpFoundation\Response
     {
         $clinic = $this->adminHubService->getActiveClinic();
         $staff = $this->adminHubService->getActiveChatStaff();
@@ -639,13 +639,16 @@ class DoctorAdminHubController extends Controller
             ->whereNotNull('attachment_path')
             ->whereHas('conversation', fn ($query) => $query->where('clinic_id', $clinic->id))
             ->firstOrFail();
-        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($message->attachment_path), 404);
 
-        return \Illuminate\Support\Facades\Storage::disk('local')->response(
-            $message->attachment_path,
-            null,
-            ['Content-Type' => \Illuminate\Support\Facades\Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream']
-        );
+        if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($message->attachment_path)
+            && \Illuminate\Support\Facades\Storage::disk('local')->exists($message->attachment_path)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->put(
+                $message->attachment_path,
+                \Illuminate\Support\Facades\Storage::disk('local')->get($message->attachment_path)
+            );
+        }
+
+        return redirect('/images/'.$message->attachment_path);
     }
 
     public function storeProduct(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGradMed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f3ff"/>
+      <stop offset="100%" stop-color="#ede9fe"/>
+    </linearGradient>
+    <linearGradient id="bottleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e0e7ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bgGradMed)"/>
+  <circle cx="100" cy="100" r="70" fill="#ffffff" opacity="0.6"/>
+  <!-- Stethoscope / Medical Icon Elements -->
+  <!-- Medicine Bottle -->
+  <rect x="52" y="75" width="46" height="70" rx="10" fill="url(#bottleGrad)" stroke="#818cf8" stroke-width="2"/>
+  <rect x="60" y="62" width="30" height="13" rx="4" fill="#6366f1"/>
+  <!-- Label on bottle -->
+  <rect x="58" y="92" width="34" height="34" rx="4" fill="#f8fafc"/>
+  <path d="M75 101 L75 117 M67 109 L83 109" stroke="#6366f1" stroke-width="3" stroke-linecap="round"/>
+  <!-- Blister Pack / Pills -->
+  <rect x="110" y="65" width="48" height="80" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="122" cy="80" r="6" fill="#ec4899"/>
+  <circle cx="146" cy="80" r="6" fill="#ec4899"/>
+  <circle cx="122" cy="105" r="6" fill="#3b82f6"/>
+  <circle cx="146" cy="105" r="6" fill="#3b82f6"/>
+  <circle cx="122" cy="130" r="6" fill="#10b981"/>
+  <circle cx="146" cy="130" r="6" fill="#10b981"/>
+</svg>

@@ -16,7 +16,7 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
-import { initInFrameNavigator, prefetchUrl } from './services/inFrameNavigator.js';
+import { initInFrameNavigator, prefetchUrl, prefetchUrlsSequentially, prioritizeNavigationRequest } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
 import { api, getAuthToken, getAuthUser, getClinicId, authService, clearAuthData } from './services/apiService.js';
 import { t, getLocale, getDirection, isRtl } from './services/i18n.js';
@@ -159,34 +159,69 @@ function setupGlobalMobileBehaviors() {
 }
 
 function setupLinkPrefetcher() {
+    let idleCallbackId = null;
+    let idleTimerId = null;
+
+    const cancelScheduledWarmup = () => {
+        if (idleCallbackId !== null && typeof cancelIdleCallback !== 'undefined') {
+            cancelIdleCallback(idleCallbackId);
+            idleCallbackId = null;
+        }
+        if (idleTimerId !== null) {
+            clearTimeout(idleTimerId);
+            idleTimerId = null;
+        }
+    };
+
     const prefetch = (anchor) => {
         if (!anchor) return;
         const href = anchor.getAttribute('href');
         if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
         try {
-            const url = new URL(href, window.location.origin).href;
-            prefetchUrl(url);
+            prefetchUrl(new URL(href, window.location.origin).href);
         } catch (_) {}
     };
 
-    document.addEventListener('mouseover', (e) => {
-        prefetch(e.target.closest('a[href]'));
-    }, { passive: true });
-
-    document.addEventListener('touchstart', (e) => {
-        prefetch(e.target.closest('a[href]'));
-    }, { passive: true });
-
-    // Preload bottom navigation tabs during idle time for instant (0ms) switching
-    const preloadNavTabs = () => {
-        document.querySelectorAll('#mobile-footer-container a[href]').forEach(prefetch);
+    const warmCurrentTabs = () => {
+        idleCallbackId = null;
+        idleTimerId = null;
+        const urls = Array.from(document.querySelectorAll('#mobile-footer-container a[href]'))
+            .map(anchor => {
+                try {
+                    return new URL(anchor.getAttribute('href'), window.location.origin).href;
+                } catch (_) {
+                    return null;
+                }
+            })
+            .filter(Boolean);
+        prefetchUrlsSequentially(urls);
     };
 
-    if (typeof requestIdleCallback !== 'undefined') {
-        requestIdleCallback(preloadNavTabs, { timeout: 1500 });
-    } else {
-        setTimeout(preloadNavTabs, 600);
-    }
+    const scheduleWarmup = () => {
+        cancelScheduledWarmup();
+        if (typeof requestIdleCallback !== 'undefined') {
+            idleCallbackId = requestIdleCallback(warmCurrentTabs, {timeout: 1500});
+        } else {
+            idleTimerId = setTimeout(warmCurrentTabs, 700);
+        }
+    };
+
+    // A real touch/click takes precedence over background work.
+    document.addEventListener('pointerdown', () => {
+        cancelScheduledWarmup();
+        prioritizeNavigationRequest(window.location.href);
+    }, {passive: true});
+
+    document.addEventListener('mouseover', event => {
+        prefetch(event.target.closest('a[href]'));
+    }, {passive: true});
+
+    document.addEventListener('touchstart', event => {
+        prefetch(event.target.closest('a[href]'));
+    }, {passive: true});
+
+    window.addEventListener('mobile:navigated', scheduleWarmup);
+    scheduleWarmup();
 }
 
 if (document.readyState === 'loading') {

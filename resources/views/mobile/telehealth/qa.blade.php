@@ -6,7 +6,7 @@
         <div class="shrink-0 z-30">
             <x-mobile.header 
                 :showBack="true" 
-                :backUrl="route('mobile.telehealth.chat')" 
+                :backUrl="request('return_url', route('mobile.telehealth.chat'))" 
                 title="بنك الأسئلة الطبية" 
                 subtitle="الإجابات التي نشرتها العيادة"
                 :showMenu="true" 
