@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('apps.app_details') }} - {{ $app->app_name }}
@@ -180,6 +180,108 @@
                     <span class="badge badge-dark">Console Log</span>
                 </div>
                 <pre class="bg-dark text-success p-3 rounded font-monospace" style="max-height: 350px; overflow-y: auto; white-space: pre-wrap; font-size: 13px;">{{ $app->build_logs ?: __('apps.no_build_logs_yet') }}</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live App Telemetry & Crash Reporting Component -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="tile">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="tile-title text-primary mb-0">
+                        <i class="fa fa-heartbeat text-danger"></i> هوية النسخة الحية وسجلات الأعطال (Live Telemetry & Crashes)
+                    </h4>
+                    <div>
+                        @if($app->last_telemetry_ping_at)
+                            <span class="badge badge-success px-2 py-1"><i class="fa fa-circle text-white mr-1"></i> متصل حديثاً: {{ $app->last_telemetry_ping_at->diffForHumans() }}</span>
+                        @else
+                            <span class="badge badge-secondary px-2 py-1">لا يوجد اتصال أجهزة بعد</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="border rounded p-3 bg-light text-center">
+                            <span class="text-muted d-block small mb-1">نسخة التطبيق الحالية (Reported)</span>
+                            <span class="h5 font-weight-bold text-dark">{{ $app->last_reported_version ? 'v' . $app->last_reported_version : 'غير محددة' }}</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-3 bg-light text-center">
+                            <span class="text-muted d-block small mb-1">رقم البناء المُبلغ عنه (Build ID)</span>
+                            <span class="h5 font-weight-bold text-primary">{{ $app->last_reported_build_id ? '#' . $app->last_reported_build_id : '-' }}</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-3 bg-light text-center">
+                            <span class="text-muted d-block small mb-1">إجمالي تقارير الأعطال (Crashes)</span>
+                            <span class="h5 font-weight-bold {{ ($app->crash_reports_count ?? 0) > 0 ? 'text-danger' : 'text-success' }}">
+                                {{ $app->crash_reports_count ?? 0 }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border rounded p-3 bg-light text-center">
+                            <span class="text-muted d-block small mb-1">حالة مطابقة النسخة مع البناء</span>
+                            @if($app->last_reported_version && $app->last_reported_version === $app->version)
+                                <span class="badge badge-success px-2 py-1"><i class="fa fa-check"></i> متطابقة مع السيرفر</span>
+                            @elseif($app->last_reported_version)
+                                <span class="badge badge-warning px-2 py-1"><i class="fa fa-exclamation-triangle"></i> تختلف عن السيرفر (v{{ $app->version }})</span>
+                            @else
+                                <span class="badge badge-light border px-2 py-1">بانتظار أول تشغيل</span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="text-secondary mt-3 mb-2"><i class="fa fa-bug text-danger"></i> أحدث سجلات الأخطاء المسجلة من التطبيق</h5>
+                @if(isset($app->crashLogs) && $app->crashLogs->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover table-bordered mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th style="width: 15%;">التوقيت</th>
+                                    <th style="width: 12%;">النسخة والبناء</th>
+                                    <th style="width: 10%;">المنصة</th>
+                                    <th>رسالة الخطأ</th>
+                                    <th style="width: 10%;">التفاصيل</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($app->crashLogs as $crash)
+                                    <tr>
+                                        <td class="small">{{ $crash->created_at->format('Y-m-d H:i:s') }}</td>
+                                        <td><span class="badge badge-info">v{{ $crash->app_version ?: '-' }}</span> <span class="badge badge-secondary">#{{ $crash->build_id ?: '-' }}</span></td>
+                                        <td><span class="badge badge-dark">{{ strtoupper($crash->platform) }}</span></td>
+                                        <td class="text-danger font-weight-bold small text-truncate" style="max-width: 350px;" title="{{ $crash->error_message }}">{{ $crash->error_message }}</td>
+                                        <td>
+                                            @if($crash->stack_trace)
+                                                <button type="button" class="btn btn-xs btn-outline-danger" data-toggle="collapse" data-target="#stackTrace{{ $crash->id }}">
+                                                    Stack Trace
+                                                </button>
+                                            @else
+                                                <span class="text-muted small">-</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                    @if($crash->stack_trace)
+                                        <tr class="collapse bg-light" id="stackTrace{{ $crash->id }}">
+                                            <td colspan="5">
+                                                <pre class="bg-dark text-danger p-2 rounded small mb-0 font-monospace" style="max-height: 180px; overflow-y: auto; white-space: pre-wrap;">{{ $crash->stack_trace }}</pre>
+                                            </td>
+                                        </tr>
+                                    @endif
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="alert alert-success py-2 mb-0 small">
+                        <i class="fa fa-check-circle"></i> لا توجد أي بلاغات انهيار أو أخطاء برمجية مسجلة من هذا التطبيق، التطبيق يعمل باستقرار تام.
+                    </div>
+                @endif
             </div>
         </div>
     </div>

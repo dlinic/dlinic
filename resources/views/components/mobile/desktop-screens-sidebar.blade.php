@@ -45,8 +45,8 @@
             'title' => 'القسم 1: شاشات التهيئة وبوابة الدخول',
             'icon' => 'rocket_launch',
             'color' => 'emerald',
-            'completed' => 12,
-            'total' => 12,
+            'completed' => 14,
+            'total' => 14,
             'isOpen' => str_contains($currentUrl, 'onboarding') || str_contains($currentUrl, 'auth-welcome') || str_contains($currentUrl, 'active-doctor') || str_contains($currentUrl, 'choose-doctor') || str_contains($currentUrl, 'workspaces') || str_contains($currentUrl, 'scan-qr') || str_contains($currentUrl, 'login') || str_contains($currentUrl, 'register') || str_contains($currentUrl, 'password') || str_contains($currentUrl, 'complete-profile'),
             'screens' => [
                 ['name' => '01_OnboardingWelcomeScreen', 'label' => 'شاشة الترحيب والبداية', 'url' => '/mobile/onboarding', 'status' => 'completed', 'icon' => 'waving_hand'],
@@ -61,6 +61,8 @@
                 ['name' => '10_WorkspaceSelectorScreen', 'label' => 'شاشة العيادات المضافة', 'url' => '/mobile/workspaces', 'status' => 'completed', 'icon' => 'hub'],
                 ['name' => '11_ScanWorkspaceQrScreen', 'label' => 'مسح QR كود العيادة', 'url' => '/mobile/scan-qr', 'status' => 'completed', 'icon' => 'qr_code_scanner'],
                 ['name' => '12_AuthWelcomeScreen', 'label' => 'بوابة الدخول البديلة', 'url' => '/mobile/auth-welcome', 'status' => 'completed', 'icon' => 'key'],
+                ['name' => '13_ClinicSuspendedScreen', 'label' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب', 'url' => '/mobile/suspended-preview', 'status' => 'completed', 'icon' => 'pause_circle'],
+                ['name' => '14_FeatureDisabledScreen', 'label' => 'الميزة غير مفعلة باشتراك العيادة', 'url' => '/mobile/feature-disabled-preview', 'status' => 'completed', 'icon' => 'lock'],
             ]
         ],
         [
@@ -168,7 +170,7 @@
                 ['name' => '19_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'completed', 'icon' => 'attach_money'],
                 ['name' => '20_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'completed', 'icon' => 'campaign'],
                 ['name' => '21_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
-                // ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'], // مخفي من الدليل مع الحفاظ على الكود
+                ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '25_RolesAndPermissionsScreen', 'label' => 'الأدوار والصلاحيات', 'url' => '/mobile/doctor-admin/roles', 'status' => 'completed', 'icon' => 'admin_panel_settings'],
             ])),
         ],

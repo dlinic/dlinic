@@ -101,7 +101,7 @@
             </a>
         </li>
 
-        <!-- 4. Mobile Apps Factory -->
+        <!-- 4. Mobile Apps Factory & Versioning -->
         <li class="app-menu__section">
             <span>{{ __('dashboard.mobile_apps') }}</span>
         </li>
@@ -111,8 +111,20 @@
                 <span class="app-menu__label">{{ __('apps.white_label_factory') }}</span>
             </a>
         </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.app-versions.*') ? 'active' : '' }}" href="{{ route('admin.app-versions.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">system_update</span>
+                <span class="app-menu__label">إصدارات التطبيق والتحديث الإجباري</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.clinic-apps.telemetry') ? 'active' : '' }}" href="{{ route('admin.clinic-apps.telemetry') }}">
+                <span class="material-symbols-outlined app-menu__icon">bug_report</span>
+                <span class="app-menu__label">سجلات الأعطال والتيليمتري (Crash Logs)</span>
+            </a>
+        </li>
 
-        <!-- 5. System Notifications -->
+        <!-- 5. System Notifications & Push Broadcast -->
         <li class="app-menu__section">
             <span>{{ __('notifications.system_and_alerts') }}</span>
         </li>
@@ -126,6 +138,35 @@
                 @if($asideUnread > 0)
                     <span class="badge badge-danger badge-pill mr-auto ml-1" style="font-size: 10px;">{{ $asideUnread }}</span>
                 @endif
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.platform-broadcasts.*') ? 'active' : '' }}" href="{{ route('admin.platform-broadcasts.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">campaign</span>
+                <span class="app-menu__label">البث اللحظي العام (Push FCM)</span>
+            </a>
+        </li>
+
+        <!-- 6. Content Moderation & Reviews & Disputes -->
+        <li class="app-menu__section">
+            <span>الرقابة والتقييمات والنزاعات</span>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.moderation.*') ? 'active' : '' }}" href="{{ route('admin.moderation.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">policy</span>
+                <span class="app-menu__label">رقابة المحتوى الطبي</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}" href="{{ route('admin.reviews.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">rate_review</span>
+                <span class="app-menu__label">إدارة التقييمات والمراجعات</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.disputes.*') ? 'active' : '' }}" href="{{ route('admin.disputes.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">gavel</span>
+                <span class="app-menu__label">مركز النزاعات والشكاوى</span>
             </a>
         </li>
     </ul>

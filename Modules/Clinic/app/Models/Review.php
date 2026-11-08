@@ -21,11 +21,19 @@ class Review extends Model
         'clinic_id',
         'rating',
         'comment',
+        'is_published',
+        'moderation_note',
     ];
 
     protected $casts = [
-        'rating' => 'integer',
+        'rating'       => 'integer',
+        'is_published' => 'boolean',
     ];
+
+    public function scopePublished($query)
+    {
+        return $query->where('is_published', true);
+    }
 
     /**
      * Relationship: Review belongs to Appointment.

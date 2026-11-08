@@ -157,7 +157,10 @@ class ClinicAppController extends Controller
     public function show(ClinicApp $clinic_app)
     {
         $app = $clinic_app;
-        $app->load(['clinic']);
+        $app->load([
+            'clinic',
+            'crashLogs' => fn ($q) => $q->latest()->limit(20),
+        ]);
 
         // استخدام نفس مصدر الحقيقة الموجود في 1.5 (ClinicFeatureService) بدل إعادة
         // حساب شرط "الميزة مفعّلة للعيادة ونشطة على مستوى النظام" مرة أخرى داخل الـ Blade.
@@ -180,5 +183,23 @@ class ClinicAppController extends Controller
         }
 
         return $this->clinicAppService->downloadArtifact($clinic_app, $type);
+    }
+
+    /**
+     * Display centralized Crash Telemetry and Live App Versioning overview across clinics.
+     */
+    public function telemetryOverview(Request $request)
+    {
+        $crashes = \App\Models\ClinicAppCrashLog::with(['clinicApp', 'clinic'])
+            ->latest()
+            ->paginate(15);
+
+        $appsWithTelemetry = ClinicApp::with('clinic')
+            ->whereNotNull('last_telemetry_ping_at')
+            ->orWhere('crash_reports_count', '>', 0)
+            ->latest('last_telemetry_ping_at')
+            ->get();
+
+        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry'));
     }
 }
