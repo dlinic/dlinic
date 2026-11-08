@@ -42,6 +42,37 @@ class IdentifyTenant
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // ── Normalize NativePHP Android / WebView requests ─────────
+        if (! $request->server->has('CONTENT_TYPE') && $request->server->has('HTTP_CONTENT_TYPE')) {
+            $request->server->set('CONTENT_TYPE', $request->server->get('HTTP_CONTENT_TYPE'));
+        }
+
+        if (in_array(strtoupper($request->getMethod()), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+            $rawInput = $GLOBALS['__rawInput'] ?? null;
+            if (empty($rawInput)) {
+                $rawInput = $request->getContent();
+            }
+
+            if (! empty($rawInput)) {
+                $trimmed = trim($rawInput);
+                if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
+                    $json = json_decode($trimmed, true);
+                    if (is_array($json)) {
+                        $request->request->add($json);
+                        $request->setJson(new \Symfony\Component\HttpFoundation\InputBag($json));
+                        if (! $request->headers->has('CONTENT_TYPE')) {
+                            $request->headers->set('CONTENT_TYPE', 'application/json');
+                        }
+                    }
+                } elseif (str_contains($trimmed, '=') && empty($request->request->all())) {
+                    parse_str($trimmed, $parsed);
+                    if (is_array($parsed)) {
+                        $request->request->add($parsed);
+                    }
+                }
+            }
+        }
+
         // ── Dedicated Mode: lock to a single clinic ────────────────
         if ($this->tenantManager->isDedicatedMode()) {
             $this->resolveDedicatedTenant();

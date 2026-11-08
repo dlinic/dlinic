@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGradTherm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <linearGradient id="stemGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="mercuryGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bgGradTherm)"/>
+  <circle cx="100" cy="100" r="70" fill="#ffffff" opacity="0.6"/>
+  <!-- Thermometer Body -->
+  <g transform="translate(100, 100) rotate(-45) translate(-100, -100)">
+    <!-- Probe tip -->
+    <path d="M96 28 L104 28 L104 42 L96 42 Z" fill="#94a3b8" rx="2"/>
+    <!-- Body -->
+    <rect x="94" y="42" width="12" height="96" rx="6" fill="url(#stemGrad)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <!-- Liquid / Core -->
+    <rect x="97" y="70" width="6" height="66" rx="3" fill="url(#mercuryGrad)"/>
+    <!-- Bulb -->
+    <circle cx="100" cy="144" r="16" fill="url(#mercuryGrad)" stroke="#047857" stroke-width="2"/>
+    <circle cx="96" cy="140" r="4" fill="#ffffff" opacity="0.6"/>
+    <!-- LCD Screen -->
+    <rect x="88" y="72" width="24" height="14" rx="3" fill="#0f172a"/>
+    <text x="100" y="82" fill="#34d399" font-family="monospace" font-size="7" font-weight="bold" text-anchor="middle">36.8°C</text>
+    <!-- Measurement ticks -->
+    <line x1="108" y1="94" x2="114" y2="94" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="108" y1="102" x2="112" y2="102" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="108" y1="110" x2="114" y2="110" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="108" y1="118" x2="112" y2="118" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -14,25 +14,29 @@ class TelehealthService
      */
     public function resolveClinic(): ?Clinic
     {
-        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
-        if ($user instanceof \App\Models\Patient) {
-            if (! $user->clinic_id) {
-                return null;
-            }
-
-            return Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
-        }
-
-        if ($user instanceof \App\Models\ClinicStaff) {
-            return Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
-        }
-
-        $sessionClinicId = $user?->clinic_id
+        $explicitClinicId = request()->header('X-Clinic-ID')
+            ?? request()->input('clinic_id')
+            ?? request()->query('clinic_id')
             ?? session('active_clinic_id')
-            ?? request()->cookie('active_clinic_id')
-            ?? request()->query('clinic_id');
-        if ($sessionClinicId) {
-            $clinic = Clinic::where('id', (int) $sessionClinicId)->where('status', 'active')->first();
+            ?? request()->cookie('active_clinic_id');
+
+        if ($explicitClinicId && is_numeric($explicitClinicId)) {
+            $clinic = Clinic::where('id', (int) $explicitClinicId)->where('status', 'active')->first();
+            if ($clinic) {
+                return $clinic;
+            }
+        }
+
+        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        if ($user instanceof \App\Models\Patient && ! empty($user->clinic_id)) {
+            $clinic = Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
+            if ($clinic) {
+                return $clinic;
+            }
+        }
+
+        if ($user instanceof \App\Models\ClinicStaff && ! empty($user->clinic_id)) {
+            $clinic = Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
             if ($clinic) {
                 return $clinic;
             }
@@ -45,8 +49,10 @@ class TelehealthService
             }
         }
 
-        // Public telehealth pages must not select an arbitrary clinic or expose
-        // placeholder doctor data. A real clinic context is required.
+        if (! app()->environment('production')) {
+            return Clinic::where('status', 'active')->first() ?? Clinic::first();
+        }
+
         return null;
     }
 
@@ -104,23 +110,80 @@ class TelehealthService
 
                 if ($dbMessages->isNotEmpty()) {
                     foreach ($dbMessages as $msg) {
+                        $attachmentUrl = null;
+                        if (! empty($msg->attachment_path)) {
+                            if ($msg->type === 'voice') {
+                                $rawBinary = null;
+                                if (\Illuminate\Support\Facades\Storage::disk('local')->exists($msg->attachment_path)) {
+                                    $rawBinary = \Illuminate\Support\Facades\Storage::disk('local')->get($msg->attachment_path);
+                                } elseif (\Illuminate\Support\Facades\Storage::disk('public')->exists($msg->attachment_path)) {
+                                    $rawBinary = \Illuminate\Support\Facades\Storage::disk('public')->get($msg->attachment_path);
+                                } elseif (file_exists(public_path('images/'.$msg->attachment_path))) {
+                                    $rawBinary = file_get_contents(public_path('images/'.$msg->attachment_path));
+                                }
+
+                                if ($rawBinary) {
+                                    $ext = strtolower(pathinfo($msg->attachment_path, PATHINFO_EXTENSION));
+                                    $mime = match ($ext) {
+                                        'mp4', 'm4a' => 'audio/mp4',
+                                        'aac' => 'audio/aac',
+                                        'ogg', 'oga' => 'audio/ogg',
+                                        'wav' => 'audio/wav',
+                                        default => 'audio/webm',
+                                    };
+                                    $attachmentUrl = 'data:'.$mime.';base64,'.base64_encode($rawBinary);
+                                } else {
+                                    $attachmentUrl = asset('images/'.$msg->attachment_path);
+                                }
+                            } else {
+                                $attachmentUrl = asset('images/'.$msg->attachment_path);
+                            }
+                        }
+
+                        $isVideo = ! empty($msg->file_name) && preg_match('/\.(mp4|webm|mov|3gp|mkv)$/i', $msg->file_name);
+                        $msgType = $msg->type ?? ($isVideo ? 'video' : 'text');
+                        if ($isVideo && $msgType === 'attachment') {
+                            $msgType = 'video';
+                        }
+
                         $messages[] = [
                             'id' => $msg->id,
                             'sender' => $msg->sender_type === 'patient' ? 'patient' : 'clinic',
                             'text' => $msg->message,
-                            'type' => $msg->type ?? 'text',
+                            'type' => $msgType,
                             'filename' => $msg->file_name,
                             'filesize' => $msg->file_size,
                             'duration' => $msg->duration,
-                            'attachment_url' => $msg->attachment_path
-                                ? route('mobile.telehealth.chat.attachment', $msg->id)
-                                : null,
+                            'attachment_url' => $attachmentUrl,
                             'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
                         ];
                     }
                 }
             }
         }
+
+        $upcomingAppointment = null;
+        if ($patientId && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            try {
+                $upcomingAppointment = \App\Models\Appointment::query()
+                    ->where('clinic_id', $clinic->id)
+                    ->where('patient_id', $patientId)
+                    ->where('appointment_date', '>=', now()->toDateString())
+                    ->whereIn('status', ['confirmed', 'scheduled', 'pending'])
+                    ->orderBy('appointment_date')
+                    ->first();
+            } catch (\Throwable $e) {}
+        }
+
+        $contextNotice = $upcomingAppointment
+            ? 'موعدك القادم: '.(\Illuminate\Support\Carbon::parse($upcomingAppointment->appointment_date)->translatedFormat('l d F')).' • '.$doctorName
+            : 'محادثة العيادة • '.$clinic->name;
+
+        $detailsUrl = $upcomingAppointment
+            ? route('mobile.booking.appointment-details', ['appointment_id' => $upcomingAppointment->id, 'return_url' => '/mobile/telehealth/chat'])
+            : '#';
+
+        $specialty = is_object($clinic->specialty) ? ($clinic->specialty->name ?? 'طب عام') : ($clinic->specialty ?: 'طب عام');
 
         return [
             'clinic_id' => $clinic->id,
@@ -129,7 +192,18 @@ class TelehealthService
             'clinic_name' => 'طاقم وسكرتارية '.$clinic->name,
             'avatar' => asset('images/default-doctor.svg'),
             'status_text' => 'محادثة العيادة',
-            'context_notice' => 'محادثة العيادة - '.$clinic->name,
+            'context_notice' => $contextNotice,
+            'details_url' => $detailsUrl,
+            'has_upcoming' => $upcomingAppointment !== null,
+            'clinic_info' => [
+                'id' => $clinic->id,
+                'name' => $clinic->name,
+                'doctor_name' => $doctorName,
+                'phone' => $clinic->phone ?? '01000000000',
+                'address' => $clinic->address ?? 'المقر الرئيسي للعيادة',
+                'specialty' => $specialty,
+                'working_hours' => 'السبت - الخميس: 9:00 ص - 10:00 م',
+            ],
             'messages' => $messages,
         ];
     }

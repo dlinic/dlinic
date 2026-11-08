@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Patient;
 use App\Models\Clinic;
+use App\Models\PersonalAccessToken;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +16,39 @@ class EnsureMobilePatientAccess
     public function handle(Request $request, Closure $next): Response
     {
         $patient = auth('patient')->user();
+
+        if (! $patient && $request->bearerToken()) {
+            $accessToken = PersonalAccessToken::findToken($request->bearerToken());
+            if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {
+                $tokenable = $accessToken->tokenable;
+                if ($tokenable instanceof Patient) {
+                    $patient = $tokenable->withAccessToken($accessToken);
+                    auth('patient')->setUser($patient);
+                } elseif ($tokenable instanceof \App\Models\PatientGlobalProfile || $tokenable instanceof \Modules\Auth\Models\PatientGlobalProfile) {
+                    $clinicId = $request->header('X-Clinic-ID') ?? $request->query('clinic_id') ?? session('active_clinic_id');
+                    $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                        ->where('global_profile_id', $tokenable->id)
+                        ->when($clinicId, fn ($q) => $q->where('clinic_id', (int) $clinicId))
+                        ->first();
+                    if ($patient) {
+                        $patient = $patient->withAccessToken($accessToken);
+                        auth('patient')->setUser($patient);
+                    }
+                }
+            }
+        }
+
+        if (! $patient && $request->query('token')) {
+            $accessToken = PersonalAccessToken::findToken((string) $request->query('token'));
+            if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {
+                $tokenable = $accessToken->tokenable;
+                if ($tokenable instanceof Patient) {
+                    $patient = $tokenable->withAccessToken($accessToken);
+                    auth('patient')->setUser($patient);
+                }
+            }
+        }
+
         if (! $patient instanceof Patient) {
             $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         }

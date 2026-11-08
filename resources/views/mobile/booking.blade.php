@@ -4,7 +4,7 @@
     <!-- 1. Unified Fixed Header Component -->
     <x-mobile.header 
         :showBack="true" 
-        :backUrl="route('mobile.doctor-profile', array_filter(['clinic_id' => $clinic->id, 'doctor_id' => $effectiveDoctorId ?? $doctor?->id]))" 
+        :backUrl="request('return_url') ?: route('mobile.doctor-profile', array_filter(['clinic_id' => $clinic->id, 'doctor_id' => $effectiveDoctorId ?? $doctor?->id]))" 
         title="حجز موعد كشف" 
         subtitle="{{ collect([$doctorName, $clinicName])->filter()->implode(' • ') }}"
         :showMenu="true"

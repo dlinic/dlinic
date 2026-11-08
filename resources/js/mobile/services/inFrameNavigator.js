@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ==============================================================================
  * 🚀 inFrameNavigator.js — Zero-Flash Seamless In-Frame SPA Router
  * ==============================================================================
@@ -7,236 +7,368 @@
  * inside the phone simulator, completely eliminating browser page reloads,
  * white flashes, FOUC, and desktop frame blinks.
  *
- * Includes ultra-fast in-memory page caching & idle prefetching for instant (0ms)
- * tab switches and fluid native feel.
+ * Includes short-lived, identity-scoped warm-page cache & idle prefetching
+ * for instant (0ms) tab switches. Only stable top-level patient and doctor tabs
+ * are cacheable.
  */
-
 import {initTheme} from './themeManager.js';
 import {initDrawer} from './drawerManager.js';
 import {initSimulatorClock} from './simulatorClock.js';
 
-let isNavigating = false;
+const MAX_CACHE_AGE_MS = 10_000;
+const MAX_CACHE_ENTRIES = 5;
+const CACHEABLE_PATHS = new Set([
+    '/mobile/home',
+    '/mobile/appointments',
+    '/mobile/profile',
+    '/mobile/doctor-admin/dashboard',
+    '/mobile/doctor-admin/patients',
+    '/mobile/doctor-admin/settings',
+]);
+
 const pageCache = new Map();
 const pendingRequests = new Map();
-const MAX_CACHE_AGE_MS = 60000; // 60 seconds fresh cache
-
-function isNativeWebView() {
-    return typeof navigator !== 'undefined' && /NativePHP/i.test(navigator.userAgent);
-}
-
-export function clearPageCache() {
-    pageCache.clear();
-}
-
-export function initInFrameNavigator() {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-    // 1. Intercept all internal mobile link clicks
-    document.addEventListener('click', handleLinkClick);
-
-    // 2. Handle browser Back / Forward history events smoothly
-    window.addEventListener('popstate', (e) => {
-        const url = window.location.href;
-        if (isMobileUrl(url)) {
-            navigateToUrl(url, false);
-        }
-    });
-}
+const loadedScriptPromises = new Map();
+let speculativeQueue = Promise.resolve();
+let speculationGeneration = 0;
+let navigationGeneration = 0;
+let interactionGeneration = 0;
+let currentContextIdentity = null;
+let navigatorInitialized = false;
+let trackedInteractions = false;
+let wrappedFetch = null;
 
 function isMobileUrl(url) {
+    if (typeof window === 'undefined' || !window.location) return false;
     try {
         const parsed = new URL(url, window.location.origin);
-        return parsed.origin === window.location.origin && parsed.pathname.startsWith('/mobile');
+        return parsed.origin === window.location.origin
+            && (parsed.pathname === '/mobile' || parsed.pathname.startsWith('/mobile/'));
     } catch {
         return false;
     }
 }
 
-function handleLinkClick(e) {
-    // If click was with modifier keys (Ctrl/Cmd/Shift/Alt) or right click, allow default behavior
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-        return;
+function isCacheableUrl(url) {
+    if (!isMobileUrl(url)) return false;
+    try {
+        return CACHEABLE_PATHS.has(new URL(url, window.location.origin).pathname);
+    } catch {
+        return false;
+    }
+}
+
+function safeStorageValue(storage, key) {
+    try {
+        return storage && storage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function getContextInfo(url) {
+    const parsed = new URL(url, window.location.origin);
+    const token = safeStorageValue(globalThis.localStorage, 'myclinic_auth_token')
+        || safeStorageValue(globalThis.localStorage, 'patient_token')
+        || safeStorageValue(globalThis.localStorage, 'sanctum_token')
+        || '';
+    const rawUser = safeStorageValue(globalThis.localStorage, 'myclinic_auth_user') || '';
+    let userId = '';
+    try {
+        const user = JSON.parse(rawUser);
+        userId = String(user && (user.id || user.uuid || user.email) || '');
+    } catch {
+        userId = rawUser;
+    }
+    const role = safeStorageValue(globalThis.localStorage, 'myclinic_auth_guard') || '';
+    const queryClinic = parsed.searchParams.get('clinic_id') || parsed.searchParams.get('doctor_id');
+    const clinic = queryClinic
+        || safeStorageValue(globalThis.localStorage, 'myclinic_clinic_id')
+        || safeStorageValue(globalThis.localStorage, 'active_doctor_id')
+        || safeStorageValue(globalThis.localStorage, 'myclinic_selected_doctor_id')
+        || safeStorageValue(globalThis.sessionStorage, 'myclinic_clinic_id')
+        || '';
+    const identity = JSON.stringify([token, userId, role, clinic]);
+    if (currentContextIdentity !== null && currentContextIdentity !== identity) {
+        clearPageCache();
+    }
+    currentContextIdentity = identity;
+    return {
+        identity,
+        requestKey: identity + '|' + parsed.href,
+        url: parsed.href,
+    };
+}
+
+function abortPendingRequests(exceptKey = null) {
+    for (const [key, request] of pendingRequests) {
+        if (key !== exceptKey) request.controller.abort();
+    }
+}
+
+export function clearPageCache() {
+    pageCache.clear();
+    speculationGeneration += 1;
+    abortPendingRequests();
+}
+
+function getCachedPage(url) {
+    if (!isCacheableUrl(url)) return null;
+    const info = getContextInfo(url);
+    const entry = pageCache.get(info.requestKey);
+    if (!entry) return null;
+    if (Date.now() - entry.timestamp >= MAX_CACHE_AGE_MS) {
+        pageCache.delete(info.requestKey);
+        return null;
+    }
+    pageCache.delete(info.requestKey);
+    pageCache.set(info.requestKey, entry);
+    return entry;
+}
+
+function cachePage(url, html, requestKey) {
+    if (!html || !isCacheableUrl(url)) return;
+    const current = getContextInfo(url);
+    if (current.requestKey !== requestKey) return;
+    pageCache.delete(requestKey);
+    pageCache.set(requestKey, {html, timestamp: Date.now()});
+    while (pageCache.size > MAX_CACHE_ENTRIES) {
+        pageCache.delete(pageCache.keys().next().value);
+    }
+}
+
+export function prioritizeNavigationRequest(url) {
+    speculationGeneration += 1;
+    const targetKey = url && isMobileUrl(url) ? getContextInfo(url).requestKey : null;
+    abortPendingRequests(targetKey);
+    const target = targetKey && pendingRequests.get(targetKey);
+    if (target) target.kind = 'foreground';
+}
+
+export function prefetchUrl(url) {
+    if (!url || !isCacheableUrl(url)) return Promise.resolve();
+    const info = getContextInfo(url);
+    const cached = pageCache.get(info.requestKey);
+    if (cached && Date.now() - cached.timestamp < MAX_CACHE_AGE_MS) return Promise.resolve();
+    const existing = pendingRequests.get(info.requestKey);
+    if (existing) return existing.promise;
+
+    const generation = speculationGeneration;
+    const run = () => {
+        if (generation !== speculationGeneration) return undefined;
+        const warmPage = getCachedPage(url);
+        if (warmPage) return undefined;
+        return fetchPageHtml(url, 'speculative');
+    };
+    const task = speculativeQueue.then(run, run);
+    speculativeQueue = task.catch(() => undefined);
+    return task;
+}
+
+export async function prefetchUrlsSequentially(urls) {
+    const generation = speculationGeneration;
+    for (const url of urls || []) {
+        if (generation !== speculationGeneration) break;
+        await prefetchUrl(url).catch(() => undefined);
+        if (generation !== speculationGeneration) break;
+    }
+}
+
+function isAuthenticationRedirect(response) {
+    if (response.redirected) return true;
+    if (!response.url) return false;
+    try {
+        const path = new URL(response.url, window.location.origin).pathname;
+        return /(^|\/)login(?:$|\/|-)/i.test(path);
+    } catch {
+        return false;
+    }
+}
+
+function requestPageHtml(url, signal) {
+    const token = safeStorageValue(globalThis.localStorage, 'myclinic_auth_token')
+        || safeStorageValue(globalThis.localStorage, 'patient_token')
+        || safeStorageValue(globalThis.localStorage, 'sanctum_token');
+    const parsed = new URL(url, window.location.origin);
+    const clinicId = parsed.searchParams.get('clinic_id')
+        || parsed.searchParams.get('doctor_id')
+        || safeStorageValue(globalThis.localStorage, 'myclinic_clinic_id')
+        || safeStorageValue(globalThis.localStorage, 'active_doctor_id')
+        || safeStorageValue(globalThis.localStorage, 'myclinic_selected_doctor_id')
+        || safeStorageValue(globalThis.sessionStorage, 'myclinic_clinic_id');
+
+    return globalThis.fetch(url, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(token ? {'Authorization': 'Bearer ' + token} : {}),
+            ...(clinicId && /^[1-9][0-9]*$/.test(clinicId) ? {'X-Clinic-ID': clinicId} : {}),
+        },
+    }).then(async response => {
+        if (!response.ok || isAuthenticationRedirect(response)) return null;
+        const html = await response.text();
+        return typeof html === 'string' && html.trim() ? html : null;
+    });
+}
+
+function fetchPageHtml(url, kind = 'foreground') {
+    const info = getContextInfo(url);
+    const existing = pendingRequests.get(info.requestKey);
+    if (existing) {
+        if (kind === 'foreground' || kind === 'revalidate') existing.kind = kind;
+        return existing.promise;
     }
 
-    const anchor = e.target.closest('a[href]');
+    const controller = new AbortController();
+    const request = {controller, kind, promise: null};
+    request.promise = requestPageHtml(info.url, controller.signal)
+        .then(html => {
+            if (html) cachePage(info.url, html, info.requestKey);
+            return html;
+        })
+        .finally(() => {
+            if (pendingRequests.get(info.requestKey) === request) {
+                pendingRequests.delete(info.requestKey);
+            }
+        });
+    pendingRequests.set(info.requestKey, request);
+    return request.promise;
+}
+
+export function installPageCacheMutationInvalidation() {
+    const currentFetch = globalThis.fetch;
+    if (typeof currentFetch !== 'function' || currentFetch === wrappedFetch) return;
+    wrappedFetch = function(input, init = {}) {
+        const method = String(init.method || (input && input.method) || 'GET').toUpperCase();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) clearPageCache();
+        return currentFetch.apply(this, arguments);
+    };
+    globalThis.fetch = wrappedFetch;
+    if (typeof window !== 'undefined') window.fetch = wrappedFetch;
+}
+
+function trackUserInteractions() {
+    if (trackedInteractions || typeof document === 'undefined') return;
+    trackedInteractions = true;
+    const markInteraction = () => { interactionGeneration += 1; };
+    ['pointerdown', 'touchstart', 'input', 'change', 'keydown', 'wheel'].forEach(type => {
+        document.addEventListener(type, markInteraction, {capture: true, passive: true});
+    });
+    document.addEventListener('scroll', markInteraction, {capture: true, passive: true});
+}
+
+export function initInFrameNavigator() {
+    if (typeof window === 'undefined' || typeof document === 'undefined' || navigatorInitialized) return;
+    navigatorInitialized = true;
+    installPageCacheMutationInvalidation();
+    trackUserInteractions();
+    document.addEventListener('click', handleLinkClick);
+    window.addEventListener('popstate', () => {
+        const url = window.location.href;
+        if (isMobileUrl(url)) navigateToUrl(url, false);
+    });
+}
+
+function handleLinkClick(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest('a[href]');
     if (!anchor) return;
-
     const href = anchor.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+    if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href)) return;
+    if (anchor.hasAttribute('download') || anchor.getAttribute('target') === '_blank'
+        || anchor.hasAttribute('data-no-spa') || anchor.hasAttribute('data-mobile-logout') || href.includes('/logout')) return;
+
+    let targetUrl;
+    try {
+        targetUrl = new URL(href, window.location.origin).href;
+    } catch {
         return;
     }
-
-    if (anchor.hasAttribute('download') || anchor.getAttribute('target') === '_blank' || anchor.hasAttribute('data-no-spa') || anchor.hasAttribute('data-mobile-logout') || href.includes('/logout')) {
-        return;
-    }
-
-    const targetUrl = new URL(href, window.location.origin).href;
-    if (!isMobileUrl(targetUrl)) {
-        return;
-    }
-
-    // Do nothing if already on the exact same full URL
+    if (!isMobileUrl(targetUrl)) return;
     if (targetUrl === window.location.href) {
-        e.preventDefault();
+        event.preventDefault();
         return;
     }
-
-    e.preventDefault();
+    event.preventDefault();
     navigateToUrl(targetUrl, true);
 }
 
-/**
- * Prefetch a URL into the in-memory cache for instant navigation on tap
- */
-export async function prefetchUrl(url) {
-    // NativePHP renders each page through the embedded PHP runtime. Background
-    // page requests compete with the screen the user actually wants to open.
-    if (isNativeWebView()) return;
-    if (!url || !isMobileUrl(url)) return;
-    if (url.includes('/logout') || url.includes('/payment') || url.includes('/booking/payment')) return;
+function isCurrentUrl(url) {
+    try {
+        const current = new URL(window.location.href);
+        const target = new URL(url, window.location.origin);
+        return current.origin === target.origin && current.pathname === target.pathname
+            && current.search === target.search;
+    } catch {
+        return false;
+    }
+}
 
-    const cached = pageCache.get(url);
-    if (cached && (Date.now() - cached.timestamp < MAX_CACHE_AGE_MS)) {
+function showProgress(progressBar, scale) {
+    if (progressBar) progressBar.style.transform = 'scaleX(' + scale + ')';
+}
+
+export async function navigateToUrl(url, pushState = true) {
+    if (!isMobileUrl(url)) {
+        if (typeof window !== 'undefined') window.location.href = url;
         return;
     }
 
-    try {
-        const html = await fetchPageHtml(url);
-        if (html) {
-            pageCache.set(url, { html, timestamp: Date.now() });
-        }
-    } catch (_) {}
-}
-
-/**
- * Fetch raw page HTML with proper authorization & clinic context headers
- */
-async function fetchPageHtml(url) {
-    if (pendingRequests.has(url)) {
-        return pendingRequests.get(url);
-    }
-
-    const request = requestPageHtml(url);
-    pendingRequests.set(url, request);
-    try {
-        return await request;
-    } finally {
-        if (pendingRequests.get(url) === request) pendingRequests.delete(url);
-    }
-}
-
-async function requestPageHtml(url) {
-    const token = localStorage.getItem('myclinic_auth_token')
-        || localStorage.getItem('patient_token')
-        || localStorage.getItem('sanctum_token');
-    const clinicId = localStorage.getItem('myclinic_clinic_id')
-        || sessionStorage.getItem('myclinic_clinic_id');
-
-    const response = await fetch(url, {
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            ...(token ? {'Authorization': `Bearer ${token}`} : {}),
-            ...(clinicId && /^[1-9][0-9]*$/.test(clinicId) ? {'X-Clinic-ID': clinicId} : {}),
-        }
-    });
-
-    if (!response.ok) {
-        return null;
-    }
-
-    return await response.text();
-}
-
-/**
- * Main in-frame navigation orchestrator
- */
-export async function navigateToUrl(url, pushState = true) {
-    if (isNavigating) return;
-    isNavigating = true;
-
+    const targetUrl = new URL(url, window.location.origin).href;
+    const generation = ++navigationGeneration;
+    prioritizeNavigationRequest(targetUrl);
     const progressBar = document.getElementById('simulator-progress-bar');
     const mainViewport = document.getElementById('mobile-main-viewport');
+    const cached = getCachedPage(targetUrl);
 
-    // 1. Instant Cache Hit Check (0ms switch)
-    const cached = isNativeWebView() ? null : pageCache.get(url);
-    if (cached && (Date.now() - cached.timestamp < MAX_CACHE_AGE_MS)) {
-        applyPageHtml(cached.html, url, pushState);
-
-        // Background silent revalidation
-        fetchPageHtml(url).then(freshHtml => {
-            if (freshHtml) {
-                pageCache.set(url, { html: freshHtml, timestamp: Date.now() });
-            }
-        }).catch(() => {});
-
-        isNavigating = false;
+    if (cached) {
+        const interactionAtDisplay = interactionGeneration;
+        const applied = applyPageHtml(cached.html, targetUrl, pushState);
+        fetchPageHtml(targetUrl, 'revalidate').then(async freshHtml => {
+            if (!freshHtml || generation !== navigationGeneration || interactionAtDisplay !== interactionGeneration
+                || !isCurrentUrl(targetUrl)) return;
+            await applyPageHtml(freshHtml, targetUrl, false, {preserveScroll: true});
+        }).catch(() => undefined);
+        await applied;
         return;
     }
 
-    // 2. Cache Miss: Immediate subtle top loading bar
-    if (progressBar) {
-        progressBar.style.transform = 'scaleX(0.4)';
-    }
-
-    // Subtle gentle fade for responsive feedback
-    if (mainViewport) {
-        mainViewport.style.transition = 'opacity 0.1s ease';
-        mainViewport.style.opacity = '0.65';
-    }
-
+    showProgress(progressBar, 0.25);
     try {
-        const html = await fetchPageHtml(url);
-
+        const html = await fetchPageHtml(targetUrl, 'foreground');
+        if (generation !== navigationGeneration) return;
         if (!html) {
-            window.location.href = url;
+            window.location.href = targetUrl;
             return;
         }
-
-        // Cache the fetched page
-        if (!isNativeWebView()) pageCache.set(url, { html, timestamp: Date.now() });
-
-        if (progressBar) {
-            progressBar.style.transform = 'scaleX(0.85)';
+        showProgress(progressBar, 0.8);
+        await applyPageHtml(html, targetUrl, pushState);
+    } catch (error) {
+        if (!error || error.name !== 'AbortError') {
+            console.warn('[inFrameNavigator] Navigation failed; loading the destination normally.');
+            if (generation === navigationGeneration) window.location.href = targetUrl;
         }
-
-        applyPageHtml(html, url, pushState);
-
-    } catch (err) {
-        console.warn('[inFrameNavigator] Navigation error, falling back:', err);
-        window.location.href = url;
     } finally {
-        if (progressBar) {
-            progressBar.style.transform = 'scaleX(1)';
-            setTimeout(() => {
-                progressBar.style.transform = 'scaleX(0)';
-            }, 150);
+        if (generation === navigationGeneration) {
+            showProgress(progressBar, 0);
+            if (mainViewport) mainViewport.style.opacity = '1';
         }
-
-        if (mainViewport) {
-            mainViewport.style.opacity = '1';
-        }
-
-        isNavigating = false;
     }
 }
 
-/**
- * Apply parsed HTML into the DOM viewports
- */
-function applyPageHtml(html, url, pushState = true) {
-    const parser = new DOMParser();
-    const newDoc = parser.parseFromString(html, 'text/html');
+async function applyPageHtml(html, url, pushState = true, options = {}) {
+    const newDoc = new DOMParser().parseFromString(html, 'text/html');
     const mainViewport = document.getElementById('mobile-main-viewport');
-
-    // 1. Swap Main Viewport
+    const previousScrollTop = mainViewport ? mainViewport.scrollTop : 0;
     const newMain = newDoc.getElementById('mobile-main-viewport');
     if (mainViewport && newMain) {
         mainViewport.innerHTML = newMain.innerHTML;
-        mainViewport.scrollTop = 0;
+        mainViewport.scrollTop = options.preserveScroll ? previousScrollTop : 0;
         mainViewport.style.opacity = '1';
     }
 
-    // 2. Swap Footer Container (Bottom Nav / Custom Footer)
     const currentFooter = document.getElementById('mobile-footer-container');
     const newFooter = newDoc.getElementById('mobile-footer-container');
     if (currentFooter && newFooter) {
@@ -249,86 +381,110 @@ function applyPageHtml(html, url, pushState = true) {
         currentFooter.classList.add('hidden');
     }
 
-    // 3. Swap Drawer Container
     const currentDrawer = document.getElementById('mobile-drawer-container');
     const newDrawer = newDoc.getElementById('mobile-drawer-container');
-    if (currentDrawer && newDrawer) {
-        currentDrawer.innerHTML = newDrawer.innerHTML;
-    }
+    if (currentDrawer && newDrawer) currentDrawer.innerHTML = newDrawer.innerHTML;
 
-    // 4. Swap Modals Container
     const currentModals = document.getElementById('mobile-modals-container');
     const newModals = newDoc.getElementById('mobile-modals-container');
-    if (currentModals && newModals) {
-        currentModals.innerHTML = newModals.innerHTML;
-    }
+    if (currentModals && newModals) currentModals.innerHTML = newModals.innerHTML;
 
-    // 5. Update Desktop Sidebar Active Link State
     const currentSidebar = document.getElementById('desktop-screens-sidebar');
     const newSidebar = newDoc.getElementById('desktop-screens-sidebar');
-    if (currentSidebar && newSidebar) {
-        currentSidebar.innerHTML = newSidebar.innerHTML;
-    }
+    if (currentSidebar && newSidebar) currentSidebar.innerHTML = newSidebar.innerHTML;
 
-    // 6. Update Document Title
-    if (newDoc.title) {
-        document.title = newDoc.title;
-    }
+    if (newDoc.title) document.title = newDoc.title;
+    if (pushState) window.history.pushState({url}, newDoc.title, url);
 
-    // 7. Update History
-    if (pushState) {
-        window.history.pushState({url}, newDoc.title, url);
-    }
-
-    // 8. Execute any embedded scripts in the newly loaded main/body
-    executePageScripts(newDoc);
-
-    // 9. Reinitialize global widgets (Theme, Clock, Drawer)
+    // Inline scripts run now; already-loaded controllers receive the bubbling event.
+    // Newly inserted route modules initialize on import and are awaited below.
+    const scriptsReady = executePageScripts(newDoc);
     initTheme();
     initDrawer();
     initSimulatorClock();
+    dispatchNavigationEvent(url);
+    await scriptsReady;
+}
 
-    // 10. Notify document of seamless in-frame SPA navigation
+export function dispatchNavigationEvent(url) {
     try {
-        const parsedUrl = new URL(url, window.location.origin);
+        const baseUrl = typeof window !== 'undefined' && window.location ? window.location.origin : 'http://localhost';
+        const parsedUrl = new URL(url, baseUrl);
         document.dispatchEvent(new CustomEvent('mobile:navigated', {
-            detail: {url, pathname: parsedUrl.pathname}
+            bubbles: true,
+            detail: {url, pathname: parsedUrl.pathname},
         }));
-    } catch (_) {
+    } catch {
+        // Some embedded test/document contexts do not provide CustomEvent.
     }
 }
 
-/**
- * Execute script tags found in the fetched page that are not yet loaded.
- */
-function executePageScripts(newDoc) {
-    const scripts = newDoc.querySelectorAll('main script, #mobile-footer-container script, #mobile-modals-container script, #mobile-page-scripts script, script[data-page-script]');
+function resolveScriptSource(src) {
+    try {
+        return new URL(src, window.location.href).href;
+    } catch {
+        return src;
+    }
+}
 
-    scripts.forEach((oldScript) => {
+function findExistingScript(src) {
+    const absoluteSrc = resolveScriptSource(src);
+    if (document.querySelectorAll) {
+        return Array.from(document.querySelectorAll('script[src]')).find(script => {
+            return resolveScriptSource(script.getAttribute('src')) === absoluteSrc;
+        }) || null;
+    }
+    const escaped = src.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    return document.querySelector('script[src="' + escaped + '"]');
+}
+
+export function executePageScripts(newDoc) {
+    const scripts = newDoc.querySelectorAll(
+        'main script, #mobile-footer-container script, #mobile-modals-container script, #mobile-page-scripts script, script[data-page-script]'
+    );
+    const loading = [];
+
+    scripts.forEach(oldScript => {
         const src = oldScript.getAttribute('src');
         if (src) {
-            const existing = document.querySelector(`script[src="${src}"]`);
-            if (!existing) {
-                const newScript = document.createElement('script');
-                Array.from(oldScript.attributes).forEach((attr) => {
-                    newScript.setAttribute(attr.name, attr.value);
-                });
-                document.body.appendChild(newScript);
+            const existing = findExistingScript(src);
+            const absoluteSrc = resolveScriptSource(src);
+            if (existing) {
+                const pending = loadedScriptPromises.get(absoluteSrc);
+                if (pending) loading.push(pending);
+                return;
             }
-        } else {
+
             const newScript = document.createElement('script');
-            Array.from(oldScript.attributes).forEach((attr) => {
-                newScript.setAttribute(attr.name, attr.value);
+            Array.from(oldScript.attributes).forEach(attribute => newScript.setAttribute(attribute.name, attribute.value));
+            const hasAsyncAttribute = oldScript.hasAttribute ? oldScript.hasAttribute('async') : false;
+            if (!hasAsyncAttribute) newScript.async = false;
+            const loaded = new Promise(resolve => {
+                const finish = () => resolve();
+                if (newScript.addEventListener) {
+                    newScript.addEventListener('load', finish, {once: true});
+                    newScript.addEventListener('error', finish, {once: true});
+                } else {
+                    newScript.onload = finish;
+                    newScript.onerror = finish;
+                }
             });
-            if (oldScript.textContent) {
-                newScript.textContent = oldScript.textContent;
-            }
-            try {
-                document.body.appendChild(newScript);
-            } catch (err) {
-                console.warn('[inFrameNavigator] Error executing page script:', err);
-            }
-            setTimeout(() => newScript.remove(), 50);
+            loadedScriptPromises.set(absoluteSrc, loaded);
+            loading.push(loaded);
+            document.body.appendChild(newScript);
+            return;
         }
+
+        const newScript = document.createElement('script');
+        Array.from(oldScript.attributes).forEach(attribute => newScript.setAttribute(attribute.name, attribute.value));
+        if (oldScript.textContent) newScript.textContent = oldScript.textContent;
+        try {
+            document.body.appendChild(newScript);
+        } catch (error) {
+            console.warn('[inFrameNavigator] Could not run an inline page script.', error);
+        }
+        setTimeout(() => newScript.remove(), 50);
     });
+
+    return Promise.all(loading).then(() => undefined);
 }

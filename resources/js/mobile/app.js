@@ -16,7 +16,7 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
-import { initInFrameNavigator } from './services/inFrameNavigator.js';
+import { initInFrameNavigator, prefetchUrl, prefetchUrlsSequentially, prioritizeNavigationRequest } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
 import { api, getAuthToken, getAuthUser, getClinicId, authService, clearAuthData } from './services/apiService.js';
 import { t, getLocale, getDirection, isRtl } from './services/i18n.js';
@@ -177,48 +177,76 @@ function setupLinkPrefetcher() {
     if (window.__prefetcherInitialized) return;
     window.__prefetcherInitialized = true;
 
-    // In local development, completely bypass document prefetching.
-    // The PHP built-in web server (php artisan serve) is single-threaded.
-    // Prefetching dozens of sidebar links on hover locks the PHP process and causes severe lag/freezing.
-    const isLocalDev = window.location.hostname === 'localhost' ||
-                       window.location.hostname === '127.0.0.1' ||
-                       window.location.hostname === '10.0.2.2' ||
-                       window.location.port === '8000' ||
-                       window.location.port === '8002' ||
-                       window.location.port === '5173';
-
-    if (isLocalDev) {
+    // In single-threaded local development (php artisan serve), bypass prefetching to avoid locking PHP process
+    const isSingleThreadDevServer = (window.location.port === '8000' || window.location.port === '8002') &&
+                                    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    if (isSingleThreadDevServer) {
         return;
     }
 
-    const prefetchedUrls = new Set();
-    let hoverTimer = null;
+    let idleCallbackId = null;
+    let idleTimerId = null;
 
-    const prefetch = (url) => {
-        if (!url || prefetchedUrls.has(url)) return;
-        if (!url.startsWith('/mobile') && !url.startsWith(window.location.origin + '/mobile')) return;
-        prefetchedUrls.add(url);
-
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.href = url;
-        link.as = 'document';
-        document.head.appendChild(link);
+    const cancelScheduledWarmup = () => {
+        if (idleCallbackId !== null && typeof cancelIdleCallback !== 'undefined') {
+            cancelIdleCallback(idleCallbackId);
+            idleCallbackId = null;
+        }
+        if (idleTimerId !== null) {
+            clearTimeout(idleTimerId);
+            idleTimerId = null;
+        }
     };
 
-    document.addEventListener('mouseover', (e) => {
-        const anchor = e.target.closest('a[href]');
-        if (anchor) {
-            clearTimeout(hoverTimer);
-            hoverTimer = setTimeout(() => {
-                prefetch(anchor.getAttribute('href'));
-            }, 300);
-        }
-    }, { passive: true });
+    const prefetch = (anchor) => {
+        if (!anchor) return;
+        const href = anchor.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+        try {
+            prefetchUrl(new URL(href, window.location.origin).href);
+        } catch (_) {}
+    };
 
-    document.addEventListener('mouseout', () => {
-        clearTimeout(hoverTimer);
-    }, { passive: true });
+    const warmCurrentTabs = () => {
+        idleCallbackId = null;
+        idleTimerId = null;
+        const urls = Array.from(document.querySelectorAll('#mobile-footer-container a[href]'))
+            .map(anchor => {
+                try {
+                    return new URL(anchor.getAttribute('href'), window.location.origin).href;
+                } catch (_) {
+                    return null;
+                }
+            })
+            .filter(Boolean);
+        prefetchUrlsSequentially(urls);
+    };
+
+    const scheduleWarmup = () => {
+        cancelScheduledWarmup();
+        if (typeof requestIdleCallback !== 'undefined') {
+            idleCallbackId = requestIdleCallback(warmCurrentTabs, {timeout: 1500});
+        } else {
+            idleTimerId = setTimeout(warmCurrentTabs, 700);
+        }
+    };
+
+    // A real touch/click takes precedence over background work.
+    document.addEventListener('pointerdown', () => {
+        cancelScheduledWarmup();
+        prioritizeNavigationRequest(window.location.href);
+    }, {passive: true});
+
+    document.addEventListener('mouseover', event => {
+        prefetch(event.target.closest('a[href]'));
+    }, {passive: true});
+
+    document.addEventListener('touchstart', event => {
+        prefetch(event.target.closest('a[href]'));
+    }, {passive: true});
+
+    window.addEventListener('mobile:navigated', scheduleWarmup);
+    scheduleWarmup();
 }
 
 if (document.readyState === 'loading') {

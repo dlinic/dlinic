@@ -61,11 +61,11 @@
                          data-name="{{ strtolower($product['name']) }}">
                         
                         <!-- صورة المنتج وشارة التوصية -->
-                        <div class="relative h-32 bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-2">
+                        <div class="relative h-32 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-center p-3">
                             @if (!empty($product['image']))
-                                <img src="{{ $product['image'] }}" alt="{{ $product['name'] }}" class="h-full w-full object-contain group-hover:scale-105 transition-transform" />
+                                <img src="{{ $product['image'] }}" alt="{{ $product['name'] }}" loading="lazy" onerror="this.onerror=null; this.src='/images/store/medical-supplies.svg';" class="h-full w-full object-contain group-hover:scale-105 transition-transform" />
                             @else
-                                <span class="material-symbols-outlined text-4xl text-clinic-muted">inventory_2</span>
+                                <img src="/images/store/medical-supplies.svg" alt="{{ $product['name'] }}" loading="lazy" class="h-full w-full object-contain group-hover:scale-105 transition-transform" />
                             @endif
                         </div>
 
@@ -204,6 +204,22 @@
                     });
                 }
 
+                function getStoreHeaders() {
+                    const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                    const clinicId = '{{ $clinic?->id ?? "" }}' || localStorage.getItem('myclinic_clinic_id') || '';
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+                    const headers = {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken
+                    };
+                    if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+                    if (clinicId && /^[1-9][0-9]*$/.test(String(clinicId))) headers['X-Clinic-ID'] = String(clinicId);
+                    return headers;
+                }
+
                 document.querySelectorAll('.add-to-cart-form').forEach(form => {
                     if (form.__bound) return;
                     form.__bound = true;
@@ -211,20 +227,33 @@
                         e.preventDefault();
                         const btn = form.querySelector('button[type="submit"]');
                         if (btn) btn.disabled = true;
+
+                        const productId = parseInt(form.querySelector('[name="product_id"]')?.value, 10);
+                        const quantity = parseInt(form.querySelector('[name="quantity"]')?.value || '1', 10);
+                        const clinicIdVal = form.querySelector('[name="clinic_id"]')?.value;
+
+                        const payload = {
+                            product_id: productId,
+                            quantity: quantity,
+                            clinic_id: clinicIdVal ? parseInt(clinicIdVal, 10) : undefined,
+                            _token: form.querySelector('[name="_token"]')?.value || '{{ csrf_token() }}'
+                        };
+
                         try {
-                            const formData = new FormData(form);
                             const res = await fetch(form.action, {
                                 method: 'POST',
-                                body: formData,
-                                headers: {
-                                    'X-Requested-With': 'XMLHttpRequest',
-                                    'Accept': 'application/json'
-                                }
+                                headers: getStoreHeaders(),
+                                credentials: 'same-origin',
+                                body: JSON.stringify(payload)
                             });
-                            if (res.ok) {
-                                const json = await res.json();
+                            const json = await res.json().catch(() => ({}));
+
+                            if (res.ok && json.success) {
                                 if (typeof json.cart_count !== 'undefined') {
                                     window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: json.cart_count } }));
+                                }
+                                if (window.showToast) {
+                                    window.showToast(json.message || 'تمت إضافة المنتج إلى السلة بنجاح.', 'success');
                                 }
                                 if (btn) {
                                     const origHtml = btn.innerHTML;
@@ -237,10 +266,24 @@
                                     }, 900);
                                 }
                             } else {
-                                form.submit();
+                                let errorMsg = json.message || 'تعذر إضافة المنتج إلى السلة.';
+                                if (json.errors && typeof json.errors === 'object') {
+                                    const firstKey = Object.keys(json.errors)[0];
+                                    if (firstKey && json.errors[firstKey] && json.errors[firstKey][0]) {
+                                        errorMsg = json.errors[firstKey][0];
+                                    }
+                                }
+                                if (window.showToast) {
+                                    window.showToast(errorMsg, 'error');
+                                }
+                                if (btn) btn.disabled = false;
                             }
                         } catch (err) {
-                            form.submit();
+                            console.error('Add to cart error:', err);
+                            if (window.showToast) {
+                                window.showToast('حدث خطأ في الاتصال أثناء إضافة المنتج.', 'error');
+                            }
+                            if (btn) btn.disabled = false;
                         }
                     });
                 });

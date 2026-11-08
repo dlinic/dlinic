@@ -6,7 +6,7 @@
         <div class="shrink-0 z-30">
             <x-mobile.header
                 :showBack="true"
-                backUrl="/mobile/appointments"
+                :backUrl="request('return_url', '/mobile/appointments')"
                 title="تذكرة الكشف والباركود"
                 subtitle="بيانات الحجز ورمز تسجيل الحضور"
                 :showMenu="true"
