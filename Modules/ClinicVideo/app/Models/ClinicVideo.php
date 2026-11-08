@@ -32,6 +32,8 @@ class ClinicVideo extends Model
         'saves_count',
         'uploaded_at',
         'expires_at',
+        'moderation_status',
+        'moderation_reason',
     ];
 
     protected $casts = [
@@ -144,6 +146,9 @@ class ClinicVideo extends Model
         return $query->where(function ($q) {
             $q->whereNull('expires_at')
               ->orWhere('expires_at', '>', now());
+        })->where(function ($q) {
+            $q->whereNull('moderation_status')
+              ->orWhere('moderation_status', '!=', 'banned');
         });
     }
 

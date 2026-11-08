@@ -85,6 +85,13 @@
     @if($resolvedClinicId)
         <meta name="clinic-id" content="{{ $resolvedClinicId }}">
     @endif
+    @php
+        $appConfigForMeta = $activeClinicForBranding?->app;
+        $appVersionMeta = $appConfigForMeta?->version ?? config('app.version', '1.0.0');
+        $appBuildMeta = $appConfigForMeta?->build_number ?? 1;
+    @endphp
+    <meta name="app-version" content="{{ $appVersionMeta }}">
+    <meta name="app-build-id" content="{{ $appBuildMeta }}">
     <meta name="theme-color" content="#020617">
     <meta name="color-scheme" content="light dark">
     <meta name="view-transition" content="same-origin">

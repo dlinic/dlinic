@@ -253,37 +253,41 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
     Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
     Route::get('/profile/insurance', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'insurance'])->name('profile.insurance');
-    Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->group(function () {
+        Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
+        Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
+    });
     Route::get('/profile/emergency-sos', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'emergencySos'])->name('profile.emergency-sos');
     Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
     Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
-    Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
     });
 
     // Section 4: Telehealth & Consultations Flow
-    Route::get('/video-waiting-room', function () {
-        return redirect()->route('mobile.telehealth.video-call');
-    })->name('video-waiting-room');
-    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
-    Route::get('/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('chat');
-    Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
-    Route::get('/telehealth/chat/messages', [\App\Http\Controllers\Mobile\TelehealthController::class, 'fetchMessages'])->name('telehealth.chat.messages');
-    Route::post('/telehealth/chat/send', [\App\Http\Controllers\Mobile\TelehealthController::class, 'sendMessage'])->name('telehealth.chat.send');
-    Route::get('/telehealth/chat/attachments/{messageId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'downloadChatAttachment'])->whereNumber('messageId')->name('telehealth.chat.attachment');
-    Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');
-    Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
-    Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
-    Route::post('/telehealth/qa/faqs/{id}/like', [\App\Http\Controllers\Mobile\TelehealthController::class, 'toggleLikeFaq'])->name('telehealth.qa.faqs.like');
-    Route::post('/telehealth/qa/faqs/{id}/view', [\App\Http\Controllers\Mobile\TelehealthController::class, 'incrementFaqView'])->name('telehealth.qa.faqs.view');
-    });
-    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
-        ->get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])
-        ->name('telehealth.qa');
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':video-consultations'])->group(function () {
+        Route::get('/video-waiting-room', function () {
+            return redirect()->route('mobile.telehealth.video-call');
+        })->name('video-waiting-room');
+        Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
+            Route::get('/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('chat');
+            Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
+            Route::get('/telehealth/chat/messages', [\App\Http\Controllers\Mobile\TelehealthController::class, 'fetchMessages'])->name('telehealth.chat.messages');
+            Route::post('/telehealth/chat/send', [\App\Http\Controllers\Mobile\TelehealthController::class, 'sendMessage'])->name('telehealth.chat.send');
+            Route::get('/telehealth/chat/attachments/{messageId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'downloadChatAttachment'])->whereNumber('messageId')->name('telehealth.chat.attachment');
+            Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');
+            Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
+            Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
+            Route::post('/telehealth/qa/faqs/{id}/like', [\App\Http\Controllers\Mobile\TelehealthController::class, 'toggleLikeFaq'])->name('telehealth.qa.faqs.like');
+            Route::post('/telehealth/qa/faqs/{id}/view', [\App\Http\Controllers\Mobile\TelehealthController::class, 'incrementFaqView'])->name('telehealth.qa.faqs.view');
+        });
+        Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
+            ->get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])
+            ->name('telehealth.qa');
 
-    // The same authorized room is accessible to its patient and assigned doctor.
-    Route::middleware(\App\Http\Middleware\EnsureTelehealthParticipantAccess::class)->group(function () {
-        Route::get('/telehealth/video-call/room/{roomId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call.room');
-        Route::get('/telehealth/video-call/{roomId?}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');
+        // The same authorized room is accessible to its patient and assigned doctor.
+        Route::middleware(\App\Http\Middleware\EnsureTelehealthParticipantAccess::class)->group(function () {
+            Route::get('/telehealth/video-call/room/{roomId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call.room');
+            Route::get('/telehealth/video-call/{roomId?}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'videoCall'])->name('telehealth.video-call');
+        });
     });
 
     // Telehealth Aliases & Fallback Redirects (Guarantees zero 404s)
@@ -303,25 +307,27 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // Navigation Shortcuts & Aliases (Prevents any 404 from deep links or drawer actions)
     Route::get('/waitlist', fn () => redirect()->route('mobile.booking.waitlist'))->name('waitlist');
     Route::get('/reports', fn () => redirect()->route('mobile.profile.lab-reports'))->name('reports');
-    Route::get('/tracker', fn () => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->get('/tracker', fn () => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
     Route::get('/nutrition', fn () => redirect()->route('mobile.profile.diet-instructions'))->name('nutrition');
     Route::get('/emergency', fn () => redirect()->route('mobile.profile.emergency-sos'))->name('emergency');
     Route::get('/branches', fn () => redirect()->route('mobile.doctor-profile'))->name('branches');
     Route::get('/referral', fn () => redirect()->route('mobile.profile.referral'))->name('referral');
 
     // Section 5: Clinic Store & Medical Supplies Flow
-    Route::get('/store', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'index'])->name('store');
-    Route::get('/store/product/{id?}', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'productDetails'])->name('store.product-details');
-    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
-        Route::get('/store/cart', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cart'])->name('store.cart');
-        Route::post('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'addToCart'])->name('store.cart.add');
-        Route::put('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'updateCartItem'])->name('store.cart.update');
-        Route::post('/store/wishlist', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'toggleFavorite'])->name('store.wishlist.toggle');
-        Route::post('/store/reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'saveReview'])->name('store.reviews.store');
-        Route::post('/store/checkout', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'checkout'])->name('store.checkout');
-        Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
-        Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
-        Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store'])->group(function () {
+        Route::get('/store', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'index'])->name('store');
+        Route::get('/store/product/{id?}', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'productDetails'])->name('store.product-details');
+        Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
+            Route::get('/store/cart', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cart'])->name('store.cart');
+            Route::post('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'addToCart'])->name('store.cart.add');
+            Route::put('/store/cart/items', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'updateCartItem'])->name('store.cart.update');
+            Route::post('/store/wishlist', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'toggleFavorite'])->name('store.wishlist.toggle');
+            Route::post('/store/reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'saveReview'])->name('store.reviews.store');
+            Route::post('/store/checkout', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'checkout'])->name('store.checkout');
+            Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
+            Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
+            Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
+        });
     });
 
     // Section 6: Doctor Admin Hub (24 Comprehensive Management Screens Protected by EnsureDoctorAdminAccess)
@@ -405,6 +411,8 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     // Phase 0: Design System & Foundation Showcase
     Route::view('/foundation', 'mobile.foundation')->name('foundation');
     Route::view('/ui-kit', 'mobile.ui-kit')->name('ui-kit');
+    Route::get('/suspended-preview', fn () => response()->view('mobile.clinic-suspended', ['clinic' => \App\Models\Clinic::first()]))->name('clinic-suspended.preview');
+    Route::get('/feature-disabled-preview', fn () => response()->view('mobile.feature-disabled', ['clinic' => \App\Models\Clinic::first(), 'featureKey' => 'video-consultations', 'featureName' => 'مكالمات الفيديو والاستشارات الطبية (Telehealth)']))->name('feature-disabled.preview');
 
     // Unified Mobile App Preview
     Route::view('/clinic-app', 'clinic_app.unified_app')->name('clinic-app.preview');

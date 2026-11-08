@@ -66,6 +66,22 @@ class EnsureMobilePatientAccess
 
             $clinicId = is_numeric($requestedClinicId) ? (int) $requestedClinicId : 1;
 
+            $devClinic = Clinic::find($clinicId);
+            if ($devClinic && $devClinic->status !== 'active') {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب.',
+                        'code' => 'CLINIC_SUSPENDED',
+                        'status' => $devClinic->status,
+                    ], 403);
+                }
+
+                return response()->view('mobile.clinic-suspended', [
+                    'clinic' => $devClinic,
+                ], 403);
+            }
+
             try {
                 if (\Illuminate\Support\Facades\Schema::hasTable('patients')) {
                     $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
@@ -147,6 +163,22 @@ class EnsureMobilePatientAccess
 
         $clinicId = (int) $requestedClinicId;
 
+        $targetClinic = Clinic::find($clinicId);
+        if ($targetClinic && $targetClinic->status !== 'active') {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب.',
+                    'code' => 'CLINIC_SUSPENDED',
+                    'status' => $targetClinic->status,
+                ], 403);
+            }
+
+            return response()->view('mobile.clinic-suspended', [
+                'clinic' => $targetClinic,
+            ], 403);
+        }
+
         if (! app()->environment('production')) {
             $patient->clinic_id = $clinicId;
             auth()->guard('patient')->setUser($patient);
@@ -165,7 +197,7 @@ class EnsureMobilePatientAccess
             abort(403, 'هذا الحساب غير مصرح له بالوصول إلى العيادة المطلوبة.');
         }
 
-        if (! Clinic::whereKey($clinicId)->where('status', 'active')->exists()) {
+        if (! $targetClinic) {
             abort(404, 'العيادة المطلوبة غير متاحة.');
         }
 

@@ -34,6 +34,8 @@ Route::get('/v1/clinic/privacy-policy/public', [ClinicPolicyController::class, '
 
 // Clinic App Config & Feature Flags
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
+Route::post('/v1/clinic-app/telemetry', [ClinicAppConfigController::class, 'reportTelemetry'])->name('api.v1.clinic-app.telemetry');
+Route::post('/v1/clinic-app/crash-report', [ClinicAppConfigController::class, 'reportCrash'])->name('api.v1.clinic-app.crash-report');
 
 // Doctor & Staff Protected Management APIs (Doctor or Staff with permission)
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {

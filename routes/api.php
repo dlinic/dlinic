@@ -50,3 +50,20 @@ Route::prefix('v1/telehealth/qa')->group(function () {
     Route::post('/faqs/{id}/view', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'incrementView'])->name('api.v1.telehealth.qa.faqs.view');
     Route::get('/my-questions', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'myQuestions'])->name('api.v1.telehealth.qa.my-questions');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Mobile App Versioning & Force Update Endpoint
+|--------------------------------------------------------------------------
+*/
+Route::get('v1/app/version-check', [\App\Http\Controllers\Api\AppVersionCheckController::class, 'check'])->name('api.v1.app.version-check');
+
+/*
+|--------------------------------------------------------------------------
+| Patient Disputes & Complaints Submission
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth:sanctum'])->prefix('v1/patient/disputes')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Api\PatientDisputeApiController::class, 'index'])->name('api.v1.patient.disputes.index');
+    Route::post('/', [\App\Http\Controllers\Api\PatientDisputeApiController::class, 'store'])->name('api.v1.patient.disputes.store');
+});

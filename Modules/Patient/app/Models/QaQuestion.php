@@ -32,6 +32,7 @@ class QaQuestion extends Model
         'status',
         'is_published',
         'is_anonymous',
+        'moderation_reason',
         'views_count',
         'likes_count',
         'shares_count',

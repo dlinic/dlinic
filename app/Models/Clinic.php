@@ -161,7 +161,28 @@ class Clinic extends Model
      */
     public function hasFeature(string $featureKey): bool
     {
-        $feature = Feature::where('key', $featureKey)->first();
+        $aliases = [
+            'telehealth' => 'video-consultations',
+            'store' => 'clinic-store',
+            'tracker' => 'health-tracker',
+            'chat' => 'medical-chat',
+            'queue' => 'smart-queue',
+        ];
+
+        $lookupKey = $aliases[$featureKey] ?? $featureKey;
+
+        $feature = Feature::where('key', $lookupKey)->first();
+        if (! $feature && isset($aliases[$featureKey])) {
+            $feature = Feature::where('key', $featureKey)->first();
+        }
+
+        if (! $feature) {
+            $flipped = array_search($featureKey, $aliases, true);
+            if ($flipped) {
+                $feature = Feature::where('key', $flipped)->first();
+            }
+        }
+
         if (! $feature) {
             return false;
         }
