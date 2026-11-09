@@ -79,7 +79,7 @@ class PatientProfileScreenTest extends TestCase
      */
     public function test_profile_sub_screens_are_reachable(): void
     {
-        // Section 3: Medical Records & Clinical Screens (All 9 Screens)
+        // Section 3: Medical Records & Clinical Screens (All 8 Screens)
         $this->get('/mobile/profile')->assertOk();
         $this->get('/mobile/profile/prescriptions')->assertOk();
         $this->get('/mobile/profile/lab-reports')->assertOk();
@@ -88,7 +88,6 @@ class PatientProfileScreenTest extends TestCase
         $this->get('/mobile/profile/medical-history')->assertOk();
         $this->get('/mobile/profile/family-members')->assertOk();
         $this->get('/mobile/profile/refill-request')->assertOk();
-        $this->get('/mobile/profile/emergency-sos')->assertOk();
 
         // Additional profile sub-screens
         $this->get('/mobile/profile/payment-methods')->assertOk();

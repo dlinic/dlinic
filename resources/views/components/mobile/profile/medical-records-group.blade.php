@@ -131,26 +131,5 @@
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
         </a>
-
-        <!-- 7. طوارئ العيادة والدعم العاجل -->
-        <a href="/mobile/profile/emergency-sos"
-           class="w-full p-3.5 flex items-center justify-between hover:bg-rose-500/5 active:scale-[0.99] transition-all group cursor-pointer">
-            <div class="flex items-center gap-3 min-w-0">
-                <div
-                    class="w-8 h-8 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 transition-transform animate-pulse">
-                    <span class="material-symbols-outlined text-[18px]">emergency</span>
-                </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-red-600 dark:text-red-400 block truncate">طوارئ العيادة والدعم العاجل</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">الخط الساخن، بروتوكول الإسعافات وأقرب مستشفى</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
-                    دعم 24/7
-                </span>
-                <span class="material-symbols-outlined text-[18px] text-red-500 group-hover:-translate-x-1 transition-transform">chevron_left</span>
-            </div>
-        </a>
     </div>
 </div>

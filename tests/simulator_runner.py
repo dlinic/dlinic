@@ -147,9 +147,7 @@ async def run_journey():
         ("/mobile/workspaces", "Workspaces / Multi-clinics"),
         # 14. Booking Wizard
         ("/mobile/booking", "Booking Wizard"),
-        # 15. Home Visit Booking
-        ("/mobile/booking/home-visit", "Home Visit Booking"),
-        # 16. Booking Payment
+        # 15. Booking Payment
         ("/mobile/booking/payment", "Payment Screen"),
         # 17. Booking Success
         ("/mobile/booking/success", "Booking Success"),
@@ -166,7 +164,6 @@ async def run_journey():
         ("/mobile/profile/payment-methods", "Payment Methods"),
         ("/mobile/profile/blood-pressure", "Blood Pressure Log"),
         ("/mobile/profile/diet-instructions", "Diet Instructions"),
-        ("/mobile/profile/emergency-sos", "Emergency SOS"),
         ("/mobile/profile/insurance", "Insurance Cards"),
     ]
 

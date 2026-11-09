@@ -99,9 +99,6 @@
 - [x] **06_DoctorStoryVideoScreen (استوري وفيديوهات الطبيب)**
   - View: `resources/views/mobile/booking/doctor-stories.blade.php`
   - Route: `/mobile/booking/doctor-stories`
-- [x] **07_HomeVisitBookingScreen (طلب الكشف المنزلي)**
-  - View: `resources/views/mobile/booking/home-visit.blade.php`
-  - Route: `/mobile/booking/home-visit`
 - [x] **08_BookingPaymentScreen (سداد وحجز الكشف أونلاين)**
   - View: `resources/views/mobile/booking/payment.blade.php`
   - Route: `/mobile/booking/payment`
@@ -127,7 +124,7 @@
 ---
 
 ### القسم 3: 🩺 الملف الطبي والتحاليل والمتابعة (Clinical & Medical Records)
-*الحالة: مكتمل بنسبة 100% (9 شاشات)*
+*الحالة: مكتمل بنسبة 100% (8 شاشات)*
 
 - [x] **01_PatientProfileMedicalHistory (الملف الطبي والتاريخ المرضي)**
   - View: `resources/views/mobile/profile/index.blade.php`
@@ -153,9 +150,6 @@
 - [x] **08_MedicationRefillRequest (طلب إعادة تكرار الروشتة)**
   - View: `resources/views/mobile/profile/refill-request.blade.php`
   - Route: `/mobile/profile/refill-request`
-- [x] **09_EmergencySOSTriageScreen (طوارئ القلب والدعم العاجل)**
-  - View: `resources/views/mobile/profile/emergency-sos.blade.php`
-  - Route: `/mobile/profile/emergency-sos`
 
 ---
 

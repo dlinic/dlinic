@@ -12,6 +12,13 @@ class OtpSenderService
      */
     public function send(string $phone, string $code, string $channel = 'whatsapp'): bool
     {
+        // 1. Anti-Spam Gate: Check if the phone is blacklisted
+        if (\Illuminate\Support\Facades\Schema::hasTable('blocked_phones') && \App\Models\BlockedPhone::isBlocked($phone)) {
+            Log::warning('OTP dispatch blocked due to spam/blacklist policy.', ['phone' => $phone]);
+
+            return false;
+        }
+
         $ttlMinutes = max(1, (int) config('auth.otp_ttl_minutes', 5));
         $message = "رمز التحقق الخاص بك لتسجيل الدخول إلى تطبيق العيادة هو: {$code}. الرمز صالح لمدة {$ttlMinutes} دقائق.";
 

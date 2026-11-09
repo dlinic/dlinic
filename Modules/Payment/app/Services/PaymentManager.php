@@ -213,6 +213,11 @@ class PaymentManager
         ];
 
         try {
+            // 0. Live Verification: Check if clinic has online payments enabled and configured
+            if (! $clinic->hasOnlinePaymentsEnabled()) {
+                return $methods;
+            }
+
             // 1. Resolve active gateways: Check Doctor-specific gateways first, then clinic-level gateways
             /** @var \Illuminate\Support\Collection<int, ClinicPaymentGateway> $gateways */
             $gateways = collect();

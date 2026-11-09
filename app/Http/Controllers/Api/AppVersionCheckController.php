@@ -33,6 +33,11 @@ class AppVersionCheckController extends Controller
             ->orderByRaw("CASE WHEN app_type = ? THEN 1 ELSE 2 END", [$appType])
             ->first();
 
+        $isMaintenance = \App\Models\PlatformSetting::isMaintenanceMode();
+        $isBypassed = \App\Models\PlatformSetting::isBypassed($request);
+        $maintenanceActive = $isMaintenance && ! $isBypassed;
+        $maintenanceMessage = $maintenanceActive ? \App\Models\PlatformSetting::getMaintenanceMessage() : null;
+
         if (! $versionRule) {
             return response()->json([
                 'success' => true,
@@ -45,11 +50,15 @@ class AppVersionCheckController extends Controller
                     'store_url'             => null,
                     'title'                 => null,
                     'message'               => null,
+                    'maintenance_mode'      => $maintenanceActive,
+                    'maintenance_message'   => $maintenanceMessage,
                 ],
             ]);
         }
 
         $result = $versionRule->evaluateUpdate($clientVersion);
+        $result['maintenance_mode'] = $maintenanceActive;
+        $result['maintenance_message'] = $maintenanceMessage;
 
         return response()->json([
             'success' => true,

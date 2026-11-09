@@ -48,6 +48,15 @@ class ClinicStaff extends Authenticatable
         'last_login_at',
         'locale',
         'theme_mode',
+        'medical_syndicate_number',
+        'syndicate_card_path',
+        'medical_license_number',
+        'medical_license_path',
+        'facility_license_path',
+        'kyc_status',
+        'kyc_notes',
+        'kyc_verified_at',
+        'kyc_verified_by',
     ];
 
     protected $hidden = [

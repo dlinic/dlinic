@@ -82,7 +82,6 @@
   - [ ] `04_DoctorCertificatesAwardsScreen` (الشهادات والاعتمادات الطبية)
   - [ ] `05_DoctorStoryVideoScreen` (استوري وفيديوهات الطبيب)
   - [x] `06_BookingScreen` (حجز كشف وموعد بالعيادة) -> `/mobile/booking`
-  - [ ] `07_HomeVisitBookingScreen` (طلب الكشف والزيارة المنزلية)
   - [ ] `08_BookingPaymentScreen` (سداد وحجز الكشف أونلاين)
   - [ ] `09_BookingSuccessScreen` (تأكيد الحجز بنجاح)
   - [ ] `10_AppointmentDetailsScreen` (تذكرة الكشف والباركود)
@@ -101,7 +100,6 @@
   - [x] `06_AllergiesChronicDiseases` (سجل الحساسية والأمراض المزمنة) -> `/mobile/profile/medical-history`
   - [x] `07_FamilyMembersHealthScreen` (ملفات أفراد العائلة) -> `/mobile/profile/family-members`
   - [x] `08_MedicationRefillRequest` (طلب إعادة تكرار الروشتة) -> `/mobile/profile/refill-request`
-  - [x] `09_EmergencySOSTriageScreen` (طوارئ القلب والدعم العاجل) -> `/mobile/profile/emergency-sos`
 - [ ] **القسم 4: 💬 الاستشارات والتطبيب عن بُعد (Telehealth & Chat)** [0/7]
 - [ ] **القسم 5: 🛍️ متجر مستلزمات ومنتجات العيادة (Clinic Medical Store)** [0/4]
 - [ ] **القسم 6: 👤 الحساب الشخصي وإعدادات المريض (Profile & Settings)** [0/11]

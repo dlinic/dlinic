@@ -112,15 +112,6 @@ class PatientSubScreensController extends Controller
     }
 
     /**
-     * 12. Emergency SOS & Pediatric Triage Screen
-     */
-    public function emergencySos(\Illuminate\Http\Request $request): View
-    {
-        $data = $this->subScreensService->getEmergencySosData($request);
-        return view('mobile.profile.emergency-sos', compact('data'));
-    }
-
-    /**
      * Handle updating patient profile.
      */
     public function updateProfile(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse

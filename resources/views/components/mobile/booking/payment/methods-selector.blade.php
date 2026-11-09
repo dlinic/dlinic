@@ -38,6 +38,19 @@
         </span>
     </div>
 
+    @if($paymobMethods->isEmpty())
+        <!-- Live Alert: Online Gateway Not Configured or Disabled for this Clinic -->
+        <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-right space-y-1">
+            <div class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-black">
+                <span class="material-symbols-outlined text-[16px]">info</span>
+                <span>الدفع المتاح حالياً: نقداً في مقر العيادة (كاش)</span>
+            </div>
+            <p class="text-[10px] text-clinic-muted leading-relaxed font-semibold">
+                بوابة الدفع الإلكتروني غير مربوطة أو غير مفعلة لهذه العيادة حالياً. يتم تأكيد الحجز مباشرة وسداد الرسوم لموظف الاستقبال عند الحضور.
+            </p>
+        </div>
+    @endif
+
     <!-- 🔹 Unified Single Vertical List (تحت بعض) -->
     <div class="space-y-2.5" id="payment-methods-list">
         @php
