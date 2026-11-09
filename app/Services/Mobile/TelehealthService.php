@@ -3,7 +3,6 @@
 namespace App\Services\Mobile;
 
 use App\Models\Clinic;
-use Modules\Patient\Services\PatientQaService;
 use Modules\VideoCall\Models\VideoCall;
 use Modules\VideoCall\Services\VideoCallAuthorizationService;
 
@@ -112,32 +111,7 @@ class TelehealthService
                     foreach ($dbMessages as $msg) {
                         $attachmentUrl = null;
                         if (! empty($msg->attachment_path)) {
-                            if ($msg->type === 'voice') {
-                                $rawBinary = null;
-                                if (\Illuminate\Support\Facades\Storage::disk('local')->exists($msg->attachment_path)) {
-                                    $rawBinary = \Illuminate\Support\Facades\Storage::disk('local')->get($msg->attachment_path);
-                                } elseif (\Illuminate\Support\Facades\Storage::disk('public')->exists($msg->attachment_path)) {
-                                    $rawBinary = \Illuminate\Support\Facades\Storage::disk('public')->get($msg->attachment_path);
-                                } elseif (file_exists(public_path('images/'.$msg->attachment_path))) {
-                                    $rawBinary = file_get_contents(public_path('images/'.$msg->attachment_path));
-                                }
-
-                                if ($rawBinary) {
-                                    $ext = strtolower(pathinfo($msg->attachment_path, PATHINFO_EXTENSION));
-                                    $mime = match ($ext) {
-                                        'mp4', 'm4a' => 'audio/mp4',
-                                        'aac' => 'audio/aac',
-                                        'ogg', 'oga' => 'audio/ogg',
-                                        'wav' => 'audio/wav',
-                                        default => 'audio/webm',
-                                    };
-                                    $attachmentUrl = 'data:'.$mime.';base64,'.base64_encode($rawBinary);
-                                } else {
-                                    $attachmentUrl = asset('images/'.$msg->attachment_path);
-                                }
-                            } else {
-                                $attachmentUrl = asset('images/'.$msg->attachment_path);
-                            }
+                            $attachmentUrl = route('mobile.telehealth.chat.attachment', ['messageId' => $msg->id, 'inline' => 1]);
                         }
 
                         $isVideo = ! empty($msg->file_name) && preg_match('/\.(mp4|webm|mov|3gp|mkv)$/i', $msg->file_name);
@@ -172,7 +146,8 @@ class TelehealthService
                     ->whereIn('status', ['confirmed', 'scheduled', 'pending'])
                     ->orderBy('appointment_date')
                     ->first();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $contextNotice = $upcomingAppointment
@@ -263,7 +238,8 @@ class TelehealthService
             if ($upcomingApt->status === 'confirmed' && ! $upcomingVideo) {
                 try {
                     $upcomingVideo = app(\Modules\VideoCall\Services\VideoCallBookingService::class)->createForAppointment($upcomingApt);
-                } catch (\Throwable) {}
+                } catch (\Throwable) {
+                }
             }
 
             $isReady = $upcomingApt->status === 'confirmed' && $isToday && (bool) $upcomingVideo;

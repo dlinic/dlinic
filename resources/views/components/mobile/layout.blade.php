@@ -109,9 +109,6 @@
                 --clinic-primary-ghost: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.06);
                 --clinic-primary-light: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.10);
                 --clinic-primary-ring: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.25);
-                @if(!empty($activeClinicForBranding->secondary_color) && $activeClinicForBranding->secondary_color !== 'default')
-                    --clinic-border: {{ $activeClinicForBranding->secondary_color }};
-                @endif
             }
         </style>
     @endif

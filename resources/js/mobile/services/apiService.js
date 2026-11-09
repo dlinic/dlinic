@@ -543,6 +543,18 @@ export const authService = {
             error.errors = result?.errors;
             throw error;
         }
+
+        // Session regeneration rotates Laravel's CSRF token. Update the live shell
+        // before SPA navigation so Blade screens send the token for the new session.
+        if (typeof result.csrf_token === 'string' && result.csrf_token) {
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            if (csrfMeta) csrfMeta.setAttribute('content', result.csrf_token);
+            if (window.Laravel) window.Laravel.csrfToken = result.csrf_token;
+            document.querySelectorAll('input[name="_token"]').forEach(input => {
+                input.value = result.csrf_token;
+            });
+        }
+
         return result;
     },
 

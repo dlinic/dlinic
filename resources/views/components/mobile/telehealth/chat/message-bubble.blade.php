@@ -36,7 +36,11 @@
     <div class="{{ $isPatient ? 'bg-gradient-to-r from-[#0084FF] via-[#0091FF] to-[#00A3FF] text-white rounded-2xl rounded-bl-xs shadow-xs shadow-blue-500/20' : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-slate-900 dark:text-slate-100 rounded-2xl rounded-br-xs border border-clinic-border/40 shadow-2xs' }} p-3 space-y-2 min-w-0 max-w-full">
 
         {{-- 🎙️ 1. تسجيل صوتي بنمط ماسنجر --}}
-        @if ($type === 'voice' && !empty($attachmentUrl))
+        @if ($type === 'sticker' && !empty($text))
+            <div class="text-5xl leading-none text-center py-1" role="img" aria-label="ملصق">{{ $text }}</div>
+
+        {{-- 🎙️ 1. تسجيل صوتي بنمط ماسنجر --}}
+        @elseif ($type === 'voice' && !empty($attachmentUrl))
             <div class="custom-voice-player flex items-center gap-2.5 py-1 min-w-[210px] max-w-full"
                  data-voice-player="true"
                  data-audio-src="{{ $attachmentUrl }}">
@@ -68,7 +72,7 @@
         {{-- 📎 2. فيديو طبي بنمط ماسنجر --}}
         @elseif ($isVideo && !empty($attachmentUrl))
             <div class="relative rounded-2xl overflow-hidden max-w-full bg-black/80 my-1 shadow-xs border border-white/10">
-                <video src="{{ $attachmentUrl }}"
+                <video data-chat-attachment-src="{{ $attachmentUrl }}"
                        controls
                        playsinline
                        preload="metadata"
@@ -80,8 +84,11 @@
             @if ($isImage)
                 <!-- كارت الصورة بنمط ماسنجر يفتح في عارض الصور المكبرة -->
                 <div class="relative group rounded-xl overflow-hidden border border-white/20 cursor-pointer max-w-full bg-black/10"
-                     onclick="window.openChatLightbox && window.openChatLightbox('{{ $attachmentUrl }}', '{{ addslashes($filename ?: 'صورة طبية') }}', '{{ addslashes($text ?? '') }}', '{{ $time }}')">
-                    <img src="{{ $attachmentUrl }}"
+                     data-chat-lightbox-url="{{ $attachmentUrl }}"
+                     data-chat-lightbox-title="{{ $filename ?: 'صورة طبية' }}"
+                     data-chat-lightbox-caption="{{ $text ?? '' }}"
+                     data-chat-lightbox-time="{{ $time }}">
+                    <img data-chat-attachment-src="{{ $attachmentUrl }}"
                          alt="{{ $filename ?: 'صورة مرفقة' }}"
                          class="max-w-full max-h-56 object-cover rounded-xl transition-transform duration-200 group-hover:scale-102"
                          loading="lazy" />
@@ -93,7 +100,8 @@
             @else
                 <!-- كارت مستند تقرير / تحليل PDF أو DOC مع تنزيل فوري بنمط ماسنجر -->
                 <div class="chat-doc-card {{ $isPatient ? 'bg-white/20 hover:bg-white/25 text-white' : 'bg-clinic-card hover:bg-clinic-primary/10 text-clinic-text' }} p-3 rounded-2xl flex items-center justify-between gap-3 border border-current/15 transition-all active:scale-98 cursor-pointer shadow-xs"
-                     onclick="window.downloadFileDirectly && window.downloadFileDirectly('{{ $attachmentUrl }}', '{{ addslashes($filename ?: 'medical-document.pdf') }}')"
+                     data-chat-download-url="{{ $attachmentUrl }}"
+                     data-chat-download-filename="{{ $filename ?: 'medical-document.pdf' }}"
                      title="انقر لتنزيل وحفظ المستند">
                     <div class="w-10 h-10 rounded-xl {{ $isPdf ? 'bg-rose-500 text-white' : ($isDoc ? 'bg-blue-600 text-white' : ($isXls ? 'bg-emerald-600 text-white' : 'bg-clinic-primary text-white')) }} flex flex-col items-center justify-center shrink-0 shadow-2xs">
                         <span class="text-[9px] font-black uppercase tracking-wider leading-none">{{ $isPdf ? 'PDF' : ($isDoc ? 'DOC' : ($isXls ? 'XLS' : 'FILE')) }}</span>
@@ -111,7 +119,7 @@
         @endif
 
         {{-- 💬 3. النص المكتوب (مع دعم الأسطر المتعددة بنمط ماسنجر) --}}
-        @if (!empty($text))
+        @if (!empty($text) && $type !== 'sticker')
             <p class="text-xs font-medium leading-relaxed whitespace-pre-wrap break-words {{ $isPatient ? 'text-white' : 'text-slate-800 dark:text-slate-100' }}">{{ $text }}</p>
         @endif
 

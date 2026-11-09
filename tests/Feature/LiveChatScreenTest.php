@@ -12,6 +12,7 @@ use Tests\TestCase;
 class LiveChatScreenTest extends TestCase
 {
     use RefreshDatabase;
+
     /**
      * Test Live Chat Screen renders successfully without direct call buttons and with booking CTA.
      */
@@ -31,6 +32,13 @@ class LiveChatScreenTest extends TestCase
         $response->assertSee('بنك الأسئلة (FAQ)');
         $response->assertSee('اكتب استفسارك الطبي هنا...');
         $response->assertSee('chat-recording-bar');
+        $response->assertSee('btn-open-stickers');
+        $response->assertSee('multiple');
+        $response->assertSee('chatPollInFlight');
+        $response->assertSee('scheduleChatPolling(20000)');
+        $response->assertDontSee('setInterval(pollNewMessages, 2500)');
+        $response->assertDontSee('autofocus');
+        $response->assertSee('chatInput?.blur()');
         $response->assertDontSee('أهلاً بك يا أستاذ محمد');
     }
 
@@ -196,6 +204,12 @@ class LiveChatScreenTest extends TestCase
         $response = $this->get("/mobile/telehealth/chat/attachments/{$message->id}?token={$token}&clinic_id={$clinic->id}");
 
         $response->assertOk();
+
+        $jsonPreview = $this->get("/mobile/telehealth/chat/attachments/{$message->id}?token={$token}&clinic_id={$clinic->id}&format=json");
+        $jsonPreview->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('filename', 'test-doc.pdf');
+        $this->assertStringStartsWith('data:application/pdf;base64,', $jsonPreview->json('data_url'));
     }
 
     /**
@@ -344,5 +358,86 @@ class LiveChatScreenTest extends TestCase
             ->assertJsonPath('messages.1.filename', 'medical_report.pdf')
             ->assertJsonPath('messages.2.type', 'video')
             ->assertJsonPath('messages.2.filename', 'scan_recording.mp4');
+    }
+
+    public function test_patient_can_send_three_images_and_multiple_media_as_multipart_uploads(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')->post('/mobile/telehealth/chat/send', [
+            'type' => 'attachment',
+            'message' => 'صور التحاليل مرفقة',
+            'files' => [
+                \Illuminate\Http\UploadedFile::fake()->image('scan-1.jpg'),
+                \Illuminate\Http\UploadedFile::fake()->image('scan-2.jpg'),
+                \Illuminate\Http\UploadedFile::fake()->image('scan-3.jpg'),
+                \Illuminate\Http\UploadedFile::fake()->create('report.pdf', 20, 'application/pdf'),
+                \Illuminate\Http\UploadedFile::fake()->create('scan-video.mp4', 30, 'video/mp4'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(5, 'messages')
+            ->assertJsonPath('messages.0.filename', 'scan-1.jpg')
+            ->assertJsonPath('messages.1.filename', 'scan-2.jpg')
+            ->assertJsonPath('messages.2.filename', 'scan-3.jpg')
+            ->assertJsonPath('messages.0.text', 'صور التحاليل مرفقة')
+            ->assertJsonPath('messages.3.filename', 'report.pdf')
+            ->assertJsonPath('messages.4.type', 'video');
+
+        $firstImage = $response->json('messages.0');
+        $this->assertStringContainsString('/mobile/telehealth/chat/attachments/', $firstImage['attachment_url']);
+        $this->assertStringContainsString('inline=1', $firstImage['attachment_url']);
+
+        $inlineResponse = $this->actingAs($patient, 'patient')->get($firstImage['attachment_url']);
+        $inlineResponse->assertOk();
+        $this->assertStringContainsString('inline', (string) $inlineResponse->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('image/', (string) $inlineResponse->headers->get('Content-Type'));
+    }
+
+    public function test_patient_can_send_a_sticker_message(): void
+    {
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/telehealth/chat/send', [
+                'message' => '🩺',
+                'type' => 'sticker',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message.type', 'sticker')
+            ->assertJsonPath('message.text', '🩺');
+
+        $this->assertDatabaseHas('chat_messages', [
+            'sender_type' => 'patient',
+            'type' => 'sticker',
+            'message' => '🩺',
+        ]);
+    }
+
+    public function test_empty_attachment_messages_and_unknown_stickers_are_rejected(): void
+    {
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $emptyAttachment = $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/telehealth/chat/send', ['type' => 'attachment']);
+        $emptyAttachment->assertUnprocessable();
+
+        $unknownSticker = $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/telehealth/chat/send', ['type' => 'sticker', 'message' => '<script>bad</script>']);
+        $unknownSticker->assertUnprocessable();
+
+        $this->assertDatabaseMissing('chat_messages', [
+            'sender_type' => 'patient',
+            'message' => '<script>bad</script>',
+        ]);
     }
 }

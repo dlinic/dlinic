@@ -39,6 +39,8 @@ class SyncNativeAndroidConfigTest extends TestCase
 
         $content = (string) file_get_contents($file);
         $this->assertStringContainsString('override fun onPermissionRequest(request: PermissionRequest)', $content);
+        $this->assertStringContainsString('override fun onShowFileChooser(', $content);
+        $this->assertStringContainsString('activity.handleFileChooser(filePathCallback, fileChooserParams)', $content);
         $this->assertStringNotContainsString('Log.d("$TAG-Headers", "📋 $key: $value")', $content);
     }
 
@@ -49,6 +51,8 @@ class SyncNativeAndroidConfigTest extends TestCase
 
         $content = (string) file_get_contents($file);
         $this->assertStringContainsString('fun requestCameraPermissionForWeb(request: PermissionRequest)', $content);
+        $this->assertStringContainsString('Intent.EXTRA_ALLOW_MULTIPLE', $content);
+        $this->assertStringContainsString('data.clipData', $content);
         $this->assertStringContainsString('cameraPermissionRequestCode ->', $content);
         $this->assertStringNotContainsString('Log.d("OAuth", "🔐 OAuth callback query: ${uri.query}")', $content);
         $this->assertStringNotContainsString('Log.d("OAuth", "✅ OAuth authorization code received: ${code.take(10)}...")', $content);
@@ -67,7 +71,7 @@ class SyncNativeAndroidConfigTest extends TestCase
         ];
 
         foreach ($files as $relPath) {
-            $path = $baseDir . '/' . $relPath;
+            $path = $baseDir.'/'.$relPath;
             $this->assertFileExists($path);
             $content = (string) file_get_contents($path);
 

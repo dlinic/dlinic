@@ -262,10 +262,6 @@
                     document.documentElement.style.setProperty('--clinic-primary-light', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.10)`);
                     document.documentElement.style.setProperty('--clinic-primary-ghost', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.05)`);
                     document.documentElement.style.setProperty('--clinic-primary-ring', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.25)`);
-                    if (secondaryColor && secondaryColor !== 'default') {
-                        document.documentElement.style.setProperty('--clinic-border', secondaryColor);
-                    }
-
                     // Update live preview elements
                     const previewHeader = document.getElementById('preview-header-bar');
                     if (previewHeader) previewHeader.style.backgroundColor = primaryColor;

@@ -13,6 +13,7 @@ use App\Models\Patient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Modules\Chat\Http\Requests\StartConversationRequest;
 use Modules\Chat\Http\Resources\ChatConversationResource;
 use Modules\Chat\Http\Resources\ChatMessageResource;
@@ -137,10 +138,111 @@ class ChatController extends Controller
             return response()->json(['success' => false, 'message' => 'غير مصرح لك بالوصول لهذه المحادثة.'], 403);
         }
 
+        $validated = $request->validated();
+        if (($validated['type'] ?? null) === 'sticker'
+            && ! in_array($validated['message'] ?? '', ['😊', '😍', '🥰', '👍', '👏', '🙏', '❤️', '🌷', '🩺', '💊', '🌡️', '🤒'], true)) {
+            return response()->json(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
+        }
+
+        $base64Attachments = $validated['attachments'] ?? [];
+        if ($base64Attachments === [] && ! empty($validated['attachment_data'])) {
+            $base64Attachments = [[
+                'data' => $validated['attachment_data'],
+                'name' => $validated['attachment_name'] ?? null,
+                'size' => $validated['attachment_size'] ?? null,
+            ]];
+        }
+
+        if ($base64Attachments !== []) {
+            $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
+            $maxFileBytes = 25 * 1024 * 1024;
+            $maxTotalBytes = 50 * 1024 * 1024;
+            $totalBytes = 0;
+            $savedMessages = [];
+
+            foreach ($base64Attachments as $index => $attachment) {
+                $dataUrl = (string) ($attachment['data'] ?? '');
+                if (! preg_match('/^data:([a-z0-9.+\-]+\/[a-z0-9.+\-]+)(?:;[a-z0-9=.+_-]+)*;base64,(.*)$/is', $dataUrl, $matches)) {
+                    return response()->json(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                }
+
+                $mimeType = strtolower($matches[1]);
+                $decodedData = base64_decode($matches[2], true);
+                if ($decodedData === false || $decodedData === '') {
+                    return response()->json(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                }
+
+                $fileBytes = strlen($decodedData);
+                $totalBytes += $fileBytes;
+                if ($fileBytes > $maxFileBytes || $totalBytes > $maxTotalBytes) {
+                    return response()->json(['success' => false, 'message' => 'الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.'], 422);
+                }
+
+                $fileName = basename(trim((string) ($attachment['name'] ?? '')));
+                $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                if ($extension === '') {
+                    $extension = match ($mimeType) {
+                        'image/jpeg', 'image/jpg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/webp' => 'webp',
+                        'application/pdf' => 'pdf',
+                        'video/mp4' => 'mp4',
+                        'video/webm' => 'webm',
+                        'video/quicktime' => 'mov',
+                        'audio/webm' => 'webm',
+                        'audio/mp4', 'audio/m4a' => 'm4a',
+                        'audio/aac' => 'aac',
+                        'audio/ogg', 'audio/oga' => 'ogg',
+                        'audio/wav', 'audio/x-wav' => 'wav',
+                        default => '',
+                    };
+                    $fileName = $extension ? 'attachment.'.$extension : 'attachment';
+                }
+                if (! in_array($extension, $allowedExtensions, true)) {
+                    return response()->json(['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.'], 422);
+                }
+
+                $messageType = match (true) {
+                    str_starts_with($mimeType, 'video/') || in_array($extension, ['mp4', 'mov', 'avi', 'mkv', '3gp', '3gpp'], true) => 'video',
+                    str_starts_with($mimeType, 'audio/') || in_array($extension, ['mp3', 'm4a', 'wav', 'ogg', 'oga', 'aac', 'amr', 'webm', 'weba'], true) => 'voice',
+                    default => 'attachment',
+                };
+                $folder = $messageType === 'voice' ? 'chat/voices' : 'chat/attachments';
+                $attachmentPath = $folder.'/'.Str::random(40).'.'.$extension;
+                Storage::disk('public')->put($attachmentPath, $decodedData);
+                Storage::disk('local')->put($attachmentPath, $decodedData);
+                $fileSize = $fileBytes >= 1048576
+                    ? number_format($fileBytes / 1048576, 2).' MB'
+                    : number_format($fileBytes / 1024, 1).' KB';
+
+                $result = $this->chatService->sendMessage($conversation, $user, [
+                    'message' => $index === 0 ? ($validated['message'] ?? null) : null,
+                    'type' => $messageType,
+                    'attachment_path' => $attachmentPath,
+                    'file_name' => $fileName,
+                    'file_size' => $fileSize,
+                    'duration' => $messageType === 'voice' ? ($validated['duration'] ?? null) : null,
+                ]);
+                $savedMessages[] = $result['data'];
+            }
+
+            $serializedMessages = array_map(
+                fn ($savedMessage) => (new ChatMessageResource($savedMessage))->resolve($request),
+                $savedMessages
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'تم إرسال الرسالة بنجاح.',
+                'data' => $serializedMessages[0],
+                'messages' => $serializedMessages,
+            ], 201);
+        }
+
         $result = $this->chatService->sendMessage(
             $conversation,
             $user,
-            $request->validated()
+            $validated
         );
 
         $savedMessage = $result['data'] ?? $result['message'];
@@ -172,7 +274,7 @@ class ChatController extends Controller
         return response()->json(['success' => true, 'message' => 'تم تحديد الرسائل كمقروءة.']);
     }
 
-    public function downloadAttachment(Request $request, int $id, int $messageId): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function downloadAttachment(Request $request, int $id, int $messageId): JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $user = $this->resolveUser($request);
         $conversation = ChatConversation::findOrFail($id);
@@ -181,15 +283,28 @@ class ChatController extends Controller
         $message = \App\Models\ChatMessage::query()
             ->where('chat_conversation_id', $conversation->id)
             ->whereKey($messageId)
-            ->whereIn('type', ['voice', 'attachment'])
+            ->whereIn('type', ['voice', 'attachment', 'video'])
             ->whereNotNull('attachment_path')
             ->firstOrFail();
         abort_unless(Storage::disk('local')->exists($message->attachment_path), 404);
 
+        $mimeType = Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream';
+        if ($message->type === 'voice' && strtolower(pathinfo($message->attachment_path, PATHINFO_EXTENSION)) === 'webm') {
+            $mimeType = 'audio/webm';
+        }
+        if ($request->query('format') === 'json') {
+            return response()->json([
+                'success' => true,
+                'filename' => $message->file_name,
+                'mime_type' => $mimeType,
+                'data_url' => 'data:'.$mimeType.';base64,'.base64_encode(Storage::disk('local')->get($message->attachment_path)),
+            ], 200, ['Cache-Control' => 'private, no-store']);
+        }
+
         return Storage::disk('local')->response(
             $message->attachment_path,
             null,
-            ['Content-Type' => Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream']
+            ['Content-Type' => $mimeType]
         );
     }
 

@@ -8,6 +8,7 @@ use App\Models\Patient;
 use App\Models\Specialty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -34,6 +35,7 @@ class ChatMessageApiTest extends TestCase
 
         Event::fake([\App\Events\Chat\MessageSent::class]);
         Storage::fake('public');
+        Storage::fake('local');
 
         $specialty = Specialty::firstOrCreate(
             ['name' => 'طب عام'],
@@ -86,6 +88,49 @@ class ChatMessageApiTest extends TestCase
             'type' => 'text',
             'message' => 'مساء الخير، هل يمكن استشارة الطبيب؟',
         ]);
+    }
+
+    public function test_clinic_staff_can_send_text_reply(): void
+    {
+        Bus::fake([\App\Jobs\SendChatMessagePushNotification::class]);
+
+        $role = \App\Models\Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'طبيب',
+        ]);
+        $doctor = \App\Models\ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
+            'name' => 'د. أحمد خليل',
+            'phone' => '0101'.rand(1000000, 9999999),
+            'password' => bcrypt('password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+        Sanctum::actingAs($doctor, ['clinic:'.$this->clinic->id]);
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
+                'type' => 'text',
+                'message' => 'تمت مراجعة رسالتك وسأتابع معك.',
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.sender_type', 'staff')
+            ->assertJsonPath('data.type', 'text')
+            ->assertJsonPath('data.message', 'تمت مراجعة رسالتك وسأتابع معك.');
+
+        $this->assertDatabaseHas('chat_messages', [
+            'chat_conversation_id' => $this->conversation->id,
+            'sender_type' => 'staff',
+            'type' => 'text',
+            'message' => 'تمت مراجعة رسالتك وسأتابع معك.',
+        ]);
+
+        Bus::assertDispatched(\App\Jobs\SendChatMessagePushNotification::class, fn ($job) => $job->conversationId === $this->conversation->id
+            && $job->messageId === $response->json('data.id')
+        );
     }
 
     /**
@@ -150,6 +195,100 @@ class ChatMessageApiTest extends TestCase
             'type' => 'attachment',
             'file_name' => 'Lab_Lipid_Profile.pdf',
         ]);
+    }
+
+    public function test_patient_can_send_multiple_json_attachments_and_preview_safely(): void
+    {
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
+
+        $firstImage = 'data:image/png;base64,'.base64_encode("\x89PNG\r\n\x1a\nfirst-image");
+        $secondImage = 'data:image/png;base64,'.base64_encode("\x89PNG\r\n\x1a\nsecond-image");
+
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
+                'type' => 'attachment',
+                'attachments' => [
+                    ['data' => $firstImage, 'name' => 'first.png'],
+                    ['data' => $secondImage, 'name' => 'second.png'],
+                ],
+            ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(2, 'messages')
+            ->assertJsonPath('messages.0.file_name', 'first.png')
+            ->assertJsonPath('messages.1.file_name', 'second.png');
+
+        $firstMessageId = $response->json('messages.0.id');
+        $preview = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson("/api/v1/chat/conversations/{$this->conversation->id}/messages/{$firstMessageId}/attachment?format=json");
+
+        $preview->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('filename', 'first.png');
+        $this->assertStringStartsWith('data:image/png;base64,', $preview->json('data_url'));
+
+        $this->assertDatabaseCount('chat_messages', 2);
+    }
+
+    public function test_patient_can_preview_video_attachment_safely(): void
+    {
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
+
+        $video = 'data:video/mp4;base64,'.base64_encode("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00isom\x00\x00\x00\x00");
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
+                'type' => 'attachment',
+                'attachments' => [
+                    ['data' => $video, 'name' => 'consultation.mp4'],
+                ],
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.type', 'video')
+            ->assertJsonPath('data.file_name', 'consultation.mp4');
+
+        $messageId = $response->json('data.id');
+        $preview = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson("/api/v1/chat/conversations/{$this->conversation->id}/messages/{$messageId}/attachment?format=json");
+
+        $preview->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('filename', 'consultation.mp4')
+            ->assertJsonPath('mime_type', 'video/mp4');
+        $this->assertStringStartsWith('data:video/mp4;base64,', $preview->json('data_url'));
+    }
+
+    public function test_patient_can_send_and_preview_native_webm_voice_note(): void
+    {
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
+
+        $voice = 'data:audio/webm;codecs=opus;base64,'.base64_encode("\x1a\x45\xdf\xa3\x93\x42\x82\x84webm");
+        $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
+                'type' => 'voice',
+                'duration' => 2,
+                'attachments' => [
+                    ['data' => $voice, 'name' => 'voice-note-native.webm'],
+                ],
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.type', 'voice')
+            ->assertJsonPath('data.file_name', 'voice-note-native.webm')
+            ->assertJsonPath('data.duration', 2);
+
+        $messageId = $response->json('data.id');
+        $preview = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson("/api/v1/chat/conversations/{$this->conversation->id}/messages/{$messageId}/attachment?format=json");
+
+        $preview->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('filename', 'voice-note-native.webm')
+            ->assertJsonPath('mime_type', 'audio/webm');
+        $this->assertStringStartsWith('data:audio/webm;base64,', $preview->json('data_url'));
     }
 
     /**

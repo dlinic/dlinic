@@ -87,10 +87,10 @@ return [
         '*/tests',
     ],
 
-    // Classic mode is deterministic on the checked-in Android WebView and
-    // avoids relying on persistent interpreter state when running the emulator.
+    // Keep Laravel booted between mobile requests so screen changes and chat
+    // actions do not pay the full framework startup cost each time.
     'runtime' => [
-        'mode' => env('NATIVEPHP_RUNTIME_MODE', 'classic'),
+        'mode' => env('NATIVEPHP_RUNTIME_MODE', 'persistent'),
         'reset_instances' => true,
         'gc_between_dispatches' => false,
     ],

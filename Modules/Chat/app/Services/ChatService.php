@@ -6,12 +6,12 @@ namespace Modules\Chat\Services;
 
 use App\Events\Chat\MessageSent;
 use App\Events\Chat\MessagesRead;
+use App\Jobs\SendChatMessagePushNotification;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use Illuminate\Http\UploadedFile;
-use Modules\Notification\Services\PushNotificationService;
 
 /**
  * ChatService
@@ -22,10 +22,6 @@ use Modules\Notification\Services\PushNotificationService;
  */
 class ChatService
 {
-    public function __construct(
-        protected PushNotificationService $push,
-    ) {}
-
     // -------------------------------------------------------------------------
     // Conversations (إدارة المحادثات)
     // -------------------------------------------------------------------------
@@ -148,6 +144,8 @@ class ChatService
             $mime = $attachmentFile->getMimeType() ?? '';
             if (str_starts_with($mime, 'audio/') && $type === 'text') {
                 $type = 'voice';
+            } elseif (str_starts_with($mime, 'video/')) {
+                $type = 'video';
             } elseif ($type === 'text') {
                 $type = 'attachment';
             }
@@ -182,9 +180,11 @@ class ChatService
             report($exception);
         }
 
-        // 4. إرسال Push Notification فوري للمستلم
+        // لا ننتظر OAuth أو شبكة Firebase داخل طلب الشات؛ NativePHP ينفذ طابور
+        // الإشعارات في عامل خلفي مستقل عن طلبات واجهة التطبيق.
         try {
-            $this->push->notifyNewMessage($conversation, $chatMessage);
+            SendChatMessagePushNotification::dispatch($conversation->id, $chatMessage->id)
+                ->onQueue('default');
         } catch (\Throwable $exception) {
             report($exception);
         }

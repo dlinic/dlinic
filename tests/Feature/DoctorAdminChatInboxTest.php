@@ -6,9 +6,9 @@ use App\Events\Chat\MessageSent;
 use App\Models\ChatConversation;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
+use App\Models\Patient;
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\Patient;
 use App\Models\Specialty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -21,9 +21,13 @@ class DoctorAdminChatInboxTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Patient $patient;
+
     protected ClinicStaff $doctor;
+
     protected ClinicStaff $staffWithChat;
+
     protected ChatConversation $conversation;
 
     protected function setUp(): void
@@ -125,6 +129,31 @@ class DoctorAdminChatInboxTest extends TestCase
         $response->assertSee('أم يوسف');
         $response->assertSee('الكل');
         $response->assertSee('غير مقروء');
+        $response->assertSee('doctor-chat-sticker-panel');
+        $response->assertSee('toggleDoctorVoiceRecording');
+        $response->assertSee('multiple');
+        $response->assertDontSee('chat-patient-call-link');
+        $response->assertDontSee('openVideoCallAction');
+    }
+
+    public function test_staff_browser_session_returns_the_rotated_csrf_token(): void
+    {
+        $token = $this->doctor->createToken('android-doctor-session', [
+            'guard:staff',
+            'clinic:'.$this->clinic->id,
+        ]);
+
+        $response = $this->withToken($token->plainTextToken)
+            ->postJson('/mobile/auth/session', [
+                'clinic_id' => $this->clinic->id,
+                'user_type' => 'staff',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonStructure(['csrf_token']);
+        $this->assertNotEmpty($response->json('csrf_token'));
+        $this->assertSame($this->clinic->id, session('active_clinic_id'));
     }
 
     public function test_staff_with_manage_chat_can_view_chat_inbox(): void
@@ -234,6 +263,77 @@ class DoctorAdminChatInboxTest extends TestCase
             'chat_conversation_id' => $this->conversation->id,
             'type' => 'attachment',
             'file_name' => 'medical_lab.pdf',
+        ]);
+    }
+
+    public function test_doctor_can_send_json_base64_attachment_from_nativephp_webview(): void
+    {
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->postJson('/mobile/doctor-admin/chat/send', [
+                'chat_id' => $this->conversation->id,
+                'attachment_data' => 'data:application/pdf;base64,'.base64_encode('%PDF-1.4 TEST'),
+                'attachment_name' => 'native-report.pdf',
+                'attachment_size' => 13,
+                'type' => 'attachment',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.type', 'attachment')
+            ->assertJsonPath('data.filename', 'native-report.pdf');
+
+        $this->assertDatabaseHas('chat_messages', [
+            'chat_conversation_id' => $this->conversation->id,
+            'sender_type' => 'staff',
+            'type' => 'attachment',
+            'file_name' => 'native-report.pdf',
+        ]);
+
+        $messageId = $response->json('data.id');
+        $preview = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->get(route('mobile.doctor-admin.chat.attachment', [
+                'conversationId' => $this->conversation->id,
+                'messageId' => $messageId,
+                'format' => 'json',
+            ]));
+
+        $preview->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('filename', 'native-report.pdf');
+        $this->assertStringStartsWith('data:application/pdf;base64,', $preview->json('data_url'));
+    }
+
+    public function test_doctor_can_send_a_sticker_message(): void
+    {
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->postJson('/mobile/doctor-admin/chat/send', [
+                'chat_id' => $this->conversation->id,
+                'message' => '👍',
+                'type' => 'sticker',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.type', 'sticker')
+            ->assertJsonPath('data.text', '👍');
+
+        $this->assertDatabaseHas('chat_messages', [
+            'chat_conversation_id' => $this->conversation->id,
+            'sender_type' => 'staff',
+            'type' => 'sticker',
+            'message' => '👍',
         ]);
     }
 }
