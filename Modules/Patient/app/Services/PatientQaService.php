@@ -35,7 +35,11 @@ class PatientQaService
             : 0;
 
         $categories = $this->getCategoriesWithCounts($clinic?->id);
-        $faqs = $this->getFaqsList([], $patientId, $deviceUuid, $clinic?->id);
+        $filters = [];
+        if (request()->filled('question_id')) {
+            $filters['question_id'] = (int) request()->query('question_id');
+        }
+        $faqs = $this->getFaqsList($filters, $patientId, $deviceUuid, $clinic?->id);
 
         return [
             'clinic_name' => $clinic?->name,
@@ -116,6 +120,25 @@ class PatientQaService
         };
 
         $questions = $query->get();
+
+        if (! empty($filters['question_id'])) {
+            $specificQ = QaQuestion::where('id', (int) $filters['question_id'])->with('category')->first();
+            if ($specificQ && ! $questions->contains('id', $specificQ->id)) {
+                $questions->prepend($specificQ);
+            }
+        } elseif ($patientId) {
+            $myAnsweredQuestions = QaQuestion::where('patient_id', $patientId)
+                ->where('status', 'answered')
+                ->where('is_published', false)
+                ->with('category')
+                ->get();
+            foreach ($myAnsweredQuestions as $myQ) {
+                if (! $questions->contains('id', $myQ->id)) {
+                    $questions->prepend($myQ);
+                }
+            }
+        }
+
         $likedQuestionIds = $this->getLikedQuestionIds($questions->pluck('id')->toArray(), $patientId, $deviceUuid);
 
         return $questions->map(function (QaQuestion $q) use ($likedQuestionIds) {

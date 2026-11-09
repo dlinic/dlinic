@@ -55,6 +55,21 @@ class AdversarialSection3And4AuditTest extends TestCase
             'slug' => 'nokhba-medical',
             'status' => 'active',
         ]);
+        foreach (['video-consultations', 'health-tracker'] as $featKey) {
+            $f = \App\Models\Feature::firstOrCreate(['key' => $featKey], [
+                'name' => $featKey,
+                'price' => 0,
+                'price_type' => 'monthly',
+                'is_active' => true,
+            ]);
+            \App\Models\ClinicFeature::create([
+                'clinic_id' => $this->clinic1->id,
+                'feature_id' => $f->id,
+                'price' => 0,
+                'is_enabled' => true,
+                'is_active' => true,
+            ]);
+        }
         $this->branch1 = Branch::create([
             'clinic_id' => $this->clinic1->id,
             'name' => 'فرع المهندسين',

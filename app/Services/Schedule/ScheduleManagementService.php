@@ -9,8 +9,10 @@ use App\Models\Branch;
 use App\Models\ClinicStaff;
 use App\Models\Schedule;
 use App\Models\ScheduleException;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ScheduleManagementService
 {
@@ -139,11 +141,11 @@ class ScheduleManagementService
     }
 
     /**
-     * إضافة أو تعديل استثناء.
+     * Store or update schedule exception and automatically handle affected appointments.
      */
     public function storeException(int $branchId, ?int $clinicStaffId, array $data): ScheduleException
     {
-        return ScheduleException::updateOrCreate(
+        $exception = ScheduleException::updateOrCreate(
             [
                 'branch_id'       => $branchId,
                 'clinic_staff_id' => $clinicStaffId,
@@ -157,6 +159,110 @@ class ScheduleManagementService
                 'reason'     => $data['reason'] ?? null,
             ]
         );
+
+        $this->handleExistingAppointmentsForException($exception, $branchId, $clinicStaffId, $data);
+
+        return $exception;
+    }
+
+    /**
+     * Cancel affected appointments when an emergency exception or closure is added,
+     * and notify affected patients with a direct link to reschedule.
+     */
+    public function handleExistingAppointmentsForException(
+        ScheduleException $exception,
+        int $branchId,
+        ?int $clinicStaffId,
+        array $data
+    ): int {
+        $date = $data['date'];
+        $isClosed = (bool) ($data['is_closed'] ?? false);
+        $reason = $data['reason'] ?? 'ظرف طارئ بالعيادة';
+
+        $query = Appointment::withoutGlobalScopes()
+            ->where('branch_id', $branchId)
+            ->whereDate('appointment_date', $date)
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->with(['patient', 'branch']);
+
+        if (! $isClosed) {
+            $startTime = ! empty($data['start_time']) ? date('H:i:s', strtotime($data['start_time'])) : null;
+            $endTime = ! empty($data['end_time']) ? date('H:i:s', strtotime($data['end_time'])) : null;
+
+            if ($startTime && $endTime) {
+                $query->where(function ($q) use ($startTime, $endTime) {
+                    $q->where('start_time', '<', $startTime)
+                      ->orWhere('end_time', '>', $endTime);
+                });
+            } else {
+                return 0;
+            }
+        }
+
+        $appointments = $query->get();
+        if ($appointments->isEmpty()) {
+            return 0;
+        }
+
+        $notifiedCount = 0;
+        $pushService = class_exists(\Modules\Notification\Services\PushNotificationService::class)
+            ? app(\Modules\Notification\Services\PushNotificationService::class)
+            : (class_exists(\App\Services\PushNotificationService::class) ? app(\App\Services\PushNotificationService::class) : null);
+
+        foreach ($appointments as $appointment) {
+            $appointment->status = 'cancelled';
+            $appointment->rejection_reason = "عطلة طارئة / تعديل مواعيد العمل: {$reason}";
+            $appointment->save();
+
+            $patient = $appointment->patient;
+            if ($patient) {
+                $clinicId = $appointment->clinic_id ?? $appointment->branch?->clinic_id ?? 1;
+                $formattedDate = Carbon::parse($date)->format('Y/m/d');
+                $title = 'تنبيه: إلغاء موعدك بسبب عطلة طارئة';
+                $message = "نعتذر منك، تقرر إغلاق العيادة ليوم ({$formattedDate}) نظراً لـ ({$reason}). تم إلغاء موعدك تلقائياً ونرجو منك الضغط لإعادة الجدولة.";
+                $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
+
+                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                    try {
+                        \Modules\Notification\Models\MobilePatientNotification::create([
+                            'clinic_id' => $clinicId,
+                            'patient_id' => $patient->id,
+                            'type' => 'emergency_closure_cancellation',
+                            'title' => $title,
+                            'message' => $message,
+                            'icon' => 'event_busy',
+                            'color' => 'rose',
+                            'action_url' => $actionUrl,
+                            'action_label' => 'إعادة الجدولة',
+                        ]);
+                    } catch (\Throwable $e) {
+                        Log::warning('Failed saving patient cancellation notification: ' . $e->getMessage());
+                    }
+                }
+
+                if ($pushService) {
+                    try {
+                        $pushService->sendToUser(
+                            $patient,
+                            $title,
+                            $message,
+                            [
+                                'type' => 'emergency_closure_cancellation',
+                                'appointment_id' => (string) $appointment->id,
+                                'date' => $date,
+                            ]
+                        );
+                    } catch (\Throwable $e) {
+                        Log::warning('Push notification cancellation dispatch error: ' . $e->getMessage());
+                    }
+                }
+
+                $notifiedCount++;
+            }
+        }
+
+        return $notifiedCount;
     }
 
     /**

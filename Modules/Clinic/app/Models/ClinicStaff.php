@@ -91,7 +91,96 @@ class ClinicStaff extends Authenticatable
      */
     public function schedules()
     {
-        return $this->hasMany(Schedule::class);
+        return $this->hasMany(Schedule::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Format staff working schedules into a human-readable Arabic string.
+     */
+    public function formatWorkingShift(): string
+    {
+        $schedules = $this->relationLoaded('schedules')
+            ? $this->schedules->where('is_active', true)
+            : $this->schedules()->where('is_active', true)->get();
+
+        if ($schedules->isEmpty()) {
+            if ($this->relationLoaded('branches') && $this->branches->isNotEmpty()) {
+                $branchNames = $this->branches->pluck('name')->implode('، ');
+                return 'حسب جدول الفروع (' . $branchNames . ')';
+            }
+            return 'مواعيد العمل: غير محددة';
+        }
+
+        $daysOrder = [
+            'saturday'  => 1,
+            'sunday'    => 2,
+            'monday'    => 3,
+            'tuesday'   => 4,
+            'wednesday' => 5,
+            'thursday'  => 6,
+            'friday'    => 7,
+        ];
+
+        $daysArabic = [
+            'saturday'  => 'السبت',
+            'sunday'    => 'الأحد',
+            'monday'    => 'الإثنين',
+            'tuesday'   => 'الثلاثاء',
+            'wednesday' => 'الأربعاء',
+            'thursday'  => 'الخميس',
+            'friday'    => 'الجمعة',
+        ];
+
+        $formatTimeArabic = function (?string $time): string {
+            if (empty($time)) {
+                return '';
+            }
+            try {
+                $dt = \Carbon\Carbon::parse($time);
+                $period = $dt->format('A') === 'AM' ? 'ص' : 'م';
+                return $dt->format('h:i') . ' ' . $period;
+            } catch (\Throwable $e) {
+                return $time;
+            }
+        };
+
+        $timeGroups = [];
+        foreach ($schedules as $sched) {
+            $dayKey = strtolower((string) $sched->day_of_week);
+            $startFormatted = $formatTimeArabic($sched->start_time);
+            $endFormatted = $formatTimeArabic($sched->end_time);
+            $timeRange = $startFormatted . ' - ' . $endFormatted;
+
+            $timeGroups[$timeRange][] = $dayKey;
+        }
+
+        $formattedParts = [];
+        foreach ($timeGroups as $timeRange => $days) {
+            $uniqueDays = array_values(array_unique($days));
+            usort($uniqueDays, fn ($a, $b) => ($daysOrder[$a] ?? 99) <=> ($daysOrder[$b] ?? 99));
+
+            if (count($uniqueDays) === 7) {
+                $daysSummary = 'يومياً';
+            } elseif (count($uniqueDays) === 6 && !in_array('friday', $uniqueDays, true)) {
+                $daysSummary = 'السبت - الخميس';
+            } elseif (count($uniqueDays) === 5 && !in_array('friday', $uniqueDays, true) && !in_array('saturday', $uniqueDays, true)) {
+                $daysSummary = 'الأحد - الخميس';
+            } else {
+                $daysSummary = implode('، ', array_map(fn ($d) => $daysArabic[$d] ?? $d, $uniqueDays));
+            }
+
+            $formattedParts[] = $timeRange . ' (' . $daysSummary . ')';
+        }
+
+        return implode(' | ', $formattedParts);
+    }
+
+    /**
+     * Accessor: formatted working shift.
+     */
+    public function getShiftAttribute(): string
+    {
+        return $this->formatWorkingShift();
     }
 
     /**

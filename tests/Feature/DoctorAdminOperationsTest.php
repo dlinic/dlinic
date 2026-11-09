@@ -269,21 +269,8 @@ class DoctorAdminOperationsTest extends TestCase
         ]);
     }
 
-    public function test_vaccine_reminders_and_broadcast_reporting_honesty(): void
+    public function test_broadcast_reporting_honesty(): void
     {
-        $remindersResponse = $this->withSession([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.vaccines.reminders'));
-
-        $remindersResponse->assertOk()
-            ->assertJsonStructure([
-                'success',
-                'message',
-                'dispatched_count',
-            ]);
-
         $broadcastResponse = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
@@ -700,7 +687,7 @@ class DoctorAdminOperationsTest extends TestCase
 
         $pediaResponse->assertOk()
             ->assertSee('طب الأطفال')
-            ->assertSee('مخزون وجدول التطعيمات');
+            ->assertSee('محادثات وصور تحاليل الأمهات');
 
         // 2. Dentistry Clinic Setup and Check
         $dentalSpecialty = Specialty::create([
@@ -745,7 +732,7 @@ class DoctorAdminOperationsTest extends TestCase
         $dentalResponse->assertOk()
             ->assertSee('طب الأسنان')
             ->assertSee('استشارات الفيديو كول')
-            ->assertDontSee('مخزون وجدول التطعيمات');
+            ->assertDontSee('محادثات وصور تحاليل الأمهات');
 
         // 3. Psychiatry Clinic Setup and Check
         $psychSpecialty = Specialty::create([
@@ -1065,7 +1052,7 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertDontSee('أمهات الرضع');
     }
 
-    public function test_pediatric_clinic_renders_pediatric_navigation_and_vaccines(): void
+    public function test_pediatric_clinic_renders_pediatric_navigation(): void
     {
         $authSession = [
             'active_clinic_id' => $this->clinicA->id,
@@ -1075,15 +1062,13 @@ class DoctorAdminOperationsTest extends TestCase
         $dash = $this->withSession($authSession)->actingAs($this->doctorA, 'staff')
             ->get(route('mobile.doctor-admin.dashboard'));
         $dash->assertOk()
-            ->assertSee('09_DoctorVaccinesColdChainTracker')
-            ->assertSee('سجل التطعيمات ومخزون الأمصال')
-            ->assertSee('سجل وملفات الأطفال');
+            ->assertDontSee('09_DoctorVaccinesColdChainTracker')
+            ->assertDontSee('سجل التطعيمات ومخزون الأمصال')
+            ->assertSee('محادثات وصور تحاليل الأمهات');
 
         $vax = $this->withSession($authSession)->actingAs($this->doctorA, 'staff')
-            ->get(route('mobile.doctor-admin.vaccines-tracker'));
-        $vax->assertOk()
-            ->assertSee('سجل ومخزون التطعيمات')
-            ->assertSee('حرارة ثلاجة الأمصال');
+            ->get('/mobile/doctor-admin/vaccines-tracker');
+        $vax->assertNotFound();
     }
 
     public function test_real_database_appointments_drive_queue_with_isolation(): void

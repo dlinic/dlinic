@@ -49,9 +49,18 @@
             if (refreshIcon) refreshIcon.classList.add('animate-spin');
             if (refreshText) refreshText.textContent = 'جاري إعادة تحميل البيانات...';
 
-            setTimeout(() => {
-                window.location.reload();
-            }, 300);
+            if (typeof window.refreshQueueTracker === 'function') {
+                window.refreshQueueTracker().finally(() => {
+                    setTimeout(() => {
+                        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+                        if (refreshText) refreshText.textContent = 'إعادة تحميل بيانات الدور';
+                    }, 400);
+                });
+            } else {
+                setTimeout(() => {
+                    window.location.reload();
+                }, 300);
+            }
         });
     })();
 </script>

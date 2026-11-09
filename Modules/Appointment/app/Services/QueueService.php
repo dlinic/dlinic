@@ -460,6 +460,9 @@ class QueueService
                 'called_in_at' => Carbon::now(),
             ]);
 
+            // Notify called patient directly
+            $this->notifyTurnArrived($nextPatient);
+
             // 4. Trigger Smart Notification for patient 3 turns away
             $this->notifyApproachingPatient(
                 (int)$nextPatient->queue_number,
@@ -634,6 +637,9 @@ class QueueService
                 'called_in_at' => Carbon::now(),
             ]);
 
+            // Notify called patient directly
+            $this->notifyTurnArrived($target);
+
             return [
                 'success'           => true,
                 'status_code'       => 200,
@@ -695,6 +701,84 @@ class QueueService
             } catch (\Throwable $e) {
                 Log::warning('Push notification approaching error: ' . $e->getMessage());
             }
+        }
+    }
+
+    /**
+     * Mark patient consultation as completed.
+     */
+    public function finishConsultation(ClinicStaff $staff, int $appointmentId): array
+    {
+        $clinicId = (int)$staff->clinic_id;
+        $target = Appointment::withoutGlobalScopes()
+            ->with(['patient', 'doctor'])
+            ->where('clinic_id', $clinicId)
+            ->find($appointmentId);
+
+        if (!$target) {
+            return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود.'];
+        }
+
+        $target->update([
+            'queue_status' => 'completed',
+            'status'       => 'completed',
+            'served_at'    => Carbon::now(),
+        ]);
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => "تم إنهاء كشف المريض رقم {$target->queue_number} بنجاح.",
+            'data'        => [
+                'id'           => $target->id,
+                'queue_number' => (int)$target->queue_number,
+                'queue_status' => 'completed',
+            ],
+        ];
+    }
+
+    /**
+     * Send instant notification to patient when their turn arrives.
+     */
+    protected function notifyTurnArrived(Appointment $appointment): void
+    {
+        if (! $appointment->patient) {
+            return;
+        }
+
+        try {
+            $clinicId = (int) $appointment->clinic_id;
+            $queueNum = (int) $appointment->queue_number;
+            $title = 'حان دورك الآن للكشف';
+            $message = "تفضل بالدخول لغرفة الطبيب الآن، دورك الحالي هو رقم {$queueNum}.";
+            $actionUrl = '/mobile/booking/queue-tracker?appointment_id=' . $appointment->id . '&booking_code=' . $appointment->booking_code;
+
+            $this->pushNotification->sendToUser(
+                $appointment->patient,
+                $title,
+                $message,
+                [
+                    'type'           => 'queue_turn_arrived',
+                    'appointment_id' => (string) $appointment->id,
+                    'queue_number'   => $queueNum,
+                ]
+            );
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id'    => $clinicId,
+                    'patient_id'   => $appointment->patient_id,
+                    'type'         => 'queue_turn_arrived',
+                    'title'        => $title,
+                    'message'      => $message,
+                    'icon'         => 'door_front',
+                    'color'        => 'emerald',
+                    'action_url'   => $actionUrl,
+                    'action_label' => 'عرض الدور',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Push notification next turn error: ' . $e->getMessage());
         }
     }
 }

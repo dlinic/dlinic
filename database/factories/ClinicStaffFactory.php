@@ -6,10 +6,13 @@ use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Role;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\Hash;
 
 class ClinicStaffFactory extends Factory
 {
     protected $model = ClinicStaff::class;
+
+    protected static ?string $password = null;
 
     public function definition(): array
     {
@@ -28,7 +31,7 @@ class ClinicStaffFactory extends Factory
             'name' => $name,
             'phone' => $phone,
             'email' => fake()->safeEmail(),
-            'password' => '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // password
+            'password' => static::$password ??= Hash::make('password'),
             'is_active' => true,
             'last_login_at' => now(),
         ];

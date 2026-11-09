@@ -116,6 +116,27 @@
                                     <span class="material-symbols-outlined text-[19px]">chat</span>
                                 </a>
                             </div>
+
+                            <!-- 🌟 زر إصدار توصية أو روشتة إلكترونية مباشرة عقب الكشف -->
+                            <div class="pt-0.5">
+                                @if (!empty($call['has_prescription']))
+                                    <button type="button"
+                                            id="btn-prescribe-call-{{ $call['id'] }}"
+                                            onclick="window.openPrescriptionModal({{ json_encode($call) }})"
+                                            class="w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]">
+                                        <span class="material-symbols-outlined text-[17px]">verified</span>
+                                        <span>تم إصدار الروشتة والتوصية (معاينة أو تعديل)</span>
+                                    </button>
+                                @else
+                                    <button type="button"
+                                            id="btn-prescribe-call-{{ $call['id'] }}"
+                                            onclick="window.openPrescriptionModal({{ json_encode($call) }})"
+                                            class="w-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] shadow-2xs">
+                                        <span class="material-symbols-outlined text-[17px]">note_alt</span>
+                                        <span>إصدار توصية أو روشتة إلكترونية</span>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                     @empty
                         <div class="bg-clinic-card rounded-3xl p-8 border border-clinic-border text-center space-y-3">
@@ -133,4 +154,153 @@
 
         </div>
     </div>
+
+    <!-- 🔹 نافذة إصدار الروشتة والتوصية الطبية السفلية -->
+    <x-mobile.doctor-admin.consultation-prescription-modal :data="$data" />
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalWrapper = document.getElementById('consultation-prescription-modal-wrapper');
+        const modalBackdrop = document.getElementById('prescription-modal-backdrop');
+        const modalSheet = document.getElementById('prescription-modal-sheet');
+        const form = document.getElementById('consultation-prescription-form');
+        const medsContainer = document.getElementById('rx-medications-container');
+        const btnSubmit = document.getElementById('btn-submit-prescription');
+        const btnSubmitText = document.getElementById('btn-submit-rx-text');
+
+        let activeCallId = null;
+
+        window.openPrescriptionModal = function (call) {
+            if (!call || !modalWrapper) return;
+            activeCallId = call.id;
+
+            form.action = `/mobile/doctor-admin/video-calls/${call.id}/prescription`;
+
+            document.getElementById('rx-patient-name').textContent = call.patient_name || 'مريض';
+            document.getElementById('rx-patient-age').textContent = (call.patient_age || '') + (call.phone ? ' • ' + call.phone : '');
+            document.getElementById('rx-call-time').textContent = 'موعد الكشف: ' + (call.time || 'اليوم');
+            document.getElementById('rx_title').value = call.reason ? ('استشارة فيديو - ' + call.reason) : ('استشارة فيديو - ' + (call.patient_name || ''));
+
+            medsContainer.innerHTML = '';
+            window.addMedicationRow('', '');
+
+            const fileInput = document.getElementById('rx_file');
+            if (fileInput) fileInput.value = '';
+            const fileLabel = document.getElementById('rx_file_label');
+            if (fileLabel) fileLabel.textContent = 'اضغط لاختيار صورة أو ملف PDF';
+
+            const refillCheck = document.getElementById('rx_is_refillable');
+            if (refillCheck) {
+                refillCheck.checked = false;
+                window.toggleRefillsSection(false);
+            }
+
+            modalWrapper.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                modalBackdrop.classList.remove('opacity-0');
+                modalSheet.classList.remove('translate-y-full');
+            });
+        };
+
+        window.closePrescriptionModal = function () {
+            if (!modalWrapper) return;
+            modalBackdrop.classList.add('opacity-0');
+            modalSheet.classList.add('translate-y-full');
+            setTimeout(() => {
+                modalWrapper.classList.add('hidden');
+            }, 300);
+        };
+
+        window.addMedicationRow = function (name = '', dose = '') {
+            const index = medsContainer.children.length;
+            const row = document.createElement('div');
+            row.className = 'bg-clinic-bg-subtle/80 rounded-2xl p-2.5 border border-clinic-border/60 space-y-2';
+            row.innerHTML = `
+                <div class="flex items-center justify-between text-[10px]">
+                    <span class="font-mono font-bold text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-md border border-clinic-border">صنف #${index + 1}</span>
+                    <button type="button" onclick="this.closest('.bg-clinic-bg-subtle\\\/80').remove()" class="text-rose-500 hover:text-rose-700 flex items-center gap-0.5 font-bold cursor-pointer">
+                        <span class="material-symbols-outlined text-[14px]">delete</span>
+                        <span>حذف</span>
+                    </button>
+                </div>
+                <div class="space-y-1.5">
+                    <input type="text" name="medications[${index}][name]" value="${name}" required placeholder="اسم الدواء التجاري أو العلمي (مثال: أوجمنتين 1 جم)" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                    <input type="text" name="medications[${index}][dose]" value="${dose}" placeholder="الجرعة والتعليمات (مثال: قرص كل 12 ساعة بعد الأكل)" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                </div>
+            `;
+            medsContainer.appendChild(row);
+        };
+
+        window.toggleRefillsSection = function (checked) {
+            const section = document.getElementById('rx-refills-options');
+            if (!section) return;
+            if (checked) {
+                section.classList.remove('hidden');
+            } else {
+                section.classList.add('hidden');
+            }
+        };
+
+        window.handleRxFileChange = function (input) {
+            const label = document.getElementById('rx_file_label');
+            if (input.files && input.files[0]) {
+                label.textContent = input.files[0].name;
+            } else {
+                label.textContent = 'اضغط لاختيار صورة أو ملف PDF';
+            }
+        };
+
+        window.handlePrescriptionSubmit = async function (e) {
+            e.preventDefault();
+            if (!form) return;
+
+            btnSubmit.disabled = true;
+            btnSubmitText.textContent = 'جاري التوثيق والإرسال...';
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData
+                });
+
+                const res = await response.json();
+                if (response.ok && res.success) {
+                    const cardBtn = document.getElementById(`btn-prescribe-call-${activeCallId}`);
+                    if (cardBtn) {
+                        cardBtn.className = 'w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer';
+                        cardBtn.innerHTML = `
+                            <span class="material-symbols-outlined text-[17px]">verified</span>
+                            <span>تم إصدار الروشتة والتوصية (معاينة أو تعديل)</span>
+                        `;
+                    }
+                    window.closePrescriptionModal();
+                    alert(res.message || 'تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.');
+                } else {
+                    alert(res.message || 'حدث خطأ أثناء حفظ الروشتة. يرجى التحقق من المدخلات.');
+                }
+            } catch (err) {
+                alert('تعذر إرسال الروشتة. تحقق من اتصالك وحاول مرة أخرى.');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmitText.textContent = 'اعتماد وإصدار الروشتة للمريض';
+            }
+        };
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetCallId = urlParams.get('prescribe_call_id') || urlParams.get('post_call');
+        if (targetCallId) {
+            const calls = @json($data['calls'] ?? []);
+            const targetCall = calls.find(c => String(c.id) === String(targetCallId));
+            if (targetCall) {
+                window.openPrescriptionModal(targetCall);
+            }
+        }
+    });
+    </script>
 </x-mobile.layout>

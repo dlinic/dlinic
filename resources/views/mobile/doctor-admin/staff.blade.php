@@ -45,22 +45,50 @@
                                     <span class="text-[9px] text-clinic-muted font-mono block">{{ $member['phone'] }}</span>
                                 </div>
                             </div>
+                            <div>
+                                @if(!empty($member['is_active']))
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-bold">نشط</span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 text-[9px] font-bold">موقوف</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <!-- مواعيد العمل والفروع -->
+                        <div class="bg-clinic-bg-subtle/60 rounded-2xl p-2.5 border border-clinic-border/40 space-y-1.5 text-[10px]">
+                            <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
+                                <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">schedule</span>
+                                <span>مواعيد العمل: <strong class="text-clinic-text font-normal">{{ $member['shift'] ?? 'مواعيد العمل: غير محددة' }}</strong></span>
+                            </div>
+                            @if(!empty($member['branches']) && count($member['branches']) > 0)
+                                <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
+                                    <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">apartment</span>
+                                    <span>الفروع: <strong class="text-clinic-text font-normal">{{ implode('، ', array_column($member['branches'], 'name')) }}</strong></span>
+                                </div>
+                            @endif
                         </div>
 
                         <!-- الصلاحيات الممنوحة -->
                         <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 space-y-1 text-[10px]">
                             <span class="text-[9px] font-black text-clinic-muted block">الصلاحيات الممنوحة:</span>
                             <div class="flex flex-wrap gap-1 staff-permissions-badges">
-                                @foreach ($member['permissions'] as $perm)
+                                @forelse ($member['permissions'] as $perm)
                                     <span class="bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border/60 text-[9px] font-medium text-clinic-text">
                                         {{ $perm }}
                                     </span>
-                                @endforeach
+                                @empty
+                                    <span class="text-[9px] text-clinic-muted font-bold">لا توجد صلاحيات ممنوحة</span>
+                                @endforelse
                             </div>
                         </div>
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
+                            <button type="button" onclick="openEditPermissionsModal('{{ $member['id'] ?? 1 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="تعديل الصلاحيات">
+                                <span class="material-symbols-outlined text-[14px]">shield_person</span>
+                                <span>الصلاحيات</span>
+                            </button>
+
                             <button type="button" onclick="openEditStaffModal('{{ $member['id'] ?? 1 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل بيانات الموظف">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
                                 <span>تعديل</span>
@@ -76,7 +104,7 @@
             </div>
 
             <!-- حالة عدم وجود نتائج عند الفلترة -->
-            <div id="no-staff-found" class="hidden text-center py-10 space-y-2.5 bg-clinic-card rounded-3xl border border-dashed border-clinic-border p-6">
+            <div id="no-staff-found" class="{{ count($data['staff']) === 0 ? '' : 'hidden' }} text-center py-10 space-y-2.5 bg-clinic-card rounded-3xl border border-dashed border-clinic-border p-6">
                 <div class="w-12 h-12 rounded-full bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[24px]">group_off</span>
                 </div>
@@ -220,6 +248,18 @@
                         <!-- Hidden Inputs for branches -->
                         <div id="branches-hidden-inputs"></div>
                     </div>
+
+                    <!-- 6. مواعيد العمل / فترة الدوام (اختياري) -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">بداية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <input type="time" id="staff-shift-start" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">نهاية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <input type="time" id="staff-shift-end" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
+                        </div>
+                    </div>
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
@@ -331,6 +371,18 @@
 
                         <!-- Hidden Inputs for branches -->
                         <div id="edit-branches-hidden-inputs"></div>
+                    </div>
+
+                    <!-- 6. مواعيد العمل / فترة الدوام (اختياري) -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">بداية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <input type="time" id="edit-staff-shift-start" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">نهاية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <input type="time" id="edit-staff-shift-end" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
+                        </div>
                     </div>
                 </div>
 
@@ -535,10 +587,16 @@
                 id: s.id,
                 name: s.name,
                 phone: s.phone || '',
+                email: s.email || '',
                 staff_type: (s.category === 'nurse' || s.category === 'nursing' || s.role?.includes('تمريض')) ? 'nurse' : 'secretary',
                 staff_type_label: (s.category === 'nurse' || s.category === 'nursing') ? 'تمريض' : 'سكرتارية',
+                role_id: s.role_id,
                 role_name: s.role || '',
+                shift: s.shift || 'مواعيد العمل: غير محددة',
+                status: s.status || (s.is_active ? 'نشط' : 'موقوف'),
+                is_active: s.is_active !== undefined ? Boolean(s.is_active) : true,
                 permissions: Array.isArray(s.permissions) ? s.permissions : [],
+                branches: Array.isArray(s.branches) ? s.branches : [],
                 avatar: s.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'
             }));
 
@@ -568,10 +626,10 @@
                 }
             }
 
-            // 🔹 2. استدعاء طاقم العمل من API: GET http://127.0.0.1:8000/api/v1/doctor/staff?is_active=true
+            // 🔹 2. استدعاء طاقم العمل من API: GET http://127.0.0.1:8000/api/v1/doctor/staff
             async function fetchStaffFromApi() {
                 try {
-                    const response = await fetch('/api/v1/doctor/staff?is_active=true', {
+                    const response = await fetch('/api/v1/doctor/staff', {
                         headers: getApiHeaders(),
                         credentials: 'same-origin'
                     });
@@ -588,8 +646,11 @@
                             staff_type_label: item.staff_type_label || (item.staff_type === 'nurse' ? 'تمريض' : 'سكرتيرة'),
                             role_id: item.role_id,
                             role_name: item.role_name || (item.role && item.role.name) || '',
+                            shift: item.shift || 'مواعيد العمل: غير محددة',
+                            status: item.is_active ? 'نشط' : 'موقوف',
+                            is_active: item.is_active !== undefined ? Boolean(item.is_active) : true,
                             permissions: Array.isArray(item.permissions) ? item.permissions : [],
-                            branches: item.branches || [],
+                            branches: Array.isArray(item.branches) ? item.branches : [],
                             avatar: item.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'
                         }));
                         renderStaffCards();
@@ -617,7 +678,22 @@
                 const avatar = member.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
                 const staffType = (member.staff_type === 'nurse' || member.staff_type === 'nursing') ? 'nurse' : 'secretary';
                 const roleTitle = member.role_name || member.staff_type_label || (staffType === 'nurse' ? 'تمريض ورعاية سريرية' : 'سكرتارية واستقبال');
+                const isActive = member.is_active !== undefined ? Boolean(member.is_active) : true;
+                const shiftText = member.shift || 'مواعيد العمل: غير محددة';
                 
+                let branchesHtml = '';
+                if (Array.isArray(member.branches) && member.branches.length > 0) {
+                    const branchNames = member.branches.map(b => (typeof b === 'object' ? b.name : b)).filter(Boolean).join('، ');
+                    if (branchNames) {
+                        branchesHtml = `
+                            <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
+                                <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">apartment</span>
+                                <span>الفروع: <strong class="text-clinic-text font-normal">${escapeHtml(branchNames)}</strong></span>
+                            </div>
+                        `;
+                    }
+                }
+
                 const perms = Array.isArray(member.permissions) ? member.permissions : [];
                 const badgesHtml = perms.length > 0 ? perms.map(k => {
                     const arabicName = getPermissionArabicName(k);
@@ -640,6 +716,18 @@
                                     <span class="text-[9px] text-clinic-muted font-mono block">${escapeHtml(member.phone || '')}</span>
                                 </div>
                             </div>
+                            <div>
+                                ${isActive ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-bold">نشط</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 text-[9px] font-bold">موقوف</span>'}
+                            </div>
+                        </div>
+
+                        <!-- مواعيد العمل والفروع -->
+                        <div class="bg-clinic-bg-subtle/60 rounded-2xl p-2.5 border border-clinic-border/40 space-y-1.5 text-[10px]">
+                            <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
+                                <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">schedule</span>
+                                <span>مواعيد العمل: <strong class="text-clinic-text font-normal">${escapeHtml(shiftText)}</strong></span>
+                            </div>
+                            ${branchesHtml}
                         </div>
 
                         <!-- الصلاحيات الممنوحة -->
@@ -652,6 +740,11 @@
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
+                            <button type="button" onclick="openEditPermissionsModal('${member.id}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="تعديل الصلاحيات">
+                                <span class="material-symbols-outlined text-[14px]">shield_person</span>
+                                <span>الصلاحيات</span>
+                            </button>
+
                             <button type="button" onclick="openEditStaffModal('${member.id}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل بيانات الموظف">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
                                 <span>تعديل</span>
@@ -1607,6 +1700,9 @@
                     return;
                 }
 
+                const shiftStartTime = document.getElementById('staff-shift-start')?.value || null;
+                const shiftEndTime = document.getElementById('staff-shift-end')?.value || null;
+
                 const payload = {
                     name: name,
                     phone: phone,
@@ -1614,7 +1710,9 @@
                     password: password,
                     staff_type: staffType,
                     role_id: roleId,
-                    branch_ids: selectedBranchIds
+                    branch_ids: selectedBranchIds,
+                    shift_start_time: shiftStartTime,
+                    shift_end_time: shiftEndTime
                 };
 
                 const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
@@ -1643,6 +1741,10 @@
                         if (phoneInput) phoneInput.value = '';
                         if (emailInput) emailInput.value = '';
                         if (passwordInput) passwordInput.value = '';
+                        const sStart = document.getElementById('staff-shift-start');
+                        const sEnd = document.getElementById('staff-shift-end');
+                        if (sStart) sStart.value = '';
+                        if (sEnd) sEnd.value = '';
 
                         closeAddStaffModal();
 
@@ -1652,10 +1754,16 @@
                                 id: result.data.id || Date.now(),
                                 name: result.data.name,
                                 phone: result.data.phone || phone,
+                                email: result.data.email || email,
                                 staff_type: result.data.staff_type || staffType,
                                 staff_type_label: result.data.staff_type_label || (staffType === 'nurse' ? 'تمريض' : 'سكرتيرة'),
+                                role_id: result.data.role_id || roleId,
                                 role_name: result.data.role_name || (result.data.role && result.data.role.name) || '',
+                                shift: result.data.shift || 'مواعيد العمل: غير محددة',
+                                status: result.data.status || 'نشط',
+                                is_active: result.data.is_active !== undefined ? Boolean(result.data.is_active) : true,
                                 permissions: Array.isArray(result.data.permissions) ? result.data.permissions : [],
+                                branches: Array.isArray(result.data.branches) ? result.data.branches : [],
                                 avatar: result.data.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'
                             });
                             renderStaffCards();
@@ -1729,6 +1837,11 @@
                 }
                 renderEditBranchesUI();
 
+                const editShiftStart = document.getElementById('edit-staff-shift-start');
+                const editShiftEnd = document.getElementById('edit-staff-shift-end');
+                if (editShiftStart) editShiftStart.value = '';
+                if (editShiftEnd) editShiftEnd.value = '';
+
                 // فتح المودال فوراً
                 openEditStaffModalUI();
 
@@ -1801,6 +1914,8 @@
                 const email = emailInput ? emailInput.value.trim() : '';
                 const staffType = staffTypeInput ? staffTypeInput.value : 'secretary';
                 const roleId = roleInput && roleInput.value ? parseInt(roleInput.value) : null;
+                const shiftStartTime = document.getElementById('edit-staff-shift-start')?.value || null;
+                const shiftEndTime = document.getElementById('edit-staff-shift-end')?.value || null;
 
                 if (!name) {
                     showToastNotification('يرجى كتابة الاسم الكامل للموظف', 'warning');
@@ -1825,7 +1940,9 @@
                     email: email || null,
                     staff_type: staffType,
                     role_id: roleId,
-                    branch_ids: selectedEditBranchIds
+                    branch_ids: selectedEditBranchIds,
+                    shift_start_time: shiftStartTime,
+                    shift_end_time: shiftEndTime
                 };
 
                 const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';

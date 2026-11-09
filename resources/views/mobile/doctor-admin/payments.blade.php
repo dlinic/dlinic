@@ -40,7 +40,7 @@
             <div class="space-y-2.5">
                 <h5 class="text-xs font-black text-clinic-text px-1">آخر عمليات الدفع</h5>
 
-                @foreach ($data['payments'] as $pay)
+                @forelse ($data['payments'] as $pay)
                     @php
                         $badge = match($pay['status']) {
                             'paid'     => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
@@ -75,7 +75,17 @@
                             </div>
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="bg-clinic-card rounded-3xl p-8 border border-clinic-border text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center mx-auto">
+                            <span class="material-symbols-outlined text-2xl">receipt_long</span>
+                        </div>
+                        <div class="space-y-1">
+                            <h6 class="text-xs font-black text-clinic-text">لا توجد عمليات دفع مسجلة</h6>
+                            <p class="text-[10px] text-clinic-muted">لم يتم تسجيل أي معاملات سداد مالية في العيادة حتى الآن.</p>
+                        </div>
+                    </div>
+                @endforelse
             </div>
 
             {{-- ملاحظة: القراءة فقط --}}

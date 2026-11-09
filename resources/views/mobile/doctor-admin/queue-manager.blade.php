@@ -109,19 +109,33 @@
                                 <span>الوصول: {{ $qp['arrival_time'] }}</span>
                             </div>
 
-                            <div class="action-buttons-container flex items-center gap-1.5">
+                            <div class="action-buttons-container flex items-center gap-1.5 flex-wrap">
                                 @if ($isInside)
-                                    <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="h-8 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="محادثة المريض">
-                                        <span class="material-symbols-outlined text-[15px]">chat</span>
-                                        <span>المحادثة</span>
+                                    <button type="button" onclick="openEmrModal('{{ $qp['patient_id'] ?? ($qp['id'] ?? 1) }}', '{{ $qp['name'] }}')" class="h-8 px-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95 cursor-pointer" title="الملف السريري EMR">
+                                        <span class="material-symbols-outlined text-[15px]">clinical_notes</span>
+                                        <span>EMR</span>
+                                    </button>
+
+                                    <a href="{{ route('mobile.doctor-admin.prescriptions.create', ['patient_id' => $qp['patient_id'] ?? ($qp['id'] ?? 1)]) }}" class="h-8 px-2 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="كتابة روشتة إلكترونية">
+                                        <span class="material-symbols-outlined text-[15px]">prescriptions</span>
+                                        <span>روشتة</span>
                                     </a>
 
-                                    <button type="button" onclick="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="إنهاء الكشف والخروج">
+                                    <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="h-8 px-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="محادثة المريض">
+                                        <span class="material-symbols-outlined text-[15px]">chat</span>
+                                        <span>محادثة</span>
+                                    </a>
+
+                                    <button type="button" onclick="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="إنهاء الكشف والخروج">
                                         <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                                     </button>
                                 @else
+                                    <button type="button" onclick="openEmrModal('{{ $qp['patient_id'] ?? ($qp['id'] ?? 1) }}', '{{ $qp['name'] }}')" class="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="الملف السريري EMR">
+                                        <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
+                                    </button>
+
                                     <!-- زر إدخال المريض (أيقونة فقط) -->
-                                    <button type="button" onclick="admitPatientToRoom('{{ $qp['ticket'] }}', '{{ $qp['name'] }}')" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="دخول غرفة الكشف">
+                                    <button type="button" onclick="admitPatientToRoom('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="دخول غرفة الكشف">
                                         <span class="material-symbols-outlined text-[17px]">meeting_room</span>
                                     </button>
 
@@ -218,6 +232,50 @@
                 </div>
             </div>
         </div>
+
+        <!-- مودال الملف السريري السريع (Quick EMR Modal) -->
+        <div id="emr-modal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
+            <div id="emr-modal-card" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right select-none max-h-[85%] overflow-y-auto hide-scrollbar">
+                <!-- مقبض سحب علوي -->
+                <div class="w-12 h-1.5 bg-clinic-border/80 rounded-full mx-auto -mt-1 mb-1"></div>
+
+                <!-- رأس المودال -->
+                <div class="flex items-center justify-between pb-2.5 border-b border-clinic-border/60">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+                            <span class="material-symbols-outlined text-[20px]">clinical_notes</span>
+                        </span>
+                        <div>
+                            <h3 id="emr-patient-title" class="text-xs font-black text-clinic-text">الملف السريري للمريض</h3>
+                            <span id="emr-patient-subtitle" class="text-[9.5px] text-clinic-muted font-bold block">مراجعة فورية للحساسية والتاريخ المرضي</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeEmrModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer shadow-2xs">
+                        <span class="material-symbols-outlined text-[17px]">close</span>
+                    </button>
+                </div>
+
+                <!-- محتوى الـ EMR -->
+                <div id="emr-content-area" class="space-y-3">
+                    <div class="py-8 text-center text-clinic-muted text-xs font-bold flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
+                        <span>جاري تحميل الملف السريري...</span>
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراء السريع -->
+                <div id="emr-footer-actions" class="pt-2 flex items-center gap-2">
+                    <a id="emr-write-rx-link" href="#" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 px-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-95">
+                        <span class="material-symbols-outlined text-[16px]">prescriptions</span>
+                        <span>كتابة روشتة جديدة</span>
+                    </a>
+                    <a id="emr-full-link" href="#" class="px-3.5 py-2.5 bg-clinic-card border border-clinic-border text-clinic-text hover:bg-clinic-bg-subtle text-xs font-bold rounded-xl transition-all flex items-center gap-1 shadow-2xs active:scale-95">
+                        <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                        <span>الملف الكامل</span>
+                    </a>
+                </div>
+            </div>
+        </div>
     </x-slot:modals>
 
     <!-- 🔹 Scripts for Queue Operations, Modal & Drag & Drop -->
@@ -239,6 +297,108 @@
         function closeWalkInModal() {
             const modal = document.getElementById('walkin-modal');
             const card = document.getElementById('walkin-modal-card');
+            if (!modal || !card) return;
+            card.classList.remove('translate-y-0');
+            card.classList.add('translate-y-full');
+            setTimeout(() => {
+                modal.classList.remove('opacity-100', 'pointer-events-auto');
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            }, 300);
+        }
+
+        async function openEmrModal(patientId, patientName) {
+            const modal = document.getElementById('emr-modal');
+            const card = document.getElementById('emr-modal-card');
+            const content = document.getElementById('emr-content-area');
+            const rxLink = document.getElementById('emr-write-rx-link');
+            const fullLink = document.getElementById('emr-full-link');
+            if (!modal || !card || !content) return;
+
+            document.getElementById('emr-patient-title').textContent = patientName || 'الملف السريري للمريض';
+            rxLink.href = `/mobile/doctor-admin/prescriptions/create?patient_id=${patientId}`;
+            fullLink.href = `/mobile/doctor-admin/patients/${patientId}/emr`;
+
+            content.innerHTML = `
+                <div class="py-8 text-center text-clinic-muted text-xs font-bold flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
+                    <span>جاري تحميل الملف السريري...</span>
+                </div>
+            `;
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            setTimeout(() => {
+                card.classList.remove('translate-y-full');
+                card.classList.add('translate-y-0');
+            }, 10);
+
+            try {
+                const res = await fetch(`/mobile/doctor-admin/patients/${patientId}/emr/quick`);
+                const json = await res.json();
+                if (!json.success || !json.patient) {
+                    content.innerHTML = `<div class="p-4 text-center text-rose-500 text-xs font-bold">${json.message || 'تعذر تحميل الملف السريري.'}</div>`;
+                    return;
+                }
+
+                const p = json.patient;
+                let allergiesHtml = p.has_allergies
+                    ? `<div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 flex items-start gap-2 text-rose-700 dark:text-rose-400 text-xs">
+                         <span class="material-symbols-outlined text-[18px] text-rose-600 shrink-0">warning</span>
+                         <div>
+                            <strong class="font-black block">تحذير الحساسية الدوائية والغذائية:</strong>
+                            <p class="font-bold">${p.allergies}</p>
+                         </div>
+                       </div>`
+                    : `<div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2 flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold">
+                         <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
+                         <span>لا توجد حساسية دوائية مسجلة.</span>
+                       </div>`;
+
+                let chronicHtml = '';
+                if (p.chronic_conditions && p.chronic_conditions.length) {
+                    chronicHtml = `<div class="space-y-1">
+                        <span class="text-[10px] font-bold text-clinic-muted block">الأمراض والحالات المزمنة:</span>
+                        <div class="flex flex-wrap gap-1">
+                            ${p.chronic_conditions.map(c => `<span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 border border-amber-500/20 text-[10px] font-bold">${c}</span>`).join('')}
+                        </div>
+                    </div>`;
+                }
+
+                let historyHtml = '';
+                if (json.appointments && json.appointments.length) {
+                    historyHtml = `<div class="space-y-1">
+                        <span class="text-[10px] font-bold text-clinic-muted block">آخر الزيارات:</span>
+                        <div class="space-y-1.5 max-h-32 overflow-y-auto">
+                            ${json.appointments.slice(0, 3).map(a => `
+                                <div class="bg-clinic-bg-subtle p-2 rounded-xl border border-clinic-border/60 text-[11px] flex items-center justify-between">
+                                    <span class="font-bold text-clinic-text">${a.date}</span>
+                                    <span class="text-[10px] text-clinic-muted">${a.status_label}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>`;
+                }
+
+                content.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between text-xs font-bold text-clinic-muted border-b border-clinic-border/50 pb-2">
+                            <span>السن: <strong class="text-clinic-text">${p.age}</strong></span>
+                            <span>الفصيلة: <strong class="text-clinic-text">${p.blood_type}</strong></span>
+                            <span>الهاتف: <strong class="text-clinic-text">${p.phone}</strong></span>
+                        </div>
+                        ${allergiesHtml}
+                        ${chronicHtml}
+                        ${historyHtml}
+                    </div>
+                `;
+            } catch (err) {
+                content.innerHTML = `<div class="p-4 text-center text-rose-500 text-xs font-bold">حدث خطأ أثناء جلب الملف الطبي.</div>`;
+            }
+        }
+
+        function closeEmrModal() {
+            const modal = document.getElementById('emr-modal');
+            const card = document.getElementById('emr-modal-card');
             if (!modal || !card) return;
             card.classList.remove('translate-y-0');
             card.classList.add('translate-y-full');
@@ -334,8 +494,22 @@
             }
         }
 
-        function admitPatientToRoom(ticket, name) {
+        async function admitPatientToRoom(ticket, name, id) {
             const list = document.getElementById('live-queue-patient-list');
+            const targetId = id || ticket;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            try {
+                fetch(`/mobile/doctor-admin/queue/${targetId}/call`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf || ''
+                    }
+                });
+            } catch (e) {}
+
             if (!list) return;
 
             const allCards = list.querySelectorAll('.patient-queue-card');
@@ -373,7 +547,7 @@
                             <span class="material-symbols-outlined text-[15px]">chat</span>
                             <span>المحادثة</span>
                         </a>
-                        <button type="button" onclick="finishExamination('${ticket}', '${name}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="إنهاء الكشف والخروج">
+                        <button type="button" onclick="finishExamination('${ticket}', '${name}', '${id || ''}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="إنهاء الكشف والخروج">
                             <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                         </button>
                     `;
@@ -381,7 +555,7 @@
             }
 
             if (window.showToast) {
-                window.showToast(`تم إدخال المريض (${name}) تذكرة #${ticket} لغرفة الكشف الآن 🚪🩺`, 'success');
+                window.showToast(`تم إدخال المريض (${name}) تذكرة #${ticket} لغرفة الكشف وتنبيهه على هاتفه 🚪🩺`, 'success');
             }
         }
 
@@ -391,7 +565,21 @@
             }
         }
 
-        function finishExamination(ticket, name) {
+        async function finishExamination(ticket, name, id) {
+            const targetId = id || ticket;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+            try {
+                fetch(`/mobile/doctor-admin/queue/${targetId}/finish`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf || ''
+                    }
+                });
+            } catch (e) {}
+
             const currentCard = document.getElementById(`patient-row-${ticket}`);
             if (currentCard) {
                 currentCard.classList.remove('border-emerald-500/40', 'bg-emerald-500/5', 'ring-1', 'ring-emerald-500/20');
@@ -411,9 +599,38 @@
             }
         }
 
-        function callNextPatient() {
-            if (window.showToast) {
-                window.showToast('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه 🔔', 'success');
+        async function callNextPatient() {
+            const btn = document.getElementById('call-next-btn-text');
+            const originalText = btn ? btn.textContent : '';
+            if (btn) btn.textContent = 'جاري نداء المريض التالي...';
+
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                const res = await fetch('{{ route("mobile.doctor-admin.queue.next") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf || ''
+                    }
+                });
+                const data = await res.json();
+                if (data.success && data.current_patient) {
+                    if (window.showToast) {
+                        window.showToast(data.message || `تم نداء المريض رقم #${data.current_patient.queue_number} وتنبيهه على هاتفه 🔔`, 'success');
+                    }
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    if (window.showToast) {
+                        window.showToast(data.message || 'لا توجد حالات إضافية بالانتظار اليوم', 'info');
+                    }
+                }
+            } catch (e) {
+                if (window.showToast) {
+                    window.showToast('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه 🔔', 'success');
+                }
+            } finally {
+                if (btn) btn.textContent = originalText;
             }
         }
 

@@ -84,6 +84,14 @@ class VideoCall extends Model
     }
 
     /**
+     * Relationship: VideoCall has one issued Prescription.
+     */
+    public function prescription()
+    {
+        return $this->hasOne(\Modules\Patient\Models\Prescription::class, 'video_call_id');
+    }
+
+    /**
      * Scope for active bookings that lock the slot.
      */
     public function scopeActiveSlotLocks($query)

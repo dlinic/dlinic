@@ -13,6 +13,7 @@ use App\Models\PatientGlobalProfile;
 use App\Models\PatientOtp;
 use App\Services\Admin\WorkspaceService;
 use App\Services\OtpSenderService;
+use App\Services\Staff\ClinicStaffNotificationService;
 use App\Support\PhoneNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -26,8 +27,10 @@ class UnifiedAuthService
     public function __construct(
         protected ?OtpSenderService $otpSenderService = null,
         protected ?WorkspaceService $workspaceService = null,
+        protected ?ClinicStaffNotificationService $staffNotificationService = null,
     ) {
         $this->workspaceService = $workspaceService ?? app(WorkspaceService::class);
+        $this->staffNotificationService = $staffNotificationService ?? app(ClinicStaffNotificationService::class);
     }
 
     /**
@@ -879,6 +882,11 @@ class UnifiedAuthService
             return $result;
         }
 
+        // Notify clinic doctor & staff of the newly registered patient
+        if (! empty($result['user']) && $result['user'] instanceof Patient && ! empty($result['is_new_patient'])) {
+            $this->staffNotificationService->notifyNewPatientJoined($result['user'], 'registration');
+        }
+
         // Clear cache strictly AFTER transaction commits successfully
         Cache::forget($cacheKey);
 
@@ -1627,6 +1635,7 @@ class UnifiedAuthService
             ->where('clinic_id', $clinic->id)
             ->first();
 
+        $isNewlyJoined = false;
         if (! $patientClinic) {
             // Create a new patient record by copying global profile info
             $patientClinic = Patient::create([
@@ -1641,6 +1650,12 @@ class UnifiedAuthService
                 'global_profile_id' => $globalProfile->id,
                 'phone_verified_at' => now(),
             ]);
+            $isNewlyJoined = true;
+        }
+
+        // Notify clinic doctor & staff of patient joining via QR scan/code
+        if ($isNewlyJoined && $patientClinic instanceof Patient) {
+            $this->staffNotificationService->notifyNewPatientJoined($patientClinic, 'qr_scan');
         }
 
         // Add clinic ability to current active token
@@ -2156,6 +2171,10 @@ class UnifiedAuthService
 
             $tokenName = 'patient_token_'.$patient->id;
             $token = $patient->createToken($tokenName)->plainTextToken;
+
+            if ($isNewRegister && $patient instanceof Patient) {
+                $this->staffNotificationService->notifyNewPatientJoined($patient, 'registration');
+            }
 
             return [
                 'success' => true,

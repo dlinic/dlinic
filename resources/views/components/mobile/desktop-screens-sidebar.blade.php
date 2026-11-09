@@ -20,10 +20,8 @@
     try {
         $capsSidebar = app(\App\Services\Mobile\DoctorAdminHubService::class)->getClinicCapabilities();
         $isPediatricSidebar = $capsSidebar['is_pediatric'] ?? true;
-        $hasVaccinesSidebar = $capsSidebar['has_vaccines'] ?? true;
     } catch (\Throwable $e) {
         $isPediatricSidebar = true;
-        $hasVaccinesSidebar = true;
     }
 
     $sections = [
@@ -148,8 +146,8 @@
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
             'color' => 'blue',
-            'completed' => $hasVaccinesSidebar ? 28 : 27,
-            'total' => $hasVaccinesSidebar ? 28 : 27,
+            'completed' => 27,
+            'total' => 27,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
             'screens' => array_values(array_filter([
                 ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
@@ -157,9 +155,10 @@
                 ['name' => '04_DoctorChatInbox', 'label' => $isPediatricSidebar ? 'استشارات الشات الطبي للأمهات' : 'استشارات الشات الطبي والمراجعين', 'url' => '/mobile/doctor-admin/chat-inbox', 'status' => 'completed', 'icon' => 'chat'],
                 ['name' => '05_DoctorVideoCalls', 'label' => 'استشارات الفيديو كول', 'url' => '/mobile/doctor-admin/video-calls', 'status' => 'completed', 'icon' => 'video_call'],
                 ['name' => '08_DoctorQAManagementScreen', 'label' => $isPediatricSidebar ? 'بنك الأسئلة واستشارات الأمهات' : 'بنك الأسئلة واستشارات الطبية', 'url' => '/mobile/doctor-admin/qa-management', 'status' => 'completed', 'icon' => 'quiz'],
-                $hasVaccinesSidebar ? ['name' => '09_DoctorVaccinesColdChainTracker', 'label' => 'سجل التطعيمات ومخزون الأمصال', 'url' => '/mobile/doctor-admin/vaccines-tracker', 'status' => 'completed', 'icon' => 'vaccines'] : null,
                 ['name' => '13_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'completed', 'icon' => 'group'],
                 ['name' => '14_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'completed', 'icon' => 'apartment'],
+                ['name' => '14b_DoctorPendingApprovals', 'label' => 'اعتمادات الحجوزات المعلقة', 'url' => '/mobile/doctor-admin/pending-approvals', 'status' => 'completed', 'icon' => 'pending_actions'],
+                ['name' => '14c_DoctorFutureCalendar', 'label' => 'رزنامة مواعيد العيادة المستقبلية', 'url' => '/mobile/doctor-admin/calendar', 'status' => 'completed', 'icon' => 'calendar_month'],
                 ['name' => '15_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'completed', 'icon' => 'sell'],
                 ['name' => '15b_DoctorServiceCategoriesScreen', 'label' => 'تصنيفات الخدمات', 'url' => '/mobile/doctor-admin/service-categories', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '16_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'completed', 'icon' => 'toggle_on'],
