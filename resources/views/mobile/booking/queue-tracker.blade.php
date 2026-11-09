@@ -25,6 +25,19 @@
                 </div>
             @else
 
+            <!-- 🌟 2.0 تنبيه وصول الدور المباشر -->
+            <div id="turn-arrived-banner" class="{{ (!empty($data['current_turn']) && !empty($data['my_turn']) && (int)$data['current_turn'] === (int)$data['my_turn']) ? '' : 'hidden' }} rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-clinic-primary p-4 text-white shadow-lg animate-pulse select-none text-right">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-2xl">door_front</span>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-black">حان دورك الآن!</h4>
+                        <p class="text-xs opacity-95">يرجى الدخول إلى غرفة الكشف فوراً، الطبيب بانتظارك.</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- 🌟 2.1 كارت رقم الطابور الحي والعد التنازلي -->
             <x-mobile.booking.queue-tracker.hero-turn-card
                 :currentTurn="$data['current_turn']"
@@ -75,4 +88,94 @@
             @endif
         </div>
     </div>
+
+@push('scripts')
+@if (!empty($data['is_today']) && empty($data['is_cancelled']))
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const appointmentId = @json($data['id'] ?? $data['appointment_id'] ?? null);
+    const bookingCode = @json($data['booking_id'] ?? null);
+    if (!appointmentId && !bookingCode) return;
+
+    let pollInterval = 8000;
+    let isPolling = false;
+
+    async function pollQueueData() {
+        if (isPolling) return;
+        isPolling = true;
+
+        try {
+            const params = new URLSearchParams();
+            if (appointmentId) params.append('appointment_id', appointmentId);
+            if (bookingCode) params.append('booking_code', bookingCode);
+            params.append('ajax', '1');
+
+            const response = await fetch(`{{ route('mobile.booking.queue-tracker') }}?${params.toString()}`, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!response.ok) return;
+
+            const res = await response.json();
+            if (!res.success || !res.data) return;
+
+            const q = res.data;
+
+            // 1. Update current turn
+            const currentTurnEl = document.getElementById('current-turn-num');
+            if (currentTurnEl) {
+                if (q.current_turn && !isNaN(q.current_turn)) {
+                    currentTurnEl.textContent = '#' + q.current_turn;
+                    currentTurnEl.className = 'text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight';
+                } else if (q.current_turn_display) {
+                    currentTurnEl.textContent = q.current_turn_display;
+                    currentTurnEl.className = 'text-sm font-black text-emerald-600 dark:text-emerald-400 font-sans tracking-normal leading-snug px-1';
+                }
+            }
+
+            // 2. Update estimated wait time
+            const waitTimeEl = document.getElementById('estimated-wait-time');
+            if (waitTimeEl && q.estimated_wait_time) {
+                waitTimeEl.textContent = q.estimated_wait_time;
+            }
+
+            // 3. Turn arrived alert banner
+            const turnBanner = document.getElementById('turn-arrived-banner');
+            if (turnBanner) {
+                const isMyTurn = q.current_turn && q.my_turn && (parseInt(q.current_turn, 10) === parseInt(q.my_turn, 10));
+                if (isMyTurn) {
+                    turnBanner.classList.remove('hidden');
+                    if (navigator.vibrate) {
+                        try { navigator.vibrate([200, 100, 200]); } catch (e) {}
+                    }
+                } else {
+                    turnBanner.classList.add('hidden');
+                }
+            }
+        } catch (err) {
+            console.warn('Queue polling error:', err);
+        } finally {
+            isPolling = false;
+        }
+    }
+
+    // Expose for manual instant refresh
+    window.refreshQueueTracker = pollQueueData;
+
+    // Auto-poll periodically
+    setInterval(pollQueueData, pollInterval);
+
+    // Refresh immediately when returning to tab
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+            pollQueueData();
+        }
+    });
+});
+</script>
+@endif
+@endpush
 </x-mobile.layout>

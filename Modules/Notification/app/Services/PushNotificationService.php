@@ -358,7 +358,11 @@ class PushNotificationService
     {
         $ids = is_array($patientIds) ? $patientIds : [$patientIds];
 
-        return DeviceToken::where('tokenable_type', Patient::class)
+        return DeviceToken::whereIn('tokenable_type', [
+                Patient::class,
+                'App\\Models\\Patient',
+                'Modules\\Patient\\Models\\Patient',
+            ])
             ->whereIn('tokenable_id', $ids)
             ->pluck('token')
             ->toArray();
@@ -374,7 +378,11 @@ class PushNotificationService
     {
         $ids = is_array($staffIds) ? $staffIds : [$staffIds];
 
-        return DeviceToken::where('tokenable_type', ClinicStaff::class)
+        return DeviceToken::whereIn('tokenable_type', [
+                ClinicStaff::class,
+                'App\\Models\\ClinicStaff',
+                'Modules\\Clinic\\Models\\ClinicStaff',
+            ])
             ->whereIn('tokenable_id', $ids)
             ->pluck('token')
             ->toArray();

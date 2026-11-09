@@ -51,6 +51,9 @@ class ClinicStaffResource extends JsonResource
             'created_at'       => $this->created_at?->toDateTimeString(),
             'locale'           => $this->locale ?? 'ar',
             'theme_mode'       => $this->theme_mode ?? 'light',
+            'avatar'           => $this->avatar_url,
+            'shift'            => $this->formatWorkingShift(),
+            'status'           => $this->is_active ? 'نشط' : 'موقوف',
         ];
     }
 

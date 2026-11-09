@@ -4,10 +4,10 @@
     // Map any sub-screen cleanly to its parent navigation group
     $normalizedActive = match ($active) {
         'dashboard', 'finance', 'revenue-report' => 'dashboard',
-        'schedules', 'schedule', 'appointments' => 'schedules',
+        'schedules', 'schedule', 'appointments', 'calendar', 'pending-approvals' => 'schedules',
         'chat', 'qa', 'qa-management' => 'chat',
         'video-calls', 'telehealth' => 'video-calls',
-        'settings', 'staff', 'services', 'branding', 'features', 'broadcast', 'stories', 'coupons', 'store', 'vaccines', 'vaccines-tracker' => 'settings',
+        'settings', 'staff', 'services', 'branding', 'features', 'broadcast', 'stories', 'coupons', 'store' => 'settings',
         default => in_array($active, ['dashboard', 'schedules', 'chat', 'video-calls', 'settings']) ? $active : 'dashboard',
     };
 @endphp

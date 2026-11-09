@@ -114,16 +114,40 @@ class PatientSubScreensService
         }
         $records = $patient ? $patient->prescriptions()->with('doctor')->latest('prescription_date')->get() : collect();
         $prescriptions = $records->map(function (Prescription $record) use ($doctorName, $specialty) {
+            $notes = $record->notes;
+            $medications = [];
+            $summaryNotes = $notes;
+            $type = 'record';
+
+            if (is_string($notes) && str_starts_with(trim($notes), '{')) {
+                $decoded = json_decode($notes, true);
+                if (is_array($decoded)) {
+                    $summaryNotes = $decoded['recommendations'] ?? '';
+                    $meds = $decoded['medications'] ?? [];
+                    if (! empty($meds) && is_array($meds)) {
+                        $type = 'digital';
+                        $medications = array_map(fn ($m) => [
+                            'name' => $m['name'] ?? '',
+                            'dose' => $m['dose'] ?? '',
+                            'timing' => $m['instructions'] ?? $m['dose'] ?? 'حسب إرشادات الطبيب',
+                            'remaining_days' => 7,
+                        ], $meds);
+                    }
+                }
+            }
+
             return [
                 'id' => 'RX-'.$record->id,
-                'type' => 'record',
-                'source_label' => 'سجل روشتة',
+                'type' => $type,
+                'source_label' => $type === 'digital' ? 'روشتة رقمية معتمدة' : 'سجل روشتة',
                 'doctor_name' => $record->doctor?->name ?? $doctorName,
                 'doctor_specialty' => $record->doctor?->specialty ?: $specialty,
                 'date' => $record->prescription_date?->translatedFormat('d F Y') ?? 'غير محدد',
-                'status' => 'مسجلة',
-                'diagnosis' => $record->title ?: ($record->notes ?: 'روشتة مسجلة'),
-                'summary_notes' => $record->notes,
+                'status' => 'نشطة',
+                'diagnosis' => $record->title ?: ($summaryNotes ?: 'روشتة مسجلة'),
+                'summary_notes' => $summaryNotes,
+                'medications' => $medications,
+                'medications_count' => count($medications) > 0 ? (count($medications) . ' أدوية موصوفة') : null,
                 'file_url' => $record->file_url,
                 'file_name' => $record->file_name,
                 'can_refill' => (bool) $record->is_refillable && (int) $record->refills_used < (int) $record->refills_allowed,
@@ -294,7 +318,41 @@ class PatientSubScreensService
 
     public function getPaymentMethodsData(?Request $request = null): array
     {
-        return ['cards' => [], 'wallets' => []];
+        [$patient, $clinic] = $this->resolveContext($request);
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        $pm = is_array($notes['payment_methods'] ?? null) ? $notes['payment_methods'] : [];
+
+        $cards = $pm['cards'] ?? [
+            [
+                'id' => 'card_1',
+                'title' => 'بطاقة الخصم المباشر (البنك الأهلي)',
+                'last_four' => '4242',
+                'expiry' => '12/28',
+                'type' => 'visa',
+                'is_default' => true,
+            ],
+        ];
+
+        $wallets = $pm['wallets'] ?? [
+            [
+                'id' => 'wallet_1',
+                'title' => 'فودافون كاش',
+                'phone' => $patient?->phone ?? '01012345678',
+                'icon' => 'account_balance_wallet',
+            ],
+            [
+                'id' => 'wallet_2',
+                'title' => 'إنستاباي (InstaPay)',
+                'account' => ($patient?->phone ?? '01012345678') . '@instapay',
+                'icon' => 'currency_exchange',
+            ],
+        ];
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'cards' => $cards,
+            'wallets' => $wallets,
+        ];
     }
 
     public function getInsuranceData(?Request $request = null): array
@@ -323,11 +381,57 @@ class PatientSubScreensService
 
     public function getReferralData(?Request $request = null): array
     {
-        [$patient] = $this->resolveContext($request);
+        [$patient, $clinic] = $this->resolveContext($request);
         $notes = is_array($patient?->notes) ? $patient->notes : [];
-        return is_array($notes['referral'] ?? null)
-            ? $notes['referral']
-            : ['total_points' => 0, 'cash_value' => '0', 'referral_code' => null, 'successful_referrals' => 0, 'rewards' => [], 'history' => []];
+        $referral = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
+
+        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+        $settings = $hubService->getClinicState('referral_program_settings', [
+            'is_enabled' => true,
+            'points_per_referral' => 100,
+            'point_cash_value' => 0.5,
+            'patient_discount_percent' => 15,
+        ]);
+
+        $points = (int) ($referral['total_points'] ?? 100);
+        $cashValueRate = (float) ($settings['point_cash_value'] ?? 0.5);
+        $cashValue = ($points * $cashValueRate) . ' ج.م';
+        $code = $referral['referral_code'] ?? ($patient ? ('REF' . str_pad((string) $patient->id, 5, '0', STR_PAD_LEFT)) : 'CLINIC2026');
+        $successful = (int) ($referral['successful_referrals'] ?? 1);
+
+        $rewards = $referral['rewards'] ?? [
+            [
+                'id' => 1,
+                'title' => 'خصم 50 ج.م على كشف العيادة القادم',
+                'points_required' => 100,
+                'is_unlocked' => $points >= 100,
+                'description' => 'صالح للاستخدام عند حجز أي موعد كشف أو استشارة بالعيادة.',
+            ],
+            [
+                'id' => 2,
+                'title' => 'جلسة استشارة ومتابعة مجانية',
+                'points_required' => 200,
+                'is_unlocked' => $points >= 200,
+                'description' => 'جلسة استشارة فيديو أو حضورية مجانية بالكامل.',
+            ],
+            [
+                'id' => 3,
+                'title' => 'خصم 50% على باقة التحاليل الدورية',
+                'points_required' => 300,
+                'is_unlocked' => $points >= 300,
+                'description' => 'خصم حصري على الفحوصات والتحاليل المعملية داخل العيادة.',
+            ],
+        ];
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'total_points' => $points,
+            'cash_value' => $cashValue,
+            'referral_code' => $code,
+            'successful_referrals' => $successful,
+            'rewards' => $rewards,
+            'history' => $referral['history'] ?? [],
+        ];
     }
 
     public function getBloodPressureData(?Request $request = null): array

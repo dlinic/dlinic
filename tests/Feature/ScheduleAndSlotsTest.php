@@ -249,6 +249,47 @@ class ScheduleAndSlotsTest extends TestCase
     }
 
     /** @test */
+    public function storing_closure_exception_cancels_and_notifies_existing_appointments()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $futureDate = Carbon::now()->addDays(15)->format('Y-m-d');
+
+        // Create an existing confirmed appointment for the date
+        $appointment = Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => $futureDate,
+            'start_time'       => '10:00:00',
+            'end_time'         => '10:30:00',
+            'status'           => 'confirmed',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/schedules/exceptions', [
+                'branch_id'       => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'date'            => $futureDate,
+                'is_closed'       => true,
+                'reason'          => 'عطلة طارئة لظرف عائلي',
+            ]);
+
+        $response->assertStatus(200);
+
+        // Verify the existing appointment was automatically cancelled
+        $appointment->refresh();
+        $this->assertEquals('cancelled', $appointment->status);
+        $this->assertStringContainsString('عطلة طارئة', (string) $appointment->rejection_reason);
+
+        // Verify patient received the cancellation & reschedule notification
+        $this->assertDatabaseHas('mobile_patient_notifications', [
+            'patient_id' => $this->patient->id,
+            'type'       => 'emergency_closure_cancellation',
+        ]);
+    }
+
+    /** @test */
     public function generate_slots_for_regular_schedule()
     {
         // 1. Save schedule for doctor on Monday

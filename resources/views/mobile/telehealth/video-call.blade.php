@@ -279,7 +279,11 @@
         @endif
 
         <!-- 🔹 نافذة تأكيد إنهاء المكالمة السفلية المحتواة داخل إطار الهاتف -->
-        <x-mobile.telehealth.video.end-call-modal />
+        <x-mobile.telehealth.video.end-call-modal 
+            :userRole="$data['user_role'] ?? null" 
+            :doctorName="$data['doctor_name'] ?? null" 
+            :isDoctor="auth('staff')->check() || ($data['user_role'] ?? null) === 'doctor'" 
+        />
 
     </div>
 
@@ -322,7 +326,7 @@
         const config = {
             authorized: @json((bool) ($data['authorized'] ?? false)),
             audioOnly: @json((bool) ($data['audio_only'] ?? false)),
-            callId: 0,
+            callId: @json($data['call_id'] ?? 0),
             roomId: @json($data['room_id'] ?? null),
             userRole: @json($data['user_role'] ?? null),
             offerCreator: false,
@@ -451,6 +455,16 @@
 
         if (endCallBtn) {
             endCallBtn.addEventListener('click', window.openEndCallModal);
+        }
+
+        const btnConfirmEndAndPrescribe = document.getElementById('btn-confirm-end-and-prescribe');
+        if (btnConfirmEndAndPrescribe) {
+            btnConfirmEndAndPrescribe.addEventListener('click', function () {
+                window.closeEndCallModal();
+                const callId = config.callId || @json($data['call_id'] ?? 0);
+                const prescribeUrl = `{{ route('mobile.doctor-admin.video-calls') }}?prescribe_call_id=${callId}`;
+                cleanupAndExit(prescribeUrl);
+            });
         }
 
         if (btnConfirmEnd) {
@@ -876,7 +890,7 @@
         }
 
         // 🌟 8. التنظيف والإنهاء
-        async function cleanupAndExit() {
+        async function cleanupAndExit(destinationUrl = null) {
             if (isCleaningUp) return;
             isCleaningUp = true;
 
@@ -901,7 +915,12 @@
                 } catch (e) {}
             }
 
-            window.location.href = config.exitUrl;
+            const callId = config.callId || @json($data['call_id'] ?? 0);
+            const targetUrl = destinationUrl || (config.userRole === 'doctor' && callId 
+                ? `{{ route('mobile.doctor-admin.video-calls') }}?prescribe_call_id=${callId}`
+                : config.exitUrl);
+
+            window.location.href = targetUrl;
         }
 
         function releaseLocalMedia() {

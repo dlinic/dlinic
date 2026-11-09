@@ -179,6 +179,31 @@
                             </div>
                         </div>
 
+                        {{-- صورة الطبيب الشخصية (Doctor Photo / Avatar) --}}
+                        <div>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">صورة الطبيب الشخصية (تظهر للمريض في صفحته وبروفايل الطبيب)</label>
+                            <div class="flex items-center gap-3 p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/80">
+                                <div class="w-14 h-14 rounded-2xl bg-clinic-card border border-clinic-border flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                                    @if (!empty($data['doctor_avatar_url']))
+                                        <img src="{{ $data['doctor_avatar_url'] }}" id="doctor-avatar-preview-img" alt="Doctor" class="w-full h-full object-cover" />
+                                    @else
+                                        <div id="doctor-avatar-placeholder" class="text-clinic-muted flex items-center justify-center">
+                                            <span class="material-symbols-outlined text-[24px]">account_circle</span>
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="flex-1 space-y-1">
+                                    <input type="file" id="doctor-photo-input" name="doctor_photo" accept="image/png,image/jpeg,image/webp" onchange="previewDoctorPhotoFile(this)" class="hidden" />
+                                    <button type="button" onclick="document.getElementById('doctor-photo-input').click()" class="min-h-[32px] px-3 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary/20 text-clinic-primary text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+                                        <span class="material-symbols-outlined text-[16px]">add_a_photo</span>
+                                        <span>اختيار صورة الطبيب</span>
+                                    </button>
+                                    <span class="text-[9px] text-clinic-muted block leading-tight">PNG, JPG أو WEBP (بحد أقصى 2MB)</span>
+                                </div>
+                            </div>
+                        </div>
+
                         {{-- ألوان الهوية البصرية (Branding Colors) --}}
                         <div class="space-y-2 pt-1 border-t border-clinic-border/40">
                             <label class="text-[10px] font-black text-clinic-muted block">ألوان الهوية البصرية (Custom Palette)</label>
@@ -469,6 +494,25 @@
                     }
 
                     if (window.showToast) window.showToast('تم اختيار الشعار بنجاح، اضغط حفظ للتأكيد', 'info');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function previewDoctorPhotoFile(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const avatarImg = document.getElementById('doctor-avatar-preview-img');
+                    const placeholder = document.getElementById('doctor-avatar-placeholder');
+
+                    if (avatarImg) {
+                        avatarImg.src = e.target.result;
+                    } else if (placeholder) {
+                        placeholder.innerHTML = '<img src="' + e.target.result + '" class="w-full h-full object-cover" />';
+                    }
+
+                    if (window.showToast) window.showToast('تم اختيار صورة الطبيب بنجاح، اضغط حفظ لتطبيقها فوراً', 'info');
                 };
                 reader.readAsDataURL(input.files[0]);
             }

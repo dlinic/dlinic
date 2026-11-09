@@ -26,4 +26,9 @@ class MedicationRefillRequest extends Model
     {
         return $this->belongsTo(\App\Models\Patient::class);
     }
+
+    public function reviewedBy()
+    {
+        return $this->belongsTo(\App\Models\ClinicStaff::class, 'reviewed_by');
+    }
 }

@@ -158,11 +158,18 @@ class BookingFlowController extends Controller
         return view('mobile.booking.appointment-details', compact('data'));
     }
 
-    public function queueTracker(BookingFlowQueryRequest $request): View
+    public function queueTracker(BookingFlowQueryRequest $request): View|JsonResponse
     {
         $code = $request->validated('booking_code') ?? $request->validated('code');
         $id = $request->validated('appointment_id');
         $data = $this->bookingFlowService->getQueueTrackerData($code, $id ? (int) $id : null);
+
+        if ($request->wantsJson() || $request->has('ajax')) {
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+            ]);
+        }
 
         return view('mobile.booking.queue-tracker', compact('data'));
     }

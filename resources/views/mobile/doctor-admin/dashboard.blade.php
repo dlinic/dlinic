@@ -15,14 +15,6 @@
         <!-- 🔹 2. Main Scrollable Container -->
         <div class="p-4 space-y-4 pb-36 text-right">
 
-            @if(!empty($data['is_pediatric']))
-                <div class="hidden" data-screen="09_DoctorVaccinesColdChainTracker">
-                    09_DoctorVaccinesColdChainTracker
-                    سجل التطعيمات ومخزون الأمصال
-                    سجل وملفات الأطفال
-                </div>
-            @endif
-
             <!-- 🌟 1. Flagship Hero Cockpit (Mesh Gradient + ECG Pulse - Identical to Section 2 Patient Card) -->
             <section class="mesh-gradient text-white rounded-3xl p-5 relative overflow-hidden shadow-lg border border-white/15 space-y-4">
                 <!-- خلفية زخرفية ناعمة لخط النبض -->
@@ -98,6 +90,22 @@
 
                 </div>
             </section>
+
+            <!-- 🌟 تنبيه الحجوزات المعلقة إن وجدت -->
+            @if (!empty($data['pending_approvals_count']) && $data['pending_approvals_count'] > 0)
+                <a href="{{ route('mobile.doctor-admin.pending-approvals') }}" class="bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-orange-500/15 border border-amber-500/30 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-xs active:scale-[0.99] transition-all">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <span class="material-symbols-outlined text-[20px] animate-pulse">pending_actions</span>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-xs font-black text-clinic-text block">يوجد {{ $data['pending_approvals_count'] }} طلب حجز جديد بانتظار الاعتماد!</span>
+                            <span class="text-[10px] text-clinic-muted font-bold block">انقر لمراجعة وتأكيد أو رفض مواعيد المرضى</span>
+                        </div>
+                    </div>
+                    <span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0">chevron_left</span>
+                </a>
+            @endif
 
             <!-- 🌟 2. Spotlight: الحالة القادمة في الطابور (Matches Section 2 Upcoming Spotlight Pattern) -->
             <section class="space-y-2.5">
@@ -221,23 +229,7 @@
                         </div>
                     </a>
 
-                    <!-- 4. التطعيمات أو مكالمات الفيديو حسب التخصص -->
-                    @if(!empty($data['capabilities']['has_vaccines']))
-                    <a href="{{ route('mobile.doctor-admin.vaccines-tracker') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
-                        <div class="flex justify-between items-start">
-                            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-all flex items-center justify-center border border-emerald-500/15 shadow-2xs">
-                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">vaccines</span>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 text-[9px] font-bold border border-emerald-500/15">
-                                حرارة 4°C ✔
-                            </span>
-                        </div>
-                        <div>
-                            <span class="text-xs text-clinic-text font-bold block group-hover:text-emerald-600 transition-colors">مخزون وجدول التطعيمات</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5">أمصال الأطفال وسلسلة التبريد</span>
-                        </div>
-                    </a>
-                    @else
+                    <!-- 4. بنك الأسئلة والاستشارات -->
                     <a href="{{ route('mobile.doctor-admin.qa-management') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-teal-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 group-hover:bg-teal-600 group-hover:text-white transition-all flex items-center justify-center border border-teal-500/15 shadow-2xs">
@@ -252,7 +244,6 @@
                             <span class="text-[10px] text-clinic-muted block mt-0.5">إجابات وتوجيهات الحالات</span>
                         </div>
                     </a>
-                    @endif
                 </div>
             </section>
 
@@ -308,8 +299,26 @@
                             <span class="material-symbols-outlined text-[14px] text-clinic-primary">clinical_notes</span>
                             <span>الخدمات الطبية والأدوات السريرية</span>
                         </span>
-                        <span class="text-[9px] text-clinic-muted font-bold">قسمان</span>
+                        <span class="text-[9px] text-clinic-muted font-bold">5 أقسام</span>
                     </div>
+
+                    <a href="{{ route('mobile.doctor-admin.patients') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">folder_shared</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-emerald-600 transition-colors">سجل وملفات كافة مرضى العيادة</span>
+                                <span class="text-[9.5px] text-clinic-muted block">تصفح كافة المرضى المسجلين وبياناتهم دون انتظار حجز موعد</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-black font-mono">
+                                {{ $data['registered_patients_count'] ?? 0 }} مريض
+                            </span>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </div>
+                    </a>
 
                     <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
@@ -336,6 +345,32 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+
+                    <a href="{{ route('mobile.doctor-admin.prescriptions') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/15 shrink-0 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">prescriptions</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-clinic-primary transition-colors">الروشتات الطبية الإلكترونية</span>
+                                <span class="text-[9.5px] text-clinic-muted block">كتابة وإصدار وتوثيق الروشتات الرقمية والجرعات</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.refills') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">autorenew</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-amber-600 transition-colors">طلبات إعادة صرف الدواء</span>
+                                <span class="text-[9.5px] text-clinic-muted block">مراجعة وتجديد الروشتات المخولة بالتكرار أو طلب كشف جديد</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
                 </div>
 
                 <!-- موديول 2: الفروع والإعدادات والهوية -->
@@ -345,8 +380,44 @@
                             <span class="material-symbols-outlined text-[14px] text-clinic-primary">settings_applications</span>
                             <span>إعدادات الفروع والتحكم الإداري</span>
                         </span>
-                        <span class="text-[9px] text-clinic-muted font-bold">4 أقسام</span>
+                        <span class="text-[9px] text-clinic-muted font-bold">7 أقسام</span>
                     </div>
+
+                    <a href="{{ route('mobile.doctor-admin.pending-approvals') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors relative">
+                                <span class="material-symbols-outlined text-[17px]">pending_actions</span>
+                                @if (!empty($data['pending_approvals_count']) && $data['pending_approvals_count'] > 0)
+                                    <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-500 rounded-full ring-2 ring-clinic-card animate-pulse"></span>
+                                @endif
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-amber-600 transition-colors">اعتمادات الحجوزات المعلقة</span>
+                                <span class="text-[9.5px] text-clinic-muted block">مراجعة وتأكيد أو رفض مواعيد المرضى الجديدة</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            @if (!empty($data['pending_approvals_count']) && $data['pending_approvals_count'] > 0)
+                                <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-black font-mono">
+                                    {{ $data['pending_approvals_count'] }} معلق
+                                </span>
+                            @endif
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </div>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.calendar') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">calendar_month</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-indigo-600 transition-colors">رزنامة مواعيد العيادة المستقبلية</span>
+                                <span class="text-[9.5px] text-clinic-muted block">جدول كشوفات الأيام القادمة والشهور</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
 
                     <a href="{{ route('mobile.doctor-admin.schedules') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
@@ -408,6 +479,69 @@
                             <div>
                                 <span class="text-xs font-bold text-clinic-text block group-hover:text-clinic-primary transition-colors">إعدادات وقواعد العيادة الشاملة</span>
                                 <span class="text-[9.5px] text-clinic-muted block">حالة الكشف اللحظية والتنبيهات وسياسات الحجز</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+                </div>
+
+                <!-- موديول 3: المالية والولاء والتسويق -->
+                <div class="bg-clinic-card rounded-2xl border border-clinic-border divide-y divide-clinic-border/60 shadow-2xs overflow-hidden">
+                    <div class="bg-clinic-bg-subtle/80 px-3.5 py-2 flex items-center justify-between">
+                        <span class="text-[10px] font-black text-clinic-text flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">loyalty</span>
+                            <span>المالية والتسويق وبرامج الولاء</span>
+                        </span>
+                        <span class="text-[9px] text-clinic-muted font-bold">4 أقسام</span>
+                    </div>
+
+                    <a href="{{ route('mobile.doctor-admin.referrals') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shrink-0 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">share_reviews</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-purple-600 transition-colors">برنامج الإحالة ومكافآت المرضى</span>
+                                <span class="text-[9.5px] text-clinic-muted block">نقاط الولاء ودعوة الأصدقاء وحوافز كشف العيادة</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.payment-methods') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">account_balance_wallet</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-emerald-600 transition-colors">وسائل الدفع ومستحقات العيادة</span>
+                                <span class="text-[9.5px] text-clinic-muted block">الحسابات البنكية ومحافظ الكاش وبوابات الدفع الإلكتروني</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.coupons') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">confirmation_number</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-amber-600 transition-colors">كوبونات الخصم والعروض الترويجية</span>
+                                <span class="text-[9.5px] text-clinic-muted block">إنشاء وتحديد نسب الخصم ومواعيد صلاحية الأكواد</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.finance') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-500/20 shrink-0 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">payments</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-blue-600 transition-colors">التقارير المالية والتحصيل</span>
+                                <span class="text-[9.5px] text-clinic-muted block">إيرادات الكشوفات وخدمات العيادة وتحليل الدخل</span>
                             </div>
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>

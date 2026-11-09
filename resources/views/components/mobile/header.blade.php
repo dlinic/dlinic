@@ -124,8 +124,12 @@
         <!-- Left: Action Buttons (QR Scanner, Theme Toggle, Drawer Menu) -->
         <div class="flex items-center gap-1.5 shrink-0">
             @if ($showNotifications)
+                @php
+                    $isStaff = auth('staff')->check() || request()->is('mobile/doctor-admin*');
+                    $notificationsUrl = $isStaff ? route('mobile.doctor-admin.notifications') : '/mobile/notifications';
+                @endphp
                 <!-- Notifications Button -->
-                <a href="/mobile/notifications"
+                <a href="{{ $notificationsUrl }}"
                    title="الإشعارات"
                    aria-label="الإشعارات"
                    class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs relative group cursor-pointer">

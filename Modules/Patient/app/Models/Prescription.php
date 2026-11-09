@@ -23,6 +23,8 @@ class Prescription extends Model
         'clinic_id',
         'patient_id',
         'doctor_id',
+        'appointment_id',
+        'video_call_id',
         'title',
         'prescription_date',
         'file_path',
@@ -70,6 +72,30 @@ class Prescription extends Model
     public function clinic(): BelongsTo
     {
         return $this->belongsTo(Clinic::class, 'clinic_id');
+    }
+
+    /**
+     * Relationship: Prescription belongs to an Appointment.
+     */
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Appointment\Models\Appointment::class, 'appointment_id');
+    }
+
+    /**
+     * Relationship: Prescription belongs to a Telehealth VideoCall.
+     */
+    public function videoCall(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\VideoCall\Models\VideoCall::class, 'video_call_id');
+    }
+
+    /**
+     * العلاقة: طلبات إعادة صرف هذه الروشتة.
+     */
+    public function refillRequests()
+    {
+        return $this->hasMany(\Modules\Patient\Models\MedicationRefillRequest::class, 'prescription_id');
     }
 
     /**

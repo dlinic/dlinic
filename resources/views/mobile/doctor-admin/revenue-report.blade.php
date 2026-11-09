@@ -6,6 +6,40 @@
 
         <div class="p-4 space-y-4 pb-28 text-right">
 
+            {{-- فلاتر التقرير: الفترة والفرع --}}
+            <div class="bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5">
+                <form method="GET" action="{{ route('mobile.doctor-admin.revenue-report') }}" id="revenueFilterForm" class="space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-clinic-muted block">الفترة الزمنية</label>
+                            <select name="period" onchange="document.getElementById('revenueFilterForm').submit()"
+                                    class="w-full text-xs font-bold bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-xl px-2.5 py-2 focus:outline-none focus:border-clinic-primary">
+                                <option value="this_month" {{ ($data['selected_period'] ?? '') === 'this_month' ? 'selected' : '' }}>الشهر الحالي</option>
+                                <option value="last_month" {{ ($data['selected_period'] ?? '') === 'last_month' ? 'selected' : '' }}>الشهر السابق</option>
+                                <option value="today" {{ ($data['selected_period'] ?? '') === 'today' ? 'selected' : '' }}>اليوم</option>
+                                <option value="this_week" {{ ($data['selected_period'] ?? '') === 'this_week' ? 'selected' : '' }}>الأسبوع الحالي</option>
+                                <option value="this_year" {{ ($data['selected_period'] ?? '') === 'this_year' ? 'selected' : '' }}>العام الحالي</option>
+                                <option value="all" {{ ($data['selected_period'] ?? '') === 'all' ? 'selected' : '' }}>كل الفترات</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-clinic-muted block">الفرع</label>
+                            <select name="branch_id" onchange="document.getElementById('revenueFilterForm').submit()"
+                                    class="w-full text-xs font-bold bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-xl px-2.5 py-2 focus:outline-none focus:border-clinic-primary">
+                                <option value="">جميع الفروع</option>
+                                @if(!empty($data['branches_list']))
+                                    @foreach($data['branches_list'] as $br)
+                                        <option value="{{ $br['id'] }}" {{ (string)($data['selected_branch_id'] ?? '') === (string)$br['id'] ? 'selected' : '' }}>
+                                            {{ $br['name'] }}
+                                        </option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
             <!-- كارت ملخص الإيرادات والخزينة (Mesh Gradient Identical to Section 2) -->
             <div class="mesh-gradient text-white rounded-3xl p-5 shadow-lg border border-white/15 space-y-3 relative overflow-hidden">
                 <div class="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDgwIDQwIj48cGF0aCBkPSJNMCAyMEgxNUwyMCA1TDI1IDM1TDMwIDE1TDM1IDI1TDQwIDIwSDgwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+')] bg-[length:80px_40px] pointer-events-none"></div>
@@ -35,7 +69,7 @@
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
                 <h5 class="text-xs font-black text-clinic-text">الإيرادات حسب نوع الخدمة</h5>
                 <div class="space-y-2">
-                    @foreach ($data['by_service'] as $row)
+                    @forelse ($data['by_service'] as $row)
                         <div class="flex items-center justify-between text-[11px] py-1.5 border-b border-clinic-border/40 last:border-0">
                             <div class="space-y-0.5">
                                 <span class="font-bold text-clinic-text block">{{ $row['service'] }}</span>
@@ -43,7 +77,12 @@
                             </div>
                             <span class="font-mono font-black text-clinic-text">{{ $row['revenue'] }}</span>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="py-4 text-center text-clinic-muted text-xs">
+                            <span class="material-symbols-outlined text-xl block mb-1 opacity-40">medical_services</span>
+                            لا توجد إيرادات مسجلة للخدمات في هذه الفترة
+                        </div>
+                    @endforelse
                 </div>
             </div>
 
@@ -51,7 +90,7 @@
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
                 <h5 class="text-xs font-black text-clinic-text">الإيرادات حسب الفرع</h5>
                 <div class="space-y-3">
-                    @foreach ($data['by_branch'] as $b)
+                    @forelse ($data['by_branch'] as $b)
                         <div class="space-y-1">
                             <div class="flex items-center justify-between text-[11px]">
                                 <span class="font-bold text-clinic-text">{{ $b['branch'] }}</span>
@@ -63,7 +102,12 @@
                             </div>
                             <span class="text-[9px] text-clinic-muted">{{ $b['pct'] }}% من الإجمالي</span>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="py-4 text-center text-clinic-muted text-xs">
+                            <span class="material-symbols-outlined text-xl block mb-1 opacity-40">apartment</span>
+                            لا توجد إيرادات مسجلة للفروع في هذه الفترة
+                        </div>
+                    @endforelse
                 </div>
             </div>
 
