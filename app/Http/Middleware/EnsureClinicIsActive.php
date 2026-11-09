@@ -21,10 +21,15 @@ class EnsureClinicIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // 1. Skip check for whitelist routes (gateway, clinic selector, settings, logout, preview)
+        if ($this->isExemptRoute($request)) {
+            return $next($request);
+        }
+
         $clinic = $this->resolveCurrentClinic($request);
 
         if ($clinic && $clinic->status !== 'active') {
-            if ($request->expectsJson() || $request->ajax()) {
+            if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
                     'message' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب.',
@@ -39,6 +44,36 @@ class EnsureClinicIsActive
         }
 
         return $next($request);
+    }
+
+    /**
+     * Check if the incoming request matches an exempt route that should remain accessible when suspended.
+     */
+    protected function isExemptRoute(Request $request): bool
+    {
+        if ($request->routeIs(
+            'mobile.workspaces',
+            'mobile.choose-doctor',
+            'mobile.scan-qr',
+            'mobile.preferences',
+            'mobile.set-locale',
+            'mobile.locale',
+            'mobile.logout',
+            'mobile.clinic-suspended.preview'
+        )) {
+            return true;
+        }
+
+        return $request->is(
+            'mobile/workspaces*',
+            'mobile/choose-doctor*',
+            'mobile/scan-qr*',
+            'mobile/preferences*',
+            'mobile/set-locale*',
+            'mobile/locale*',
+            'mobile/logout*',
+            'mobile/suspended-preview*'
+        );
     }
 
     /**

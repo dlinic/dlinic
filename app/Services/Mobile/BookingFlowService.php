@@ -121,45 +121,6 @@ class BookingFlowService
     }
 
     /**
-     * Get Home Visit Booking Data
-     */
-    public function getHomeVisitData(): array
-    {
-        $clinic = $this->resolveBookingClinic();
-        $doctor = $clinic
-            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->first()
-            : null;
-
-        if (! $clinic) {
-            return [
-                'available' => true,
-                'clinic_id' => null,
-                'clinic_name' => 'عيادة د. سارة أحمد حسن التخصصية',
-                'clinic_phone' => '01234567890',
-                'doctor_name' => 'د. سارة أحمد حسن',
-                'booking_url' => null,
-                'fee' => '1,200 ج.م',
-                'duration' => '45 - 60 دقيقة',
-                'includes' => ['قياس العلامات الحيوية', 'فحص طبي منزلي شامل', 'تقرير متابعة إلكتروني'],
-                'available_zones' => ['مصر الجديدة', 'مدينة نصر', 'التجمع الخامس'],
-            ];
-        }
-
-        return [
-            'available' => $clinic !== null && $clinic->branches()->where('status', 'active')->exists(),
-            'clinic_id' => $clinic?->id,
-            'clinic_name' => $clinic?->name,
-            'clinic_phone' => $clinic?->doctor_phone,
-            'doctor_name' => $doctor?->name,
-            'booking_url' => $clinic ? route('mobile.booking', ['clinic_id' => $clinic->id, 'visit_type' => 'home_visit']) : null,
-            'fee' => '1,200 ج.م',
-            'duration' => '45 - 60 دقيقة',
-            'includes' => ['قياس العلامات الحيوية', 'فحص طبي منزلي شامل', 'تقرير متابعة إلكتروني'],
-            'available_zones' => ['منطقة العيادة', 'المناطق المحيطة'],
-        ];
-    }
-
-    /**
      * Get Booking Payment Screen Data
      */
     public function getBookingPaymentData(?int $clinicId = null, ?string $bookingCode = null, ?int $appointmentId = null): array

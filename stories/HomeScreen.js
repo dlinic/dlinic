@@ -538,17 +538,6 @@ export const createHomeScreen = ({
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0">chevron_left</span>
                     </a>
 
-                    <!-- 8. طوارئ القلب SOS (Highlight) -->
-                    <a href="javascript:void(0)" data-nav="emergency" class="group flex items-center justify-between p-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 shadow-2xs transition-all duration-200">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform">
-                                <span class="material-symbols-outlined text-[18px]">e911_emergency</span>
-                            </div>
-                            <span class="text-xs font-black truncate">طوارئ القلب والدعم العاجل</span>
-                        </div>
-                        <span class="material-symbols-outlined text-[16px] text-rose-500 shrink-0">chevron_left</span>
-                    </a>
-
                     <!-- 9. فروع ومواعيد العيادة -->
                     <a href="javascript:void(0)" data-nav="branches" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                         <div class="flex items-center gap-3 min-w-0">

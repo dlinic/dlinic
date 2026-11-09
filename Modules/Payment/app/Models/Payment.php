@@ -33,6 +33,7 @@ class Payment extends Model
         'payment_token',
         'status',
         'paid_at',
+        'refunded_at',
         'gateway_response',
         'collected_by',
     ];
@@ -41,6 +42,7 @@ class Payment extends Model
         'amount'           => 'decimal:2',
         'refunded_amount'  => 'decimal:2',
         'paid_at'          => 'datetime',
+        'refunded_at'      => 'datetime',
         'gateway_response' => 'array',
     ];
 

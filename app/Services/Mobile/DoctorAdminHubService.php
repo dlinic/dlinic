@@ -2637,7 +2637,7 @@ HTML;
                     ['title' => 'كشف استشاري أطفال وحديثي الولادة', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
                     ['title' => 'متابعة نمو وفحص حديثي الولادة والمبتسرين', 'price' => 300.00, 'branch_id' => null, 'is_active' => true],
                     ['title' => 'جلسة استنشاق ورعاية حساسية الصدر', 'price' => 200.00, 'branch_id' => null, 'is_active' => true],
-                    ['title' => 'كشف وزيارة منزلية لرعاية الطفل', 'price' => 800.00, 'branch_id' => null, 'is_active' => true],
+                    ['title' => 'فحص وتقييم تطور ونمو الطفل', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
                 ],
                 default => [
                     ['title' => 'كشف استشاري تخصصي', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],

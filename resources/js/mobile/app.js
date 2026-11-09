@@ -33,6 +33,7 @@ import { initGatewayPage } from './pages/gatewayPage.js';
 import { initWorkspaceSelectorPage } from './pages/workspaceSelectorPage.js';
 import { initScanWorkspaceQrPage } from './pages/scanWorkspaceQrPage.js';
 import { initTelemetry, sendTelemetryPing, reportCrash } from './services/telemetryReporter.js';
+import { initVersionChecker, checkAppVersion } from './services/versionChecker.js';
 
 function routeCurrentPage() {
     const path = window.location.pathname;
@@ -70,6 +71,7 @@ window.registerDeviceTokenWithBackend = registerDeviceTokenWithBackend;
 window.removeDeviceTokenFromBackend = removeDeviceTokenFromBackend;
 window.sendTelemetryPing = sendTelemetryPing;
 window.reportCrash = reportCrash;
+window.checkAppVersion = checkAppVersion;
 
 // Automatically initialize core mobile systems on DOM Ready
 function setupGlobalMobileBehaviors() {
@@ -87,6 +89,9 @@ function setupGlobalMobileBehaviors() {
 
     // 1b. Initialize Version Telemetry & Crash Reporting
     initTelemetry();
+
+    // 1c. Initialize App Version Verification & Force Update Policy
+    initVersionChecker();
 
     // 2. Global Theme Toggle Button Handler (Resilient to InFrameNavigator DOM swaps)
     const updateThemeIcons = () => {

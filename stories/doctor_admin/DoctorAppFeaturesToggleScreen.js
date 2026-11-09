@@ -87,22 +87,6 @@ export const createDoctorAppFeaturesToggleScreen = () => {
                         </div>
                     </div>
 
-                    <!-- كشف منزلي -->
-                    <div class="flex items-center justify-between pt-2.5">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
-                                <span class="material-symbols-outlined text-[18px]">home_health</span>
-                            </div>
-                            <div>
-                                <span class="text-xs font-bold text-clinic-text block">طلب الزيارات والكشف المنزلي</span>
-                                <span class="text-[9px] text-clinic-muted block">زيارة الطبيب لمنزل المريض</span>
-                            </div>
-                        </div>
-                        <div class="w-[44px] h-[24px] bg-emerald-500 rounded-full p-[3px] flex items-center justify-end shrink-0 cursor-pointer shadow-xs">
-                            <div class="w-[18px] h-[18px] rounded-full bg-white shadow-md"></div>
-                        </div>
-                    </div>
-
                 </div>
             </div>
 

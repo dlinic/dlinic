@@ -25,7 +25,7 @@ Comprehensive audit and automated verification of the mobile patient journey in 
 | **Auth: Forgot/New PW** | `/mobile/forgot-password`, `/mobile/new-password` | Phone verification, password strength meter, password match validation. |
 | **Auth: Register** | `/mobile/register`, `/mobile/complete-profile` | Patient registration, medical profile (blood type, chronic diseases, emergency contacts). |
 | **Doctor/Workspace Gateway** | `/mobile/choose-doctor`, `/mobile/active-doctor`, `/mobile/scan-qr` | Scan QR camera stream, manual clinic code input, doctor cards, specialty display. |
-| **Booking Flow** | `/mobile/booking`, `/mobile/booking/slots`, `/mobile/booking/home-visit` | Service cards, calendar dates, dynamic slot generation, branch selection. |
+| **Booking Flow** | `/mobile/booking`, `/mobile/booking/slots` | Service cards, calendar dates, dynamic slot generation, branch selection. |
 | **Payment Flow** | `/mobile/booking/payment`, `/mobile/booking/paymob/initiate` | Cash on arrival vs Paymob card/wallet, payment confirmation. |
 | **Queue & Success** | `/mobile/booking/success`, `/mobile/booking/queue-tracker`, `/mobile/booking/appointment-details` | Booking summary, live ticket number, estimated wait time, reschedule & cancel actions. |
 | **Profile & Records** | `/mobile/profile`, `/mobile/profile/prescriptions`, `/mobile/profile/medical-history` | View records, download prescriptions, switch clinics, clear cache on logout. |

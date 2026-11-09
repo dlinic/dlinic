@@ -15,7 +15,7 @@ use App\Http\Controllers\Mobile\LocaleController;
 use App\Http\Middleware\SetMobileLocale;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->group(function () {
+Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])->group(function () {
     // Mobile Language Switcher Route
     Route::match(['get', 'post'], '/set-locale/{locale?}', [LocaleController::class, 'setLocale'])->name('set-locale');
     Route::match(['get', 'post'], '/locale/{locale?}', [LocaleController::class, 'setLocale'])->name('locale');
@@ -95,6 +95,10 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::post('/auth/session', [\App\Http\Controllers\Mobile\MobileAuthSessionController::class, 'establish'])
         ->middleware(['auth:sanctum', 'throttle:12,1'])
         ->name('auth.session');
+
+    // Mobile Push Notification Device Token Sync (Automatic device registration on mobile)
+    Route::post('/device-token', [\App\Http\Controllers\Mobile\MobileDeviceTokenController::class, 'store'])->name('device-token.store');
+    Route::delete('/device-token', [\App\Http\Controllers\Mobile\MobileDeviceTokenController::class, 'destroy'])->name('device-token.destroy');
 
     // 07_LoginOtpScreen (OTP Verification)
     Route::view('/login-otp', 'mobile.auth.otp')->name('login-otp');
@@ -223,7 +227,6 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/booking/calendar-days', [BookingController::class, 'getCalendarDays'])->name('booking.calendar-days');
     Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');
     Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
-    Route::get('/booking/home-visit', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'homeVisit'])->name('booking.home-visit');
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->post('/booking/payment/confirm', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'confirmPaymentMethod'])->name('booking.payment.confirm');
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->post('/booking/payment/coupon', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'validateCoupon'])->name('booking.payment.coupon');
@@ -257,7 +260,6 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
         Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
         Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
     });
-    Route::get('/profile/emergency-sos', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'emergencySos'])->name('profile.emergency-sos');
     Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
     Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
     });
@@ -309,7 +311,6 @@ Route::prefix('mobile')->name('mobile.')->middleware(SetMobileLocale::class)->gr
     Route::get('/reports', fn () => redirect()->route('mobile.profile.lab-reports'))->name('reports');
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->get('/tracker', fn () => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
     Route::get('/nutrition', fn () => redirect()->route('mobile.profile.diet-instructions'))->name('nutrition');
-    Route::get('/emergency', fn () => redirect()->route('mobile.profile.emergency-sos'))->name('emergency');
     Route::get('/branches', fn () => redirect()->route('mobile.doctor-profile'))->name('branches');
     Route::get('/referral', fn () => redirect()->route('mobile.profile.referral'))->name('referral');
 

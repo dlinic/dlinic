@@ -53,31 +53,48 @@ export async function requestNotificationPermission() {
  */
 export async function registerDeviceTokenWithBackend(token, platform = 'web') {
     if (!token) return false;
+    localStorage.setItem(STORAGE_KEY_TOKEN, token);
 
-    // Only register if user is logged in
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
     const authToken = getAuthToken();
-    if (!authToken) {
-        console.log('[NotificationManager] No authenticated user session; token stored locally until login.');
-        localStorage.setItem(STORAGE_KEY_TOKEN, token);
-        return false;
-    }
 
+    // 1. Attempt mobile session route (works with session cookies & NativePHP)
     try {
-        const res = await api.post('/v1/notifications/device-token', {
-            device_token: token,
-            platform: platform,
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        };
+        if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+        const res = await fetch('/mobile/device-token', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ device_token: token, platform }),
         });
 
-        if (res && res.success) {
-            localStorage.setItem(STORAGE_KEY_TOKEN, token);
+        if (res.ok) {
             return true;
         }
+    } catch (_) {}
 
-        return false;
-    } catch (e) {
-        console.error('[NotificationManager] Failed to register token with backend:', e);
-        return false;
+    // 2. Fallback to Sanctum API route
+    if (authToken) {
+        try {
+            const res = await api.post('/v1/notifications/device-token', {
+                device_token: token,
+                platform: platform,
+            });
+
+            if (res && res.success) {
+                return true;
+            }
+        } catch (e) {
+            console.error('[NotificationManager] Failed to register token with backend:', e);
+        }
     }
+
+    return false;
 }
 
 /**
@@ -89,17 +106,34 @@ export async function removeDeviceTokenFromBackend(token = null) {
     const tokenToRemove = token || localStorage.getItem(STORAGE_KEY_TOKEN);
     if (!tokenToRemove) return true;
 
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const authToken = getAuthToken();
+
     try {
-        await api.delete('/v1/notifications/device-token', {
-            device_token: tokenToRemove,
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        };
+        if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+        await fetch('/mobile/device-token', {
+            method: 'DELETE',
+            headers,
+            body: JSON.stringify({ device_token: tokenToRemove }),
         });
-        localStorage.removeItem(STORAGE_KEY_TOKEN);
-        return true;
-    } catch (e) {
-        console.warn('[NotificationManager] Could not remove token from backend:', e);
-        localStorage.removeItem(STORAGE_KEY_TOKEN);
-        return false;
+    } catch (_) {}
+
+    if (authToken) {
+        try {
+            await api.delete('/v1/notifications/device-token', {
+                device_token: tokenToRemove,
+            });
+        } catch (_) {}
     }
+
+    localStorage.removeItem(STORAGE_KEY_TOKEN);
+    return true;
 }
 
 /**

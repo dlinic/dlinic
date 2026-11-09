@@ -22,6 +22,20 @@ class DoctorQAScreenTest extends TestCase
         $this->clinic = \App\Models\Clinic::factory()->create([
             'doctor_name' => 'د. سارة أحمد حسن',
         ]);
+
+        $feature = \App\Models\Feature::firstOrCreate(['key' => 'video-consultations'], [
+            'name' => 'مكالمات الفيديو والاستشارات الطبية',
+            'is_active' => true,
+        ]);
+        \App\Models\ClinicFeature::firstOrCreate([
+            'clinic_id' => $this->clinic->id,
+            'feature_id' => $feature->id,
+        ], [
+            'price' => 500.00,
+            'is_enabled' => true,
+            'is_active' => true,
+        ]);
+
         $this->patient = \App\Models\Patient::factory()->create([
             'clinic_id' => $this->clinic->id,
         ]);

@@ -481,23 +481,6 @@ class PatientSubScreensService
         ];
     }
 
-    public function getEmergencySosData(?Request $request = null): array
-    {
-        [$patient, $clinic, $doctorName] = $this->resolveContext($request);
-        if (! $patient || request()->attributes->get('clinicflows_preview_patient')) {
-            return $this->demoEmergencySosData();
-        }
-        return [
-            'clinic_name' => $clinic?->name ?? 'غير محدد',
-            'doctor_name' => $doctorName,
-            'emergency_hotline' => null,
-            'clinic_emergency_phone' => $clinic?->phone,
-            'doctor_emergency_line' => null,
-            'immediate_guidelines' => [],
-            'nearest_hospitals' => [],
-        ];
-    }
-
     private function demoMedicalHistoryData(): array
     {
         return [
@@ -615,11 +598,6 @@ class PatientSubScreensService
             $history[] = ['date' => $days[$i].'، 05 نوفمبر 2026', 'bp' => $sys.'/'.$dia, 'sys' => $sys, 'dia' => $dia, 'hr' => $pulse.' bpm', 'heart_rate' => $pulse, 'status' => $category === 'elevated' ? 'مرتفع' : 'طبيعي', 'category' => $category, 'color' => $category === 'elevated' ? 'amber' : 'emerald', 'note' => 'قياس منزلي صباحي'];
         }
         return ['clinic_name' => 'عيادة د. أحمد خليل التخصصية', 'doctor_name' => 'د. أحمد خليل', 'summary_stats' => ['average_bp' => '121/80', 'average_pulse' => 74, 'status_overall' => 'مستقر وطبيعي', 'compliance_rate' => 86, 'compliance_text' => 'التزام جيد', 'total_readings' => 7], 'latest' => ['systolic' => 120, 'diastolic' => 80, 'heart_rate' => 74, 'status' => 'طبيعي ومثالي', 'status_key' => 'normal', 'time' => 'اليوم 08:00 ص', 'context' => 'قياس منزلي صباحي', 'device' => 'Omron'], 'chart_points' => array_map(fn ($item) => ['day' => explode('،', $item['date'])[0], 'sys' => $item['sys'], 'dia' => $item['dia'], 'hr' => $item['heart_rate']], $history), 'timeframe_tabs' => [], 'history' => $history, 'categories_guide' => [], 'doctor_advice' => []];
-    }
-
-    private function demoEmergencySosData(): array
-    {
-        return ['clinic_name' => 'عيادة د. أحمد خليل التخصصية', 'doctor_name' => 'د. أحمد خليل', 'emergency_hotline' => '123', 'clinic_emergency_phone' => '01000000000', 'doctor_emergency_line' => '01234567890', 'immediate_guidelines' => ['إذا كنت تعاني من ألم شديد بالصدر أو ضيق تنفس فاتصل بالإسعاف فوراً.', 'التزام الهدوء والجلوس في وضع مائل بزاوية 45 درجة.', 'لا تتناول أي دواء جديد دون توجيه طبي مباشر.'], 'nearest_hospitals' => [['name' => 'مستشفى دار الفؤاد - مصر الجديدة', 'distance' => '2.4 كم', 'phone' => '0225190000'], ['name' => 'مستشفى السلام الدولي - المعادي', 'distance' => '4.8 كم', 'phone' => '0225250000']]];
     }
 
     /** @return array<int, array<string, mixed>> */

@@ -126,34 +126,6 @@ export const createDoctorServicesPricingScreen = () => {
                 </div>
             </div>
 
-            <!-- 🏷️ خدمة 4: كشف وزيارة منزلية -->
-            <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5">
-                <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center border border-amber-500/20 shrink-0">
-                            <span class="material-symbols-outlined text-[20px]">home_health</span>
-                        </div>
-                        <div class="min-w-0">
-                            <h3 class="text-xs font-black text-clinic-text">زيارة وكشف منزلي VIP</h3>
-                            <span class="text-[10px] text-clinic-muted block truncate">فحص الطبيب والممرض بجهاز متنقل</span>
-                        </div>
-                    </div>
-
-                    <div class="text-left shrink-0 min-w-[65px]">
-                        <span class="text-xs font-black text-amber-600 block font-mono whitespace-nowrap">1,200 ج.م</span>
-                        <span class="text-[9px] text-clinic-muted block">45 دقيقة</span>
-                    </div>
-                </div>
-
-                <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between text-[10px]">
-                    <span class="text-emerald-600 font-bold flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>مفعلة للحجز أونلاين</span>
-                    </span>
-                    <button type="button" class="text-clinic-primary font-bold hover:underline">تعديل السعر والمدة</button>
-                </div>
-            </div>
-
             <!-- 🎁 باقة شاملة: باقة الاطمئنان على صحة القلب -->
             <div class="bg-gradient-to-l from-purple-500/10 to-indigo-500/10 rounded-2xl p-3.5 border border-purple-500/30 shadow-2xs space-y-2.5">
                 <div class="flex items-start justify-between gap-2">

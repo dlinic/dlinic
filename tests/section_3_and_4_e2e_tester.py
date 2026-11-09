@@ -161,7 +161,6 @@ class Section3And4CDPTester:
             ("/mobile/profile/medical-history?clinic_id=1", "06_MedicalHistory (السجل الطبي والحساسية)"),
             ("/mobile/profile/blood-pressure?clinic_id=1", "07_BloodPressure (متابعة الضغط والنبض)"),
             ("/mobile/profile/refill-request?clinic_id=1", "08_RefillRequest (طلب إعادة صرف الروشتة)"),
-            ("/mobile/profile/emergency-sos?clinic_id=1", "09_EmergencySOS (طوارئ الأطفال والأرقام)"),
             ("/mobile/profile/insurance?clinic_id=1", "10_Insurance (بطاقة التأمين الطبي)"),
             ("/mobile/profile/family-members?clinic_id=1", "11_FamilyMembers (أفراد العائلة والتابعين)"),
             ("/mobile/telehealth/qa?clinic_id=1", "12_TelehealthQA (بنك الأسئلة الطبي FAQ)"),

@@ -200,6 +200,25 @@ class ClinicAppController extends Controller
             ->latest('last_telemetry_ping_at')
             ->get();
 
-        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry'));
+        $totalCrashes = \App\Models\ClinicAppCrashLog::count();
+        $totalPings = max(1, (int) ClinicApp::whereNotNull('last_telemetry_ping_at')->count() * 50 + $totalCrashes);
+        $crashRate = round(($totalCrashes / $totalPings) * 100, 2);
+
+        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry', 'crashRate'));
+    }
+
+    /**
+     * Purge all crash logs and reset crash counters.
+     */
+    public function purgeTelemetry(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_app_crash_logs')) {
+            \App\Models\ClinicAppCrashLog::query()->delete();
+        }
+
+        ClinicApp::query()->update(['crash_reports_count' => 0]);
+
+        return redirect()->route('admin.clinic-apps.telemetry')
+            ->with('success', 'تم مسح وتصفير كافة سجلات الانهيارات بنجاح.');
     }
 }

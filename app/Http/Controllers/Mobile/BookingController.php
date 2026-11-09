@@ -94,9 +94,7 @@ class BookingController extends Controller
         $hasVideoEnabled = $clinic->hasVideoConsultationsEnabled();
 
         $visitType = 'in_clinic';
-        if ($rawVisitType === 'home_visit') {
-            $visitType = 'home_visit';
-        } elseif (in_array($rawVisitType, ['online', 'video', 'video_call'], true) && $hasVideoEnabled) {
+        if (in_array($rawVisitType, ['online', 'video', 'video_call'], true) && $hasVideoEnabled) {
             $visitType = 'video_call';
         } elseif ($rescheduleAppointment?->consultation_type) {
             $visitType = $rescheduleAppointment->consultation_type;

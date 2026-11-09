@@ -68,8 +68,8 @@
             'title' => 'القسم 2: رحلة المريض والحجز',
             'icon' => 'calendar_month',
             'color' => 'blue',
-            'completed' => 14,
-            'total' => 14,
+            'completed' => 13,
+            'total' => 13,
             'isOpen' => str_contains($currentUrl, 'booking') || str_contains($currentUrl, 'services') || str_contains($currentUrl, 'doctor-profile') || str_contains($currentUrl, 'appointments'),
             'screens' => [
                 ['name' => '01_HomeScreen', 'label' => 'الصفحة الرئيسية للعيادة', 'url' => '/mobile/home', 'status' => 'completed', 'icon' => 'home'],
@@ -78,7 +78,6 @@
                 ['name' => '06_BookingScreen', 'label' => 'حجز كشف وموعد بالعيادة', 'url' => '/mobile/booking', 'status' => 'completed', 'icon' => 'calendar_today'],
                 ['name' => '04_DoctorCertificatesAwardsScreen', 'label' => 'الشهادات والاعتمادات الطبية', 'url' => '/mobile/booking/doctor-certificates', 'status' => 'completed', 'icon' => 'workspace_premium'],
                 ['name' => '05_DoctorStoryVideoScreen', 'label' => 'استوري وفيديوهات الطبيب', 'url' => '/mobile/booking/doctor-stories', 'status' => 'completed', 'icon' => 'play_circle'],
-                ['name' => '07_HomeVisitBookingScreen', 'label' => 'طلب الكشف المنزلي', 'url' => '/mobile/booking/home-visit', 'status' => 'completed', 'icon' => 'home_health'],
                 ['name' => '08_BookingPaymentScreen', 'label' => 'سداد وحجز الكشف أونلاين', 'url' => '/mobile/booking/payment', 'status' => 'completed', 'icon' => 'payment'],
                 ['name' => '09_BookingSuccessScreen', 'label' => 'تأكيد الحجز وتذكرة الكشف', 'url' => '/mobile/booking/success', 'status' => 'completed', 'icon' => 'check_circle'],
                 ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'completed', 'icon' => 'confirmation_number'],
@@ -93,8 +92,8 @@
             'title' => 'القسم 3: الملف الطبي والتحاليل',
             'icon' => 'clinical_notes',
             'color' => 'indigo',
-            'completed' => 9,
-            'total' => 9,
+            'completed' => 8,
+            'total' => 8,
             'isOpen' => str_contains($currentUrl, 'profile'),
             'screens' => [
                 ['name' => '01_PatientProfileMedicalHistory', 'label' => 'الملف الطبي والتاريخ المرضي', 'url' => '/mobile/profile', 'status' => 'completed', 'icon' => 'badge'],
@@ -105,7 +104,6 @@
                 ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'completed', 'icon' => 'coronavirus'],
                 ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'completed', 'icon' => 'groups'],
                 ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'completed', 'icon' => 'medication'],
-                ['name' => '09_EmergencySOSTriageScreen', 'label' => 'طوارئ القلب والدعم العاجل', 'url' => '/mobile/profile/emergency-sos', 'status' => 'completed', 'icon' => 'e911_emergency'],
             ]
         ],
         [

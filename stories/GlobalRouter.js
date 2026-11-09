@@ -19,7 +19,6 @@ import { createPrescriptionsScreen } from './PrescriptionsScreen.js';
 import { createLabReportsScreen } from './LabReportsScreen.js';
 import { createNotificationsCenterScreen } from './NotificationsCenterScreen.js';
 import { createMedicalHistoryScreen } from './MedicalHistoryScreen.js';
-import { createEmergencySOSScreen } from './EmergencySOSScreen.js';
 import { createPatientFeedbackSuggestionsScreen } from './PatientFeedbackSuggestionsScreen.js';
 import { createBloodPressureTrackerScreen } from './BloodPressureTrackerScreen.js';
 import { createClinicServicesScreen } from './ClinicServicesScreen.js';
@@ -32,7 +31,6 @@ import { createBranchLocatorMapScreen } from './BranchLocatorMapScreen.js';
 import { createAppSettingsScreen } from './AppSettingsScreen.js';
 import { createHelpCenterFAQScreen } from './HelpCenterFAQScreen.js';
 import { createInsurancePartnersScreen } from './InsurancePartnersScreen.js';
-import { createHomeVisitBookingScreen } from './HomeVisitBookingScreen.js';
 import { createOnboardingWelcomeScreen } from './OnboardingWelcomeScreen.js';
 import { createDietNutritionGuideScreen } from './DietNutritionGuideScreen.js';
 import { createReferralProgramScreen } from './ReferralProgramScreen.js';
@@ -138,7 +136,6 @@ export const allScreenRenderers = {
     reports: () => createLabReportsScreen(),
     tracker: () => createBloodPressureTrackerScreen(),
     history: () => createMedicalHistoryScreen(),
-    emergency: () => createEmergencySOSScreen(),
     feedback: () => createPatientFeedbackSuggestionsScreen(),
     review: () => createPatientFeedbackSuggestionsScreen(),
     services: () => createClinicServicesScreen(),
@@ -155,7 +152,6 @@ export const allScreenRenderers = {
     payment_methods: () => createPaymentMethodsScreen(),
     insurance: () => createInsurancePartnersScreen(),
     referral: () => createReferralProgramScreen(),
-    home_visit: () => createHomeVisitBookingScreen(),
     onboarding: () => createOnboardingWelcomeScreen(),
     auth_welcome: () => createAuthWelcomeScreen(),
     login: () => createLoginScreen(),
@@ -555,7 +551,6 @@ export function handleGlobalClick(e) {
             // General Profile
             if (href.includes('profile')) { navigateToScreen(rootPhone, 'profile'); return; }
             if (href.includes('waitlist')) { navigateToScreen(rootPhone, 'waitlist'); return; }
-            if (href.includes('emergency') || href.includes('sos')) { navigateToScreen(rootPhone, 'emergency'); return; }
             if (href.includes('service')) { navigateToScreen(rootPhone, 'services'); return; }
             if (href.includes('branch')) { navigateToScreen(rootPhone, 'branches'); return; }
             if (href.includes('workspace')) { navigateToScreen(rootPhone, 'workspaces'); return; }
@@ -683,11 +678,6 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'tracker');
             return;
         }
-        if (text.includes('طوارئ القلب') || text.includes('الدعم العاجل') || text.includes('طلب مساعدة طبية عاجلة')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'emergency');
-            return;
-        }
         if (text.includes('طابور العيادة اللحظي') || text.includes('طابور العيادة') || text.includes('تتبع الطابور') || text.includes('متابعة دوري')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'queue_tracker');
@@ -760,11 +750,6 @@ export function handleGlobalClick(e) {
         if (text.includes('قائمة الانتظار') || text.includes('الانضمام لقائمة الانتظار')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'waitlist');
-            return;
-        }
-        if (text.includes('طلب كشف منزلي') || text.includes('زيارة منزلية')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'home_visit');
             return;
         }
         if (text.includes('دليل خدمات وباقات العيادة') || text.includes('خدمات العيادة') || text.includes('كافة الخدمات')) {

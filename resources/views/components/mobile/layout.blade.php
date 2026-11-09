@@ -419,7 +419,7 @@
                 @if (request()->is('mobile/doctor-admin*'))
                     <x-mobile.doctor-bottom-nav :active="$activeTab ?? 'dashboard'"/>
                 @else
-                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'"/>
+                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
                 @endif
                 <!-- Mobile Home Indicator -->
                 <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
@@ -431,7 +431,7 @@
         <!-- Global Sliding Side Drawer (Only on authenticated app pages) -->
         <div id="mobile-drawer-container">
             @if (!isset($hideBottomNav) || !$hideBottomNav)
-                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'"/>
+                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
             @endif
         </div>
 
@@ -470,7 +470,7 @@
                 @if (request()->is('mobile/doctor-admin*'))
                     <x-mobile.doctor-bottom-nav :active="$activeTab ?? 'dashboard'"/>
                 @else
-                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'"/>
+                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
                 @endif
             @endif
         </div>
@@ -478,7 +478,7 @@
         <!-- Global Sliding Side Drawer -->
         <div id="mobile-drawer-container">
             @if (!isset($hideBottomNav) || !$hideBottomNav)
-                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'"/>
+                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
             @endif
         </div>
 
@@ -500,6 +500,9 @@
 <!-- Global Language Switcher Modal (Fixed Bottom Sheet across Viewport) -->
 <x-mobile.language-switcher-modal/>
 @endif
+
+<!-- Global App Version Check & Force Update Modal -->
+<x-mobile.app-update-modal />
 
 <!-- Additional Page Scripts -->
 <div id="mobile-page-scripts">

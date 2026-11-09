@@ -9,6 +9,7 @@ import {showToast} from '../services/toastManager.js';
 import {t} from '../services/i18n.js';
 import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin, clearAuthData} from '../services/apiService.js';
 import {setFieldError, clearFieldError, clearAllErrors, applyBackendErrors} from '../services/formValidation.js';
+import {registerDeviceTokenWithBackend, initPushNotifications} from '../services/notificationManager.js';
 
 class LoginPage {
     constructor() {
@@ -162,6 +163,10 @@ class LoginPage {
                 try {
                     sessionStorage.setItem(STORAGE_KEYS.SAVED_PHONE, normPhone);
 
+                    // Retrieve cached FCM token if present from previous sessions or Native bridge
+                    const cachedFcmToken = localStorage.getItem('myclinic_device_token')
+                        || (typeof window.AndroidBridge !== 'undefined' && typeof window.AndroidBridge.getFcmToken === 'function' ? window.AndroidBridge.getFcmToken() : null);
+
                     // The visible role is a hard boundary: one form calls one contract.
                     let loginRes;
                     let userType = role === 'doctor' ? 'staff' : 'patient';
@@ -171,6 +176,8 @@ class LoginPage {
                             password,
                             clinic_id: clinicId || undefined,
                             remember_me: rememberMe,
+                            device_token: cachedFcmToken || undefined,
+                            platform: 'android',
                         });
                     } else {
                         loginRes = await authService.patientLogin({
@@ -178,6 +185,8 @@ class LoginPage {
                             password,
                             clinic_id: clinicId || undefined,
                             remember_me: rememberMe,
+                            device_token: cachedFcmToken || undefined,
+                            platform: 'android',
                         });
                         try { await processPendingWorkspaceJoin(); } catch (_) {}
                     }
@@ -190,6 +199,15 @@ class LoginPage {
                     if (activeClinicId) {
                         await authService.establishBrowserSession(loginRes?.token, activeClinicId, userType);
                     }
+
+                    // Automatically sync device token or initialize push notifications in background
+                    try {
+                        if (cachedFcmToken) {
+                            await registerDeviceTokenWithBackend(cachedFcmToken, 'android');
+                        } else if (typeof initPushNotifications === 'function') {
+                            initPushNotifications().catch(() => {});
+                        }
+                    } catch (_) {}
 
                     showToast({
                         message: loginRes?.message || t('login.success', 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺'),

@@ -115,7 +115,7 @@ class ClinicAppConfigController extends Controller
     {
         $validated = $request->validate([
             'error_message' => ['required', 'string', 'max:2000'],
-            'app_version'   => ['required', 'string', 'max:50'],
+            'app_version'   => ['nullable', 'string', 'max:50'],
             'build_id'      => ['nullable', 'string', 'max:50'],
             'clinic_id'     => ['nullable', 'integer'],
             'slug'          => ['nullable', 'string', 'max:100'],
@@ -123,6 +123,8 @@ class ClinicAppConfigController extends Controller
             'stack_trace'   => ['nullable', 'string'],
             'device_info'   => ['nullable', 'array'],
         ]);
+
+        $appVersion = $validated['app_version'] ?? '1.0.0';
 
         $clinic = $this->resolveClinic($request);
         $app = null;
@@ -140,7 +142,7 @@ class ClinicAppConfigController extends Controller
             $crash = ClinicAppCrashLog::create([
                 'clinic_app_id' => $app?->id,
                 'clinic_id'     => $clinic?->id,
-                'app_version'   => $validated['app_version'],
+                'app_version'   => $appVersion,
                 'build_id'      => $validated['build_id'] ?? null,
                 'platform'      => $validated['platform'] ?? 'android',
                 'error_message' => $validated['error_message'],
@@ -155,7 +157,7 @@ class ClinicAppConfigController extends Controller
             $crashSnippet = sprintf(
                 "[%s] ⚠️ CRASH REPORT: App v%s (Build #%s) - %s\n",
                 now()->format('Y-m-d H:i:s'),
-                $validated['app_version'],
+                $appVersion,
                 $validated['build_id'] ?? '-',
                 Str::limit($validated['error_message'], 150)
             );
