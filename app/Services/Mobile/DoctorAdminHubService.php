@@ -1705,6 +1705,14 @@ HTML;
                 'ended_at' => $videoCall->ended_at ?: now(),
             ]);
 
+            // Synchronize parent appointment status to completed
+            if ($videoCall->appointment_id) {
+                $appointment = $videoCall->appointment ?? \App\Models\Appointment::find($videoCall->appointment_id);
+                if ($appointment && ! in_array((string) $appointment->status, ['cancelled', 'rejected'], true)) {
+                    $appointment->update(['status' => 'completed']);
+                }
+            }
+
             // Send notification to patient
             if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
                 try {
