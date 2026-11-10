@@ -241,6 +241,34 @@
             color-scheme: dark;
         }
 
+        /* 🚫 Universal Focus & Tap Highlight Reset (Removes black focus border outline across the entire app) */
+        *, *::before, *::after {
+            -webkit-tap-highlight-color: transparent !important;
+        }
+        *:focus,
+        *:focus-visible,
+        button:focus,
+        button:focus-visible,
+        input:focus,
+        input:focus-visible,
+        a:focus,
+        a:focus-visible {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none !important;
+        }
+
+        /* 🌟 Twemoji Messenger-Style High-Res Graphics */
+        img.emoji {
+            height: 1.25em;
+            width: 1.25em;
+            margin: 0 0.05em 0 0.1em;
+            vertical-align: -0.1em;
+            display: inline-block;
+        }
+
         @view-transition {
             navigation: auto;
         }

@@ -32,6 +32,13 @@ class LiveChatScreenTest extends TestCase
         $response->assertSee('بنك الأسئلة (FAQ)');
         $response->assertSee('اكتب استفسارك الطبي هنا...');
         $response->assertSee('chat-recording-bar');
+        $response->assertSee('btn-open-files');
+        $response->assertSee('chat-attachment-menu');
+        $response->assertSee('btn-menu-gallery');
+        $response->assertSee('btn-menu-documents');
+        $response->assertSee('direct-image-input');
+        $response->assertSee('direct-doc-input');
+        $response->assertSee('direct-camera-input');
         $response->assertSee('btn-open-stickers');
         $response->assertSee('multiple');
         $response->assertSee('chatPollInFlight');
@@ -420,6 +427,25 @@ class LiveChatScreenTest extends TestCase
             'type' => 'sticker',
             'message' => '🩺',
         ]);
+
+        // Test sending a medical sticker and a gesture sticker from expanded set
+        $medResponse = $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/telehealth/chat/send', [
+                'message' => '💊',
+                'type' => 'sticker',
+            ]);
+        $medResponse->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message.text', '💊');
+
+        $gestureResponse = $this->actingAs($patient, 'patient')
+            ->postJson('/mobile/telehealth/chat/send', [
+                'message' => '🫶',
+                'type' => 'sticker',
+            ]);
+        $gestureResponse->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('message.text', '🫶');
     }
 
     public function test_empty_attachment_messages_and_unknown_stickers_are_rejected(): void
@@ -439,5 +465,45 @@ class LiveChatScreenTest extends TestCase
             'sender_type' => 'patient',
             'message' => '<script>bad</script>',
         ]);
+    }
+
+    /** @test */
+    public function chat_screen_has_document_only_accept_filter(): void
+    {
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->get('/mobile/telehealth/chat');
+
+        $response->assertOk();
+        $content = $response->getContent();
+
+        // Must filter strictly to document MIME types, not general */*
+        $this->assertStringContainsString('id="direct-doc-input"', $content);
+        $this->assertStringContainsString('application/pdf', $content);
+        $this->assertStringNotContainsString('id="direct-doc-input" type="file" accept="*/*"', $content);
+    }
+
+    /** @test */
+    public function gateway_screen_renders_neutral_greeting_without_fake_mohamed(): void
+    {
+        $clinic = Clinic::factory()->create();
+        // Patient with empty/null name
+        $patient = Patient::factory()->create([
+            'clinic_id' => $clinic->id,
+            'name' => '',
+        ]);
+
+        $response = $this->actingAs($patient, 'patient')
+            ->get('/mobile/active-doctor?clinic_id='.$clinic->id);
+
+        $response->assertOk();
+        $content = $response->getContent();
+
+        // Must NOT render fake fallback 'محمد' or ????
+        $this->assertStringNotContainsString('مرحباً محمد', $content);
+        $this->assertStringNotContainsString('????', $content);
+        $this->assertStringContainsString('مرحباً بك', $content);
     }
 }
