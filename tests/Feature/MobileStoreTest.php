@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Clinic;
+use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
+use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\Role;
 use App\Models\Specialty;
@@ -113,6 +115,21 @@ class MobileStoreTest extends TestCase
             'password' => bcrypt('secret123'),
             'is_active' => true,
         ]);
+
+        $storeFeature = Feature::firstOrCreate(
+            ['key' => 'clinic-store'],
+            ['name' => 'متجر العيادة والمستلزمات الطبية', 'price' => 100, 'price_type' => 'monthly', 'is_active' => true]
+        );
+
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinicDental->id, 'feature_id' => $storeFeature->id],
+            ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
+        );
+
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinicPediatric->id, 'feature_id' => $storeFeature->id],
+            ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
+        );
     }
 
     public function test_store_catalog_renders_dynamically_per_clinic(): void

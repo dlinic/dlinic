@@ -235,31 +235,48 @@ class VideoCallBookingService
      */
     public function rejectBooking(int $videoCallId, ClinicStaff $actingStaff, string $rejectionReason): array
     {
-        $videoCall = VideoCall::where('id', $videoCallId)
-            ->where('clinic_id', $actingStaff->clinic_id)
-            ->first();
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $actingStaff, $rejectionReason) {
+            $videoCall = VideoCall::where('id', $videoCallId)
+                ->where('clinic_id', $actingStaff->clinic_id)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$videoCall) {
-            return ['success' => false, 'message' => 'طلب المكالمة غير موجود.', 'status_code' => 404];
-        }
+            if (!$videoCall) {
+                return ['success' => false, 'message' => 'طلب المكالمة غير موجود.', 'status_code' => 404];
+            }
 
-        if (empty(trim($rejectionReason))) {
-            return ['success' => false, 'message' => 'يجب توضيح سبب رفض الموعد للمريض.', 'status_code' => 422];
-        }
+            if (in_array((string) $videoCall->call_status, ['completed', 'cancelled', 'rejected'], true)
+                || $videoCall->ended_at !== null) {
+                return ['success' => false, 'message' => 'لا يمكن رفض موعد مكتمل أو ملغي بالفعل.', 'status_code' => 422];
+            }
 
-        $videoCall->update([
-            'call_status'      => 'rejected',
-            'rejection_reason' => $rejectionReason,
-        ]);
+            if (empty(trim($rejectionReason))) {
+                return ['success' => false, 'message' => 'يجب توضيح سبب رفض الموعد للمريض.', 'status_code' => 422];
+            }
 
-        $this->pushNotification->notifyVideoCallRejected($videoCall, $rejectionReason);
+            $videoCall->update([
+                'call_status'      => 'rejected',
+                'rejection_reason' => $rejectionReason,
+            ]);
 
-        return [
-            'success'     => true,
-            'message'     => 'تم رفض طلب الموعد وإبلاغ المريض بالسبب بنجاح.',
-            'status_code' => 200,
-            'data'        => $videoCall,
-        ];
+            if ($videoCall->appointment_id) {
+                $appointment = $videoCall->appointment ?? Appointment::find($videoCall->appointment_id);
+                if ($appointment && ! in_array((string) $appointment->status, ['completed', 'rejected'], true)) {
+                    $appointment->update(['status' => 'rejected']);
+                }
+            }
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($videoCall, $rejectionReason) {
+                $this->pushNotification->notifyVideoCallRejected($videoCall, $rejectionReason);
+            });
+
+            return [
+                'success'     => true,
+                'message'     => 'تم رفض طلب الموعد وإبلاغ المريض بالسبب بنجاح.',
+                'status_code' => 200,
+                'data'        => $videoCall,
+            ];
+        });
     }
 
     /**
@@ -272,37 +289,48 @@ class VideoCallBookingService
         string $newStartTime,
         ?string $newEndTime = null
     ): array {
-        $videoCall = VideoCall::where('id', $videoCallId)
-            ->where('clinic_id', $actingStaff->clinic_id)
-            ->first();
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $actingStaff, $newDate, $newStartTime, $newEndTime) {
+            $videoCall = VideoCall::where('id', $videoCallId)
+                ->where('clinic_id', $actingStaff->clinic_id)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$videoCall) {
-            return ['success' => false, 'message' => 'طلب المكالمة غير موجود.', 'status_code' => 404];
-        }
+            if (!$videoCall) {
+                return ['success' => false, 'message' => 'طلب المكالمة غير موجود.', 'status_code' => 404];
+            }
 
-        $formattedStart = date('H:i:s', strtotime($newStartTime));
-        $formattedEnd   = $newEndTime ? date('H:i:s', strtotime($newEndTime)) : date('H:i:s', strtotime($newStartTime . ' +30 minutes'));
+            if (in_array((string) $videoCall->call_status, ['completed', 'cancelled', 'rejected'], true)
+                || in_array((string) $videoCall->status, ['ended', 'ongoing'], true)
+                || $videoCall->ended_at !== null) {
+                return ['success' => false, 'message' => 'لا يمكن إعادة جدولة مكالمة استشارة منتهية أو ملغاة.', 'status_code' => 422];
+            }
 
-        if (!$this->scheduleService->isSlotAvailable($videoCall->clinic_id, $videoCall->clinic_staff_id, $newDate, $formattedStart, $formattedEnd)) {
-            return ['success' => false, 'message' => 'الموعد المقترح الجديد غير متاح أو به تعارض.', 'status_code' => 422];
-        }
+            $formattedStart = date('H:i:s', strtotime($newStartTime));
+            $formattedEnd   = $newEndTime ? date('H:i:s', strtotime($newEndTime)) : date('H:i:s', strtotime($newStartTime . ' +30 minutes'));
 
-        $videoCall->update([
-            'call_status'               => 'rescheduled',
-            'rescheduled_to_date'       => $newDate,
-            'rescheduled_to_start_time' => $formattedStart,
-            'rescheduled_to_end_time'   => $formattedEnd,
-            'rescheduled_by'            => 'staff',
-        ]);
+            if (!$this->scheduleService->isSlotAvailable($videoCall->clinic_id, $videoCall->clinic_staff_id, $newDate, $formattedStart, $formattedEnd)) {
+                return ['success' => false, 'message' => 'الموعد المقترح الجديد غير متاح أو به تعارض.', 'status_code' => 422];
+            }
 
-        $this->pushNotification->notifyVideoCallRescheduled($videoCall);
+            $videoCall->update([
+                'call_status'               => 'rescheduled',
+                'rescheduled_to_date'       => $newDate,
+                'rescheduled_to_start_time' => $formattedStart,
+                'rescheduled_to_end_time'   => $formattedEnd,
+                'rescheduled_by'            => 'staff',
+            ]);
 
-        return [
-            'success'     => true,
-            'message'     => 'تم اقتراح موعد بديل وإشعار المريض للرد عليه.',
-            'status_code' => 200,
-            'data'        => $videoCall,
-        ];
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($videoCall) {
+                $this->pushNotification->notifyVideoCallRescheduled($videoCall);
+            });
+
+            return [
+                'success'     => true,
+                'message'     => 'تم اقتراح موعد بديل وإشعار المريض للرد عليه.',
+                'status_code' => 200,
+                'data'        => $videoCall,
+            ];
+        });
     }
 
     /**
@@ -456,26 +484,47 @@ class VideoCallBookingService
      */
     public function cancelBooking(int $videoCallId, string $cancelledByType, int $cancelledById, string $reason): array
     {
-        $videoCall = VideoCall::find($videoCallId);
-        if (!$videoCall) {
-            return ['success' => false, 'message' => 'الموعد غير موجود.', 'status_code' => 404];
-        }
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $cancelledByType, $cancelledById, $reason) {
+            $videoCall = VideoCall::where('id', $videoCallId)->lockForUpdate()->first();
+            if (!$videoCall) {
+                return ['success' => false, 'message' => 'الموعد غير موجود.', 'status_code' => 404];
+            }
 
-        $hasPaid = ($videoCall->payment_status === 'paid');
+            if (in_array((string) $videoCall->call_status, ['completed', 'cancelled', 'rejected'], true)
+                || in_array((string) $videoCall->status, ['ended', 'ongoing'], true)
+                || $videoCall->ended_at !== null) {
+                return [
+                    'success' => false,
+                    'message' => 'لا يمكن إلغاء مكالمة استشارة مكتملة أو جارية أو ملغاة بالفعل.',
+                    'status_code' => 422,
+                ];
+            }
 
-        $videoCall->update([
-            'call_status'         => 'cancelled',
-            'cancellation_reason' => $reason,
-            'refund_status'       => $hasPaid ? 'pending' : 'none',
-        ]);
+            $hasPaid = ($videoCall->payment_status === 'paid');
 
-        $this->pushNotification->notifyVideoCallCancelled($videoCall, $reason, $hasPaid);
+            $videoCall->update([
+                'call_status'         => 'cancelled',
+                'cancellation_reason' => $reason,
+                'refund_status'       => $hasPaid ? 'pending' : 'none',
+            ]);
 
-        return [
-            'success'     => true,
-            'message'     => $hasPaid ? 'تم إلغاء الموعد وتحديد حالة استرداد المبلغ كمعلقة (Pending Refund).' : 'تم إلغاء الموعد بنجاح.',
-            'status_code' => 200,
-            'data'        => $videoCall,
-        ];
+            if ($videoCall->appointment_id) {
+                $appointment = $videoCall->appointment ?? Appointment::find($videoCall->appointment_id);
+                if ($appointment && ! in_array((string) $appointment->status, ['completed', 'cancelled'], true)) {
+                    $appointment->update(['status' => 'cancelled']);
+                }
+            }
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($videoCall, $reason, $hasPaid) {
+                $this->pushNotification->notifyVideoCallCancelled($videoCall, $reason, $hasPaid);
+            });
+
+            return [
+                'success'     => true,
+                'message'     => $hasPaid ? 'تم إلغاء الموعد وتحديد حالة استرداد المبلغ كمعلقة (Pending Refund).' : 'تم إلغاء الموعد بنجاح.',
+                'status_code' => 200,
+                'data'        => $videoCall,
+            ];
+        });
     }
 }

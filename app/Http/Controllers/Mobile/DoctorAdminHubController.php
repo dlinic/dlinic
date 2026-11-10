@@ -784,6 +784,13 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.store-products', compact('data'));
     }
 
+    public function storeOrders(): View
+    {
+        $data = $this->adminHubService->getStoreOrdersAdminData();
+
+        return view('mobile.doctor-admin.store-orders', compact('data'));
+    }
+
     public function chatInbox(): View
     {
         $data = $this->adminHubService->getChatInboxData();

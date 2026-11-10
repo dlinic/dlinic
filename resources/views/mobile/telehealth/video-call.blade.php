@@ -285,6 +285,14 @@
             :isDoctor="auth('staff')->check() || ($data['user_role'] ?? null) === 'doctor'" 
         />
 
+        <!-- 🔹 نافذة ملخص الاستشارة بعد انتهاء الكشف (للمريض) -->
+        <x-mobile.telehealth.video.post-call-summary-modal 
+            :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
+            :doctorAvatar="$data['doctor_avatar'] ?? null"
+            :specialty="$data['specialty'] ?? 'الاستشارات الطبية المتخصصة'"
+            :userRole="$data['user_role'] ?? 'patient'"
+        />
+
     </div>
 
     <!-- 🔹 محرك التفاعل والاتصال WebRTC & UI Engine -->
@@ -374,6 +382,41 @@
         const endCallBackdrop = document.getElementById('end-call-backdrop');
         const endCallSheet = document.getElementById('end-call-sheet');
         const btnConfirmEnd = document.getElementById('btn-confirm-end-call');
+
+        // عناصر مودال ملخص الاستشارة بعد الانتهاء
+        const postCallWrapper = document.getElementById('post-call-summary-modal-wrapper');
+        const postCallBackdrop = document.getElementById('post-call-backdrop');
+        const postCallSheet = document.getElementById('post-call-sheet');
+        const postCallDurationBadge = document.getElementById('post-call-duration-badge');
+
+        window.openPostCallSummaryModal = function () {
+            if (postCallDurationBadge) {
+                const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                const secs = String(callSeconds % 60).padStart(2, '0');
+                postCallDurationBadge.textContent = `${mins}:${secs}`;
+            }
+            if (!postCallWrapper || !postCallSheet || !postCallBackdrop) return;
+            postCallWrapper.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                postCallBackdrop.classList.remove('opacity-0');
+                postCallSheet.classList.remove('translate-y-full');
+            });
+        };
+
+        let callStartedNotified = false;
+        async function notifyCallStarted() {
+            if (callStartedNotified || !config.startUrl) return;
+            callStartedNotified = true;
+            try {
+                await fetch(config.startUrl, {
+                    method: 'POST',
+                    headers: authHeaders(true),
+                    credentials: 'same-origin'
+                });
+            } catch (err) {
+                console.warn('Start call note:', err);
+            }
+        }
 
         let localStream = null;
         let peerConnection = null;
@@ -758,12 +801,14 @@
                     }
                     if (remotePlaceholder) remotePlaceholder.classList.add('hidden');
                     startCallTimer();
+                    notifyCallStarted();
                 }
             };
 
             peerConnection.onconnectionstatechange = () => {
                 if (peerConnection.connectionState === 'connected') {
                     if (connectionStatusText) connectionStatusText.textContent = 'متصل بجودة عالية HD';
+                    notifyCallStarted();
                 } else if (peerConnection.connectionState === 'disconnected' || peerConnection.connectionState === 'failed') {
                     if (connectionStatusText) connectionStatusText.textContent = 'انقطع الاتصال بالطرف الآخر';
                 }
@@ -826,8 +871,8 @@
                     } else {
                         pendingIceCandidates.push(signal.payload.candidate);
                     }
-                } else if (signal.type === 'end-call') {
-                    cleanupAndExit();
+                } else if (signal.type === 'end-call' || signal.type === 'call-ended') {
+                    handleRemoteCallEnded();
                 }
             } catch (err) {
                 console.warn('Signal processing note:', err);
@@ -889,6 +934,27 @@
             }, 1000);
         }
 
+        async function handleRemoteCallEnded() {
+            if (isCleaningUp) return;
+            if (callTimerInterval) clearInterval(callTimerInterval);
+            releaseLocalMedia();
+
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+
+            const callId = config.callId || @json($data['call_id'] ?? 0);
+            if (config.userRole === 'doctor') {
+                const targetUrl = callId 
+                    ? `{{ route('mobile.doctor-admin.video-calls') }}?prescribe_call_id=${callId}`
+                    : config.exitUrl;
+                window.location.href = targetUrl;
+            } else {
+                window.openPostCallSummaryModal();
+            }
+        }
+
         // 🌟 8. التنظيف والإنهاء
         async function cleanupAndExit(destinationUrl = null) {
             if (isCleaningUp) return;
@@ -916,11 +982,18 @@
             }
 
             const callId = config.callId || @json($data['call_id'] ?? 0);
-            const targetUrl = destinationUrl || (config.userRole === 'doctor' && callId 
-                ? `{{ route('mobile.doctor-admin.video-calls') }}?prescribe_call_id=${callId}`
-                : config.exitUrl);
-
-            window.location.href = targetUrl;
+            if (config.userRole === 'doctor') {
+                const targetUrl = destinationUrl || (callId 
+                    ? `{{ route('mobile.doctor-admin.video-calls') }}?prescribe_call_id=${callId}`
+                    : config.exitUrl);
+                window.location.href = targetUrl;
+            } else {
+                if (destinationUrl) {
+                    window.location.href = destinationUrl;
+                } else {
+                    window.openPostCallSummaryModal();
+                }
+            }
         }
 
         function releaseLocalMedia() {

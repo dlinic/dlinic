@@ -270,31 +270,7 @@ class MobileJourneyDemoSeeder extends Seeder
 
     private function seedStore(Clinic $clinic, Patient $patient): void
     {
-        $products = [];
-        foreach ([
-            ['name' => 'ميزان حرارة رقمي - عينة تجريبية', 'category' => 'أجهزة منزلية', 'description' => 'منتج تجريبي لاختبار كتالوج العيادة والطلب.', 'price' => 180, 'stock' => 20, 'image' => '/images/store/thermometer.svg', 'features' => ['بيانات عرض تجريبية']],
-            ['name' => 'حقيبة إسعافات أولية - عينة تجريبية', 'category' => 'مستلزمات', 'description' => 'منتج تجريبي لاختبار السلة وتدفق الطلب.', 'price' => 250, 'stock' => 12, 'image' => '/images/store/first-aid.svg', 'features' => ['محتوى توضيحي']],
-            ['name' => 'جهاز قياس ضغط - عينة تجريبية', 'category' => 'أجهزة منزلية', 'description' => 'بيانات منتج تجريبية للعرض فقط.', 'price' => 950, 'stock' => 8, 'image' => '/images/store/blood-pressure.svg', 'features' => ['بيانات عرض تجريبية']],
-        ] as $productData) {
-            $products[] = StoreProduct::withoutGlobalScopes()->updateOrCreate(
-                ['clinic_id' => $clinic->id, 'name' => $productData['name']],
-                $productData + ['is_visible' => true]
-            );
-        }
-
-        $order = StoreOrder::withoutGlobalScopes()->updateOrCreate(
-            ['clinic_id' => $clinic->id, 'order_number' => 'DEMO-'.$clinic->id.'-DELIVERED'],
-            ['patient_id' => $patient->id, 'customer_name' => $patient->name, 'customer_phone' => $patient->phone, 'delivery_address' => 'عنوان تجريبي - القاهرة', 'subtotal' => $products[0]->price, 'shipping' => 0, 'total' => $products[0]->price, 'payment_method' => 'cash_on_delivery', 'payment_status' => 'paid', 'status' => 'delivered']
-        );
-        $order->items()->updateOrCreate(
-            ['order_id' => $order->id, 'product_id' => $products[0]->id],
-            ['product_name' => $products[0]->name, 'unit_price' => $products[0]->price, 'quantity' => 1, 'line_total' => $products[0]->price]
-        );
-        StoreFavorite::withoutGlobalScopes()->firstOrCreate(['clinic_id' => $clinic->id, 'patient_id' => $patient->id, 'product_id' => $products[0]->id]);
-        StoreReview::withoutGlobalScopes()->updateOrCreate(
-            ['clinic_id' => $clinic->id, 'patient_id' => $patient->id, 'product_id' => $products[0]->id],
-            ['rating' => 5, 'comment' => 'تقييم تجريبي لاختبار واجهة المراجعات.', 'is_published' => true]
-        );
+        $this->call(ClinicStoreSeeder::class);
     }
 
     private function seedVideoSchedules(Clinic $clinic, ClinicStaff $doctor): void

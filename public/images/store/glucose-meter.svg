@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGradGlu" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <linearGradient id="meterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <filter id="shadowGlu" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#059669" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="url(#bgGradGlu)"/>
+  <circle cx="100" cy="100" r="70" fill="#ffffff" opacity="0.6"/>
+  <!-- Test Strip at Bottom -->
+  <rect x="92" y="145" width="16" height="30" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <rect x="96" y="166" width="8" height="6" rx="2" fill="#e11d48"/>
+  <!-- Main Meter Device -->
+  <rect x="65" y="35" width="70" height="118" rx="28" fill="url(#meterGrad)" stroke="#cbd5e1" stroke-width="2" filter="url(#shadowGlu)"/>
+  <!-- Screen -->
+  <rect x="75" y="52" width="50" height="48" rx="10" fill="#0f172a"/>
+  <!-- Blood Droplet Icon -->
+  <path d="M84 63 C84 63, 89 57, 89 60 C89 62.5, 86.8 64.5, 84 64.5 C81.2 64.5, 79 62.5, 79 60 C79 57, 84 63, 84 63 Z" fill="#ef4444"/>
+  <!-- Glucose Reading -->
+  <text x="100" y="80" fill="#10b981" font-family="monospace" font-size="18" font-weight="900" text-anchor="middle">105</text>
+  <text x="100" y="92" fill="#94a3b8" font-family="sans-serif" font-size="7" font-weight="bold" text-anchor="middle">mg/dL</text>
+  <!-- Control Buttons -->
+  <circle cx="85" cy="120" r="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <path d="M85 116 L85 124 M81 120 L89 120" stroke="#64748b" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="115" cy="120" r="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+  <path d="M111 120 L119 120" stroke="#64748b" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Power / OK Button -->
+  <circle cx="100" cy="136" r="5" fill="#059669"/>
+</svg>

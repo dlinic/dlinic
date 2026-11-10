@@ -79,6 +79,7 @@ class EnsureMobilePatientAccess
                     'mobile.booking.queue-tracker',
                     'mobile.booking.reschedule-cancel',
                     'mobile.booking.waitlist',
+                    'mobile.store.checkout',
                 ], true)
                 || $request->query->has('appointment_id')
                 || $request->query->has('booking_code')
