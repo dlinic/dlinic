@@ -143,20 +143,22 @@ class ClinicStoreController extends Controller
         $clinicId = $this->resolveActiveClinicId($request);
         $order = $this->clinicStoreService->createOrder($validated, $clinicId);
 
+        $targetOrderId = $order['order_number'] ?? $order['id'] ?? null;
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.',
                 'order' => $order,
                 'redirect_url' => route('mobile.store.order-tracking', array_filter([
-                    'order_id' => $order['id'],
+                    'order_id' => $targetOrderId,
                     'clinic_id' => $clinicId,
                 ])),
             ]);
         }
 
         return redirect()->route('mobile.store.order-tracking', array_filter([
-            'order_id' => $order['id'],
+            'order_id' => $targetOrderId,
             'clinic_id' => $clinicId,
         ]))->with('status', 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.');
     }

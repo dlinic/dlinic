@@ -5,6 +5,22 @@
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="منتجات ومخزون المتجر" subtitle="إدارة المستلزمات الطبية والأجهزة ومستويات المخزون" :showMenu="true" :showThemeToggle="false" />
 
+        <!-- 🔹 Quick Navigation Switcher between Orders & Products -->
+        <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-clinic-border/60 bg-clinic-card/70 backdrop-blur-md z-30">
+            <div class="flex items-center gap-1.5 p-1 bg-clinic-bg-subtle rounded-2xl border border-clinic-border/60 w-full">
+                <a href="{{ route('mobile.doctor-admin.store-orders') }}" 
+                   class="flex-1 py-2 px-3 text-center text-xs font-bold rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[17px]">local_shipping</span>
+                    <span>طلبات الشحن</span>
+                </a>
+                <a href="{{ route('mobile.doctor-admin.store-products') }}" 
+                   class="flex-1 py-2 px-3 text-center text-xs font-black rounded-xl bg-clinic-primary text-white shadow-xs transition-all flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[17px]">inventory_2</span>
+                    <span>المنتجات والمخزون</span>
+                </a>
+            </div>
+        </div>
+
         <!-- 🔹 Category Filters Bar -->
         @php
             $productCategories = collect($data['products'])->pluck('category')->unique()->filter()->values();

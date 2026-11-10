@@ -48,6 +48,13 @@
                     </div>
                 @endif
 
+                @if (!empty($data['delivery_address']))
+                <div class="space-y-1">
+                    <span class="text-[10px] text-clinic-muted font-bold block">عنوان التوصيل:</span>
+                    <h3 class="text-xs font-black text-clinic-text">{{ $data['delivery_address'] }}</h3>
+                </div>
+                @endif
+
                 @if (!empty($data['estimated_delivery']))
                 <div class="space-y-1">
                     <span class="text-[10px] text-clinic-muted font-bold block">الوقت التقديري للوصول:</span>

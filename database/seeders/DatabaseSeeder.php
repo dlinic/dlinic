@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             PackageSeeder::class,
             ClinicSeeder::class,
             QaCategoriesSeeder::class,
+            ClinicStoreSeeder::class,
         ]);
 
         if ((bool) config('clinicflows.fixtures', false) && ! app()->environment('production')) {

@@ -3773,7 +3773,9 @@ HTML;
                 ->where('clinic_id', $clinic->id)->latest()->limit(100)->get()
                 ->map(fn ($order) => [
                     'id' => $order->order_number,
+                    'db_id' => $order->id,
                     'customer' => $order->customer_name,
+                    'phone' => $order->customer_phone,
                     'items' => $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->implode('، '),
                     'total' => number_format((float) $order->total, 2).' ج.م',
                     'status' => match ($order->status) {
@@ -3782,6 +3784,7 @@ HTML;
                     },
                     'status_key' => $order->status,
                     'address' => $order->delivery_address,
+                    'date' => $order->created_at?->diffForHumans() ?? 'اليوم',
                 ])->values()->all();
 
             return ['pending_orders' => count(array_filter($orders, fn ($order) => in_array($order['status_key'], ['pending', 'confirmed', 'preparing'], true))), 'orders' => $orders];
@@ -5315,7 +5318,13 @@ HTML;
             ];
             $order = \Illuminate\Support\Facades\DB::connection('tenant')->transaction(function () use ($clinic, $orderId, $status, $transitions) {
                 $order = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()->with('items')
-                    ->where('clinic_id', $clinic->id)->where('order_number', $orderId)->lockForUpdate()->first();
+                    ->where('clinic_id', $clinic->id)
+                    ->where(function ($query) use ($orderId) {
+                        $query->where('order_number', $orderId)
+                            ->orWhere('id', is_numeric($orderId) ? (int) $orderId : 0);
+                    })
+                    ->lockForUpdate()
+                    ->first();
                 if (! $order) {
                     return null;
                 }
