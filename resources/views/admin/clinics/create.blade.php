@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('clinics.create_new') }}
@@ -48,6 +48,62 @@
                                 <input class="form-control @error('doctor_email') is-invalid @enderror" id="doctor_email" name="doctor_email" type="email" placeholder="doctor@example.com" value="{{ old('doctor_email') }}">
                                 @error('doctor_email')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <!-- Section 1.1: Doctor Practice License & Facility KYC -->
+                        <h5 class="text-secondary mt-2 mb-3"><i class="fa fa-id-card"></i> تراخيص مزاولة المهنة والمنشأة الطبية (Doctor KYC & Licensing)</h5>
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label for="medical_syndicate_number" class="control-label"><strong>رقم قيد نقابة الأطباء</strong></label>
+                                <input class="form-control @error('medical_syndicate_number') is-invalid @enderror" id="medical_syndicate_number" name="medical_syndicate_number" type="text" placeholder="مثال: 124589" value="{{ old('medical_syndicate_number') }}">
+                                @error('medical_syndicate_number')
+                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4 form-group">
+                                <label for="medical_license_number" class="control-label"><strong>رقم ترخيص مزاولة المهنة</strong></label>
+                                <input class="form-control @error('medical_license_number') is-invalid @enderror" id="medical_license_number" name="medical_license_number" type="text" placeholder="مثال: ML-88902" value="{{ old('medical_license_number') }}">
+                                @error('medical_license_number')
+                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4 form-group">
+                                <label for="kyc_status" class="control-label"><strong>حالة اعتماد الترخيص المبدئية</strong></label>
+                                <select class="form-control @error('kyc_status') is-invalid @enderror" id="kyc_status" name="kyc_status">
+                                    <option value="pending" {{ old('kyc_status', 'pending') === 'pending' ? 'selected' : '' }}>بانتظار المراجعة والتدقيق (Pending)</option>
+                                    <option value="approved" {{ old('kyc_status') === 'approved' ? 'selected' : '' }}>معتمد ومفعل مباشرة (Approved)</option>
+                                </select>
+                                <small class="text-muted">إذا تم اختيار "بانتظار المراجعة"، لن يظهر الطبيب للمرضى حتى يعتمد الأدمن أوراقه في شاشة KYC.</small>
+                                @error('kyc_status')
+                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4 form-group">
+                                <label for="syndicate_card" class="control-label"><strong>صورة بطاقة النقابة (Syndicate Card)</strong></label>
+                                <input class="form-control-file @error('syndicate_card') is-invalid @enderror" id="syndicate_card" name="syndicate_card" type="file" accept="image/*,.pdf">
+                                @error('syndicate_card')
+                                <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4 form-group">
+                                <label for="medical_license" class="control-label"><strong>صورة ترخيص مزاولة المهنة (License)</strong></label>
+                                <input class="form-control-file @error('medical_license') is-invalid @enderror" id="medical_license" name="medical_license" type="file" accept="image/*,.pdf">
+                                @error('medical_license')
+                                <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-4 form-group">
+                                <label for="facility_license" class="control-label"><strong>صورة ترخيص المنشأة الطبية (Facility License)</strong></label>
+                                <input class="form-control-file @error('facility_license') is-invalid @enderror" id="facility_license" name="facility_license" type="file" accept="image/*,.pdf">
+                                @error('facility_license')
+                                <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
                                 @enderror
                             </div>
                         </div>

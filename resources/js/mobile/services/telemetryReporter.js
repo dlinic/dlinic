@@ -95,15 +95,23 @@ export async function reportCrash(errorMessage, stackTrace = '') {
         const { appVersion, buildId, clinicId } = getAppIdentity();
         const platform = getClientPlatform();
 
+        const userTypeMeta = document.querySelector('meta[name="user-type"]');
+        const userIdMeta = document.querySelector('meta[name="user-id"]');
+
         const payload = {
             error_message: String(errorMessage).slice(0, 1900),
             stack_trace: stackTrace ? String(stackTrace).slice(0, 5000) : null,
             app_version: appVersion,
             build_id: buildId,
             platform: platform,
+            user_type: userTypeMeta ? userTypeMeta.content : undefined,
+            user_id: userIdMeta ? parseInt(userIdMeta.content, 10) : undefined,
             device_info: {
                 url: window.location.href,
                 userAgent: navigator.userAgent,
+                screenWidth: window.innerWidth,
+                screenHeight: window.innerHeight,
+                language: navigator.language,
             },
         };
 
@@ -120,7 +128,7 @@ export async function reportCrash(errorMessage, stackTrace = '') {
             headers['X-CSRF-TOKEN'] = csrfToken;
         }
 
-        const response = await fetch('/api/v1/clinic-app/crash-report', {
+        const response = await fetch('/api/v1/telemetry/crash', {
             method: 'POST',
             headers: headers,
             body: JSON.stringify(payload),

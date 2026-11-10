@@ -65,6 +65,54 @@
             <form action="{{ route('mobile.doctor-admin.settings.update') }}" method="POST" id="doctor-settings-form" class="space-y-4">
                 @csrf
 
+                <!-- 🌟 1. وضع الإجازة المؤقتة وحجب الحجوزات (Vacation Mode) -->
+                <div class="bg-clinic-card rounded-3xl p-4 border {{ !empty($data['vacation_mode']) ? 'border-amber-500/40 bg-amber-500/5' : 'border-clinic-border' }} shadow-xs space-y-3" id="clinic-vacation-settings-card">
+                    <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl {{ !empty($data['vacation_mode']) ? 'bg-amber-500/20 text-amber-600' : 'bg-clinic-bg-subtle text-clinic-muted' }} flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[18px]">beach_access</span>
+                            </span>
+                            <div>
+                                <h4 class="text-xs font-black text-clinic-text">وضع الإجازة المؤقتة وحجب الحجوزات</h4>
+                                <span class="text-[9px] text-clinic-muted font-bold block">إيقاف استقبال مواعيد جديدة برمجياً فور التفعيل</span>
+                            </div>
+                        </div>
+
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" 
+                                   id="doctor-vacation-mode-toggle"
+                                   name="vacation_mode" 
+                                   value="1" 
+                                   {{ !empty($data['vacation_mode']) ? 'checked' : '' }} 
+                                   class="sr-only peer" />
+                            <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                        </label>
+                    </div>
+
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            @if (!empty($data['vacation_mode']))
+                                <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                                    <span>وضع الإجازة نشط حالياً — الحجوزات محجوبة تماماً عن المرضى</span>
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span>العيادة في وضع العمل الطبيعي — الحجوزات متاحة</span>
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="space-y-1 pt-1">
+                            <label for="doctor-vacation-message" class="text-[10px] font-black text-clinic-muted block">رسالة تنبيه المرضى أثناء فترة الإجازة:</label>
+                            <textarea id="doctor-vacation-message" name="vacation_message" rows="2" 
+                                      placeholder="مثال: العيادة في إجازة مؤقتة حتى يوم الأحد القادم. للحالات الطارئة يرجى التواصل مع الطوارئ."
+                                      class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('vacation_message', $data['vacation_message'] ?? '') }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 🌟 2. قواعد وإعدادات المواعيد والكشف (Appointment & Booking Settings) -->
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3" id="clinic-appointment-settings-card">
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">
@@ -444,6 +492,14 @@
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400">workspace_premium</span>
                                 <span class="text-xs font-bold text-clinic-text">الملف التعريفي للعيادة وحالة باقة الاشتراك</span>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </a>
+
+                        <a href="{{ route('mobile.doctor-admin.doctor-certificates') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px] text-sky-600 dark:text-sky-400">school</span>
+                                <span class="text-xs font-bold text-clinic-text">الشهادات والمؤهلات الأكاديمية والاعتمادات</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>

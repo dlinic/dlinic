@@ -221,4 +221,20 @@ class ClinicAppController extends Controller
         return redirect()->route('admin.clinic-apps.telemetry')
             ->with('success', 'تم مسح وتصفير كافة سجلات الانهيارات بنجاح.');
     }
+
+    /**
+     * Update crash log triage status (e.g. open, investigating, resolved).
+     */
+    public function updateCrashStatus(Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        $request->validate([
+            'status' => ['required', 'string', 'in:open,investigating,resolved'],
+        ]);
+
+        $crash = \App\Models\ClinicAppCrashLog::findOrFail($id);
+        $crash->update(['status' => $request->input('status')]);
+
+        return redirect()->back()
+            ->with('success', 'تم تحديث حالة تقرير العطل بنجاح.');
+    }
 }

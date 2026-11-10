@@ -15,7 +15,7 @@ class RegisterDeviceTokenRequest extends FormRequest
     {
         return [
             'device_token' => 'required|string|max:512',
-            'platform' => 'nullable|in:android,ios',
+            'platform' => 'nullable|in:android,ios,web',
         ];
     }
 

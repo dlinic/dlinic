@@ -60,7 +60,7 @@ class PatientProfileScreenTest extends TestCase
         $response->assertSee('إعدادات الحساب والتطبيق');
         $response->assertSee('الحساب والخدمات');
         $response->assertSee('قائمة الأطباء وعياداتي');
-        $response->assertSee('أفراد العائلة والتابعين');
+        $response->assertDontSee('أفراد العائلة والتابعين');
         $response->assertSee('طرق الدفع والمحافظ');
         $response->assertSee('التأمين الطبي والشركاء');
         $response->assertSee('دعوة أصدقاء ونقاط مكافأة');
@@ -86,7 +86,7 @@ class PatientProfileScreenTest extends TestCase
         $this->get('/mobile/profile/blood-pressure')->assertOk();
         $this->get('/mobile/profile/diet-instructions')->assertOk();
         $this->get('/mobile/profile/medical-history')->assertOk();
-        $this->get('/mobile/profile/family-members')->assertOk();
+        $this->get('/mobile/profile/family-members')->assertStatus(404);
         $this->get('/mobile/profile/refill-request')->assertOk();
 
         // Additional profile sub-screens

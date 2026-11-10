@@ -8,6 +8,7 @@ import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
 import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, isPositiveInteger, STORAGE_KEYS, processPendingWorkspaceJoin} from '../services/apiService.js';
 import { t } from '../services/i18n.js';
+import { registerDeviceTokenWithBackend, syncDeviceTokenOnAuth } from '../services/notificationManager.js';
 
 class LoginOtpPage {
     constructor() {
@@ -342,6 +343,11 @@ class LoginOtpPage {
                         // Automatically fulfill any pending workspace join from guest handoff
                         try {
                             await processPendingWorkspaceJoin();
+                        } catch (_) {}
+
+                        // Automatically register FCM device token with backend
+                        try {
+                            await syncDeviceTokenOnAuth();
                         } catch (_) {}
 
                         showToast({

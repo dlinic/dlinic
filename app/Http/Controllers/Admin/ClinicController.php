@@ -57,7 +57,13 @@ class ClinicController extends Controller
      */
     public function store(ClinicRequest $request)
     {
-        $this->clinicService->store($request->validated(), $request->file('logo'));
+        $kycFiles = [
+            'syndicate_card'   => $request->file('syndicate_card'),
+            'medical_license'  => $request->file('medical_license'),
+            'facility_license' => $request->file('facility_license'),
+        ];
+
+        $this->clinicService->store($request->validated(), $request->file('logo'), $kycFiles);
 
         toastr()->success(__('clinics.success_add'));
         return redirect()->route('admin.clinics.index');
@@ -104,7 +110,13 @@ class ClinicController extends Controller
      */
     public function update(ClinicRequest $request, Clinic $clinic)
     {
-        $this->clinicService->update($clinic, $request->validated(), $request->file('logo'));
+        $kycFiles = [
+            'syndicate_card'   => $request->file('syndicate_card'),
+            'medical_license'  => $request->file('medical_license'),
+            'facility_license' => $request->file('facility_license'),
+        ];
+
+        $this->clinicService->update($clinic, $request->validated(), $request->file('logo'), $kycFiles);
 
         toastr()->success(__('clinics.success_edit'));
         return redirect()->route('admin.clinics.index');

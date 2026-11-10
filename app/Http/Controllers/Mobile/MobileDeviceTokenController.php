@@ -26,7 +26,13 @@ class MobileDeviceTokenController extends Controller
             'platform'     => ['nullable', 'string', 'in:android,ios,web'],
         ]);
 
-        $user = auth('patient')->user() ?? auth('web')->user() ?? $request->user();
+        $user = auth('patient')->user()
+            ?? auth('staff')->user()
+            ?? auth('sanctum')->user()
+            ?? auth('web')->user()
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request)
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff($request)
+            ?? $request->user();
 
         if (! $user) {
             return response()->json([

@@ -97,7 +97,7 @@
 
                             <div class="col-md-4 form-group">
                                 <label class="control-label font-weight-bold">الرابط أو اسم المسار</label>
-                                <input type="text" name="link_action" class="form-control @error('link_action') is-invalid @enderror" placeholder="مثال: mobile.booking.home-visit أو https://..." value="{{ old('link_action') }}">
+                                <input type="text" name="link_action" class="form-control @error('link_action') is-invalid @enderror" placeholder="مثال: mobile.booking أو https://..." value="{{ old('link_action') }}">
                                 @error('link_action')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror

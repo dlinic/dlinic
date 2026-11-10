@@ -213,70 +213,15 @@ class PatientSubScreensService
         }
         $notes = is_array($patient?->notes) ? $patient->notes : [];
         $instructions = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
-        return [
-            'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => null],
-            'categories' => ['الكل'],
-            'instructions' => $instructions,
-        ];
-    }
-
-    public function getFamilyMembersData(?Request $request = null): array
-    {
-        [$patient, $clinic] = $this->resolveContext($request);
-        if (! $patient || request()->attributes->get('clinicflows_preview_patient')) {
-            return $this->demoFamilyMembersData();
+        $categories = ['الكل'];
+        if (! empty($instructions)) {
+            $cats = array_values(array_unique(array_filter(array_column($instructions, 'category'))));
+            $categories = array_merge(['الكل (' . count($instructions) . ')'], $cats);
         }
-        $legacyMembers = $patient
-            ? Patient::where('clinic_id', $patient->clinic_id)->where('notes->family_head_id', $patient->id)->get()
-                ->map(function (Patient $member) {
-                    $notes = is_array($member->notes) ? $member->notes : [];
-                    return [
-                        'id' => $member->id,
-                        'name' => $member->name,
-                        'relationship' => $notes['relationship'] ?? 'تابع',
-                        'category' => $member->age === null ? 'unknown' : ($member->age < 18 ? 'child' : 'adult'),
-                        'age' => $member->age !== null ? $member->age.' سنة' : null,
-                        'blood_type' => $notes['blood_type'] ?? null,
-                        'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
-                        'avatar' => asset('images/default-avatar.svg'),
-                    'allergies' => $this->formatNoteEntries($notes['allergies'] ?? null),
-                    'chronic_condition' => $this->formatNoteEntries($notes['chronic_diseases'] ?? null),
-                        'medical_notes' => $notes['medical_notes'] ?? null,
-                        'prescriptions_count' => $member->prescriptions()->count(),
-                        'upcoming_appointments' => $member->appointments()->whereIn('status', ['pending', 'confirmed', 'rescheduled'])->whereDate('appointment_date', '>=', today())->count(),
-                        'has_insurance' => ! empty($notes['insurance']),
-                        'insurance_provider' => $notes['insurance']['provider'] ?? null,
-                    ];
-                })->values()->all()
-            : [];
-        $dependents = $patient && \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
-            ? PatientDependent::where('clinic_id', $patient->clinic_id)->where('patient_id', $patient->id)->orderBy('name')->get()
-                ->map(fn (PatientDependent $member) => [
-                    'id' => $member->id,
-                    'name' => $member->name,
-                    'relationship' => $member->relationship ?: 'تابع',
-                    'category' => $member->age === null ? 'unknown' : ($member->age < 18 ? 'child' : 'adult'),
-                    'age' => $member->age !== null ? $member->age.' سنة' : null,
-                    'blood_type' => $member->blood_type,
-                    'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
-                    'avatar' => asset('images/default-avatar.svg'),
-                    'allergies' => null,
-                    'chronic_condition' => null,
-                    'medical_notes' => $member->medical_notes,
-                    'prescriptions_count' => 0,
-                    'upcoming_appointments' => 0,
-                    'has_insurance' => false,
-                    'insurance_provider' => null,
-                ])->values()->all()
-            : [];
-        $members = array_merge($legacyMembers, $dependents);
-        $upcoming = array_sum(array_column($legacyMembers, 'upcoming_appointments'));
-        $prescriptions = array_sum(array_column($legacyMembers, 'prescriptions_count'));
-
         return [
-            'clinic_name' => $clinic?->name ?? 'غير محدد',
-            'summary' => ['total_members' => count($members), 'upcoming_appointments' => $upcoming, 'active_prescriptions' => $prescriptions],
-            'members' => $members,
+            'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => !empty($instructions) ? ($instructions[count($instructions) - 1]['created_date'] ?? 'محدث') : null],
+            'categories' => $categories,
+            'instructions' => $instructions,
         ];
     }
 
@@ -560,19 +505,6 @@ class PatientSubScreensService
                 ['id' => 'diet', 'category' => 'الحمية والتغذية', 'title' => 'نظام DASH الغذائي لصحة القلب والشرايين', 'summary' => 'خفض الملح والدهون المشبعة مع زيادة الخضروات والحبوب الكاملة.', 'tips' => ['الامتناع التام عن الأطعمة المصنعة'], 'color' => 'emerald', 'icon' => 'restaurant'],
                 ['id' => 'exercise', 'category' => 'النشاط البدني', 'title' => 'برنامج النشاط البدني والمشي اليومي', 'summary' => 'المشي تدريجياً مع الحفاظ على معدل نبض آمن.', 'tips' => ['المشي لمدة 30 دقيقة خمسة أيام أسبوعياً'], 'color' => 'blue', 'icon' => 'directions_walk'],
                 ['id' => 'medication', 'category' => 'الأدوية', 'title' => 'مواعيد تناول الأدوية والانتظام اليومي', 'summary' => 'التزم بالمواعيد ولا توقف العلاج دون مراجعة الطبيب.', 'tips' => ['استخدم منبهاً ثابتاً لمواعيد الجرعات'], 'color' => 'purple', 'icon' => 'medication'],
-            ],
-        ];
-    }
-
-    private function demoFamilyMembersData(): array
-    {
-        return [
-            'clinic_name' => 'عيادة د. أحمد خليل التخصصية',
-            'summary' => ['total_members' => 3, 'upcoming_appointments' => 1, 'active_prescriptions' => 1],
-            'members' => [
-                ['id' => 8473, 'name' => 'فاطمة أحمد', 'relationship' => 'الزوجة', 'category' => 'adult', 'age' => '39 سنة', 'blood_type' => 'A+', 'file_number' => '#8473', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => 'لا توجد حساسية معروفة', 'chronic_condition' => 'كونكور 5 مجم (علاج منتظم)', 'medical_notes' => null, 'prescriptions_count' => 1, 'upcoming_appointments' => 1, 'has_insurance' => true, 'insurance_provider' => 'بوبا للتأمين الطبي'],
-                ['id' => 8474, 'name' => 'يوسف محمد عبد الله', 'relationship' => 'الابن', 'category' => 'child', 'age' => '12 سنة', 'blood_type' => 'O+', 'file_number' => '#8474', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => 'حساسية بنسلين (حرج)', 'chronic_condition' => null, 'medical_notes' => 'تطعيمات المدارس محدثة', 'vaccinations_status' => 'كشف أطفال وأنف وأذن', 'prescriptions_count' => 0, 'upcoming_appointments' => 0, 'has_insurance' => false, 'insurance_provider' => null],
-                ['id' => 8475, 'name' => 'سلمى محمد عبد الله', 'relationship' => 'الابنة', 'category' => 'child', 'age' => '6 سنوات', 'blood_type' => 'A+', 'file_number' => '#8475', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => null, 'chronic_condition' => null, 'medical_notes' => 'الجرعة التنشيطية لمرحلة الروضة', 'prescriptions_count' => 0, 'upcoming_appointments' => 0, 'has_insurance' => false, 'insurance_provider' => null],
             ],
         ];
     }

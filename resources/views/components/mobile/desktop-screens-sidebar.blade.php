@@ -92,8 +92,8 @@
             'title' => 'القسم 3: الملف الطبي والتحاليل',
             'icon' => 'clinical_notes',
             'color' => 'indigo',
-            'completed' => 8,
-            'total' => 8,
+            'completed' => 7,
+            'total' => 7,
             'isOpen' => str_contains($currentUrl, 'profile'),
             'screens' => [
                 ['name' => '01_PatientProfileMedicalHistory', 'label' => 'الملف الطبي والتاريخ المرضي', 'url' => '/mobile/profile', 'status' => 'completed', 'icon' => 'badge'],
@@ -102,7 +102,6 @@
                 ['name' => '04_BloodPressureTrackerScreen', 'label' => 'متابعة قياس الضغط والنبض', 'url' => '/mobile/profile/blood-pressure', 'status' => 'completed', 'icon' => 'vital_signs'],
                 ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '/mobile/profile/diet-instructions', 'status' => 'completed', 'icon' => 'nutrition'],
                 ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'completed', 'icon' => 'coronavirus'],
-                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'completed', 'icon' => 'groups'],
                 ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'completed', 'icon' => 'medication'],
             ]
         ],

@@ -58,15 +58,6 @@ class PatientSubScreensController extends Controller
     }
 
     /**
-     * 6. Family Members & Dependents Screen
-     */
-    public function familyMembers(\Illuminate\Http\Request $request): View
-    {
-        $data = $this->subScreensService->getFamilyMembersData($request);
-        return view('mobile.profile.family-members', compact('data'));
-    }
-
-    /**
      * 7. Medication Refill Request Screen
      */
     public function refillRequest(\Illuminate\Http\Request $request): View
@@ -150,49 +141,69 @@ class PatientSubScreensController extends Controller
     }
 
     /**
-     * Handle adding family member.
+     * Handle uploading a new lab report or radiology file from patient mobile.
      */
-    public function addFamilyMember(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    public function uploadLabReport(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $patient = auth('patient')->user() ?? auth()->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401);
-        $validated = $request->validate([
-            'name' => ['required_without:child_name', 'nullable', 'string', 'max:120'],
-            'child_name' => ['required_without:name', 'nullable', 'string', 'max:120'],
-            'gender' => ['nullable', 'in:male,female,ذكر,أنثى'],
-            'birth_date' => ['nullable', 'date', 'before:today'],
-            'dob' => ['nullable', 'date', 'before:today'],
-            'age' => ['nullable', 'integer', 'between:0,130'],
-            'relation' => ['nullable', 'string', 'max:80'],
-            'blood_type' => ['nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-,غير معروف'],
-            'national_id' => ['nullable', 'string', 'max:30'],
-            'medical_notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-        abort_unless($patient->clinic_id, 422, 'لا توجد عيادة مرتبطة بحسابك.');
-        $name = $validated['name'] ?? $validated['child_name'];
-        abort_unless(\Illuminate\Support\Facades\Schema::hasTable('patient_dependents'), 503, 'خدمة ملفات التابعين غير متاحة حتى تطبيق تحديث قاعدة البيانات.');
-        $member = \Modules\Patient\Models\PatientDependent::create([
-            'clinic_id' => $patient->clinic_id,
-            'patient_id' => $patient->id,
-            'name' => $name,
-            'age' => $validated['age'] ?? null,
-            'relationship' => $validated['relation'] ?? null,
-            'blood_type' => $validated['blood_type'] ?? null,
-            'national_id' => $validated['national_id'] ?? null,
-            'medical_notes' => $validated['medical_notes'] ?? null,
-        ]);
-        abort_unless($member->exists, 503, 'تعذر إنشاء ملف التابع.');
+        abort_if($request->attributes->get('clinicflows_preview_patient'), 401, 'يجب تسجيل الدخول كـ مريض.');
 
-        $msg = 'تمت إضافة ملف ' . $name . ' بنجاح وربطه بالأسرة.';
+        $patient = auth('patient')->user() ?? auth()->user();
+        if (! $patient instanceof \App\Models\Patient && $request->user() instanceof \App\Models\Patient) {
+            $patient = $request->user();
+        }
+
+        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+
+        $clinicId = $patient->clinic_id ?? $request->query('clinic_id') ?? session('active_clinic_id');
+        abort_unless($clinicId, 422, 'لا توجد عيادة مرتبطة بحسابك.');
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf,jpeg,png,jpg,webp', 'max:15360'],
+            'title' => ['required', 'string', 'max:150'],
+            'lab_name' => ['nullable', 'string', 'max:150'],
+            'type' => ['nullable', 'string', 'max:60'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $fileService = app(\App\Services\FileService::class);
+        $uploaded = $fileService->upload(
+            file: $request->file('file'),
+            directory: "lab_reports/{$clinicId}/{$patient->id}",
+            disk: 'public'
+        );
+
+        $report = \Modules\Patient\Models\LabReport::create([
+            'clinic_id'   => $clinicId,
+            'patient_id'  => $patient->id,
+            'doctor_id'   => null,
+            'title'       => $validated['title'],
+            'lab_name'    => $validated['lab_name'] ?? 'مرفوع من هاتف المريض',
+            'report_date' => now()->toDateString(),
+            'status'      => 'بانتظار مراجعة الطبيب',
+            'notes'       => $validated['notes'] ?? ($validated['type'] ?? null),
+            'file_path'   => $uploaded['file_path'],
+            'file_name'   => $uploaded['file_name'],
+            'file_type'   => $uploaded['file_type'],
+            'file_size'   => $uploaded['file_size'],
+        ]);
+
+        $msg = 'تم رفع التقرير الطبي بنجاح وحفظه في ملفك الطبي ليطلع عليه طبيبك في شاشة الـ EMR.';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => $msg,
-            ]);
+                'data' => [
+                    'id' => 'LAB-' . $report->id,
+                    'title' => $report->title,
+                    'lab_name' => $report->lab_name,
+                    'file_url' => $report->file_url,
+                    'report_date' => $report->report_date?->toDateString(),
+                ],
+            ], 201);
         }
 
-        return back()->with('success', $msg);
+        return redirect()->route('mobile.profile.lab-reports')->with('success', $msg);
     }
 
     /**

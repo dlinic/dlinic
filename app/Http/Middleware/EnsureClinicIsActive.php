@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\PersonalAccessToken;
+use App\Services\Mobile\MobileBrowserSession;
 use App\Services\Tenancy\TenantManager;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,7 +25,7 @@ class EnsureClinicIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // 1. Skip check for whitelist routes (gateway, clinic selector, settings, logout, preview)
+        // 1. Skip check for whitelist routes (gateway, clinic selector, settings, logout, preview, telemetry)
         if ($this->isExemptRoute($request)) {
             return $next($request);
         }
@@ -51,6 +55,29 @@ class EnsureClinicIsActive
      */
     protected function isExemptRoute(Request $request): bool
     {
+        // Central web admin routes should always remain accessible
+        if ($request->is('admin*') || $request->routeIs('admin.*')) {
+            return true;
+        }
+
+        // System health and framework ping
+        if ($request->is('up') || $request->is('health*')) {
+            return true;
+        }
+
+        // App version check and crash/telemetry reports must remain functional
+        if ($request->is('api/v1/app/version-check*') ||
+            $request->is('api/v1/telemetry/*') ||
+            $request->is('api/v1/clinic-app/telemetry*') ||
+            $request->is('api/v1/clinic-app/crash-report*')) {
+            return true;
+        }
+
+        // Cross-workspace discovery and switching routes operate across clinics
+        if ($request->is('api/v1/workspace/*') || $request->is('api/v1/auth/workspace/*')) {
+            return true;
+        }
+
         if ($request->routeIs(
             'mobile.workspaces',
             'mobile.choose-doctor',
@@ -89,15 +116,51 @@ class EnsureClinicIsActive
         $clinicId = $request->header('X-Clinic-ID')
             ?? $request->cookie('active_clinic_id')
             ?? session('active_clinic_id')
+            ?? session(MobileBrowserSession::CLINIC_ID_KEY)
             ?? $request->route('clinic_id')
             ?? $request->input('clinic_id')
             ?? $request->query('clinic_id');
 
         if (! $clinicId && auth('patient')->check()) {
             $patient = auth('patient')->user();
-            if ($patient instanceof \App\Models\Patient) {
+            if ($patient instanceof Patient) {
                 $clinicId = $patient->clinic_id;
             }
+        }
+
+        if (! $clinicId && auth('staff')->check()) {
+            $staff = auth('staff')->user();
+            if ($staff instanceof ClinicStaff) {
+                $clinicId = $staff->clinic_id;
+            }
+        }
+
+        if (! $clinicId && auth('sanctum')->check()) {
+            $sanctumUser = auth('sanctum')->user();
+            if ($sanctumUser && isset($sanctumUser->clinic_id) && $sanctumUser->clinic_id) {
+                $clinicId = $sanctumUser->clinic_id;
+            }
+        }
+
+        if (! $clinicId && $request->bearerToken()) {
+            try {
+                $accessToken = PersonalAccessToken::findToken($request->bearerToken());
+                if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {
+                    $tokenable = $accessToken->tokenable;
+                    if ($tokenable instanceof Patient || $tokenable instanceof ClinicStaff) {
+                        $clinicId = $tokenable->clinic_id;
+                    }
+                }
+            } catch (\Throwable) {}
+        }
+
+        if (! $clinicId && config('clinicapps.app_mode') === 'white_label') {
+            try {
+                $whiteLabelClinic = Clinic::where('app_type', 'white_label')->first() ?? Clinic::first();
+                if ($whiteLabelClinic) {
+                    return $whiteLabelClinic;
+                }
+            } catch (\Throwable) {}
         }
 
         if ($clinicId && is_numeric($clinicId)) {

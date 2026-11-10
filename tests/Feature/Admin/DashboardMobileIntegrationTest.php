@@ -62,13 +62,15 @@ class DashboardMobileIntegrationTest extends TestCase
     }
 
     /**
-     * Points 2 & 3: Ensure Reviews and Disputes are completely deleted from routes.
+     * Points 1, 2, 4, 6: Ensure Reviews, Disputes, Family Members, and Home Visit are completely deleted from routes.
      */
     public function test_reviews_and_disputes_routes_are_deleted(): void
     {
         $this->actingAs($this->admin, 'web')->get('/admin/reviews')->assertStatus(404);
         $this->actingAs($this->admin, 'web')->get('/admin/disputes')->assertStatus(404);
         $this->getJson('/api/v1/patient/disputes')->assertStatus(404);
+        $this->get('/mobile/profile/family-members')->assertStatus(404);
+        $this->get('/mobile/booking/home-visit')->assertStatus(404);
     }
 
     /**

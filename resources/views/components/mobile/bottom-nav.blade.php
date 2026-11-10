@@ -2,14 +2,19 @@
 
 @php
     if (! $clinic) {
+        $clinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+    }
+    if (! $clinic) {
         $resolvedClinicId = request('clinic_id')
             ?? session('active_clinic_id')
-            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
+            ?? session(\App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY)
+            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null)
+            ?? (auth('staff')->check() ? auth('staff')->user()?->clinic_id : null);
         if ($resolvedClinicId && is_numeric($resolvedClinicId)) {
             $clinic = \App\Models\Clinic::find((int) $resolvedClinicId);
         }
     }
-    $isChatEnabled = ! $clinic || $clinic->hasFeature('medical-chat');
+    $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
 @endphp
 
 {{-- 

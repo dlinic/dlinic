@@ -76,12 +76,16 @@ class AdminMobileOperationsTest extends TestCase
             'error_message' => 'Fatal Exception in VideoEngine.kt',
             'stack_trace'   => "FatalException: VideoSession is null\n at com.shorouk.app.VideoEngine.init(VideoEngine.kt:15)",
             'device_info'   => ['device' => 'Galaxy S23', 'sdk' => 34],
+            'user_type'     => 'doctor',
+            'user_id'       => 5,
         ]);
 
         $response->assertStatus(200);
         $response->assertJson(['success' => true]);
+        $crashId = $response->json('crash_id');
 
         $this->assertDatabaseHas('clinic_app_crash_logs', [
+            'id'            => $crashId,
             'clinic_id'     => $this->clinic->id,
             'app_version'   => '1.2.0',
             'error_message' => 'Fatal Exception in VideoEngine.kt',
@@ -90,13 +94,43 @@ class AdminMobileOperationsTest extends TestCase
         $this->clinicApp->refresh();
         $this->assertEquals(1, $this->clinicApp->crash_reports_count);
 
-        // 2. Admin Telemetry Overview with Crash Rate
+        // 2. Ingestion with message fallback and JSON string device_info from patient
+        $patientCrashResponse = $this->postJson('/api/v1/telemetry/crash', [
+            'clinic_id'   => $this->clinic->id,
+            'app_version' => '1.2.0',
+            'build_id'    => '12',
+            'platform'    => 'android',
+            'message'     => 'NullPointerException in BookingScreen.kt',
+            'device_info' => json_encode(['model' => 'Pixel 7', 'os' => 'Android 14']),
+            'user_type'   => 'patient',
+            'user_id'     => 12,
+        ]);
+        $patientCrashResponse->assertStatus(200);
+        $patientCrashId = $patientCrashResponse->json('crash_id');
+
+        $this->assertDatabaseHas('clinic_app_crash_logs', [
+            'id'            => $patientCrashId,
+            'error_message' => 'NullPointerException in BookingScreen.kt',
+        ]);
+
+        // 3. Admin updates crash status (triage: open -> investigating -> resolved)
+        $statusResponse = $this->actingAs($this->admin, 'web')
+            ->post(route('admin.clinic-apps.telemetry.status', $crashId), [
+                'status' => 'investigating',
+            ]);
+        $statusResponse->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('clinic_app_crash_logs', [
+            'id'     => $crashId,
+            'status' => 'investigating',
+        ]);
+
+        // 4. Admin Telemetry Overview with Crash Rate
         $overviewResponse = $this->actingAs($this->admin, 'web')
             ->get(route('admin.clinic-apps.telemetry'));
         $overviewResponse->assertStatus(200);
         $overviewResponse->assertSee('Fatal Exception in VideoEngine.kt');
 
-        // 3. Admin Purge
+        // 5. Admin Purge
         $purgeResponse = $this->actingAs($this->admin, 'web')
             ->post(route('admin.clinic-apps.telemetry.purge'));
         $purgeResponse->assertRedirect(route('admin.clinic-apps.telemetry'));
@@ -167,7 +201,7 @@ class AdminMobileOperationsTest extends TestCase
                 'subtitle'         => 'احجز زيارة طبيب لمنزلك مع فريق استشاري متخصص',
                 'badge_text'       => 'عرض الصيف',
                 'link_type'        => 'route',
-                'link_action'      => 'mobile.booking.home-visit',
+                'link_action'      => 'mobile.booking',
                 'background_color' => '#059669',
                 'display_order'    => 1,
                 'is_active'        => '1',
@@ -178,6 +212,7 @@ class AdminMobileOperationsTest extends TestCase
             'title'     => 'خصم 30% على الكشف المنزلي',
             'clinic_id' => $this->clinic->id,
         ]);
+        $banner = InAppBanner::where('title', 'خصم 30% على الكشف المنزلي')->first();
 
         // 2. Query Active Banners via Mobile API
         $apiResponse = $this->getJson('/api/v1/mobile/banners?clinic_id=' . $this->clinic->id);
@@ -185,6 +220,39 @@ class AdminMobileOperationsTest extends TestCase
         $apiResponse->assertJson(['success' => true]);
         $this->assertCount(1, $apiResponse->json('data'));
         $this->assertEquals('خصم 30% على الكشف المنزلي', $apiResponse->json('data.0.title'));
+
+        // 3. Toggle Banner Status (deactivate)
+        $toggleResponse = $this->actingAs($this->admin, 'web')
+            ->post(route('admin.banners.toggle-status', $banner->id));
+        $toggleResponse->assertSessionHasNoErrors();
+        $banner->refresh();
+        $this->assertFalse($banner->is_active);
+
+        // Deactivated banner must not appear in mobile API
+        $apiResponse2 = $this->getJson('/api/v1/mobile/banners?clinic_id=' . $this->clinic->id);
+        $apiResponse2->assertStatus(200);
+        $this->assertCount(0, $apiResponse2->json('data'));
+
+        // 4. Update Banner
+        $updateResponse = $this->actingAs($this->admin, 'web')
+            ->put(route('admin.banners.update', $banner->id), [
+                'clinic_id'        => $this->clinic->id,
+                'title'            => 'خصم 50% على الفحص الطبي الشامل',
+                'link_type'        => 'url',
+                'link_action'      => 'https://example.com/promo',
+                'background_color' => '#2563eb',
+                'is_active'        => '1',
+            ]);
+        $updateResponse->assertRedirect(route('admin.banners.index'));
+        $banner->refresh();
+        $this->assertEquals('خصم 50% على الفحص الطبي الشامل', $banner->title);
+        $this->assertTrue($banner->is_active);
+
+        // 5. Delete Banner
+        $deleteResponse = $this->actingAs($this->admin, 'web')
+            ->delete(route('admin.banners.destroy', $banner->id));
+        $deleteResponse->assertRedirect(route('admin.banners.index'));
+        $this->assertDatabaseMissing('in_app_banners', ['id' => $banner->id]);
     }
 
     /**
@@ -200,7 +268,7 @@ class AdminMobileOperationsTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        // Create an unverified doctor
+        // Create an unverified/pending doctor
         $doctor = ClinicStaff::create([
             'clinic_id'                => $this->clinic->id,
             'role_id'                  => $roleId,
@@ -214,6 +282,20 @@ class AdminMobileOperationsTest extends TestCase
             'medical_license_number'   => 'LIC-554433',
             'kyc_status'               => 'pending',
             'is_active'                => false,
+        ]);
+
+        // 0. Verify unverified doctor DOES NOT appear to patients in mobile app
+        $patient = Patient::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'أحمد محمود',
+            'phone'     => '01012349999',
+        ]);
+        \Laravel\Sanctum\Sanctum::actingAs($patient, ['clinic:' . $this->clinic->id]);
+
+        $patientResponse = $this->getJson('/api/v1/patient/doctor?clinic_id=' . $this->clinic->id . '&doctor_id=' . $doctor->id);
+        $patientResponse->assertStatus(404);
+        $patientResponse->assertJsonFragment([
+            'success' => false,
         ]);
 
         // 1. Admin views KYC Queue
@@ -239,6 +321,11 @@ class AdminMobileOperationsTest extends TestCase
         $this->assertTrue($doctor->is_active);
         $this->assertNotNull($doctor->kyc_verified_at);
 
+        // 3b. Verify approved doctor NOW appears to patients in mobile app
+        $patientApprovedResponse = $this->getJson('/api/v1/patient/doctor?clinic_id=' . $this->clinic->id . '&doctor_id=' . $doctor->id);
+        $patientApprovedResponse->assertStatus(200);
+        $this->assertEquals('د. طارق جلال', $patientApprovedResponse->json('data.name'));
+
         // 4. Admin Rejects with Reason
         $rejectResponse = $this->actingAs($this->admin, 'web')
             ->post(route('admin.doctor-kyc.reject', $doctor->id), [
@@ -248,7 +335,12 @@ class AdminMobileOperationsTest extends TestCase
 
         $doctor->refresh();
         $this->assertEquals('rejected', $doctor->kyc_status);
+        $this->assertFalse($doctor->is_active);
         $this->assertEquals('صورة بطاقة النقابة غير واضحة ويجب إعادة رفعها', $doctor->kyc_notes);
+
+        // 4b. Rejected doctor no longer appears to patients
+        $patientRejectedResponse = $this->getJson('/api/v1/patient/doctor?clinic_id=' . $this->clinic->id . '&doctor_id=' . $doctor->id);
+        $patientRejectedResponse->assertStatus(404);
     }
 
     /**

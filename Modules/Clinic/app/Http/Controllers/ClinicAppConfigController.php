@@ -107,26 +107,90 @@ class ClinicAppConfigController extends Controller
 
     /**
      * Report mobile app crash logs and exceptions (Crash Telemetry).
-     * Automatically attaches stack trace to build history in web admin.
+     * Accepts real-time crash reports from patient and doctor mobile apps,
+     * logs stack traces, captures device and reporter identity, and updates telemetry.
      *
-     * POST /api/v1/clinic-app/crash-report
+     * POST /api/v1/telemetry/crash OR POST /api/v1/clinic-app/crash-report
      */
     public function reportCrash(Request $request): JsonResponse
     {
+        // Normalize error message if passed under different payload keys
+        if (! $request->filled('error_message')) {
+            $fallbackMessage = $request->input('message')
+                ?? $request->input('exception')
+                ?? $request->input('error')
+                ?? 'Unhandled Mobile Exception';
+            $request->merge(['error_message' => (string) $fallbackMessage]);
+        }
+
         $validated = $request->validate([
-            'error_message' => ['required', 'string', 'max:2000'],
+            'error_message' => ['required', 'string', 'max:5000'],
             'app_version'   => ['nullable', 'string', 'max:50'],
             'build_id'      => ['nullable', 'string', 'max:50'],
             'clinic_id'     => ['nullable', 'integer'],
             'slug'          => ['nullable', 'string', 'max:100'],
             'platform'      => ['nullable', 'string', 'in:android,ios,web'],
             'stack_trace'   => ['nullable', 'string'],
-            'device_info'   => ['nullable', 'array'],
+            'device_info'   => ['nullable'],
+            'user_type'     => ['nullable', 'string', 'in:patient,doctor,guest,staff'],
+            'user_id'       => ['nullable', 'integer'],
         ]);
 
         $appVersion = $validated['app_version'] ?? '1.0.0';
 
+        // Parse device_info whether provided as array or JSON string
+        $rawDeviceInfo = $request->input('device_info');
+        if (is_string($rawDeviceInfo)) {
+            $decoded = json_decode($rawDeviceInfo, true);
+            $deviceInfo = is_array($decoded) ? $decoded : ['raw' => $rawDeviceInfo];
+        } elseif (is_array($rawDeviceInfo)) {
+            $deviceInfo = $rawDeviceInfo;
+        } else {
+            $deviceInfo = [];
+        }
+
+        // Detect authenticated user (Doctor or Patient) if available
+        $authUser = auth('sanctum')->user()
+            ?? auth('patient')->user()
+            ?? auth('web')->user()
+            ?? $request->user();
+
+        $userType = $request->input('user_type');
+        $userId = $request->input('user_id');
+        $userName = null;
+        $userPhone = null;
+
+        if ($authUser) {
+            $userId = $userId ?? $authUser->id;
+            $userName = $authUser->name ?? null;
+            $userPhone = $authUser->phone ?? null;
+            if (! $userType) {
+                if ($authUser instanceof \App\Models\ClinicStaff || $authUser instanceof \Modules\Clinic\Models\ClinicStaff) {
+                    $userType = 'doctor';
+                } elseif ($authUser instanceof \App\Models\Patient) {
+                    $userType = 'patient';
+                } else {
+                    $userType = 'staff';
+                }
+            }
+        }
+
+        if ($userType || $userId || $userPhone || $userName) {
+            $deviceInfo['reporter'] = array_filter([
+                'type'  => $userType ?? 'guest',
+                'id'    => $userId,
+                'name'  => $userName,
+                'phone' => $userPhone,
+            ]);
+        }
+
         $clinic = $this->resolveClinic($request);
+
+        // Fallback to doctor's clinic if authenticated as ClinicStaff
+        if (! $clinic && $authUser && isset($authUser->clinic_id) && $authUser->clinic_id) {
+            $clinic = Clinic::find($authUser->clinic_id);
+        }
+
         $app = null;
 
         if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
@@ -147,7 +211,7 @@ class ClinicAppConfigController extends Controller
                 'platform'      => $validated['platform'] ?? 'android',
                 'error_message' => $validated['error_message'],
                 'stack_trace'   => $validated['stack_trace'] ?? null,
-                'device_info'   => $validated['device_info'] ?? null,
+                'device_info'   => $deviceInfo,
                 'status'        => 'open',
             ]);
             $crashId = $crash->id;

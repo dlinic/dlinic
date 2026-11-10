@@ -18,17 +18,22 @@
     }
 
     if (! $clinic) {
+        $clinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+    }
+    if (! $clinic) {
         $resolvedClinicId = request('clinic_id')
             ?? session('active_clinic_id')
-            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
+            ?? session(\App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY)
+            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null)
+            ?? (auth('staff')->check() ? auth('staff')->user()?->clinic_id : null);
         if ($resolvedClinicId && is_numeric($resolvedClinicId)) {
             $clinic = \App\Models\Clinic::find((int) $resolvedClinicId);
         }
     }
-    $isChatEnabled = ! $clinic || $clinic->hasFeature('medical-chat');
-    $isTelehealthEnabled = ! $clinic || $clinic->hasFeature('video-consultations');
-    $isStoreEnabled = ! $clinic || $clinic->hasFeature('clinic-store');
-    $isTrackerEnabled = ! $clinic || $clinic->hasFeature('health-tracker');
+    $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
+    $isTelehealthEnabled = $clinic ? ($clinic->hasFeature('video-consultations') || $clinic->hasVideoConsultationsEnabled()) : true;
+    $isStoreEnabled = $clinic ? $clinic->hasFeature('clinic-store') : true;
+    $isTrackerEnabled = $clinic ? $clinic->hasFeature('health-tracker') : true;
 @endphp
 
 {{--

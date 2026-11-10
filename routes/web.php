@@ -126,6 +126,7 @@ Route::group([
             // clinic mobile apps management
             Route::get('clinic-apps/telemetry/overview', [ClinicAppController::class, 'telemetryOverview'])->name('clinic-apps.telemetry');
             Route::post('clinic-apps/telemetry/purge', [ClinicAppController::class, 'purgeTelemetry'])->name('clinic-apps.telemetry.purge');
+            Route::post('clinic-apps/telemetry/{id}/status', [ClinicAppController::class, 'updateCrashStatus'])->name('clinic-apps.telemetry.status');
             Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->name('clinic-apps.trigger-build');
             Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
             Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->name('clinic-apps.download-artifact');

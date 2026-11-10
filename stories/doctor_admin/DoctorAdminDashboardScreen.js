@@ -227,19 +227,6 @@ export const createDoctorAdminDashboardScreen = ({
                         </div>
                     </button>
 
-                    <!-- 9. تقييمات وملاحظات المرضى -->
-                    <button type="button" data-nav="admin_reviews" class="bg-clinic-card hover:bg-clinic-primary/[0.03] border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3 text-right shadow-2xs group cursor-pointer transition-all active:scale-98">
-                        <div class="flex items-center justify-between">
-                            <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center border border-amber-500/20 group-hover:scale-105 transition-transform">
-                                <span class="material-symbols-outlined text-[22px]">star</span>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 text-[9px] font-bold">4.9 ★</span>
-                        </div>
-                        <div>
-                            <span class="text-xs font-black text-clinic-text block group-hover:text-clinic-primary transition-colors">تقييمات وآراء المرضى</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5">مراجعة الآراء • اعتماد النشر</span>
-                        </div>
-                    </button>
 
                     <!-- 10. إرسال إشعارات وتنبيهات للمرضى -->
                     <button type="button" data-nav="admin_notifications" class="bg-clinic-card hover:bg-clinic-primary/[0.03] border border-clinic-border hover:border-clinic-primary/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3 text-right shadow-2xs group cursor-pointer transition-all active:scale-98">

@@ -14,6 +14,45 @@ use Carbon\Carbon;
 class BookingService
 {
     /**
+     * Check if doctor or clinic is currently on vacation mode.
+     *
+     * @param int|null $clinicId
+     * @param int|null $doctorId
+     * @return array{is_vacation: bool, message: string}
+     */
+    public function isDoctorOnVacation(?int $clinicId, ?int $doctorId = null): array
+    {
+        if (! $clinicId) {
+            return ['is_vacation' => false, 'is_on_vacation' => false, 'message' => ''];
+        }
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+                $setting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $clinicId)->first();
+                if ($setting && (bool) $setting->vacation_mode) {
+                    return [
+                        'is_vacation' => true,
+                        'is_on_vacation' => true,
+                        'message' => $setting->vacation_message ?: 'العيادة في إجازة مؤقتة حالياً. نعتذر عن استقبال الحجوزات.',
+                    ];
+                }
+            }
+        } catch (\Throwable) {}
+
+        try {
+            $cachedSettings = \Illuminate\Support\Facades\Cache::get("doctor_hub_c{$clinicId}_doctor_settings");
+            if (is_array($cachedSettings) && !empty($cachedSettings['vacation_mode'])) {
+                return [
+                    'is_vacation' => true,
+                    'is_on_vacation' => true,
+                    'message' => $cachedSettings['vacation_message'] ?? 'العيادة في إجازة مؤقتة حالياً. نعتذر عن استقبال الحجوزات.',
+                ];
+            }
+        } catch (\Throwable) {}
+
+        return ['is_vacation' => false, 'is_on_vacation' => false, 'message' => ''];
+    }
+    /**
      * Get available clinic branches for booking (Localized to Egypt).
      *
      * @return array<int, array<string, mixed>>
@@ -226,7 +265,9 @@ class BookingService
                 ->toArray();
         }
 
-        if (empty($activeDays)) {
+        $vacationStatus = $this->isDoctorOnVacation($clinicId, $doctorId);
+
+        if (empty($activeDays) && ! $vacationStatus['is_vacation']) {
             return [];
         }
 
@@ -256,6 +297,8 @@ class BookingService
             ->get()
             ->keyBy(fn ($e) => is_string($e->date) ? $e->date : $e->date->format('Y-m-d'));
 
+        $vacationStatus = $this->isDoctorOnVacation($clinicId, $doctorId);
+
         for ($i = 0; $i < $totalDays; $i++) {
             $current = (clone $today)->addDays($i);
             $dateStr = $current->format('Y-m-d');
@@ -276,7 +319,11 @@ class BookingService
             $isAvailable = $isWithinWindow && $isWorkingDay;
 
             $statusText = '';
-            if (! $isWithinWindow) {
+            if ($vacationStatus['is_vacation']) {
+                $isWorkingDay = false;
+                $isAvailable = false;
+                $statusText = $vacationStatus['message'] ?: 'الطبيب في إجازة حالياً';
+            } elseif (! $isWithinWindow) {
                 $statusText = 'خارج نافذة الحجز المسبق';
             } elseif ($isExceptionClosed) {
                 $statusText = $exceptions->get($dateStr)->reason ?? 'إجازة استثنائية';
@@ -366,6 +413,20 @@ class BookingService
                         'evening' => [],
                     ];
                 }
+            }
+
+            // Check doctor/clinic vacation mode
+            $vacationStatus = $this->isDoctorOnVacation($clinicId, $doctorId);
+            if ($vacationStatus['is_vacation']) {
+                return [
+                    'is_time_slot_enabled' => true,
+                    'booking_mode' => 'vacation',
+                    'vacation_mode' => true,
+                    'vacation_message' => $vacationStatus['message'] ?: 'الطبيب في إجازة حالياً.',
+                    'working_hours' => null,
+                    'morning' => [],
+                    'evening' => [],
+                ];
             }
 
             $dayName = strtolower(date('l', strtotime($targetDate)));
@@ -564,6 +625,18 @@ class BookingService
         }
 
         $clinicId = (int) $branch->clinic_id;
+
+        // Check if doctor or clinic is on vacation
+        $doctorId = !empty($data['clinic_staff_id']) ? (int) $data['clinic_staff_id'] : null;
+        $vacationStatus = $this->isDoctorOnVacation($clinicId, $doctorId);
+        if ($vacationStatus['is_vacation']) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => $vacationStatus['message'] ?: 'عذراً، الطبيب في إجازة حالياً ولا يمكن حجز مواعيد جديدة.',
+            ];
+        }
+
         $branches = collect($this->getAvailableBranches($clinicId));
         $selectedBranch = $branches->firstWhere('id', (string) $branchId);
         if (! $selectedBranch) {
