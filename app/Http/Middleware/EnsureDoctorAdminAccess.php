@@ -224,12 +224,8 @@ class EnsureDoctorAdminAccess
             return $next($request);
         }
 
-        // 2. Check if authenticated as patient (Patients MUST NOT access doctor admin in production)
-        if (auth()->guard('patient')->check() && ($isCouponRoute || $isFinanceRoute || $request->routeIs('mobile.doctor-admin.roles*', 'mobile.doctor-admin.staff*', 'mobile.doctor-admin.patients*', 'mobile.doctor-admin.prescriptions*', 'mobile.doctor-admin.refills*', 'mobile.doctor-admin.referrals*', 'mobile.doctor-admin.payment-methods*', 'mobile.doctor-admin.revenue-report*', 'mobile.doctor-admin.finance*', 'mobile.doctor-admin.payments*') || $request->is('mobile/doctor-admin/roles*', 'mobile/doctor-admin/staff*', 'mobile/doctor-admin/patients*', 'mobile/doctor-admin/prescriptions*', 'mobile/doctor-admin/refills*', 'mobile/doctor-admin/referrals*', 'mobile/doctor-admin/payment-methods*', 'mobile/doctor-admin/revenue-report*', 'mobile/doctor-admin/finance*', 'mobile/doctor-admin/payments*'))) {
-            return redirect()->route('mobile.home');
-        }
-
-        if (auth()->guard('patient')->check() && app()->environment('production')) {
+        // 2. Check if authenticated as patient (Patients MUST NOT access doctor admin under any circumstance)
+        if (auth()->guard('patient')->check()) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,

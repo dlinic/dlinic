@@ -90,15 +90,22 @@ class UnifiedAuthService
             return (int) $defaultClinic->id;
         }
 
-        // In workspace/aggregator mode, check if phone belongs to staff or patient with single clinic
+        // In workspace/aggregator mode, check if phone belongs to staff or patient with single active clinic
         $phone = $request->input('phone');
         if ($phone) {
             $normPhone = self::normalizePhone($phone);
-            $staff = ClinicStaff::where('phone', $normPhone)->first();
+            $staff = ClinicStaff::where('phone', $normPhone)
+                ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
+                ->first();
             if ($staff && $staff->clinic_id) {
                 return (int) $staff->clinic_id;
             }
-            $joinedClinics = Patient::where('phone', $normPhone)->pluck('clinic_id')->filter()->unique()->all();
+            $joinedClinics = Patient::where('phone', $normPhone)
+                ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
+                ->pluck('clinic_id')
+                ->filter()
+                ->unique()
+                ->all();
             if (count($joinedClinics) === 1) {
                 return (int) reset($joinedClinics);
             }
@@ -476,6 +483,17 @@ class UnifiedAuthService
         if (! $clinicId) {
             return $this->errorResponse('CLINIC_REQUIRED', 'معرف العيادة مطلوب لتسجيل دخول الطبيب.', 'Clinic context is required for staff login.', 422);
         }
+
+        $clinic = Clinic::find($clinicId);
+        if (! $clinic || $clinic->status !== 'active') {
+            return $this->errorResponse(
+                'CLINIC_INACTIVE',
+                'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                'Specified clinic does not exist or is inactive.',
+                422
+            );
+        }
+
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
@@ -527,12 +545,13 @@ class UnifiedAuthService
             }
         }
 
-        // Retrieve permissions from associated role
+        // Retrieve permissions from associated role with eager loading to prevent N+1
         $permissions = [];
+        $enabledFeatureIds = [];
         if ($staff->role) {
-            $rolePermissions = $staff->role->permissions()
-                ->where('is_active', true)
-                ->get(['key', 'feature_id']);
+            $staff->loadMissing(['role.permissions']);
+            $rolePermissions = $staff->role->permissions
+                ->where('is_active', true);
 
             // Get active feature IDs for the clinic
             $enabledFeatureIds = ClinicFeature::where('clinic_id', $staff->clinic_id)
@@ -554,8 +573,10 @@ class UnifiedAuthService
         // Issue Sanctum token with ability guard:staff
         $tokenName = 'staff_token_'.$staff->id;
         $abilities = array_merge(['guard:staff'], $permissions);
+        if ($staff->staff_type === 'doctor' && ! in_array('role:doctor', $abilities, true)) {
+            $abilities[] = 'role:doctor';
+        }
 
-        $clinic = Clinic::find($staff->clinic_id);
         if ($clinic && $clinic->app_type === 'workspace') {
             $abilities[] = "clinic:{$clinic->id}";
         }
@@ -576,6 +597,7 @@ class UnifiedAuthService
             'guard' => 'staff',
             'token' => $token,
             'user' => $staff,
+            'enabled_feature_ids' => $enabledFeatureIds,
         ];
     }
 
@@ -593,7 +615,19 @@ class UnifiedAuthService
         }
         $data['phone'] = $phone;
         $appMode = config('clinicapps.app_mode', 'aggregator');
-        $clinic = $clinicId ? Clinic::find($clinicId) : null;
+        if ($clinicId) {
+            $clinic = Clinic::find($clinicId);
+            if (! $clinic || $clinic->status !== 'active') {
+                return $this->errorResponse(
+                    'CLINIC_INACTIVE',
+                    'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                    'Specified clinic does not exist or is inactive.',
+                    422
+                );
+            }
+        } else {
+            $clinic = null;
+        }
         $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
 
         // Check if phone already exists
@@ -913,7 +947,19 @@ class UnifiedAuthService
             return $phoneError;
         }
         $appMode = config('clinicapps.app_mode', 'aggregator');
-        $clinic = $clinicId ? Clinic::find($clinicId) : null;
+        if ($clinicId) {
+            $clinic = Clinic::find($clinicId);
+            if (! $clinic || $clinic->status !== 'active') {
+                return $this->errorResponse(
+                    'CLINIC_INACTIVE',
+                    'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                    'Specified clinic does not exist or is inactive.',
+                    422
+                );
+            }
+        } else {
+            $clinic = null;
+        }
         $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
 
         $patient = null;
@@ -1034,6 +1080,11 @@ class UnifiedAuthService
             $this->storeDeviceToken($tokenSubject, $deviceToken, $platform);
         }
 
+        $freshUser = $tokenSubject->fresh();
+        if ($freshUser instanceof Patient) {
+            $freshUser->loadMissing('globalProfile');
+        }
+
         $this->logAuthEvent('auth.login.success', $patient?->clinic_id ?: $clinicId, 'patient', $tokenSubject->id, 'success');
         return [
             'success' => true,
@@ -1042,7 +1093,7 @@ class UnifiedAuthService
             'guard' => 'patient',
             'token' => $token,
             'clinic_id' => $patient?->clinic_id,
-            'user' => $tokenSubject->fresh(),
+            'user' => $freshUser,
         ];
     }
 
@@ -1058,7 +1109,15 @@ class UnifiedAuthService
             return $phoneError;
         }
         $clinic = Clinic::find($clinicId);
-        $isWorkspace = $clinic && $clinic->app_type === 'workspace';
+        if (! $clinic || $clinic->status !== 'active') {
+            return $this->errorResponse(
+                'CLINIC_INACTIVE',
+                'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                'Specified clinic does not exist or is inactive.',
+                422
+            );
+        }
+        $isWorkspace = $clinic->app_type === 'workspace';
 
         // 1. Search in Staff first
         $staff = ClinicStaff::where('phone', $phone)
@@ -1143,7 +1202,15 @@ class UnifiedAuthService
         }
         $otpCode = trim($otpCode);
         $clinic = Clinic::find($clinicId);
-        $isWorkspace = $clinic && $clinic->app_type === 'workspace';
+        if (! $clinic || $clinic->status !== 'active') {
+            return $this->errorResponse(
+                'CLINIC_INACTIVE',
+                'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                'Specified clinic does not exist or is inactive.',
+                422
+            );
+        }
+        $isWorkspace = $clinic->app_type === 'workspace';
 
         $activeOtp = PatientOtp::where('phone', $phone)
             ->where('purpose', 'password_reset')
@@ -1315,7 +1382,15 @@ class UnifiedAuthService
         }
         $otpCode = $otpCode ? trim($otpCode) : null;
         $clinic = Clinic::find($clinicId);
-        $isWorkspace = $clinic && $clinic->app_type === 'workspace';
+        if (! $clinic || $clinic->status !== 'active') {
+            return $this->errorResponse(
+                'CLINIC_INACTIVE',
+                'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                'Specified clinic does not exist or is inactive.',
+                422
+            );
+        }
+        $isWorkspace = $clinic->app_type === 'workspace';
 
         $isPreVerified = false;
         $tokenKey = null;
@@ -1886,8 +1961,27 @@ class UnifiedAuthService
             );
         }
 
+        $clinic = Clinic::find($staff->clinic_id);
+        if (! $clinic || $clinic->status !== 'active') {
+            return $this->errorResponse(
+                'CLINIC_INACTIVE',
+                'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                'Specified clinic does not exist or is inactive.',
+                422
+            );
+        }
+
         $tokenName = 'staff_token_'.$staff->id;
         $abilities = is_array($staff->permissions) ? $staff->permissions : [];
+        if (! in_array('guard:staff', $abilities, true)) {
+            $abilities[] = 'guard:staff';
+        }
+        if ($staff->staff_type === 'doctor' && ! in_array('role:doctor', $abilities, true)) {
+            $abilities[] = 'role:doctor';
+        }
+        if ($clinic && $clinic->app_type === 'workspace') {
+            $abilities[] = "clinic:{$clinic->id}";
+        }
         $token = $staff->createToken($tokenName, $abilities)->plainTextToken;
 
         return [
