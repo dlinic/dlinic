@@ -87,11 +87,12 @@ class ClinicService
      *
      * @param array $data
      * @param UploadedFile|null $logoFile
+     * @param array $kycFiles
      * @return Clinic
      */
-    public function store(array $data, ?UploadedFile $logoFile = null): Clinic
+    public function store(array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
     {
-        return DB::transaction(function () use ($data, $logoFile) {
+        return DB::transaction(function () use ($data, $logoFile, $kycFiles) {
             // Handle logo upload via FileUploadService
             if ($logoFile) {
                 $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos');
@@ -149,16 +150,42 @@ class ClinicService
             $allPermissionIds = Permission::where('is_active', true)->pluck('id')->toArray();
             $role->permissions()->sync($allPermissionIds);
 
+            // Handle Doctor KYC uploads
+            $syndicateCardFile = $kycFiles['syndicate_card'] ?? null;
+            $medicalLicenseFile = $kycFiles['medical_license'] ?? null;
+            $facilityLicenseFile = $kycFiles['facility_license'] ?? null;
+
+            $syndicateCardPath = $syndicateCardFile instanceof UploadedFile
+                ? $this->fileUploadService->upload($syndicateCardFile, 'kyc/syndicate')
+                : null;
+            $medicalLicensePath = $medicalLicenseFile instanceof UploadedFile
+                ? $this->fileUploadService->upload($medicalLicenseFile, 'kyc/licenses')
+                : null;
+            $facilityLicensePath = $facilityLicenseFile instanceof UploadedFile
+                ? $this->fileUploadService->upload($facilityLicenseFile, 'kyc/facilities')
+                : null;
+
+            $kycStatus = $data['kyc_status'] ?? 'pending';
+            $isDoctorActive = $kycStatus === 'approved';
+
             // Create Doctor Owner ClinicStaff
             ClinicStaff::create([
-                'clinic_id'  => $clinic->id,
-                'role_id'    => $role->id,
-                'staff_type' => 'doctor',
-                'name'       => $clinic->doctor_name,
-                'phone'      => $clinic->doctor_phone,
-                'email'      => $clinic->doctor_email,
-                'password'   => bcrypt('123456789'),
-                'is_active'  => true,
+                'clinic_id'                => $clinic->id,
+                'role_id'                  => $role->id,
+                'staff_type'               => 'doctor',
+                'name'                     => $clinic->doctor_name,
+                'phone'                    => $clinic->doctor_phone,
+                'email'                    => $clinic->doctor_email,
+                'password'                 => bcrypt('123456789'),
+                'is_active'                => $isDoctorActive,
+                'medical_syndicate_number' => $data['medical_syndicate_number'] ?? null,
+                'medical_license_number'   => $data['medical_license_number'] ?? null,
+                'syndicate_card_path'      => $syndicateCardPath,
+                'medical_license_path'     => $medicalLicensePath,
+                'facility_license_path'    => $facilityLicensePath,
+                'kyc_status'               => $kycStatus,
+                'kyc_verified_at'          => $kycStatus === 'approved' ? now() : null,
+                'kyc_verified_by'          => $kycStatus === 'approved' ? auth('web')->id() : null,
             ]);
 
             // Log Activity
@@ -186,11 +213,12 @@ class ClinicService
      * @param Clinic $clinic
      * @param array $data
      * @param UploadedFile|null $logoFile
+     * @param array $kycFiles
      * @return Clinic
      */
-    public function update(Clinic $clinic, array $data, ?UploadedFile $logoFile = null): Clinic
+    public function update(Clinic $clinic, array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
     {
-        return DB::transaction(function () use ($clinic, $data, $logoFile) {
+        return DB::transaction(function () use ($clinic, $data, $logoFile, $kycFiles) {
             if ($logoFile) {
                 if ($clinic->logo) {
                     $this->fileUploadService->delete($clinic->logo);
@@ -203,11 +231,54 @@ class ClinicService
             // Update Doctor Owner Staff Member
             $doctorStaff = $clinic->doctorOwner();
             if ($doctorStaff) {
-                $doctorStaff->update([
+                $doctorUpdates = [
                     'name'  => $data['doctor_name'],
                     'phone' => $data['doctor_phone'],
                     'email' => $data['doctor_email'] ?? $doctorStaff->email,
-                ]);
+                ];
+
+                if (array_key_exists('medical_syndicate_number', $data)) {
+                    $doctorUpdates['medical_syndicate_number'] = $data['medical_syndicate_number'];
+                }
+                if (array_key_exists('medical_license_number', $data)) {
+                    $doctorUpdates['medical_license_number'] = $data['medical_license_number'];
+                }
+                if (!empty($data['kyc_status'])) {
+                    $doctorUpdates['kyc_status'] = $data['kyc_status'];
+                    if ($data['kyc_status'] === 'approved') {
+                        $doctorUpdates['is_active'] = true;
+                        $doctorUpdates['kyc_verified_at'] = now();
+                        $doctorUpdates['kyc_verified_by'] = auth('web')->id();
+                    } elseif ($data['kyc_status'] === 'rejected') {
+                        $doctorUpdates['is_active'] = false;
+                    }
+                }
+
+                $syndicateCardFile = $kycFiles['syndicate_card'] ?? null;
+                if ($syndicateCardFile instanceof UploadedFile) {
+                    if ($doctorStaff->syndicate_card_path) {
+                        $this->fileUploadService->delete($doctorStaff->syndicate_card_path);
+                    }
+                    $doctorUpdates['syndicate_card_path'] = $this->fileUploadService->upload($syndicateCardFile, 'kyc/syndicate');
+                }
+
+                $medicalLicenseFile = $kycFiles['medical_license'] ?? null;
+                if ($medicalLicenseFile instanceof UploadedFile) {
+                    if ($doctorStaff->medical_license_path) {
+                        $this->fileUploadService->delete($doctorStaff->medical_license_path);
+                    }
+                    $doctorUpdates['medical_license_path'] = $this->fileUploadService->upload($medicalLicenseFile, 'kyc/licenses');
+                }
+
+                $facilityLicenseFile = $kycFiles['facility_license'] ?? null;
+                if ($facilityLicenseFile instanceof UploadedFile) {
+                    if ($doctorStaff->facility_license_path) {
+                        $this->fileUploadService->delete($doctorStaff->facility_license_path);
+                    }
+                    $doctorUpdates['facility_license_path'] = $this->fileUploadService->upload($facilityLicenseFile, 'kyc/facilities');
+                }
+
+                $doctorStaff->update($doctorUpdates);
             }
 
             // Update active subscription dates if updated

@@ -249,9 +249,8 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::get('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'medicalHistory'])->name('profile.medical-history');
     Route::get('/profile/prescriptions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'prescriptions'])->name('profile.prescriptions');
     Route::get('/profile/lab-reports', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'labReports'])->name('profile.lab-reports');
+    Route::post('/profile/lab-reports/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadLabReport'])->name('profile.lab-reports.upload');
     Route::get('/profile/diet-instructions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'dietInstructions'])->name('profile.diet-instructions');
-    Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'familyMembers'])->name('profile.family-members');
-    Route::post('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addFamilyMember'])->name('profile.family-members.store');
     Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
     Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
     Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
@@ -397,6 +396,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         })->name('doctor-admin.stories-upload');
         Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories-upload.store');
         Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
+        Route::post('/doctor-admin/payments/{id}/refund', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refundPayment'])->whereNumber('id')->name('doctor-admin.payments.refund');
         Route::get('/doctor-admin/revenue-report', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.revenue-report');
         Route::get('/doctor-admin/finance', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'revenueReport'])->name('doctor-admin.finance');
         Route::get('/doctor-admin/broadcast', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'broadcast'])->name('doctor-admin.broadcast');
@@ -442,6 +442,21 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         // Clinic Payment Methods & Payouts (Section 6)
         Route::get('/doctor-admin/payment-methods', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'paymentMethods'])->name('doctor-admin.payment-methods');
         Route::post('/doctor-admin/payment-methods', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'savePaymentMethods'])->name('doctor-admin.payment-methods.save');
+        Route::post('/doctor-admin/payout-requests', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePayoutRequest'])->name('doctor-admin.payout-requests.store');
+        Route::post('/doctor-admin/payout-requests/{id}/cancel', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'cancelPayoutRequest'])->whereNumber('id')->name('doctor-admin.payout-requests.cancel');
+
+        // Doctor Certificates & Credentials (Section 6)
+        Route::get('/doctor-admin/doctor-certificates', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'doctorCertificates'])->name('doctor-admin.doctor-certificates');
+        Route::post('/doctor-admin/doctor-certificates/credentials', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateDoctorCredentials'])->name('doctor-admin.doctor-certificates.credentials');
+        Route::post('/doctor-admin/doctor-certificates', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeDoctorCertificate'])->name('doctor-admin.doctor-certificates.store');
+        Route::delete('/doctor-admin/doctor-certificates/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'destroyDoctorCertificate'])->whereNumber('id')->name('doctor-admin.doctor-certificates.destroy');
+        Route::post('/doctor-admin/doctor-awards', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeDoctorAward'])->name('doctor-admin.doctor-awards.store');
+        Route::delete('/doctor-admin/doctor-awards/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'destroyDoctorAward'])->whereNumber('id')->name('doctor-admin.doctor-awards.destroy');
+
+        // Patient Diet & Care Instructions (Section 6)
+        Route::get('/doctor-admin/patients/{id}/diet-instructions', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientDietInstructions'])->whereNumber('id')->name('doctor-admin.patients.diet-instructions');
+        Route::post('/doctor-admin/patients/{id}/diet-instructions', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePatientDietInstruction'])->whereNumber('id')->name('doctor-admin.patients.diet-instructions.store');
+        Route::delete('/doctor-admin/patients/{id}/diet-instructions/{instructionId}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'destroyPatientDietInstruction'])->whereNumber('id')->name('doctor-admin.patients.diet-instructions.destroy');
 
         // Staff Notifications Center
         Route::get('/doctor-admin/notifications', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'notifications'])->name('doctor-admin.notifications');

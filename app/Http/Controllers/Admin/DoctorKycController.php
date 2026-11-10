@@ -95,6 +95,7 @@ class DoctorKycController extends Controller
             'kyc_notes'       => $request->input('reason'),
             'kyc_verified_at' => now(),
             'kyc_verified_by' => auth('web')->id(),
+            'is_active'       => false,
         ]);
 
         return redirect()->route('admin.doctor-kyc.index')

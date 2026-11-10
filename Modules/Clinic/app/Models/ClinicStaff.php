@@ -39,6 +39,7 @@ class ClinicStaff extends Authenticatable
         'specialty',
         'experience_years',
         'featured_certificate',
+        'memberships',
         'bio',
         'avatar',
         'phone',
@@ -283,6 +284,14 @@ class ClinicStaff extends Authenticatable
     public function awards()
     {
         return $this->hasMany(\App\Models\DoctorAward::class, 'clinic_staff_id');
+    }
+
+    /**
+     * Relationship: Doctor has many payout withdrawal requests.
+     */
+    public function payoutRequests()
+    {
+        return $this->hasMany(\App\Models\DoctorPayoutRequest::class, 'clinic_staff_id');
     }
 
     /**

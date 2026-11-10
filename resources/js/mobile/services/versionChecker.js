@@ -21,7 +21,10 @@ export async function checkAppVersion() {
 
     try {
         const { appVersion } = getAppIdentity();
-        const platform = getClientPlatform();
+        let platform = getClientPlatform();
+        if (platform === 'web') {
+            platform = 'android';
+        }
         const appType = window.location.pathname.includes('/doctor-admin') ? 'doctor' : 'patient';
 
         const url = `/api/v1/app/version-check?platform=${encodeURIComponent(platform)}&version=${encodeURIComponent(appVersion)}&app_type=${encodeURIComponent(appType)}`;

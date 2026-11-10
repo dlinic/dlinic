@@ -25,7 +25,8 @@ import {
     requestNotificationPermission,
     initPushNotifications,
     registerDeviceTokenWithBackend,
-    removeDeviceTokenFromBackend
+    removeDeviceTokenFromBackend,
+    syncDeviceTokenOnAuth
 } from './services/notificationManager.js';
 import { initLoginPage } from './pages/loginPage.js';
 import { initRegisterPage } from './pages/registerPage.js';
@@ -69,6 +70,8 @@ window.requestNotificationPermission = requestNotificationPermission;
 window.initPushNotifications = initPushNotifications;
 window.registerDeviceTokenWithBackend = registerDeviceTokenWithBackend;
 window.removeDeviceTokenFromBackend = removeDeviceTokenFromBackend;
+window.syncDeviceTokenOnAuth = syncDeviceTokenOnAuth;
+window.syncFcmDeviceToken = syncDeviceTokenOnAuth;
 window.sendTelemetryPing = sendTelemetryPing;
 window.reportCrash = reportCrash;
 window.checkAppVersion = checkAppVersion;
@@ -92,6 +95,13 @@ function setupGlobalMobileBehaviors() {
 
     // 1c. Initialize App Version Verification & Force Update Policy
     initVersionChecker();
+
+    // 1d. Automatically sync FCM device token if authenticated
+    try {
+        if (getAuthToken() || localStorage.getItem('myclinic_device_token')) {
+            syncDeviceTokenOnAuth();
+        }
+    } catch (_) {}
 
     // 2. Global Theme Toggle Button Handler (Resilient to InFrameNavigator DOM swaps)
     const updateThemeIcons = () => {

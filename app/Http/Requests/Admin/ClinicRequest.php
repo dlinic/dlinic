@@ -38,6 +38,12 @@ class ClinicRequest extends FormRequest
             'status'          => ['required', 'in:active,suspended'],
             'starts_at'       => ['required', 'date'],
             'ends_at'         => ['required', 'date', 'after_or_equal:starts_at'],
+            'medical_syndicate_number' => ['nullable', 'string', 'max:100'],
+            'medical_license_number'   => ['nullable', 'string', 'max:100'],
+            'syndicate_card'           => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf,webp', 'max:5120'],
+            'medical_license'          => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf,webp', 'max:5120'],
+            'facility_license'         => ['nullable', 'file', 'mimes:jpeg,png,jpg,pdf,webp', 'max:5120'],
+            'kyc_status'               => ['nullable', 'string', 'in:pending,approved,rejected'],
         ];
 
         if ($this->isMethod('post')) {

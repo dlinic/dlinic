@@ -67,3 +67,145 @@
         </p>
     </div>
 </div>
+
+{{-- 🚀 Standalone Auto-Boot Version Check Runner --}}
+<script>
+(function() {
+    function resolveClientPlatform() {
+        if (typeof navigator === 'undefined') return 'android';
+        var ua = navigator.userAgent || '';
+        if (/android/i.test(ua)) return 'android';
+        if (/iPad|iPhone|iPod/.test(ua) && !window.MSStream) return 'ios';
+        return 'android';
+    }
+
+    function resolveAppIdentity() {
+        var versionMeta = document.querySelector('meta[name="app-version"]');
+        var buildMeta = document.querySelector('meta[name="app-build-id"]');
+        return {
+            appVersion: versionMeta ? versionMeta.content : '1.0.0',
+            buildId: buildMeta ? buildMeta.content : '1'
+        };
+    }
+
+    async function executeVersionCheck() {
+        var modal = document.getElementById('app-update-modal');
+        if (!modal) return;
+
+        try {
+            var identity = resolveAppIdentity();
+            var platform = resolveClientPlatform();
+            var appType = window.location.pathname.indexOf('/doctor-admin') !== -1 ? 'doctor' : 'patient';
+
+            var checkUrl = '/api/v1/app/version-check?platform=' + encodeURIComponent(platform) +
+                           '&version=' + encodeURIComponent(identity.appVersion) +
+                           '&app_type=' + encodeURIComponent(appType);
+
+            var res = await fetch(checkUrl, {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!res.ok) return;
+            var json = await res.json();
+            if (!json || !json.success || !json.data) return;
+
+            var data = json.data;
+            var isForce = Boolean(data.force_update);
+            var isAvailable = Boolean(data.update_available);
+            var latestVer = data.latest_version || identity.appVersion;
+            var clientVer = data.client_version || identity.appVersion;
+            var storeUrl = data.store_url || '#';
+            var title = data.title || (isForce ? 'تحديث إجباري للتطبيق' : 'تحديث جديد متوفر');
+            var message = data.message || (isForce
+                ? 'يرجى ترقية التطبيق فوراً لمتابعة الاستخدام وضمان أمان بياناتك الطبية.'
+                : 'يتوفر إصدار أحدث من التطبيق يتضمن تحسينات ومزايا جديدة.');
+
+            if (!isAvailable && !isForce) {
+                return;
+            }
+
+            // For optional updates, respect dismissal during the current session
+            var dismissed = sessionStorage.getItem('myclinic_dismissed_update_' + latestVer);
+            if (!isForce && dismissed === 'true') {
+                return;
+            }
+
+            // Populate UI elements
+            var titleEl = document.getElementById('app-update-modal-title');
+            var msgEl = document.getElementById('app-update-modal-msg');
+            var clientVerEl = document.getElementById('app-update-client-version');
+            var latestVerEl = document.getElementById('app-update-latest-version');
+            var storeBtn = document.getElementById('app-update-modal-store-btn');
+            var dismissBtn = document.getElementById('app-update-modal-dismiss-btn');
+            var forceBadge = document.getElementById('app-update-force-badge');
+            var forceNotice = document.getElementById('app-update-force-notice');
+            var icon = document.getElementById('app-update-icon');
+
+            if (titleEl) titleEl.textContent = title;
+            if (msgEl) msgEl.textContent = message;
+            if (clientVerEl) clientVerEl.textContent = clientVer;
+            if (latestVerEl) latestVerEl.textContent = latestVer;
+
+            if (storeBtn) {
+                storeBtn.href = storeUrl;
+                if (!storeUrl || storeUrl === '#') {
+                    storeBtn.onclick = function(e) {
+                        e.preventDefault();
+                        alert('رابط متجر التطبيقات غير متوفر حالياً. يرجى مراجعة إدارة المنصة.');
+                    };
+                }
+            }
+
+            if (isForce) {
+                if (forceBadge) forceBadge.classList.remove('hidden');
+                if (forceNotice) forceNotice.classList.remove('hidden');
+                if (dismissBtn) dismissBtn.classList.add('hidden');
+                if (icon) {
+                    icon.classList.remove('text-clinic-primary');
+                    icon.classList.add('text-rose-500');
+                }
+                // Prevent escape or backdrop dismiss
+                modal.onclick = function(e) {
+                    e.stopPropagation();
+                };
+            } else {
+                if (forceBadge) forceBadge.classList.add('hidden');
+                if (forceNotice) forceNotice.classList.add('hidden');
+                if (dismissBtn) {
+                    dismissBtn.classList.remove('hidden');
+                    dismissBtn.onclick = function() {
+                        sessionStorage.setItem('myclinic_dismissed_update_' + latestVer, 'true');
+                        modal.classList.remove('opacity-100', 'pointer-events-auto');
+                        modal.classList.add('opacity-0', 'pointer-events-none');
+                        modal.setAttribute('aria-hidden', 'true');
+                    };
+                }
+            }
+
+            // Display modal
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            modal.setAttribute('aria-hidden', 'false');
+
+            var card = document.getElementById('app-update-modal-card');
+            if (card) {
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            }
+
+        } catch (err) {
+            console.warn('[AppVersionCheck] Background check skipped:', err);
+        }
+    }
+
+    window.checkAppVersion = executeVersionCheck;
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(executeVersionCheck, 600);
+        });
+    } else {
+        setTimeout(executeVersionCheck, 600);
+    }
+})();
+</script>

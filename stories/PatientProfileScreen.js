@@ -213,16 +213,6 @@ export const createPatientProfileScreen = ({
                         </div>
                     </button>
 
-                    <button type="button" data-nav="family" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors cursor-pointer text-right">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-[18px]">family_restroom</span>
-                            </div>
-                            <span class="text-xs font-bold text-clinic-text">أفراد العائلة والتابعين</span>
-                        </div>
-                        <span class="material-symbols-outlined text-[18px] text-clinic-muted">chevron_left</span>
-                    </button>
-
                     <button type="button" data-nav="payment_methods" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors cursor-pointer text-right">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">

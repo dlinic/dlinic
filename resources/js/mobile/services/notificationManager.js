@@ -46,19 +46,49 @@ export async function requestNotificationPermission() {
 }
 
 /**
- * Registers device token with the Laravel backend.
+ * Registers device token with the Laravel backend (/api/v1/notifications/device-token).
  * @param {string} token
- * @param {string} platform
+ * @param {string|null} platform
  * @returns {Promise<boolean>}
  */
-export async function registerDeviceTokenWithBackend(token, platform = 'web') {
+export async function registerDeviceTokenWithBackend(token, platform = null) {
     if (!token) return false;
     localStorage.setItem(STORAGE_KEY_TOKEN, token);
 
+    if (!platform) {
+        const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+        if (/iPad|iPhone|iPod/.test(ua)) {
+            platform = 'ios';
+        } else {
+            platform = 'android';
+        }
+    }
+
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
     const authToken = getAuthToken();
+    let isRegistered = false;
 
-    // 1. Attempt mobile session route (works with session cookies & NativePHP)
+    // 1. Primary: Send to canonical endpoint /api/v1/notifications/device-token
+    try {
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        };
+        if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+        const res = await fetch('/api/v1/notifications/device-token', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ device_token: token, platform }),
+        });
+
+        if (res.ok) {
+            isRegistered = true;
+        }
+    } catch (_) {}
+
+    // 2. Secondary: Mobile session route (supports web session cookies & NativePHP)
     try {
         const headers = {
             'Content-Type': 'application/json',
@@ -74,26 +104,31 @@ export async function registerDeviceTokenWithBackend(token, platform = 'web') {
         });
 
         if (res.ok) {
-            return true;
+            isRegistered = true;
         }
     } catch (_) {}
 
-    // 2. Fallback to Sanctum API route
-    if (authToken) {
-        try {
-            const res = await api.post('/v1/notifications/device-token', {
-                device_token: token,
-                platform: platform,
-            });
+    return isRegistered;
+}
 
-            if (res && res.success) {
-                return true;
-            }
-        } catch (e) {
-            console.error('[NotificationManager] Failed to register token with backend:', e);
+/**
+ * Automatically synchronizes cached or native FCM token with the backend upon login.
+ * @returns {Promise<boolean>}
+ */
+export async function syncDeviceTokenOnAuth() {
+    try {
+        const token = localStorage.getItem(STORAGE_KEY_TOKEN)
+            || (typeof window !== 'undefined' && typeof window.AndroidBridge !== 'undefined' && typeof window.AndroidBridge.getFcmToken === 'function' ? window.AndroidBridge.getFcmToken() : null)
+            || (typeof window !== 'undefined' ? window.fcmDeviceToken : null);
+
+        if (token) {
+            return await registerDeviceTokenWithBackend(token);
+        } else if (typeof initPushNotifications === 'function') {
+            initPushNotifications().catch(() => {});
         }
+    } catch (e) {
+        console.warn('[NotificationManager] Automatic device token sync skipped:', e);
     }
-
     return false;
 }
 

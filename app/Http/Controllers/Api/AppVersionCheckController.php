@@ -17,6 +17,9 @@ class AppVersionCheckController extends Controller
     public function check(Request $request): JsonResponse
     {
         $platform      = strtolower((string) ($request->query('platform') ?: 'android'));
+        if ($platform === 'web') {
+            $platform = 'android';
+        }
         $appType       = strtolower((string) ($request->query('app_type') ?: 'patient'));
         $clientVersion = (string) ($request->query('version') ?: '1.0.0');
 

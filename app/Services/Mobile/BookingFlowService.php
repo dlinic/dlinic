@@ -54,6 +54,11 @@ class BookingFlowService
             ])->values()->all()
             : [];
 
+        $memberships = [];
+        if ($doctor && !empty($doctor->memberships)) {
+            $memberships = array_values(array_filter(array_map('trim', preg_split('/[\r\n,،]+/u', (string) $doctor->memberships))));
+        }
+
         return [
             'clinic_id' => $clinic?->id,
             'clinic_name' => $clinic?->name,
@@ -61,6 +66,9 @@ class BookingFlowService
             'doctor_title' => $doctor?->title ?: $doctor?->specialty,
             'avatar' => $doctor?->avatar_url,
             'experience_years' => $doctor?->experience_years,
+            'featured_certificate' => $doctor?->featured_certificate,
+            'bio' => $doctor?->bio,
+            'memberships' => $memberships,
             'degrees' => $degrees,
             'awards' => $awards,
         ];

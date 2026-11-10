@@ -29,7 +29,7 @@ class NotificationController extends Controller
      */
     public function registerDeviceToken(RegisterDeviceTokenRequest $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $request->user() ?? auth('patient')->user() ?? auth('staff')->user() ?? auth('sanctum')->user();
 
         if (! $user) {
             return response()->json([

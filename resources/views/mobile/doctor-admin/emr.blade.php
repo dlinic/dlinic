@@ -78,33 +78,43 @@
                     </div>
                 @endif
 
-                {{-- زر الإجراء المباشر: كتابة روشتة جديدة لهذا المريض --}}
-                <div class="pt-2 border-t border-clinic-border/40">
+                {{-- أزرار الإجراء المباشر: كتابة روشتة جديدة أو تعليمات غذائية وطبية --}}
+                <div class="pt-2 border-t border-clinic-border/40 grid grid-cols-2 gap-2">
                     <a href="{{ route('mobile.doctor-admin.prescriptions.create', ['patient_id' => $data['patient']['id']]) }}" 
-                       class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 px-4 rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 active:scale-98">
-                        <span class="material-symbols-outlined text-[16px]">prescriptions</span>
-                        <span>إصدار روشتة طبية جديدة لهذا المريض</span>
+                       class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black py-2.5 px-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-98">
+                        <span class="material-symbols-outlined text-[15px]">prescriptions</span>
+                        <span>إصدار روشتة</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.patients.diet-instructions', $data['patient']['id']) }}" 
+                       class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black py-2.5 px-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-98">
+                        <span class="material-symbols-outlined text-[15px]">restaurant</span>
+                        <span>تعليمات غذائية</span>
                     </a>
                 </div>
             </div>
 
             {{-- 2. إحصائيات سريعة للزيارات والروشتات --}}
-            <div class="grid grid-cols-4 gap-2 text-center">
-                <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border shadow-2xs space-y-0.5">
-                    <span class="text-[9px] font-bold text-clinic-muted block">الزيارات</span>
-                    <span class="text-sm font-black font-mono text-clinic-text">{{ $data['stats']['total_visits'] }}</span>
+            <div class="grid grid-cols-5 gap-1.5 text-center">
+                <div class="bg-clinic-card rounded-2xl p-2 border border-clinic-border shadow-2xs space-y-0.5">
+                    <span class="text-[8px] font-bold text-clinic-muted block">الزيارات</span>
+                    <span class="text-xs font-black font-mono text-clinic-text">{{ $data['stats']['total_visits'] }}</span>
                 </div>
-                <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border shadow-2xs space-y-0.5">
-                    <span class="text-[9px] font-bold text-clinic-muted block">المكتملة</span>
-                    <span class="text-sm font-black font-mono text-emerald-600">{{ $data['stats']['completed_visits'] }}</span>
+                <div class="bg-clinic-card rounded-2xl p-2 border border-clinic-border shadow-2xs space-y-0.5">
+                    <span class="text-[8px] font-bold text-clinic-muted block">المكتملة</span>
+                    <span class="text-xs font-black font-mono text-emerald-600">{{ $data['stats']['completed_visits'] }}</span>
                 </div>
-                <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border shadow-2xs space-y-0.5">
-                    <span class="text-[9px] font-bold text-clinic-muted block">الروشتات</span>
-                    <span class="text-sm font-black font-mono text-clinic-primary">{{ $data['stats']['prescriptions_count'] }}</span>
+                <div class="bg-clinic-card rounded-2xl p-2 border border-clinic-border shadow-2xs space-y-0.5">
+                    <span class="text-[8px] font-bold text-clinic-muted block">الروشتات</span>
+                    <span class="text-xs font-black font-mono text-clinic-primary">{{ $data['stats']['prescriptions_count'] }}</span>
                 </div>
-                <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border shadow-2xs space-y-0.5">
-                    <span class="text-[9px] font-bold text-clinic-muted block">التحاليل</span>
-                    <span class="text-sm font-black font-mono text-indigo-600">{{ $data['stats']['lab_reports_count'] }}</span>
+                <div class="bg-clinic-card rounded-2xl p-2 border border-clinic-border shadow-2xs space-y-0.5">
+                    <span class="text-[8px] font-bold text-clinic-muted block">التحاليل</span>
+                    <span class="text-xs font-black font-mono text-indigo-600">{{ $data['stats']['lab_reports_count'] }}</span>
+                </div>
+                <div class="bg-clinic-card rounded-2xl p-2 border border-clinic-border shadow-2xs space-y-0.5">
+                    <span class="text-[8px] font-bold text-clinic-muted block">الإرشادات</span>
+                    <span class="text-xs font-black font-mono text-emerald-600">{{ count($data['care_instructions'] ?? []) }}</span>
                 </div>
             </div>
 
@@ -120,13 +130,19 @@
                         @click="activeTab = 'prescriptions'"
                         :class="activeTab === 'prescriptions' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle'"
                         class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer">
-                    الروشتات المصروفة ({{ $data['stats']['prescriptions_count'] }})
+                    الروشتات ({{ $data['stats']['prescriptions_count'] }})
+                </button>
+                <button type="button" 
+                        @click="activeTab = 'care'"
+                        :class="activeTab === 'care' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle'"
+                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer">
+                    التعليمات الغذائية ({{ count($data['care_instructions'] ?? []) }})
                 </button>
                 <button type="button" 
                         @click="activeTab = 'labs'"
                         :class="activeTab === 'labs' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle'"
                         class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer">
-                    التحاليل والفحوصات ({{ $data['stats']['lab_reports_count'] }})
+                    التحاليل ({{ $data['stats']['lab_reports_count'] }})
                 </button>
                 <button type="button" 
                         @click="activeTab = 'vitals'"
@@ -184,6 +200,54 @@
                 @empty
                     <div class="bg-clinic-card rounded-2xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">
                         لا توجد روشتات سابقة صادرة لهذا المريض.
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- تبويب التعليمات والإرشادات الغذائية --}}
+            <div x-show="activeTab === 'care'" x-transition class="space-y-2.5">
+                <div class="flex items-center justify-between pb-1">
+                    <span class="text-[11px] font-black text-clinic-text">توجيهات الرعاية والتغذية</span>
+                    <a href="{{ route('mobile.doctor-admin.patients.diet-instructions', $data['patient']['id']) }}" 
+                       class="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black flex items-center gap-1 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">add</span>
+                        <span>إضافة أو تعديل التوجيهات</span>
+                    </a>
+                </div>
+
+                @forelse ($data['care_instructions'] as $plan)
+                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-right">
+                        <div class="flex items-center justify-between border-b border-clinic-border/50 pb-2">
+                            <span class="text-[9px] font-black px-2 py-0.5 rounded-md bg-{{ $plan['color'] ?? 'emerald' }}-500/10 text-{{ $plan['color'] ?? 'emerald' }}-700 dark:text-{{ $plan['color'] ?? 'emerald' }}-400 border border-{{ $plan['color'] ?? 'emerald' }}-500/20">
+                                {{ $plan['category'] ?? 'الحمية والتغذية' }}
+                            </span>
+                            <span class="text-[9px] font-mono text-clinic-muted">{{ $plan['created_date'] ?? '' }}</span>
+                        </div>
+                        <h5 class="text-xs font-black text-clinic-text">{{ $plan['title'] }}</h5>
+                        @if (!empty($plan['summary']))
+                            <p class="text-[11px] text-clinic-muted leading-relaxed">{{ $plan['summary'] }}</p>
+                        @endif
+                        @if (!empty($plan['tips']) && is_array($plan['tips']))
+                            <div class="space-y-1 pt-1 border-t border-clinic-border/40">
+                                @foreach ($plan['tips'] as $tip)
+                                    <div class="flex items-center gap-1.5 text-[10px] font-bold text-clinic-text">
+                                        <span class="material-symbols-outlined text-[13px] text-clinic-primary">check_circle</span>
+                                        <span>{{ $tip }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <div class="bg-clinic-card rounded-2xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted space-y-2">
+                        <span>لا توجد تعليمات غذائية أو نصائح دوائية مسجلة لهذا المريض.</span>
+                        <div class="pt-1">
+                            <a href="{{ route('mobile.doctor-admin.patients.diet-instructions', $data['patient']['id']) }}" 
+                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-clinic-primary text-white text-[10px] font-black">
+                                <span class="material-symbols-outlined text-[14px]">edit_note</span>
+                                <span>كتابة أول توجيه غذائي للمريض</span>
+                            </a>
+                        </div>
                     </div>
                 @endforelse
             </div>

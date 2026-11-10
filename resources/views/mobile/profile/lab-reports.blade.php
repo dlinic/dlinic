@@ -100,6 +100,136 @@
                 });
             });
 
+            // 🌟 2. التحكم بمودال رفع تقرير جديد (كاميرا / استوديو / PDF)
+            const uploadModal = document.getElementById('lab-upload-modal');
+            const fileInput = document.getElementById('lab-file-input');
+            const cameraInput = document.getElementById('lab-camera-input');
+            const previewBox = document.getElementById('lab-upload-preview-box');
+            const filenameSpan = document.getElementById('lab-upload-filename');
+            const filesizeSpan = document.getElementById('lab-upload-filesize');
+            const titleInput = document.getElementById('lab-title-input');
+            const labNameInput = document.getElementById('lab-name-input');
+            const typeSelect = document.getElementById('lab-type-select');
+            const notesInput = document.getElementById('lab-notes-input');
+            const submitBtn = document.getElementById('lab-upload-submit-btn');
+
+            window.openLabUploadModal = function() {
+                if (uploadModal) uploadModal.classList.remove('hidden');
+            };
+
+            window.closeLabUploadModal = function() {
+                if (uploadModal) uploadModal.classList.add('hidden');
+                window.resetLabUploadFile();
+            };
+
+            window.handleLabFileSelected = function(input) {
+                if (!input || !input.files || !input.files[0]) return;
+                const file = input.files[0];
+
+                if (filenameSpan) filenameSpan.textContent = file.name;
+                if (filesizeSpan) {
+                    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                    filesizeSpan.textContent = sizeMb + ' ميجابايت';
+                }
+                if (previewBox) {
+                    previewBox.classList.remove('hidden');
+                    previewBox.classList.add('flex');
+                }
+
+                // If other file input had a file, clear it so they don't conflict
+                if (input.id === 'lab-camera-input' && fileInput) {
+                    fileInput.value = '';
+                } else if (input.id === 'lab-file-input' && cameraInput) {
+                    cameraInput.value = '';
+                }
+
+                // Auto-fill title if empty
+                if (titleInput && !titleInput.value.trim()) {
+                    const cleanName = file.name.replace(/\.[^/.]+$/, "");
+                    titleInput.value = cleanName;
+                }
+            };
+
+            window.resetLabUploadFile = function() {
+                if (fileInput) fileInput.value = '';
+                if (cameraInput) cameraInput.value = '';
+                if (previewBox) {
+                    previewBox.classList.add('hidden');
+                    previewBox.classList.remove('flex');
+                }
+                if (titleInput) titleInput.value = '';
+                if (labNameInput) labNameInput.value = '';
+                if (notesInput) notesInput.value = '';
+            };
+
+            window.submitLabReport = async function() {
+                const file = (cameraInput && cameraInput.files && cameraInput.files[0])
+                    ? cameraInput.files[0]
+                    : (fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null);
+
+                if (!file) {
+                    alert('يرجى التقاط صورة بالكاميرا أو اختيار ملف PDF / صورة من الاستوديو أولاً.');
+                    return;
+                }
+
+                const title = titleInput ? titleInput.value.trim() : '';
+                if (!title) {
+                    alert('يرجى كتابة اسم أو نوع التحليل / الفحص.');
+                    if (titleInput) titleInput.focus();
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('title', title);
+                if (labNameInput && labNameInput.value.trim()) {
+                    formData.append('lab_name', labNameInput.value.trim());
+                }
+                if (typeSelect && typeSelect.value) {
+                    formData.append('type', typeSelect.value);
+                }
+                if (notesInput && notesInput.value.trim()) {
+                    formData.append('notes', notesInput.value.trim());
+                }
+
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    || '{{ csrf_token() }}';
+
+                try {
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span><span>جاري رفع التقرير الطبي...</span>';
+                    }
+
+                    const response = await fetch('{{ route('mobile.profile.lab-reports.upload') }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json',
+                        },
+                        body: formData,
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok && result.success) {
+                        alert(result.message || 'تم رفع التقرير بنجاح وحفظه في ملفك الطبي.');
+                        window.location.reload();
+                    } else {
+                        const errMsg = (result && result.message) ? result.message : 'حدث خطأ أثناء رفع الملف. يرجى التحقق من الملف والمحاولة مرة أخرى.';
+                        alert(errMsg);
+                    }
+                } catch (error) {
+                    console.error('Lab upload error:', error);
+                    alert('تعذر إرسال التقرير الطبي. يرجى التحقق من اتصالك بالإنترنت ثم إعادة المحاولة.');
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span><span>تأكيد الحفظ في الملف الطبي</span>';
+                    }
+                }
+            };
+
             // 🌟 3. التحكم بمودال المعاينة (Bottom Sheet)
             const previewModal = document.getElementById('lab-preview-modal');
             const modalTitle = document.getElementById('lab-modal-title');
@@ -140,9 +270,11 @@
             window.openDoctorLabRequestModal = function() {
                 if (docReqModal) docReqModal.classList.remove('hidden');
             };
+            window.openDoctorLabRequestsModal = window.openDoctorLabRequestModal;
             window.closeDoctorLabRequestModal = function() {
                 if (docReqModal) docReqModal.classList.add('hidden');
             };
+            window.closeDoctorLabRequestsModal = window.closeDoctorLabRequestModal;
 
             // إغلاق المودالات بزر Escape
             document.addEventListener('keydown', function(e) {

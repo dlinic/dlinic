@@ -1,5 +1,6 @@
 @php
-    $isAr = app()->getLocale() === 'ar';
+    $requestedLocale = request('lang') ?? request('locale') ?? session('locale') ?? app()->getLocale();
+    $isAr = $requestedLocale !== 'en';
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">

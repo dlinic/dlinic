@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('dlinic')->name('dlinic.')->group(function () {
+Route::prefix('dlinic')->name('dlinic.')->middleware([\App\Http\Middleware\EnsureClinicIsActive::class])->group(function () {
     // Default Gateway redirects to Dlinic Home
     Route::get('/', function () {
         return redirect()->route('dlinic.home');
