@@ -111,15 +111,6 @@
                         </div>
                     </div>
 
-                    <!-- Direct Fast Action Buttons -->
-                    <div class="flex items-center gap-1.5">
-                        <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs">
-                            <span class="material-symbols-outlined text-[16px]">videocam</span>
-                        </a>
-                        <a id="chat-patient-call-link" href="{{ !empty($data['selected_chat']['parent_phone']) ? 'tel:'.$data['selected_chat']['parent_phone'] : '#' }}" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-emerald-600 border border-clinic-border/60 flex items-center justify-center {{ empty($data['selected_chat']['parent_phone']) ? 'opacity-40 pointer-events-none' : '' }}">
-                            <span class="material-symbols-outlined text-[16px]">call</span>
-                        </a>
-                    </div>
                 </div>
 
                 <!-- Chat Clinical Context Warning Ribbon -->
@@ -129,18 +120,30 @@
                         <span class="font-extrabold text-amber-800 dark:text-amber-300">{{ !empty($data['is_pediatric']) ? 'الوزن المسجل: ' . ($data['selected_chat']['child_weight'] ?? '8.9 كجم') : 'العمر: ' . ($data['selected_chat']['child_age'] ?? '35 سنة') }}</span>
                         <span class="text-clinic-muted">| {{ $data['selected_chat']['known_allergy'] ?? 'متابعة دورية' }}</span>
                     </div>
-                    <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="text-[9px] font-extrabold text-clinic-primary hover:underline">
-                        مكالمة فيديو
-                    </a>
                 </div>
 
                 <!-- Chat Messages Stream Area -->
-                <div class="flex-1 overflow-y-auto p-4 space-y-3.5 hide-scrollbar bg-clinic-bg" id="chat-messages-container">
+                <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5 hide-scrollbar bg-clinic-bg" id="chat-messages-container">
                     @foreach ($data['selected_chat']['messages'] ?? [] as $msg)
                         @if (($msg['sender'] ?? '') === 'doctor')
                             <div class="flex flex-col items-end max-w-[85%] mr-auto space-y-1">
-                                <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs">
-                                    {{ $msg['text'] ?? '' }}
+                                <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs space-y-2">
+                                    @if (($msg['type'] ?? '') === 'sticker' && !empty($msg['text']))
+                                        <div class="text-5xl leading-none text-center py-1" role="img" aria-label="ملصق">{{ $msg['text'] }}</div>
+                                    @elseif (($msg['type'] ?? '') === 'voice' && !empty($msg['attachment_url']))
+                                        <audio controls preload="metadata" class="max-w-full h-9" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الصوت.</audio>
+                                    @elseif (($msg['type'] ?? '') === 'video' && !empty($msg['attachment_url']))
+                                        <video controls playsinline preload="metadata" class="max-h-56 max-w-full rounded-xl" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الفيديو.</video>
+                                    @elseif (($msg['type'] ?? '') === 'attachment' && !empty($msg['attachment_url']))
+                                        @if (!empty($msg['filename']) && preg_match('/\.(jpe?g|png|gif|webp)$/i', $msg['filename']))
+                                            <img data-chat-attachment-src="{{ $msg['attachment_url'] }}" alt="{{ $msg['filename'] }}" class="max-h-56 max-w-full rounded-xl object-cover" />
+                                        @else
+                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? 'مرفق طبي' }}" class="flex items-center gap-2 text-white underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? 'مرفق طبي' }}</a>
+                                        @endif
+                                    @endif
+                                    @if (!empty($msg['text']) && ($msg['type'] ?? '') !== 'sticker')
+                                        <p class="whitespace-pre-wrap">{{ $msg['text'] }}</p>
+                                    @endif
                                 </div>
                                 <div class="flex items-center gap-1 text-[9px] font-mono text-clinic-muted px-2">
                                     <span>{{ $msg['time'] ?? 'الآن' }}</span>
@@ -155,12 +158,20 @@
                                             <img src="{{ $msg['image_url'] }}" alt="مرفق طبي" class="w-full h-36 object-cover" />
                                         </div>
                                     @endif
-                                    @if (($msg['type'] ?? '') === 'voice' && !empty($msg['attachment_url']))
-                                        <audio controls preload="metadata" class="max-w-full h-9" src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الصوت.</audio>
+                                    @if (($msg['type'] ?? '') === 'sticker' && !empty($msg['text']))
+                                        <div class="text-5xl leading-none text-center py-1" role="img" aria-label="ملصق">{{ $msg['text'] }}</div>
+                                    @elseif (($msg['type'] ?? '') === 'voice' && !empty($msg['attachment_url']))
+                                        <audio controls preload="metadata" class="max-w-full h-9" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الصوت.</audio>
+                                    @elseif (($msg['type'] ?? '') === 'video' && !empty($msg['attachment_url']))
+                                        <video controls playsinline preload="metadata" class="max-h-56 max-w-full rounded-xl" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الفيديو.</video>
                                     @elseif (($msg['type'] ?? '') === 'attachment' && !empty($msg['attachment_url']))
-                                        <a href="{{ $msg['attachment_url'] }}" target="_blank" rel="noopener" class="flex items-center gap-2 text-clinic-primary underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? 'مرفق طبي' }}</a>
+                                        @if (!empty($msg['filename']) && preg_match('/\.(jpe?g|png|gif|webp)$/i', $msg['filename']))
+                                            <img data-chat-attachment-src="{{ $msg['attachment_url'] }}" alt="{{ $msg['filename'] }}" class="max-h-56 max-w-full rounded-xl object-cover" />
+                                        @else
+                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? 'مرفق طبي' }}" class="flex items-center gap-2 text-clinic-primary underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? 'مرفق طبي' }}</a>
+                                        @endif
                                     @endif
-                                    @if (!empty($msg['text'])){{ $msg['text'] }}@endif
+                                    @if (!empty($msg['text']) && ($msg['type'] ?? '') !== 'sticker')<p class="whitespace-pre-wrap">{{ $msg['text'] }}</p>@endif
                                 </div>
                                 <span class="text-[9px] font-mono text-clinic-muted px-2">{{ $msg['time'] ?? 'الآن' }}</span>
                             </div>
@@ -183,23 +194,38 @@
                     </div>
                 </div>
 
+                <div id="doctor-chat-media-tray" class="hidden px-3 py-2 bg-clinic-card border-t border-clinic-border/70 max-h-64 overflow-hidden">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="doctor-chat-media-count" class="text-[10px] font-bold text-clinic-primary">المرفقات المختارة</span>
+                        <button type="button" id="doctor-chat-clear-media" class="text-[10px] font-bold text-rose-500 flex items-center gap-1" title="مسح كل المرفقات">
+                            <span class="material-symbols-outlined text-[14px]">delete</span>مسح الكل
+                        </button>
+                    </div>
+                    <div id="doctor-chat-media-items" class="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto overflow-x-hidden hide-scrollbar py-1"></div>
+                </div>
+
                 <!-- Chat Input Controls Bar -->
                 <div class="p-3 bg-clinic-card border-t border-clinic-border/80 flex items-center gap-2 flex-shrink-0">
-                    <button type="button" onclick="openVideoCallAction()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-primary border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="بدء مكالمة فيديو">
-                        <span class="material-symbols-outlined text-[18px]">videocam</span>
-                    </button>
-                    <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="إرفاق صورة أو تحليل طبي">
+                    <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="إرفاق ملفات متعددة">
                         <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span>
                     </button>
-                    <input type="file" id="doctor-chat-file-input" class="hidden" accept="image/*,.pdf,application/pdf" onchange="uploadDoctorAttachment(this)" />
+                    <input type="file" id="doctor-chat-file-input" class="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" multiple onchange="uploadDoctorAttachment(this)" />
+                    <button type="button" id="doctor-chat-sticker-button" onclick="toggleDoctorStickerPicker()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="إرسال ملصق">
+                        <span class="material-symbols-outlined text-[18px]">mood</span>
+                    </button>
 
                     <div class="flex-1 relative">
-                        <input type="text" id="doctor-chat-input" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendDoctorMessage(); }" placeholder="{{ !empty($data['is_pediatric']) ? 'اكتب ردك الطبي هنا للأم...' : 'اكتب توجيهك الطبي هنا للمريض...' }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
+                        <input type="text" id="doctor-chat-input" oninput="updateDoctorComposerMode()" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); handleDoctorComposerAction(); }" placeholder="{{ !empty($data['is_pediatric']) ? 'اكتب ردك الطبي هنا للأم...' : 'اكتب توجيهك الطبي هنا للمريض...' }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" class="w-full min-w-0 bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
                     </div>
 
-                    <button type="button" id="doctor-chat-send-btn" onclick="sendDoctorMessage()" class="w-9 h-9 rounded-2xl bg-clinic-primary text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
-                        <span class="material-symbols-outlined text-[18px]">send</span>
+                    <button type="button" id="doctor-chat-send-btn" onclick="handleDoctorComposerAction()" title="تسجيل رسالة صوتية" aria-label="تسجيل رسالة صوتية" class="w-9 h-9 rounded-full bg-[#0084FF] text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
+                        <span id="doctor-chat-send-icon" class="material-symbols-outlined text-[20px]">mic</span>
                     </button>
+                </div>
+                <div id="doctor-chat-sticker-panel" class="hidden px-3 py-2 bg-clinic-card border-t border-clinic-border grid grid-cols-6 gap-2">
+                    @foreach (['😊', '😍', '🥰', '👍', '👏', '🙏', '❤️', '🌷', '🩺', '💊', '🌡️', '🤒'] as $sticker)
+                        <button type="button" onclick="sendDoctorSticker('{{ $sticker }}')" class="h-10 rounded-xl bg-clinic-bg-subtle text-2xl active:scale-90" aria-label="إرسال ملصق {{ $sticker }}">{{ $sticker }}</button>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -218,6 +244,274 @@
         let currentChatId = @json($data['selected_chat']['id'] ?? null);
         let currentPatientId = @json($data['selected_chat']['patient_id'] ?? null);
         let activeEchoChatChannel = null;
+        let doctorVoiceRecorder = null;
+        let doctorVoiceStream = null;
+        let doctorVoiceChunks = [];
+        let doctorVoiceStartedAt = 0;
+        let selectedDoctorAttachmentFiles = [];
+        const doctorAttachmentDataCache = new Map();
+
+        function getDoctorChatHeaders(json = false) {
+            const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+            const headers = { 'Accept': 'application/json' };
+            if (json) headers['Content-Type'] = 'application/json';
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            if (clinicId && /^[1-9][0-9]*$/.test(String(clinicId))) headers['X-Clinic-ID'] = String(clinicId);
+            return headers;
+        }
+
+        function mapDoctorApiMessage(message) {
+            return {
+                id: message.id,
+                sender: message.sender_type === 'staff' ? 'doctor' : 'patient',
+                text: message.message,
+                type: message.type,
+                filename: message.file_name,
+                filesize: message.file_size,
+                duration: message.duration,
+                attachment_url: message.attachment_url,
+                time: message.created_at ? new Date(message.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن',
+            };
+        }
+
+        async function getDoctorAttachmentDataUrl(url) {
+            if (!url) throw new Error('رابط الملف غير متاح.');
+            if (url.startsWith('data:')) return url;
+            if (doctorAttachmentDataCache.has(url)) return doctorAttachmentDataCache.get(url);
+
+            const request = (async () => {
+                const safeUrl = new URL(url, window.location.href);
+                safeUrl.searchParams.set('format', 'json');
+                const response = await fetch(safeUrl.toString(), {
+                    headers: getDoctorChatHeaders(),
+                    credentials: 'omit',
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.success || !result.data_url) {
+                    throw new Error(result.message || 'تعذر تحميل المرفق.');
+                }
+                return result.data_url;
+            })();
+
+            doctorAttachmentDataCache.set(url, request);
+            try {
+                return await request;
+            } catch (error) {
+                doctorAttachmentDataCache.delete(url);
+                throw error;
+            }
+        }
+
+        const doctorChatComposer = document.getElementById('doctor-chat-input');
+        const doctorChatSendButton = document.getElementById('doctor-chat-send-btn');
+        const doctorChatSendIcon = document.getElementById('doctor-chat-send-icon');
+        const doctorMediaTray = document.getElementById('doctor-chat-media-tray');
+        const doctorMediaItems = document.getElementById('doctor-chat-media-items');
+        const doctorMediaCount = document.getElementById('doctor-chat-media-count');
+        const doctorClearMediaButton = document.getElementById('doctor-chat-clear-media');
+        const doctorChatMediaRoot = document.getElementById('chat-messages-container');
+        const doctorChatMediaQueue = [];
+        let doctorChatMediaLoadTimer = null;
+        let doctorChatMediaLoadActive = false;
+        let doctorChatActiveSends = 0;
+
+        window.updateDoctorComposerMode = function () {
+            if (!doctorChatSendButton || !doctorChatSendIcon) return;
+            const recording = doctorVoiceRecorder?.state === 'recording';
+            const canSend = Boolean(doctorChatComposer?.value.trim()) || selectedDoctorAttachmentFiles.length > 0;
+            doctorChatSendIcon.textContent = recording ? 'stop_circle' : (canSend ? 'send' : 'mic');
+            doctorChatSendIcon.classList.toggle('-scale-x-100', !recording && canSend);
+            doctorChatSendButton.title = recording ? 'إيقاف التسجيل وإرساله' : (canSend ? 'إرسال' : 'تسجيل رسالة صوتية');
+            doctorChatSendButton.setAttribute('aria-label', doctorChatSendButton.title);
+        };
+
+        function getDoctorAttachmentKind(file) {
+            if (file.type?.startsWith('image/')) return 'image';
+            if (file.type?.startsWith('video/')) return 'video';
+            if (file.type?.startsWith('audio/')) return 'audio';
+            const extension = (file.name || '').split('.').pop()?.toLowerCase();
+            if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'].includes(extension)) return 'image';
+            if (['mp4', 'webm', 'mov', '3gp', 'mkv'].includes(extension)) return 'video';
+            if (extension === 'pdf') return 'pdf';
+            return 'file';
+        }
+
+        function formatDoctorAttachmentSize(bytes) {
+            if (!bytes) return '0 KB';
+            return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
+        }
+
+        function updateDoctorMediaTray() {
+            if (!doctorMediaTray || !doctorMediaItems) return;
+            doctorMediaItems.querySelectorAll('img[src^="blob:"]').forEach(image => URL.revokeObjectURL(image.src));
+            doctorMediaItems.textContent = '';
+            if (selectedDoctorAttachmentFiles.length === 0) {
+                doctorMediaTray.classList.add('hidden');
+                doctorMediaItems.scrollTop = 0;
+                updateDoctorComposerMode();
+                return;
+            }
+
+            const bytes = selectedDoctorAttachmentFiles.reduce((sum, file) => sum + (file.size || 0), 0);
+            doctorMediaCount.textContent = `${selectedDoctorAttachmentFiles.length} مرفق${selectedDoctorAttachmentFiles.length === 1 ? '' : 'ات'} • ${formatDoctorAttachmentSize(bytes)}`;
+            doctorMediaTray.classList.remove('hidden');
+
+            selectedDoctorAttachmentFiles.forEach((file, index) => {
+                const kind = getDoctorAttachmentKind(file);
+                const card = document.createElement('div');
+                card.className = 'relative min-w-0 w-full h-[60px] rounded-2xl border border-clinic-border/80 bg-clinic-bg-subtle overflow-visible shadow-xs';
+                if (kind === 'image') {
+                    const image = document.createElement('img');
+                    image.src = URL.createObjectURL(file);
+                    image.alt = file.name || 'صورة مرفقة';
+                    image.className = 'w-full h-full rounded-2xl object-cover';
+                    card.appendChild(image);
+                } else {
+                    const row = document.createElement('div');
+                    row.className = 'h-full flex items-center gap-2 px-2';
+                    const icon = document.createElement('span');
+                    icon.className = 'material-symbols-outlined w-9 h-9 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center shrink-0';
+                    icon.textContent = kind === 'video' ? 'videocam' : (kind === 'audio' ? 'audio_file' : (kind === 'pdf' ? 'picture_as_pdf' : 'description'));
+                    const details = document.createElement('span');
+                    details.className = 'min-w-0 flex-1 text-right';
+                    const name = document.createElement('span');
+                    name.className = 'block text-[10px] font-bold text-clinic-text truncate';
+                    name.textContent = file.name || 'ملف طبي';
+                    const size = document.createElement('span');
+                    size.className = 'block text-[8px] text-clinic-muted';
+                    size.textContent = formatDoctorAttachmentSize(file.size);
+                    details.append(name, size);
+                    row.append(icon, details);
+                    card.appendChild(row);
+                }
+
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.title = 'حذف هذا المرفق';
+                remove.setAttribute('aria-label', `حذف ${file.name || 'المرفق'}`);
+                remove.className = 'absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-slate-900/90 text-white flex items-center justify-center shadow-xs z-20 border border-white/20';
+                remove.innerHTML = '<span class="material-symbols-outlined text-[12px]">close</span>';
+                remove.onclick = () => {
+                    selectedDoctorAttachmentFiles.splice(index, 1);
+                    updateDoctorMediaTray();
+                };
+                card.appendChild(remove);
+                doctorMediaItems.appendChild(card);
+            });
+            updateDoctorComposerMode();
+        }
+
+        doctorClearMediaButton?.addEventListener('click', () => {
+            selectedDoctorAttachmentFiles = [];
+            updateDoctorMediaTray();
+            const input = document.getElementById('doctor-chat-file-input');
+            if (input) input.value = '';
+        });
+        doctorChatComposer?.addEventListener('input', () => updateDoctorComposerMode());
+        updateDoctorComposerMode();
+
+        function scheduleDoctorChatMedia(delay = 800) {
+            if (doctorChatMediaLoadTimer) clearTimeout(doctorChatMediaLoadTimer);
+            doctorChatMediaLoadTimer = null;
+            if (doctorChatMediaLoadActive || doctorChatActiveSends > 0 || doctorChatComposer?.value.trim() || document.activeElement === doctorChatComposer || doctorChatMediaQueue.length === 0) return;
+
+            doctorChatMediaLoadTimer = setTimeout(async () => {
+                doctorChatMediaLoadTimer = null;
+                if (doctorChatActiveSends > 0 || doctorChatComposer?.value.trim() || document.activeElement === doctorChatComposer) return;
+                const element = doctorChatMediaQueue.shift();
+                if (!element?.isConnected) {
+                    scheduleDoctorChatMedia(0);
+                    return;
+                }
+                doctorChatMediaLoadActive = true;
+                try {
+                    await loadDoctorChatMediaElement(element);
+                } finally {
+                    doctorChatMediaLoadActive = false;
+                    scheduleDoctorChatMedia(250);
+                }
+            }, delay);
+        }
+
+        const doctorChatMediaObserver = ('IntersectionObserver' in window && doctorChatMediaRoot)
+            ? new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    doctorChatMediaObserver.unobserve(entry.target);
+                    if (entry.target.dataset.chatAttachmentQueued === 'true') return;
+                    entry.target.dataset.chatAttachmentQueued = 'true';
+                    doctorChatMediaQueue.push(entry.target);
+                });
+                scheduleDoctorChatMedia();
+            }, { root: doctorChatMediaRoot, rootMargin: '180px 0px', threshold: 0.01 })
+            : null;
+
+        async function loadDoctorChatMediaElement(element) {
+            if (element.dataset.chatAttachmentLoading === 'true' || element.dataset.chatAttachmentReady === 'true') return;
+            element.dataset.chatAttachmentQueued = 'false';
+            element.dataset.chatAttachmentLoading = 'true';
+            try {
+                const dataUrl = await getDoctorAttachmentDataUrl(element.dataset.chatAttachmentSrc);
+                const blob = await (await fetch(dataUrl)).blob();
+                const objectUrl = URL.createObjectURL(blob);
+                element.dataset.chatAttachmentObjectUrl = objectUrl;
+                element.dataset.chatAttachmentReady = 'true';
+                element.src = objectUrl;
+                if (typeof element.load === 'function') element.load();
+            } catch (error) {
+                element.dataset.chatAttachmentLoading = 'false';
+                console.error('Doctor chat media preview failed:', error);
+            }
+        }
+
+        function loadDoctorChatMedia(root = document) {
+            root.querySelectorAll('[data-chat-attachment-src]').forEach(element => {
+                if (element.dataset.chatAttachmentLoading === 'true' || element.dataset.chatAttachmentReady === 'true' || element.dataset.chatAttachmentQueued === 'true') return;
+                if (doctorChatMediaObserver) doctorChatMediaObserver.observe(element);
+                else loadDoctorChatMediaElement(element);
+            });
+        }
+
+        doctorChatComposer?.addEventListener('focus', () => {
+            if (doctorChatMediaLoadTimer) clearTimeout(doctorChatMediaLoadTimer);
+            doctorChatMediaLoadTimer = null;
+        });
+        doctorChatComposer?.addEventListener('input', () => {
+            if (doctorChatComposer.value.trim()) {
+                if (doctorChatMediaLoadTimer) clearTimeout(doctorChatMediaLoadTimer);
+                doctorChatMediaLoadTimer = null;
+            } else {
+                scheduleDoctorChatMedia();
+            }
+        });
+        doctorChatComposer?.addEventListener('blur', () => scheduleDoctorChatMedia());
+
+        window.downloadDoctorAttachment = async function (url, filename = 'medical-document') {
+            try {
+                const dataUrl = await getDoctorAttachmentDataUrl(url);
+                const blob = await (await fetch(dataUrl)).blob();
+                const objectUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = objectUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(objectUrl), 3000);
+            } catch (error) {
+                window.showToast && window.showToast(error.message || 'تعذر تنزيل الملف.', 'error');
+            }
+        };
+
+        document.addEventListener('click', event => {
+            const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+            const link = target?.closest('[data-chat-download-src]');
+            if (!link) return;
+            event.preventDefault();
+            window.downloadDoctorAttachment(link.dataset.chatDownloadSrc, link.dataset.chatDownloadFilename || 'medical-document');
+        });
+
+        loadDoctorChatMedia(document.getElementById('chat-messages-container') || document);
 
         /**
          * فتح درج المحادثة وتحميل الرسائل
@@ -248,13 +542,6 @@
             if (drawerBody) drawerBody.classList.remove('translate-y-full');
 
             const container = document.getElementById('chat-messages-container');
-            const callLink = document.getElementById('chat-patient-call-link');
-            if (callLink) {
-                const phone = chatDrawer.dataset.patientPhone || '';
-                callLink.href = phone ? `tel:${phone}` : '#';
-                callLink.classList.toggle('opacity-40', !phone);
-                callLink.classList.toggle('pointer-events-none', !phone);
-            }
 
             // تصفير شارة غير المقروء للبطاقة المختارة فور فتحها
             const card = document.querySelector(`.chat-item-card[data-chat-id="${chatId}"]`);
@@ -272,7 +559,7 @@
 
             // جلب رسائل المحادثة من الخادم
             if (container) {
-                container.replaceChildren();
+                container.textContent = '';
                 fetch(`/mobile/doctor-admin/chat/conversations/${encodeURIComponent(chatId)}`, {
                     headers: { 'Accept': 'application/json' }
                 })
@@ -307,39 +594,70 @@
             bubble.className = `p-3 rounded-3xl ${fromDoctor ? 'rounded-tl-xs bg-clinic-primary text-white' : 'rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text'} text-xs leading-relaxed shadow-xs space-y-2`;
 
             // عرض المرفقات (صور، ملفات، صوتيات)
-            if (message.type === 'voice' && message.attachment_url) {
+            if (message.type === 'sticker' && message.text) {
+                const sticker = document.createElement('div');
+                sticker.className = 'text-5xl leading-none text-center py-1';
+                sticker.setAttribute('role', 'img');
+                sticker.setAttribute('aria-label', 'ملصق');
+                sticker.textContent = message.text;
+                bubble.appendChild(sticker);
+            } else if (message.type === 'voice' && message.attachment_url) {
                 const audio = document.createElement('audio');
                 audio.controls = true;
                 audio.preload = 'metadata';
-                audio.src = message.attachment_url;
+                audio.dataset.chatAttachmentSrc = message.attachment_url;
                 audio.className = 'max-w-full h-9';
                 bubble.appendChild(audio);
+            } else if (message.type === 'video' && message.attachment_url) {
+                const video = document.createElement('video');
+                video.controls = true;
+                video.playsInline = true;
+                video.preload = 'metadata';
+                video.dataset.chatAttachmentSrc = message.attachment_url;
+                video.className = 'max-h-56 max-w-full rounded-xl';
+                bubble.appendChild(video);
             } else if (message.type === 'attachment' && message.attachment_url) {
-                const isImage = message.filename && /\.(jpe?g|png|gif|webp|svg)$/i.test(message.filename);
+                const isImage = message.filename && /\.(jpe?g|png|gif|webp)$/i.test(message.filename);
                 if (isImage) {
                     const imgLink = document.createElement('a');
-                    imgLink.href = message.attachment_url;
-                    imgLink.target = '_blank';
-                    imgLink.rel = 'noopener';
+                    imgLink.href = '#';
+                    imgLink.addEventListener('click', async event => {
+                        event.preventDefault();
+                        try {
+                            const previewWindow = window.open('about:blank', '_blank');
+                            const dataUrl = await getDoctorAttachmentDataUrl(message.attachment_url);
+                            if (previewWindow) previewWindow.location.href = dataUrl;
+                        } catch (error) {
+                            window.showToast && window.showToast(error.message || 'تعذر عرض الصورة.', 'error');
+                        }
+                    });
                     const img = document.createElement('img');
-                    img.src = message.attachment_url;
+                    img.dataset.chatAttachmentSrc = message.attachment_url;
                     img.alt = message.filename || 'مرفق طبي';
                     img.className = 'max-w-full rounded-2xl max-h-48 object-cover border border-clinic-border/60 hover:opacity-95';
                     imgLink.appendChild(img);
                     bubble.appendChild(imgLink);
                 } else {
                     const link = document.createElement('a');
-                    link.href = message.attachment_url;
-                    link.target = '_blank';
-                    link.rel = 'noopener';
+                    link.href = '#';
+                    link.addEventListener('click', event => {
+                        event.preventDefault();
+                        window.downloadDoctorAttachment(message.attachment_url, message.filename || 'medical-document');
+                    });
                     link.className = 'flex items-center gap-2 p-2 rounded-xl bg-black/10 dark:bg-white/10 hover:underline';
-                    link.innerHTML = `<span class="material-symbols-outlined text-[18px]">description</span><span class="truncate">${message.filename || 'مستند طبي'}</span>`;
+                    const icon = document.createElement('span');
+                    icon.className = 'material-symbols-outlined text-[18px]';
+                    icon.textContent = 'description';
+                    const name = document.createElement('span');
+                    name.className = 'truncate';
+                    name.textContent = message.filename || 'مستند طبي';
+                    link.append(icon, name);
                     bubble.appendChild(link);
                 }
             }
 
             // نص الرسالة
-            if (message.text) {
+            if (message.text && message.type !== 'sticker') {
                 const p = document.createElement('p');
                 p.className = 'whitespace-pre-wrap';
                 p.textContent = message.text;
@@ -362,6 +680,7 @@
 
             row.appendChild(bubble);
             container.appendChild(row);
+            loadDoctorChatMedia(row);
         }
 
         /**
@@ -393,100 +712,200 @@
             const input = document.getElementById('doctor-chat-input');
             if (input) {
                 input.value = text;
+                window.updateDoctorComposerMode();
                 input.focus();
             }
         };
 
-        /**
-         * فتح استشارات الفيديو كول
-         */
-        window.openVideoCallAction = function () {
-            window.location.href = '{{ route("mobile.doctor-admin.video-calls") }}';
+        window.toggleDoctorStickerPicker = function () {
+            document.getElementById('doctor-chat-sticker-panel')?.classList.toggle('hidden');
+        };
+
+        window.sendDoctorSticker = function (sticker) {
+            document.getElementById('doctor-chat-sticker-panel')?.classList.add('hidden');
+            window.sendDoctorMessage('sticker', sticker);
         };
 
         /**
          * إرسال رد نصي من الطبيب أو طاقم العيادة
          */
-        window.sendDoctorMessage = async function () {
+        window.sendDoctorMessage = async function (type = 'text', sticker = '') {
             const input = document.getElementById('doctor-chat-input');
             const sendBtn = document.getElementById('doctor-chat-send-btn');
             if (!input || !currentChatId) return;
 
-            const text = input.value.trim();
+            const text = type === 'sticker' ? sticker : input.value.trim();
             if (!text) return;
 
             const container = document.getElementById('chat-messages-container');
-            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
             if (sendBtn) sendBtn.disabled = true;
 
+            doctorChatActiveSends++;
             try {
-                const response = await fetch('/mobile/doctor-admin/chat/send', {
+                const response = await fetch(`/api/v1/chat/conversations/${encodeURIComponent(currentChatId)}/messages`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': token || ''
-                    },
-                    body: JSON.stringify({ message: text, chat_id: currentChatId })
+                    headers: getDoctorChatHeaders(true),
+                    credentials: 'omit',
+                    body: JSON.stringify({ message: text, type })
                 });
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.message || 'تعذر إرسال الرد.');
 
-                appendConversationMessage(result.data);
-                input.value = '';
+                appendConversationMessage(mapDoctorApiMessage(result.data));
+                if (type !== 'sticker') {
+                    input.value = '';
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                }
                 if (container) container.scrollTop = container.scrollHeight;
 
                 // تحديث نص آخر رسالة في القائمة
-                updateConversationLastMessage(currentChatId, text);
+                updateConversationLastMessage(currentChatId, type === 'sticker' ? 'ملصق' : text);
 
                 if (window.showToast) window.showToast('تم إرسال الرد للمريض بنجاح.', 'success');
             } catch (error) {
                 if (window.showToast) window.showToast(error.message || 'تعذر إرسال الرد.', 'error');
             } finally {
                 if (sendBtn) sendBtn.disabled = false;
+                doctorChatActiveSends = Math.max(0, doctorChatActiveSends - 1);
+                scheduleDoctorChatMedia(250);
             }
+        };
+
+        window.handleDoctorComposerAction = function () {
+            if (doctorVoiceRecorder?.state === 'recording') return window.toggleDoctorVoiceRecording();
+            if (selectedDoctorAttachmentFiles.length > 0) return window.sendDoctorSelectedAttachments();
+            if (doctorChatComposer?.value.trim()) return window.sendDoctorMessage();
+            return window.toggleDoctorVoiceRecording();
         };
 
         /**
          * رفع وإرسال مرفق (صورة أو تقرير طبي)
          */
-        window.uploadDoctorAttachment = async function (input) {
-            if (!input || !input.files || !input.files[0] || !currentChatId) return;
-            const file = input.files[0];
-
-            const formData = new FormData();
-            formData.append('chat_id', currentChatId);
-            formData.append('file', file);
-            formData.append('type', 'attachment');
-
-            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            if (window.showToast) window.showToast('جاري رفع المرفق الطبي...', 'info');
-
+        async function sendDoctorFile(file, type = 'attachment', duration = null, message = '') {
+            if (!file || !currentChatId) return false;
+            doctorChatActiveSends++;
             try {
-                const response = await fetch('/mobile/doctor-admin/chat/send', {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': token || ''
-                    },
-                    body: formData
+                const data = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
                 });
-                const result = await response.json();
-                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر رفع المرفق.');
 
-                appendConversationMessage(result.data);
+                const response = await fetch(`/api/v1/chat/conversations/${encodeURIComponent(currentChatId)}/messages`, {
+                    method: 'POST',
+                    headers: getDoctorChatHeaders(true),
+                    credentials: 'omit',
+                    body: JSON.stringify({
+                        message: message || null,
+                        attachment_data: data,
+                        attachment_name: file.name || 'attachment',
+                        attachment_size: file.size || 0,
+                        type,
+                        duration: duration || null,
+                    })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر رفع المرفق.');
+                appendConversationMessage(mapDoctorApiMessage(result.data));
                 const container = document.getElementById('chat-messages-container');
                 if (container) container.scrollTop = container.scrollHeight;
+                updateConversationLastMessage(currentChatId, type === 'voice' ? 'رسالة صوتية' : 'مرفق طبي');
+                return true;
+            } finally {
+                doctorChatActiveSends = Math.max(0, doctorChatActiveSends - 1);
+                scheduleDoctorChatMedia(250);
+            }
+        }
 
-                // تحديث نص آخر رسالة في القائمة
-                updateConversationLastMessage(currentChatId, 'مرفق طبي');
+        window.uploadDoctorAttachment = function (input) {
+            if (!input || !input.files || !currentChatId) return;
+            const files = Array.from(input.files);
+            input.value = '';
+            const currentBytes = selectedDoctorAttachmentFiles.reduce((sum, file) => sum + (file.size || 0), 0);
+            if (selectedDoctorAttachmentFiles.length + files.length > 10 || files.some(file => file.size > 25 * 1024 * 1024) || currentBytes + files.reduce((sum, file) => sum + file.size, 0) > 50 * 1024 * 1024) {
+                if (window.showToast) window.showToast('يمكنك اختيار 10 ملفات بحد أقصى، وبإجمالي 50 ميجابايت.', 'error');
+                return;
+            }
 
-                if (window.showToast) window.showToast('تم إرسال المرفق بنجاح.', 'success');
+            files.forEach(file => {
+                const duplicate = selectedDoctorAttachmentFiles.some(existing => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified);
+                if (!duplicate) selectedDoctorAttachmentFiles.push(file);
+            });
+            updateDoctorMediaTray();
+        };
+
+        window.sendDoctorSelectedAttachments = async function () {
+            if (!currentChatId || selectedDoctorAttachmentFiles.length === 0 || doctorChatSendButton?.disabled) return;
+            if (doctorChatSendButton) doctorChatSendButton.disabled = true;
+            const caption = doctorChatComposer?.value.trim() || '';
+            try {
+                if (window.showToast) window.showToast('جاري إرسال المرفقات الطبية...', 'info');
+                let first = true;
+                while (selectedDoctorAttachmentFiles.length > 0) {
+                    const file = selectedDoctorAttachmentFiles[0];
+                    const kind = getDoctorAttachmentKind(file);
+                    const type = kind === 'video' ? 'video' : (kind === 'audio' ? 'voice' : 'attachment');
+                    await sendDoctorFile(file, type, null, first ? caption : '');
+                    selectedDoctorAttachmentFiles.shift();
+                    first = false;
+                    updateDoctorMediaTray();
+                }
+                if (doctorChatComposer) {
+                    doctorChatComposer.value = '';
+                    doctorChatComposer.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                if (window.showToast) window.showToast('تم إرسال المرفقات بنجاح.', 'success');
             } catch (error) {
                 if (window.showToast) window.showToast(error.message || 'تعذر رفع المرفق.', 'error');
             } finally {
-                input.value = '';
+                if (doctorChatSendButton) doctorChatSendButton.disabled = false;
+                window.updateDoctorComposerMode();
+            }
+        };
+
+        window.toggleDoctorVoiceRecording = async function () {
+            if (doctorVoiceRecorder?.state === 'recording') {
+                doctorVoiceRecorder.stop();
+                return;
+            }
+            if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+                if (window.showToast) window.showToast('تسجيل الصوت غير مدعوم على هذا الجهاز.', 'error');
+                return;
+            }
+
+            try {
+                doctorVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                doctorVoiceChunks = [];
+                const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported?.(type));
+                doctorVoiceRecorder = mimeType ? new MediaRecorder(doctorVoiceStream, { mimeType }) : new MediaRecorder(doctorVoiceStream);
+                doctorVoiceStartedAt = Date.now();
+                doctorVoiceRecorder.ondataavailable = event => {
+                    if (event.data?.size) doctorVoiceChunks.push(event.data);
+                };
+                doctorVoiceRecorder.onstop = async () => {
+                    doctorVoiceStream?.getTracks().forEach(track => track.stop());
+                    doctorVoiceStream = null;
+                    window.updateDoctorComposerMode();
+                    const blob = new Blob(doctorVoiceChunks, { type: doctorVoiceRecorder?.mimeType || 'audio/webm' });
+                    doctorVoiceChunks = [];
+                    if (!blob.size) return;
+                    const extension = blob.type.includes('mp4') ? 'm4a' : 'webm';
+                    const duration = Math.max(1, Math.round((Date.now() - doctorVoiceStartedAt) / 1000));
+                    try {
+                        await sendDoctorFile(new File([blob], 'voice-note-' + Date.now() + '.' + extension, { type: blob.type }), 'voice', duration);
+                    } catch (error) {
+                        if (window.showToast) window.showToast(error.message || 'تعذر إرسال التسجيل الصوتي.', 'error');
+                    }
+                };
+                doctorVoiceRecorder.start(250);
+                window.updateDoctorComposerMode();
+                if (window.showToast) window.showToast('التسجيل بدأ؛ اضغط زر الميكروفون للإرسال.', 'info');
+            } catch (error) {
+                doctorVoiceStream?.getTracks().forEach(track => track.stop());
+                doctorVoiceStream = null;
+                if (window.showToast) window.showToast('يرجى السماح باستخدام الميكروفون لتسجيل الرسالة.', 'error');
             }
         };
 
@@ -545,7 +964,7 @@
                                 filename: data.message.file_name,
                                 filesize: data.message.file_size,
                                 duration: data.message.duration,
-                                attachment_url: data.message.attachment_url,
+                                attachment_url: '/mobile/doctor-admin/chat/conversations/' + chatId + '/attachments/' + data.message.id + '?inline=1',
                                 time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
                             });
                             const container = document.getElementById('chat-messages-container');
@@ -614,7 +1033,7 @@
                                 filename: data.message.file_name,
                                 filesize: data.message.file_size,
                                 duration: data.message.duration,
-                                attachment_url: data.message.attachment_url,
+                                attachment_url: '/mobile/doctor-admin/chat/conversations/' + convId + '/attachments/' + data.message.id + '?inline=1',
                                 time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
                             });
                             const container = document.getElementById('chat-messages-container');

@@ -36,6 +36,7 @@
         "vitest": "latest"
     },
     "dependencies": {
+        "@twemoji/api": "^17.0.3",
         "@zxing/browser": "^0.2.1",
         "leaflet": "^1.9.4"
     }

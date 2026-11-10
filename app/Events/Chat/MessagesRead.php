@@ -6,11 +6,11 @@ namespace App\Events\Chat;
 
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class MessagesRead implements ShouldBroadcastNow
+class MessagesRead implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -33,7 +33,7 @@ class MessagesRead implements ShouldBroadcastNow
     {
         return [
             'conversation_id' => $this->conversationId,
-            'read_by'         => $this->readerType,
+            'read_by' => $this->readerType,
         ];
     }
 

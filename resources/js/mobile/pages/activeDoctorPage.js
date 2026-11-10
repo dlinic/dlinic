@@ -121,9 +121,13 @@ async function loadActiveDoctorData() {
         const greetingEl = document.getElementById('active-patient-greeting');
         const user = getAuthUser();
         const patientName = patient?.name || user?.name;
-        if (greetingEl && patientName) {
-            const firstName = patientName.split(' ')[0];
-            greetingEl.textContent = t('active_doctor.welcome_patient', `أهلاً بك يا ${firstName}`, {name: firstName});
+        if (greetingEl) {
+            if (patientName && patientName.trim()) {
+                const firstName = patientName.trim().split(' ')[0];
+                greetingEl.textContent = t('active_doctor.welcome_patient', `أهلاً بك يا ${firstName}`, {name: firstName});
+            } else {
+                greetingEl.textContent = t('active_doctor.welcome', 'مرحباً بك');
+            }
         }
 
         const nameEl = document.getElementById('active-doctor-name');

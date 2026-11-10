@@ -82,7 +82,10 @@ class MobileAuthSessionController extends Controller
         $user->withAccessToken($token);
         auth($data['user_type'])->setUser($user);
 
-        return response()->json(['success' => true])
+        return response()->json([
+            'success' => true,
+            'csrf_token' => $request->session()->token(),
+        ])
             ->cookie('active_clinic_id', (string) $clinic->id, 60 * 24 * 30, '/', null, $request->isSecure(), false, false, 'Lax');
     }
 }

@@ -28,6 +28,7 @@ class DoctorAdminHubService
                 $clinic = Clinic::find($headerClinicId);
                 if ($clinic) {
                     session(['active_clinic_id' => $clinic->id]);
+
                     return $clinic;
                 }
             }
@@ -42,16 +43,17 @@ class DoctorAdminHubService
             if ($specialtyParam) {
                 $clinic = Clinic::whereHas('specialty', function ($q) use ($specialtyParam) {
                     $q->where('slug', 'LIKE', "%{$specialtyParam}%")
-                      ->orWhere('name', 'LIKE', "%{$specialtyParam}%");
+                        ->orWhere('name', 'LIKE', "%{$specialtyParam}%");
                 })->first();
 
-                if (!$clinic && $specialtyParam === 'general') {
+                if (! $clinic && $specialtyParam === 'general') {
                     $clinic = Clinic::whereNull('specialty_id')->first();
                 }
 
                 if ($clinic) {
                     session(['active_clinic_id' => $clinic->id]);
                     session()->forget('active_doctor_id');
+
                     return $clinic;
                 }
             }
@@ -75,8 +77,8 @@ class DoctorAdminHubService
             // so the default platform experience is 100% generic for any doctor across all specialties
             $generalClinic = Clinic::whereHas('specialty', function ($q) {
                 $q->where('slug', 'general')
-                  ->orWhere('slug', 'internal')
-                  ->orWhere('name', 'LIKE', '%عام%');
+                    ->orWhere('slug', 'internal')
+                    ->orWhere('name', 'LIKE', '%عام%');
             })->first() ?? Clinic::whereNull('specialty_id')->first();
 
             if ($generalClinic) {
@@ -84,7 +86,7 @@ class DoctorAdminHubService
             }
 
             if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
-                $clinic = Clinic::whereHas('staff', fn($q) => $q->where('staff_type', 'doctor'))->first();
+                $clinic = Clinic::whereHas('staff', fn ($q) => $q->where('staff_type', 'doctor'))->first();
                 if ($clinic) {
                     return $clinic;
                 }
@@ -108,7 +110,7 @@ class DoctorAdminHubService
 
         try {
             $clinic = $this->getActiveClinic();
-            if (!$clinic) {
+            if (! $clinic) {
                 return null;
             }
 
@@ -168,22 +170,24 @@ class DoctorAdminHubService
     public function getActiveDoctorName(): string
     {
         $doctor = $this->getActiveDoctor();
-        if ($doctor && !empty($doctor->name)) {
+        if ($doctor && ! empty($doctor->name)) {
             return $doctor->name;
         }
         $clinic = $this->getActiveClinic();
-        if ($clinic && !empty($clinic->doctor_name)) {
+        if ($clinic && ! empty($clinic->doctor_name)) {
             return $clinic->doctor_name;
         }
+
         return 'طبيب العيادة المعالج';
     }
 
     public function getActiveDoctorSpecialty(): string
     {
         $doctor = $this->getActiveDoctor();
-        if ($doctor && !empty($doctor->specialty)) {
+        if ($doctor && ! empty($doctor->specialty)) {
             return $doctor->specialty;
         }
+
         return $this->getClinicSpecialtyName();
     }
 
@@ -193,13 +197,14 @@ class DoctorAdminHubService
         if ($doctor && isset($doctor->experience_years)) {
             return (int) $doctor->experience_years;
         }
+
         return 16;
     }
 
     public function getActiveClinicBranchesCount(): int
     {
         $clinic = $this->getActiveClinic();
-        if (!$clinic) {
+        if (! $clinic) {
             return 2;
         }
         $count = $clinic->branches()->where('status', 'active')->count();
@@ -212,6 +217,7 @@ class DoctorAdminHubService
                 $count = $doctor->branches()->count();
             }
         }
+
         return $count ?: 2;
     }
 
@@ -255,6 +261,7 @@ class DoctorAdminHubService
 
             return $slug ?: 'general';
         }
+
         return 'general';
     }
 
@@ -264,12 +271,14 @@ class DoctorAdminHubService
         if ($clinic && $clinic->specialty) {
             return $clinic->specialty->name ?? 'الطب العام والاستشارات';
         }
+
         return 'الطب العام والاستشارات';
     }
 
     public function isPediatricClinic(): bool
     {
         $slug = $this->getClinicSpecialtySlug();
+
         return in_array($slug, ['pediatrics', 'pediatric', 'children']);
     }
 
@@ -284,7 +293,7 @@ class DoctorAdminHubService
         $featuresFlat = [];
         foreach ($features['sections'] ?? [] as $sec) {
             foreach ($sec['features'] ?? [] as $f) {
-                $featuresFlat[$f['key']] = (bool)($f['enabled'] ?? true);
+                $featuresFlat[$f['key']] = (bool) ($f['enabled'] ?? true);
             }
         }
 
@@ -295,9 +304,9 @@ class DoctorAdminHubService
             'has_vaccines' => false,
             'has_growth_tracker' => $isPediatric,
             'has_weight_dosing' => $isPediatric,
-            'has_store' => (bool)($featuresFlat['clinic_store'] ?? true),
-            'has_telehealth' => (bool)($featuresFlat['video_consultations'] ?? true),
-            'has_chat' => (bool)($featuresFlat['medical_chat'] ?? true),
+            'has_store' => (bool) ($featuresFlat['clinic_store'] ?? true),
+            'has_telehealth' => (bool) ($featuresFlat['video_consultations'] ?? true),
+            'has_chat' => (bool) ($featuresFlat['medical_chat'] ?? true),
             'patient_label_singular' => match ($specialtySlug) {
                 'pediatrics' => 'الطفل',
                 'gynecology' => 'المريضة',
@@ -331,11 +340,12 @@ class DoctorAdminHubService
     public function getActiveDoctorTitle(): string
     {
         $doctor = $this->getActiveDoctor();
-        if ($doctor && !empty($doctor->title)) {
+        if ($doctor && ! empty($doctor->title)) {
             return $doctor->title;
         }
 
         $specialty = $this->getClinicSpecialtyName();
+
         return "طبيب استشاري • {$specialty}";
     }
 
@@ -347,22 +357,24 @@ class DoctorAdminHubService
     public function getActiveDoctorAvatar(): string
     {
         $doctor = $this->getActiveDoctor();
-        if ($doctor && !empty($doctor->avatar)) {
+        if ($doctor && ! empty($doctor->avatar)) {
             return $doctor->avatar;
         }
         $clinic = $this->getActiveClinic();
-        if ($clinic && !empty($clinic->logo_url)) {
+        if ($clinic && ! empty($clinic->logo_url)) {
             return $clinic->logo_url;
         }
         if ($this->isPediatricClinic()) {
             return '/images/doctors/dr_sara_portrait.png';
         }
+
         return '/images/default-doctor.svg';
     }
 
     public function getClinicStorageKey(string $key): string
     {
         $clinicId = $this->getActiveClinic()?->id ?? 1;
+
         return "doctor_hub_c{$clinicId}_{$key}";
     }
 
@@ -387,7 +399,8 @@ class DoctorAdminHubService
                     $description,
                     $model
                 );
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
     }
 
@@ -417,15 +430,15 @@ class DoctorAdminHubService
 
         $clinic = $this->getActiveClinic();
         $appointmentSettings = [
-            'is_time_slot_enabled'      => true,
-            'booking_window_days'       => 30,
-            'requires_approval'         => false,
-            'payment_timeout_hours'     => 10,
-            'followup_window_days'      => 14,
-            'followup_fee'              => 150.00,
-            'deposit_type'              => \Modules\Appointment\Enums\DepositType::NONE,
-            'deposit_amount'            => 0.00,
-            'cancellation_refund_days'  => 0,
+            'is_time_slot_enabled' => true,
+            'booking_window_days' => 30,
+            'requires_approval' => false,
+            'payment_timeout_hours' => 10,
+            'followup_window_days' => 14,
+            'followup_fee' => 150.00,
+            'deposit_type' => \Modules\Appointment\Enums\DepositType::NONE,
+            'deposit_amount' => 0.00,
+            'cancellation_refund_days' => 0,
             'cancellation_refund_hours' => 0,
         ];
 
@@ -437,15 +450,15 @@ class DoctorAdminHubService
                 );
                 if ($aptSetting) {
                     $appointmentSettings = [
-                        'is_time_slot_enabled'      => (bool) $aptSetting->is_time_slot_enabled,
-                        'booking_window_days'       => (int) $aptSetting->booking_window_days,
-                        'requires_approval'         => (bool) $aptSetting->requires_approval,
-                        'payment_timeout_hours'     => (int) $aptSetting->payment_timeout_hours,
-                        'followup_window_days'      => (int) $aptSetting->followup_window_days,
-                        'followup_fee'              => (float) $aptSetting->followup_fee,
-                        'deposit_type'              => $aptSetting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $aptSetting->deposit_type : \Modules\Appointment\Enums\DepositType::tryFromOrDefault(is_string($aptSetting->deposit_type) ? $aptSetting->deposit_type : null),
-                        'deposit_amount'            => (float) ($aptSetting->deposit_amount ?? 0.00),
-                        'cancellation_refund_days'  => (int) ($aptSetting->cancellation_refund_days ?? 0),
+                        'is_time_slot_enabled' => (bool) $aptSetting->is_time_slot_enabled,
+                        'booking_window_days' => (int) $aptSetting->booking_window_days,
+                        'requires_approval' => (bool) $aptSetting->requires_approval,
+                        'payment_timeout_hours' => (int) $aptSetting->payment_timeout_hours,
+                        'followup_window_days' => (int) $aptSetting->followup_window_days,
+                        'followup_fee' => (float) $aptSetting->followup_fee,
+                        'deposit_type' => $aptSetting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $aptSetting->deposit_type : \Modules\Appointment\Enums\DepositType::tryFromOrDefault(is_string($aptSetting->deposit_type) ? $aptSetting->deposit_type : null),
+                        'deposit_amount' => (float) ($aptSetting->deposit_amount ?? 0.00),
+                        'cancellation_refund_days' => (int) ($aptSetting->cancellation_refund_days ?? 0),
                         'cancellation_refund_hours' => (int) ($aptSetting->cancellation_refund_hours ?? 0),
                         'vacation_mode'             => (bool) ($aptSetting->vacation_mode ?? false),
                         'vacation_message'          => (string) ($aptSetting->vacation_message ?? 'العيادة في إجازة مؤقتة حتى يوم السبت القادم. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.'),
@@ -454,14 +467,15 @@ class DoctorAdminHubService
                     $defaultSettings['vacation_mode'] = $appointmentSettings['vacation_mode'];
                     $defaultSettings['vacation_message'] = $appointmentSettings['vacation_message'];
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $videoSettings = [
-            'is_enabled'           => true,
-            'booking_mode'         => 'require_approval',
-            'consultation_fee'     => 300.00,
-            'duration_minutes'     => 30,
+            'is_enabled' => true,
+            'booking_mode' => 'require_approval',
+            'consultation_fee' => 300.00,
+            'duration_minutes' => 30,
             'payment_window_hours' => 3,
         ];
 
@@ -473,14 +487,15 @@ class DoctorAdminHubService
                 );
                 if ($vidSetting) {
                     $videoSettings = [
-                        'is_enabled'           => (bool) $vidSetting->is_enabled,
-                        'booking_mode'         => (string) $vidSetting->booking_mode,
-                        'consultation_fee'     => (float) $vidSetting->consultation_fee,
-                        'duration_minutes'     => (int) $vidSetting->duration_minutes,
+                        'is_enabled' => (bool) $vidSetting->is_enabled,
+                        'booking_mode' => (string) $vidSetting->booking_mode,
+                        'consultation_fee' => (float) $vidSetting->consultation_fee,
+                        'duration_minutes' => (int) $vidSetting->duration_minutes,
                         'payment_window_hours' => (int) $vidSetting->payment_window_hours,
                     ];
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $persistent = $this->getClinicState('doctor_settings', $defaultSettings);
@@ -496,10 +511,11 @@ class DoctorAdminHubService
         if (! $apiToken && $doctor && method_exists($doctor, 'createToken')) {
             try {
                 $clinicId = $clinic?->id ?? $doctor->clinic_id;
-                $token = $doctor->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $token = $doctor->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:'.$clinicId]);
                 $apiToken = $token->plainTextToken;
                 session(['doctor_admin_api_token' => $apiToken]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $result = [
@@ -567,7 +583,7 @@ class DoctorAdminHubService
                     $cleanVal = filter_var($val, FILTER_VALIDATE_BOOLEAN);
                 } elseif ($rules['type'] === 'int') {
                     $cleanVal = (int) $val;
-                    if (isset($rules['allowed']) && !in_array($cleanVal, $rules['allowed'])) {
+                    if (isset($rules['allowed']) && ! in_array($cleanVal, $rules['allowed'])) {
                         continue;
                     }
                     if (isset($rules['min']) && $cleanVal < $rules['min']) {
@@ -581,7 +597,7 @@ class DoctorAdminHubService
                     if (isset($rules['max'])) {
                         $cleanVal = mb_substr($cleanVal, 0, $rules['max']);
                     }
-                    if (isset($rules['allowed']) && !in_array($cleanVal, $rules['allowed'])) {
+                    if (isset($rules['allowed']) && ! in_array($cleanVal, $rules['allowed'])) {
                         continue;
                     }
                 }
@@ -599,15 +615,15 @@ class DoctorAdminHubService
             try {
                 $aptSetting = \App\Models\ClinicAppointmentSetting::firstOrCreate(['clinic_id' => $clinic->id]);
                 $aptKeys = [
-                    'is_time_slot_enabled'      => 'bool',
-                    'booking_window_days'       => 'int',
-                    'requires_approval'         => 'bool',
-                    'payment_timeout_hours'     => 'int',
-                    'followup_window_days'      => 'int',
-                    'followup_fee'              => 'float',
-                    'deposit_type'              => 'string',
-                    'deposit_amount'            => 'float',
-                    'cancellation_refund_days'  => 'int',
+                    'is_time_slot_enabled' => 'bool',
+                    'booking_window_days' => 'int',
+                    'requires_approval' => 'bool',
+                    'payment_timeout_hours' => 'int',
+                    'followup_window_days' => 'int',
+                    'followup_fee' => 'float',
+                    'deposit_type' => 'string',
+                    'deposit_amount' => 'float',
+                    'cancellation_refund_days' => 'int',
                     'cancellation_refund_hours' => 'int',
                     'vacation_mode'             => 'bool',
                     'vacation_message'          => 'string',
@@ -625,13 +641,14 @@ class DoctorAdminHubService
                         };
                     }
                 }
-                if (array_key_exists('auto_confirm_booking', $filtered) && !array_key_exists('requires_approval', $input)) {
+                if (array_key_exists('auto_confirm_booking', $filtered) && ! array_key_exists('requires_approval', $input)) {
                     $aptUpdates['requires_approval'] = ! (bool) $filtered['auto_confirm_booking'];
                 }
-                if (!empty($aptUpdates)) {
+                if (! empty($aptUpdates)) {
                     $aptSetting->update($aptUpdates);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         if ($clinic && class_exists(\App\Models\ClinicVideoSetting::class)) {
@@ -663,10 +680,11 @@ class DoctorAdminHubService
                 } elseif (array_key_exists('payment_window_hours', $input)) {
                     $vidUpdates['payment_window_hours'] = (int) $input['payment_window_hours'];
                 }
-                if (!empty($vidUpdates)) {
+                if (! empty($vidUpdates)) {
                     $vidSetting->update($vidUpdates);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $this->logAction(
@@ -693,9 +711,9 @@ class DoctorAdminHubService
                 }
 
                 $appointments = $query->with(['patient', 'service'])
-                    ->where(function($q) use ($today) {
+                    ->where(function ($q) use ($today) {
                         $q->whereDate('appointment_date', $today)
-                          ->orWhereNull('appointment_date');
+                            ->orWhereNull('appointment_date');
                     })
                     ->orderBy('queue_number')
                     ->orderBy('id')
@@ -712,14 +730,14 @@ class DoctorAdminHubService
                     $nextTicket = null;
 
                     foreach ($appointments as $index => $appt) {
-                        $ticketNum = (string)($appt->queue_number ?: ($index + 1));
+                        $ticketNum = (string) ($appt->queue_number ?: ($index + 1));
                         $pName = $appt->patient?->name ?? 'مريض بالعيادة';
-                        $pAge = $appt->patient?->age ? $appt->patient->age . ' سنة' : ($isPediatric ? '4 سنوات' : '32 سنة');
+                        $pAge = $appt->patient?->age ? $appt->patient->age.' سنة' : ($isPediatric ? '4 سنوات' : '32 سنة');
                         $sName = $appt->service?->title ?? $appt->service?->name ?? ($isPediatric ? 'كشف أطفال استشاري' : 'كشف واستشارة طبية');
                         $phone = $appt->patient?->phone ?? '01000000000';
                         $status = $appt->queue_status ?: $appt->status ?: 'waiting';
 
-                        $statusLabel = match($status) {
+                        $statusLabel = match ($status) {
                             'inside', 'in_progress', 'serving' => 'داخل الغرفة الآن',
                             'waiting', 'confirmed' => 'بالانتظار الآن',
                             'completed', 'served' => 'تم الكشف',
@@ -732,11 +750,11 @@ class DoctorAdminHubService
                             $waitingCount++;
                         }
 
-                        if (in_array($status, ['inside', 'in_progress', 'serving']) && !$currentPatient) {
+                        if (in_array($status, ['inside', 'in_progress', 'serving']) && ! $currentPatient) {
                             $currentPatient = "{$pName} ({$pAge})";
                             $currentService = $sName;
                             $currentTicket = $ticketNum;
-                        } elseif (in_array($status, ['waiting', 'confirmed']) && !$nextPatient && $currentPatient) {
+                        } elseif (in_array($status, ['waiting', 'confirmed']) && ! $nextPatient && $currentPatient) {
                             $nextPatient = "{$pName} ({$pAge})";
                             $nextTicket = $ticketNum;
                         }
@@ -755,11 +773,11 @@ class DoctorAdminHubService
                         ];
                     }
 
-                    if (!$currentPatient && !empty($queueList[0])) {
+                    if (! $currentPatient && ! empty($queueList[0])) {
                         $currentPatient = "{$queueList[0]['name']} ({$queueList[0]['age']})";
                         $currentService = $queueList[0]['service'];
                         $currentTicket = $queueList[0]['ticket'];
-                        if (!empty($queueList[1])) {
+                        if (! empty($queueList[1])) {
                             $nextPatient = "{$queueList[1]['name']} ({$queueList[1]['age']})";
                             $nextTicket = $queueList[1]['ticket'];
                         }
@@ -790,7 +808,7 @@ class DoctorAdminHubService
                     ];
                 }
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Error querying real appointment queue: ' . $e->getMessage());
+                \Illuminate\Support\Facades\Log::warning('Error querying real appointment queue: '.$e->getMessage());
             }
         }
 
@@ -1818,10 +1836,11 @@ HTML;
         if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
             try {
                 $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
-                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:'.$clinicId]);
                 $apiToken = $token->plainTextToken;
                 session(['doctor_admin_api_token' => $apiToken, 'auth_token' => $apiToken]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $roles = [];
@@ -1857,7 +1876,8 @@ HTML;
                     ->get(['id', 'key', 'name', 'description'])
                     ->toArray();
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         return [
             'clinic_id' => $clinic?->id ?? $staffUser?->clinic_id ?? 1,
@@ -1895,34 +1915,35 @@ HTML;
             if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
                 $appConfig = $clinic?->app;
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         $appStatus = $appConfig?->status ?? $clinic?->app_store_status ?? 'draft';
         $statusLabels = [
-            'published'    => ['label' => 'منشور ومحدث على المتاجر', 'color' => 'emerald'],
-            'ready'        => ['label' => 'جاهز للنشر على المتاجر', 'color' => 'blue'],
+            'published' => ['label' => 'منشور ومحدث على المتاجر', 'color' => 'emerald'],
+            'ready' => ['label' => 'جاهز للنشر على المتاجر', 'color' => 'blue'],
             'needs_update' => ['label' => 'بانتظار بناء تحديث الهوية', 'color' => 'amber'],
-            'building'     => ['label' => 'قيد إنشاء حزمة البناء', 'color' => 'indigo'],
-            'in_review'    => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
+            'building' => ['label' => 'قيد إنشاء حزمة البناء', 'color' => 'indigo'],
+            'in_review' => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
             'under_review' => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
-            'draft'        => ['label' => 'مسودة هوية العيادة', 'color' => 'slate'],
-            'rejected'     => ['label' => 'مرفوض - يلزم تعديل البيانات', 'color' => 'rose'],
+            'draft' => ['label' => 'مسودة هوية العيادة', 'color' => 'slate'],
+            'rejected' => ['label' => 'مرفوض - يلزم تعديل البيانات', 'color' => 'rose'],
         ];
         $appStatusInfo = $statusLabels[$appStatus] ?? ['label' => 'مظهر متناسق ومحدث', 'color' => 'emerald'];
 
         return [
-            'clinic_name'      => $clinic?->name ?? $this->getActiveClinicName(),
-            'tagline'          => $clinic?->description ?? 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
-            'primary_color'    => $clinic?->primary_color ?? '#0875D1',
-            'secondary_color'  => $clinic?->secondary_color ?? '#00A6B5',
-            'logo'             => $clinic?->logo,
-            'logo_url'         => $clinic?->logo ? asset('storage/' . ltrim($clinic->logo, '/')) : null,
-            'branches_count'   => $clinic?->branches()->count() ?: 1,
-            'specialty_slug'   => $specialtySlug,
-            'specialty_name'   => $specialtyName,
-            'specialty_icon'   => $specialtyIcon,
-            'is_pediatric'     => $capabilities['is_pediatric'] ?? false,
-            'app_status_key'   => $appStatus,
+            'clinic_name' => $clinic?->name ?? $this->getActiveClinicName(),
+            'tagline' => $clinic?->description ?? 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
+            'primary_color' => $clinic?->primary_color ?? '#0875D1',
+            'secondary_color' => $clinic?->secondary_color ?? '#00A6B5',
+            'logo' => $clinic?->logo,
+            'logo_url' => $clinic?->logo ? asset('storage/'.ltrim($clinic->logo, '/')) : null,
+            'branches_count' => $clinic?->branches()->count() ?: 1,
+            'specialty_slug' => $specialtySlug,
+            'specialty_name' => $specialtyName,
+            'specialty_icon' => $specialtyIcon,
+            'is_pediatric' => $capabilities['is_pediatric'] ?? false,
+            'app_status_key' => $appStatus,
             'app_status_label' => $appStatusInfo['label'],
             'app_status_color' => $appStatusInfo['color'],
         ];
@@ -2008,7 +2029,7 @@ HTML;
                 'specialty_slug' => $specSlug,
                 'app_type' => $clinic->app_type ?? 'workspace',
                 'app_type_label' => ($clinic->app_type === 'white_label') ? 'تطبيق مستقل (White-label)' : 'منظومة مشتركة (Workspace)',
-                'workspace_short_code' => $clinic->workspace_short_code ?? ('CLINIC' . $clinic->id),
+                'workspace_short_code' => $clinic->workspace_short_code ?? ('CLINIC'.$clinic->id),
                 'address' => $mainBranch?->address ?? 'شارع التحرير، الدقي، الجيزة',
                 'google_maps_url' => $mainBranch?->google_maps_url,
                 'branches' => $clinic->branches->map(fn ($b) => [
@@ -2041,7 +2062,7 @@ HTML;
             'clinic_id' => 1,
             'name' => $this->getActiveClinicName(),
             'slug' => 'general-clinic',
-            'description' => "عيادة تخصصية متكاملة تقدم أعلى مستويات الرعاية الطبية وفق أفضل المعايير الإكلينيكية المعتمدة.",
+            'description' => 'عيادة تخصصية متكاملة تقدم أعلى مستويات الرعاية الطبية وفق أفضل المعايير الإكلينيكية المعتمدة.',
             'logo' => null,
             'logo_url' => null,
             'primary_color' => '#0d9488',
@@ -2063,7 +2084,7 @@ HTML;
                     'phone' => '01012345678',
                     'address' => 'شارع التحرير، الدقي، الجيزة',
                     'google_maps_url' => null,
-                ]
+                ],
             ],
             'status' => 'active',
             'can_edit' => true,
@@ -2152,16 +2173,16 @@ HTML;
         }
 
         // تحديث عنوان وبيانات الفرع الرئيسي إن وُجدت
-        if (!empty($data['address']) || !empty($data['google_maps_url'])) {
+        if (! empty($data['address']) || ! empty($data['google_maps_url'])) {
             $branch = $clinic->branches()->first();
             if ($branch) {
-                if (!empty($data['address'])) {
+                if (! empty($data['address'])) {
                     $branch->address = $data['address'];
                 }
-                if (!empty($data['google_maps_url'])) {
+                if (! empty($data['google_maps_url'])) {
                     $branch->google_maps_url = $data['google_maps_url'];
                 }
-                if (!empty($data['doctor_phone'])) {
+                if (! empty($data['doctor_phone'])) {
                     $branch->phone = $data['doctor_phone'];
                 }
                 $branch->save();
@@ -2172,10 +2193,10 @@ HTML;
             $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
             if ($clinicApp) {
                 $clinicApp->update([
-                    'app_name'        => $clinic->name,
-                    'primary_color'   => $clinic->primary_color,
+                    'app_name' => $clinic->name,
+                    'primary_color' => $clinic->primary_color,
                     'secondary_color' => $clinic->secondary_color,
-                    'icon'            => $clinic->logo ?: $clinicApp->icon,
+                    'icon' => $clinic->logo ?: $clinicApp->icon,
                 ]);
             }
 
@@ -2192,7 +2213,7 @@ HTML;
             Cache::forget("api_clinic_app_config_{$clinic->id}");
             Cache::forget("api_clinic_app_config_{$clinic->id}_0");
             Cache::forget("api_clinic_app_config_{$clinic->id}_1");
-            if (!empty($clinic->slug)) {
+            if (! empty($clinic->slug)) {
                 Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
             }
             Cache::forget("clinic_{$clinic->id}_features_matrix");
@@ -2220,11 +2241,11 @@ HTML;
      * Map of frontend toggle keys to immutable system feature keys in `features` table.
      */
     protected array $featureKeyMap = [
-        'smart_queue'         => 'smart-queue',
+        'smart_queue' => 'smart-queue',
         'video_consultations' => 'video-consultations',
-        'medical_chat'        => 'medical-chat',
+        'medical_chat' => 'medical-chat',
         'electronic_payments' => 'online-payments',
-        'discount_coupons'    => 'discount-coupons',
+        'discount_coupons' => 'discount-coupons',
     ];
 
     /**
@@ -2233,12 +2254,12 @@ HTML;
     public function clinicHasSystemFeature(string $featureKey, ?Clinic $clinic = null): bool
     {
         $clinic = $clinic ?? $this->getActiveClinic();
-        if (!$clinic) {
+        if (! $clinic) {
             return false;
         }
 
         $connections = array_unique(array_filter([
-            (new Clinic())->getConnectionName(),
+            (new Clinic)->getConnectionName(),
             config('tenancy.central_connection'),
             config('database.default'),
         ]));
@@ -2260,7 +2281,8 @@ HTML;
                             ->exists();
                     }
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         return false;
@@ -2272,12 +2294,12 @@ HTML;
     public function getClinicFeatureIsActive(string $featureKey, ?Clinic $clinic = null, bool $default = true): bool
     {
         $clinic = $clinic ?? $this->getActiveClinic();
-        if (!$clinic) {
+        if (! $clinic) {
             return false;
         }
 
         $connections = array_unique(array_filter([
-            (new Clinic())->getConnectionName(),
+            (new Clinic)->getConnectionName(),
             config('tenancy.central_connection'),
             config('database.default'),
         ]));
@@ -2302,11 +2324,13 @@ HTML;
                             if (property_exists($cf, 'is_active') && $cf->is_active !== null) {
                                 return (bool) $cf->is_active;
                             }
+
                             return $default;
                         }
                     }
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         return false;
@@ -2318,12 +2342,12 @@ HTML;
     public function setClinicFeatureIsActive(string $featureKey, bool $isActive, ?Clinic $clinic = null): void
     {
         $clinic = $clinic ?? $this->getActiveClinic();
-        if (!$clinic) {
+        if (! $clinic) {
             return;
         }
 
         $connections = array_unique(array_filter([
-            (new Clinic())->getConnectionName(),
+            (new Clinic)->getConnectionName(),
             config('tenancy.central_connection'),
             config('database.default'),
         ]));
@@ -2342,7 +2366,7 @@ HTML;
                         if (\Illuminate\Support\Facades\Schema::connection($conn)->hasColumn('clinic_features', 'is_active')) {
                             $updateData['is_active'] = $isActive ? 1 : 0;
                         }
-                        if (!empty($updateData)) {
+                        if (! empty($updateData)) {
                             \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
                                 ->where('clinic_id', $clinic->id)
                                 ->where('feature_id', $featureId)
@@ -2351,7 +2375,8 @@ HTML;
                         }
                     }
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         // Feature-specific synchronization hooks
@@ -2362,7 +2387,8 @@ HTML;
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_enabled' => $isActive ? 1 : 0]);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         if ($featureKey === 'online-payments') {
@@ -2372,7 +2398,8 @@ HTML;
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_active' => $isActive ? 1 : 0]);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         if ($featureKey === 'discount-coupons') {
@@ -2382,7 +2409,8 @@ HTML;
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_active' => $isActive ? 1 : 0]);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
     }
 
@@ -2422,7 +2450,7 @@ HTML;
             ];
         }
 
-        if (!empty($bookingFeatures)) {
+        if (! empty($bookingFeatures)) {
             $sections[] = [
                 'category' => 'خدمات الكشف والحجوزات',
                 'icon' => 'calendar_month',
@@ -2450,7 +2478,7 @@ HTML;
             ];
         }
 
-        if (!empty($telehealthFeatures)) {
+        if (! empty($telehealthFeatures)) {
             $sections[] = [
                 'category' => 'الاستشارات عن بُعد (Telehealth)',
                 'icon' => 'video_call',
@@ -2478,7 +2506,7 @@ HTML;
             ];
         }
 
-        if (!empty($paymentFeatures)) {
+        if (! empty($paymentFeatures)) {
             $sections[] = [
                 'category' => 'متجر العيادة والمدفوعات',
                 'icon' => 'shopping_bag',
@@ -2561,24 +2589,24 @@ HTML;
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('schedule_exceptions')) {
                 $excModels = \Modules\Appointment\Models\ScheduleException::where(function ($q) use ($clinicId) {
-                        $q->where('clinic_id', $clinicId)
-                          ->orWhereHas('branch', fn ($b) => $b->where('clinic_id', $clinicId));
-                    })
+                    $q->where('clinic_id', $clinicId)
+                        ->orWhereHas('branch', fn ($b) => $b->where('clinic_id', $clinicId));
+                })
                     ->with('branch')
                     ->orderBy('date', 'asc')
                     ->get();
 
                 foreach ($excModels as $exc) {
                     $exceptions[] = [
-                        'id'          => $exc->id,
-                        'branch_id'   => $exc->branch_id,
+                        'id' => $exc->id,
+                        'branch_id' => $exc->branch_id,
                         'branch_name' => $exc->branch?->name ?? 'كل الفروع',
-                        'date'        => is_string($exc->date) ? $exc->date : $exc->date?->format('Y-m-d'),
-                        'is_closed'   => (bool) $exc->is_closed,
-                        'start_time'  => $exc->start_time ? substr((string) $exc->start_time, 0, 5) : null,
-                        'end_time'    => $exc->end_time ? substr((string) $exc->end_time, 0, 5) : null,
-                        'capacity'    => $exc->capacity,
-                        'reason'      => $exc->reason,
+                        'date' => is_string($exc->date) ? $exc->date : $exc->date?->format('Y-m-d'),
+                        'is_closed' => (bool) $exc->is_closed,
+                        'start_time' => $exc->start_time ? substr((string) $exc->start_time, 0, 5) : null,
+                        'end_time' => $exc->end_time ? substr((string) $exc->end_time, 0, 5) : null,
+                        'capacity' => $exc->capacity,
+                        'reason' => $exc->reason,
                     ];
                 }
             }
@@ -2587,7 +2615,7 @@ HTML;
         }
 
         return [
-            'branches'   => $branches,
+            'branches' => $branches,
             'exceptions' => $exceptions,
         ];
     }
@@ -2609,7 +2637,8 @@ HTML;
 
         try {
             app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         // إذا لم توجد أي خدمات بعد، نقوم بتهيئة خدمات أساسية للعيادة وفق تخصصها
         if (\App\Models\Service::where('clinic_id', $clinic->id)->count() === 0) {
@@ -2666,7 +2695,8 @@ HTML;
 
         try {
             app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         $services = \App\Models\Service::where('clinic_id', $clinic->id)
             ->with(['branch:id,name', 'category:id,name'])
@@ -2693,7 +2723,7 @@ HTML;
             foreach ($defaultCategories as $catName) {
                 \App\Models\Category::firstOrCreate([
                     'clinic_id' => $clinic->id,
-                    'name'      => $catName,
+                    'name' => $catName,
                 ]);
             }
             $categories = \App\Models\Category::where('clinic_id', $clinic->id)
@@ -2717,7 +2747,7 @@ HTML;
         if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
             try {
                 $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
-                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:'.$clinicId]);
                 $apiToken = $token->plainTextToken;
             } catch (\Throwable $e) {
                 // ignore
@@ -2731,25 +2761,25 @@ HTML;
             $categories = \App\Models\Category::withCount('services')
                 ->where(function ($q) use ($clinicId) {
                     $q->where('clinic_id', $clinicId)
-                      ->orWhereNull('clinic_id');
+                        ->orWhereNull('clinic_id');
                 })
                 ->orderBy('id', 'desc')
                 ->get()
-                ->map(fn($cat) => [
-                    'id'             => $cat->id,
-                    'clinic_id'      => $cat->clinic_id,
-                    'name'           => $cat->name,
+                ->map(fn ($cat) => [
+                    'id' => $cat->id,
+                    'clinic_id' => $cat->clinic_id,
+                    'name' => $cat->name,
                     'services_count' => (int) ($cat->services_count ?? 0),
-                    'created_at'     => $cat->created_at?->toIso8601String(),
+                    'created_at' => $cat->created_at?->toIso8601String(),
                 ]);
         }
 
         return [
-            'clinic'     => $clinic,
-            'clinic_id'  => $clinicId,
-            'api_token'  => $apiToken,
+            'clinic' => $clinic,
+            'clinic_id' => $clinicId,
+            'api_token' => $apiToken,
             'categories' => $categories,
-            'count'      => $categories->count(),
+            'count' => $categories->count(),
         ];
     }
 
@@ -2762,7 +2792,7 @@ HTML;
         if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
             try {
                 $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
-                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:'.$clinicId]);
                 $apiToken = $token->plainTextToken;
             } catch (\Throwable $e) {
                 // ignore
@@ -2776,25 +2806,25 @@ HTML;
             $categories = \App\Models\VideoCategory::withCount('videos')
                 ->where(function ($q) use ($clinicId) {
                     $q->where('clinic_id', $clinicId)
-                      ->orWhereNull('clinic_id');
+                        ->orWhereNull('clinic_id');
                 })
                 ->orderBy('id', 'desc')
                 ->get()
-                ->map(fn($cat) => [
-                    'id'           => $cat->id,
-                    'clinic_id'    => $cat->clinic_id,
-                    'name'         => $cat->name,
+                ->map(fn ($cat) => [
+                    'id' => $cat->id,
+                    'clinic_id' => $cat->clinic_id,
+                    'name' => $cat->name,
                     'videos_count' => (int) ($cat->videos_count ?? 0),
-                    'created_at'   => $cat->created_at?->toIso8601String(),
+                    'created_at' => $cat->created_at?->toIso8601String(),
                 ]);
         }
 
         return [
-            'clinic'     => $clinic,
-            'clinic_id'  => $clinicId,
-            'api_token'  => $apiToken,
+            'clinic' => $clinic,
+            'clinic_id' => $clinicId,
+            'api_token' => $apiToken,
             'categories' => $categories,
-            'count'      => $categories->count(),
+            'count' => $categories->count(),
         ];
     }
 
@@ -2807,7 +2837,7 @@ HTML;
         if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
             try {
                 $clinicId = $clinic?->id ?? $staffUser->clinic_id ?? 1;
-                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:'.$clinicId]);
                 $apiToken = $token->plainTextToken;
             } catch (\Throwable $e) {
                 // ignore
@@ -2833,15 +2863,15 @@ HTML;
         $canUpload = $recentCount < $maxAllowed;
 
         return [
-            'clinic'        => $clinic,
-            'clinic_id'     => $clinicId,
-            'api_token'     => $apiToken,
-            'branches'      => $branches,
-            'categories'    => $categories,
+            'clinic' => $clinic,
+            'clinic_id' => $clinicId,
+            'api_token' => $apiToken,
+            'branches' => $branches,
+            'categories' => $categories,
             'active_videos' => $activeVideos,
-            'recent_count'  => $recentCount,
-            'max_allowed'   => $maxAllowed,
-            'can_upload'    => $canUpload,
+            'recent_count' => $recentCount,
+            'max_allowed' => $maxAllowed,
+            'can_upload' => $canUpload,
         ];
     }
 
@@ -2872,14 +2902,14 @@ HTML;
         $apiToken = session('mobile_doctor_api_token') ?? session('auth_token') ?? '';
 
         return [
-            'clinic'         => $clinic,
-            'clinic_id'      => $clinicId,
-            'branches'       => $branches,
-            'stories'        => $activeStories,
-            'stories_count'  => $activeStories->count(),
-            'total_views'    => $totalViews,
-            'total_likes'    => $totalLikes,
-            'api_token'      => $apiToken,
+            'clinic' => $clinic,
+            'clinic_id' => $clinicId,
+            'branches' => $branches,
+            'stories' => $activeStories,
+            'stories_count' => $activeStories->count(),
+            'total_views' => $totalViews,
+            'total_likes' => $totalLikes,
+            'api_token' => $apiToken,
         ];
     }
 
@@ -3523,7 +3553,8 @@ HTML;
                     ->where('is_active', true)
                     ->count();
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         $default = [
             'recent_broadcasts' => [
@@ -3560,7 +3591,7 @@ HTML;
             'patients_count' => $patientsCount,
             'nurses_count' => $nursesCount,
             'secretaries_count' => $secretariesCount,
-            'audience_count' => number_format($patientsCount) . ' مريض',
+            'audience_count' => number_format($patientsCount).' مريض',
             'recent_broadcasts' => $recentBroadcasts,
         ];
     }
@@ -3579,8 +3610,8 @@ HTML;
                 foreach ($dbCoupons as $c) {
                     $couponsList[] = [
                         'code' => $c->code,
-                        'discount' => $c->discount_type === 'percentage' 
-                            ? "خصم {$c->discount_value}%" 
+                        'discount' => $c->discount_type === 'percentage'
+                            ? "خصم {$c->discount_value}%"
                             : "خصم {$c->discount_value} ج.م",
                         'used' => "{$c->used_count} مرة",
                         'status' => $c->is_active ? 'نشط' : 'معطل',
@@ -3589,7 +3620,8 @@ HTML;
                     ];
                 }
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         return [
             'clinic_name' => $clinicName,
@@ -3604,7 +3636,8 @@ HTML;
         $capabilities = $this->getClinicCapabilities();
         $isPediatric = $capabilities['is_pediatric'];
         $slug = $isPediatric ? 'ped' : ($capabilities['specialty_slug'] ?: 'general');
-        return 'store_products_data_' . $slug;
+
+        return 'store_products_data_'.$slug;
     }
 
     protected function getStoreOrdersStorageKey(): string
@@ -3612,7 +3645,8 @@ HTML;
         $capabilities = $this->getClinicCapabilities();
         $isPediatric = $capabilities['is_pediatric'];
         $slug = $isPediatric ? 'ped' : ($capabilities['specialty_slug'] ?: 'general');
-        return 'store_orders_data_' . $slug;
+
+        return 'store_orders_data_'.$slug;
     }
 
     public function getStoreProductsAdminData(): array
@@ -3741,6 +3775,7 @@ HTML;
                     'status_key' => $order->status,
                     'address' => $order->delivery_address,
                 ])->values()->all();
+
             return ['pending_orders' => count(array_filter($orders, fn ($order) => in_array($order['status_key'], ['pending', 'confirmed', 'preparing'], true))), 'orders' => $orders];
         }
 
@@ -4198,7 +4233,7 @@ HTML;
             'filesize' => $message->file_size,
             'duration' => $message->duration,
             'attachment_url' => $message->attachment_path
-                ? route('mobile.doctor-admin.chat.attachment', [$message->chat_conversation_id, $message->id])
+                ? route('mobile.doctor-admin.chat.attachment', [$message->chat_conversation_id, $message->id, 'inline' => 1])
                 : null,
             'time' => $message->created_at?->translatedFormat('h:i A'),
         ])->values()->all();
@@ -4214,14 +4249,16 @@ HTML;
         if ($clinic && tenant()?->id !== $clinic->id) {
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $hasQaTables = false;
         try {
             $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
                 || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if ($clinic && $hasQaTables) {
             $pendingRows = \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
@@ -4326,14 +4363,14 @@ HTML;
                 ],
             ];
         } else {
-            $categories = match($specialtySlug) {
+            $categories = match ($specialtySlug) {
                 'gynecology' => ['الكل', 'متابعة الحمل والسونار', 'سكري وضغط الحمل', 'تغذية ومكملات الحامل', 'الرضاعة وما بعد الولادة'],
                 'dentistry' => ['الكل', 'علاج الجذور والعصب', 'تقويم وزراعة', 'تبييض وتنظيف', 'جراحة الفم واللثة'],
                 'psychiatry' => ['الكل', 'القلق ونوبات الهلع', 'الاكتئاب والمزاج', 'النوم والأرق', 'العلاج السلوكي'],
                 default => ['الكل', 'ضغط الدم والقلب', 'السكري والأيض', 'الجهاز الهضمي', 'الفحوصات الشاملة'],
             };
 
-            $pending = match($specialtySlug) {
+            $pending = match ($specialtySlug) {
                 'gynecology' => [
                     [
                         'id' => 'QA-GYN-101',
@@ -4432,7 +4469,7 @@ HTML;
                 ],
             };
 
-            $faqs = match($specialtySlug) {
+            $faqs = match ($specialtySlug) {
                 'gynecology' => [
                     [
                         'id' => 'FAQ-01',
@@ -4559,6 +4596,7 @@ HTML;
                         if ($age === null && $patient->birth_date) {
                             $age = Carbon::parse($patient->birth_date)->age;
                         }
+
                         return $age !== null && (int) $age < 5;
                     })->values();
                 $totalTargeted = $patients->count();
@@ -4634,11 +4672,11 @@ HTML;
                         }
                     }
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Failed saving in-app notification: ' . $e->getMessage());
+                    \Illuminate\Support\Facades\Log::warning('Failed saving in-app notification: '.$e->getMessage());
                 }
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Broadcast notification query/dispatch error: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('Broadcast notification query/dispatch error: '.$e->getMessage());
         }
 
         $newBroadcast = [
@@ -4646,7 +4684,7 @@ HTML;
             'description' => $message,
             'sent_to' => $audienceLabel,
             'target_audience' => $targetAudienceKey,
-            'date' => 'اليوم - ' . Carbon::now()->format('H:i'),
+            'date' => 'اليوم - '.Carbon::now()->format('H:i'),
             'dispatched_count' => $dispatchedCount,
             'failed_count' => $failedCount,
             'target_count' => $totalTargeted,
@@ -4664,7 +4702,7 @@ HTML;
 
         $this->logAction(
             'broadcast_sent',
-            "إرسال إشعار جماعي بعنوان: '{$title}' للمستهدفين: ({$audienceLabel}) - استهدف {$totalTargeted} (أجهزة مسجلة: " . count($tokens) . "، تم الإرسال: {$dispatchedCount})."
+            "إرسال إشعار جماعي بعنوان: '{$title}' للمستهدفين: ({$audienceLabel}) - استهدف {$totalTargeted} (أجهزة مسجلة: ".count($tokens)."، تم الإرسال: {$dispatchedCount})."
         );
 
         $isSuccess = true;
@@ -4701,14 +4739,14 @@ HTML;
                 $identityChanged = true;
             }
 
-            if (!empty($input['clinic_name']) && $input['clinic_name'] !== $clinic->name) {
+            if (! empty($input['clinic_name']) && $input['clinic_name'] !== $clinic->name) {
                 $clinic->name = $input['clinic_name'];
                 $identityChanged = true;
             }
             if (array_key_exists('tagline', $input) && $input['tagline'] !== $clinic->description) {
                 $clinic->description = $input['tagline'];
             }
-            if (!empty($input['primary_color']) && $input['primary_color'] !== $clinic->primary_color) {
+            if (! empty($input['primary_color']) && $input['primary_color'] !== $clinic->primary_color) {
                 $clinic->primary_color = $input['primary_color'];
                 $identityChanged = true;
             }
@@ -4722,10 +4760,10 @@ HTML;
                     $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
                     if ($clinicApp) {
                         $clinicApp->update([
-                            'app_name'        => $clinic->name,
-                            'primary_color'   => $clinic->primary_color,
+                            'app_name' => $clinic->name,
+                            'primary_color' => $clinic->primary_color,
                             'secondary_color' => $clinic->secondary_color,
-                            'icon'            => $clinic->logo ?: $clinicApp->icon,
+                            'icon' => $clinic->logo ?: $clinicApp->icon,
                         ]);
                     }
                 }
@@ -4745,7 +4783,7 @@ HTML;
             \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
             \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}_0");
             \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}_1");
-            if (!empty($clinic->slug)) {
+            if (! empty($clinic->slug)) {
                 \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
             }
             \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
@@ -4757,13 +4795,13 @@ HTML;
 
         $this->logAction(
             'branding_updated',
-            "تحديث هوية وألوان العيادة في واجهة الموبايل وتطبيق المرضى ومزامنة إعدادات المتاجر."
+            'تحديث هوية وألوان العيادة في واجهة الموبايل وتطبيق المرضى ومزامنة إعدادات المتاجر.'
         );
 
         return [
             'success' => true,
             'message' => 'تم حفظ وتطبيق هوية وألوان العيادة بنجاح 🎨',
-            'data'    => $branding,
+            'data' => $branding,
         ];
     }
 
@@ -4794,7 +4832,7 @@ HTML;
 
         $this->logAction(
             'features_toggle_updated',
-            "تحديث مصفوفة تفعيل وتعطيل ميزات التطبيق للعيادة: " . ($clinic?->name ?? '')
+            'تحديث مصفوفة تفعيل وتعطيل ميزات التطبيق للعيادة: '.($clinic?->name ?? '')
         );
 
         return [
@@ -4810,7 +4848,8 @@ HTML;
         if ($clinic && tenant()?->id !== $clinic->id) {
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
         $doctor = $this->getActiveDoctor();
 
@@ -4818,7 +4857,8 @@ HTML;
         try {
             $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
                 || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if ($clinic && $hasQaTables) {
             $rawId = preg_replace('/^QA-/', '', (string) $id);
@@ -4856,8 +4896,10 @@ HTML;
         $data['pending_questions'] = array_values(array_filter($data['pending_questions'], function ($q) use ($id, &$answeredQ) {
             if ($q['id'] == $id) {
                 $answeredQ = $q;
+
                 return false;
             }
+
             return true;
         }));
 
@@ -4873,7 +4915,7 @@ HTML;
         if ($publish) {
             $data['published_count']++;
             array_unshift($data['published_faqs'], [
-                'id' => 'FAQ-' . time(),
+                'id' => 'FAQ-'.time(),
                 'raw_id' => time(),
                 'question' => $answeredQ['question'],
                 'answer' => $answer,
@@ -4904,14 +4946,16 @@ HTML;
         if ($clinic && tenant()?->id !== $clinic->id) {
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $hasQaTables = false;
         try {
             $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
                 || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if ($clinic && $hasQaTables) {
             $rawId = preg_replace('/^FAQ-/', '', (string) $id);
@@ -4941,6 +4985,7 @@ HTML;
         }
 
         $data = $this->getQAManagementData();
+
         return [
             'success' => true,
             'message' => 'تم تحديث حالة النشر.',
@@ -4954,14 +4999,16 @@ HTML;
         if ($clinic && tenant()?->id !== $clinic->id) {
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $hasQaTables = false;
         try {
             $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
                 || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if ($clinic && $hasQaTables) {
             $rawId = preg_replace('/^FAQ-/', '', (string) $id);
@@ -5069,7 +5116,8 @@ HTML;
         if ($clinic && tenant()?->id !== $clinic->id) {
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
         $doctor = $this->getActiveDoctor();
 
@@ -5077,21 +5125,22 @@ HTML;
         try {
             $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
                 || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if (class_exists(\Modules\Patient\Models\QaQuestion::class) && $hasQaTables) {
             try {
                 $catId = null;
-                if (!empty($input['category'])) {
+                if (! empty($input['category'])) {
                     $cat = \Modules\Patient\Models\QaCategory::withoutGlobalScopes()
                         ->where('clinic_id', $clinic?->id)
                         ->where(function ($q) use ($input) {
                             $q->where('name', $input['category'])
-                              ->orWhere('slug', $input['category']);
+                                ->orWhere('slug', $input['category']);
                         })
                         ->first();
                     $catId = $cat?->id;
-                } elseif (!empty($input['category_id'])) {
+                } elseif (! empty($input['category_id'])) {
                     $catId = (int) $input['category_id'];
                 }
 
@@ -5115,12 +5164,13 @@ HTML;
                     'message' => 'تمت إضافة السؤال الطبي ونشره في بنك المعرفة بنجاح.',
                     'data' => $this->getQAManagementData(),
                 ];
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $data = $this->getQAManagementData();
         array_unshift($data['published_faqs'], [
-            'id' => 'FAQ-' . time(),
+            'id' => 'FAQ-'.time(),
             'raw_id' => time(),
             'question' => $input['question'],
             'answer' => $input['answer'],
@@ -5168,14 +5218,61 @@ HTML;
         $chatService = app(\Modules\Chat\Services\ChatService::class);
         abort_unless($chatService->canAccess($conversation, $staff), 403);
         try {
+            $attachmentPath = $input['attachment_path'] ?? null;
+            $fileName = $input['file_name'] ?? null;
+            $fileSize = $input['file_size'] ?? null;
+            if (! $attachment && ! empty($input['attachment_data'])) {
+                $dataUrl = (string) $input['attachment_data'];
+                if (str_contains($dataUrl, ';base64,')) {
+                    [$header, $base64Payload] = explode(';base64,', $dataUrl, 2);
+                    $mimeType = strtolower(explode(';', str_replace('data:', '', $header))[0] ?: 'application/octet-stream');
+                } else {
+                    $base64Payload = $dataUrl;
+                    $mimeType = 'application/octet-stream';
+                }
+                $decodedData = base64_decode($base64Payload, true);
+                if ($decodedData === false || $decodedData === '') {
+                    return ['success' => false, 'message' => 'تعذر قراءة الملف المرفق.', 'error_code' => 422];
+                }
+                $fileBytes = strlen($decodedData);
+                if ($fileBytes > 25 * 1024 * 1024) {
+                    return ['success' => false, 'message' => 'حجم الملف يجب ألا يتجاوز 25 ميجابايت.', 'error_code' => 422];
+                }
+
+                $fileName = basename(trim((string) ($input['attachment_name'] ?? 'attachment')));
+                $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
+                if (! in_array($extension, $allowedExtensions, true)) {
+                    return ['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.', 'error_code' => 422];
+                }
+
+                if (str_starts_with($mimeType, 'video/')) {
+                    $type = 'video';
+                } elseif (str_starts_with($mimeType, 'audio/')) {
+                    $type = 'voice';
+                }
+                $folder = $type === 'voice' ? 'chat/voices' : 'chat/attachments';
+                $storedName = \Illuminate\Support\Str::random(40).'.'.$extension;
+                $attachmentPath = $folder.'/'.$storedName;
+                \Illuminate\Support\Facades\Storage::disk('public')->put($attachmentPath, $decodedData);
+                \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData);
+                $fileSize = $fileBytes >= 1048576
+                    ? number_format($fileBytes / 1048576, 2).' MB'
+                    : number_format($fileBytes / 1024, 1).' KB';
+            }
+
             $result = $chatService->sendMessage($conversation, $staff, [
                 'message' => $messageText ?: null,
                 'type' => $type,
                 'attachment' => $attachment,
+                'attachment_path' => $attachmentPath,
+                'file_name' => $fileName,
+                'file_size' => $fileSize,
                 'duration' => $input['duration'] ?? null,
             ]);
         } catch (\Throwable $exception) {
             report($exception);
+
             return ['success' => false, 'message' => 'تعذر حفظ الرد في المحادثة.', 'error_code' => 503];
         }
 
@@ -5226,6 +5323,7 @@ HTML;
                     }
                 }
                 $order->update(['status' => $status]);
+
                 return $order->fresh('items');
             });
             if ($order === null) {
@@ -5235,6 +5333,7 @@ HTML;
                 return ['success' => false, 'message' => 'لا يمكن نقل الطلب من حالته الحالية إلى الحالة المطلوبة.', 'error_code' => 422];
             }
             $this->logAction('store_order_updated', "تحديث حالة الطلب {$orderId} إلى '{$status}'.");
+
             return ['success' => true, 'message' => "تم تحديث حالة الطلب {$orderId}.", 'order' => $order->toArray()];
         }
 
@@ -5296,7 +5395,7 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
 
-        if (!$videoFile || !$videoFile->isValid()) {
+        if (! $videoFile || ! $videoFile->isValid()) {
             return [
                 'success' => false,
                 'error_code' => 422,
@@ -5304,11 +5403,11 @@ HTML;
             ];
         }
 
-        $branchId = !empty($input['branch_id']) ? (int) $input['branch_id'] : null;
+        $branchId = ! empty($input['branch_id']) ? (int) $input['branch_id'] : null;
         if ($branchId && $clinic) {
             if (class_exists(\App\Models\Branch::class) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
                 $branchExists = \App\Models\Branch::where('clinic_id', $clinic->id)->where('id', $branchId)->exists();
-                if (!$branchExists) {
+                if (! $branchExists) {
                     return [
                         'success' => false,
                         'error_code' => 422,
@@ -5318,17 +5417,18 @@ HTML;
             }
         }
 
-        $durationSeconds = isset($input['duration']) && (int)$input['duration'] > 0
-            ? min(60, (int)$input['duration'])
+        $durationSeconds = isset($input['duration']) && (int) $input['duration'] > 0
+            ? min(60, (int) $input['duration'])
             : 45;
 
         try {
             $videoPath = $videoFile->store('stories', 'public');
-            if (!$videoPath) {
+            if (! $videoPath) {
                 throw new \Exception('فشل تخزين ملف الفيديو.');
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Story video upload error: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Story video upload error: '.$e->getMessage());
+
             return [
                 'success' => false,
                 'error_code' => 500,
@@ -5350,8 +5450,9 @@ HTML;
                     'expires_at' => now()->addHours(24),
                 ]);
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Story DB record creation error: ' . $e->getMessage());
+                \Illuminate\Support\Facades\Log::error('Story DB record creation error: '.$e->getMessage());
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($videoPath);
+
                 return [
                     'success' => false,
                     'error_code' => 500,
@@ -5375,7 +5476,7 @@ HTML;
     public function deleteStory(int $id): array
     {
         $clinic = $this->getActiveClinic();
-        if (!$clinic) {
+        if (! $clinic) {
             return [
                 'success' => false,
                 'error_code' => 403,
@@ -5383,7 +5484,7 @@ HTML;
             ];
         }
 
-        if (!class_exists(\App\Models\Story::class) || !\Illuminate\Support\Facades\Schema::hasTable('stories')) {
+        if (! class_exists(\App\Models\Story::class) || ! \Illuminate\Support\Facades\Schema::hasTable('stories')) {
             return [
                 'success' => false,
                 'error_code' => 404,
@@ -5392,7 +5493,7 @@ HTML;
         }
 
         $story = \App\Models\Story::where('clinic_id', $clinic->id)->where('id', $id)->first();
-        if (!$story) {
+        if (! $story) {
             return [
                 'success' => false,
                 'error_code' => 404,
@@ -5408,7 +5509,7 @@ HTML;
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($videoPath);
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Error deleting story file: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('Error deleting story file: '.$e->getMessage());
         }
 
         $story->delete();
@@ -5431,11 +5532,11 @@ HTML;
         $rawType = $input['type'] ?? 'fixed';
         $discountType = ($rawType === 'percent' || $rawType === 'percentage') ? 'percentage' : 'fixed';
         $rawVal = $input['value'] ?? $input['discount'] ?? 50.00;
-        $discountValue = (float) filter_var((string)$rawVal, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
+        $discountValue = (float) filter_var((string) $rawVal, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
         if ($discountValue <= 0) {
             $discountValue = 50.00;
         }
-        $expiresAt = !empty($input['expires']) ? \Carbon\Carbon::parse($input['expires']) : now()->addMonths(6);
+        $expiresAt = ! empty($input['expires']) ? \Carbon\Carbon::parse($input['expires']) : now()->addMonths(6);
 
         if ($clinic) {
             try {
@@ -5453,7 +5554,8 @@ HTML;
                         ]
                     );
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $formattedDiscount = $input['discount'] ?? ($discountType === 'percentage' ? "خصم {$discountValue}%" : "خصم {$discountValue} ج.م");
@@ -5463,7 +5565,7 @@ HTML;
             'discount' => $formattedDiscount,
             'used' => '0 مرة',
             'status' => 'نشط',
-            'expires' => !empty($input['expires']) ? \Carbon\Carbon::parse($input['expires'])->translatedFormat('d F Y') : '31 ديسمبر 2026',
+            'expires' => ! empty($input['expires']) ? \Carbon\Carbon::parse($input['expires'])->translatedFormat('d F Y') : '31 ديسمبر 2026',
             'type' => $discountType === 'percentage' ? 'percent' : 'fixed',
         ];
 

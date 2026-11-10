@@ -78,13 +78,17 @@
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                             <span id="active-patient-greeting">
-                                @if(!empty($patient))
-                                    {{ __('mobile.active_doctor.welcome_patient', ['name' => explode(' ', is_array($patient) ? ($patient['name'] ?? 'محمد') : ($patient->name ?? 'محمد'))[0]]) }}
+                                @php
+                                    $patientRawName = is_array($patient) ? ($patient['name'] ?? null) : ($patient->name ?? null);
+                                    $patientFirstName = !empty($patientRawName) && trim($patientRawName) !== '' ? explode(' ', trim($patientRawName))[0] : null;
+                                @endphp
+                                @if(!empty($patientFirstName))
+                                    {{ __('mobile.active_doctor.welcome_patient', ['name' => $patientFirstName]) }}
                                 @else
                                     {{ __('mobile.active_doctor.welcome') }}
                                 @endif
                             </span>
-                            <span class="text-base">👋</span>
+                            <span class="material-symbols-outlined text-[17px] text-amber-500 inline-block align-middle select-none">waving_hand</span>
                         </span>
                         <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-success/15 text-clinic-success border border-clinic-success/25">
                             <span class="w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse"></span>

@@ -20,7 +20,7 @@ class SyncNativeAndroidConfigCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Synchronize and verify camera permissions, security redactions, and WebView bridge settings in NativePHP Android source files.';
+    protected $description = 'Synchronize NativePHP Android permissions, file selection, security redactions, and WebView bridge settings.';
 
     /**
      * Execute the console command.
@@ -34,24 +34,29 @@ class SyncNativeAndroidConfigCommand extends Command
         if (! is_dir($androidDir)) {
             if ($isCheckOnly) {
                 $this->error("NativePHP Android directory not found: {$androidDir}");
+
                 return self::FAILURE;
             }
             $this->info('NativePHP Android directory not found, skipping sync.');
+
             return self::SUCCESS;
         }
 
         $allSynced = $this->processDirectory($androidDir, $isCheckOnly, 'NativePHP Android');
 
-        if (! $isCheckOnly && is_dir($vendorDir)) {
-            $this->processDirectory($vendorDir, false, 'NativePHP Vendor Template');
+        if (is_dir($vendorDir)) {
+            $vendorSynced = $this->processDirectory($vendorDir, $isCheckOnly, 'NativePHP Vendor Template');
+            $allSynced = $allSynced && $vendorSynced;
         }
 
         if ($isCheckOnly && ! $allSynced) {
             $this->error('NativePHP Android configuration is out of sync or contains unredacted security logs.');
+
             return self::FAILURE;
         }
 
         $this->info('NativePHP Android configuration is in sync and secure.');
+
         return self::SUCCESS;
     }
 
@@ -98,12 +103,14 @@ class SyncNativeAndroidConfigCommand extends Command
      */
     protected function syncManifest(string $dir, bool $isCheckOnly, string $label): bool
     {
-        $file = $dir . '/AndroidManifest.xml';
+        $file = $dir.'/AndroidManifest.xml';
         if (! file_exists($file)) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] Missing AndroidManifest.xml");
+
                 return false;
             }
+
             return true;
         }
 
@@ -115,6 +122,7 @@ class SyncNativeAndroidConfigCommand extends Command
         if ($needsPermission || $needsFeatureCam || $needsFeatureAf) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] AndroidManifest.xml is missing camera permissions or hardware features.");
+
                 return false;
             }
 
@@ -151,18 +159,64 @@ XML;
      */
     protected function syncWebViewManager(string $dir, bool $isCheckOnly, string $label): bool
     {
-        $file = $dir . '/java/com/nativephp/mobile/network/WebViewManager.kt';
+        $file = $dir.'/java/com/nativephp/mobile/network/WebViewManager.kt';
         if (! file_exists($file)) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] Missing WebViewManager.kt");
+
                 return false;
             }
+
             return true;
         }
 
         $content = file_get_contents($file) ?: '';
         $dirty = false;
         $inSync = true;
+
+        // Android WebView does not open the native picker for HTML file inputs
+        // unless its WebChromeClient forwards onShowFileChooser to MainActivity.
+        if (! str_contains($content, 'override fun onShowFileChooser(')
+            || ! str_contains($content, 'activity.handleFileChooser(filePathCallback, fileChooserParams)')) {
+            if ($isCheckOnly) {
+                $this->error("[{$label}] WebViewManager.kt is missing the native file chooser bridge.");
+                $inSync = false;
+            } else {
+                $fileChooserCode = <<<'KOTLIN'
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                if (filePathCallback == null) return false
+                val activity = context as? MainActivity
+                if (activity == null) {
+                    filePathCallback.onReceiveValue(null)
+                    return true
+                }
+                return activity.handleFileChooser(filePathCallback, fileChooserParams)
+            }
+KOTLIN;
+
+                if (str_contains($content, 'override fun onShowFileChooser(')) {
+                    $content = preg_replace(
+                        '/            override fun onShowFileChooser\([\s\S]*?\n            \}/',
+                        $fileChooserCode,
+                        $content,
+                        1
+                    );
+                } else {
+                    $content = preg_replace_callback(
+                        '/(override fun onHideCustomView\(\) \{[\s\S]*?\n            \})/',
+                        static fn (array $matches): string => $matches[1]."\n\n{$fileChooserCode}",
+                        $content,
+                        1
+                    );
+                }
+
+                $dirty = true;
+            }
+        }
 
         // Check onPermissionRequest
         if (! str_contains($content, 'onPermissionRequest(request: PermissionRequest)')) {
@@ -280,18 +334,132 @@ KOTLIN;
      */
     protected function syncMainActivity(string $dir, bool $isCheckOnly, string $label): bool
     {
-        $file = $dir . '/java/com/nativephp/mobile/ui/MainActivity.kt';
+        $file = $dir.'/java/com/nativephp/mobile/ui/MainActivity.kt';
         if (! file_exists($file)) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] Missing MainActivity.kt");
+
                 return false;
             }
+
             return true;
         }
 
         $content = file_get_contents($file) ?: '';
         $dirty = false;
         $inSync = true;
+
+        $fileChooserFields = <<<'KOTLIN'
+    private var fileChooserCallback: android.webkit.ValueCallback<Array<android.net.Uri>>? = null
+    private val fileChooserRequestCode = 10102
+KOTLIN;
+        $fileChooserMethod = <<<'KOTLIN'
+    fun handleFileChooser(
+        callback: android.webkit.ValueCallback<Array<android.net.Uri>>,
+        params: android.webkit.WebChromeClient.FileChooserParams?
+    ): Boolean {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = callback
+
+        return try {
+            val intent = params?.createIntent() ?: android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                type = "*/*"
+                addCategory(android.content.Intent.CATEGORY_OPENABLE)
+            }
+
+            if (params?.mode == android.webkit.WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                intent.action = android.content.Intent.ACTION_OPEN_DOCUMENT
+                intent.addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                intent.putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+
+            startActivityForResult(intent, fileChooserRequestCode)
+            true
+        } catch (error: Exception) {
+            Log.e("FileChooser", "Failed to launch file chooser", error)
+            fileChooserCallback?.onReceiveValue(null)
+            fileChooserCallback = null
+            false
+        }
+    }
+KOTLIN;
+        $fileChooserResultHandler = <<<'KOTLIN'
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == fileChooserRequestCode) {
+            val results = if (resultCode == RESULT_OK && data != null) {
+                val selectedUris = ArrayList<android.net.Uri>()
+                data.clipData?.let { clipData ->
+                    for (index in 0 until clipData.itemCount) {
+                        selectedUris.add(clipData.getItemAt(index).uri)
+                    }
+                }
+                if (selectedUris.isEmpty()) {
+                    data.data?.let { selectedUris.add(it) }
+                }
+                selectedUris.distinct().toTypedArray().takeIf { it.isNotEmpty() }
+            } else {
+                null
+            }
+            fileChooserCallback?.onReceiveValue(results)
+            fileChooserCallback = null
+        }
+    }
+KOTLIN;
+
+        $hasMultiFileChooser = str_contains($content, 'fun handleFileChooser(')
+            && str_contains($content, 'Intent.EXTRA_ALLOW_MULTIPLE')
+            && str_contains($content, 'data.clipData');
+
+        if (! $hasMultiFileChooser) {
+            if ($isCheckOnly) {
+                $this->error("[{$label}] MainActivity.kt is missing multi-file chooser handling.");
+                $inSync = false;
+            } else {
+                if (! str_contains($content, 'private var fileChooserCallback:')) {
+                    $content = preg_replace_callback(
+                        '/^(class MainActivity[^\n]*\{\s*)/m',
+                        static fn (array $matches): string => $matches[1]."\n{$fileChooserFields}\n",
+                        $content,
+                        1
+                    );
+                }
+
+                if (preg_match('/^    fun handleFileChooser\([\s\S]*?^    \}/m', $content)) {
+                    $content = preg_replace(
+                        '/^    fun handleFileChooser\([\s\S]*?^    \}/m',
+                        $fileChooserMethod,
+                        $content,
+                        1
+                    );
+                } else {
+                    $content = preg_replace_callback(
+                        '/^(    override fun onCreate\()/m',
+                        static fn (array $matches): string => "{$fileChooserMethod}\n\n{$matches[1]}",
+                        $content,
+                        1
+                    );
+                }
+
+                if (preg_match('/^    override fun onActivityResult\(requestCode: Int, resultCode: Int, data: Intent\?\) \{[\s\S]*?^    \}/m', $content)) {
+                    $content = preg_replace(
+                        '/^    override fun onActivityResult\(requestCode: Int, resultCode: Int, data: Intent\?\) \{[\s\S]*?^    \}/m',
+                        $fileChooserResultHandler,
+                        $content,
+                        1
+                    );
+                } else {
+                    $content = preg_replace_callback(
+                        '/^(    override fun onCreate\()/m',
+                        static fn (array $matches): string => "{$fileChooserResultHandler}\n\n{$matches[1]}",
+                        $content,
+                        1
+                    );
+                }
+
+                $dirty = true;
+            }
+        }
 
         if (! str_contains($content, 'requestCameraPermissionForWeb')) {
             if ($isCheckOnly) {
@@ -327,7 +495,7 @@ KOTLIN;
     }
 KOTLIN;
                 $content = preg_replace(
-                    '/(private val statusBarStyle = "auto")/',
+                    '/(private val statusBarStyle = "[^"]+")/',
                     "$1\n\n$cameraRequestProp",
                     $content,
                     1
@@ -400,12 +568,14 @@ KOTLIN;
      */
     protected function syncPHPWebViewClient(string $dir, bool $isCheckOnly, string $label): bool
     {
-        $file = $dir . '/java/com/nativephp/mobile/network/PHPWebViewClient.kt';
+        $file = $dir.'/java/com/nativephp/mobile/network/PHPWebViewClient.kt';
         if (! file_exists($file)) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] Missing PHPWebViewClient.kt");
+
                 return false;
             }
+
             return true;
         }
 
@@ -519,12 +689,14 @@ KOTLIN;
      */
     protected function syncPHPBridge(string $dir, bool $isCheckOnly, string $label): bool
     {
-        $file = $dir . '/java/com/nativephp/mobile/bridge/PHPBridge.kt';
+        $file = $dir.'/java/com/nativephp/mobile/bridge/PHPBridge.kt';
         if (! file_exists($file)) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] Missing PHPBridge.kt");
+
                 return false;
             }
+
             return true;
         }
 
@@ -587,12 +759,14 @@ KOTLIN;
      */
     protected function syncLaravelCookieStore(string $dir, bool $isCheckOnly, string $label): bool
     {
-        $file = $dir . '/java/com/nativephp/mobile/security/LaravelCookieStore.kt';
+        $file = $dir.'/java/com/nativephp/mobile/security/LaravelCookieStore.kt';
         if (! file_exists($file)) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] Missing LaravelCookieStore.kt");
+
                 return false;
             }
+
             return true;
         }
 
@@ -666,12 +840,14 @@ KOTLIN;
      */
     protected function syncLaravelSecurity(string $dir, bool $isCheckOnly, string $label): bool
     {
-        $file = $dir . '/java/com/nativephp/mobile/security/LaravelSecurity.kt';
+        $file = $dir.'/java/com/nativephp/mobile/security/LaravelSecurity.kt';
         if (! file_exists($file)) {
             if ($isCheckOnly) {
                 $this->error("[{$label}] Missing LaravelSecurity.kt");
+
                 return false;
             }
+
             return true;
         }
 
@@ -705,4 +881,3 @@ KOTLIN;
         return $inSync;
     }
 }
-

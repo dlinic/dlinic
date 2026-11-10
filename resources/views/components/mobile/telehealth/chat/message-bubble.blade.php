@@ -7,7 +7,8 @@
     $type = $msg['type'] ?? 'text';
     $attachmentUrl = $msg['attachment_url'] ?? null;
     $filename = $msg['filename'] ?? '';
-    $isVideo = ($type === 'video') || (!empty($filename) && preg_match('/\.(mp4|webm|mov|3gp|mkv)$/i', $filename));
+    $isVoice = ($type === 'voice') || str_starts_with($filename, 'voice-note-');
+    $isVideo = ! $isVoice && (($type === 'video') || (!empty($filename) && preg_match('/\.(mp4|webm|mov|3gp|mkv)$/i', $filename)));
     $isImage = !empty($filename) && preg_match('/\.(jpg|jpeg|png|webp|gif|svg)$/i', $filename);
     $isPdf = !empty($filename) && preg_match('/\.pdf$/i', $filename);
     $isDoc = !empty($filename) && preg_match('/\.(doc|docx)$/i', $filename);
@@ -35,8 +36,12 @@
 
     <div class="{{ $isPatient ? 'bg-gradient-to-r from-[#0084FF] via-[#0091FF] to-[#00A3FF] text-white rounded-2xl rounded-bl-xs shadow-xs shadow-blue-500/20' : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-slate-900 dark:text-slate-100 rounded-2xl rounded-br-xs border border-clinic-border/40 shadow-2xs' }} p-3 space-y-2 min-w-0 max-w-full">
 
+        {{-- 🎙️ 1. ملصق تعبيري بنمط ماسنجر --}}
+        @if ($type === 'sticker' && !empty($text))
+            <div class="text-5xl leading-none text-center py-1 sticker-bubble" role="img" aria-label="ملصق">{{ $text }}</div>
+
         {{-- 🎙️ 1. تسجيل صوتي بنمط ماسنجر --}}
-        @if ($type === 'voice' && !empty($attachmentUrl))
+        @elseif ($type === 'voice' && !empty($attachmentUrl))
             <div class="custom-voice-player flex items-center gap-2.5 py-1 min-w-[210px] max-w-full"
                  data-voice-player="true"
                  data-audio-src="{{ $attachmentUrl }}">
@@ -65,35 +70,54 @@
                 </div>
             </div>
 
-        {{-- 📎 2. فيديو طبي بنمط ماسنجر --}}
+        {{-- 📎 2. فيديو طبي بنمط ماسنجر الأنيق --}}
         @elseif ($isVideo && !empty($attachmentUrl))
-            <div class="relative rounded-2xl overflow-hidden max-w-full bg-black/80 my-1 shadow-xs border border-white/10">
-                <video src="{{ $attachmentUrl }}"
-                       controls
+            <div class="chat-video-card relative group rounded-2xl overflow-hidden max-h-64 max-w-[270px] bg-slate-900/90 my-1 shadow-md border border-white/20 cursor-pointer select-none"
+                 data-chat-video-url="{{ $attachmentUrl }}"
+                 data-chat-video-filename="{{ $filename ?: 'video.mp4' }}">
+                <video data-chat-attachment-src="{{ $attachmentUrl }}"
                        playsinline
                        preload="metadata"
-                       class="max-h-72 w-full rounded-2xl object-contain"></video>
+                       class="w-full max-h-64 object-cover rounded-2xl block"></video>
+
+                <!-- زر تشغيل مخصص بنمط ماسنجر في المنتصف -->
+                <div class="chat-video-play-overlay absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/15 transition-opacity duration-200">
+                    <div class="w-12 h-12 rounded-full bg-black/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-lg group-active:scale-90 transition-transform">
+                        <span class="material-symbols-outlined text-[28px] ms-0.5">play_arrow</span>
+                    </div>
+                </div>
+
+                <!-- شارة مدة ونوع الفيديو في الزاوية -->
+                <div class="absolute bottom-2 start-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-white text-[10px] font-mono flex items-center gap-1 border border-white/10 pointer-events-none">
+                    <span class="material-symbols-outlined text-[13px] text-amber-400">videocam</span>
+                    <span class="chat-video-duration-tag">{{ $formattedDuration !== '00:00' ? $formattedDuration : 'فيديو' }}</span>
+                </div>
             </div>
 
         {{-- 📎 3. صورة أو مستند طبي --}}
         @elseif (($type === 'attachment' || !empty($attachmentUrl)) && !empty($attachmentUrl))
             @if ($isImage)
                 <!-- كارت الصورة بنمط ماسنجر يفتح في عارض الصور المكبرة -->
-                <div class="relative group rounded-xl overflow-hidden border border-white/20 cursor-pointer max-w-full bg-black/10"
-                     onclick="window.openChatLightbox && window.openChatLightbox('{{ $attachmentUrl }}', '{{ addslashes($filename ?: 'صورة طبية') }}', '{{ addslashes($text ?? '') }}', '{{ $time }}')">
-                    <img src="{{ $attachmentUrl }}"
+                <div class="relative group rounded-xl overflow-hidden border border-white/20 cursor-pointer max-w-full bg-black/10 min-h-[140px] min-w-[160px] flex items-center justify-center"
+                     data-chat-lightbox-url="{{ $attachmentUrl }}"
+                     data-chat-lightbox-title="{{ $filename ?: 'صورة طبية' }}"
+                     data-chat-lightbox-caption="{{ $text ?? '' }}"
+                     data-chat-lightbox-time="{{ $time }}">
+                    <!-- Skeleton shimmer placeholder يمنع وميض الأيقونة المكسورة -->
+                    <div class="chat-img-skeleton absolute inset-0 flex flex-col items-center justify-center text-white/60 bg-white/5 animate-pulse pointer-events-none">
+                        <span class="material-symbols-outlined text-[26px] opacity-60">image</span>
+                        <span class="text-[9px] font-bold mt-1 text-white/70">جاري التحميل...</span>
+                    </div>
+                    <img data-chat-attachment-src="{{ $attachmentUrl }}"
                          alt="{{ $filename ?: 'صورة مرفقة' }}"
-                         class="max-w-full max-h-56 object-cover rounded-xl transition-transform duration-200 group-hover:scale-102"
+                         class="relative z-10 max-w-full max-h-56 object-cover rounded-xl transition-opacity duration-300 opacity-0 group-hover:scale-102"
                          loading="lazy" />
-                    <!-- علامة فتح المكبر -->
-                    <span class="absolute bottom-2 left-2 w-6 h-6 rounded-lg bg-black/50 text-white flex items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity">
-                        <span class="material-symbols-outlined text-[15px]">zoom_in</span>
-                    </span>
                 </div>
             @else
                 <!-- كارت مستند تقرير / تحليل PDF أو DOC مع تنزيل فوري بنمط ماسنجر -->
                 <div class="chat-doc-card {{ $isPatient ? 'bg-white/20 hover:bg-white/25 text-white' : 'bg-clinic-card hover:bg-clinic-primary/10 text-clinic-text' }} p-3 rounded-2xl flex items-center justify-between gap-3 border border-current/15 transition-all active:scale-98 cursor-pointer shadow-xs"
-                     onclick="window.downloadFileDirectly && window.downloadFileDirectly('{{ $attachmentUrl }}', '{{ addslashes($filename ?: 'medical-document.pdf') }}')"
+                     data-chat-download-url="{{ $attachmentUrl }}"
+                     data-chat-download-filename="{{ $filename ?: 'medical-document.pdf' }}"
                      title="انقر لتنزيل وحفظ المستند">
                     <div class="w-10 h-10 rounded-xl {{ $isPdf ? 'bg-rose-500 text-white' : ($isDoc ? 'bg-blue-600 text-white' : ($isXls ? 'bg-emerald-600 text-white' : 'bg-clinic-primary text-white')) }} flex flex-col items-center justify-center shrink-0 shadow-2xs">
                         <span class="text-[9px] font-black uppercase tracking-wider leading-none">{{ $isPdf ? 'PDF' : ($isDoc ? 'DOC' : ($isXls ? 'XLS' : 'FILE')) }}</span>
@@ -111,7 +135,7 @@
         @endif
 
         {{-- 💬 3. النص المكتوب (مع دعم الأسطر المتعددة بنمط ماسنجر) --}}
-        @if (!empty($text))
+        @if (!empty($text) && $type !== 'sticker')
             <p class="text-xs font-medium leading-relaxed whitespace-pre-wrap break-words {{ $isPatient ? 'text-white' : 'text-slate-800 dark:text-slate-100' }}">{{ $text }}</p>
         @endif
 

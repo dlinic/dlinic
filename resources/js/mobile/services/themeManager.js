@@ -153,7 +153,7 @@ export function applyClinicFontScale(scale, saveToStorage = true) {
  *
  * @param {Object} branding - Clinic colors payload from backend or preset
  * @param {string} [branding.primary_color] - Hex code for primary brand color
- * @param {string} [branding.secondary_color] - Hex code for border/secondary color
+ * @param {string} [branding.secondary_color] - Secondary brand color retained for branding settings
  * @param {string} [branding.accent_color] - Hex code for accent color
  * @param {boolean} [saveToStorage=true] - Whether to cache payload in localStorage
  * @returns {void}
@@ -205,19 +205,10 @@ export function applyClinicColors(branding = {}, saveToStorage = true) {
         }
     }
 
-    // 3. Secondary / Border Color Processing
-    if (branding.secondary_color && branding.secondary_color !== '#E2E8F0' && branding.secondary_color !== 'default') {
-        const secRgb = hexToRgb(branding.secondary_color);
-        if (!dark && secRgb) {
-            root.style.setProperty('--clinic-border', `${secRgb.r} ${secRgb.g} ${secRgb.b}`);
-        } else {
-            root.style.removeProperty('--clinic-border');
-        }
-    } else {
-        // Clean default: Remove any inline style so CSS :root --clinic-border (#E2E8F0) takes standard effect
-        root.style.removeProperty('--clinic-border');
-        root.style.removeProperty('--clinic-border-subtle');
-    }
+    // Keep structural outlines neutral regardless of the clinic secondary brand color.
+    // Dark secondary colors made cards and form controls appear to have black borders.
+    root.style.removeProperty('--clinic-border');
+    root.style.removeProperty('--clinic-border-subtle');
 
     // 4. Persistence in Browser Storage
     if (saveToStorage) {

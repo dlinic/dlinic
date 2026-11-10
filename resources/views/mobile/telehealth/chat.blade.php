@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'chat'">
     <x-slot:title>المحادثة الطبية الفورية - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="chat-screen-root">
+    <div class="h-full min-h-0 flex flex-col select-none relative overflow-hidden bg-clinic-bg" id="chat-screen-root">
         <!-- 🔹 1. الهيدر الموحد للمحادثة (بدون أزرار اتصال صوتي أو فيديو) -->
         <x-mobile.telehealth.chat.chat-header
             :avatar="$data['avatar'] ?? asset('images/default-doctor.svg')"
@@ -34,7 +34,7 @@
         </div>
 
         <!-- 🔹 4. منطقة عرض الرسائل والفقاعات -->
-        <div id="chat-scroll-container" class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-right">
+        <div id="chat-scroll-container" class="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain hide-scrollbar p-4 space-y-3.5 pb-6 text-right">
             <!-- شارة تاريخ وتشفير المحادثة -->
             <div class="text-center my-2">
                 <span class="text-[9px] font-bold text-clinic-muted bg-clinic-bg-subtle px-3 py-1 rounded-full border border-clinic-border inline-flex items-center gap-1.5 shadow-2xs">
@@ -75,6 +75,7 @@
             let recordingTimerInterval = null;
             let recordingSeconds = 0;
             let isDiscardingRecording = false;
+            let isSendingMessage = false;
             let selectedAttachmentFiles = [];
             let convId = @json($data['conversation_id'] ?? null);
             let lastMessageId = @json(!empty($data['messages']) ? max(array_column($data['messages'], 'id')) : 0);
@@ -115,7 +116,7 @@
                 return new Promise((resolve, reject) => {
                     const reader = new FileReader();
                     reader.onload = () => resolve(reader.result);
-                    reader.onerror = error => reject(error);
+                    reader.onerror = reject;
                     reader.readAsDataURL(file);
                 });
             }
@@ -145,14 +146,17 @@
                 const root = document.getElementById('chat-screen-root');
                 if (!root) {
                     if (window.__chatPollInterval) {
-                        clearInterval(window.__chatPollInterval);
+                        clearTimeout(window.__chatPollInterval);
                         window.__chatPollInterval = null;
                     }
                     return;
                 }
 
+                if (root.dataset.chatInitialized === 'true') return;
+                root.dataset.chatInitialized = 'true';
+
                 if (window.__chatPollInterval) {
-                    clearInterval(window.__chatPollInterval);
+                    clearTimeout(window.__chatPollInterval);
                     window.__chatPollInterval = null;
                 }
 
@@ -160,19 +164,26 @@
                 const messagesStream = document.getElementById('chat-messages-stream');
                 const chatInput = document.getElementById('chat-input');
                 const btnSend = document.getElementById('btn-send-message');
+                const btnSendIcon = document.getElementById('chat-send-icon');
 
-                // Input bar buttons
-                const btnGallery = document.getElementById('btn-open-gallery');
-                const directImgInput = document.getElementById('direct-image-input');
+                // Attachment Menu & Inputs
                 const btnFiles = document.getElementById('btn-open-files');
-                const directDocInput = document.getElementById('direct-doc-input');
-                const btnVoice = document.getElementById('btn-chat-voice');
+                const attachmentMenu = document.getElementById('chat-attachment-menu');
+                const btnMenuGallery = document.getElementById('btn-menu-gallery');
+                const btnMenuVideo = document.getElementById('btn-menu-video');
+                const btnMenuDocs = document.getElementById('btn-menu-documents');
+                const btnMenuCamera = document.getElementById('btn-menu-camera');
 
-                // Media Tray (above input bar)
-                const mediaTray = document.getElementById('chat-media-tray');
-                const mediaTrayCount = document.getElementById('chat-media-tray-count');
-                const mediaTrayItems = document.getElementById('chat-media-tray-items');
-                const btnClearMediaTray = document.getElementById('btn-clear-media-tray');
+                const directImageInput = document.getElementById('direct-image-input');
+                const directVideoInput = document.getElementById('direct-video-input');
+                const directDocInput = document.getElementById('direct-doc-input');
+                const directCameraInput = document.getElementById('direct-camera-input');
+
+                const btnOpenStickers = document.getElementById('btn-open-stickers');
+                const stickerPanel = document.getElementById('chat-sticker-panel');
+
+                // Prevent the WebView from restoring composer focus when returning to this screen.
+                chatInput?.blur();
 
                 // Recording Mode Elements
                 const normalInputBar = document.getElementById('chat-normal-input-bar');
@@ -210,15 +221,49 @@
                 let currentDocUrl = '';
                 let currentDocName = '';
 
-                function scrollToBottom() {
+                function scrollToBottom(force = false) {
                     if (scrollContainer) {
+                        const distanceFromBottom = scrollContainer.scrollHeight - scrollContainer.clientHeight - scrollContainer.scrollTop;
+                        if (!force && distanceFromBottom > 120) return;
                         scrollContainer.scrollTo({
                             top: scrollContainer.scrollHeight,
                             behavior: 'smooth'
                         });
                     }
                 }
-                setTimeout(scrollToBottom, 150);
+                setTimeout(() => scrollToBottom(true), 150);
+
+                function updateSendButtonMode() {
+                    if (!btnSend || !btnSendIcon) return;
+                    const canSend = Boolean(chatInput?.value.trim());
+                    btnSendIcon.textContent = canSend ? 'send' : 'mic';
+                    btnSendIcon.classList.toggle('-scale-x-100', canSend);
+                    btnSend.title = canSend ? 'إرسال' : 'تسجيل رسالة صوتية';
+                    btnSend.setAttribute('aria-label', btnSend.title);
+                }
+
+                function getDirectAttachmentUrl(rawUrl) {
+                    if (!rawUrl) return '';
+                    if (rawUrl.startsWith('blob:') || rawUrl.startsWith('data:')) {
+                        return rawUrl;
+                    }
+                    try {
+                        const safeUrl = new URL(rawUrl, window.location.href);
+                        safeUrl.searchParams.set('inline', '1');
+                        const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                        if (authToken && !safeUrl.searchParams.has('token')) {
+                            safeUrl.searchParams.set('token', authToken);
+                        }
+                        const metaClinic = document.querySelector('meta[name="clinic-id"]')?.getAttribute('content');
+                        const clinicId = metaClinic || localStorage.getItem('myclinic_clinic_id') || sessionStorage.getItem('myclinic_clinic_id');
+                        if (clinicId && !safeUrl.searchParams.has('clinic_id')) {
+                            safeUrl.searchParams.set('clinic_id', clinicId);
+                        }
+                        return safeUrl.toString();
+                    } catch (e) {
+                        return rawUrl;
+                    }
+                }
 
                 function getChatHeaders() {
                     const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
@@ -234,6 +279,185 @@
                     if (clinicId && /^[1-9][0-9]*$/.test(String(clinicId))) headers['X-Clinic-ID'] = String(clinicId);
                     return headers;
                 }
+
+                function getChatApiHeaders() {
+                    const headers = getChatHeaders();
+                    delete headers['X-CSRF-TOKEN'];
+                    return headers;
+                }
+
+                const chatAttachmentDataCache = new Map();
+                async function getChatAttachmentDataUrl(url) {
+                    if (!url) throw new Error('رابط الملف غير متاح.');
+                    if (url.startsWith('data:') || url.startsWith('blob:')) return url;
+                    if (chatAttachmentDataCache.has(url)) return chatAttachmentDataCache.get(url);
+
+                    const request = (async () => {
+                        const safeUrl = new URL(url, window.location.href);
+                        safeUrl.searchParams.set('format', 'json');
+                        const response = await fetch(safeUrl.toString(), {
+                            headers: getChatHeaders(),
+                            credentials: 'same-origin',
+                        });
+                        const data = await response.json().catch(() => ({}));
+                        if (!response.ok || !data.success || !data.data_url) {
+                            throw new Error(data.message || 'تعذر تحميل المرفق.');
+                        }
+                        return data.data_url;
+                    })();
+
+                    chatAttachmentDataCache.set(url, request);
+                    try {
+                        return await request;
+                    } catch (error) {
+                        chatAttachmentDataCache.delete(url);
+                        throw error;
+                    }
+                }
+
+                const chatAttachmentLoadQueue = [];
+                let chatAttachmentLoadTimer = null;
+                let chatAttachmentLoadActive = false;
+
+                function scheduleChatAttachmentLoad(delay = 800) {
+                    if (chatAttachmentLoadTimer) clearTimeout(chatAttachmentLoadTimer);
+                    chatAttachmentLoadTimer = null;
+                    if (chatAttachmentLoadActive || isSendingMessage || chatInput?.value.trim() || document.activeElement === chatInput || chatAttachmentLoadQueue.length === 0) return;
+
+                    chatAttachmentLoadTimer = setTimeout(async () => {
+                        chatAttachmentLoadTimer = null;
+                        if (isSendingMessage || chatInput?.value.trim() || document.activeElement === chatInput) return;
+                        const element = chatAttachmentLoadQueue.shift();
+                        if (!element?.isConnected) {
+                            scheduleChatAttachmentLoad(0);
+                            return;
+                        }
+                        chatAttachmentLoadActive = true;
+                        try {
+                            await loadChatAttachmentElement(element);
+                        } finally {
+                            chatAttachmentLoadActive = false;
+                            scheduleChatAttachmentLoad(250);
+                        }
+                    }, delay);
+                }
+
+                const chatAttachmentObserver = ('IntersectionObserver' in window && scrollContainer)
+                    ? new IntersectionObserver(entries => {
+                        entries.forEach(entry => {
+                            if (!entry.isIntersecting) return;
+                            chatAttachmentObserver.unobserve(entry.target);
+                            if (entry.target.dataset.chatAttachmentQueued === 'true') return;
+                            entry.target.dataset.chatAttachmentQueued = 'true';
+                            chatAttachmentLoadQueue.push(entry.target);
+                        });
+                        scheduleChatAttachmentLoad();
+                    }, { root: scrollContainer, rootMargin: '180px 0px', threshold: 0.01 })
+                    : null;
+
+                async function loadChatAttachmentElement(element) {
+                    if (element.dataset.chatAttachmentLoading === 'true' || element.dataset.chatAttachmentReady === 'true') return;
+                    if (element.src && element.src.startsWith('blob:') && (element.naturalWidth > 0 || element.duration > 0)) {
+                        element.dataset.chatAttachmentReady = 'true';
+                        return;
+                    }
+                    element.dataset.chatAttachmentQueued = 'false';
+                    element.dataset.chatAttachmentLoading = 'true';
+                    try {
+                        const dataUrl = await getChatAttachmentDataUrl(element.dataset.chatAttachmentSrc);
+                        const blob = dataUriToBlob(dataUrl);
+                        if (!blob) throw new Error('تعذر تجهيز معاينة المرفق.');
+                        const objectUrl = URL.createObjectURL(blob);
+                        element.dataset.chatAttachmentObjectUrl = objectUrl;
+                        element.dataset.chatAttachmentReady = 'true';
+                        element.src = objectUrl;
+                        element.classList.remove('opacity-0');
+                        const skeleton = element.parentElement?.querySelector('.chat-img-skeleton');
+                        if (skeleton) skeleton.remove();
+                        if (typeof element.load === 'function') element.load();
+                    } catch (error) {
+                        element.dataset.chatAttachmentLoading = 'false';
+                        console.error('Chat attachment preview failed:', error);
+                    }
+                }
+
+                function loadChatAttachmentMedia(root = document) {
+                    root.querySelectorAll('[data-chat-attachment-src]').forEach(element => {
+                        if (element.dataset.chatAttachmentLoading === 'true' || element.dataset.chatAttachmentReady === 'true') return;
+                        loadChatAttachmentElement(element);
+                    });
+                }
+
+                chatInput?.addEventListener('focus', () => {
+                    if (chatAttachmentLoadTimer) clearTimeout(chatAttachmentLoadTimer);
+                    chatAttachmentLoadTimer = null;
+                });
+                chatInput?.addEventListener('input', () => {
+                    if (chatInput.value.trim()) {
+                        if (chatAttachmentLoadTimer) clearTimeout(chatAttachmentLoadTimer);
+                        chatAttachmentLoadTimer = null;
+                    } else {
+                        scheduleChatAttachmentLoad();
+                    }
+                });
+                chatInput?.addEventListener('blur', () => scheduleChatAttachmentLoad());
+
+                (scrollContainer || messagesStream)?.addEventListener('click', event => {
+                    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+                    const imageCard = target?.closest('[data-chat-lightbox-url]');
+                    if (imageCard) {
+                        const existingImg = imageCard.querySelector('img');
+                        const activeSrc = existingImg?.src && (existingImg.src.startsWith('blob:') || existingImg.src.startsWith('data:')) ? existingImg.src : null;
+                        const targetUrl = activeSrc || imageCard.dataset.chatLightboxUrl;
+                        window.openChatLightbox?.(
+                            targetUrl,
+                            imageCard.dataset.chatLightboxTitle || 'صورة طبية',
+                            imageCard.dataset.chatLightboxCaption || '',
+                            imageCard.dataset.chatLightboxTime || ''
+                        );
+                        return;
+                    }
+
+                    const videoCard = target?.closest('.chat-video-card');
+                    if (videoCard) {
+                        const vid = videoCard.querySelector('video');
+                        const overlay = videoCard.querySelector('.chat-video-play-overlay');
+                        if (vid) {
+                            if (vid.paused) {
+                                if (currentPlayingAudio) {
+                                    currentPlayingAudio.pause();
+                                    currentPlayingAudio = null;
+                                }
+                                document.querySelectorAll('.chat-video-card video').forEach(v => {
+                                    if (v !== vid && !v.paused) {
+                                        v.pause();
+                                        v.closest('.chat-video-card')?.querySelector('.chat-video-play-overlay')?.classList.remove('opacity-0', 'pointer-events-none');
+                                    }
+                                });
+                                vid.play().then(() => {
+                                    overlay?.classList.add('opacity-0', 'pointer-events-none');
+                                    vid.controls = true;
+                                }).catch(() => {});
+                                vid.onended = () => {
+                                    overlay?.classList.remove('opacity-0', 'pointer-events-none');
+                                    vid.controls = false;
+                                };
+                            } else {
+                                vid.pause();
+                                overlay?.classList.remove('opacity-0', 'pointer-events-none');
+                            }
+                        }
+                        return;
+                    }
+
+                    const documentCard = target?.closest('[data-chat-download-url]');
+                    if (documentCard) {
+                        window.downloadFileDirectly?.(
+                            documentCard.dataset.chatDownloadUrl,
+                            documentCard.dataset.chatDownloadFilename || 'medical-document.pdf'
+                        );
+                    }
+                });
 
                 // 🌟 Helper for File Types and Sizing
                 function formatFileSize(bytes) {
@@ -267,192 +491,156 @@
                     return { kind: 'file', label: ext ? ext.toUpperCase() : 'FILE', color: 'slate', icon: 'draft' };
                 }
 
-                // 🌟 Direct Gallery & Document Selection Handlers (Messenger-Style Multi-Upload Tray)
-                function updateMediaTrayUI() {
-                    if (!mediaTray || !mediaTrayItems) return;
-                    if (selectedAttachmentFiles.length === 0) {
-                        mediaTray.classList.add('hidden');
-                        mediaTrayItems.innerHTML = '';
-                        return;
+                // 🌟 Instant Attachment Sending (Direct from Dropdown Menu without Tray)
+                function sendAttachmentsImmediately(files) {
+                    if (!files || files.length === 0) return;
+                    const fileList = Array.from(files).slice(0, 10);
+                    const caption = chatInput ? chatInput.value.trim() : '';
+                    if (chatInput) {
+                        chatInput.value = '';
+                        chatInput.style.height = 'auto';
+                        chatInput.dispatchEvent(new Event('input', { bubbles: true }));
                     }
+                    updateSendButtonMode();
+                    sendMessage({ files: fileList, text: caption, type: 'attachment' });
+                }
 
-                    mediaTray.classList.remove('hidden');
-                    mediaTrayItems.innerHTML = '';
+                if (btnFiles && attachmentMenu) {
+                    btnFiles.onclick = (e) => {
+                        e.stopPropagation();
+                        chatInput?.blur();
+                        stickerPanel?.classList.add('hidden');
+                        const isOpen = attachmentMenu.classList.toggle('hidden') === false;
+                        btnFiles.setAttribute('aria-expanded', String(isOpen));
+                    };
 
-                    const totalBytes = selectedAttachmentFiles.reduce((sum, f) => sum + (f.size || 0), 0);
-                    const formattedTotalSize = formatFileSize(totalBytes);
+                    btnMenuGallery?.addEventListener('click', () => {
+                        attachmentMenu.classList.add('hidden');
+                        btnFiles.setAttribute('aria-expanded', 'false');
+                        if (directImageInput) {
+                            directImageInput.value = '';
+                            directImageInput.click();
+                        }
+                    });
 
-                    const imageCount = selectedAttachmentFiles.filter(f => getFileTypeInfo(f).kind === 'image').length;
-                    const videoCount = selectedAttachmentFiles.filter(f => getFileTypeInfo(f).kind === 'video').length;
-                    const docCount = selectedAttachmentFiles.length - imageCount - videoCount;
+                    btnMenuVideo?.addEventListener('click', () => {
+                        attachmentMenu.classList.add('hidden');
+                        btnFiles.setAttribute('aria-expanded', 'false');
+                        if (directVideoInput) {
+                            directVideoInput.value = '';
+                            directVideoInput.click();
+                        }
+                    });
 
-                    const parts = [];
-                    if (imageCount > 0) parts.push(imageCount === 1 ? 'صورة واحدة' : (imageCount === 2 ? 'صورتان' : `${imageCount} صور`));
-                    if (videoCount > 0) parts.push(videoCount === 1 ? 'فيديو واحد' : (videoCount === 2 ? 'فيديوهان' : `${videoCount} فيديوهات`));
-                    if (docCount > 0) parts.push(docCount === 1 ? 'مستند واحد' : (docCount === 2 ? 'مستندان' : `${docCount} مستندات`));
+                    btnMenuDocs?.addEventListener('click', () => {
+                        attachmentMenu.classList.add('hidden');
+                        btnFiles.setAttribute('aria-expanded', 'false');
+                        if (directDocInput) {
+                            directDocInput.value = '';
+                            directDocInput.click();
+                        }
+                    });
 
-                    const summaryText = `${parts.join(' • ')} (${formattedTotalSize})`;
+                    btnMenuCamera?.addEventListener('click', () => {
+                        attachmentMenu.classList.add('hidden');
+                        btnFiles.setAttribute('aria-expanded', 'false');
+                        if (directCameraInput) {
+                            directCameraInput.value = '';
+                            directCameraInput.click();
+                        }
+                    });
 
-                    if (mediaTrayCount) {
-                        const iconName = videoCount > 0 ? 'videocam' : (imageCount > 0 ? 'photo_library' : 'description');
-                        mediaTrayCount.innerHTML = `<span class="material-symbols-outlined text-[15px]">${iconName}</span><span>${summaryText}</span>`;
-                    }
+                    document.addEventListener('click', (e) => {
+                        if (!attachmentMenu.contains(e.target) && !btnFiles.contains(e.target)) {
+                            attachmentMenu.classList.add('hidden');
+                            btnFiles.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                }
 
-                    selectedAttachmentFiles.forEach((file, index) => {
-                        const info = getFileTypeInfo(file);
-                        const fileName = file.name || 'ملف مرفق';
-                        const fileSizeStr = formatFileSize(file.size);
+                [directImageInput, directVideoInput, directDocInput, directCameraInput].forEach(input => {
+                    if (!input) return;
+                    input.onchange = () => {
+                        const files = Array.from(input.files || []);
+                        input.value = '';
+                        if (files.length > 0) {
+                            sendAttachmentsImmediately(files);
+                        }
+                    };
+                });
 
-                        if (info.kind === 'image' || info.kind === 'video') {
-                            const itemBox = document.createElement('div');
-                            itemBox.className = 'relative shrink-0 w-16 h-16 rounded-2xl border border-clinic-border/80 bg-clinic-card overflow-visible shadow-xs group';
+                if (btnOpenStickers && stickerPanel) {
+                    btnOpenStickers.onclick = () => {
+                        chatInput?.blur();
+                        const isOpening = stickerPanel.classList.toggle('hidden') === false;
+                        btnOpenStickers.setAttribute('aria-expanded', String(isOpening));
+                    };
 
-                            const innerBox = document.createElement('div');
-                            innerBox.className = 'w-full h-full rounded-2xl overflow-hidden bg-slate-900/10 dark:bg-slate-800 flex items-center justify-center';
-
-                            if (info.kind === 'image') {
-                                const img = document.createElement('img');
-                                img.alt = fileName;
-                                img.className = 'w-full h-full object-cover';
-                                try {
-                                    img.src = URL.createObjectURL(file);
-                                } catch (err) {
-                                    const reader = new FileReader();
-                                    reader.onload = (e) => { img.src = e.target.result; };
-                                    reader.readAsDataURL(file);
+                    // Category tabs switching
+                    const catTabs = stickerPanel.querySelectorAll('.sticker-cat-tab');
+                    catTabs.forEach(tab => {
+                        tab.onclick = () => {
+                            catTabs.forEach(t => {
+                                t.classList.remove('active', 'bg-[#0084FF]', 'text-white');
+                                t.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted');
+                            });
+                            tab.classList.add('active', 'bg-[#0084FF]', 'text-white');
+                            tab.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted');
+                            const cat = tab.dataset.cat || 'all';
+                            stickerPanel.querySelectorAll('.chat-sticker-option').forEach(btn => {
+                                if (cat === 'all' || btn.dataset.category === cat) {
+                                    btn.classList.remove('hidden');
+                                } else {
+                                    btn.classList.add('hidden');
                                 }
-                                img.onerror = () => {
-                                    const reader = new FileReader();
-                                    reader.onload = (e) => { img.src = e.target.result; };
-                                    reader.readAsDataURL(file);
-                                };
-                                innerBox.appendChild(img);
-                            } else {
-                                innerBox.innerHTML = `
-                                    <div class="flex flex-col items-center justify-center text-[#0084FF]">
-                                        <span class="material-symbols-outlined text-[24px]">videocam</span>
-                                        <span class="text-[8px] font-mono font-bold mt-0.5 text-clinic-muted">فيديو</span>
-                                    </div>
-                                `;
+                            });
+                        };
+                    });
+
+                    // Clicking any sticker sends it immediately as a big Messenger sticker
+                    stickerPanel.querySelectorAll('.chat-sticker-option').forEach(button => {
+                        button.onclick = () => {
+                            const sticker = button.getAttribute('data-sticker') || '';
+                            if (!sticker) return;
+                            stickerPanel.classList.add('hidden');
+                            btnOpenStickers.setAttribute('aria-expanded', 'false');
+                            sendMessage({ text: sticker, type: 'sticker' });
+                        };
+                    });
+
+                    // Parse emojis in sticker panel using Twemoji Messenger-style vector graphics
+                    const parseStickersTwemoji = () => {
+                        if (window.twemoji) {
+                            try {
+                                window.twemoji.parse(stickerPanel, { folder: 'svg', ext: '.svg' });
+                            } catch (e) {
+                                console.warn('Twemoji parse error:', e);
                             }
-                            itemBox.appendChild(innerBox);
-
-                            // Floating delete button
-                            const btnRemove = document.createElement('button');
-                            btnRemove.type = 'button';
-                            btnRemove.title = 'حذف هذا المرفق';
-                            btnRemove.className = 'absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white flex items-center justify-center shadow-xs cursor-pointer z-20 transition-all active:scale-90 border border-white/20';
-                            btnRemove.innerHTML = '<span class="material-symbols-outlined text-[12px]">close</span>';
-                            btnRemove.onclick = (e) => {
-                                e.stopPropagation();
-                                selectedAttachmentFiles.splice(index, 1);
-                                updateMediaTrayUI();
-                            };
-                            itemBox.appendChild(btnRemove);
-
-                            mediaTrayItems.appendChild(itemBox);
-                        } else {
-                            // Document card (wide pill, Messenger/Telegram style)
-                            const docBox = document.createElement('div');
-                            docBox.className = 'relative shrink-0 min-w-[170px] max-w-[220px] h-14 rounded-2xl bg-clinic-card border border-clinic-border/90 px-2.5 py-1.5 flex items-center gap-2.5 shadow-xs overflow-visible group';
-
-                            const badgeBg = info.color === 'rose'
-                                ? 'bg-rose-500/10 border-rose-500/20 text-rose-500'
-                                : (info.color === 'blue'
-                                    ? 'bg-blue-500/10 border-blue-500/20 text-blue-600'
-                                    : (info.color === 'emerald'
-                                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600'
-                                        : 'bg-clinic-primary/10 border-clinic-primary/20 text-clinic-primary'));
-
-                            const badgeHtml = `
-                                <div class="w-9 h-9 rounded-xl ${badgeBg} border flex flex-col items-center justify-center shrink-0">
-                                    <span class="text-[8px] font-black uppercase tracking-wider leading-none">${info.label}</span>
-                                    <span class="material-symbols-outlined text-[13px] mt-0.5">${info.icon}</span>
-                                </div>
-                            `;
-
-                            const detailsHtml = `
-                                <div class="flex-1 min-w-0 text-right">
-                                    <span class="text-xs font-bold text-clinic-text block truncate max-w-[120px]" title="${fileName}">${fileName}</span>
-                                    <span dir="ltr" class="text-[9px] font-mono text-clinic-muted block text-right mt-0.5">${fileSizeStr} • ${info.label}</span>
-                                </div>
-                            `;
-
-                            docBox.innerHTML = badgeHtml + detailsHtml;
-
-                            // Floating delete button
-                            const btnRemove = document.createElement('button');
-                            btnRemove.type = 'button';
-                            btnRemove.title = 'حذف هذا المستند';
-                            btnRemove.className = 'absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-slate-900/90 hover:bg-rose-600 text-white flex items-center justify-center shadow-xs cursor-pointer z-20 transition-all active:scale-90 border border-white/20';
-                            btnRemove.innerHTML = '<span class="material-symbols-outlined text-[12px]">close</span>';
-                            btnRemove.onclick = (e) => {
-                                e.stopPropagation();
-                                selectedAttachmentFiles.splice(index, 1);
-                                updateMediaTrayUI();
-                            };
-                            docBox.appendChild(btnRemove);
-
-                            mediaTrayItems.appendChild(docBox);
-                        }
-                    });
-                }
-
-                function handleIncomingFiles(fileList) {
-                    if (!fileList || fileList.length === 0) return;
-                    const incoming = Array.from(fileList);
-                    let addedCount = 0;
-                    incoming.forEach(file => {
-                        const alreadyExists = selectedAttachmentFiles.some(f =>
-                            f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
-                        );
-                        if (!alreadyExists) {
-                            selectedAttachmentFiles.push(file);
-                            addedCount++;
-                        }
-                    });
-                    if (addedCount > 0) {
-                        updateMediaTrayUI();
-                    }
-                }
-
-                if (btnGallery && directImgInput) {
-                    btnGallery.onclick = () => {
-                        directImgInput.value = '';
-                        directImgInput.click();
-                    };
-                    directImgInput.onchange = () => {
-                        if (directImgInput.files && directImgInput.files.length > 0) {
-                            handleIncomingFiles(directImgInput.files);
                         }
                     };
-                }
-
-                if (btnFiles && directDocInput) {
-                    btnFiles.onclick = () => {
-                        directDocInput.value = '';
-                        directDocInput.click();
-                    };
-                    directDocInput.onchange = () => {
-                        if (directDocInput.files && directDocInput.files.length > 0) {
-                            handleIncomingFiles(directDocInput.files);
-                        }
-                    };
-                }
-
-                if (btnClearMediaTray) {
-                    btnClearMediaTray.onclick = () => {
-                        selectedAttachmentFiles = [];
-                        updateMediaTrayUI();
-                        if (directImgInput) directImgInput.value = '';
-                        if (directDocInput) directDocInput.value = '';
-                    };
+                    parseStickersTwemoji();
+                    setTimeout(parseStickersTwemoji, 300);
                 }
 
                 // 🌟 Messenger Lightbox Handlers
-                window.openChatLightbox = function (url, title = 'صورة طبية', caption = '', time = '') {
+                window.openChatLightbox = async function (url, title = 'صورة طبية', caption = '', time = '') {
                     if (!lightboxWrapper || !lightboxImg) return;
-                    lightboxImg.src = url;
+                    lightboxWrapper.classList.remove('hidden');
+                    try {
+                        let dataUrl = url;
+                        if (!url || (!url.startsWith('blob:') && !url.startsWith('data:'))) {
+                            dataUrl = await getChatAttachmentDataUrl(url);
+                        }
+                        lightboxImg.src = dataUrl;
+                        if (lightboxDownload) {
+                            lightboxDownload.href = dataUrl;
+                            lightboxDownload.download = title || 'medical-image';
+                        }
+                    } catch (error) {
+                        if (window.showToast) window.showToast(error.message || 'تعذر عرض الصورة.', 'error');
+                        window.closeChatLightbox();
+                        return;
+                    }
                     if (lightboxTitle) lightboxTitle.textContent = title;
                     if (lightboxCaption) {
                         lightboxCaption.textContent = caption || '';
@@ -460,12 +648,10 @@
                         if (footer) footer.style.display = (caption || time) ? 'block' : 'none';
                     }
                     if (lightboxTime) lightboxTime.textContent = time || '';
-                    if (lightboxDownload) lightboxDownload.href = url;
                     isLightboxZoomed = false;
                     lightboxImg.style.transform = 'scale(1)';
                     lightboxImg.classList.remove('cursor-zoom-out');
                     lightboxImg.classList.add('cursor-zoom-in');
-                    lightboxWrapper.classList.remove('hidden');
                 };
 
                 window.closeChatLightbox = function () {
@@ -501,14 +687,41 @@
                     if (window.showToast) window.showToast('جاري بدء تنزيل المستند...', 'info');
 
                     try {
-                        let downloadUrl = url;
-                        if (url.startsWith('http://127.0.0.1') || url.startsWith('/')) {
+                        let blob = null;
+                        if (url.startsWith('blob:')) {
                             const res = await fetch(url);
-                            if (!res.ok) throw new Error('HTTP ' + res.status);
-                            const blob = await res.blob();
-                            downloadUrl = URL.createObjectURL(blob);
+                            blob = await res.blob();
+                        } else if (url.startsWith('data:')) {
+                            blob = dataUriToBlob(url);
+                        } else {
+                            try {
+                                const dataUrl = await getChatAttachmentDataUrl(url);
+                                if (dataUrl.startsWith('data:')) {
+                                    blob = dataUriToBlob(dataUrl);
+                                } else if (dataUrl.startsWith('blob:')) {
+                                    const res = await fetch(dataUrl);
+                                    blob = await res.blob();
+                                }
+                            } catch (jsonErr) {
+                                console.warn('JSON attachment fetch failed, falling back to direct stream:', jsonErr);
+                            }
+
+                            if (!blob) {
+                                const safeUrl = new URL(url, window.location.href);
+                                safeUrl.searchParams.delete('format');
+                                safeUrl.searchParams.set('download', '1');
+                                const binaryRes = await fetch(safeUrl.toString(), {
+                                    headers: getChatHeaders(),
+                                    credentials: 'same-origin'
+                                });
+                                if (!binaryRes.ok) throw new Error('تعذر تحميل الملف من الخادم (' + binaryRes.status + ')');
+                                blob = await binaryRes.blob();
+                            }
                         }
 
+                        if (!blob) throw new Error('تعذر تجهيز الملف للتنزيل.');
+
+                        const downloadUrl = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = downloadUrl;
                         a.download = filename || 'medical-document.pdf';
@@ -517,12 +730,12 @@
                         document.body.removeChild(a);
 
                         if (downloadUrl.startsWith('blob:')) {
-                            setTimeout(() => URL.revokeObjectURL(downloadUrl), 3000);
+                            setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
                         }
-                        if (window.showToast) window.showToast('تم تحميل المستند بنجاح.', 'success');
+                        if (window.showToast) window.showToast('تم تحميل المستند وحفظه بنجاح.', 'success');
                     } catch (err) {
                         console.error('Direct download error:', err);
-                        window.open(url, '_blank');
+                        if (window.showToast) window.showToast(err.message || 'تعذر تنزيل الملف.', 'error');
                     }
                 };
 
@@ -548,9 +761,17 @@
                 // 🌟 Auto-expanding Textarea Handlers (Multiline Messenger Support)
                 if (chatInput) {
                     chatInput.addEventListener('input', function () {
+                        const keepMessagesPinned = scrollContainer && (scrollContainer.scrollHeight - scrollContainer.clientHeight - scrollContainer.scrollTop <= 120);
                         this.style.height = 'auto';
-                        this.style.height = Math.min(this.scrollHeight, 112) + 'px';
+                        this.style.height = Math.min(this.scrollHeight, 96) + 'px';
+                        updateSendButtonMode();
+                        if (keepMessagesPinned) {
+                            requestAnimationFrame(() => {
+                                if (scrollContainer) scrollContainer.scrollTop = scrollContainer.scrollHeight;
+                            });
+                        }
                     });
+                    chatInput.addEventListener('focus', () => stickerPanel?.classList.add('hidden'));
 
                     chatInput.addEventListener('keydown', function (e) {
                         if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) {
@@ -574,6 +795,7 @@
                 }
 
                 async function startRecording() {
+                    chatInput?.blur();
                     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
                         if (window.showToast) window.showToast('تسجيل الصوت غير مدعوم على هذا المتصفح أو الجهاز.', 'error');
                         return;
@@ -673,7 +895,6 @@
                     if (window.showToast) window.showToast('تم إلغاء التسجيل الصوتي.', 'info');
                 }
 
-                if (btnVoice) btnVoice.onclick = startRecording;
                 if (btnCancelRecording) btnCancelRecording.onclick = cancelRecording;
                 if (btnSendRecording) btnSendRecording.onclick = stopAndSendRecording;
 
@@ -696,8 +917,10 @@
                             if (!blob) throw new Error('Could not convert data URI to blob');
                             arrayBuffer = await blob.arrayBuffer();
                         } else {
-                            const res = await fetch(rawSrc);
-                            arrayBuffer = await res.arrayBuffer();
+                            const safeDataUrl = await getChatAttachmentDataUrl(rawSrc);
+                            const blob = dataUriToBlob(safeDataUrl);
+                            if (!blob) throw new Error('Could not convert protected audio data to blob');
+                            arrayBuffer = await blob.arrayBuffer();
                         }
 
                         const audioBuffer = await activeWebAudioContext.decodeAudioData(arrayBuffer);
@@ -759,15 +982,32 @@
                         container.appendChild(audio);
                     }
 
-                    // Convert data URI to native in-memory Blob URL for HTML5 Audio
-                    let resolvedUrl = audioSrc;
+                    // Convert safe data URI to a native in-memory Blob URL for HTML5 Audio.
+                    let audioLoadPromise = null;
+                    let resolvedUrl = '';
                     if (audioSrc.startsWith('data:')) {
                         const blob = dataUriToBlob(audioSrc);
                         if (blob) {
                             resolvedUrl = URL.createObjectURL(blob);
                         }
                     }
-                    audio.src = resolvedUrl;
+                    if (resolvedUrl) audio.src = resolvedUrl;
+
+                    function ensureVoiceAudioLoaded() {
+                        if (resolvedUrl) return Promise.resolve();
+                        if (!audioLoadPromise) {
+                            audioLoadPromise = getChatAttachmentDataUrl(audioSrc).then(dataUrl => {
+                                const blob = dataUriToBlob(dataUrl);
+                                if (!blob) throw new Error('تعذر تجهيز التسجيل الصوتي.');
+                                resolvedUrl = URL.createObjectURL(blob);
+                                audio.src = resolvedUrl;
+                            }).catch(error => {
+                                audioLoadPromise = null;
+                                throw error;
+                            });
+                        }
+                        return audioLoadPromise;
+                    }
 
                     let isPlayingThis = false;
 
@@ -793,6 +1033,13 @@
                         e.preventDefault();
                         e.stopPropagation();
 
+                        try {
+                            await ensureVoiceAudioLoaded();
+                        } catch (error) {
+                            if (window.showToast) window.showToast(error.message || 'تعذر تحميل التسجيل الصوتي.', 'error');
+                            return;
+                        }
+
                         if (isPlayingThis) {
                             stopAllAudios();
                             resetThisUI();
@@ -810,8 +1057,8 @@
                         } catch (html5Err) {
                             console.warn('HTML5 Audio blob play rejected, trying direct data URI:', html5Err);
                             try {
-                                if (audio.src !== audioSrc) {
-                                    audio.src = audioSrc;
+                                if (resolvedUrl) {
+                                    audio.src = resolvedUrl;
                                     await audio.play();
                                     return;
                                 }
@@ -891,49 +1138,83 @@
                 }
 
                 initAllVoicePlayers();
+                loadChatAttachmentMedia(scrollContainer || document);
+                if (window.twemoji && messagesStream) {
+                    try {
+                        window.twemoji.parse(messagesStream, { folder: 'svg', ext: '.svg' });
+                    } catch (e) {}
+                }
 
                 // 🌟 Send Message Function (Supports Multiline, Multiple Images, Audio)
                 async function sendMessage({ text = '', file = null, files = null, type = 'text', duration = null } = {}) {
                     const filesToSend = files && files.length > 0 ? files : (file ? [file] : []);
                     if (!text.trim() && filesToSend.length === 0) return;
+                    if (isSendingMessage) return;
+                    isSendingMessage = true;
+                    if (window.__chatPollInterval) {
+                        clearTimeout(window.__chatPollInterval);
+                        window.__chatPollInterval = null;
+                    }
                     if (btnSend) btnSend.disabled = true;
 
-                    const headers = getChatHeaders();
-                    headers['Content-Type'] = 'application/json';
-
-                    let payload = {
-                        message: text.trim() || null,
-                        type: type,
-                        duration: duration || null
-                    };
-
-                    if (filesToSend.length > 0) {
-                        try {
-                            const base64List = await Promise.all(filesToSend.map(f => fileToBase64(f)));
-                            payload.attachments = filesToSend.map((f, i) => ({
-                                data: base64List[i],
-                                name: f.name || (type === 'voice' ? `voice-note-${Date.now()}.webm` : 'attachment.bin'),
-                                size: `${Math.ceil(f.size / 1024)} KB`
-                            }));
-                            payload.attachment_data = base64List[0];
-                            payload.attachment_name = filesToSend[0].name || (type === 'voice' ? `voice-note-${Date.now()}.webm` : 'attachment.bin');
-                            payload.attachment_size = `${Math.ceil(filesToSend[0].size / 1024)} KB`;
-                        } catch (readErr) {
-                            console.error('File read error:', readErr);
-                            if (window.showToast) window.showToast('تعذر قراءة الملف المرفق.', 'error');
-                            if (btnSend) btnSend.disabled = false;
-                            return;
-                        }
-                    }
-
                     try {
-                        const response = await fetch('{{ route("mobile.telehealth.chat.send") }}', {
+                        if (!convId) {
+                            const startResponse = await fetch('/api/v1/chat/conversations', {
+                                method: 'POST',
+                                headers: { ...getChatApiHeaders(), 'Content-Type': 'application/json' },
+                                credentials: 'omit',
+                                body: JSON.stringify({}),
+                            });
+                            const startData = await startResponse.json().catch(() => ({}));
+                            if (!startResponse.ok || !startData.success || !startData.data?.id) {
+                                throw new Error(startData.message || 'تعذر فتح محادثة العيادة.');
+                            }
+                            convId = startData.data.id;
+                        }
+
+                        const headers = getChatApiHeaders();
+                        headers['Content-Type'] = 'application/json';
+                        const payload = {
+                            message: text.trim() || null,
+                            type,
+                            duration: duration || null,
+                        };
+                        if (filesToSend.length > 0) {
+                            payload.attachments = await Promise.all(filesToSend.map(async (attachment, index) => ({
+                                data: await fileToBase64(attachment),
+                                name: attachment.name || (type === 'voice' ? `voice-note-${Date.now()}-${index + 1}.webm` : `attachment-${index + 1}`),
+                                size: `${Math.ceil((attachment.size || 0) / 1024)} KB`,
+                            })));
+                        }
+
+                        if (filesToSend.length > 0) {
+                            filesToSend.forEach((file, index) => {
+                                const isVoice = type === 'voice' || file.type.startsWith('audio/') || file.name.startsWith('voice-note-');
+                                const isVid = !isVoice && (file.type.startsWith('video/') || /\.(mp4|webm|mov|3gp|mkv)$/i.test(file.name));
+                                const localUrl = URL.createObjectURL(file);
+                                appendMessage({
+                                    id: 'local-' + Date.now() + '-' + index,
+                                    sender: 'patient',
+                                    text: index === 0 ? (text || null) : null,
+                                    type: isVoice ? 'voice' : (isVid ? 'video' : 'attachment'),
+                                    filename: file.name,
+                                    filesize: formatFileSize(file.size),
+                                    attachment_url: localUrl,
+                                    duration: duration,
+                                    is_optimistic: true,
+                                    time: 'الآن'
+                                });
+                            });
+                            scrollToBottom(true);
+                        }
+
+                        const response = await fetch(`/api/v1/chat/conversations/${encodeURIComponent(convId)}/messages`, {
                             method: 'POST',
                             headers,
-                            credentials: 'same-origin',
+                            credentials: 'omit',
                             body: JSON.stringify(payload)
                         });
-                        const data = await response.json();
+                        const data = await response.json().catch(() => ({}));
                         if (!response.ok || !data.success) {
                             let errorMsg = data.message || 'تعذر إرسال الرسالة.';
                             if (data.errors && typeof data.errors === 'object') {
@@ -945,58 +1226,88 @@
                             throw new Error(errorMsg);
                         }
 
-                        if (data.conversation_id) {
-                            convId = data.conversation_id;
-                        }
+                        const apiMessages = Array.isArray(data.messages)
+                            ? data.messages
+                            : (data.data?.messages || (data.data ? [data.data] : []));
+                        const uiMessages = apiMessages.map(msg => ({
+                            id: msg.id,
+                            sender: msg.sender_type === 'patient' ? 'patient' : 'clinic',
+                            text: msg.message,
+                            type: msg.type,
+                            filename: msg.file_name,
+                            filesize: msg.file_size,
+                            duration: msg.duration,
+                            attachment_url: msg.attachment_url,
+                            time: msg.created_at ? new Date(msg.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن',
+                        }));
 
-                        if (data.messages && Array.isArray(data.messages) && data.messages.length > 0) {
-                            data.messages.forEach(msg => {
+                        if (uiMessages.length > 0) {
+                            uiMessages.forEach(msg => {
                                 if (msg.id && msg.id > lastMessageId) lastMessageId = msg.id;
                                 appendMessage(msg);
                             });
-                        } else if (data.message && data.message.id) {
-                            if (data.message.id > lastMessageId) lastMessageId = data.message.id;
-                            appendMessage(data.message);
                         } else {
                             appendMessage({ text, type, duration });
                         }
 
-                        // Reset input and clear media tray
-                        selectedAttachmentFiles = [];
-                        updateMediaTrayUI();
-                        if (directImgInput) directImgInput.value = '';
-                        if (directDocInput) directDocInput.value = '';
-                        if (chatInput) {
+                        // Reset input and clear files
+                        if (filesToSend.length > 0) {
+                            if (directDocInput) directDocInput.value = '';
+                            if (directImageInput) directImageInput.value = '';
+                            if (directVideoInput) directVideoInput.value = '';
+                            if (directCameraInput) directCameraInput.value = '';
+                        }
+                        if (chatInput && type !== 'sticker') {
                             chatInput.value = '';
                             chatInput.style.height = 'auto';
+                            chatInput.scrollTop = 0;
+                            chatInput.dispatchEvent(new Event('input', { bubbles: true }));
                         }
                     } catch (error) {
                         if (window.showToast) window.showToast(error.message || 'تعذر إرسال الرسالة.', 'error');
-                        throw error;
+                        return false;
                     } finally {
+                        isSendingMessage = false;
                         if (btnSend) btnSend.disabled = false;
+                        updateSendButtonMode();
+                        scheduleChatPolling(5000);
                     }
                 }
 
                 function sendTextMessage() {
-                    if (selectedAttachmentFiles.length > 0) {
-                        const caption = chatInput ? chatInput.value.trim() : '';
-                        sendMessage({ files: selectedAttachmentFiles, text: caption, type: 'attachment' });
-                    } else if (chatInput && chatInput.value.trim()) {
+                    if (chatInput && chatInput.value.trim()) {
                         sendMessage({ text: chatInput.value.trim(), type: 'text' });
                     }
                 }
 
-                if (btnSend) btnSend.onclick = sendTextMessage;
+                if (btnSend) btnSend.onclick = () => {
+                    if (chatInput?.value.trim()) {
+                        sendTextMessage();
+                    } else {
+                        startRecording();
+                    }
+                };
+                updateSendButtonMode();
 
                 // 🌟 Append Dynamic Message Bubble
                 function appendMessage(message, fromClinic = false) {
                     if (message.id && document.getElementById(`patient-msg-${message.id}`)) {
                         return;
                     }
+                    if (message.id && typeof message.id === 'number') {
+                        const pendingOptimistic = messagesStream?.querySelector(`[data-optimistic-filename="${CSS.escape(message.filename || '')}"]`);
+                        if (pendingOptimistic) {
+                            pendingOptimistic.id = `patient-msg-${message.id}`;
+                            pendingOptimistic.removeAttribute('data-optimistic-filename');
+                            return;
+                        }
+                    }
                     const isPatient = !fromClinic && message.sender !== 'clinic' && message.sender !== 'staff' && message.sender !== 'doctor';
                     const row = document.createElement('div');
                     if (message.id) row.id = `patient-msg-${message.id}`;
+                    if (message.is_optimistic && message.filename) {
+                        row.dataset.optimisticFilename = message.filename;
+                    }
                     row.className = `flex items-end ${isPatient ? 'justify-start mr-auto' : 'justify-end ml-auto'} gap-2 max-w-[88%] select-none animate-fadeIn`;
 
                     if (!isPatient) {
@@ -1013,7 +1324,19 @@
 
                     const attachmentUrl = message.attachment_url || message.url;
 
-                    if (message.type === 'voice' && attachmentUrl) {
+                    if (message.type === 'sticker' && message.text) {
+                        const sticker = document.createElement('div');
+                        sticker.className = 'text-5xl leading-none text-center py-1 sticker-bubble';
+                        sticker.setAttribute('role', 'img');
+                        sticker.setAttribute('aria-label', 'ملصق');
+                        sticker.textContent = message.text;
+                        bubble.appendChild(sticker);
+                        if (window.twemoji) {
+                            try {
+                                window.twemoji.parse(sticker, { folder: 'svg', ext: '.svg' });
+                            } catch (e) {}
+                        }
+                    } else if ((message.type === 'voice' || (message.filename && message.filename.startsWith('voice-note-'))) && attachmentUrl) {
                         const formattedTotal = message.duration ? formatTimer(parseInt(message.duration, 10)) : '00:00';
                         const playerWrapper = document.createElement('div');
                         playerWrapper.className = 'custom-voice-player flex items-center gap-2.5 py-1 min-w-[210px] max-w-full';
@@ -1060,7 +1383,8 @@
                         initVoicePlayer(playerWrapper);
                     } else if (attachmentUrl) {
                         const filename = message.filename || '';
-                        const isVideo = message.type === 'video' || /\.(mp4|webm|mov|3gp|mkv)$/i.test(filename) || (attachmentUrl && attachmentUrl.startsWith('data:video/'));
+                        const isVoice = message.type === 'voice' || filename.startsWith('voice-note-');
+                        const isVideo = !isVoice && (message.type === 'video' || /\.(mp4|webm|mov|3gp|mkv)$/i.test(filename) || (attachmentUrl && attachmentUrl.startsWith('data:video/')));
                         const isImage = /\.(jpe?g|png|gif|webp|svg)$/i.test(filename) || (attachmentUrl && attachmentUrl.startsWith('data:image/'));
                         const isPdf = /\.pdf$/i.test(filename) || (attachmentUrl && attachmentUrl.includes('.pdf'));
                         const isDoc = /\.(doc|docx)$/i.test(filename);
@@ -1068,27 +1392,82 @@
 
                         if (isVideo) {
                             const videoBox = document.createElement('div');
-                            videoBox.className = 'relative rounded-2xl overflow-hidden max-w-full bg-black/80 my-1 shadow-xs border border-white/10';
-                            videoBox.innerHTML = `<video src="${attachmentUrl}" controls playsinline preload="metadata" class="max-h-72 w-full rounded-2xl object-contain"></video>`;
+                            videoBox.className = 'chat-video-card relative group rounded-2xl overflow-hidden max-h-64 max-w-[270px] bg-slate-900/90 my-1 shadow-md border border-white/20 cursor-pointer select-none';
+                            videoBox.dataset.chatVideoUrl = attachmentUrl;
+                            videoBox.dataset.chatVideoFilename = filename || 'video.mp4';
+
+                            const videoEl = document.createElement('video');
+                            videoEl.playsInline = true;
+                            videoEl.preload = 'metadata';
+                            videoEl.className = 'w-full max-h-64 object-cover rounded-2xl block';
+                            if (attachmentUrl.startsWith('blob:') || attachmentUrl.startsWith('data:')) {
+                                videoEl.src = attachmentUrl;
+                            } else {
+                                videoEl.dataset.chatAttachmentSrc = attachmentUrl;
+                                loadChatAttachmentElement(videoEl);
+                            }
+                            videoBox.appendChild(videoEl);
+
+                            const playOverlay = document.createElement('div');
+                            playOverlay.className = 'chat-video-play-overlay absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/15 transition-opacity duration-200';
+                            playOverlay.innerHTML = `
+                                <div class="w-12 h-12 rounded-full bg-black/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center shadow-lg group-active:scale-90 transition-transform">
+                                    <span class="material-symbols-outlined text-[28px] ms-0.5">play_arrow</span>
+                                </div>
+                            `;
+                            videoBox.appendChild(playOverlay);
+
+                            const durationTag = document.createElement('div');
+                            durationTag.className = 'absolute bottom-2 start-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-white text-[10px] font-mono flex items-center gap-1 border border-white/10 pointer-events-none';
+                            const durText = message.duration ? formatTimer(message.duration) : 'فيديو';
+                            durationTag.innerHTML = `
+                                <span class="material-symbols-outlined text-[13px] text-amber-400">videocam</span>
+                                <span>${durText}</span>
+                            `;
+                            videoBox.appendChild(durationTag);
+
                             bubble.appendChild(videoBox);
                         } else if (isImage) {
                             const imgCard = document.createElement('div');
-                            imgCard.className = 'relative group rounded-xl overflow-hidden border border-white/20 cursor-pointer max-w-full bg-black/10';
+                            imgCard.className = 'relative group rounded-2xl overflow-hidden border border-white/20 cursor-pointer max-w-full bg-slate-900/30 min-h-[160px] min-w-[200px] flex items-center justify-center';
                             imgCard.onclick = () => {
                                 window.openChatLightbox && window.openChatLightbox(attachmentUrl, filename || 'صورة طبية', message.text || '', message.time || '');
                             };
+
+                            const skeleton = document.createElement('div');
+                            skeleton.className = 'chat-img-skeleton absolute inset-0 flex flex-col items-center justify-center text-white/60 bg-white/5 animate-pulse transition-opacity duration-300 pointer-events-none';
+                            skeleton.innerHTML = `
+                                <span class="material-symbols-outlined text-[28px] opacity-60">image</span>
+                                <span class="text-[9px] font-bold mt-1 text-white/70">جاري التحميل...</span>
+                            `;
+                            imgCard.appendChild(skeleton);
+
                             const img = document.createElement('img');
-                            img.src = attachmentUrl;
                             img.alt = filename || 'صورة طبية';
-                            img.loading = 'lazy';
-                            img.className = 'max-w-full rounded-xl max-h-56 object-cover transition-transform duration-200 group-hover:scale-102';
+                            img.className = 'w-full rounded-2xl max-h-72 object-cover transition-opacity duration-300 opacity-0 relative z-10';
+
+                            img.onload = () => {
+                                img.classList.remove('opacity-0');
+                                skeleton.remove();
+                                imgCard.classList.remove('min-h-[160px]', 'min-w-[200px]');
+                            };
+                            img.onerror = () => {
+                                skeleton.innerHTML = `
+                                    <span class="material-symbols-outlined text-[24px] text-rose-400">broken_image</span>
+                                    <span class="text-[9px] font-bold mt-1 text-rose-300">تعذر عرض الصورة</span>
+                                `;
+                            };
+
+                            if (attachmentUrl.startsWith('blob:') || attachmentUrl.startsWith('data:')) {
+                                img.src = attachmentUrl;
+                                img.classList.remove('opacity-0');
+                                skeleton.remove();
+                                imgCard.classList.remove('min-h-[160px]', 'min-w-[200px]');
+                            } else {
+                                img.dataset.chatAttachmentSrc = attachmentUrl;
+                                loadChatAttachmentElement(img);
+                            }
                             imgCard.appendChild(img);
-
-                            const zoomBadge = document.createElement('span');
-                            zoomBadge.className = 'absolute bottom-2 left-2 w-6 h-6 rounded-lg bg-black/50 text-white flex items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity';
-                            zoomBadge.innerHTML = '<span class="material-symbols-outlined text-[15px]">zoom_in</span>';
-                            imgCard.appendChild(zoomBadge);
-
                             bubble.appendChild(imgCard);
                         } else {
                             const docCard = document.createElement('div');
@@ -1099,24 +1478,41 @@
                             const badgeColor = isPdf ? 'bg-rose-500 text-white' : (isDoc ? 'bg-blue-600 text-white' : (isXls ? 'bg-emerald-600 text-white' : 'bg-clinic-primary text-white'));
                             const badgeText = isPdf ? 'PDF' : (isDoc ? 'DOC' : (isXls ? 'XLS' : 'FILE'));
                             const badgeIcon = isPdf ? 'picture_as_pdf' : 'description';
-                            docCard.innerHTML = `
-                                <div class="w-10 h-10 rounded-xl ${badgeColor} flex flex-col items-center justify-center shrink-0 shadow-2xs">
-                                    <span class="text-[9px] font-black uppercase tracking-wider leading-none">${badgeText}</span>
-                                    <span class="material-symbols-outlined text-[14px] mt-0.5">${badgeIcon}</span>
-                                </div>
-                                <span class="min-w-0 text-right flex-1">
-                                    <span class="text-xs font-bold block truncate max-w-[190px]">${filename || 'مستند طبي'}</span>
-                                    <span dir="ltr" class="text-[9.5px] font-mono opacity-80 block text-right mt-0.5">${message.filesize || ''} • انقر للتنزيل</span>
-                                </span>
-                                <button type="button" class="w-8 h-8 rounded-xl ${isPatient ? 'bg-white/25 hover:bg-white/35 text-white' : 'bg-clinic-primary text-white hover:bg-clinic-primary-hover'} flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-2xs" title="تنزيل المستند">
-                                    <span class="material-symbols-outlined text-[17px]">download</span>
-                                </button>
-                            `;
+                            const badge = document.createElement('div');
+                            badge.className = `w-10 h-10 rounded-xl ${badgeColor} flex flex-col items-center justify-center shrink-0 shadow-2xs`;
+                            const badgeLabel = document.createElement('span');
+                            badgeLabel.className = 'text-[9px] font-black uppercase tracking-wider leading-none';
+                            badgeLabel.textContent = badgeText;
+                            const badgeSymbol = document.createElement('span');
+                            badgeSymbol.className = 'material-symbols-outlined text-[14px] mt-0.5';
+                            badgeSymbol.textContent = badgeIcon;
+                            badge.append(badgeLabel, badgeSymbol);
+
+                            const details = document.createElement('span');
+                            details.className = 'min-w-0 text-right flex-1';
+                            const fileNameLabel = document.createElement('span');
+                            fileNameLabel.className = 'text-xs font-bold block truncate max-w-[190px]';
+                            fileNameLabel.textContent = filename || 'مستند طبي';
+                            const fileMeta = document.createElement('span');
+                            fileMeta.dir = 'ltr';
+                            fileMeta.className = 'text-[9.5px] font-mono opacity-80 block text-right mt-0.5';
+                            fileMeta.textContent = `${message.filesize || ''} • انقر للتنزيل`;
+                            details.append(fileNameLabel, fileMeta);
+
+                            const downloadButton = document.createElement('button');
+                            downloadButton.type = 'button';
+                            downloadButton.className = `w-8 h-8 rounded-xl ${isPatient ? 'bg-white/25 hover:bg-white/35 text-white' : 'bg-clinic-primary text-white hover:bg-clinic-primary-hover'} flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-2xs`;
+                            downloadButton.title = 'تنزيل المستند';
+                            const downloadIcon = document.createElement('span');
+                            downloadIcon.className = 'material-symbols-outlined text-[17px]';
+                            downloadIcon.textContent = 'download';
+                            downloadButton.appendChild(downloadIcon);
+                            docCard.append(badge, details, downloadButton);
                             bubble.appendChild(docCard);
                         }
                     }
 
-                    if (message.text) {
+                    if (message.text && message.type !== 'sticker') {
                         const text = document.createElement('p');
                         text.className = `text-xs font-medium leading-relaxed whitespace-pre-wrap break-words ${isPatient ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`;
                         text.textContent = message.text;
@@ -1133,12 +1529,32 @@
 
                     row.appendChild(bubble);
                     if (messagesStream) messagesStream.appendChild(row);
-                    scrollToBottom();
+                    loadChatAttachmentMedia(row);
+                    scrollToBottom(!fromClinic);
+                }
+
+                // Poll sequentially. NativePHP classic mode can take several
+                // seconds per request; setInterval caused overlapping requests
+                // to queue ahead of user sends on Android.
+                let chatPollInFlight = false;
+
+                function scheduleChatPolling(delay = 20000) {
+                    if (!document.getElementById('chat-screen-root')) return;
+                    if (window.__chatPollInterval) clearTimeout(window.__chatPollInterval);
+                    window.__chatPollInterval = setTimeout(() => {
+                        window.__chatPollInterval = null;
+                        pollNewMessages();
+                    }, delay);
                 }
 
                 // 🌟 Incremental Polling for New Messages
                 async function pollNewMessages() {
-                    if (!convId) return;
+                    if (!document.getElementById('chat-screen-root') || !convId) return;
+                    if (chatPollInFlight || isSendingMessage || document.visibilityState === 'hidden') {
+                        scheduleChatPolling(document.visibilityState === 'hidden' ? 30000 : 5000);
+                        return;
+                    }
+                    chatPollInFlight = true;
                     try {
                         const url = `{{ route('mobile.telehealth.chat.messages') }}?conversation_id=${convId}&after_id=${lastMessageId}`;
                         const res = await fetch(url, {
@@ -1157,10 +1573,13 @@
                         }
                     } catch (e) {
                         // Silently ignore temporary network glitches
+                    } finally {
+                        chatPollInFlight = false;
+                        scheduleChatPolling(document.visibilityState === 'hidden' ? 30000 : 15000);
                     }
                 }
 
-                window.__chatPollInterval = setInterval(pollNewMessages, 2500);
+                scheduleChatPolling(20000);
 
                 // 🌟 Real-time WebSocket / Echo Integration
                 function initPatientEcho() {
@@ -1182,7 +1601,7 @@
                                             filename: data.message.file_name,
                                             filesize: data.message.file_size,
                                             duration: data.message.duration,
-                                            attachment_url: data.message.attachment_url || (data.message.attachment_path ? '/images/' + data.message.attachment_path : null),
+                                            attachment_url: data.message.attachment_path ? '/mobile/telehealth/chat/attachments/' + data.message.id + '?inline=1' : null,
                                             time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
                                         }, true);
                                     }

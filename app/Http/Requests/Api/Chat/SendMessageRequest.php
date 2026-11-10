@@ -17,14 +17,14 @@ class SendMessageRequest extends FormRequest
     {
         return [
             // نوع الرسالة: نصي أو فويس أو مرفق
-            'type' => ['nullable', 'string', 'in:text,voice,attachment'],
+            'type' => ['nullable', 'string', 'in:text,voice,attachment,video,sticker'],
 
             // نص الرسالة: مطلوب فقط إذا لم يتم إرفاق ملف أو فويس
             'message' => [
                 'nullable',
                 'string',
                 'max:5000',
-                'required_without:attachment',
+                'required_without_all:attachment,attachments,attachment_data',
             ],
 
             // الملف المرفق أو التسجيل الصوتي
@@ -33,12 +33,21 @@ class SendMessageRequest extends FormRequest
                 'nullable',
                 'file',
                 'max:25600', // 25 MB max
-                'required_without:message',
-                'mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,wav,ogg,aac,webm',
+                'required_without_all:message,attachments,attachment_data',
+                'mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,mov,avi,mkv,wav,ogg,oga,aac,3gp,3gpp,amr,webm,weba',
             ],
 
+            // JSON data URLs are used by NativePHP WebView where FormData file
+            // values are not preserved by the fetch bridge.
+            'attachment_data' => ['nullable', 'string', 'max:34952608'],
+            'attachment_name' => ['nullable', 'string', 'max:255'],
+            'attachments' => ['nullable', 'array', 'max:10', 'required_without_all:message,attachment,attachment_data'],
+            'attachments.*.data' => ['required', 'string', 'max:34952608'],
+            'attachments.*.name' => ['nullable', 'string', 'max:255'],
+            'attachments.*.size' => ['nullable', 'string', 'max:50'],
+
             // مدة التسجيل الصوتي بالثواني (اختياري، يرسله الفرونت مع الفويس)
-            'duration' => ['nullable', 'integer', 'min:1', 'max:7200'],
+            'duration' => ['nullable', 'integer', 'min:0', 'max:7200'],
         ];
     }
 
