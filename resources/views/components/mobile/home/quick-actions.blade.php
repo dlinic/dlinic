@@ -3,6 +3,8 @@
     'prescriptionCount' => 0,
     'labReportCount' => 0,
     'hasVideoEnabled' => true,
+    'hasStoreEnabled' => false,
+    'hasWaitlistEnabled' => false,
 ])
 
 {{--
@@ -55,8 +57,6 @@
                 <span class="text-[10px] text-clinic-muted block mt-0.5">مكالمة مرئية مع الطبيب</span>
             </div>
         </a>
-        @else
-        <a href="/mobile/telehealth/video-call" class="hidden" aria-hidden="true"></a>
         @endif
 
         <!-- 3. روشتاتي الطبية (Prescriptions) -->
@@ -91,6 +91,7 @@
             </div>
         </a>
 
+        @if ($hasStoreEnabled)
         <!-- 5. متجر مستلزمات العيادة (Clinic Medical Store - Full Width) -->
         <a href="/mobile/store" class="bg-gradient-to-l from-blue-600/15 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-blue-500/25 hover:border-blue-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
             <div class="flex items-center gap-3 min-w-0">
@@ -109,7 +110,9 @@
                 <span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">arrow_back</span>
             </div>
         </a>
+        @endif
 
+        @if ($hasWaitlistEnabled)
         <!-- 6. قائمة الانتظار الذكية (Smart VIP Waitlist - Full Width) -->
         <a href="/mobile/booking/waitlist" class="bg-gradient-to-l from-amber-500/10 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-amber-500/25 hover:border-amber-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
             <div class="flex items-center gap-3 min-w-0">
@@ -128,6 +131,7 @@
                 <span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">arrow_back</span>
             </div>
         </a>
+        @endif
 
     </div>
 </section>

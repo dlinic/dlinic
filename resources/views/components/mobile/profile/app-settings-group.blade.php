@@ -35,28 +35,6 @@
             </div>
         </a>
 
-        <!-- 2. أفراد العائلة والتابعين -->
-        <a href="/mobile/profile/family-members"
-           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
-            <div class="flex items-center gap-3 min-w-0">
-                <div
-                    class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 group-hover:scale-110 transition-transform">
-                    <span class="material-symbols-outlined text-[18px]">groups</span>
-                </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">أفراد العائلة والتابعين</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">حجز ومتابعة ملفات الأبناء والأسرة</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <span
-                    class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-mono">
-                    {{ $stats['family_members'] ?? 0 }} أفراد
-                </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
-            </div>
-        </a>
-
         <!-- 3. طرق الدفع والمحافظ الإلكترونية -->
         <a href="/mobile/profile/payment-methods"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">

@@ -32,11 +32,17 @@ class ClinicApp extends Model
         'rejection_reason',
         'build_logs',
         'build_artifacts',
+        'last_reported_version',
+        'last_reported_build_id',
+        'last_telemetry_ping_at',
+        'crash_reports_count',
     ];
 
     protected $casts = [
-        'build_number'    => 'integer',
-        'build_artifacts' => 'array',
+        'build_number'           => 'integer',
+        'build_artifacts'        => 'array',
+        'last_telemetry_ping_at' => 'datetime',
+        'crash_reports_count'    => 'integer',
     ];
 
     /**
@@ -45,5 +51,13 @@ class ClinicApp extends Model
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * Relationship: ClinicApp has many Crash Logs.
+     */
+    public function crashLogs()
+    {
+        return $this->hasMany(\App\Models\ClinicAppCrashLog::class, 'clinic_app_id');
     }
 }

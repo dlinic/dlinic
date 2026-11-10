@@ -29,13 +29,6 @@ class BookingFlowController extends Controller
         return view('mobile.booking.doctor-stories', compact('data'));
     }
 
-    public function homeVisit(): View
-    {
-        $data = $this->bookingFlowService->getHomeVisitData();
-
-        return view('mobile.booking.home-visit', compact('data'));
-    }
-
     public function payment(BookingFlowQueryRequest $request): View|\Illuminate\Http\RedirectResponse
     {
         $code = $request->validated('booking_code') ?? $request->validated('code');
@@ -95,6 +88,15 @@ class BookingFlowController extends Controller
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id > 0 ? $id : null);
         if (! $appointment) {
             return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+        }
+
+        // Live verification: Ensure electronic payments are active and configured for this clinic
+        $clinic = $appointment->clinic;
+        if ($method !== 'cash' && (! $clinic || ! $clinic->hasOnlinePaymentsEnabled())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'الدفع الإلكتروني غير متاح حالياً لهذه العيادة أو لم يتم ربط الحساب البنكي بعد. يرجى اختيار الدفع عند الوصول (كاش).',
+            ], 422);
         }
 
         if ($appointment->payment_status !== 'paid') {
@@ -158,11 +160,18 @@ class BookingFlowController extends Controller
         return view('mobile.booking.appointment-details', compact('data'));
     }
 
-    public function queueTracker(BookingFlowQueryRequest $request): View
+    public function queueTracker(BookingFlowQueryRequest $request): View|JsonResponse
     {
         $code = $request->validated('booking_code') ?? $request->validated('code');
         $id = $request->validated('appointment_id');
         $data = $this->bookingFlowService->getQueueTrackerData($code, $id ? (int) $id : null);
+
+        if ($request->wantsJson() || $request->has('ajax')) {
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+            ]);
+        }
 
         return view('mobile.booking.queue-tracker', compact('data'));
     }

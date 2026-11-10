@@ -13,6 +13,38 @@ class LiveChatScreenTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (class_exists(\App\Models\Feature::class) && \Illuminate\Support\Facades\Schema::hasTable('features')) {
+            $feature = \App\Models\Feature::firstOrCreate(['key' => 'video-consultations'], [
+                'name' => 'Video Consultations',
+                'is_active' => true,
+            ]);
+
+            Clinic::created(function ($clinic) use ($feature) {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_features')) {
+                    $clinic->features()->syncWithoutDetaching([$feature->id => [
+                        'is_enabled' => true,
+                        'is_active' => true,
+                        'price' => 0.00,
+                    ]]);
+                }
+            });
+
+            Clinic::all()->each(function ($clinic) use ($feature) {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_features')) {
+                    $clinic->features()->syncWithoutDetaching([$feature->id => [
+                        'is_enabled' => true,
+                        'is_active' => true,
+                        'price' => 0.00,
+                    ]]);
+                }
+            });
+        }
+    }
+
     /**
      * Test Live Chat Screen renders successfully without direct call buttons and with booking CTA.
      */

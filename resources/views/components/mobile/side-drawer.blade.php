@@ -5,6 +5,7 @@
     'patientAvatar' => 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
     'doctorName' => null,
     'activeTab' => 'home',
+    'clinic' => null,
 ])
 
 @php
@@ -15,6 +16,24 @@
             $doctorName = 'طبيب العيادة المعالج';
         }
     }
+
+    if (! $clinic) {
+        $clinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+    }
+    if (! $clinic) {
+        $resolvedClinicId = request('clinic_id')
+            ?? session('active_clinic_id')
+            ?? session(\App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY)
+            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null)
+            ?? (auth('staff')->check() ? auth('staff')->user()?->clinic_id : null);
+        if ($resolvedClinicId && is_numeric($resolvedClinicId)) {
+            $clinic = \App\Models\Clinic::find((int) $resolvedClinicId);
+        }
+    }
+    $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
+    $isTelehealthEnabled = $clinic ? ($clinic->hasFeature('video-consultations') || $clinic->hasVideoConsultationsEnabled()) : true;
+    $isStoreEnabled = $clinic ? $clinic->hasFeature('clinic-store') : true;
+    $isTrackerEnabled = $clinic ? $clinic->hasFeature('health-tracker') : true;
 @endphp
 
 {{--
@@ -119,7 +138,8 @@
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
-            <!-- 5. المحادثة والاستشارة الطبية الفورية -->
+            @if($isChatEnabled)
+            <!-- 5. المحادثة والاستشارة الطبية الفورية (Dynamic Feature Flag) -->
             <a href="/mobile/chat" class="group flex items-center justify-between p-2.5 rounded-2xl {{ $activeTab === 'chat' ? 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/25 shadow-xs' : 'bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs' }} transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl {{ $activeTab === 'chat' ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white' }} flex items-center justify-center transition-all shrink-0">
@@ -129,8 +149,10 @@
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
+            @endif
 
-            <!-- 6. بنك الأسئلة واستشر الطبيب -->
+            @if($isTelehealthEnabled)
+            <!-- 6. بنك الأسئلة واستشر الطبيب (Dynamic Feature Flag) -->
             <a href="/mobile/telehealth/qa" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
@@ -140,8 +162,10 @@
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
+            @endif
 
-            <!-- 7. متجر مستلزمات العيادة -->
+            @if($isStoreEnabled)
+            <!-- 7. متجر مستلزمات العيادة (Dynamic Feature Flag) -->
             <a href="/mobile/store" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/15 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center transition-all shrink-0">
@@ -151,6 +175,7 @@
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
+            @endif
 
             <!-- 5. التحاليل والفحوصات المخبرية -->
             <a href="/mobile/reports" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
@@ -163,7 +188,8 @@
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
-            <!-- 6. متابعة نمو وحرارة الطفل -->
+            @if($isTrackerEnabled)
+            <!-- 6. متابعة نمو وحرارة الطفل (Dynamic Feature Flag) -->
             <a href="/mobile/tracker" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
@@ -173,6 +199,7 @@
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
+            @endif
 
             <!-- 7. إرشادات تغذية الرضع والأطفال -->
             <a href="/mobile/nutrition" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
@@ -183,17 +210,6 @@
                     <span class="text-xs truncate">إرشادات تغذية الرضع والأطفال</span>
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
-            </a>
-
-            <!-- 8. طوارئ الأطفال SOS (Highlight) -->
-            <a href="/mobile/emergency" class="group flex items-center justify-between p-2.5 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 shadow-2xs transition-all duration-200">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-xs shrink-0 group-hover:scale-105 transition-transform">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">e911_emergency</span>
-                    </div>
-                    <span class="text-xs font-black truncate">طوارئ الأطفال والدعم العاجل</span>
-                </div>
-                <span class="material-symbols-outlined text-[16px] text-rose-500 shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
             <!-- 9. فروع ومواعيد العيادة -->

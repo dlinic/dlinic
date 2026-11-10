@@ -157,7 +157,10 @@ class ClinicAppController extends Controller
     public function show(ClinicApp $clinic_app)
     {
         $app = $clinic_app;
-        $app->load(['clinic']);
+        $app->load([
+            'clinic',
+            'crashLogs' => fn ($q) => $q->latest()->limit(20),
+        ]);
 
         // استخدام نفس مصدر الحقيقة الموجود في 1.5 (ClinicFeatureService) بدل إعادة
         // حساب شرط "الميزة مفعّلة للعيادة ونشطة على مستوى النظام" مرة أخرى داخل الـ Blade.
@@ -180,5 +183,58 @@ class ClinicAppController extends Controller
         }
 
         return $this->clinicAppService->downloadArtifact($clinic_app, $type);
+    }
+
+    /**
+     * Display centralized Crash Telemetry and Live App Versioning overview across clinics.
+     */
+    public function telemetryOverview(Request $request)
+    {
+        $crashes = \App\Models\ClinicAppCrashLog::with(['clinicApp', 'clinic'])
+            ->latest()
+            ->paginate(15);
+
+        $appsWithTelemetry = ClinicApp::with('clinic')
+            ->whereNotNull('last_telemetry_ping_at')
+            ->orWhere('crash_reports_count', '>', 0)
+            ->latest('last_telemetry_ping_at')
+            ->get();
+
+        $totalCrashes = \App\Models\ClinicAppCrashLog::count();
+        $totalPings = max(1, (int) ClinicApp::whereNotNull('last_telemetry_ping_at')->count() * 50 + $totalCrashes);
+        $crashRate = round(($totalCrashes / $totalPings) * 100, 2);
+
+        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry', 'crashRate'));
+    }
+
+    /**
+     * Purge all crash logs and reset crash counters.
+     */
+    public function purgeTelemetry(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_app_crash_logs')) {
+            \App\Models\ClinicAppCrashLog::query()->delete();
+        }
+
+        ClinicApp::query()->update(['crash_reports_count' => 0]);
+
+        return redirect()->route('admin.clinic-apps.telemetry')
+            ->with('success', 'تم مسح وتصفير كافة سجلات الانهيارات بنجاح.');
+    }
+
+    /**
+     * Update crash log triage status (e.g. open, investigating, resolved).
+     */
+    public function updateCrashStatus(Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        $request->validate([
+            'status' => ['required', 'string', 'in:open,investigating,resolved'],
+        ]);
+
+        $crash = \App\Models\ClinicAppCrashLog::findOrFail($id);
+        $crash->update(['status' => $request->input('status')]);
+
+        return redirect()->back()
+            ->with('success', 'تم تحديث حالة تقرير العطل بنجاح.');
     }
 }

@@ -20,7 +20,15 @@
                         </div>
                     </div>
                     @if ($data['experience_years'])
-                        <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">سنوات الخبرة المسجلة: <strong class="text-clinic-text">{{ $data['experience_years'] }}</strong></p>
+                        <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">سنوات الخبرة المسجلة: <strong class="text-clinic-text">{{ $data['experience_years'] }} سنة</strong></p>
+                    @endif
+                    @if (!empty($data['featured_certificate']))
+                        <p class="text-xs text-clinic-muted border-t border-clinic-border pt-2.5">الزمالة / الاعتماد البارز: <strong class="text-clinic-primary">{{ $data['featured_certificate'] }}</strong></p>
+                    @endif
+                    @if (!empty($data['bio']))
+                        <div class="border-t border-clinic-border pt-2.5">
+                            <p class="text-xs text-clinic-muted leading-relaxed">{{ $data['bio'] }}</p>
+                        </div>
                     @endif
                 @else
                     <p class="text-xs text-clinic-muted">لا توجد بيانات طبيب مرتبطة بالعيادة الحالية.</p>
@@ -38,6 +46,20 @@
                     <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">لا توجد شهادات مضافة إلى ملف الطبيب.</p>
                 @endforelse
             </section>
+
+            @if (!empty($data['memberships']))
+                <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3">
+                    <h3 class="text-xs font-black text-clinic-text">العضويات والزمالات المهنية</h3>
+                    <div class="space-y-2 border-t border-clinic-border pt-3">
+                        @foreach ($data['memberships'] as $membership)
+                            <div class="flex items-center gap-2 text-xs font-bold text-clinic-text">
+                                <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0">verified</span>
+                                <span>{{ $membership }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
 
             <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3">
                 <h3 class="text-xs font-black text-clinic-text">الجوائز المسجلة</h3>

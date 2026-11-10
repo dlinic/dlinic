@@ -25,13 +25,16 @@ import {
     requestNotificationPermission,
     initPushNotifications,
     registerDeviceTokenWithBackend,
-    removeDeviceTokenFromBackend
+    removeDeviceTokenFromBackend,
+    syncDeviceTokenOnAuth
 } from './services/notificationManager.js';
 import { initLoginPage } from './pages/loginPage.js';
 import { initRegisterPage } from './pages/registerPage.js';
 import { initGatewayPage } from './pages/gatewayPage.js';
 import { initWorkspaceSelectorPage } from './pages/workspaceSelectorPage.js';
 import { initScanWorkspaceQrPage } from './pages/scanWorkspaceQrPage.js';
+import { initTelemetry, sendTelemetryPing, reportCrash } from './services/telemetryReporter.js';
+import { initVersionChecker, checkAppVersion } from './services/versionChecker.js';
 
 function routeCurrentPage() {
     const path = window.location.pathname;
@@ -67,6 +70,11 @@ window.requestNotificationPermission = requestNotificationPermission;
 window.initPushNotifications = initPushNotifications;
 window.registerDeviceTokenWithBackend = registerDeviceTokenWithBackend;
 window.removeDeviceTokenFromBackend = removeDeviceTokenFromBackend;
+window.syncDeviceTokenOnAuth = syncDeviceTokenOnAuth;
+window.syncFcmDeviceToken = syncDeviceTokenOnAuth;
+window.sendTelemetryPing = sendTelemetryPing;
+window.reportCrash = reportCrash;
+window.checkAppVersion = checkAppVersion;
 
 // Automatically initialize core mobile systems on DOM Ready
 function setupGlobalMobileBehaviors() {
@@ -81,6 +89,19 @@ function setupGlobalMobileBehaviors() {
 
     // 1. Initialize Theme (Dark/Light mode & custom branding)
     initTheme();
+
+    // 1b. Initialize Version Telemetry & Crash Reporting
+    initTelemetry();
+
+    // 1c. Initialize App Version Verification & Force Update Policy
+    initVersionChecker();
+
+    // 1d. Automatically sync FCM device token if authenticated
+    try {
+        if (getAuthToken() || localStorage.getItem('myclinic_device_token')) {
+            syncDeviceTokenOnAuth();
+        }
+    } catch (_) {}
 
     // 2. Global Theme Toggle Button Handler (Resilient to InFrameNavigator DOM swaps)
     const updateThemeIcons = () => {

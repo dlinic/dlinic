@@ -22,7 +22,7 @@
             @foreach ($data['sections'] as $sec)
                 @php
                     $visibleFeatures = collect($sec['features'] ?? [])->reject(function ($feat) {
-                        return in_array($feat['key'] ?? '', ['home_visit', 'qa_bank', 'clinic_store', 'online_booking']);
+                        return in_array($feat['key'] ?? '', ['qa_bank', 'clinic_store', 'online_booking']);
                     });
                 @endphp
                 @if ($visibleFeatures->isEmpty())

@@ -50,3 +50,36 @@ Route::prefix('v1/telehealth/qa')->group(function () {
     Route::post('/faqs/{id}/view', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'incrementView'])->name('api.v1.telehealth.qa.faqs.view');
     Route::get('/my-questions', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'myQuestions'])->name('api.v1.telehealth.qa.my-questions');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Crash Telemetry API Ingestion (Mobile & Web Exception Reports)
+|--------------------------------------------------------------------------
+*/
+Route::post('v1/telemetry/crash', [\Modules\Clinic\Http\Controllers\ClinicAppConfigController::class, 'reportCrash'])->name('api.v1.telemetry.crash');
+
+/*
+|--------------------------------------------------------------------------
+| Mobile In-App Hero Banners API
+|--------------------------------------------------------------------------
+*/
+Route::get('v1/mobile/banners', function (\Illuminate\Http\Request $request) {
+    $clinicId = $request->query('clinic_id');
+    $banners = \App\Models\InAppBanner::active()
+        ->forClinic($clinicId ? (int) $clinicId : null)
+        ->ordered()
+        ->get();
+
+    return response()->json([
+        'success' => true,
+        'data'    => $banners,
+    ]);
+})->name('api.v1.mobile.banners');
+
+/*
+|--------------------------------------------------------------------------
+| Mobile App Versioning & Force Update Endpoint
+|--------------------------------------------------------------------------
+*/
+Route::get('v1/app/version-check', [\App\Http\Controllers\Api\AppVersionCheckController::class, 'check'])->name('api.v1.app.version-check');
+

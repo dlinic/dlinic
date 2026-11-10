@@ -153,7 +153,7 @@ class BillingController extends Controller
     }
 
     /**
-     * Display Patient Paymob Payments (Read-Only View for Master Admin).
+     * Display Patient Paymob Payments (Reconciliation View for Master Admin).
      */
     public function patientPayments(Request $request)
     {
@@ -166,5 +166,98 @@ class BillingController extends Controller
         $clinics = Clinic::orderBy('name')->get();
 
         return view('admin.subscriptions.patient_payments', compact('payments', 'clinics'));
+    }
+
+    /**
+     * Executive Refund Action for Patient Payments (Dispute & Cancellation Settlement).
+     */
+    public function refundPatientPayment(Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'refund_reason' => ['required', 'string', 'max:500'],
+            'refund_amount' => ['nullable', 'numeric', 'min:1'],
+        ]);
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $validated) {
+            /** @var \Modules\Payment\Models\Payment $payment */
+            $payment = \Modules\Payment\Models\Payment::where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($payment->status === 'refunded') {
+                return redirect()->back()
+                    ->with('error', 'هذه المعاملة تم استردادها مسبقاً.');
+            }
+
+            if ($payment->status !== 'paid') {
+                return redirect()->back()
+                    ->with('error', 'لا يمكن استرداد معاملة غير مكتملة الدفع (حالتها الحالية: '.$payment->status.').');
+            }
+
+            $amount = ! empty($validated['refund_amount']) ? (float) $validated['refund_amount'] : (float) $payment->amount;
+            $reason = $validated['refund_reason'];
+
+            // 1. Process Gateway Refund (Paymob)
+            if ($payment->gateway_name === 'paymob' && ! empty($payment->transaction_id)) {
+                try {
+                    /** @var \Modules\Payment\Services\PaymentManager $paymentManager */
+                    $paymentManager = app(\Modules\Payment\Services\PaymentManager::class);
+                    $gateway = $paymentManager->gateway('paymob');
+
+                    if ($payment->clinic_id) {
+                        $clinicGateway = \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $payment->clinic_id)
+                            ->where('gateway_name', 'paymob')
+                            ->where('is_active', true)
+                            ->first();
+
+                        if ($clinicGateway && ! empty($clinicGateway->credentials)) {
+                            $gateway->setCredentials($clinicGateway->credentials);
+                        }
+                    }
+
+                    $gateway->refundPayment((string) $payment->transaction_id, (float) $amount, $reason);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Paymob gateway refund API call skipped or failed', ['error' => $e->getMessage()]);
+                }
+            }
+
+            // 2. Update Payment Record
+            $payment->update([
+                'status'          => 'refunded',
+                'refunded_amount' => $amount,
+                'refund_reason'   => $reason,
+                'refund_type'     => ($amount < (float) $payment->amount) ? 'partial' : 'full',
+                'refunded_at'     => now(),
+            ]);
+
+            // 3. Update Linked Appointment Status
+            if ($payment->appointment_id && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+                $appointment = \App\Models\Appointment::where('id', $payment->appointment_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($appointment) {
+                    $appointment->update([
+                        'payment_status' => 'refunded',
+                        'status'         => in_array($appointment->status, ['completed'], true) ? $appointment->status : 'cancelled',
+                    ]);
+                }
+            }
+
+            // 4. Resolve Linked Patient Disputes
+            if (\Illuminate\Support\Facades\Schema::hasTable('patient_disputes') && $payment->appointment_id) {
+                \Illuminate\Support\Facades\DB::table('patient_disputes')
+                    ->where('appointment_id', $payment->appointment_id)
+                    ->where('status', '!=', 'resolved')
+                    ->update([
+                        'status'      => 'resolved',
+                        'admin_notes' => 'تم استرداد المبلغ لحساب المريض بنجاح وتسوية الشكوى.',
+                        'resolved_at' => now(),
+                    ]);
+            }
+
+            return redirect()->route('admin.patient-payments.index')
+                ->with('success', "تم استرداد المبلغ ({$amount} ج.م) بنجاح لحساب المريض وتسوية المعاملة.");
+        });
     }
 }

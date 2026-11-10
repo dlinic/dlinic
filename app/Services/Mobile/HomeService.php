@@ -109,10 +109,23 @@ class HomeService
             $prescriptionCount = 0;
         }
 
-        // 5. Build Formatted Data Structure
+        // 5. Resolve In-App Hero Banners
+        $banners = collect();
+        try {
+            if (Schema::hasTable('in_app_banners')) {
+                $banners = \App\Models\InAppBanner::active()
+                    ->forClinic($clinic?->id)
+                    ->ordered()
+                    ->get();
+            }
+        } catch (\Throwable $e) {
+        }
+
+        // 6. Build Formatted Data Structure
         return [
             'clinic' => $clinic,
             'patient' => $patient,
+            'banners' => $banners,
             'healthSummary' => ! empty($notes['demo_data_notice'])
                 ? $notes['demo_data_notice']
                 : 'ملخص البيانات المسجلة في ملفك لدى العيادة.',

@@ -10,6 +10,10 @@ class ClinicStaff extends \Modules\Clinic\Models\ClinicStaff
             return str_starts_with($this->avatar, 'http') ? $this->avatar : asset(ltrim($this->avatar, '/'));
         }
 
-        return asset('images/doctors/dr_sara_portrait.png');
+        if ($this->staff_type === 'doctor') {
+            return asset('images/doctors/dr_sara_portrait.png');
+        }
+
+        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
     }
 }

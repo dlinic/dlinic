@@ -87,12 +87,6 @@
                 :defaultName="$defaultName ?? ''"
                 :defaultPhone="$defaultPhone ?? ''"
             />
-            @if (($visitType ?? 'in_clinic') === 'home_visit')
-                <label class="block space-y-1.5 text-xs font-black text-clinic-text" for="booking-visit-address">
-                    <span>عنوان الزيارة المنزلية <span class="text-rose-500">*</span></span>
-                    <textarea id="booking-visit-address" rows="2" maxlength="1000" required class="w-full rounded-2xl border border-clinic-border bg-clinic-card p-3 text-xs font-medium text-clinic-text" placeholder="المدينة، الشارع، رقم العقار والشقة"></textarea>
-                </label>
-            @endif
 
             <!-- 🔹 Step 2 Prev Action Button (Only if returning to Step 1 is available) -->
             @if ($hasStep1)

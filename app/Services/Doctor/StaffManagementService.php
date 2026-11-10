@@ -24,7 +24,11 @@ class StaffManagementService
     {
         $query = ClinicStaff::where('clinic_id', $doctor->clinic_id)
             ->where('staff_type', '!=', 'doctor')
-            ->with(['role.permissions', 'branches']);
+            ->with([
+                'role.permissions',
+                'branches',
+                'schedules' => fn ($q) => $q->where('is_active', true)->orderBy('day_of_week')->orderBy('start_time'),
+            ]);
 
         if ($request->filled('search')) {
             $search = trim((string) $request->search);
@@ -79,7 +83,11 @@ class StaffManagementService
     public function showStaff(ClinicStaff $doctor, int $id): array
     {
         $staff = ClinicStaff::where('clinic_id', $doctor->clinic_id)
-            ->with(['role.permissions', 'branches'])
+            ->with([
+                'role.permissions',
+                'branches',
+                'schedules' => fn ($q) => $q->where('is_active', true)->orderBy('day_of_week')->orderBy('start_time'),
+            ])
             ->find($id);
 
         if (!$staff) {
@@ -132,10 +140,39 @@ class StaffManagementService
                 $staff->branches()->sync($data['branch_ids']);
             }
 
+            if (!empty($data['shift_start_time']) && !empty($data['shift_end_time'])) {
+                $days = !empty($data['shift_days'])
+                    ? $data['shift_days']
+                    : ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'];
+
+                $primaryBranchId = !empty($data['branch_ids'])
+                    ? $data['branch_ids'][0]
+                    : (\App\Models\Branch::where('clinic_id', $doctor->clinic_id)->value('id'));
+
+                if ($primaryBranchId) {
+                    foreach ($days as $day) {
+                        \App\Models\Schedule::create([
+                            'clinic_id'       => $doctor->clinic_id,
+                            'branch_id'       => $primaryBranchId,
+                            'clinic_staff_id' => $staff->id,
+                            'day_of_week'     => strtolower((string) $day),
+                            'start_time'      => date('H:i:s', strtotime($data['shift_start_time'])),
+                            'end_time'        => date('H:i:s', strtotime($data['shift_end_time'])),
+                            'slot_duration'   => 30,
+                            'is_active'       => true,
+                        ]);
+                    }
+                }
+            }
+
             return $staff;
         });
 
-        $staff->load(['role.permissions', 'branches']);
+        $staff->load([
+            'role.permissions',
+            'branches',
+            'schedules' => fn ($q) => $q->where('is_active', true)->orderBy('day_of_week')->orderBy('start_time'),
+        ]);
 
         return [
             'success'     => true,
@@ -206,9 +243,42 @@ class StaffManagementService
             if (array_key_exists('branch_ids', $data)) {
                 $staff->branches()->sync($data['branch_ids'] ?? []);
             }
+
+            if (isset($data['shift_start_time']) && isset($data['shift_end_time'])) {
+                \App\Models\Schedule::where('clinic_staff_id', $staff->id)->delete();
+
+                if (!empty($data['shift_start_time']) && !empty($data['shift_end_time'])) {
+                    $days = !empty($data['shift_days'])
+                        ? $data['shift_days']
+                        : ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'];
+
+                    $primaryBranchId = !empty($data['branch_ids'])
+                        ? $data['branch_ids'][0]
+                        : ($staff->branches()->first()?->id ?? \App\Models\Branch::where('clinic_id', $staff->clinic_id)->value('id'));
+
+                    if ($primaryBranchId) {
+                        foreach ($days as $day) {
+                            \App\Models\Schedule::create([
+                                'clinic_id'       => $staff->clinic_id,
+                                'branch_id'       => $primaryBranchId,
+                                'clinic_staff_id' => $staff->id,
+                                'day_of_week'     => strtolower((string) $day),
+                                'start_time'      => date('H:i:s', strtotime($data['shift_start_time'])),
+                                'end_time'        => date('H:i:s', strtotime($data['shift_end_time'])),
+                                'slot_duration'   => 30,
+                                'is_active'       => true,
+                            ]);
+                        }
+                    }
+                }
+            }
         });
 
-        $staff->load(['role.permissions', 'branches']);
+        $staff->load([
+            'role.permissions',
+            'branches',
+            'schedules' => fn ($q) => $q->where('is_active', true)->orderBy('day_of_week')->orderBy('start_time'),
+        ]);
 
         return [
             'success'     => true,

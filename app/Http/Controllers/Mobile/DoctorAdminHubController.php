@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Mobile;
 use App\Http\Controllers\Controller;
 use App\Services\Mobile\DoctorAdminHubService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class DoctorAdminHubController extends Controller
 {
@@ -39,6 +42,74 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.queue-manager', compact('data'));
     }
 
+    public function queueCallNext(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+        }
+
+        $queueService = app(\Modules\Appointment\Services\QueueService::class);
+        $res = $queueService->callNextPatient($staff);
+
+        return response()->json($res, $res['status_code'] ?? 200);
+    }
+
+    public function queueCallPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+        }
+
+        $targetId = $id;
+        $appointment = \App\Models\Appointment::withoutGlobalScopes()->find($id);
+        if (! $appointment && $staff->clinic_id) {
+            $appointment = \App\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $staff->clinic_id)
+                ->where('queue_number', $id)
+                ->whereDate('appointment_date', \Carbon\Carbon::today()->toDateString())
+                ->first();
+            if ($appointment) {
+                $targetId = $appointment->id;
+            }
+        }
+
+        $queueService = app(\Modules\Appointment\Services\QueueService::class);
+        $res = $queueService->callSpecificPatient($staff, $targetId);
+
+        return response()->json($res, $res['status_code'] ?? 200);
+    }
+
+    public function queueFinishPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+        }
+
+        $targetId = $id;
+        $appointment = \App\Models\Appointment::withoutGlobalScopes()->find($id);
+        if (! $appointment && $staff->clinic_id) {
+            $appointment = \App\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $staff->clinic_id)
+                ->where('queue_number', $id)
+                ->whereDate('appointment_date', \Carbon\Carbon::today()->toDateString())
+                ->first();
+            if ($appointment) {
+                $targetId = $appointment->id;
+            }
+        }
+
+        $queueService = app(\Modules\Appointment\Services\QueueService::class);
+        $res = $queueService->finishConsultation($staff, $targetId);
+
+        return response()->json($res, $res['status_code'] ?? 200);
+    }
+
     public function settings(): View
     {
         $data = $this->adminHubService->getSettingsData();
@@ -61,11 +132,91 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.video-calls', compact('data'));
     }
 
+    /**
+     * Store recommendation and electronic prescription post-video-call.
+     */
+    public function storeConsultationPrescription(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|min:3|max:255',
+            'recommendations' => 'nullable|string|max:5000',
+            'notes' => 'nullable|string|max:5000',
+            'medications' => 'nullable|array',
+            'medications.*.name' => 'required_with:medications|string|max:255',
+            'medications.*.dose' => 'nullable|string|max:255',
+            'is_refillable' => 'sometimes|boolean',
+            'refills_allowed' => 'nullable|integer|min:0|max:10',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+        ], [
+            'title.required' => 'يرجى إدخال عنوان الروشتة أو التشخيص الطبي.',
+            'title.min' => 'عنوان الروشتة يجب ألا يقل عن 3 أحرف.',
+            'medications.*.name.required_with' => 'يرجى كتابة اسم الدواء.',
+            'file.mimes' => 'يجب أن يكون الملف بصيغة PDF أو صورة (jpg, png, webp).',
+            'file.max' => 'أقصى حجم للملف المرفق هو 10 ميجابايت.',
+        ]);
+
+        $clinic = $this->adminHubService->getActiveClinic();
+        abort_unless($clinic, 422, 'تعذر تحديد العيادة النشطة.');
+
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+        abort_unless($authUser instanceof \App\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف مصرح.');
+
+        abort_unless(
+            $authUser->staff_type === 'doctor' ||
+            $authUser->hasPermission('join_video_calls') ||
+            $authUser->hasPermission('manage_patients') ||
+            $authUser->hasPermission('manage_appointments') ||
+            $authUser->hasPermission('manage_clinic_settings'),
+            403,
+            'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية.'
+        );
+
+        $videoCall = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinic->id)->findOrFail($id);
+
+        $prescription = $this->adminHubService->issueConsultationPrescription(
+            videoCall: $videoCall,
+            data: $validated,
+            staff: $authUser,
+            clinic: $clinic,
+            uploadedFile: $request->file('file')
+        );
+
+        $message = 'تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.';
+
+        if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => [
+                    'id' => $prescription->id,
+                    'title' => $prescription->title,
+                    'patient_name' => $prescription->patient?->name,
+                    'prescription_date' => $prescription->prescription_date?->format('Y-m-d'),
+                    'file_url' => $prescription->file_url,
+                ],
+            ]);
+        }
+
+        return redirect()->route('mobile.doctor-admin.video-calls')->with('status', $message);
+    }
+
     public function staff(): View
     {
         $clinic = $this->adminHubService->getActiveClinic();
         $doctor = $this->adminHubService->getActiveDoctor();
         $authUser = auth('staff')->user() ?? $doctor;
+
+        abort_unless(
+            $authUser && (
+                $authUser->staff_type === 'doctor' ||
+                $authUser->hasPermission('manage_staff') ||
+                $authUser->hasPermission('manage_clinic_settings')
+            ),
+            403,
+            'غير مصرح: ليس لديك الصلاحية الكافية لإدارة طاقم العيادة.'
+        );
+
         $apiToken = null;
 
         if ($authUser && $clinic) {
@@ -151,18 +302,23 @@ class DoctorAdminHubController extends Controller
             'google_maps_url' => 'nullable|url|max:500',
             'primary_color' => 'required|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
             'secondary_color' => 'nullable|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+            'logo'            => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+            'doctor_photo'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'avatar'          => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
-            'name.required' => 'اسم العيادة مطلوب.',
-            'primary_color.required' => 'اللون الأساسي مطلوب.',
-            'primary_color.regex' => 'صيغة اللون الأساسي غير صحيحة.',
-            'logo.image' => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
-            'logo.max' => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+            'name.required'         => 'اسم العيادة مطلوب.',
+            'primary_color.required'=> 'اللون الأساسي مطلوب.',
+            'primary_color.regex'   => 'صيغة اللون الأساسي غير صحيحة.',
+            'logo.image'            => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
+            'logo.max'              => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+            'doctor_photo.image'    => 'صورة الطبيب يجب أن تكون صورة صالحة.',
+            'doctor_photo.max'      => 'حجم صورة الطبيب يجب ألا يتجاوز 2 ميجابايت.',
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
         if ($clinic) {
-            $this->adminHubService->updateClinicProfileData($clinic, $validated, $request->file('logo'));
+            $doctorPhoto = $request->file('doctor_photo') ?? $request->file('avatar');
+            $this->adminHubService->updateClinicProfileData($clinic, $validated, $request->file('logo'), $doctorPhoto);
         }
 
         return redirect()->route('mobile.doctor-admin.clinic-profile')
@@ -469,16 +625,125 @@ class DoctorAdminHubController extends Controller
         return $this->videosUpload();
     }
 
-    public function payments(): View
+    public function payments(Request $request): View|JsonResponse
     {
-        $data = $this->adminHubService->getPaymentsData();
+        if ($headerClinicId = $request->header('X-Clinic-ID')) {
+            if (app()->has('session')) {
+                session(['active_clinic_id' => (int) $headerClinicId]);
+            }
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
+            } catch (\Throwable $e) {}
+        }
+
+        $filters = [
+            'branch_id' => $request->query('branch_id') ?? $request->input('branch_id'),
+            'status'    => $request->query('status') ?? $request->input('status'),
+            'search'    => $request->query('search') ?? $request->input('search'),
+        ];
+
+        $data = $this->adminHubService->getPaymentsData($filters);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+            ]);
+        }
 
         return view('mobile.doctor-admin.payments', compact('data'));
     }
 
-    public function revenueReport(): View
+    /**
+     * Executive action to refund an appointment payment via Paymob or gateway in Section 6.
+     */
+    public function refundPayment(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        $data = $this->adminHubService->getRevenueReportData();
+        if ($headerClinicId = $request->header('X-Clinic-ID')) {
+            if (app()->has('session')) {
+                session(['active_clinic_id' => (int) $headerClinicId]);
+            }
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
+            } catch (\Throwable $e) {}
+        }
+
+        $clinic = $this->adminHubService->getActiveClinic();
+        abort_unless($clinic, 422, 'تعذر تحديد العيادة النشطة.');
+
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+        abort_unless($authUser instanceof \App\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.');
+
+        $canRefund = ($authUser->staff_type === 'doctor')
+            || $authUser->hasPermission('manage_billing')
+            || $authUser->hasPermission('manage_appointments')
+            || $authUser->hasPermission('manage_clinic_settings');
+
+        if (! $canRefund) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.',
+                ], 403);
+            }
+            abort(403, 'غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.');
+        }
+
+        $validated = $request->validate([
+            'refund_reason' => ['required', 'string', 'max:500'],
+            'refund_amount' => ['nullable', 'numeric', 'min:0.01'],
+        ], [
+            'refund_reason.required' => 'يرجى كتابة سبب استرداد المبلغ.',
+            'refund_reason.max'      => 'سبب الاسترداد يجب ألا يتجاوز 500 حرف.',
+            'refund_amount.numeric'  => 'مبلغ الاسترداد يجب أن يكون رقماً صحيحاً أو عشرياً.',
+            'refund_amount.min'      => 'أقل مبلغ للاسترداد هو 0.01.',
+        ]);
+
+        $res = $this->adminHubService->refundPayment(
+            paymentId: $id,
+            reason: $validated['refund_reason'],
+            amount: ! empty($validated['refund_amount']) ? (float) $validated['refund_amount'] : null,
+            staff: $authUser
+        );
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($res, $res['status_code'] ?? 200);
+        }
+
+        if (! ($res['success'] ?? false)) {
+            return redirect()->back()->with('error', $res['message'] ?? 'فشلت عملية الاسترداد.');
+        }
+
+        return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function revenueReport(Request $request): View|JsonResponse
+    {
+        if ($headerClinicId = $request->header('X-Clinic-ID')) {
+            if (app()->has('session')) {
+                session(['active_clinic_id' => (int) $headerClinicId]);
+            }
+            try {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
+            } catch (\Throwable $e) {}
+        }
+
+        $filters = [
+            'branch_id'  => $request->query('branch_id') ?? $request->input('branch_id'),
+            'period'     => $request->query('period') ?? $request->input('period'),
+            'start_date' => $request->query('start_date') ?? $request->input('start_date'),
+            'end_date'   => $request->query('end_date') ?? $request->input('end_date'),
+        ];
+
+        $data = $this->adminHubService->getRevenueReportData($filters);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+            ]);
+        }
 
         return view('mobile.doctor-admin.revenue-report', compact('data'));
     }
@@ -533,50 +798,6 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.qa-management', compact('data'));
     }
 
-    public function vaccinesTracker(): View
-    {
-        $data = $this->adminHubService->getVaccinesTrackerData();
-
-        return view('mobile.doctor-admin.vaccines-tracker', compact('data'));
-    }
-
-    public function recordVaccineDose(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $validated = $request->validate([
-            'child_name' => 'required|string',
-            'vaccine_name' => 'required|string',
-        ]);
-        $res = $this->adminHubService->recordVaccineDose($validated['child_name'], $validated['vaccine_name']);
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
-        }
-
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function addVaccineStock(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'count' => 'required|integer|min:1',
-        ]);
-        $res = $this->adminHubService->addVaccineStock($validated['name'], (int) $validated['count']);
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
-        }
-
-        return redirect()->back()->with('status', $res['message']);
-    }
-
-    public function sendVaccineReminders(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $res = $this->adminHubService->sendVaccineReminders();
-        if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
-        }
-
-        return redirect()->back()->with('status', $res['message']);
-    }
 
     public function sendBroadcast(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
@@ -1044,5 +1265,605 @@ class DoctorAdminHubController extends Controller
         }
 
         return redirect()->back()->with('status', $res['message']);
+    }
+
+    /**
+     * Display pending appointment approvals for doctor and clinic staff.
+     */
+    public function pendingApprovals(Request $request): View
+    {
+        $data = $this->adminHubService->getPendingApprovalsData($request);
+        return view('mobile.doctor-admin.pending-approvals', compact('data'));
+    }
+
+    /**
+     * Approve a pending appointment.
+     */
+    public function approveAppointment(Request $request, int $id): JsonResponse
+    {
+        $res = $this->adminHubService->approveAppointment($id);
+        $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
+
+        return response()->json($res, $statusCode);
+    }
+
+    /**
+     * Reject a pending appointment with reason.
+     */
+    public function rejectAppointment(Request $request, int $id): JsonResponse
+    {
+        $reason = $request->input('reason');
+        $res = $this->adminHubService->rejectAppointment($id, $reason);
+        $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
+
+        return response()->json($res, $statusCode);
+    }
+
+    /**
+     * Display clinic calendar and future appointment schedule.
+     */
+    public function calendar(Request $request): View
+    {
+        $data = $this->adminHubService->getCalendarData($request);
+        return view('mobile.doctor-admin.calendar', compact('data'));
+    }
+
+    /**
+     * Asynchronously return events for a selected date in the calendar.
+     */
+    public function calendarEvents(Request $request): JsonResponse
+    {
+        $res = $this->adminHubService->getCalendarDayEvents($request);
+        return response()->json($res);
+    }
+
+    /**
+     * Patient Directory Screen (Section 6)
+     * Enables doctor & authorized clinic staff to browse all registered patients
+     * without waiting for an appointment booking.
+     */
+    public function patients(Request $request): View
+    {
+        $filters = $request->only(['search', 'filter', 'sort_by', 'sort_dir']);
+        $data = $this->adminHubService->getPatientDirectoryData($filters);
+
+        return view('mobile.doctor-admin.patients', compact('data'));
+    }
+
+    /**
+     * Return patient details and complete history via AJAX.
+     */
+    public function patientDetails(Request $request, int $id): JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+        }
+
+        $patientService = app(\App\Services\Patient\ClinicPatientService::class);
+        $result = $patientService->getPatientFile($staff, $id);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Display staff notifications center.
+     */
+    public function notifications(Request $request): View
+    {
+        $data = $this->adminHubService->getStaffNotificationsData();
+        $notifications = $data['notifications'];
+        $unreadCount = $data['unread_count'];
+
+        return view('mobile.notifications.index', compact('notifications', 'unreadCount'));
+    }
+
+    /**
+     * Mark a staff notification as read.
+     */
+    public function markNotificationRead(Request $request, string $id): JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
+        }
+
+        $notification = $staff->notifications()->where('id', $id)->first();
+        if ($notification) {
+            $notification->markAsRead();
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Mark all notifications as read for current staff.
+     */
+    public function markAllNotificationsRead(Request $request): JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
+        }
+
+        $staff->unreadNotifications->markAsRead();
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Delete a staff notification.
+     */
+    public function deleteNotification(Request $request, string $id): JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
+        }
+
+        $notification = $staff->notifications()->where('id', $id)->first();
+        if ($notification) {
+            $notification->delete();
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Display prescriptions list and archive.
+     */
+    public function prescriptions(Request $request): View
+    {
+        $data = $this->adminHubService->getPrescriptionsListData($request);
+        return view('mobile.doctor-admin.prescriptions.index', compact('data'));
+    }
+
+    /**
+     * Display create prescription form.
+     */
+    public function createPrescription(Request $request): View
+    {
+        $patientId = $request->query('patient_id') ? (int) $request->query('patient_id') : null;
+        $data = $this->adminHubService->getCreatePrescriptionData($patientId);
+        return view('mobile.doctor-admin.prescriptions.create', compact('data'));
+    }
+
+    /**
+     * Store newly issued electronic prescription.
+     */
+    public function storePrescription(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'patient_id' => 'required|integer',
+            'title' => 'required|string|max:255',
+            'prescription_date' => 'nullable|date',
+            'is_refillable' => 'nullable|boolean',
+            'refills_allowed' => 'nullable|integer|min:0|max:10',
+            'general_notes' => 'nullable|string|max:2000',
+            'medications' => 'nullable|array',
+            'medications.*.name' => 'nullable|string|max:255',
+            'medications.*.dose' => 'nullable|string|max:100',
+            'medications.*.frequency' => 'nullable|string|max:100',
+            'medications.*.duration' => 'nullable|string|max:100',
+            'medications.*.instructions' => 'nullable|string|max:255',
+        ]);
+
+        $result = $this->adminHubService->storePrescription($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل إصدار الروشتة الطبية.')->withInput();
+        }
+
+        return redirect()->route('mobile.doctor-admin.prescriptions')->with('success', $result['message']);
+    }
+
+    /**
+     * Display standalone patient EMR (Electronic Medical Record).
+     */
+    public function patientEmr(Request $request, int $id): View
+    {
+        $data = $this->adminHubService->getPatientEmrData($id);
+        if (! ($data['success'] ?? false)) {
+            abort($data['status_code'] ?? 404, $data['message'] ?? 'الملف الطبي غير متاح.');
+        }
+
+        return view('mobile.doctor-admin.emr', compact('data'));
+    }
+
+    /**
+     * Return patient EMR summary via JSON for instant Queue Manager modal.
+     */
+    public function patientEmrQuick(Request $request, int $id): JsonResponse
+    {
+        $data = $this->adminHubService->getPatientEmrData($id);
+        return response()->json($data, $data['status_code'] ?? 200);
+    }
+
+    /**
+     * Display medication refill requests manager.
+     */
+    public function refills(Request $request): View
+    {
+        $data = $this->adminHubService->getRefillRequestsData($request);
+        return view('mobile.doctor-admin.refills', compact('data'));
+    }
+
+    /**
+     * Approve medication refill request.
+     */
+    public function approveRefill(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $doctorNote = $request->input('review_note') ?? $request->input('doctor_note');
+        $result = $this->adminHubService->approveRefillRequest($id, $doctorNote);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشلت الموافقة على الطلب.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
+    }
+
+    /**
+     * Reject medication refill request and request consultation.
+     */
+    public function rejectRefill(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $reason = $request->input('reason') ?? $request->input('review_note');
+        $result = $this->adminHubService->rejectRefillRequest($id, $reason);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل رفض الطلب.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
+    }
+
+    /**
+     * Display referral program management.
+     */
+    public function referrals(Request $request): View
+    {
+        $data = $this->adminHubService->getReferralProgramData();
+        return view('mobile.doctor-admin.referrals', compact('data'));
+    }
+
+    /**
+     * Update referral program settings.
+     */
+    public function updateReferralSettings(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'is_enabled' => 'nullable|boolean',
+            'points_per_referral' => 'nullable|integer|min:1',
+            'point_cash_value' => 'nullable|numeric|min:0.01',
+            'patient_discount_percent' => 'nullable|integer|min:0|max:100',
+            'min_spend_for_reward' => 'nullable|numeric|min:0',
+            'auto_generate_codes' => 'nullable|boolean',
+        ]);
+
+        $result = $this->adminHubService->updateReferralProgramSettings($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result);
+        }
+
+        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message']);
+    }
+
+    /**
+     * Adjust referral points for a patient.
+     */
+    public function adjustReferralPoints(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'patient_id' => 'required|integer',
+            'points' => 'required|integer',
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $result = $this->adminHubService->adjustPatientReferralPoints(
+            (int) $validated['patient_id'],
+            (int) $validated['points'],
+            $validated['reason'] ?? ''
+        );
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message']);
+    }
+
+    /**
+     * Display clinic payment methods and payout settings.
+     */
+    public function paymentMethods(Request $request): View
+    {
+        $data = $this->adminHubService->getClinicPaymentMethodsData();
+        return view('mobile.doctor-admin.payment-methods', compact('data'));
+    }
+
+    /**
+     * Save clinic payment methods and payout settings.
+     */
+    public function savePaymentMethods(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'card_enabled' => 'nullable|boolean',
+            'vodafone_cash_enabled' => 'nullable|boolean',
+            'instapay_enabled' => 'nullable|boolean',
+            'cash_on_arrival_enabled' => 'nullable|boolean',
+            'payout_bank_name' => 'nullable|string|max:255',
+            'payout_account_holder' => 'nullable|string|max:255',
+            'payout_iban' => 'nullable|string|max:100',
+            'payout_wallet_phone' => 'nullable|string|max:50',
+            'payout_instapay_ipa' => 'nullable|string|max:100',
+            'gateway_active' => 'nullable|boolean',
+            'gateway_api_key' => 'nullable|string|max:255',
+            'gateway_integration_card' => 'nullable|string|max:100',
+            'gateway_integration_wallet' => 'nullable|string|max:100',
+            'gateway_iframe_id' => 'nullable|string|max:100',
+        ]);
+
+        $result = $this->adminHubService->saveClinicPaymentMethods($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result);
+        }
+
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+    }
+
+    // =========================================================================
+    // 6. Doctor Payout & Electronic Balance Settlement Actions
+    // =========================================================================
+
+    /**
+     * Store new doctor payout withdrawal request.
+     */
+    public function storePayoutRequest(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:50',
+            'payout_method' => 'required|string|in:bank_transfer,mobile_wallet,instapay',
+            'bank_name' => 'nullable|string|max:255',
+            'account_holder' => 'nullable|string|max:255',
+            'iban' => 'nullable|string|max:100',
+            'wallet_phone' => 'nullable|string|max:50',
+            'instapay_ipa' => 'nullable|string|max:100',
+            'doctor_note' => 'nullable|string|max:500',
+        ]);
+
+        $result = $this->adminHubService->storePayoutRequest($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل تقديم طلب السحب.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+    }
+
+    /**
+     * Cancel a pending doctor payout request.
+     */
+    public function cancelPayoutRequest(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $result = $this->adminHubService->cancelPayoutRequest($id);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'تعذر إلغاء طلب السحب.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+    }
+
+    // =========================================================================
+    // 7. Doctor Certificates & Credentials Actions (Section 6)
+    // =========================================================================
+
+    /**
+     * Display doctor certificates, qualifications, and credentials manager.
+     */
+    public function doctorCertificates(Request $request): View
+    {
+        $data = $this->adminHubService->getDoctorCertificatesManagerData();
+        return view('mobile.doctor-admin.doctor-certificates', compact('data'));
+    }
+
+    /**
+     * Update doctor core qualifications, title, experience years, and memberships.
+     */
+    public function updateDoctorCredentials(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'nullable|string|max:255',
+            'specialty' => 'nullable|string|max:255',
+            'experience_years' => 'nullable|integer|min:0|max:80',
+            'featured_certificate' => 'nullable|string|max:255',
+            'bio' => 'nullable|string|max:2000',
+            'memberships' => 'nullable|string|max:2000',
+        ]);
+
+        $result = $this->adminHubService->updateDoctorCredentials($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل تحديث البيانات المهنية.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
+    }
+
+    /**
+     * Store academic certificate for doctor.
+     */
+    public function storeDoctorCertificate(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'institution' => 'required|string|max:255',
+            'year' => 'required|integer|min:1950|max:' . ((int) date('Y') + 5),
+        ]);
+
+        $result = $this->adminHubService->storeDoctorCertificate($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل إضافة الشهادة.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
+    }
+
+    /**
+     * Delete academic certificate.
+     */
+    public function destroyDoctorCertificate(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $result = $this->adminHubService->deleteDoctorCertificate($id);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل حذف الشهادة.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
+    }
+
+    /**
+     * Store medical award or honor for doctor.
+     */
+    public function storeDoctorAward(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'organization' => 'required|string|max:255',
+            'year' => 'required|integer|min:1950|max:' . ((int) date('Y') + 5),
+        ]);
+
+        $result = $this->adminHubService->storeDoctorAward($validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل إضافة الجائزة.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
+    }
+
+    /**
+     * Delete medical award.
+     */
+    public function destroyDoctorAward(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $result = $this->adminHubService->deleteDoctorAward($id);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل حذف الجائزة.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
+    }
+
+    // =========================================================================
+    // 8. Patient Diet & Care Instructions Actions
+    // =========================================================================
+
+    /**
+     * Display patient diet & care instructions manager.
+     */
+    public function patientDietInstructions(Request $request, int $id): View
+    {
+        $data = $this->adminHubService->getPatientDietInstructionsData($id);
+        if (! ($data['success'] ?? false)) {
+            abort($data['status_code'] ?? 404, $data['message'] ?? 'المريض غير مسجل.');
+        }
+
+        return view('mobile.doctor-admin.diet-instructions', compact('data'));
+    }
+
+    /**
+     * Store customized diet or care instruction for a patient.
+     */
+    public function storePatientDietInstruction(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'category' => 'required|string|max:100',
+            'title' => 'required|string|max:255',
+            'summary' => 'nullable|string|max:1000',
+            'tips' => 'nullable',
+            'color' => 'nullable|string|in:emerald,blue,purple,amber,rose',
+            'icon' => 'nullable|string|max:50',
+        ]);
+
+        $result = $this->adminHubService->storePatientDietInstruction($id, $validated);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل إضافة التوجيه الطبي.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.patients.diet-instructions', $id)->with('success', $result['message']);
+    }
+
+    /**
+     * Delete care instruction from patient medical file.
+     */
+    public function destroyPatientDietInstruction(Request $request, int $id, string $instructionId): JsonResponse|RedirectResponse
+    {
+        $result = $this->adminHubService->deletePatientDietInstruction($id, $instructionId);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل حذف التوجيه الطبي.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.patients.diet-instructions', $id)->with('success', $result['message']);
     }
 }

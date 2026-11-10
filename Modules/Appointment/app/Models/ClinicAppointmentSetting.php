@@ -29,6 +29,8 @@ class ClinicAppointmentSetting extends Model
         'cancellation_refund_days',
         'cancellation_refund_hours',
         'preparation_instructions',
+        'vacation_mode',
+        'vacation_message',
     ];
 
     protected $casts = [
@@ -43,6 +45,7 @@ class ClinicAppointmentSetting extends Model
         'cancellation_refund_days'  => 'integer',
         'cancellation_refund_hours' => 'integer',
         'preparation_instructions'  => 'array',
+        'vacation_mode'             => 'boolean',
     ];
 
     /**

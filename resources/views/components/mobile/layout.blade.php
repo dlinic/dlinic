@@ -85,6 +85,13 @@
     @if($resolvedClinicId)
         <meta name="clinic-id" content="{{ $resolvedClinicId }}">
     @endif
+    @php
+        $appConfigForMeta = $activeClinicForBranding?->app;
+        $appVersionMeta = $appConfigForMeta?->version ?? config('app.version', '1.0.0');
+        $appBuildMeta = $appConfigForMeta?->build_number ?? 1;
+    @endphp
+    <meta name="app-version" content="{{ $appVersionMeta }}">
+    <meta name="app-build-id" content="{{ $appBuildMeta }}">
     <meta name="theme-color" content="#020617">
     <meta name="color-scheme" content="light dark">
     <meta name="view-transition" content="same-origin">
@@ -437,7 +444,7 @@
                 @if (request()->is('mobile/doctor-admin*'))
                     <x-mobile.doctor-bottom-nav :active="$activeTab ?? 'dashboard'"/>
                 @else
-                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'"/>
+                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
                 @endif
                 <!-- Mobile Home Indicator -->
                 <div class="hidden sm:flex justify-center pb-2 bg-clinic-card">
@@ -449,7 +456,7 @@
         <!-- Global Sliding Side Drawer (Only on authenticated app pages) -->
         <div id="mobile-drawer-container">
             @if (!isset($hideBottomNav) || !$hideBottomNav)
-                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'"/>
+                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
             @endif
         </div>
 
@@ -488,7 +495,7 @@
                 @if (request()->is('mobile/doctor-admin*'))
                     <x-mobile.doctor-bottom-nav :active="$activeTab ?? 'dashboard'"/>
                 @else
-                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'"/>
+                    <x-mobile.bottom-nav :active="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
                 @endif
             @endif
         </div>
@@ -496,7 +503,7 @@
         <!-- Global Sliding Side Drawer -->
         <div id="mobile-drawer-container">
             @if (!isset($hideBottomNav) || !$hideBottomNav)
-                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'"/>
+                <x-mobile.side-drawer :activeTab="$activeTab ?? 'home'" :clinic="$activeClinicForBranding"/>
             @endif
         </div>
 
@@ -518,6 +525,9 @@
 <!-- Global Language Switcher Modal (Fixed Bottom Sheet across Viewport) -->
 <x-mobile.language-switcher-modal/>
 @endif
+
+<!-- Global App Version Check & Force Update Modal -->
+<x-mobile.app-update-modal />
 
 <!-- Additional Page Scripts -->
 <div id="mobile-page-scripts">

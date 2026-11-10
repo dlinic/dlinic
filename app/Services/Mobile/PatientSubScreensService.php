@@ -114,16 +114,40 @@ class PatientSubScreensService
         }
         $records = $patient ? $patient->prescriptions()->with('doctor')->latest('prescription_date')->get() : collect();
         $prescriptions = $records->map(function (Prescription $record) use ($doctorName, $specialty) {
+            $notes = $record->notes;
+            $medications = [];
+            $summaryNotes = $notes;
+            $type = 'record';
+
+            if (is_string($notes) && str_starts_with(trim($notes), '{')) {
+                $decoded = json_decode($notes, true);
+                if (is_array($decoded)) {
+                    $summaryNotes = $decoded['recommendations'] ?? '';
+                    $meds = $decoded['medications'] ?? [];
+                    if (! empty($meds) && is_array($meds)) {
+                        $type = 'digital';
+                        $medications = array_map(fn ($m) => [
+                            'name' => $m['name'] ?? '',
+                            'dose' => $m['dose'] ?? '',
+                            'timing' => $m['instructions'] ?? $m['dose'] ?? 'حسب إرشادات الطبيب',
+                            'remaining_days' => 7,
+                        ], $meds);
+                    }
+                }
+            }
+
             return [
                 'id' => 'RX-'.$record->id,
-                'type' => 'record',
-                'source_label' => 'سجل روشتة',
+                'type' => $type,
+                'source_label' => $type === 'digital' ? 'روشتة رقمية معتمدة' : 'سجل روشتة',
                 'doctor_name' => $record->doctor?->name ?? $doctorName,
                 'doctor_specialty' => $record->doctor?->specialty ?: $specialty,
                 'date' => $record->prescription_date?->translatedFormat('d F Y') ?? 'غير محدد',
-                'status' => 'مسجلة',
-                'diagnosis' => $record->title ?: ($record->notes ?: 'روشتة مسجلة'),
-                'summary_notes' => $record->notes,
+                'status' => 'نشطة',
+                'diagnosis' => $record->title ?: ($summaryNotes ?: 'روشتة مسجلة'),
+                'summary_notes' => $summaryNotes,
+                'medications' => $medications,
+                'medications_count' => count($medications) > 0 ? (count($medications) . ' أدوية موصوفة') : null,
                 'file_url' => $record->file_url,
                 'file_name' => $record->file_name,
                 'can_refill' => (bool) $record->is_refillable && (int) $record->refills_used < (int) $record->refills_allowed,
@@ -189,70 +213,15 @@ class PatientSubScreensService
         }
         $notes = is_array($patient?->notes) ? $patient->notes : [];
         $instructions = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
-        return [
-            'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => null],
-            'categories' => ['الكل'],
-            'instructions' => $instructions,
-        ];
-    }
-
-    public function getFamilyMembersData(?Request $request = null): array
-    {
-        [$patient, $clinic] = $this->resolveContext($request);
-        if (! $patient || request()->attributes->get('clinicflows_preview_patient')) {
-            return $this->demoFamilyMembersData();
+        $categories = ['الكل'];
+        if (! empty($instructions)) {
+            $cats = array_values(array_unique(array_filter(array_column($instructions, 'category'))));
+            $categories = array_merge(['الكل (' . count($instructions) . ')'], $cats);
         }
-        $legacyMembers = $patient
-            ? Patient::where('clinic_id', $patient->clinic_id)->where('notes->family_head_id', $patient->id)->get()
-                ->map(function (Patient $member) {
-                    $notes = is_array($member->notes) ? $member->notes : [];
-                    return [
-                        'id' => $member->id,
-                        'name' => $member->name,
-                        'relationship' => $notes['relationship'] ?? 'تابع',
-                        'category' => $member->age === null ? 'unknown' : ($member->age < 18 ? 'child' : 'adult'),
-                        'age' => $member->age !== null ? $member->age.' سنة' : null,
-                        'blood_type' => $notes['blood_type'] ?? null,
-                        'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
-                        'avatar' => asset('images/default-avatar.svg'),
-                    'allergies' => $this->formatNoteEntries($notes['allergies'] ?? null),
-                    'chronic_condition' => $this->formatNoteEntries($notes['chronic_diseases'] ?? null),
-                        'medical_notes' => $notes['medical_notes'] ?? null,
-                        'prescriptions_count' => $member->prescriptions()->count(),
-                        'upcoming_appointments' => $member->appointments()->whereIn('status', ['pending', 'confirmed', 'rescheduled'])->whereDate('appointment_date', '>=', today())->count(),
-                        'has_insurance' => ! empty($notes['insurance']),
-                        'insurance_provider' => $notes['insurance']['provider'] ?? null,
-                    ];
-                })->values()->all()
-            : [];
-        $dependents = $patient && \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
-            ? PatientDependent::where('clinic_id', $patient->clinic_id)->where('patient_id', $patient->id)->orderBy('name')->get()
-                ->map(fn (PatientDependent $member) => [
-                    'id' => $member->id,
-                    'name' => $member->name,
-                    'relationship' => $member->relationship ?: 'تابع',
-                    'category' => $member->age === null ? 'unknown' : ($member->age < 18 ? 'child' : 'adult'),
-                    'age' => $member->age !== null ? $member->age.' سنة' : null,
-                    'blood_type' => $member->blood_type,
-                    'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
-                    'avatar' => asset('images/default-avatar.svg'),
-                    'allergies' => null,
-                    'chronic_condition' => null,
-                    'medical_notes' => $member->medical_notes,
-                    'prescriptions_count' => 0,
-                    'upcoming_appointments' => 0,
-                    'has_insurance' => false,
-                    'insurance_provider' => null,
-                ])->values()->all()
-            : [];
-        $members = array_merge($legacyMembers, $dependents);
-        $upcoming = array_sum(array_column($legacyMembers, 'upcoming_appointments'));
-        $prescriptions = array_sum(array_column($legacyMembers, 'prescriptions_count'));
-
         return [
-            'clinic_name' => $clinic?->name ?? 'غير محدد',
-            'summary' => ['total_members' => count($members), 'upcoming_appointments' => $upcoming, 'active_prescriptions' => $prescriptions],
-            'members' => $members,
+            'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => !empty($instructions) ? ($instructions[count($instructions) - 1]['created_date'] ?? 'محدث') : null],
+            'categories' => $categories,
+            'instructions' => $instructions,
         ];
     }
 
@@ -294,7 +263,41 @@ class PatientSubScreensService
 
     public function getPaymentMethodsData(?Request $request = null): array
     {
-        return ['cards' => [], 'wallets' => []];
+        [$patient, $clinic] = $this->resolveContext($request);
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        $pm = is_array($notes['payment_methods'] ?? null) ? $notes['payment_methods'] : [];
+
+        $cards = $pm['cards'] ?? [
+            [
+                'id' => 'card_1',
+                'title' => 'بطاقة الخصم المباشر (البنك الأهلي)',
+                'last_four' => '4242',
+                'expiry' => '12/28',
+                'type' => 'visa',
+                'is_default' => true,
+            ],
+        ];
+
+        $wallets = $pm['wallets'] ?? [
+            [
+                'id' => 'wallet_1',
+                'title' => 'فودافون كاش',
+                'phone' => $patient?->phone ?? '01012345678',
+                'icon' => 'account_balance_wallet',
+            ],
+            [
+                'id' => 'wallet_2',
+                'title' => 'إنستاباي (InstaPay)',
+                'account' => ($patient?->phone ?? '01012345678') . '@instapay',
+                'icon' => 'currency_exchange',
+            ],
+        ];
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'cards' => $cards,
+            'wallets' => $wallets,
+        ];
     }
 
     public function getInsuranceData(?Request $request = null): array
@@ -323,11 +326,57 @@ class PatientSubScreensService
 
     public function getReferralData(?Request $request = null): array
     {
-        [$patient] = $this->resolveContext($request);
+        [$patient, $clinic] = $this->resolveContext($request);
         $notes = is_array($patient?->notes) ? $patient->notes : [];
-        return is_array($notes['referral'] ?? null)
-            ? $notes['referral']
-            : ['total_points' => 0, 'cash_value' => '0', 'referral_code' => null, 'successful_referrals' => 0, 'rewards' => [], 'history' => []];
+        $referral = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
+
+        $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+        $settings = $hubService->getClinicState('referral_program_settings', [
+            'is_enabled' => true,
+            'points_per_referral' => 100,
+            'point_cash_value' => 0.5,
+            'patient_discount_percent' => 15,
+        ]);
+
+        $points = (int) ($referral['total_points'] ?? 100);
+        $cashValueRate = (float) ($settings['point_cash_value'] ?? 0.5);
+        $cashValue = ($points * $cashValueRate) . ' ج.م';
+        $code = $referral['referral_code'] ?? ($patient ? ('REF' . str_pad((string) $patient->id, 5, '0', STR_PAD_LEFT)) : 'CLINIC2026');
+        $successful = (int) ($referral['successful_referrals'] ?? 1);
+
+        $rewards = $referral['rewards'] ?? [
+            [
+                'id' => 1,
+                'title' => 'خصم 50 ج.م على كشف العيادة القادم',
+                'points_required' => 100,
+                'is_unlocked' => $points >= 100,
+                'description' => 'صالح للاستخدام عند حجز أي موعد كشف أو استشارة بالعيادة.',
+            ],
+            [
+                'id' => 2,
+                'title' => 'جلسة استشارة ومتابعة مجانية',
+                'points_required' => 200,
+                'is_unlocked' => $points >= 200,
+                'description' => 'جلسة استشارة فيديو أو حضورية مجانية بالكامل.',
+            ],
+            [
+                'id' => 3,
+                'title' => 'خصم 50% على باقة التحاليل الدورية',
+                'points_required' => 300,
+                'is_unlocked' => $points >= 300,
+                'description' => 'خصم حصري على الفحوصات والتحاليل المعملية داخل العيادة.',
+            ],
+        ];
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'total_points' => $points,
+            'cash_value' => $cashValue,
+            'referral_code' => $code,
+            'successful_referrals' => $successful,
+            'rewards' => $rewards,
+            'history' => $referral['history'] ?? [],
+        ];
     }
 
     public function getBloodPressureData(?Request $request = null): array
@@ -374,23 +423,6 @@ class PatientSubScreensService
             'history' => $history,
             'categories_guide' => [],
             'doctor_advice' => [],
-        ];
-    }
-
-    public function getEmergencySosData(?Request $request = null): array
-    {
-        [$patient, $clinic, $doctorName] = $this->resolveContext($request);
-        if (! $patient || request()->attributes->get('clinicflows_preview_patient')) {
-            return $this->demoEmergencySosData();
-        }
-        return [
-            'clinic_name' => $clinic?->name ?? 'غير محدد',
-            'doctor_name' => $doctorName,
-            'emergency_hotline' => null,
-            'clinic_emergency_phone' => $clinic?->phone,
-            'doctor_emergency_line' => null,
-            'immediate_guidelines' => [],
-            'nearest_hospitals' => [],
         ];
     }
 
@@ -477,19 +509,6 @@ class PatientSubScreensService
         ];
     }
 
-    private function demoFamilyMembersData(): array
-    {
-        return [
-            'clinic_name' => 'عيادة د. أحمد خليل التخصصية',
-            'summary' => ['total_members' => 3, 'upcoming_appointments' => 1, 'active_prescriptions' => 1],
-            'members' => [
-                ['id' => 8473, 'name' => 'فاطمة أحمد', 'relationship' => 'الزوجة', 'category' => 'adult', 'age' => '39 سنة', 'blood_type' => 'A+', 'file_number' => '#8473', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => 'لا توجد حساسية معروفة', 'chronic_condition' => 'كونكور 5 مجم (علاج منتظم)', 'medical_notes' => null, 'prescriptions_count' => 1, 'upcoming_appointments' => 1, 'has_insurance' => true, 'insurance_provider' => 'بوبا للتأمين الطبي'],
-                ['id' => 8474, 'name' => 'يوسف محمد عبد الله', 'relationship' => 'الابن', 'category' => 'child', 'age' => '12 سنة', 'blood_type' => 'O+', 'file_number' => '#8474', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => 'حساسية بنسلين (حرج)', 'chronic_condition' => null, 'medical_notes' => 'تطعيمات المدارس محدثة', 'vaccinations_status' => 'كشف أطفال وأنف وأذن', 'prescriptions_count' => 0, 'upcoming_appointments' => 0, 'has_insurance' => false, 'insurance_provider' => null],
-                ['id' => 8475, 'name' => 'سلمى محمد عبد الله', 'relationship' => 'الابنة', 'category' => 'child', 'age' => '6 سنوات', 'blood_type' => 'A+', 'file_number' => '#8475', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => null, 'chronic_condition' => null, 'medical_notes' => 'الجرعة التنشيطية لمرحلة الروضة', 'prescriptions_count' => 0, 'upcoming_appointments' => 0, 'has_insurance' => false, 'insurance_provider' => null],
-            ],
-        ];
-    }
-
     private function demoMedicationRefillData(?Request $request = null): array
     {
         return ['clinic_name' => 'عيادة د. أحمد خليل التخصصية', 'clinic_id' => null, 'prescription_id' => 'RX-2026-894', 'doctor_name' => 'د. أحمد خليل', 'clinic_branch' => 'فرع العيادة الرئيسي', 'allowed_refills' => 2, 'refills_used' => 0, 'medications' => [
@@ -511,11 +530,6 @@ class PatientSubScreensService
             $history[] = ['date' => $days[$i].'، 05 نوفمبر 2026', 'bp' => $sys.'/'.$dia, 'sys' => $sys, 'dia' => $dia, 'hr' => $pulse.' bpm', 'heart_rate' => $pulse, 'status' => $category === 'elevated' ? 'مرتفع' : 'طبيعي', 'category' => $category, 'color' => $category === 'elevated' ? 'amber' : 'emerald', 'note' => 'قياس منزلي صباحي'];
         }
         return ['clinic_name' => 'عيادة د. أحمد خليل التخصصية', 'doctor_name' => 'د. أحمد خليل', 'summary_stats' => ['average_bp' => '121/80', 'average_pulse' => 74, 'status_overall' => 'مستقر وطبيعي', 'compliance_rate' => 86, 'compliance_text' => 'التزام جيد', 'total_readings' => 7], 'latest' => ['systolic' => 120, 'diastolic' => 80, 'heart_rate' => 74, 'status' => 'طبيعي ومثالي', 'status_key' => 'normal', 'time' => 'اليوم 08:00 ص', 'context' => 'قياس منزلي صباحي', 'device' => 'Omron'], 'chart_points' => array_map(fn ($item) => ['day' => explode('،', $item['date'])[0], 'sys' => $item['sys'], 'dia' => $item['dia'], 'hr' => $item['heart_rate']], $history), 'timeframe_tabs' => [], 'history' => $history, 'categories_guide' => [], 'doctor_advice' => []];
-    }
-
-    private function demoEmergencySosData(): array
-    {
-        return ['clinic_name' => 'عيادة د. أحمد خليل التخصصية', 'doctor_name' => 'د. أحمد خليل', 'emergency_hotline' => '123', 'clinic_emergency_phone' => '01000000000', 'doctor_emergency_line' => '01234567890', 'immediate_guidelines' => ['إذا كنت تعاني من ألم شديد بالصدر أو ضيق تنفس فاتصل بالإسعاف فوراً.', 'التزام الهدوء والجلوس في وضع مائل بزاوية 45 درجة.', 'لا تتناول أي دواء جديد دون توجيه طبي مباشر.'], 'nearest_hospitals' => [['name' => 'مستشفى دار الفؤاد - مصر الجديدة', 'distance' => '2.4 كم', 'phone' => '0225190000'], ['name' => 'مستشفى السلام الدولي - المعادي', 'distance' => '4.8 كم', 'phone' => '0225250000']]];
     }
 
     /** @return array<int, array<string, mixed>> */

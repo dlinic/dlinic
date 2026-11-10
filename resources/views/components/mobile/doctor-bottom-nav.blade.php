@@ -4,12 +4,22 @@
     // Map any sub-screen cleanly to its parent navigation group
     $normalizedActive = match ($active) {
         'dashboard', 'finance', 'revenue-report' => 'dashboard',
-        'schedules', 'schedule', 'appointments' => 'schedules',
+        'schedules', 'schedule', 'appointments', 'calendar', 'pending-approvals' => 'schedules',
         'chat', 'qa', 'qa-management' => 'chat',
         'video-calls', 'telehealth' => 'video-calls',
-        'settings', 'staff', 'services', 'branding', 'features', 'broadcast', 'stories', 'coupons', 'store', 'vaccines', 'vaccines-tracker' => 'settings',
+        'settings', 'staff', 'services', 'branding', 'features', 'broadcast', 'stories', 'coupons', 'store' => 'settings',
         default => in_array($active, ['dashboard', 'schedules', 'chat', 'video-calls', 'settings']) ? $active : 'dashboard',
     };
+
+    $doctorClinic = null;
+    try {
+        $doctorClinic = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveClinic();
+    } catch (\Throwable $e) {}
+    if (! $doctorClinic) {
+        $doctorClinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+    }
+    $isChatEnabled = $doctorClinic ? $doctorClinic->hasFeature('medical-chat') : true;
+    $isVideoEnabled = $doctorClinic ? ($doctorClinic->hasFeature('video-consultations') || $doctorClinic->hasVideoConsultationsEnabled()) : true;
 @endphp
 
 {{-- 
@@ -39,6 +49,7 @@
             <span class="text-[11px] mt-0.5">المواعيد</span>
         </a>
 
+        @if($isChatEnabled)
         <!-- 3. Medical Chat Inbox -->
         <a href="/mobile/doctor-admin/chat-inbox" 
            aria-label="شات واستشارات المرضى"
@@ -48,7 +59,9 @@
             <span class="text-[11px] mt-0.5">الشات</span>
             <span class="absolute top-1 right-1/4 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-clinic-card animate-pulse" title="رسائل جديدة"></span>
         </a>
+        @endif
 
+        @if($isVideoEnabled)
         <!-- 4. Video Consultations -->
         <a href="/mobile/doctor-admin/video-calls" 
            aria-label="استشارات الفيديو"
@@ -57,6 +70,7 @@
             <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'video-calls' ? 'fill' : '' }}" aria-hidden="true">videocam</span>
             <span class="text-[11px] mt-0.5">الفيديو</span>
         </a>
+        @endif
 
         <!-- 5. Clinic Settings -->
         <a href="/mobile/doctor-admin/settings" 

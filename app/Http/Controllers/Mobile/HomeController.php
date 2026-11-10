@@ -20,6 +20,16 @@ class HomeController extends Controller
      */
     public function index(Request $request): View|\Illuminate\Http\RedirectResponse
     {
+        // 1. Global Maintenance Mode Gate
+        if (\Illuminate\Support\Facades\Schema::hasTable('platform_settings')) {
+            if (\App\Models\PlatformSetting::isMaintenanceMode() && ! \App\Models\PlatformSetting::isBypassed($request)) {
+                return view('mobile.maintenance', [
+                    'maintenanceMessage' => \App\Models\PlatformSetting::getMaintenanceMessage(),
+                    'endTime'            => \App\Models\PlatformSetting::get('mobile_maintenance_end_time'),
+                ]);
+            }
+        }
+
         $appMode = config('clinicapps.app_mode', 'aggregator');
         if ($appMode === 'aggregator') {
             $activeClinicId = $request->query('clinic_id')

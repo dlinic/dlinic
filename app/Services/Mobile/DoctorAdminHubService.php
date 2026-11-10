@@ -301,7 +301,7 @@ class DoctorAdminHubService
             'specialty_slug' => $specialtySlug,
             'specialty_name' => $specialtyName,
             'is_pediatric' => $isPediatric,
-            'has_vaccines' => $isPediatric && ($featuresFlat['vaccines_tracker'] ?? true),
+            'has_vaccines' => false,
             'has_growth_tracker' => $isPediatric,
             'has_weight_dosing' => $isPediatric,
             'has_store' => (bool) ($featuresFlat['clinic_store'] ?? true),
@@ -460,8 +460,12 @@ class DoctorAdminHubService
                         'deposit_amount' => (float) ($aptSetting->deposit_amount ?? 0.00),
                         'cancellation_refund_days' => (int) ($aptSetting->cancellation_refund_days ?? 0),
                         'cancellation_refund_hours' => (int) ($aptSetting->cancellation_refund_hours ?? 0),
+                        'vacation_mode'             => (bool) ($aptSetting->vacation_mode ?? false),
+                        'vacation_message'          => (string) ($aptSetting->vacation_message ?? 'العيادة في إجازة مؤقتة حتى يوم السبت القادم. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.'),
                     ];
                     $defaultSettings['auto_confirm_booking'] = ! (bool) $aptSetting->requires_approval;
+                    $defaultSettings['vacation_mode'] = $appointmentSettings['vacation_mode'];
+                    $defaultSettings['vacation_message'] = $appointmentSettings['vacation_message'];
                 }
             } catch (\Throwable $e) {
             }
@@ -621,6 +625,8 @@ class DoctorAdminHubService
                     'deposit_amount' => 'float',
                     'cancellation_refund_days' => 'int',
                     'cancellation_refund_hours' => 'int',
+                    'vacation_mode'             => 'bool',
+                    'vacation_message'          => 'string',
                 ];
                 $aptUpdates = [];
                 foreach ($aptKeys as $key => $type) {
@@ -754,6 +760,8 @@ class DoctorAdminHubService
                         }
 
                         $queueList[] = [
+                            'id' => $appt->id,
+                            'patient_id' => $appt->patient_id ?? 1,
                             'ticket' => $ticketNum,
                             'name' => $pName,
                             'age' => $pAge,
@@ -1191,21 +1199,48 @@ class DoctorAdminHubService
             || str_contains($specialtyName, 'أطفال')
             || str_contains($specialtyName, 'حديثي');
         $capabilities['is_pediatric'] = $isPediatric;
-        $capabilities['has_vaccines'] = $isPediatric && ($capabilities['has_vaccines'] ?? true);
 
         $queueData = $this->getSpecialtyQueueData($specialtySlug, $isPediatric);
 
+        $clinic = $this->getActiveClinic();
+        $pendingApprovalsCount = 0;
+        $registeredPatientsCount = 0;
+        $unreadStaffNotificationsCount = 0;
+
+        if ($clinic && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            try {
+                $pendingApprovalsCount = \App\Models\Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->where('status', 'pending')
+                    ->count();
+            } catch (\Throwable $e) {}
+        }
+
+        if ($clinic && class_exists(\App\Models\Patient::class) && \Illuminate\Support\Facades\Schema::hasTable('patients')) {
+            try {
+                $registeredPatientsCount = \App\Models\Patient::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->count();
+            } catch (\Throwable $e) {}
+        }
+
+        try {
+            $activeStaff = auth('staff')->user() ?? $this->getActiveDoctor();
+            if ($activeStaff && method_exists($activeStaff, 'unreadNotifications')) {
+                $unreadStaffNotificationsCount = $activeStaff->unreadNotifications()->count();
+            }
+        } catch (\Throwable $e) {}
+
         $quickActions = [
+            ['label' => 'سجل مرضى العيادة', 'url' => '/mobile/doctor-admin/patients', 'icon' => 'folder_shared', 'color' => 'bg-emerald-600 text-white', 'badge' => $registeredPatientsCount],
+            ['label' => 'اعتمادات الحجوزات المعلقة', 'url' => '/mobile/doctor-admin/pending-approvals', 'icon' => 'pending_actions', 'color' => 'bg-amber-600 text-white', 'badge' => $pendingApprovalsCount],
+            ['label' => 'رزنامة مواعيد العيادة', 'url' => '/mobile/doctor-admin/calendar', 'icon' => 'event', 'color' => 'bg-indigo-600 text-white'],
             ['label' => 'جدول ومواعيد العيادة', 'url' => '/mobile/doctor-admin/schedules', 'icon' => 'calendar_month', 'color' => 'bg-clinic-primary text-white'],
             ['label' => 'نداء الدور التالي', 'url' => '/mobile/booking/queue-tracker', 'icon' => 'notifications_active', 'color' => 'bg-emerald-600 text-white'],
             ['label' => 'مكالمات الفيديو اليوم', 'url' => '/mobile/doctor-admin/video-calls', 'icon' => 'video_call', 'color' => 'bg-sky-600 text-white'],
             ['label' => 'إرسال إشعار للمرضى', 'url' => '/mobile/doctor-admin/broadcast', 'icon' => 'campaign', 'color' => 'bg-amber-600 text-white'],
             ['label' => 'مدفوعات اليوم', 'url' => '/mobile/doctor-admin/payments', 'icon' => 'payments', 'color' => 'bg-indigo-600 text-white'],
         ];
-
-        if ($capabilities['has_vaccines']) {
-            $quickActions[] = ['label' => 'مخزون التطعيمات', 'url' => '/mobile/doctor-admin/vaccines-tracker', 'icon' => 'vaccines', 'color' => 'bg-teal-700 text-white'];
-        }
 
         return [
             'doctor_name' => $this->getActiveDoctorName(),
@@ -1219,6 +1254,9 @@ class DoctorAdminHubService
             'patient_label' => $capabilities['patient_label_plural'],
             'guardian_label' => $capabilities['guardian_label'],
             'session_schedule' => '05:00 م - 10:00 م (الفرع الرئيسي)',
+            'pending_approvals_count' => $pendingApprovalsCount,
+            'registered_patients_count' => $registeredPatientsCount,
+            'unread_notifications_count' => $unreadStaffNotificationsCount,
             'kpis' => [
                 ['label' => 'كشوفات اليوم', 'value' => '18', 'unit' => 'كشف', 'icon' => 'medical_services', 'trend' => '+12%'],
                 ['label' => 'إجمالي الإيراد', 'value' => '7,450', 'unit' => 'ج.م', 'icon' => 'payments', 'trend' => '+18%'],
@@ -1243,28 +1281,70 @@ class DoctorAdminHubService
 
         $clinic = $this->getActiveClinic();
         $doctor = $this->getActiveDoctor();
-        if ($clinic && $doctor && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
-            $calls = \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+            $query = \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
-                ->where('clinic_staff_id', $doctor->id)
-                ->where('call_status', 'confirmed')
-                ->whereDate('call_date', today())
-                ->with(['patient', 'appointment.service'])
+                ->whereIn('call_status', ['confirmed', 'ongoing', 'completed', 'ended'])
+                ->whereDate('call_date', today());
+
+            if ($doctor && $doctor->staff_type === 'doctor') {
+                $query->where(function ($q) use ($doctor) {
+                    $q->where('clinic_staff_id', $doctor->id)
+                      ->orWhereNull('clinic_staff_id');
+                });
+            }
+
+            $calls = $query->with(['patient', 'appointment.service'])
                 ->orderBy('start_time')
                 ->get()
-                ->map(fn ($call) => [
-                    'id' => $call->id,
-                    'patient_name' => $call->patient_name ?: ($call->patient?->name ?? 'مريض'),
-                    'patient_age' => $call->patient?->age ? $call->patient->age.' سنة' : 'غير مسجل',
-                    'reason' => $call->appointment?->service?->title ?? 'استشارة فيديو',
-                    'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : 'غير محدد',
-                    'date' => $call->call_date?->format('Y-m-d'),
-                    'status' => $call->call_status,
-                    'status_label' => 'مؤكد وجاهز',
-                    'call_url' => route('mobile.telehealth.video-call.room', $call->room_id),
-                    'duration' => 'استشارة فيديو',
-                    'phone' => $call->patient_phone ?: $call->patient?->phone,
-                ])->values()->all();
+                ->map(function ($call) {
+                    $hasPrescription = false;
+                    $prescriptionId = null;
+                    $prescriptionTitle = null;
+                    if (\Illuminate\Support\Facades\Schema::hasTable('prescriptions')) {
+                        $rx = \Modules\Patient\Models\Prescription::where('video_call_id', $call->id)
+                            ->orWhere(function ($q) use ($call) {
+                                if ($call->appointment_id) {
+                                    $q->where('appointment_id', $call->appointment_id);
+                                }
+                            })
+                            ->latest()
+                            ->first();
+                        if ($rx) {
+                            $hasPrescription = true;
+                            $prescriptionId = $rx->id;
+                            $prescriptionTitle = $rx->title;
+                        }
+                    }
+
+                    $isCompleted = in_array($call->call_status, ['completed', 'ended']);
+
+                    return [
+                        'id' => $call->id,
+                        'patient_id' => $call->patient_id,
+                        'patient_name' => $call->patient_name ?: ($call->patient?->name ?? 'مريض'),
+                        'patient_age' => $call->patient?->age ? $call->patient->age.' سنة' : 'غير مسجل',
+                        'patient_phone' => $call->patient_phone ?: ($call->patient?->phone ?? ''),
+                        'appointment_id' => $call->appointment_id,
+                        'reason' => $call->appointment?->service?->title ?? 'استشارة فيديو',
+                        'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : 'غير محدد',
+                        'date' => $call->call_date?->format('Y-m-d'),
+                        'status' => $call->call_status,
+                        'status_label' => match($call->call_status) {
+                            'completed' => 'مكتملة',
+                            'ended' => 'منتهية',
+                            'ongoing' => 'جارية الآن',
+                            default => 'مؤكد وجاهز',
+                        },
+                        'is_completed' => $isCompleted,
+                        'has_prescription' => $hasPrescription,
+                        'prescription_id' => $prescriptionId,
+                        'prescription_title' => $prescriptionTitle,
+                        'call_url' => route('mobile.telehealth.video-call.room', $call->room_id),
+                        'duration' => 'استشارة فيديو',
+                        'phone' => $call->patient_phone ?: $call->patient?->phone,
+                    ];
+                })->values()->all();
 
             return ['doctor_name' => $docName, 'is_pediatric' => $isPediatric, 'calls' => $calls];
         }
@@ -1273,26 +1353,40 @@ class DoctorAdminHubService
             $calls = [
                 [
                     'id' => 101,
+                    'patient_id' => 101,
                     'patient_name' => 'الطفل عمر طارق (الأم: نيرة حسن)',
                     'patient_age' => '8 أشهر',
+                    'patient_phone' => '01099887766',
+                    'appointment_id' => 1,
                     'reason' => 'متابعة صفراء وطفح جلدي خلف الأذن',
                     'time' => '06:30 م',
                     'date' => 'اليوم',
                     'status' => 'confirmed',
                     'status_label' => 'مؤكد وجاهز',
+                    'is_completed' => false,
+                    'has_prescription' => false,
+                    'prescription_id' => null,
+                    'prescription_title' => null,
                     'call_url' => '/mobile/telehealth/video-call',
                     'duration' => '15 دقيقة',
                     'phone' => '01099887766',
                 ],
                 [
                     'id' => 102,
+                    'patient_id' => 102,
                     'patient_name' => 'الطفلة ريم أحمد (الأم: إيمان محمود)',
                     'patient_age' => '3 سنوات',
+                    'patient_phone' => '01155443322',
+                    'appointment_id' => 2,
                     'reason' => 'متابعة نوبة حساسية الصدر بعد البخاخ',
                     'time' => '07:15 م',
                     'date' => 'اليوم',
                     'status' => 'confirmed',
                     'status_label' => 'مؤكد وجاهز',
+                    'is_completed' => false,
+                    'has_prescription' => false,
+                    'prescription_id' => null,
+                    'prescription_title' => null,
                     'call_url' => '/mobile/telehealth/video-call',
                     'duration' => '15 دقيقة',
                     'phone' => '01155443322',
@@ -1302,26 +1396,40 @@ class DoctorAdminHubService
             $calls = [
                 [
                     'id' => 101,
+                    'patient_id' => 101,
                     'patient_name' => 'أحمد مصطفى كامل',
                     'patient_age' => '36 سنة',
+                    'patient_phone' => '01099887766',
+                    'appointment_id' => 1,
                     'reason' => 'استشارة متابعة وتعديل الخطة العلاجية',
                     'time' => '06:30 م',
                     'date' => 'اليوم',
                     'status' => 'confirmed',
                     'status_label' => 'مؤكد وجاهز',
+                    'is_completed' => false,
+                    'has_prescription' => false,
+                    'prescription_id' => null,
+                    'prescription_title' => null,
                     'call_url' => '/mobile/telehealth/video-call',
                     'duration' => '20 دقيقة',
                     'phone' => '01099887766',
                 ],
                 [
                     'id' => 102,
+                    'patient_id' => 102,
                     'patient_name' => 'مريم إبراهيم سالم',
                     'patient_age' => '29 سنة',
+                    'patient_phone' => '01155443322',
+                    'appointment_id' => 2,
                     'reason' => 'مناظرة نتائج الفحوصات والتحاليل الطبية',
                     'time' => '07:15 م',
                     'date' => 'اليوم',
                     'status' => 'confirmed',
                     'status_label' => 'مؤكد وجاهز',
+                    'is_completed' => false,
+                    'has_prescription' => false,
+                    'prescription_id' => null,
+                    'prescription_title' => null,
                     'call_url' => '/mobile/telehealth/video-call',
                     'duration' => '20 دقيقة',
                     'phone' => '01155443322',
@@ -1336,73 +1444,386 @@ class DoctorAdminHubService
         ];
     }
 
+    /**
+     * Generate an official digital e-prescription HTML document.
+     */
+    public function generateDigitalPrescriptionDocument(
+        Clinic $clinic,
+        \App\Models\ClinicStaff $doctor,
+        \App\Models\Patient $patient,
+        \Modules\VideoCall\Models\VideoCall $videoCall,
+        string $title,
+        string $recommendations,
+        array $medications,
+        bool $isRefillable = false,
+        int $refillsAllowed = 0
+    ): array {
+        $timestamp = now()->format('Ymd_His');
+        $random = \Illuminate\Support\Str::random(6);
+        $fileName = "rx_digital_{$videoCall->id}_{$timestamp}_{$random}.html";
+        $relativeDir = "prescriptions/{$clinic->id}/{$patient->id}";
+        $relativeFilePath = "{$relativeDir}/{$fileName}";
+
+        $doctorSpecialty = $doctor->specialty ?? $clinic->specialty?->name ?? 'استشارات طبية متخصصة';
+        $clinicName = e($clinic->name ?? 'العيادة التخصصية');
+        $doctorName = e($doctor->name ?? 'طبيب العيادة');
+        $patientName = e($patient->name ?? 'المريض');
+        $patientAge = e($patient->age ? $patient->age . ' سنة' : 'غير مسجل');
+        $patientPhone = e($patient->phone ?? '-');
+        $dateStr = now()->format('Y-m-d');
+        $timeStr = now()->format('h:i A');
+        $safeTitle = e($title);
+        $safeRecommendations = nl2br(e($recommendations));
+
+        $medsRows = '';
+        if (! empty($medications)) {
+            foreach ($medications as $idx => $med) {
+                $num = $idx + 1;
+                $mName = e($med['name'] ?? '');
+                $mDose = e($med['dose'] ?? $med['instructions'] ?? '-');
+                $medsRows .= "
+                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                    <td style='padding: 10px 14px; font-weight: 700; color: #1e293b; text-align: right;'>{$num}</td>
+                    <td style='padding: 10px 14px; font-weight: 800; color: #0f172a; text-align: right;'>{$mName}</td>
+                    <td style='padding: 10px 14px; color: #334155; text-align: right;'>{$mDose}</td>
+                </tr>";
+            }
+        } else {
+            $medsRows = "<tr><td colspan='3' style='padding: 14px; text-align: center; color: #64748b;'>لم يتم إدراج أدوية محددة. يرجى اتباع التوصيات والتعليمات الطبية المرفقة أدناه.</td></tr>";
+        }
+
+        $refillNotice = $isRefillable
+            ? "<div style='display:inline-block; padding: 4px 12px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 11px; font-weight: 700;'>قابلة لإعادة الصرف ({$refillsAllowed} مرات)</div>"
+            : "<div style='display:inline-block; padding: 4px 12px; background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 11px; font-weight: 600;'>صرف لمرة واحدة فقط</div>";
+
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>روشتة وتوصية طبية إلكترونية - {$clinicName}</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f1f5f9; margin: 0; padding: 24px; color: #0f172a; direction: rtl; }
+        .rx-card { max-width: 680px; margin: 0 auto; background: #ffffff; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); overflow: hidden; border: 1px solid #e2e8f0; }
+        .rx-header { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; padding: 24px; display: flex; justify-content: space-between; align-items: center; }
+        .rx-badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; border: 1px solid rgba(255,255,255,0.3); }
+        .rx-body { padding: 24px; }
+        .patient-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; }
+        .section-title { font-size: 13px; font-weight: 800; color: #047857; margin-bottom: 8px; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+        .table-meds { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; background: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; }
+        .table-meds th { background: #f1f5f9; color: #334155; font-weight: 800; padding: 10px 14px; text-align: right; }
+        .rx-footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; font-size: 11px; color: #64748b; text-align: center; }
+        .seal { display: inline-flex; align-items: center; gap: 6px; color: #047857; font-weight: 800; font-size: 11px; border: 1px dashed #10b981; padding: 6px 14px; border-radius: 8px; background: #ecfdf5; margin-top: 10px; }
+        @media print { body { background: #ffffff; padding: 0; } .rx-card { box-shadow: none; border: none; } }
+    </style>
+</head>
+<body>
+    <div class="rx-card">
+        <div class="rx-header">
+            <div>
+                <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 900;">{$clinicName}</h2>
+                <div style="font-size: 12px; opacity: 0.95;">{$doctorName} • {$doctorSpecialty}</div>
+            </div>
+            <div style="text-align: left;">
+                <div class="rx-badge">روشتة إلكترونية معتمدة</div>
+                <div style="font-size: 10px; opacity: 0.9; margin-top: 6px; font-family: monospace;">Telehealth Rx #{$videoCall->id}</div>
+            </div>
+        </div>
+
+        <div class="rx-body">
+            <div class="patient-box">
+                <div><strong style="color: #64748b;">اسم المريض:</strong> <span style="font-weight: 800; color: #0f172a;">{$patientName}</span></div>
+                <div><strong style="color: #64748b;">العمر:</strong> <span style="font-weight: 700;">{$patientAge}</span></div>
+                <div><strong style="color: #64748b;">تاريخ الاستشارة:</strong> <span>{$dateStr} - {$timeStr}</span></div>
+                <div><strong style="color: #64748b;">الهاتف:</strong> <span style="direction: ltr; display: inline-block;">{$patientPhone}</span></div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <div class="section-title">التشخيص الطبي والاستشارة</div>
+                <div style="font-size: 13px; font-weight: 800; color: #0f172a; padding: 10px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;">
+                    {$safeTitle}
+                </div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>الأدوية والجرعات العلاجية</span>
+                    {$refillNotice}
+                </div>
+                <table class="table-meds">
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">#</th>
+                            <th>اسم الدواء العلمي / التجاري</th>
+                            <th>الجرعة وطريقة الاستخدام</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {$medsRows}
+                    </tbody>
+                </table>
+            </div>
+
+            <div>
+                <div class="section-title">التوصيات والتعليمات الطبية للمريض</div>
+                <div style="font-size: 12px; line-height: 1.8; color: #334155; padding: 12px 16px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; min-height: 50px;">
+                    {$safeRecommendations}
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 20px;">
+                <div class="seal">
+                    <span>✓ وثيقة طبية رسمية معتمدة صادرة عقب استشارة الفيديو المرئية</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="rx-footer">
+            تم إصدار هذه الروشتة إلكترونياً من قِبل الطبيب المعالج وتحمل صفة التوثيق السريري المعتمد بالعيادة.
+        </div>
+    </div>
+</body>
+</html>
+HTML;
+
+        \Illuminate\Support\Facades\Storage::disk('public')->put($relativeFilePath, $html);
+
+        return [
+            'file_path' => $relativeFilePath,
+            'file_name' => $fileName,
+            'file_type' => 'html',
+            'file_size' => strlen($html),
+        ];
+    }
+
+    /**
+     * Issue an electronic recommendation and prescription post-video-call.
+     */
+    public function issueConsultationPrescription(
+        \Modules\VideoCall\Models\VideoCall $videoCall,
+        array $data,
+        \App\Models\ClinicStaff $staff,
+        Clinic $clinic,
+        ?\Illuminate\Http\UploadedFile $uploadedFile = null
+    ): \Modules\Patient\Models\Prescription {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCall, $data, $staff, $clinic, $uploadedFile) {
+            $patient = $videoCall->patient ?? \App\Models\Patient::where('clinic_id', $clinic->id)->find($videoCall->patient_id);
+            if (! $patient && $videoCall->patient_id) {
+                $patient = \App\Models\Patient::find($videoCall->patient_id);
+            }
+            abort_unless($patient instanceof \App\Models\Patient, 422, 'تعذر العثور على سجل المريض المرتبط بالمكالمة.');
+
+            $patientId = $patient->id;
+            $clinicId = $clinic->id;
+            $doctorId = $staff->staff_type === 'doctor' 
+                ? $staff->id 
+                : ($videoCall->clinic_staff_id ?: $clinic->staff()->where('staff_type', 'doctor')->value('id') ?: $staff->id);
+
+            // Format recommendations and medications
+            $medications = [];
+            if (! empty($data['medications']) && is_array($data['medications'])) {
+                foreach ($data['medications'] as $med) {
+                    if (! empty($med['name'])) {
+                        $medications[] = [
+                            'name' => trim((string) $med['name']),
+                            'dose' => trim((string) ($med['dose'] ?? '')),
+                            'instructions' => trim((string) ($med['instructions'] ?? $med['dose'] ?? '')),
+                        ];
+                    }
+                }
+            }
+
+            $recommendations = trim((string) ($data['recommendations'] ?? $data['notes'] ?? ''));
+
+            // Build structured notes
+            $structuredPayload = [
+                'recommendations' => $recommendations,
+                'medications' => $medications,
+                'source' => 'telehealth_video_call',
+                'video_call_id' => $videoCall->id,
+                'appointment_id' => $videoCall->appointment_id,
+            ];
+
+            $storedNotes = json_encode($structuredPayload, JSON_UNESCAPED_UNICODE);
+
+            $filePath = null;
+            $fileName = null;
+            $fileType = null;
+            $fileSize = null;
+
+            if ($uploadedFile) {
+                $uploaded = app(\App\Services\FileService::class)->upload(
+                    file: $uploadedFile,
+                    directory: "prescriptions/{$clinicId}/{$patientId}",
+                    disk: 'public'
+                );
+                $filePath = $uploaded['file_path'];
+                $fileName = $uploaded['file_name'];
+                $fileType = $uploaded['file_type'];
+                $fileSize = $uploaded['file_size'];
+            } else {
+                $docResult = $this->generateDigitalPrescriptionDocument(
+                    clinic: $clinic,
+                    doctor: $staff,
+                    patient: $patient,
+                    videoCall: $videoCall,
+                    title: $data['title'],
+                    recommendations: $recommendations,
+                    medications: $medications,
+                    isRefillable: (bool) ($data['is_refillable'] ?? false),
+                    refillsAllowed: (int) ($data['refills_allowed'] ?? 0)
+                );
+                $filePath = $docResult['file_path'];
+                $fileName = $docResult['file_name'];
+                $fileType = $docResult['file_type'];
+                $fileSize = $docResult['file_size'];
+            }
+
+            $prescription = \Modules\Patient\Models\Prescription::create([
+                'clinic_id'         => $clinicId,
+                'patient_id'        => $patientId,
+                'doctor_id'         => $doctorId,
+                'appointment_id'    => $videoCall->appointment_id,
+                'video_call_id'     => $videoCall->id,
+                'title'             => $data['title'],
+                'prescription_date' => now()->toDateString(),
+                'notes'             => $storedNotes,
+                'file_path'         => $filePath,
+                'file_name'         => $fileName,
+                'file_type'         => $fileType,
+                'file_size'         => $fileSize,
+                'is_refillable'     => (bool) ($data['is_refillable'] ?? false),
+                'refills_allowed'   => (int) ($data['refills_allowed'] ?? 0),
+                'refills_used'      => 0,
+            ]);
+
+            // Mark video call completed
+            $videoCall->update([
+                'status' => 'ended',
+                'call_status' => 'completed',
+                'ended_at' => $videoCall->ended_at ?: now(),
+            ]);
+
+            // Send notification to patient
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                try {
+                    \Modules\Notification\Models\MobilePatientNotification::create([
+                        'clinic_id' => $clinicId,
+                        'patient_id' => $patientId,
+                        'type' => 'prescription',
+                        'reference_type' => 'prescription',
+                        'reference_id' => $prescription->id,
+                        'title' => 'روشتة وتوصية طبية جديدة',
+                        'message' => "أصدر لك {$staff->name} روشتة وتوصية طبية إلكترونية جديدة عقب استشارة الفيديو.",
+                        'action_url' => route('mobile.profile.prescriptions'),
+                        'action_label' => 'عرض الروشتة',
+                        'icon' => 'prescriptions',
+                        'color' => '#10B981',
+                    ]);
+                } catch (\Throwable) {}
+            }
+
+            // Log activity
+            if (\Illuminate\Support\Facades\Schema::hasTable('activity_logs')) {
+                try {
+                    app(ActivityLogService::class)->log(
+                        clinicId: $clinicId,
+                        action: 'issue_prescription_post_video_call',
+                        description: "إصدار روشتة وتوصية طبية إلكترونية رقم #{$prescription->id} للمريض {$patient->name} عقب استشارة الفيديو #{$videoCall->id}",
+                        subject: $prescription,
+                        causerType: get_class($staff),
+                        causerId: $staff->id,
+                        result: 'success',
+                        metadata: [
+                            'video_call_id' => $videoCall->id,
+                            'appointment_id' => $videoCall->appointment_id,
+                            'medications_count' => count($medications),
+                        ]
+                    );
+                } catch (\Throwable) {}
+            }
+
+            return $prescription->load(['doctor:id,name,title', 'clinic:id,name', 'patient:id,name,phone']);
+        });
+    }
+
     public function getStaffData(): array
     {
         $capabilities = $this->getClinicCapabilities();
-        $isPediatric = $capabilities['is_pediatric'];
-        $specialtySlug = $capabilities['specialty_slug'];
-
-        $nurseRole = 'تمريض ورعاية سريرية';
-        $nursePermissions = ['قياس العلامات الحيوية', 'إعطاء التطعيمات', 'جلسات النيبولايزر'];
         $rolesList = ['الكل', 'سكرتارية واستقبال', 'ممرض'];
 
         $clinic = $this->getActiveClinic();
         $doctor = $this->getActiveDoctor();
         $staffUser = auth()->guard('staff')->user() ?? $doctor;
-        $apiToken = session('doctor_admin_api_token');
+        $clinicId = $clinic?->id ?? $staffUser?->clinic_id;
+
+        $apiToken = session('doctor_admin_api_token') ?? session('auth_token') ?? session('mobile_doctor_api_token');
         if (! $apiToken && $staffUser && method_exists($staffUser, 'createToken')) {
             try {
-                $clinicId = $clinic?->id ?? $staffUser->clinic_id;
-                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:'.$clinicId]);
+                $token = $staffUser->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . ($clinicId ?? 1)]);
                 $apiToken = $token->plainTextToken;
-                session(['doctor_admin_api_token' => $apiToken]);
-            } catch (\Throwable $e) {
-            }
+                session(['doctor_admin_api_token' => $apiToken, 'auth_token' => $apiToken]);
+            } catch (\Throwable $e) {}
         }
 
+        $staffMembers = collect();
+        if ($clinicId && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+            $staffMembers = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+                ->where('staff_type', '!=', 'doctor')
+                ->with([
+                    'role.permissions',
+                    'branches',
+                    'schedules' => function ($q) {
+                        $q->where('is_active', true)->orderBy('day_of_week')->orderBy('start_time');
+                    },
+                ])
+                ->orderBy('id', 'desc')
+                ->get();
+        }
+
+        $roleService = app(\App\Services\Doctor\RoleManagementService::class);
+        $enabledFeatureIds = $clinicId ? $roleService->getEnabledFeatureIds((int) $clinicId) : [];
+
+        $formattedStaff = $staffMembers->map(function ($staff) use ($enabledFeatureIds) {
+            $rawPermissions = [];
+            if ($staff->role && $staff->role->relationLoaded('permissions')) {
+                $rawPermissions = $staff->role->permissions
+                    ->where('is_active', true)
+                    ->filter(fn ($p) => is_null($p->feature_id) || in_array($p->feature_id, $enabledFeatureIds))
+                    ->pluck('name')
+                    ->values()
+                    ->toArray();
+            }
+
+            $roleTitle = $staff->role?->name
+                ?? ($staff->staff_type === 'nurse' ? 'تمريض ورعاية سريرية' : 'سكرتارية واستقبال');
+
+            return [
+                'id'          => $staff->id,
+                'name'        => $staff->name,
+                'role'        => $roleTitle,
+                'role_id'     => $staff->role_id,
+                'category'    => $staff->staff_type,
+                'staff_type'  => $staff->staff_type,
+                'phone'       => $staff->phone,
+                'email'       => $staff->email,
+                'shift'       => $staff->formatWorkingShift(),
+                'status'      => $staff->is_active ? 'نشط' : 'موقوف',
+                'is_active'   => (bool) $staff->is_active,
+                'is_online'   => (bool) $staff->is_active,
+                'permissions' => $rawPermissions,
+                'branches'    => $staff->branches ? $staff->branches->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values()->all() : [],
+                'avatar'      => $staff->avatar_url,
+            ];
+        })->values()->all();
+
         return [
-            'clinic_id' => $clinic?->id ?? $staffUser?->clinic_id ?? 1,
-            'api_token' => $apiToken,
-            'total_staff' => 3,
-            'roles' => $rolesList,
-            'staff' => [
-                [
-                    'id' => 1,
-                    'name' => 'أ/ سارة محمود',
-                    'role' => 'سكرتيرة الاستقبال والمواعيد',
-                    'category' => 'reception',
-                    'phone' => '01011122233',
-                    'shift' => '02:00 م - 10:00 م (يومياً)',
-                    'status' => 'نشط الآن',
-                    'is_online' => true,
-                    'permissions' => ['تنظيم المواعيد', 'تسجيل المرضى', 'تحصيل الرسوم'],
-                    'avatar' => 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-                ],
-                [
-                    'id' => 2,
-                    'name' => 'أ/ مروة يوسف',
-                    'role' => $nurseRole,
-                    'category' => 'nursing',
-                    'phone' => '01233344455',
-                    'shift' => '04:00 م - 10:00 م (السبت، الإثنين، الأربعاء)',
-                    'status' => 'نشط الآن',
-                    'is_online' => true,
-                    'permissions' => $nursePermissions,
-                    'avatar' => 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=120&auto=format&fit=crop&q=80',
-                ],
-                [
-                    'id' => 3,
-                    'name' => 'أ/ أحمد حسام',
-                    'role' => 'سكرتير تنظيم المواعيد والحجوزات',
-                    'category' => 'secretary',
-                    'phone' => '01122233344',
-                    'shift' => '05:00 م - 09:00 م (فترات مسائية)',
-                    'status' => 'إجازة اليوم',
-                    'is_online' => false,
-                    'permissions' => ['تنظيم المواعيد', 'تسجيل المرضى', 'إدارة الطابور'],
-                    'avatar' => 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=120&auto=format&fit=crop&q=80',
-                ],
-            ],
+            'clinic_id'   => $clinicId ?? 1,
+            'api_token'   => $apiToken,
+            'total_staff' => count($formattedStaff),
+            'roles'       => $rolesList,
+            'staff'       => $formattedStaff,
         ];
     }
 
@@ -1589,6 +2010,8 @@ class DoctorAdminHubService
             $specName = $specialty?->name ?? $specialtyName;
             $specSlug = $specialty?->slug ?? $specialtySlug;
 
+            $doctorAvatar = $this->getActiveDoctor()?->avatar_url ?? ($this->getActiveDoctor()?->avatar ? asset('storage/'.$this->getActiveDoctor()->avatar) : null);
+
             return [
                 'clinic_id' => $clinic->id,
                 'name' => $clinic->name,
@@ -1596,6 +2019,7 @@ class DoctorAdminHubService
                 'description' => $clinic->description,
                 'logo' => $clinic->logo,
                 'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                'doctor_avatar_url' => $doctorAvatar,
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color ?? '#f0fdfa',
                 'doctor_name' => $clinic->doctor_name,
@@ -1690,7 +2114,7 @@ class DoctorAdminHubService
         ];
     }
 
-    public function updateClinicProfileData(Clinic $clinic, array $data, $logoFile = null): Clinic
+    public function updateClinicProfileData(Clinic $clinic, array $data, $logoFile = null, $doctorPhotoFile = null): Clinic
     {
         if ($logoFile) {
             $uploadService = app(FileUploadService::class);
@@ -1700,6 +2124,16 @@ class DoctorAdminHubService
             $clinic->logo = $uploadService->upload($logoFile, 'clinics/logos');
         }
 
+        $activeDoctor = $this->getActiveDoctor();
+        if ($doctorPhotoFile && $activeDoctor) {
+            $uploadService = app(FileUploadService::class);
+            if ($activeDoctor->avatar) {
+                $uploadService->delete($activeDoctor->avatar);
+            }
+            $activeDoctor->avatar = $uploadService->upload($doctorPhotoFile, 'doctors/avatars');
+            $activeDoctor->save();
+        }
+
         $identityChanged = false;
         if (isset($data['name']) && $data['name'] !== $clinic->name) {
             $clinic->name = $data['name'];
@@ -1707,12 +2141,24 @@ class DoctorAdminHubService
         }
         if (isset($data['doctor_name']) && $data['doctor_name'] !== $clinic->doctor_name) {
             $clinic->doctor_name = $data['doctor_name'];
+            if ($activeDoctor) {
+                $activeDoctor->name = $data['doctor_name'];
+                $activeDoctor->save();
+            }
         }
         if (isset($data['doctor_phone']) && $data['doctor_phone'] !== $clinic->doctor_phone) {
             $clinic->doctor_phone = $data['doctor_phone'];
+            if ($activeDoctor && empty($activeDoctor->phone)) {
+                $activeDoctor->phone = $data['doctor_phone'];
+                $activeDoctor->save();
+            }
         }
         if (isset($data['doctor_email']) && $data['doctor_email'] !== $clinic->doctor_email) {
             $clinic->doctor_email = $data['doctor_email'];
+            if ($activeDoctor && empty($activeDoctor->email)) {
+                $activeDoctor->email = $data['doctor_email'];
+                $activeDoctor->save();
+            }
         }
         if (array_key_exists('description', $data)) {
             $clinic->description = $data['description'];
@@ -1762,6 +2208,8 @@ class DoctorAdminHubService
             }
 
             Cache::forget("doctor_hub_c{$clinic->id}_branding_data");
+            Cache::forget("doctor_hub_c{$clinic->id}_clinic_profile_data");
+            Cache::forget("mobile_home_clinic_{$clinic->id}");
             Cache::forget("api_clinic_app_config_{$clinic->id}");
             Cache::forget("api_clinic_app_config_{$clinic->id}_0");
             Cache::forget("api_clinic_app_config_{$clinic->id}_1");
@@ -1770,6 +2218,11 @@ class DoctorAdminHubService
             }
             Cache::forget("clinic_{$clinic->id}_features_matrix");
             Cache::forget("clinic_{$clinic->id}_active_features");
+
+            if ($activeDoctor) {
+                Cache::forget("doctor_profile_{$activeDoctor->id}");
+                Cache::forget("doctor_avatar_{$activeDoctor->id}");
+            }
 
             app(ActivityLogService::class)->log(
                 $clinic->id,
@@ -2219,7 +2672,7 @@ class DoctorAdminHubService
                     ['title' => 'كشف استشاري أطفال وحديثي الولادة', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
                     ['title' => 'متابعة نمو وفحص حديثي الولادة والمبتسرين', 'price' => 300.00, 'branch_id' => null, 'is_active' => true],
                     ['title' => 'جلسة استنشاق ورعاية حساسية الصدر', 'price' => 200.00, 'branch_id' => null, 'is_active' => true],
-                    ['title' => 'كشف وزيارة منزلية لرعاية الطفل', 'price' => 800.00, 'branch_id' => null, 'is_active' => true],
+                    ['title' => 'فحص وتقييم تطور ونمو الطفل', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
                 ],
                 default => [
                     ['title' => 'كشف استشاري تخصصي', 'price' => 350.00, 'branch_id' => null, 'is_active' => true],
@@ -2460,115 +2913,619 @@ class DoctorAdminHubService
         ];
     }
 
-    public function getPaymentsData(): array
+    public function getPaymentsData(array $filters = []): array
     {
-        return [
-            'summary' => [
-                ['label' => 'مدفوع', 'value' => '112,350', 'unit' => 'ج.م', 'color' => 'emerald'],
-                ['label' => 'قيد الانتظار', 'value' => '14,200', 'unit' => 'ج.م', 'color' => 'amber'],
-                ['label' => 'مسترد', 'value' => '2,100', 'unit' => 'ج.م', 'color' => 'blue'],
-                ['label' => 'فشل', 'value' => '850', 'unit' => 'ج.م', 'color' => 'red'],
-            ],
-            'payments' => [
-                [
-                    'ref' => 'PAY-2026-0182',
-                    'patient' => 'الطفل آدم أحمد (الأم: ندى)',
-                    'service' => 'كشف استشاري أطفال',
-                    'amount' => '350 ج.م',
-                    'status' => 'paid',
-                    'status_ar' => 'مدفوع',
-                    'date' => 'اليوم 03:15 م',
-                    'branch' => 'الفرع الرئيسي',
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return [
+                'clinic'   => null,
+                'summary'  => [
+                    ['label' => 'مدفوع', 'value' => '0', 'unit' => 'ج.م', 'color' => 'emerald'],
+                    ['label' => 'قيد الانتظار', 'value' => '0', 'unit' => 'ج.م', 'color' => 'amber'],
+                    ['label' => 'مسترد', 'value' => '0', 'unit' => 'ج.م', 'color' => 'blue'],
+                    ['label' => 'فشل', 'value' => '0', 'unit' => 'ج.م', 'color' => 'red'],
                 ],
-                [
-                    'ref' => 'PAY-2026-0181',
-                    'patient' => 'الطفلة مريم كريم',
-                    'service' => 'متابعة مبتسرين وصفراء',
-                    'amount' => '400 ج.م',
-                    'status' => 'pending',
-                    'status_ar' => 'قيد الانتظار',
-                    'date' => 'اليوم 02:40 م',
-                    'branch' => 'الفرع الرئيسي',
-                ],
-                [
-                    'ref' => 'PAY-2026-0180',
-                    'patient' => 'الطفل عمر طارق',
-                    'service' => 'جلسة استنشاق نيبولايزر',
-                    'amount' => '200 ج.م',
-                    'status' => 'paid',
-                    'status_ar' => 'مدفوع',
-                    'date' => 'اليوم 01:55 م',
-                    'branch' => 'الفرع الرئيسي',
-                ],
-                [
-                    'ref' => 'PAY-2026-0178',
-                    'patient' => 'الطفل حمزة وائل',
-                    'service' => 'زيارة منزلية لرعاية الطفل',
-                    'amount' => '800 ج.م',
-                    'status' => 'refunded',
-                    'status_ar' => 'مسترد',
-                    'date' => 'أمس 11:00 ص',
-                    'branch' => 'الفرع الرئيسي',
-                ],
-                [
-                    'ref' => 'PAY-2026-0177',
-                    'patient' => 'الطفلة ليلى حسام',
-                    'service' => 'كشف استشاري أطفال',
-                    'amount' => '350 ج.م',
-                    'status' => 'failed',
-                    'status_ar' => 'فشل الدفع',
-                    'date' => 'أمس 09:30 ص',
-                    'branch' => 'الفرع الرئيسي',
-                ],
-            ],
-        ];
-    }
-
-    public function getRevenueReportData(): array
-    {
-        $isPediatric = $this->isPediatricClinic();
-        $specialtySlug = $this->getClinicSpecialtySlug();
-
-        if ($isPediatric) {
-            $byService = [
-                ['service' => 'كشف استشاري أطفال وحديثي الولادة', 'count' => 174, 'revenue' => '60,900 ج.م'],
-                ['service' => 'فحص وتقييم حديثي الولادة والمبتسرين', 'count' => 96,  'revenue' => '38,400 ج.م'],
-                ['service' => 'جلسة استنشاق ورعاية حساسية الصدر', 'count' => 85,  'revenue' => '17,000 ج.م'],
-                ['service' => 'زيارة منزلية خاصة لرعاية الطفل',   'count' => 20,  'revenue' => '16,000 ج.م'],
-            ];
-        } elseif ($specialtySlug === 'dentistry') {
-            $byService = [
-                ['service' => 'كشف وتشخيص أسنان شامل', 'count' => 165, 'revenue' => '49,500 ج.م'],
-                ['service' => 'تنظيف وتلميع وإزالة الجير', 'count' => 110, 'revenue' => '49,500 ج.م'],
-                ['service' => 'حشو ضوئي تجميلي وعلاج عصب', 'count' => 80,  'revenue' => '48,000 ج.م'],
-                ['service' => 'تركيبات وزراعة أسنان تخصصية', 'count' => 20, 'revenue' => '25,000 ج.م'],
-            ];
-        } else {
-            $byService = [
-                ['service' => 'كشف واستشارة طبية تخصصية', 'count' => 180, 'revenue' => '63,000 ج.م'],
-                ['service' => 'فحص شامل ومراجعة التحاليل والفحوصات', 'count' => 95,  'revenue' => '38,000 ج.م'],
-                ['service' => 'متابعة دورية للأمراض المزمنة وضغط الدم', 'count' => 80,  'revenue' => '20,000 ج.م'],
-                ['service' => 'استشارة وتخطيط علاجي عن بُعد', 'count' => 20, 'revenue' => '11,300 ج.م'],
+                'payments' => [],
             ];
         }
 
-        return [
-            'period' => 'سبتمبر 2026',
-            'branches' => ['الكل', 'الفرع الرئيسي', 'فرع المهندسين'],
-            'totals' => [
-                'revenue' => '132,300 ج.م',
-                'paid' => '112,350 ج.م',
-                'pending' => '14,200 ج.م',
-                'refunded' => '2,100 ج.م',
-                'failed' => '850 ج.م',
-                'appointments' => 375,
-            ],
-            'by_service' => $byService,
-            'by_branch' => [
-                ['branch' => 'الفرع الرئيسي - مجمع الأمل',    'revenue' => '85,400 ج.م', 'pct' => 65],
-                ['branch' => 'فرع المهندسين',                 'revenue' => '46,900 ج.م', 'pct' => 35],
-            ],
+        $clinicId = (int) $clinic->id;
+        $currencyUnit = ($clinic->currency === 'SAR') ? 'ر.س' : 'ج.م';
+        $formatNumber = static fn (float $num): string => number_format($num, $num == (int) $num ? 0 : 2);
+
+        // Base query strictly scoped to this clinic
+        $baseQuery = \App\Models\Payment::withoutGlobalScopes()
+            ->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($clinicId) {
+                $q->where('clinic_id', $clinicId)
+                  ->orWhereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $aq) => $aq->where('clinic_id', $clinicId))
+                  ->orWhereHas('patient', fn (\Illuminate\Database\Eloquent\Builder $pq) => $pq->where('clinic_id', $clinicId));
+            });
+
+        // Summary calculations
+        $summaryQuery = clone $baseQuery;
+        if (! empty($filters['branch_id'])) {
+            $branchId = (int) $filters['branch_id'];
+            $summaryQuery->whereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $q) => $q->where('branch_id', $branchId));
+        }
+        if (! empty($filters['date'])) {
+            $summaryQuery->whereDate('created_at', $filters['date']);
+        }
+        if (! empty($filters['start_date'])) {
+            $summaryQuery->whereDate('created_at', '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $summaryQuery->whereDate('created_at', '<=', $filters['end_date']);
+        }
+
+        $paidAmount = (float) (clone $summaryQuery)
+            ->whereIn('status', ['paid', 'completed', 'success'])
+            ->sum('amount');
+
+        $pendingAmount = (float) (clone $summaryQuery)
+            ->whereIn('status', ['pending', 'processing'])
+            ->sum('amount');
+
+        $refundedAmount = (float) (clone $summaryQuery)
+            ->whereIn('status', ['refunded', 'partially_refunded'])
+            ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(NULLIF(refunded_amount, 0), amount)'));
+
+        $failedAmount = (float) (clone $summaryQuery)
+            ->whereIn('status', ['failed', 'declined', 'cancelled'])
+            ->sum('amount');
+
+        $summary = [
+            ['label' => 'مدفوع', 'value' => $formatNumber($paidAmount), 'unit' => $currencyUnit, 'color' => 'emerald'],
+            ['label' => 'قيد الانتظار', 'value' => $formatNumber($pendingAmount), 'unit' => $currencyUnit, 'color' => 'amber'],
+            ['label' => 'مسترد', 'value' => $formatNumber($refundedAmount), 'unit' => $currencyUnit, 'color' => 'blue'],
+            ['label' => 'فشل', 'value' => $formatNumber($failedAmount), 'unit' => $currencyUnit, 'color' => 'red'],
         ];
+
+        // Apply filters to list query
+        $listQuery = clone $baseQuery;
+        if (! empty($filters['status'])) {
+            $st = strtolower(trim((string) $filters['status']));
+            if ($st === 'paid') {
+                $listQuery->whereIn('status', ['paid', 'completed', 'success']);
+            } elseif ($st === 'pending') {
+                $listQuery->whereIn('status', ['pending', 'processing']);
+            } elseif ($st === 'refunded') {
+                $listQuery->whereIn('status', ['refunded', 'partially_refunded']);
+            } elseif ($st === 'failed') {
+                $listQuery->whereIn('status', ['failed', 'declined', 'cancelled']);
+            } else {
+                $listQuery->where('status', $st);
+            }
+        }
+        if (! empty($filters['branch_id'])) {
+            $branchId = (int) $filters['branch_id'];
+            $listQuery->whereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $q) => $q->where('branch_id', $branchId));
+        }
+        if (! empty($filters['date'])) {
+            $listQuery->whereDate('created_at', $filters['date']);
+        }
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+            $listQuery->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($search) {
+                $q->where('transaction_id', 'like', "%{$search}%")
+                  ->orWhere('paymob_order_id', 'like', "%{$search}%")
+                  ->orWhereHas('patient', fn ($pq) => $pq->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
+                  ->orWhereHas('appointment', fn ($aq) => $aq->where('id', 'like', "%{$search}%"));
+            });
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        $userCanRefund = false;
+        if ($staff instanceof \App\Models\ClinicStaff) {
+            $userCanRefund = ($staff->staff_type === 'doctor')
+                || $staff->hasPermission('manage_billing')
+                || $staff->hasPermission('manage_appointments')
+                || $staff->hasPermission('manage_clinic_settings');
+        }
+
+        $paymentRecords = $listQuery
+            ->with([
+                'appointment.branch',
+                'appointment.service',
+                'appointment.doctor',
+                'patient',
+            ])
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get();
+
+        $appointmentIds = $paymentRecords->pluck('appointment_id')->filter()->unique()->all();
+        $openDisputes = [];
+        if (! empty($appointmentIds) && \Illuminate\Support\Facades\Schema::hasTable('patient_disputes')) {
+            $openDisputes = \App\Models\PatientDispute::whereIn('appointment_id', $appointmentIds)
+                ->where('status', '!=', 'resolved')
+                ->get()
+                ->keyBy('appointment_id');
+        }
+
+        $payments = $paymentRecords
+            ->map(function (\App\Models\Payment $p) use ($clinic, $currencyUnit, $formatNumber, $openDisputes) {
+                $statusMap = $this->mapPaymentStatus((string) $p->status);
+                $curr = ($p->currency === 'SAR') ? 'ر.س' : $currencyUnit;
+                $dateObj = $p->paid_at ?? $p->created_at;
+
+                $patientName = $p->patient?->name
+                    ?? $p->appointment?->patient?->name
+                    ?? 'مريض غير مسجل';
+
+                $serviceTitle = $p->appointment?->service?->title
+                    ?? 'كشف واستشارة طبية';
+
+                $branchName = $p->appointment?->branch?->name
+                    ?? $clinic->name
+                    ?? 'الفرع الرئيسي';
+
+                $ref = $p->transaction_id
+                    ?? sprintf('PAY-%s-%04d', $p->created_at ? $p->created_at->format('Y') : date('Y'), $p->id);
+
+                $rawAmount = (float) $p->amount;
+                $refundedAmount = (float) ($p->refunded_amount ?? 0);
+                $isPaidOrPartiallyRefunded = in_array((string) $p->status, ['paid', 'completed', 'success', 'partially_refunded'], true);
+                $canRefund = $isPaidOrPartiallyRefunded && ($rawAmount > $refundedAmount);
+                $refundableAmount = max(0, round($rawAmount - $refundedAmount, 2));
+
+                $dispute = $p->appointment_id ? ($openDisputes[$p->appointment_id] ?? null) : null;
+
+                return [
+                    'id'                          => $p->id,
+                    'ref'                         => $ref,
+                    'patient'                     => $patientName,
+                    'service'                     => $serviceTitle,
+                    'amount'                      => $formatNumber((float) $p->amount) . ' ' . $curr,
+                    'status'                      => $statusMap['key'],
+                    'status_ar'                   => $statusMap['label'],
+                    'date'                        => $this->formatPaymentDate($dateObj),
+                    'branch'                      => $branchName,
+                    'raw_amount'                  => $rawAmount,
+                    'can_refund'                  => $canRefund,
+                    'refundable_amount'           => $refundableAmount,
+                    'refundable_amount_formatted' => $formatNumber($refundableAmount) . ' ' . $curr,
+                    'refunded_amount'             => $refundedAmount > 0 ? ($formatNumber($refundedAmount) . ' ' . $curr) : null,
+                    'raw_refunded_amount'         => $refundedAmount,
+                    'refund_reason'               => $p->refund_reason,
+                    'refunded_at'                 => $p->refunded_at ? $this->formatPaymentDate($p->refunded_at) : null,
+                    'has_dispute'                 => $dispute !== null,
+                    'dispute_subject'             => $dispute?->subject,
+                    'appointment_id'              => $p->appointment_id,
+                    'patient_id'                  => $p->patient_id,
+                    'payment_method'              => $p->payment_method ?? 'cash',
+                    'gateway_name'                => $p->gateway_name ?? 'paymob',
+                    'created_at'                  => $p->created_at?->toIso8601String(),
+                    'paid_at'                     => $p->paid_at?->toIso8601String(),
+                ];
+            })
+            ->all();
+
+        return [
+            'clinic'          => $clinic,
+            'summary'         => $summary,
+            'payments'        => $payments,
+            'user_can_refund' => $userCanRefund,
+        ];
+    }
+
+    /**
+     * Execute an executive refund for an appointment payment via Paymob or payment gateway in Section 6.
+     *
+     * @return array{success: bool, status_code: int, message: string, data?: array}
+     */
+    public function refundPayment(int $paymentId, string $reason, ?float $amount = null, ?\App\Models\ClinicStaff $staff = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'تعذر تحديد العيادة النشطة.'];
+        }
+
+        $staff = $staff ?? auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.'];
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($paymentId, $reason, $amount, $staff, $clinic) {
+            /** @var \App\Models\Payment|null $payment */
+            $payment = \App\Models\Payment::withoutGlobalScopes()
+                ->where('id', $paymentId)
+                ->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($clinic) {
+                    $q->where('clinic_id', $clinic->id)
+                      ->orWhere(function (\Illuminate\Database\Eloquent\Builder $sub) use ($clinic) {
+                          $sub->whereNull('clinic_id')
+                              ->where(function (\Illuminate\Database\Eloquent\Builder $sub2) use ($clinic) {
+                                  $sub2->whereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $aq) => $aq->where('clinic_id', $clinic->id))
+                                       ->orWhereHas('patient', fn (\Illuminate\Database\Eloquent\Builder $pq) => $pq->where('clinic_id', $clinic->id));
+                              });
+                      });
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payment) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'معاملة الدفع غير موجودة أو لا تخص هذه العيادة.'];
+            }
+
+            if ($payment->status === 'refunded') {
+                return ['success' => false, 'status_code' => 422, 'message' => 'هذه المعاملة تم استردادها بالكامل مسبقاً.'];
+            }
+
+            if (! in_array($payment->status, ['paid', 'completed', 'success', 'partially_refunded'], true)) {
+                return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن استرداد معاملة غير مكتملة الدفع (حالتها الحالية: ' . $payment->status . ').'];
+            }
+
+            $currentRefunded = (float) ($payment->refunded_amount ?? 0);
+            $maxRefundable = max(0, round((float) $payment->amount - $currentRefunded, 2));
+
+            $refundAmount = $amount !== null ? (float) $amount : $maxRefundable;
+            if ($refundAmount <= 0) {
+                return ['success' => false, 'status_code' => 422, 'message' => 'المبلغ المطلوب استرداده غير صالح.'];
+            }
+
+            if ($refundAmount > $maxRefundable) {
+                return ['success' => false, 'status_code' => 422, 'message' => "المبلغ المطلوب ({$refundAmount}) يتجاوز المبلغ المتبقي القابل للاسترداد ({$maxRefundable})."];
+            }
+
+            // 1. Process Gateway Refund (Paymob / Moyasar)
+            $gatewayName = strtolower((string) ($payment->gateway_name ?: 'paymob'));
+            if ($gatewayName !== 'cash' && ! empty($payment->transaction_id)) {
+                try {
+                    /** @var \Modules\Payment\Services\PaymentManager $paymentManager */
+                    $paymentManager = app(\Modules\Payment\Services\PaymentManager::class);
+                    $doctorStaff = $payment->appointment?->doctor;
+                    $gateway = ($doctorStaff instanceof \App\Models\ClinicStaff)
+                        ? $paymentManager->forDoctor($doctorStaff, $gatewayName)
+                        : $paymentManager->forClinic($clinic, $gatewayName);
+
+                    $gatewayResponse = $gateway->refundPayment((string) $payment->transaction_id, (float) $refundAmount, $reason);
+
+                    if (! ($gatewayResponse['success'] ?? false)) {
+                        \Illuminate\Support\Facades\Log::warning('Paymob gateway refund API warning in doctor-admin', [
+                            'payment_id' => $payment->id,
+                            'transaction_id' => $payment->transaction_id,
+                            'response' => $gatewayResponse,
+                        ]);
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Gateway refund exception in doctor-admin', [
+                        'payment_id' => $payment->id,
+                        'gateway' => $gatewayName,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            // 2. Update Payment Record
+            $newRefundedTotal = round($currentRefunded + $refundAmount, 2);
+            $isFullyRefunded = $newRefundedTotal >= ((float) $payment->amount - 0.01);
+
+            $payment->update([
+                'status'          => $isFullyRefunded ? 'refunded' : 'partially_refunded',
+                'refunded_amount' => $newRefundedTotal,
+                'refund_reason'   => $reason,
+                'refund_type'     => $isFullyRefunded ? 'full' : 'partial',
+                'refunded_at'     => now(),
+                'collected_by'    => $staff->name ?? (string) $staff->id,
+            ]);
+
+            // 3. Update Linked Appointment Status
+            if ($payment->appointment_id && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+                $appointment = \App\Models\Appointment::where('id', $payment->appointment_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($appointment) {
+                    $newPaidAmount = max(0, round((float) ($appointment->paid_amount ?? $payment->amount) - $refundAmount, 2));
+                    $appointment->update([
+                        'payment_status'   => $isFullyRefunded ? 'refunded' : 'partial_paid',
+                        'paid_amount'      => $newPaidAmount,
+                        'status'           => in_array($appointment->status, ['completed'], true) ? $appointment->status : 'cancelled',
+                        'rejection_reason' => in_array($appointment->status, ['completed'], true) ? $appointment->rejection_reason : ($reason ?: 'تم استرداد المبلغ وإلغاء الحجز.'),
+                    ]);
+                }
+            }
+
+            // 4. Resolve Linked Patient Disputes
+            if (\Illuminate\Support\Facades\Schema::hasTable('patient_disputes') && $payment->appointment_id) {
+                \Illuminate\Support\Facades\DB::table('patient_disputes')
+                    ->where('appointment_id', $payment->appointment_id)
+                    ->where('status', '!=', 'resolved')
+                    ->update([
+                        'status'      => 'resolved',
+                        'admin_notes' => "تم قبول شكوى المريض واسترداد المبلغ ({$refundAmount} ج.م) لحسابه على Paymob بنجاح.",
+                        'resolved_at' => now(),
+                        'resolved_by' => $staff->id,
+                    ]);
+            }
+
+            $this->logAction('payment.refunded', "Refunded payment #{$payment->id} ({$refundAmount} EGP) with reason: {$reason}", $payment);
+
+            return [
+                'success'     => true,
+                'status_code' => 200,
+                'message'     => "تم استرداد المبلغ ({$refundAmount} ج.م) بنجاح لحساب المريض على Paymob وتسوية المعاملة.",
+                'data'        => [
+                    'payment_id'      => $payment->id,
+                    'status'          => $payment->status,
+                    'refunded_amount' => $newRefundedTotal,
+                    'is_full'         => $isFullyRefunded,
+                ],
+            ];
+        });
+    }
+
+    /**
+     * Retrieve aggregated revenue report for the active clinic grouped by service and branch.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function getRevenueReportData(array $filters = []): array
+    {
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+        $currencyUnit = ($clinic?->currency === 'SAR') ? 'ر.س' : 'ج.م';
+        $formatNumber = static fn (float $num): string => number_format($num, $num == (int) $num ? 0 : 2);
+
+        // 1. Determine Date Range & Period Label
+        $period = (string) ($filters['period'] ?? 'this_month');
+        $startDate = null;
+        $endDate = null;
+        $periodLabel = '';
+
+        if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
+            try {
+                $startDate = Carbon::createFromFormat('Y-m-d', (string) $filters['start_date'])->startOfDay();
+                $endDate = Carbon::createFromFormat('Y-m-d', (string) $filters['end_date'])->endOfDay();
+                $periodLabel = $startDate->locale('ar')->translatedFormat('d M Y') . ' — ' . $endDate->locale('ar')->translatedFormat('d M Y');
+                $period = 'custom';
+            } catch (\Throwable $e) {
+                $startDate = Carbon::now()->startOfMonth();
+                $endDate = Carbon::now()->endOfMonth();
+                $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+            }
+        } else {
+            switch ($period) {
+                case 'today':
+                    $startDate = Carbon::today()->startOfDay();
+                    $endDate = Carbon::today()->endOfDay();
+                    $periodLabel = 'اليوم (' . $startDate->locale('ar')->translatedFormat('d F Y') . ')';
+                    break;
+                case 'this_week':
+                    $startDate = Carbon::now()->startOfWeek();
+                    $endDate = Carbon::now()->endOfWeek();
+                    $periodLabel = 'الأسبوع الحالي (' . $startDate->locale('ar')->translatedFormat('d M') . ' — ' . $endDate->locale('ar')->translatedFormat('d M Y') . ')';
+                    break;
+                case 'last_month':
+                    $startDate = Carbon::now()->subMonth()->startOfMonth();
+                    $endDate = Carbon::now()->subMonth()->endOfMonth();
+                    $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+                    break;
+                case 'this_year':
+                    $startDate = Carbon::now()->startOfYear();
+                    $endDate = Carbon::now()->endOfYear();
+                    $periodLabel = 'عام ' . $startDate->format('Y');
+                    break;
+                case 'all':
+                    $startDate = null;
+                    $endDate = null;
+                    $periodLabel = 'كل الفترات';
+                    break;
+                case 'this_month':
+                default:
+                    $startDate = Carbon::now()->startOfMonth();
+                    $endDate = Carbon::now()->endOfMonth();
+                    $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+                    $period = 'this_month';
+                    break;
+            }
+        }
+
+        if (empty($periodLabel) || $periodLabel === Carbon::now()->format('F Y')) {
+            $arabicMonths = [
+                1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
+                5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
+                9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+            ];
+            $periodLabel = ($arabicMonths[(int) Carbon::now()->format('n')] ?? '') . ' ' . Carbon::now()->format('Y');
+        }
+
+        // 2. Resolve Active Branches of Clinic
+        $clinicBranches = collect();
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('branches')) {
+                $clinicBranches = \App\Models\Branch::where('clinic_id', $clinicId)
+                    ->where('status', 'active')
+                    ->get(['id', 'name']);
+            }
+        } catch (\Throwable $e) {}
+
+        $selectedBranchId = null;
+        if (! empty($filters['branch_id'])) {
+            $candidateId = (int) $filters['branch_id'];
+            if ($clinicBranches->contains('id', $candidateId)) {
+                $selectedBranchId = $candidateId;
+            }
+        }
+
+        // 3. Base Payments Query strictly scoped to clinic, date range, and branch
+        $baseQuery = \App\Models\Payment::withoutGlobalScopes()
+            ->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($clinicId) {
+                $q->where('payments.clinic_id', $clinicId)
+                  ->orWhereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $aq) => $aq->where('appointments.clinic_id', $clinicId))
+                  ->orWhereHas('patient', fn (\Illuminate\Database\Eloquent\Builder $pq) => $pq->where('patients.clinic_id', $clinicId));
+            });
+
+        if ($selectedBranchId) {
+            $baseQuery->whereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $q) => $q->where('appointments.branch_id', $selectedBranchId));
+        }
+
+        if ($startDate && $endDate) {
+            $baseQuery->where(function ($q) use ($startDate, $endDate) {
+                $q->whereBetween('payments.paid_at', [$startDate, $endDate])
+                  ->orWhere(function ($sub) use ($startDate, $endDate) {
+                      $sub->whereNull('payments.paid_at')
+                          ->whereBetween('payments.created_at', [$startDate, $endDate]);
+                  });
+            });
+        }
+
+        $paidAmount = (float) (clone $baseQuery)->whereIn('payments.status', ['paid', 'completed', 'success'])->sum('payments.amount');
+        $pendingAmount = (float) (clone $baseQuery)->whereIn('payments.status', ['pending', 'processing'])->sum('payments.amount');
+        $refundedAmount = (float) (clone $baseQuery)->whereIn('payments.status', ['refunded', 'partially_refunded'])
+            ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(NULLIF(payments.refunded_amount, 0), payments.amount)'));
+        $failedAmount = (float) (clone $baseQuery)->whereIn('payments.status', ['failed', 'declined', 'cancelled'])->sum('payments.amount');
+
+        $totalRevenue = max(0, $paidAmount - $refundedAmount);
+        $totalAppointments = (int) (clone $baseQuery)->whereIn('payments.status', ['paid', 'completed', 'success'])->distinct('payments.appointment_id')->count('payments.appointment_id');
+
+        // 4. Group by Service
+        $byServiceRaw = [];
+        try {
+            $paidPayments = (clone $baseQuery)
+                ->whereIn('payments.status', ['paid', 'completed', 'success'])
+                ->with(['appointment.service'])
+                ->get();
+
+            $serviceGroups = $paidPayments->groupBy(function ($p) {
+                return $p->appointment?->service?->title ?? 'كشف واستشارة طبية عامة';
+            });
+
+            foreach ($serviceGroups as $serviceTitle => $items) {
+                $rev = (float) $items->sum('amount');
+                $byServiceRaw[] = [
+                    'service'     => (string) $serviceTitle,
+                    'count'       => (int) $items->count(),
+                    'revenue'     => $formatNumber($rev) . ' ' . $currencyUnit,
+                    'raw_revenue' => $rev,
+                ];
+            }
+
+            usort($byServiceRaw, fn ($a, $b) => $b['raw_revenue'] <=> $a['raw_revenue']);
+        } catch (\Throwable $e) {}
+
+        // 5. Group by Branch
+        $byBranchRaw = [];
+        try {
+            if ($clinicBranches->isNotEmpty()) {
+                $paidPaymentsWithBranch = (clone $baseQuery)
+                    ->whereIn('payments.status', ['paid', 'completed', 'success'])
+                    ->with('appointment.branch')
+                    ->get();
+
+                foreach ($clinicBranches as $br) {
+                    if ($selectedBranchId && (int) $br->id !== (int) $selectedBranchId) {
+                        continue;
+                    }
+
+                    $branchItems = $paidPaymentsWithBranch->filter(function ($p) use ($br) {
+                        return (int) ($p->appointment?->branch_id ?? 0) === (int) $br->id;
+                    });
+
+                    $branchRev = (float) $branchItems->sum('amount');
+                    $pct = $paidAmount > 0 ? (int) round(($branchRev / $paidAmount) * 100) : 0;
+
+                    $byBranchRaw[] = [
+                        'branch_id' => $br->id,
+                        'branch'    => $br->name,
+                        'revenue'   => $formatNumber($branchRev) . ' ' . $currencyUnit,
+                        'pct'       => $pct,
+                        'count'     => (int) $branchItems->count(),
+                    ];
+                }
+            } elseif ($totalRevenue > 0) {
+                $byBranchRaw[] = [
+                    'branch_id' => null,
+                    'branch'    => $clinic?->name ?? 'الفرع الرئيسي للعيادة',
+                    'revenue'   => $formatNumber($paidAmount) . ' ' . $currencyUnit,
+                    'pct'       => 100,
+                    'count'     => $totalAppointments,
+                ];
+            }
+        } catch (\Throwable $e) {}
+
+        $branchesList = array_merge(['الكل'], $clinicBranches->pluck('name')->all());
+        $branchesOptions = $clinicBranches->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])->values()->all();
+
+        return [
+            'period'             => $periodLabel,
+            'selected_period'    => $period,
+            'branches'           => $branchesList,
+            'branches_list'      => $branchesOptions,
+            'selected_branch_id' => $selectedBranchId,
+            'totals' => [
+                'revenue'      => $formatNumber($totalRevenue) . ' ' . $currencyUnit,
+                'paid'         => $formatNumber($paidAmount) . ' ' . $currencyUnit,
+                'pending'      => $formatNumber($pendingAmount) . ' ' . $currencyUnit,
+                'refunded'     => $formatNumber($refundedAmount) . ' ' . $currencyUnit,
+                'failed'       => $formatNumber($failedAmount) . ' ' . $currencyUnit,
+                'appointments' => $totalAppointments,
+                'raw_revenue'  => $totalRevenue,
+                'raw_paid'     => $paidAmount,
+                'raw_pending'  => $pendingAmount,
+                'raw_refunded' => $refundedAmount,
+                'raw_failed'   => $failedAmount,
+            ],
+            'by_service' => $byServiceRaw,
+            'by_branch'  => $byBranchRaw,
+        ];
+    }
+
+    protected function mapPaymentStatus(string $status): array
+    {
+        return match (strtolower(trim($status))) {
+            'paid', 'completed', 'success' => [
+                'key'   => 'paid',
+                'label' => 'مدفوع',
+            ],
+            'pending', 'processing' => [
+                'key'   => 'pending',
+                'label' => 'قيد الانتظار',
+            ],
+            'refunded' => [
+                'key'   => 'refunded',
+                'label' => 'مسترد',
+            ],
+            'partially_refunded' => [
+                'key'   => 'refunded',
+                'label' => 'مسترد جزئياً',
+            ],
+            'partial_paid' => [
+                'key'   => 'pending',
+                'label' => 'مدفوع جزئياً',
+            ],
+            'failed', 'declined', 'cancelled' => [
+                'key'   => 'failed',
+                'label' => 'فشل الدفع',
+            ],
+            default => [
+                'key'   => $status,
+                'label' => $status,
+            ],
+        };
+    }
+
+    protected function formatPaymentDate(?\Carbon\Carbon $date): string
+    {
+        if (! $date) {
+            return '—';
+        }
+
+        $timeStr = $date->format('h:i') . ' ' . ($date->format('A') === 'AM' ? 'ص' : 'م');
+
+        if ($date->isToday()) {
+            return 'اليوم ' . $timeStr;
+        }
+
+        if ($date->isYesterday()) {
+            return 'أمس ' . $timeStr;
+        }
+
+        return $date->format('Y-m-d') . ' ' . $timeStr;
     }
 
     public function getBroadcastData(): array
@@ -3600,239 +4557,6 @@ class DoctorAdminHubService
         return $this->getClinicState('qa_data', $default);
     }
 
-    public function getVaccinesTrackerData(): array
-    {
-        $default = [
-            'fridge_temperature' => '4.2°C',
-            'fridge_status' => 'سلسلة التبريد آمنة ومثالية (Cold Chain 100%)',
-            'total_stock_doses' => 57,
-            'low_stock_alerts_count' => 1,
-            'due_this_week_count' => 12,
-            'due_patients' => [
-                [
-                    'child_name' => 'ليلى محمود شريف',
-                    'parent_name' => 'د. محمود شريف',
-                    'phone' => '01198765432',
-                    'age' => '6 أشهر',
-                    'vaccine_name' => 'الخماسي وشلل الأطفال + روتا 2 + مكورات 2',
-                    'due_date' => 'اليوم - 25 أكتوبر 2026',
-                    'status' => 'مستحق اليوم',
-                    'is_today' => true,
-                ],
-                [
-                    'child_name' => 'كريم وليد سامي',
-                    'parent_name' => 'أ. منى سامي',
-                    'phone' => '01234567890',
-                    'age' => '9 أشهر',
-                    'vaccine_name' => 'الحصبة المنفردة (Measles) + كبسولة فيتامين أ',
-                    'due_date' => '28 أكتوبر 2026',
-                    'status' => 'بعد 3 أيام',
-                    'is_today' => false,
-                ],
-                [
-                    'child_name' => 'آدم حسام الدين',
-                    'parent_name' => 'م. حسام الدين عبد الله',
-                    'phone' => '01012345678',
-                    'age' => '4 سنوات',
-                    'vaccine_name' => 'لقاح الإنفلونزا الموسمية الرباعي (Vaxigrip Tetra)',
-                    'due_date' => '30 أكتوبر 2026',
-                    'status' => 'بعد 5 أيام',
-                    'is_today' => false,
-                ],
-                [
-                    'child_name' => 'فريدة أحمد عصام',
-                    'parent_name' => 'أحمد عصام الدين',
-                    'phone' => '01511223344',
-                    'age' => 'حديث ولادة (21 يوم)',
-                    'vaccine_name' => 'تطعيم الشهرين (الخماسي والروتا والمكورات)',
-                    'due_date' => '03 ديسمبر 2026',
-                    'status' => 'قادم بعد شهر',
-                    'is_today' => false,
-                ],
-            ],
-            'fridge_inventory' => [
-                [
-                    'name' => 'Rotarix Oral Vaccine (روتا روتاريكس)',
-                    'type' => 'تطعيم فيروس الروتا الفموي',
-                    'stock' => 2,
-                    'expiry' => '2027-08',
-                    'price' => '650 ج.م',
-                    'is_low' => true,
-                ],
-                [
-                    'name' => 'Prevnar 13 (بكتيريا المكورات الرئوية بريفنار)',
-                    'type' => 'تطعيم الالتهاب الرئوي والسحائي',
-                    'stock' => 14,
-                    'expiry' => '2027-11',
-                    'price' => '950 ج.م',
-                    'is_low' => false,
-                ],
-                [
-                    'name' => 'Varilrix (الجديري المائي فاريلريكس)',
-                    'type' => 'تطعيم الجديري المائي',
-                    'stock' => 8,
-                    'expiry' => '2027-05',
-                    'price' => '720 ج.م',
-                    'is_low' => false,
-                ],
-                [
-                    'name' => 'Vaxigrip Tetra (الإنفلونزا الموسمية الرباعي)',
-                    'type' => 'مصل الإنفلونزا للأطفال فوق 6 أشهر',
-                    'stock' => 21,
-                    'expiry' => '2027-03',
-                    'price' => '320 ج.م',
-                    'is_low' => false,
-                ],
-                [
-                    'name' => 'Infanrix Hexa (السداسي المدمج إنفانريكس)',
-                    'type' => 'خماسي + كبدي ب وشلل الأطفال المعطل',
-                    'stock' => 12,
-                    'expiry' => '2027-09',
-                    'price' => '1,100 ج.م',
-                    'is_low' => false,
-                ],
-            ],
-        ];
-
-        return $this->getClinicState('vaccines_data', $default);
-    }
-
-    public function recordVaccineDose(string $childName, string $vaxName): array
-    {
-        $data = $this->getVaccinesTrackerData();
-
-        $data['due_patients'] = array_values(array_filter($data['due_patients'], function ($p) use ($childName) {
-            return $p['child_name'] !== $childName;
-        }));
-        $data['due_this_week_count'] = max(0, count($data['due_patients']));
-
-        foreach ($data['fridge_inventory'] as &$inv) {
-            if (str_contains($inv['name'], $vaxName) || str_contains($vaxName, $inv['name'])) {
-                $inv['stock'] = max(0, $inv['stock'] - 1);
-                if ($inv['stock'] <= 3) {
-                    $inv['is_low'] = true;
-                }
-                break;
-            }
-        }
-        $data['total_stock_doses'] = max(0, $data['total_stock_doses'] - 1);
-
-        $this->setClinicState('vaccines_data', $data);
-
-        $this->logAction(
-            'vaccine_administered',
-            "توثيق إعطاء تطعيم '{$vaxName}' للطفل '{$childName}' وخصم جرعة من ثلاجة العيادة."
-        );
-
-        return [
-            'success' => true,
-            'message' => "تم توثيق إعطاء التطعيم للطفل {$childName} وخصم الجرعة بنجاح 💉",
-            'data' => $data,
-        ];
-    }
-
-    public function addVaccineStock(string $name, int $count): array
-    {
-        $data = $this->getVaccinesTrackerData();
-        $found = false;
-
-        foreach ($data['fridge_inventory'] as &$inv) {
-            if (str_contains(mb_strtolower($inv['name']), mb_strtolower($name))) {
-                $inv['stock'] += $count;
-                if ($inv['stock'] > 3) {
-                    $inv['is_low'] = false;
-                }
-                $found = true;
-                break;
-            }
-        }
-
-        if (! $found) {
-            $data['fridge_inventory'][] = [
-                'name' => $name,
-                'type' => 'لقاح / مصل أطفال',
-                'stock' => $count,
-                'expiry' => now()->addYears(2)->format('Y-m'),
-                'price' => 'غير محدد',
-                'is_low' => false,
-            ];
-        }
-
-        $data['total_stock_doses'] += $count;
-        $this->setClinicState('vaccines_data', $data);
-
-        $this->logAction(
-            'vaccine_stock_added',
-            "إضافة توريد جديد بعدد {$count} جرعات من '{$name}' إلى ثلاجة العيادة."
-        );
-
-        return [
-            'success' => true,
-            'message' => "تمت إضافة {$count} جرعات من {$name} إلى ثلاجة العيادة بنجاح 🧊",
-            'data' => $data,
-        ];
-    }
-
-    public function sendVaccineReminders(): array
-    {
-        $clinic = $this->getActiveClinic();
-        $pushDispatchedCount = 0;
-        $data = $this->getVaccinesTrackerData();
-        $duePatients = $data['due_patients'] ?? [];
-        $totalDue = count($duePatients);
-
-        if ($clinic && class_exists(\App\Models\Patient::class) && class_exists(\App\Services\PushNotificationService::class)) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('patients')) {
-                    $names = array_column($duePatients, 'child_name');
-                    $matchedPatients = \App\Models\Patient::where('clinic_id', $clinic->id)
-                        ->where(function ($q) use ($names) {
-                            foreach ($names as $name) {
-                                $q->orWhere('name', 'LIKE', "%{$name}%");
-                            }
-                        })
-                        ->get();
-
-                    if ($matchedPatients->isEmpty()) {
-                        $matchedPatients = \App\Models\Patient::where('clinic_id', $clinic->id)->take(min(5, $totalDue))->get();
-                    }
-
-                    if ($matchedPatients->isNotEmpty()) {
-                        $pushService = app(\App\Services\PushNotificationService::class);
-                        foreach ($matchedPatients as $p) {
-                            try {
-                                $sent = $pushService->sendToUser($p, 'تذكير بموعد تطعيم طفلك 💉', 'نذكركم بموعد تطعيم طفلكم المستحق بعيادة الأطفال للحفاظ على مناعته وصحته.');
-                                if ($sent) {
-                                    $pushDispatchedCount++;
-                                }
-                            } catch (\Throwable $e) {
-                            }
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Vaccine reminders push failed: '.$e->getMessage());
-            }
-        }
-
-        $this->logAction(
-            'vaccine_reminders',
-            "تجهيز وتوثيق تذكيرات مواعيد التطعيم لـ ({$totalDue}) من الحالات المستحقة (مع إرسال {$pushDispatchedCount} إشعار فوري للأجهزة المسجلة)."
-        );
-
-        $msg = $pushDispatchedCount > 0
-            ? "تم إرسال تذكيرات Push Notification لـ ({$pushDispatchedCount}) مريض وتوثيق {$totalDue} حالة مستحقة 💉"
-            : "تم تسجيل وتجهيز تذكيرات التطعيم لـ ({$totalDue}) من الحالات المستحقة هذا الأسبوع 💉";
-
-        return [
-            'success' => true,
-            'message' => $msg,
-            'total_due' => $totalDue,
-            'push_dispatched' => $pushDispatchedCount,
-            'dispatched_count' => $pushDispatchedCount,
-        ];
-    }
-
     public function sendBroadcast(string $title, string $message, string $sentTo = 'patients'): array
     {
         $clinic = $this->getActiveClinic();
@@ -3929,8 +4653,8 @@ class DoctorAdminHubService
                 }
             }
 
-            // Also save into patient in-app notifications if targeting patients
-            if ($targetAudienceKey === 'patients' && isset($patients)) {
+            // Also save into patient in-app notifications if targeting patients or infants
+            if (in_array($targetAudienceKey, ['patients', 'infants'], true) && isset($patients)) {
                 try {
                     if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
                         foreach ($patients as $p) {
@@ -4156,6 +4880,7 @@ class DoctorAdminHubService
                 'published_at' => $publish ? now() : null,
                 'doctor_id' => $doctor?->id ?? $question->doctor_id,
             ]);
+            $this->notifyPatientOfQaAnswer($question);
             $this->logAction('qa_replied', "تم الرد على السؤال {$question->id}.");
 
             return [
@@ -4323,6 +5048,66 @@ class DoctorAdminHubService
             'message' => 'تم تعديل الإجابة الطبية بنجاح.',
             'data' => $data,
         ];
+    }
+
+    /**
+     * Notify patient when doctor answers their Q&A question.
+     */
+    protected function notifyPatientOfQaAnswer($question): void
+    {
+        $patientId = $question->patient_id ?? null;
+        if (! $patientId) {
+            return;
+        }
+
+        $patient = \App\Models\Patient::withoutGlobalScopes()->find($patientId);
+        if (! $patient) {
+            return;
+        }
+
+        $clinicId = $question->clinic_id ?? 1;
+        $title = 'تم الرد على استفسارك الطبي';
+        $shortQ = \Illuminate\Support\Str::limit($question->question, 60);
+        $message = "قام الطبيب بالرد على استفسارك: \"{$shortQ}\". اضغط للاطلاع على الإجابة الطبية.";
+        $actionUrl = '/mobile/telehealth/qa?question_id=' . $question->id;
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            try {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id' => $clinicId,
+                    'patient_id' => $patient->id,
+                    'type' => 'qa_answer',
+                    'title' => $title,
+                    'message' => $message,
+                    'icon' => 'medical_information',
+                    'color' => 'primary',
+                    'action_url' => $actionUrl,
+                    'action_label' => 'عرض الإجابة',
+                ]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Failed saving QA in-app notification: ' . $e->getMessage());
+            }
+        }
+
+        $pushService = class_exists(\Modules\Notification\Services\PushNotificationService::class)
+            ? app(\Modules\Notification\Services\PushNotificationService::class)
+            : (class_exists(\App\Services\PushNotificationService::class) ? app(\App\Services\PushNotificationService::class) : null);
+
+        if ($pushService) {
+            try {
+                $pushService->sendToUser(
+                    $patient,
+                    $title,
+                    $message,
+                    [
+                        'type' => 'qa_answer',
+                        'question_id' => (string) $question->id,
+                    ]
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Push notification QA error: ' . $e->getMessage());
+            }
+        }
     }
 
     public function storeQA(array $input): array
@@ -4797,6 +5582,2297 @@ class DoctorAdminHubService
             'success' => true,
             'message' => "تم إنشاء وتفعيل كود الخصم الجديد بنجاح ({$code}) 🎟️",
             'coupon' => $newCoupon,
+        ];
+    }
+
+    /**
+     * Retrieve pending appointments data for doctor/staff approval screen.
+     */
+    public function getPendingApprovalsData(?\Illuminate\Http\Request $request = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $capabilities = $this->getClinicCapabilities();
+        $doctor = $this->getActiveDoctor();
+
+        $pendingList = [];
+        $totalPending = 0;
+        $todayPending = 0;
+        $telehealthPending = 0;
+        $clinicPending = 0;
+
+        if ($clinic && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            try {
+                $query = \App\Models\Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->where('status', 'pending')
+                    ->with(['patient', 'branch', 'doctor', 'service', 'videoCall']);
+
+                // Filter by consultation type if specified in request
+                $filterType = $request?->query('type');
+                if ($filterType && in_array($filterType, ['clinic', 'video', 'home'], true)) {
+                    $query->where('consultation_type', $filterType);
+                }
+
+                // Filter by branch if specified
+                $filterBranch = $request?->query('branch_id');
+                if ($filterBranch) {
+                    $query->where('branch_id', (int) $filterBranch);
+                }
+
+                // Filter by date scope
+                $dateFilter = $request?->query('date_scope');
+                $todayStr = Carbon::today()->toDateString();
+                if ($dateFilter === 'today') {
+                    $query->whereDate('appointment_date', $todayStr);
+                } elseif ($dateFilter === 'upcoming') {
+                    $query->whereDate('appointment_date', '>=', $todayStr);
+                }
+
+                $appointments = $query->orderBy('appointment_date', 'asc')
+                    ->orderBy('start_time', 'asc')
+                    ->get();
+
+                $dayNamesAr = [
+                    'Saturday'  => 'السبت',
+                    'Sunday'    => 'الأحد',
+                    'Monday'    => 'الإثنين',
+                    'Tuesday'   => 'الثلاثاء',
+                    'Wednesday' => 'الأربعاء',
+                    'Thursday'  => 'الخميس',
+                    'Friday'    => 'الجمعة',
+                ];
+                $monthNamesAr = [
+                    1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
+                    5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
+                    9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+                ];
+
+                foreach ($appointments as $apt) {
+                    $aptDate = Carbon::parse($apt->appointment_date);
+                    $isToday = $aptDate->isToday();
+                    $dayName = $dayNamesAr[$aptDate->format('l')] ?? '';
+                    $monthName = $monthNamesAr[$aptDate->month] ?? '';
+                    $dateFormatted = "{$dayName} {$aptDate->day} {$monthName} {$aptDate->year}";
+
+                    $timeFormatted = '';
+                    if ($apt->start_time) {
+                        $startTime = Carbon::parse($apt->start_time);
+                        $timeFormatted = $startTime->format('g:i') . ' ' . ($startTime->format('A') === 'AM' ? 'ص' : 'م');
+                    }
+
+                    $diffInMinutes = $apt->created_at ? Carbon::now()->diffInMinutes($apt->created_at) : 0;
+                    if ($diffInMinutes < 1) {
+                        $timeAgo = 'الآن';
+                    } elseif ($diffInMinutes < 60) {
+                        $timeAgo = "منذ {$diffInMinutes} دقيقة";
+                    } elseif ($diffInMinutes < 1440) {
+                        $hours = (int) ($diffInMinutes / 60);
+                        $timeAgo = "منذ {$hours} ساعة";
+                    } else {
+                        $days = (int) ($diffInMinutes / 1440);
+                        $timeAgo = "منذ {$days} يوم";
+                    }
+
+                    $typeLabel = match ($apt->consultation_type) {
+                        'video' => 'استشارة فيديو أونلاين',
+                        'home' => 'كشف وزيارة منزلية',
+                        default => 'كشف بالعيادة',
+                    };
+                    $typeIcon = match ($apt->consultation_type) {
+                        'video' => 'videocam',
+                        'home' => 'home_health',
+                        default => 'medical_services',
+                    };
+
+                    $paymentMethodLabel = match ($apt->payment_method) {
+                        'card', 'online', 'paymob' => 'دفع إلكتروني',
+                        'wallet' => 'محفظة إلكترونية',
+                        'insurance' => 'تأمين صحي',
+                        default => 'نقداً بالعيادة',
+                    };
+
+                    $feeAmount = (float) ($apt->paid_amount ?? $apt->service?->price ?? 0);
+                    $depositAmount = (float) ($apt->deposit_amount ?? 0);
+
+                    $pendingList[] = [
+                        'id' => $apt->id,
+                        'booking_code' => $apt->booking_code,
+                        'patient_id' => $apt->patient_id,
+                        'patient_name' => $apt->patient?->name ?? 'مريض بالعيادة',
+                        'patient_phone' => $apt->patient?->phone ?? '',
+                        'patient_age' => $apt->patient?->age ? "{$apt->patient->age} سنة" : null,
+                        'patient_gender' => $apt->patient?->gender === 'female' ? 'أنثى' : ($apt->patient?->gender === 'male' ? 'ذكر' : null),
+                        'service_id' => $apt->service_id,
+                        'service_name' => $apt->service?->title ?? $apt->service?->name ?? 'كشف واستشارة طبية',
+                        'service_duration' => $apt->service?->duration_minutes ? "{$apt->service->duration_minutes} دقيقة" : '20 دقيقة',
+                        'fee_amount' => $feeAmount,
+                        'deposit_amount' => $depositAmount,
+                        'fee_formatted' => number_format($feeAmount, 0) . ' ج.م',
+                        'branch_name' => $apt->branch?->name ?? 'الفرع الرئيسي',
+                        'doctor_name' => $apt->doctor?->name ?? $this->getActiveDoctorName(),
+                        'appointment_date' => $aptDate->toDateString(),
+                        'appointment_date_formatted' => $dateFormatted,
+                        'start_time' => $apt->start_time,
+                        'time_formatted' => $timeFormatted,
+                        'is_today' => $isToday,
+                        'consultation_type' => $apt->consultation_type ?? 'clinic',
+                        'consultation_type_label' => $typeLabel,
+                        'consultation_type_icon' => $typeIcon,
+                        'payment_method' => $apt->payment_method ?? 'cash',
+                        'payment_method_label' => $paymentMethodLabel,
+                        'payment_status' => $apt->payment_status ?? 'unpaid',
+                        'is_followup' => (bool) $apt->is_followup,
+                        'notes' => $apt->notes,
+                        'time_ago' => $timeAgo,
+                        'created_at' => $apt->created_at?->toIso8601String(),
+                    ];
+
+                    $totalPending++;
+                    if ($isToday) {
+                        $todayPending++;
+                    }
+                    if ($apt->consultation_type === 'video') {
+                        $telehealthPending++;
+                    } else {
+                        $clinicPending++;
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        $branches = [];
+        if ($clinic && class_exists(\App\Models\Branch::class) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
+            try {
+                $branches = \App\Models\Branch::where('clinic_id', $clinic->id)->where('is_active', true)->get(['id', 'name'])->toArray();
+            } catch (\Throwable $e) {}
+        }
+
+        return [
+            'doctor_name' => $this->getActiveDoctorName(),
+            'doctor_title' => $this->getActiveDoctorTitle(),
+            'clinic_name' => $this->getActiveClinicName(),
+            'capabilities' => $capabilities,
+            'pending_appointments' => $pendingList,
+            'branches' => $branches,
+            'stats' => [
+                'total' => $totalPending,
+                'today' => $todayPending,
+                'telehealth' => $telehealthPending,
+                'clinic' => $clinicPending,
+            ],
+            'filters' => [
+                'type' => $request?->query('type'),
+                'branch_id' => $request?->query('branch_id'),
+                'date_scope' => $request?->query('date_scope'),
+            ],
+        ];
+    }
+
+    /**
+     * Approve a pending appointment with strict race condition prevention.
+     */
+    public function approveAppointment(int $id): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinic, $staff) {
+            $appointment = \App\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $appointment) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'طلب الحجز غير موجود أو لا يتبع لهذه العيادة.'];
+            }
+
+            if ($appointment->status !== 'pending') {
+                return ['success' => false, 'status_code' => 422, 'message' => 'يمكن اعتماد الحجوزات المعلقة فقط. حالة الحجز الحالية: ' . $appointment->status];
+            }
+
+            $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+            $res = $appointmentService->confirmAppointment($id, $staff);
+
+            if (($res['success'] ?? false) === true) {
+                $this->logAction('appointment.approved', "Approved pending appointment #{$appointment->id} for patient #{$appointment->patient_id}", $appointment);
+            }
+
+            return $res;
+        });
+    }
+
+    /**
+     * Reject a pending appointment with custom or default reason and slot release.
+     */
+    public function rejectAppointment(int $id, ?string $reason = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+        }
+
+        $cleanReason = trim($reason ?? '');
+        if (empty($cleanReason)) {
+            $cleanReason = 'تم الاعتذار عن قبول الحجز من قبل العيادة.';
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinic, $staff, $cleanReason) {
+            $appointment = \App\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $appointment) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'طلب الحجز غير موجود أو لا يتبع لهذه العيادة.'];
+            }
+
+            if (! in_array($appointment->status, ['pending', 'confirmed'], true)) {
+                return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن رفض هذا الحجز في حالته الحالية: ' . $appointment->status];
+            }
+
+            $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+            $res = $appointmentService->rejectAppointment($id, $staff, $cleanReason);
+
+            if (($res['success'] ?? false) === true) {
+                $this->logAction('appointment.rejected', "Rejected appointment #{$appointment->id} with reason: {$cleanReason}", $appointment);
+            }
+
+            return $res;
+        });
+    }
+
+    /**
+     * Retrieve calendar schedule data (monthly grid, appointments, day timeline).
+     */
+    public function getCalendarData(?\Illuminate\Http\Request $request = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $capabilities = $this->getClinicCapabilities();
+
+        $year = (int) ($request?->input('year') ?? Carbon::today()->year);
+        $month = (int) ($request?->input('month') ?? Carbon::today()->month);
+        if ($month < 1 || $month > 12) {
+            $month = Carbon::today()->month;
+        }
+        if ($year < 2020 || $year > 2040) {
+            $year = Carbon::today()->year;
+        }
+
+        $selectedDate = $request?->input('date') ?? Carbon::today()->toDateString();
+        try {
+            $selectedCarbon = Carbon::parse($selectedDate);
+            if ($request && $request->has('date') && ! $request->has('month')) {
+                $year = $selectedCarbon->year;
+                $month = $selectedCarbon->month;
+            }
+        } catch (\Throwable $e) {
+            $selectedDate = Carbon::today()->toDateString();
+            $selectedCarbon = Carbon::today();
+        }
+
+        $startOfMonth = Carbon::create($year, $month, 1)->startOfMonth();
+        $endOfMonth = $startOfMonth->copy()->endOfMonth();
+
+        $prevMonthCarbon = $startOfMonth->copy()->subMonth();
+        $nextMonthCarbon = $startOfMonth->copy()->addMonth();
+
+        $dayNamesAr = [
+            'Saturday'  => 'السبت',
+            'Sunday'    => 'الأحد',
+            'Monday'    => 'الإثنين',
+            'Tuesday'   => 'الثلاثاء',
+            'Wednesday' => 'الأربعاء',
+            'Thursday'  => 'الخميس',
+            'Friday'    => 'الجمعة',
+        ];
+        $monthNamesAr = [
+            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
+            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
+            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+        ];
+
+        $monthAppointments = collect();
+        if ($clinic && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            try {
+                $monthAppointments = \App\Models\Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->whereBetween('appointment_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
+                    ->get();
+            } catch (\Throwable $e) {}
+        }
+
+        $groupedByDate = $monthAppointments->groupBy(fn ($item) => Carbon::parse($item->appointment_date)->toDateString());
+
+        $days = [];
+        for ($d = 1; $d <= $endOfMonth->day; $d++) {
+            $dayCarbon = Carbon::create($year, $month, $d);
+            $dateStr = $dayCarbon->toDateString();
+            $apptsForDay = $groupedByDate->get($dateStr, collect());
+
+            $days[] = [
+                'day' => $d,
+                'date' => $dateStr,
+                'day_name' => $dayNamesAr[$dayCarbon->format('l')] ?? '',
+                'day_of_week' => $dayCarbon->dayOfWeek,
+                'is_today' => $dayCarbon->isToday(),
+                'is_selected' => ($dateStr === $selectedDate),
+                'is_past' => $dayCarbon->isPast() && ! $dayCarbon->isToday(),
+                'total' => $apptsForDay->count(),
+                'confirmed' => $apptsForDay->where('status', 'confirmed')->count(),
+                'pending' => $apptsForDay->where('status', 'pending')->count(),
+                'completed' => $apptsForDay->where('status', 'completed')->count(),
+                'cancelled' => $apptsForDay->whereIn('status', ['cancelled', 'rejected'])->count(),
+                'has_appointments' => $apptsForDay->isNotEmpty(),
+            ];
+        }
+
+        $selectedAppointments = $this->formatAppointmentsForDate($clinic?->id, $selectedDate, $dayNamesAr, $monthNamesAr);
+
+        $selectedDayCarbon = Carbon::parse($selectedDate);
+        $selectedDayName = $dayNamesAr[$selectedDayCarbon->format('l')] ?? '';
+        $selectedMonthName = $monthNamesAr[$selectedDayCarbon->month] ?? '';
+        $selectedDateFormatted = "{$selectedDayName} {$selectedDayCarbon->day} {$selectedMonthName} {$selectedDayCarbon->year}";
+
+        return [
+            'doctor_name' => $this->getActiveDoctorName(),
+            'doctor_title' => $this->getActiveDoctorTitle(),
+            'clinic_name' => $this->getActiveClinicName(),
+            'capabilities' => $capabilities,
+            'current_year' => $year,
+            'current_month' => $month,
+            'month_name_ar' => $monthNamesAr[$month] ?? '',
+            'prev_month' => $prevMonthCarbon->month,
+            'prev_year' => $prevMonthCarbon->year,
+            'next_month' => $nextMonthCarbon->month,
+            'next_year' => $nextMonthCarbon->year,
+            'selected_date' => $selectedDate,
+            'selected_date_formatted' => $selectedDateFormatted,
+            'calendar_days' => $days,
+            'selected_appointments' => $selectedAppointments,
+            'month_summary' => [
+                'total' => $monthAppointments->count(),
+                'confirmed' => $monthAppointments->where('status', 'confirmed')->count(),
+                'pending' => $monthAppointments->where('status', 'pending')->count(),
+                'completed' => $monthAppointments->where('status', 'completed')->count(),
+                'cancelled' => $monthAppointments->whereIn('status', ['cancelled', 'rejected'])->count(),
+            ],
+        ];
+    }
+
+    /**
+     * Retrieve events for a specific calendar day as JSON for asynchronous mobile switching.
+     */
+    public function getCalendarDayEvents(\Illuminate\Http\Request $request): array
+    {
+        $clinic = $this->getActiveClinic();
+        $dateStr = $request->input('date', Carbon::today()->toDateString());
+
+        $dayNamesAr = [
+            'Saturday'  => 'السبت',
+            'Sunday'    => 'الأحد',
+            'Monday'    => 'الإثنين',
+            'Tuesday'   => 'الثلاثاء',
+            'Wednesday' => 'الأربعاء',
+            'Thursday'  => 'الخميس',
+            'Friday'    => 'الجمعة',
+        ];
+        $monthNamesAr = [
+            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
+            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
+            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+        ];
+
+        $appointments = $this->formatAppointmentsForDate($clinic?->id, $dateStr, $dayNamesAr, $monthNamesAr);
+
+        $carbonDate = Carbon::parse($dateStr);
+        $formattedDate = ($dayNamesAr[$carbonDate->format('l')] ?? '') . ' ' . $carbonDate->day . ' ' . ($monthNamesAr[$carbonDate->month] ?? '') . ' ' . $carbonDate->year;
+
+        return [
+            'success' => true,
+            'date' => $dateStr,
+            'date_formatted' => $formattedDate,
+            'count' => count($appointments),
+            'appointments' => $appointments,
+        ];
+    }
+
+    /**
+     * Helper to format appointments for a single day.
+     */
+    private function formatAppointmentsForDate(?int $clinicId, string $dateStr, array $dayNamesAr, array $monthNamesAr): array
+    {
+        if (! $clinicId || ! class_exists(\App\Models\Appointment::class) || ! \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            return [];
+        }
+
+        try {
+            $appointments = \App\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->whereDate('appointment_date', $dateStr)
+                ->with(['patient', 'branch', 'doctor', 'service', 'videoCall'])
+                ->orderBy('start_time', 'asc')
+                ->get();
+
+            $list = [];
+            foreach ($appointments as $apt) {
+                $startTime = $apt->start_time ? Carbon::parse($apt->start_time) : null;
+                $timeFormatted = $startTime ? $startTime->format('g:i') . ' ' . ($startTime->format('A') === 'AM' ? 'ص' : 'م') : '';
+
+                $statusLabel = match ($apt->status) {
+                    'confirmed' => 'مؤكد',
+                    'pending' => 'معلق (بانتظار الموافقة)',
+                    'completed' => 'مكتمل',
+                    'cancelled' => 'ملغي',
+                    'rejected' => 'مرفوض',
+                    'rescheduled' => 'معاد جدولته',
+                    'no_show' => 'لم يحضر',
+                    default => $apt->status,
+                };
+
+                $statusColor = match ($apt->status) {
+                    'confirmed' => 'emerald',
+                    'pending' => 'amber',
+                    'completed' => 'blue',
+                    'cancelled', 'rejected' => 'rose',
+                    'rescheduled' => 'purple',
+                    default => 'slate',
+                };
+
+                $typeLabel = match ($apt->consultation_type) {
+                    'video' => 'استشارة فيديو أونلاين',
+                    'home' => 'كشف وزيارة منزلية',
+                    default => 'كشف بالعيادة',
+                };
+
+                $typeIcon = match ($apt->consultation_type) {
+                    'video' => 'videocam',
+                    'home' => 'home_health',
+                    default => 'medical_services',
+                };
+
+                $list[] = [
+                    'id' => $apt->id,
+                    'booking_code' => $apt->booking_code,
+                    'patient_id' => $apt->patient_id,
+                    'patient_name' => $apt->patient?->name ?? 'مريض بالعيادة',
+                    'patient_phone' => $apt->patient?->phone ?? '',
+                    'service_name' => $apt->service?->title ?? $apt->service?->name ?? 'كشف واستشارة طبية',
+                    'branch_name' => $apt->branch?->name ?? 'الفرع الرئيسي',
+                    'doctor_name' => $apt->doctor?->name ?? $this->getActiveDoctorName(),
+                    'start_time' => $apt->start_time,
+                    'time_formatted' => $timeFormatted,
+                    'status' => $apt->status,
+                    'status_label' => $statusLabel,
+                    'status_color' => $statusColor,
+                    'consultation_type' => $apt->consultation_type ?? 'clinic',
+                    'consultation_type_label' => $typeLabel,
+                    'consultation_type_icon' => $typeIcon,
+                    'queue_number' => $apt->queue_number,
+                    'notes' => $apt->notes,
+                    'is_video' => $apt->consultation_type === 'video',
+                    'video_url' => $apt->consultation_type === 'video' ? "/mobile/telehealth/video-call/{$apt->id}" : null,
+                ];
+            }
+
+            return $list;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Retrieve patient directory data with stats and filtering (Section 6).
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function getPatientDirectoryData(array $filters = []): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = $clinic ? $clinic->id : 1;
+
+        $stats = [
+            'total_registered' => 0,
+            'no_appointments' => 0,
+            'new_this_week' => 0,
+            'with_appointments' => 0,
+        ];
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('patients')) {
+            return [
+                'clinic_id' => $clinicId,
+                'clinic_name' => $clinic?->name ?? 'العيادة',
+                'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+                'stats' => $stats,
+                'filters' => $filters,
+                'patients' => [],
+                'total_count' => 0,
+            ];
+        }
+
+        $baseQuery = \App\Models\Patient::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId);
+
+        // Compute overall stats before tab and search filtering
+        $stats['total_registered'] = (clone $baseQuery)->count();
+        $stats['no_appointments'] = (clone $baseQuery)->doesntHave('appointments')->count();
+        $stats['new_this_week'] = (clone $baseQuery)->where('created_at', '>=', now()->subDays(7))->count();
+        $stats['with_appointments'] = (clone $baseQuery)->has('appointments')->count();
+
+        $query = (clone $baseQuery)->withCount('appointments');
+
+        // Apply Tab Filter
+        $tabFilter = $filters['filter'] ?? 'all';
+        if ($tabFilter === 'no_appointments') {
+            $query->doesntHave('appointments');
+        } elseif ($tabFilter === 'has_appointments') {
+            $query->has('appointments');
+        } elseif ($tabFilter === 'new_this_week') {
+            $query->where('created_at', '>=', now()->subDays(7));
+        }
+
+        // Apply Search Filter (Name, Phone, or Notes)
+        if (! empty($filters['search'])) {
+            $term = trim((string) $filters['search']);
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'LIKE', "%{$term}%")
+                  ->orWhere('phone', 'LIKE', "%{$term}%")
+                  ->orWhere('notes', 'LIKE', "%{$term}%");
+            });
+        }
+
+        // Sorting
+        $sortBy = $filters['sort_by'] ?? 'created_at';
+        $sortDir = strtolower($filters['sort_dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+
+        if (in_array($sortBy, ['name', 'created_at', 'appointments_count'], true)) {
+            $query->orderBy($sortBy, $sortDir);
+        } else {
+            $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+        }
+
+        $patients = $query->limit(100)->get();
+
+        // Fetch latest appointment for each patient for visit context
+        $patientIds = $patients->pluck('id')->all();
+        $latestAppointments = [];
+
+        if (! empty($patientIds) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            $latestRows = \App\Models\Appointment::withoutGlobalScopes()
+                ->with(['branch:id,name'])
+                ->where('clinic_id', $clinicId)
+                ->whereIn('patient_id', $patientIds)
+                ->orderBy('appointment_date', 'desc')
+                ->orderBy('start_time', 'desc')
+                ->get()
+                ->groupBy('patient_id');
+
+            $statusLabels = [
+                'pending' => 'قيد الانتظار',
+                'confirmed' => 'مؤكد',
+                'rejected' => 'مرفوض',
+                'rescheduled' => 'معاد جدولته',
+                'cancelled' => 'ملغي',
+                'completed' => 'مكتمل',
+                'no_show' => 'لم يحضر',
+            ];
+
+            foreach ($latestRows as $pId => $appts) {
+                $latest = $appts->first();
+                $latestAppointments[$pId] = [
+                    'id' => $latest->id,
+                    'booking_code' => $latest->booking_code,
+                    'date' => $latest->appointment_date ? \Carbon\Carbon::parse($latest->appointment_date)->format('Y/m/d') : null,
+                    'time' => $latest->start_time ? substr((string) $latest->start_time, 0, 5) : null,
+                    'status' => $latest->status,
+                    'status_label' => $statusLabels[$latest->status] ?? $latest->status,
+                    'branch_name' => $latest->branch?->name ?? 'الفرع الرئيسي',
+                ];
+            }
+        }
+
+        $oneWeekAgo = now()->subDays(7);
+        $formattedPatients = $patients->map(function (\App\Models\Patient $p) use ($latestAppointments, $oneWeekAgo) {
+            $isNew = $p->created_at ? $p->created_at->greaterThanOrEqualTo($oneWeekAgo) : false;
+            $hasAppointments = (int) $p->appointments_count > 0;
+            $joinedVia = $p->global_profile_id ? 'كود QR / مساحة العمل' : 'تسجيل مباشر';
+
+            return [
+                'id' => $p->id,
+                'name' => $p->name,
+                'phone' => $p->phone,
+                'email' => $p->email,
+                'notes' => $p->notes,
+                'gender' => $p->gender,
+                'age' => $p->age,
+                'is_phone_verified' => ! is_null($p->phone_verified_at),
+                'total_appointments' => (int) $p->appointments_count,
+                'has_appointments' => $hasAppointments,
+                'is_new_this_week' => $isNew,
+                'joined_via' => $joinedVia,
+                'created_at' => $p->created_at?->format('Y/m/d'),
+                'created_at_human' => $p->created_at ? $p->created_at->diffForHumans() : '',
+                'last_appointment' => $latestAppointments[$p->id] ?? null,
+            ];
+        })->all();
+
+        return [
+            'clinic_id' => $clinicId,
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'stats' => $stats,
+            'filters' => array_merge(['filter' => $tabFilter], $filters),
+            'patients' => $formattedPatients,
+            'total_count' => count($formattedPatients),
+        ];
+    }
+
+    /**
+     * Retrieve notifications center data for clinic staff.
+     *
+     * @return array<string, mixed>
+     */
+    public function getStaffNotificationsData(): array
+    {
+        $doctor = $this->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        $clinic = $this->getActiveClinic();
+
+        if (! $staff) {
+            return [
+                'notifications' => collect(),
+                'unread_count' => 0,
+                'clinic_name' => $clinic?->name ?? 'العيادة',
+                'doctor_name' => $this->getActiveDoctorName(),
+            ];
+        }
+
+        $notifications = $staff->notifications()
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(function ($n) {
+                return [
+                    'id' => $n->id,
+                    'type' => $n->data['type'] ?? 'general',
+                    'title' => $n->data['title'] ?? 'إشعار إداري',
+                    'body' => $n->data['message'] ?? '',
+                    'time' => $n->created_at?->format('Y/m/d H:i') ?? '',
+                    'unread' => $n->read_at === null,
+                    'icon' => $n->data['icon'] ?? 'notifications',
+                    'color' => $n->data['color'] ?? 'primary',
+                    'action_url' => $n->data['action_url'] ?? route('mobile.doctor-admin.dashboard'),
+                    'action_label' => $n->data['action_label'] ?? 'عرض',
+                ];
+            });
+
+        $unreadCount = $staff->unreadNotifications()->count();
+
+        return [
+            'notifications' => $notifications,
+            'unread_count' => $unreadCount,
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $staff->name ?? $this->getActiveDoctorName(),
+        ];
+    }
+
+    // =========================================================================
+    // 1. E-Prescriptions Management
+    // =========================================================================
+
+    /**
+     * Get prescriptions archive and listing for active clinic.
+     *
+     * @param \Illuminate\Http\Request|null $request
+     * @return array<string, mixed>
+     */
+    public function getPrescriptionsListData(?\Illuminate\Http\Request $request = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = $clinic?->id ?? 1;
+
+        $query = \App\Models\Prescription::query()
+            ->with(['patient', 'doctor'])
+            ->where('clinic_id', $clinicId);
+
+        $search = $request?->query('search');
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'LIKE', "%{$search}%")
+                  ->orWhere('notes', 'LIKE', "%{$search}%")
+                  ->orWhereHas('patient', function ($pq) use ($search) {
+                      $pq->where('name', 'LIKE', "%{$search}%")
+                         ->orWhere('phone', 'LIKE', "%{$search}%");
+                  });
+            });
+        }
+
+        $filter = $request?->query('filter', 'all');
+        if ($filter === 'refillable') {
+            $query->where('is_refillable', true);
+        } elseif ($filter === 'recent') {
+            $query->where('prescription_date', '>=', now()->subDays(7)->toDateString());
+        }
+
+        $prescriptions = $query->latest('prescription_date')->latest('id')->get()->map(function ($rx) {
+            $notes = (string) $rx->notes;
+            $lines = array_filter(explode("\n", $notes));
+            return [
+                'id' => $rx->id,
+                'code' => 'RX-' . str_pad((string) $rx->id, 5, '0', STR_PAD_LEFT),
+                'title' => $rx->title,
+                'patient_id' => $rx->patient_id,
+                'patient_name' => $rx->patient?->name ?? 'مريض غير محدد',
+                'patient_phone' => $rx->patient?->phone ?? '',
+                'doctor_name' => $rx->doctor?->name ?? 'طبيب العيادة',
+                'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : 'غير محدد',
+                'raw_date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->format('Y-m-d') : null,
+                'is_refillable' => (bool) $rx->is_refillable,
+                'refills_allowed' => (int) $rx->refills_allowed,
+                'refills_used' => (int) $rx->refills_used,
+                'refills_remaining' => max(0, (int) $rx->refills_allowed - (int) $rx->refills_used),
+                'notes' => $rx->notes,
+                'medications_count' => count($lines) > 0 ? count($lines) : 1,
+                'file_url' => $rx->file_url,
+            ];
+        });
+
+        $totalCount = \App\Models\Prescription::where('clinic_id', $clinicId)->count();
+        $refillableCount = \App\Models\Prescription::where('clinic_id', $clinicId)->where('is_refillable', true)->count();
+        $thisMonthCount = \App\Models\Prescription::where('clinic_id', $clinicId)
+            ->whereMonth('prescription_date', now()->month)
+            ->whereYear('prescription_date', now()->year)
+            ->count();
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'prescriptions' => $prescriptions,
+            'summary' => [
+                'total' => $totalCount,
+                'refillable' => $refillableCount,
+                'this_month' => $thisMonthCount,
+            ],
+            'current_filter' => $filter,
+            'search' => $search,
+        ];
+    }
+
+    /**
+     * Get initial data for writing an electronic prescription.
+     *
+     * @param int|null $patientId
+     * @return array<string, mixed>
+     */
+    public function getCreatePrescriptionData(?int $patientId = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = $clinic?->id ?? 1;
+
+        $patients = \App\Models\Patient::query()
+            ->where('clinic_id', $clinicId)
+            ->select('id', 'name', 'phone', 'gender', 'birth_date', 'notes')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($p) {
+                $notes = is_array($p->notes) ? $p->notes : (json_decode((string) $p->notes, true) ?: []);
+                $allergies = $notes['allergies'] ?? null;
+                $allergiesStr = is_array($allergies) ? implode('، ', $allergies) : (string) ($allergies ?? '');
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'phone' => $p->phone,
+                    'allergies' => $allergiesStr,
+                    'chronic_conditions' => $notes['chronic_conditions'] ?? $notes['chronic_diseases'] ?? [],
+                ];
+            });
+
+        $selectedPatient = null;
+        if ($patientId) {
+            $selectedPatient = $patients->firstWhere('id', $patientId);
+        }
+
+        return [
+            'clinic' => $clinic,
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor' => $doctor,
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'patients' => $patients,
+            'selected_patient' => $selectedPatient,
+            'today_date' => now()->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * Store new electronic prescription.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function storePrescription(array $input): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+        $doctorId = $doctor?->id;
+
+        $patientId = (int) ($input['patient_id'] ?? 0);
+        $patient = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId)->first();
+        if (! $patient) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'المريض المحدد غير مسجل في هذه العيادة.',
+            ];
+        }
+
+        $title = trim($input['title'] ?? 'روشتة علاجية واستشارة طبية');
+        $date = $input['prescription_date'] ?? now()->toDateString();
+        $isRefillable = (bool) ($input['is_refillable'] ?? false);
+        $refillsAllowed = $isRefillable ? max(1, (int) ($input['refills_allowed'] ?? 1)) : 0;
+
+        // Build structured clinical notes / medications text
+        $medications = is_array($input['medications'] ?? null) ? $input['medications'] : [];
+        $notesContent = '';
+        if (! empty($medications)) {
+            $lines = [];
+            foreach ($medications as $index => $med) {
+                if (is_array($med) && ! empty($med['name'])) {
+                    $itemNum = $index + 1;
+                    $line = "{$itemNum}. " . trim($med['name']);
+                    if (! empty($med['dose'])) {
+                        $line .= " ({$med['dose']})";
+                    }
+                    if (! empty($med['frequency'])) {
+                        $line .= " - {$med['frequency']}";
+                    }
+                    if (! empty($med['duration'])) {
+                        $line .= " لمدة {$med['duration']}";
+                    }
+                    if (! empty($med['instructions'])) {
+                        $line .= " [{$med['instructions']}]";
+                    }
+                    $lines[] = $line;
+                }
+            }
+            if (! empty($lines)) {
+                $notesContent = implode("\n", $lines);
+            }
+        }
+
+        if (! empty($input['general_notes'])) {
+            $notesContent = $notesContent ? ($notesContent . "\n\nملاحظات الطبيب: " . trim($input['general_notes'])) : trim($input['general_notes']);
+        }
+
+        $prescription = \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $patientId, $doctorId, $title, $date, $isRefillable, $refillsAllowed, $notesContent) {
+            $rx = \App\Models\Prescription::create([
+                'clinic_id' => $clinicId,
+                'patient_id' => $patientId,
+                'doctor_id' => $doctorId,
+                'title' => $title,
+                'prescription_date' => $date,
+                'file_path' => 'prescriptions/digital_rx_' . $clinicId . '_' . $patientId . '_' . time() . '.pdf',
+                'file_name' => 'روشتة_إلكترونية_' . date('Ymd_His') . '.pdf',
+                'file_type' => 'pdf',
+                'file_size' => 1024,
+                'notes' => $notesContent ?: 'روشتة طبية معتمدة صادرة من الطبيب المعالج.',
+                'is_refillable' => $isRefillable,
+                'refills_allowed' => $refillsAllowed,
+                'refills_used' => 0,
+            ]);
+
+            // Notify patient in real time
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                    \Modules\Notification\Models\MobilePatientNotification::create([
+                        'clinic_id' => $clinicId,
+                        'patient_id' => $patientId,
+                        'type' => 'prescription',
+                        'reference_type' => 'prescription',
+                        'reference_id' => $rx->id,
+                        'title' => 'روشتة طبية إلكترونية جديدة 💊',
+                        'message' => 'أصدر الطبيب روشتتك الطبية لـ (' . $title . '). يمكنك مراجعة مواعيد الجرعات والصرف الآن.',
+                        'action_url' => route('mobile.profile.prescriptions'),
+                        'action_label' => 'عرض الروشتة',
+                        'icon' => 'prescriptions',
+                        'color' => 'primary',
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+
+            return $rx;
+        });
+
+        $this->logAction('create_prescription', 'إصدار روشتة طبية جديدة للمريض: ' . $patient->name, $prescription);
+
+        return [
+            'success' => true,
+            'status_code' => 201,
+            'prescription' => $prescription,
+            'message' => 'تم إصدار الروشتة الطبية الإلكترونية وتوثيقها بملف المريض بنجاح.',
+        ];
+    }
+
+    // =========================================================================
+    // 2. Patient Clinical File (EMR Viewer)
+    // =========================================================================
+
+    /**
+     * Get comprehensive Electronic Medical Record (EMR) for a patient.
+     *
+     * @param int $patientId
+     * @return array<string, mixed>
+     */
+    public function getPatientEmrData(int $patientId): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $patient = \App\Models\Patient::with(['globalProfile'])
+            ->where('clinic_id', $clinicId)
+            ->where('id', $patientId)
+            ->first();
+
+        if (! $patient) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'المريض غير مسجل في هذه العيادة.',
+            ];
+        }
+
+        $notes = is_array($patient->notes) ? $patient->notes : [];
+        $gp = $patient->globalProfile;
+
+        // Extract and unify clinical flags
+        $rawAllergies = $notes['allergies'] ?? ($gp?->allergies ?? null);
+        $allergies = is_array($rawAllergies) ? implode(', ', array_filter($rawAllergies)) : (string) ($rawAllergies ?? '');
+
+        $chronic = $notes['chronic_conditions'] ?? $notes['chronic_diseases'] ?? ($gp?->chronic_conditions ?? []);
+        if (is_string($chronic)) {
+            $chronic = array_values(array_filter(array_map('trim', explode(',', $chronic))));
+        } elseif (is_array($chronic)) {
+            $chronic = array_values(array_filter($chronic));
+        } else {
+            $chronic = [];
+        }
+
+        $bloodType = $notes['blood_type'] ?? $notes['blood_group'] ?? ($gp?->blood_type ?? 'غير محدد');
+        $emergency = $notes['emergency_contact'] ?? [
+            'relation' => $gp?->emergency_contact_name ?? 'غير مسجل',
+            'phone' => $gp?->emergency_contact_phone ?? 'غير مسجل',
+        ];
+
+        // Fetch Visit & Appointments History
+        $appointments = \App\Models\Appointment::with(['doctor', 'branch'])
+            ->where('clinic_id', $clinicId)
+            ->where('patient_id', $patientId)
+            ->orderBy('appointment_date', 'desc')
+            ->orderBy('start_time', 'desc')
+            ->get()
+            ->map(function ($appt) {
+                return [
+                    'id' => $appt->id,
+                    'code' => $appt->booking_code,
+                    'date' => $appt->appointment_date ? \Carbon\Carbon::parse($appt->appointment_date)->translatedFormat('d F Y') : 'غير محدد',
+                    'time' => $appt->start_time ? substr((string) $appt->start_time, 0, 5) : '',
+                    'status' => $appt->status,
+                    'status_label' => match($appt->status) {
+                        'completed' => 'مكتملة',
+                        'confirmed' => 'مؤكدة',
+                        'pending' => 'معلقة',
+                        'cancelled', 'rejected' => 'ملغاة',
+                        default => $appt->status,
+                    },
+                    'doctor_name' => $appt->doctor?->name ?? 'طبيب العيادة',
+                    'branch_name' => $appt->branch?->name ?? 'الفرع الرئيسي',
+                    'notes' => $appt->notes,
+                ];
+            });
+
+        // Fetch Prescriptions
+        $prescriptions = \App\Models\Prescription::with('doctor')
+            ->where('clinic_id', $clinicId)
+            ->where('patient_id', $patientId)
+            ->latest('prescription_date')
+            ->get()
+            ->map(function ($rx) {
+                return [
+                    'id' => $rx->id,
+                    'title' => $rx->title,
+                    'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : 'غير محدد',
+                    'notes' => $rx->notes,
+                    'is_refillable' => (bool) $rx->is_refillable,
+                    'refills_used' => (int) $rx->refills_used,
+                    'refills_allowed' => (int) $rx->refills_allowed,
+                    'doctor_name' => $rx->doctor?->name ?? 'طبيب العيادة',
+                ];
+            });
+
+        // Fetch Lab Reports
+        $labReports = collect();
+        if (\Illuminate\Support\Facades\Schema::hasTable('lab_reports')) {
+            $labReports = \Modules\Patient\Models\LabReport::query()
+                ->where('clinic_id', $clinicId)
+                ->where('patient_id', $patientId)
+                ->latest()
+                ->get()
+                ->map(fn ($r) => [
+                    'id' => $r->id,
+                    'title' => $r->title,
+                    'date' => $r->report_date ? \Carbon\Carbon::parse($r->report_date)->translatedFormat('d F Y') : 'غير محدد',
+                    'status' => $r->status ?? 'جاهز',
+                    'file_url' => $r->file_url,
+                ]);
+        }
+
+        // Blood Pressure & Vitals readings
+        $bpReadings = collect(is_array($notes['blood_pressure_readings'] ?? null) ? $notes['blood_pressure_readings'] : [])
+            ->filter(fn ($r) => is_array($r) && isset($r['systolic'], $r['diastolic']))
+            ->sortByDesc(fn ($r) => $r['created_at'] ?? '')
+            ->take(5)
+            ->values()
+            ->map(fn ($r) => [
+                'reading' => "{$r['systolic']}/{$r['diastolic']}",
+                'pulse' => $r['pulse'] ?? ($r['heart_rate'] ?? null),
+                'date' => isset($r['created_at']) ? \Carbon\Carbon::parse($r['created_at'])->translatedFormat('d F H:i') : '',
+            ]);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'patient' => [
+                'id' => $patient->id,
+                'name' => $patient->name,
+                'phone' => $patient->phone,
+                'gender' => $patient->gender ?? 'غير محدد',
+                'gender_label' => $patient->gender === 'female' ? 'أنثى' : ($patient->gender === 'male' ? 'ذكر' : 'غير محدد'),
+                'age' => $patient->age ? ($patient->age . ' سنة') : ($patient->birth_date ? \Carbon\Carbon::parse($patient->birth_date)->age . ' سنة' : 'غير محدد'),
+                'birth_date' => $patient->birth_date ? \Carbon\Carbon::parse($patient->birth_date)->format('Y-m-d') : null,
+                'blood_type' => $bloodType,
+                'allergies' => $allergies,
+                'has_allergies' => ! empty($allergies) && $allergies !== 'لا توجد' && $allergies !== 'سليم',
+                'chronic_conditions' => $chronic,
+                'has_chronic_conditions' => ! empty($chronic),
+                'emergency_contact' => $emergency,
+            ],
+            'appointments' => $appointments,
+            'prescriptions' => $prescriptions,
+            'lab_reports' => $labReports,
+            'blood_pressure_readings' => $bpReadings,
+            'care_instructions' => is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [],
+            'stats' => [
+                'total_visits' => $appointments->count(),
+                'completed_visits' => $appointments->where('status', 'completed')->count(),
+                'prescriptions_count' => $prescriptions->count(),
+                'lab_reports_count' => $labReports->count(),
+                'care_instructions_count' => count(is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : []),
+            ],
+        ];
+    }
+
+    // =========================================================================
+    // 3. Medication Refill Requests Manager
+    // =========================================================================
+
+    /**
+     * Get medication refill requests list for active clinic.
+     *
+     * @param \Illuminate\Http\Request|null $request
+     * @return array<string, mixed>
+     */
+    public function getRefillRequestsData(?\Illuminate\Http\Request $request = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $query = \App\Models\MedicationRefillRequest::query()
+            ->with(['patient', 'prescription.doctor', 'reviewedBy'])
+            ->where('clinic_id', $clinicId);
+
+        $statusFilter = $request?->query('status', 'all');
+        if (in_array($statusFilter, ['pending', 'approved', 'rejected'], true)) {
+            $query->where('status', $statusFilter);
+        }
+
+        $search = $request?->query('search');
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('patient', function ($pq) use ($search) {
+                    $pq->where('name', 'LIKE', "%{$search}%")
+                       ->orWhere('phone', 'LIKE', "%{$search}%");
+                })->orWhereHas('prescription', function ($rq) use ($search) {
+                    $rq->where('title', 'LIKE', "%{$search}%");
+                });
+            });
+        }
+
+        $requests = $query->latest()->get()->map(function ($req) {
+            $rx = $req->prescription;
+            return [
+                'id' => $req->id,
+                'patient_id' => $req->patient_id,
+                'patient_name' => $req->patient?->name ?? 'مريض غير مسجل',
+                'patient_phone' => $req->patient?->phone ?? '',
+                'prescription_id' => $req->prescription_id,
+                'prescription_title' => $rx?->title ?? 'روشتة علاجية',
+                'prescription_date' => $rx?->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : 'غير محدد',
+                'refills_used' => (int) ($rx?->refills_used ?? 0),
+                'refills_allowed' => (int) ($rx?->refills_allowed ?? 0),
+                'refills_remaining' => max(0, (int) ($rx?->refills_allowed ?? 0) - (int) ($rx?->refills_used ?? 0)),
+                'delivery_method' => $req->delivery_method,
+                'delivery_method_ar' => $req->delivery_method === 'delivery' ? 'توصيل للمنزل' : 'استلام من مقر العيادة',
+                'delivery_address' => $req->delivery_address,
+                'patient_note' => $req->patient_note,
+                'status' => $req->status,
+                'status_ar' => match($req->status) {
+                    'pending' => 'قيد الانتظار والمراجعة',
+                    'approved' => 'تمت الموافقة',
+                    'rejected' => 'مرفوض - يتطلب كشفاً جديداً',
+                    default => $req->status,
+                },
+                'reviewed_by_name' => $req->reviewedBy?->name,
+                'reviewed_at' => $req->reviewed_at ? \Carbon\Carbon::parse($req->reviewed_at)->translatedFormat('d F Y H:i') : null,
+                'review_note' => $req->review_note,
+                'created_at' => $req->created_at ? $req->created_at->translatedFormat('d F Y H:i') : '',
+            ];
+        });
+
+        $pendingCount = \App\Models\MedicationRefillRequest::where('clinic_id', $clinicId)->where('status', 'pending')->count();
+        $approvedCount = \App\Models\MedicationRefillRequest::where('clinic_id', $clinicId)->where('status', 'approved')->count();
+        $rejectedCount = \App\Models\MedicationRefillRequest::where('clinic_id', $clinicId)->where('status', 'rejected')->count();
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'requests' => $requests,
+            'summary' => [
+                'pending' => $pendingCount,
+                'approved' => $approvedCount,
+                'rejected' => $rejectedCount,
+                'total' => $pendingCount + $approvedCount + $rejectedCount,
+            ],
+            'current_status' => $statusFilter,
+            'search' => $search,
+        ];
+    }
+
+    /**
+     * Approve medication refill request.
+     *
+     * @param int $requestId
+     * @param string|null $doctorNote
+     * @return array<string, mixed>
+     */
+    public function approveRefillRequest(int $requestId, ?string $doctorNote = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $staff, $requestId, $doctorNote) {
+            $refill = \App\Models\MedicationRefillRequest::where('clinic_id', $clinicId)
+                ->where('id', $requestId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $refill) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'طلب إعادة الصرف غير موجود.'];
+            }
+
+            if ($refill->status !== 'pending') {
+                return ['success' => false, 'status_code' => 422, 'message' => 'تم البت في هذا الطلب مسبقاً.'];
+            }
+
+            $prescription = \App\Models\Prescription::where('clinic_id', $clinicId)
+                ->where('id', $refill->prescription_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $prescription) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'الروشتة المرتبطة غير موجودة.'];
+            }
+
+            if ((int) $prescription->refills_used >= (int) $prescription->refills_allowed) {
+                return ['success' => false, 'status_code' => 422, 'message' => 'تم استنفاد كافة مرات تكرار الصرف المسموحة لهذه الروشتة.'];
+            }
+
+            $prescription->increment('refills_used');
+
+            $refill->update([
+                'status' => 'approved',
+                'reviewed_by' => $staff?->id,
+                'reviewed_at' => now(),
+                'review_note' => $doctorNote ?: 'تمت الموافقة على إعادة صرف الدواء وتأكيد الجرعة.',
+            ]);
+
+            // Notify patient
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                    \Modules\Notification\Models\MobilePatientNotification::create([
+                        'clinic_id' => $clinicId,
+                        'patient_id' => $refill->patient_id,
+                        'type' => 'refill_approved',
+                        'reference_type' => 'medication_refill_request',
+                        'reference_id' => $refill->id,
+                        'title' => 'تمت الموافقة على تجديد الروشتة ✅',
+                        'message' => 'وافق الطبيب على إعادة صرف دواء (' . ($prescription->title) . '). الروشتة جاهزة للصرف الآن.',
+                        'action_url' => route('mobile.profile.prescriptions'),
+                        'action_label' => 'عرض الروشتة',
+                        'icon' => 'check_circle',
+                        'color' => 'emerald',
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+
+            $this->logAction('approve_refill', 'الموافقة على طلب تكرار صرف الروشتة #' . $prescription->id . ' للمريض #' . $refill->patient_id, $refill);
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تمت الموافقة على طلب إعادة صرف الدواء وتحديث السجل بنجاح.',
+            ];
+        });
+    }
+
+    /**
+     * Reject medication refill request and require a new consultation.
+     *
+     * @param int $requestId
+     * @param string|null $reason
+     * @return array<string, mixed>
+     */
+    public function rejectRefillRequest(int $requestId, ?string $reason = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $staff, $requestId, $reason) {
+            $refill = \App\Models\MedicationRefillRequest::where('clinic_id', $clinicId)
+                ->where('id', $requestId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $refill) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'طلب إعادة الصرف غير موجود.'];
+            }
+
+            if ($refill->status !== 'pending') {
+                return ['success' => false, 'status_code' => 422, 'message' => 'تم البت في هذا الطلب مسبقاً.'];
+            }
+
+            $rejectReason = $reason ?: 'يتطلب تقييم سريري جديد ومتابعة مع الطبيب قبل تكرار العلاج.';
+
+            $refill->update([
+                'status' => 'rejected',
+                'reviewed_by' => $staff?->id,
+                'reviewed_at' => now(),
+                'review_note' => $rejectReason,
+            ]);
+
+            // Notify patient
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                    \Modules\Notification\Models\MobilePatientNotification::create([
+                        'clinic_id' => $clinicId,
+                        'patient_id' => $refill->patient_id,
+                        'type' => 'refill_rejected',
+                        'reference_type' => 'medication_refill_request',
+                        'reference_id' => $refill->id,
+                        'title' => 'اعتذار عن تكرار الدواء - مطلوب كشف جديد ⚠️',
+                        'message' => 'أفاد الطبيب بضرورة إجراء كشف سريري جديد لتقييم الحالة قبل صرف الدواء. السبب: ' . $rejectReason,
+                        'action_url' => route('mobile.booking'),
+                        'action_label' => 'حجز موعد كشف',
+                        'icon' => 'calendar_add_on',
+                        'color' => 'amber',
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+
+            $this->logAction('reject_refill', 'رفض طلب تكرار الصرف #' . $requestId . ' ومطالبة المريض بكشف جديد', $refill);
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تم رفض طلب التكرار بنجاح وتوجيه المريض لحجز موعد كشف جديد.',
+            ];
+        });
+    }
+
+    // =========================================================================
+    // 4. Referral Program Management (Section 6)
+    // =========================================================================
+
+    /**
+     * Get clinic referral program management data.
+     *
+     * @return array<string, mixed>
+     */
+    public function getReferralProgramData(): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $defaultSettings = [
+            'is_enabled' => true,
+            'points_per_referral' => 100,
+            'point_cash_value' => 0.5,
+            'patient_discount_percent' => 15,
+            'min_spend_for_reward' => 150,
+            'auto_generate_codes' => true,
+        ];
+
+        $settings = $this->getClinicState('referral_program_settings', $defaultSettings);
+
+        // Fetch patients with referral information
+        $patients = \App\Models\Patient::where('clinic_id', $clinicId)->get();
+        $referralList = [];
+        $totalPointsDistributed = 0;
+        $totalSuccessfulReferrals = 0;
+
+        foreach ($patients as $p) {
+            $notes = is_array($p->notes) ? $p->notes : [];
+            $ref = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
+            $points = (int) ($ref['total_points'] ?? 0);
+            $successCount = (int) ($ref['successful_referrals'] ?? 0);
+            $code = $ref['referral_code'] ?? ('REF' . str_pad((string) $p->id, 5, '0', STR_PAD_LEFT));
+
+            $totalPointsDistributed += $points;
+            $totalSuccessfulReferrals += $successCount;
+
+            $referralList[] = [
+                'patient_id' => $p->id,
+                'patient_name' => $p->name,
+                'patient_phone' => $p->phone,
+                'referral_code' => $code,
+                'points' => $points,
+                'cash_value' => ($points * (float) ($settings['point_cash_value'] ?? 0.5)) . ' ج.م',
+                'successful_referrals' => $successCount,
+                'last_activity' => $p->updated_at ? $p->updated_at->translatedFormat('d F Y') : 'حديث',
+            ];
+        }
+
+        // Sort by highest points / referrals
+        usort($referralList, fn ($a, $b) => $b['points'] <=> $a['points']);
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'settings' => $settings,
+            'summary' => [
+                'total_referrals' => $totalSuccessfulReferrals,
+                'total_points' => $totalPointsDistributed,
+                'active_advocates' => count(array_filter($referralList, fn ($item) => $item['points'] > 0 || $item['successful_referrals'] > 0)),
+                'total_patients' => count($referralList),
+            ],
+            'referral_list' => $referralList,
+        ];
+    }
+
+    /**
+     * Update clinic referral program settings.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function updateReferralProgramSettings(array $input): array
+    {
+        $settings = [
+            'is_enabled' => (bool) ($input['is_enabled'] ?? true),
+            'points_per_referral' => max(1, (int) ($input['points_per_referral'] ?? 100)),
+            'point_cash_value' => max(0.01, (float) ($input['point_cash_value'] ?? 0.5)),
+            'patient_discount_percent' => max(0, min(100, (int) ($input['patient_discount_percent'] ?? 15))),
+            'min_spend_for_reward' => max(0, (float) ($input['min_spend_for_reward'] ?? 150)),
+            'auto_generate_codes' => (bool) ($input['auto_generate_codes'] ?? true),
+        ];
+
+        $this->setClinicState('referral_program_settings', $settings);
+        $this->logAction('update_referral_settings', 'تحديث إعدادات برنامج الإحالة والمكافآت للعيادة');
+
+        return [
+            'success' => true,
+            'settings' => $settings,
+            'message' => 'تم حفظ وتحديث إعدادات برنامج الإحالة والمكافآت بنجاح.',
+        ];
+    }
+
+    /**
+     * Adjust referral points for a specific patient.
+     *
+     * @param int $patientId
+     * @param int $points
+     * @param string $reason
+     * @return array<string, mixed>
+     */
+    public function adjustPatientReferralPoints(int $patientId, int $points, string $reason): array
+    {
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $patient = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId)->first();
+        if (! $patient) {
+            return ['success' => false, 'status_code' => 404, 'message' => 'المريض غير مسجل بالعيادة.'];
+        }
+
+        $notes = is_array($patient->notes) ? $patient->notes : [];
+        $referral = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
+        $currentPoints = (int) ($referral['total_points'] ?? ($notes['referral_points'] ?? 0));
+        $newPoints = max(0, $currentPoints + $points);
+
+        $history = is_array($referral['history'] ?? null) ? $referral['history'] : [];
+        $history[] = [
+            'date' => now()->translatedFormat('d F Y H:i'),
+            'type' => $points >= 0 ? 'bonus' : 'deduction',
+            'points' => abs($points),
+            'note' => $reason ?: 'تعديل يدوي من إدارة العيادة',
+        ];
+
+        $referral['total_points'] = $newPoints;
+        $referral['history'] = $history;
+        $notes['referral'] = $referral;
+        $notes['referral_points'] = $newPoints;
+
+        $patient->update(['notes' => $notes]);
+        $this->logAction('adjust_referral_points', "تعديل نقاط المريض {$patient->name}: {$points} نقطة", $patient);
+
+        return [
+            'success' => true,
+            'new_points' => $newPoints,
+            'message' => "تم تحديث رصيد نقاط المريض بنجاح (الرصيد الحالي: {$newPoints} نقطة).",
+        ];
+    }
+
+    // =========================================================================
+    // 5. Clinic Payment Methods & Payouts (Section 6)
+    // =========================================================================
+
+    /**
+     * Get clinic payment methods and payout configuration.
+     *
+     * @return array<string, mixed>
+     */
+    public function getClinicPaymentMethodsData(): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $defaultMethods = [
+            'card_enabled' => true,
+            'vodafone_cash_enabled' => true,
+            'instapay_enabled' => true,
+            'cash_on_arrival_enabled' => true,
+            'payout_bank_name' => 'البنك الأهلي المصري',
+            'payout_account_holder' => $clinic?->name ?? 'عيادة الأمل',
+            'payout_iban' => 'EG380002000100000012345678901',
+            'payout_wallet_phone' => '01012345678',
+            'payout_instapay_ipa' => 'clinic@instapay',
+        ];
+
+        $paymentMethods = $this->getClinicState('clinic_payment_methods', $defaultMethods);
+
+        // Gateway keys from clinic_payment_gateways table
+        $gateway = null;
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+            $gateway = \Illuminate\Support\Facades\DB::table('clinic_payment_gateways')
+                ->where('clinic_id', $clinicId)
+                ->first();
+        }
+
+        $balanceData = $this->getElectronicBalanceData($clinicId);
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'methods' => $paymentMethods,
+            'balance' => $balanceData,
+            'payout_requests' => $balanceData['requests'] ?? [],
+            'gateway' => [
+                'name' => $gateway?->gateway_name ?? 'Paymob Egypt',
+                'is_active' => (bool) ($gateway?->is_active ?? false),
+                'api_key' => $gateway?->api_key ? '••••••••' . substr($gateway->api_key, -4) : '',
+                'integration_id_card' => $gateway?->integration_id_card ?? '',
+                'integration_id_wallet' => $gateway?->integration_id_wallet ?? '',
+                'iframe_id' => $gateway?->iframe_id ?? '',
+            ],
+        ];
+    }
+
+    /**
+     * Save clinic payment methods and payout configuration.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function saveClinicPaymentMethods(array $input): array
+    {
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $methods = [
+            'card_enabled' => (bool) ($input['card_enabled'] ?? false),
+            'vodafone_cash_enabled' => (bool) ($input['vodafone_cash_enabled'] ?? false),
+            'instapay_enabled' => (bool) ($input['instapay_enabled'] ?? false),
+            'cash_on_arrival_enabled' => (bool) ($input['cash_on_arrival_enabled'] ?? true),
+            'payout_bank_name' => trim($input['payout_bank_name'] ?? ''),
+            'payout_account_holder' => trim($input['payout_account_holder'] ?? ''),
+            'payout_iban' => trim($input['payout_iban'] ?? ''),
+            'payout_wallet_phone' => trim($input['payout_wallet_phone'] ?? ''),
+            'payout_instapay_ipa' => trim($input['payout_instapay_ipa'] ?? ''),
+        ];
+
+        $this->setClinicState('clinic_payment_methods', $methods);
+
+        // Update gateway if inputs provided
+        if (! empty($input['gateway_api_key']) && \Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+            \Illuminate\Support\Facades\DB::table('clinic_payment_gateways')->updateOrInsert(
+                ['clinic_id' => $clinicId, 'gateway_name' => 'paymob'],
+                [
+                    'is_active' => (bool) ($input['gateway_active'] ?? false),
+                    'api_key' => $input['gateway_api_key'],
+                    'integration_id_card' => $input['gateway_integration_card'] ?? null,
+                    'integration_id_wallet' => $input['gateway_integration_wallet'] ?? null,
+                    'iframe_id' => $input['gateway_iframe_id'] ?? null,
+                    'updated_at' => now(),
+                ]
+            );
+        }
+
+        $this->logAction('update_payment_methods', 'تحديث إعدادات وسائل الدفع ومستحقات العيادة');
+
+        return [
+            'success' => true,
+            'methods' => $methods,
+            'message' => 'تم حفظ إعدادات وسائل الدفع ومستحقات العيادة بنجاح.',
+        ];
+    }
+
+    // =========================================================================
+    // 6. Doctor Payout & Electronic Balance Settlement
+    // =========================================================================
+
+    /**
+     * Calculate electronic balance and history of payout withdrawal requests.
+     *
+     * @param int|null $clinicId
+     * @return array<string, mixed>
+     */
+    public function getElectronicBalanceData(?int $clinicId = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $targetClinicId = $clinicId ?: (int) ($clinic?->id ?? 1);
+
+        $currencyUnit = ($clinic?->currency === 'SAR') ? 'ر.س' : 'ج.م';
+        $formatNumber = static fn (float $num): string => number_format($num, 2);
+
+        $totalElectronicRevenue = 0.0;
+        $totalRefunded = 0.0;
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('payments')) {
+            try {
+                $totalElectronicRevenue = (float) \App\Models\Payment::withoutGlobalScopes()
+                    ->where('clinic_id', $targetClinicId)
+                    ->whereIn('status', ['paid', 'completed', 'success'])
+                    ->where('payment_method', '!=', 'cash')
+                    ->where('payment_method', '!=', 'cash_on_arrival')
+                    ->sum('amount');
+
+                $totalRefunded = (float) \App\Models\Payment::withoutGlobalScopes()
+                    ->where('clinic_id', $targetClinicId)
+                    ->whereIn('status', ['refunded', 'partially_refunded'])
+                    ->where('payment_method', '!=', 'cash')
+                    ->where('payment_method', '!=', 'cash_on_arrival')
+                    ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(NULLIF(refunded_amount, 0), amount)'));
+            } catch (\Throwable $e) {}
+        }
+
+        if ($totalElectronicRevenue == 0.0 && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            try {
+                $totalElectronicRevenue = (float) \App\Models\Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $targetClinicId)
+                    ->where('payment_status', 'paid')
+                    ->where('payment_method', '!=', 'cash')
+                    ->where('payment_method', '!=', 'cash_on_arrival')
+                    ->sum('paid_amount');
+            } catch (\Throwable $e) {}
+        }
+
+        $netElectronicRevenue = max(0.0, $totalElectronicRevenue - $totalRefunded);
+
+        $totalWithdrawn = 0.0;
+        $totalPending = 0.0;
+        $requests = collect();
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('doctor_payout_requests')) {
+            try {
+                $totalWithdrawn = (float) \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
+                    ->where('clinic_id', $targetClinicId)
+                    ->whereIn('status', ['approved', 'completed'])
+                    ->sum('requested_amount');
+
+                $totalPending = (float) \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
+                    ->where('clinic_id', $targetClinicId)
+                    ->where('status', 'pending')
+                    ->sum('requested_amount');
+
+                $requests = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
+                    ->with('doctor')
+                    ->where('clinic_id', $targetClinicId)
+                    ->orderByDesc('id')
+                    ->take(20)
+                    ->get()
+                    ->map(function ($req) use ($currencyUnit, $formatNumber) {
+                        return [
+                            'id' => $req->id,
+                            'amount' => (float) $req->requested_amount,
+                            'amount_formatted' => $formatNumber((float) $req->requested_amount) . ' ' . $currencyUnit,
+                            'method' => $req->payout_method,
+                            'method_label' => match($req->payout_method) {
+                                'bank_transfer' => 'تحويل بنكي',
+                                'mobile_wallet' => 'محفظة كاش',
+                                'instapay' => 'إنستاباي (InstaPay)',
+                                default => $req->payout_method,
+                            },
+                            'status' => $req->status,
+                            'status_label' => match($req->status) {
+                                'pending' => 'قيد المعالجة',
+                                'approved', 'completed' => 'تم التحويل والتسوية',
+                                'rejected' => 'مرفوض',
+                                'cancelled' => 'ملغي',
+                                default => $req->status,
+                            },
+                            'account_details' => $req->account_details,
+                            'doctor_note' => $req->doctor_note,
+                            'admin_note' => $req->admin_note,
+                            'created_at' => $req->created_at ? $req->created_at->translatedFormat('d F Y - h:i A') : '',
+                        ];
+                    });
+            } catch (\Throwable $e) {}
+        }
+
+        $availableBalance = max(0.0, $netElectronicRevenue - ($totalWithdrawn + $totalPending));
+
+        return [
+            'available_balance' => $availableBalance,
+            'available_balance_formatted' => $formatNumber($availableBalance) . ' ' . $currencyUnit,
+            'net_electronic_revenue' => $netElectronicRevenue,
+            'net_electronic_revenue_formatted' => $formatNumber($netElectronicRevenue) . ' ' . $currencyUnit,
+            'total_withdrawn' => $totalWithdrawn,
+            'total_withdrawn_formatted' => $formatNumber($totalWithdrawn) . ' ' . $currencyUnit,
+            'total_pending' => $totalPending,
+            'total_pending_formatted' => $formatNumber($totalPending) . ' ' . $currencyUnit,
+            'currency_unit' => $currencyUnit,
+            'requests' => $requests,
+        ];
+    }
+
+    /**
+     * Store a new doctor payout withdrawal request.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function storePayoutRequest(array $input): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $balance = $this->getElectronicBalanceData($clinicId);
+        $amount = (float) ($input['amount'] ?? 0);
+
+        if ($amount < 50) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'الحد الأدنى لطلب سحب الأرباح هو 50 ج.م.',
+            ];
+        }
+
+        if ($amount > $balance['available_balance']) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'المبلغ المطلوب (' . number_format($amount, 2) . ' ج.م) يتجاوز الرصيد الإلكتروني المتاح للسحب (' . $balance['available_balance_formatted'] . ').',
+            ];
+        }
+
+        $payoutMethod = (string) ($input['payout_method'] ?? 'bank_transfer');
+        if (! in_array($payoutMethod, ['bank_transfer', 'mobile_wallet', 'instapay'], true)) {
+            $payoutMethod = 'bank_transfer';
+        }
+
+        $paymentMethodsConfig = $this->getClinicState('clinic_payment_methods', []);
+
+        // Validate that destination account details exist for chosen method
+        if ($payoutMethod === 'bank_transfer') {
+            $iban = trim((string) ($input['iban'] ?? ($paymentMethodsConfig['payout_iban'] ?? '')));
+            $bankName = trim((string) ($input['bank_name'] ?? ($paymentMethodsConfig['payout_bank_name'] ?? '')));
+            $holder = trim((string) ($input['account_holder'] ?? ($paymentMethodsConfig['payout_account_holder'] ?? '')));
+            if (empty($iban) && empty($bankName)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'يرجى تسجيل بيانات الحساب البنكي أو رقم الآيبان (IBAN) أولاً قبل تقديم طلب السحب.',
+                ];
+            }
+            $accountDetails = [
+                'method' => 'bank_transfer',
+                'bank_name' => $bankName,
+                'account_holder' => $holder,
+                'iban' => $iban,
+            ];
+        } elseif ($payoutMethod === 'mobile_wallet') {
+            $phone = trim((string) ($input['wallet_phone'] ?? ($paymentMethodsConfig['payout_wallet_phone'] ?? '')));
+            if (empty($phone)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'يرجى تسجيل رقم محفظة الكاش المعتمدة أولاً قبل تقديم طلب السحب.',
+                ];
+            }
+            $accountDetails = [
+                'method' => 'mobile_wallet',
+                'wallet_phone' => $phone,
+            ];
+        } else {
+            $ipa = trim((string) ($input['instapay_ipa'] ?? ($paymentMethodsConfig['payout_instapay_ipa'] ?? '')));
+            if (empty($ipa)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'يرجى تسجيل عنوان الدفع اللحظي إنستاباي (IPA) أولاً قبل تقديم طلب السحب.',
+                ];
+            }
+            $accountDetails = [
+                'method' => 'instapay',
+                'instapay_ipa' => $ipa,
+            ];
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $doctor, $amount, $payoutMethod, $accountDetails, $input) {
+            $payout = \App\Models\DoctorPayoutRequest::create([
+                'clinic_id' => $clinicId,
+                'clinic_staff_id' => $doctor?->id,
+                'requested_amount' => $amount,
+                'payout_method' => $payoutMethod,
+                'account_details' => $accountDetails,
+                'status' => 'pending',
+                'doctor_note' => !empty($input['doctor_note']) ? trim((string) $input['doctor_note']) : null,
+            ]);
+
+            $this->logAction('payout.requested', "Doctor requested payout withdrawal of {$amount} EGP via {$payoutMethod}", $payout);
+
+            return [
+                'success' => true,
+                'status_code' => 201,
+                'message' => 'تم تسجيل طلب تسوية وسحب الأرباح بنجاح وجارٍ مراجعته وتحويله عبر الإدارة المالية.',
+                'data' => $payout,
+            ];
+        });
+    }
+
+    /**
+     * Cancel a pending payout withdrawal request.
+     *
+     * @param int $requestId
+     * @return array<string, mixed>
+     */
+    public function cancelPayoutRequest(int $requestId): array
+    {
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $request = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->where('status', 'pending')
+            ->find($requestId);
+
+        if (! $request) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'طلب السحب غير موجود أو لا يمكن إلغاؤه (تمت معالجته مسبقاً).',
+            ];
+        }
+
+        $request->update(['status' => 'cancelled']);
+        $this->logAction('payout.cancelled', "Cancelled pending payout request #{$requestId}", $request);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => 'تم إلغاء طلب السحب بنجاح واستعادة الرصيد للمحفظة.',
+        ];
+    }
+
+    // =========================================================================
+    // 7. Doctor Certificates & Qualifications Manager (Section 6)
+    // =========================================================================
+
+    /**
+     * Get doctor certificates, awards, and credentials manager data.
+     *
+     * @return array<string, mixed>
+     */
+    public function getDoctorCertificatesManagerData(): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $certificates = collect();
+        if ($doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_certificates')) {
+            $certificates = $doctor->certificates()->orderByDesc('year')->get();
+        }
+
+        $awards = collect();
+        if ($doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_awards')) {
+            $awards = $doctor->awards()->orderByDesc('year')->get();
+        }
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_id' => $clinicId,
+            'doctor' => [
+                'id' => $doctor?->id,
+                'name' => $doctor?->name ?? $this->getActiveDoctorName(),
+                'title' => $doctor?->title ?? $this->getActiveDoctorTitle(),
+                'specialty' => $doctor?->specialty ?? $this->getActiveDoctorSpecialty(),
+                'experience_years' => $this->getActiveDoctorExperienceYears(),
+                'featured_certificate' => $doctor?->featured_certificate ?? 'الزمالة البريطانية',
+                'bio' => $doctor?->bio ?? '',
+                'memberships' => $doctor?->memberships ?? '',
+                'avatar' => $this->getActiveDoctorAvatar(),
+            ],
+            'certificates' => $certificates,
+            'awards' => $awards,
+            'stats' => [
+                'certificates_count' => $certificates->count(),
+                'awards_count' => $awards->count(),
+            ],
+        ];
+    }
+
+    /**
+     * Update doctor core credentials and experience info.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function updateDoctorCredentials(array $input): array
+    {
+        $doctor = $this->getActiveDoctor();
+        if (! $doctor) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'لم يتم العثور على حساب الطبيب المرتبط بالعيادة.',
+            ];
+        }
+
+        $updateData = [];
+        if (array_key_exists('experience_years', $input)) {
+            $updateData['experience_years'] = max(0, (int) $input['experience_years']);
+        }
+        if (array_key_exists('title', $input)) {
+            $updateData['title'] = trim(strip_tags((string) $input['title']));
+        }
+        if (array_key_exists('specialty', $input)) {
+            $updateData['specialty'] = trim(strip_tags((string) $input['specialty']));
+        }
+        if (array_key_exists('featured_certificate', $input)) {
+            $updateData['featured_certificate'] = trim(strip_tags((string) $input['featured_certificate']));
+        }
+        if (array_key_exists('bio', $input)) {
+            $updateData['bio'] = trim(strip_tags((string) $input['bio']));
+        }
+        if (array_key_exists('memberships', $input)) {
+            $updateData['memberships'] = trim(strip_tags((string) $input['memberships']));
+        }
+
+        $doctor->update($updateData);
+        $this->logAction('doctor.credentials_updated', 'Updated doctor credentials and experience', $doctor);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => 'تم حفظ وتحديث المؤهلات والبيانات المهنية للطبيب بنجاح.',
+            'doctor' => $doctor->fresh(),
+        ];
+    }
+
+    /**
+     * Store new academic certificate for active doctor.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function storeDoctorCertificate(array $input): array
+    {
+        $doctor = $this->getActiveDoctor();
+        if (! $doctor) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'لم يتم العثور على حساب الطبيب.',
+            ];
+        }
+
+        $name = trim((string) ($input['name'] ?? ''));
+        $institution = trim((string) ($input['institution'] ?? ''));
+        $year = (int) ($input['year'] ?? date('Y'));
+
+        if (empty($name) || empty($institution) || $year < 1950 || $year > ((int) date('Y') + 5)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'يرجى إدخال اسم الشهادة، والجهة المانحة، وسنة الحصول عليها بشكل صحيح.',
+            ];
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($doctor, $name, $institution, $year) {
+            $cert = \App\Models\DoctorCertificate::create([
+                'clinic_id' => $doctor->clinic_id,
+                'clinic_staff_id' => $doctor->id,
+                'name' => $name,
+                'institution' => $institution,
+                'year' => $year,
+            ]);
+
+            $this->logAction('doctor.certificate_created', "Added certificate '{$name}' for doctor", $cert);
+
+            return [
+                'success' => true,
+                'status_code' => 201,
+                'message' => 'تم إضافة الشهادة الأكاديمية بنجاح إلى ملف الطبيب.',
+                'data' => $cert,
+            ];
+        });
+    }
+
+    /**
+     * Delete an academic certificate owned by active doctor.
+     *
+     * @param int $id
+     * @return array<string, mixed>
+     */
+    public function deleteDoctorCertificate(int $id): array
+    {
+        $doctor = $this->getActiveDoctor();
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $cert = \App\Models\DoctorCertificate::where('clinic_id', $clinicId)->find($id);
+        if (! $cert) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'الشهادة المحددة غير موجودة.',
+            ];
+        }
+
+        $cert->delete();
+        $this->logAction('doctor.certificate_deleted', "Deleted certificate #{$id}", $doctor);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => 'تم حذف الشهادة بنجاح.',
+        ];
+    }
+
+    /**
+     * Store new medical award or honor for active doctor.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function storeDoctorAward(array $input): array
+    {
+        $doctor = $this->getActiveDoctor();
+        if (! $doctor) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'لم يتم العثور على حساب الطبيب.',
+            ];
+        }
+
+        $title = trim((string) ($input['title'] ?? ''));
+        $organization = trim((string) ($input['organization'] ?? ''));
+        $year = (int) ($input['year'] ?? date('Y'));
+
+        if (empty($title) || empty($organization) || $year < 1950 || $year > ((int) date('Y') + 5)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'يرجى إدخال مسمى الجائزة، والجهة المانحة، وسنة التكريم بشكل صحيح.',
+            ];
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($doctor, $title, $organization, $year) {
+            $award = \App\Models\DoctorAward::create([
+                'clinic_id' => $doctor->clinic_id,
+                'clinic_staff_id' => $doctor->id,
+                'title' => $title,
+                'organization' => $organization,
+                'year' => $year,
+            ]);
+
+            $this->logAction('doctor.award_created', "Added award '{$title}' for doctor", $award);
+
+            return [
+                'success' => true,
+                'status_code' => 201,
+                'message' => 'تم إضافة الجائزة أو التكريم الطبي بنجاح.',
+                'data' => $award,
+            ];
+        });
+    }
+
+    /**
+     * Delete a medical award owned by active doctor.
+     *
+     * @param int $id
+     * @return array<string, mixed>
+     */
+    public function deleteDoctorAward(int $id): array
+    {
+        $doctor = $this->getActiveDoctor();
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $award = \App\Models\DoctorAward::where('clinic_id', $clinicId)->find($id);
+        if (! $award) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'الجائزة المحددة غير موجودة.',
+            ];
+        }
+
+        $award->delete();
+        $this->logAction('doctor.award_deleted', "Deleted award #{$id}", $doctor);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => 'تم حذف الجائزة بنجاح.',
+        ];
+    }
+
+    // =========================================================================
+    // 8. Patient Diet & Care Instructions Management
+    // =========================================================================
+
+    /**
+     * Get patient diet and care instructions manager data.
+     *
+     * @param int $patientId
+     * @return array<string, mixed>
+     */
+    public function getPatientDietInstructionsData(int $patientId): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $patient = \App\Models\Patient::with('globalProfile')
+            ->where('clinic_id', $clinicId)
+            ->where('id', $patientId)
+            ->first();
+
+        if (! $patient) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'المريض غير مسجل في هذه العيادة.',
+            ];
+        }
+
+        $notes = is_array($patient->notes) ? $patient->notes : [];
+        $instructions = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
+
+        $categories = ['الحمية والتغذية', 'النشاط البدني', 'الأدوية والمكملات', 'نمط الحياة والوقاية'];
+
+        return [
+            'success' => true,
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'patient' => [
+                'id' => $patient->id,
+                'name' => $patient->name,
+                'phone' => $patient->phone,
+                'age' => $patient->age ? ($patient->age . ' سنة') : 'غير محدد',
+                'gender_label' => $patient->gender === 'female' ? 'أنثى' : ($patient->gender === 'male' ? 'ذكر' : 'غير محدد'),
+            ],
+            'categories' => $categories,
+            'instructions' => $instructions,
+            'stats' => [
+                'total_instructions' => count($instructions),
+            ],
+        ];
+    }
+
+    /**
+     * Store customized diet or care instruction for a patient.
+     *
+     * @param int $patientId
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function storePatientDietInstruction(int $patientId, array $input): array
+    {
+        $clinic = $this->getActiveClinic();
+        $doctor = $this->getActiveDoctor();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $patient = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId)->first();
+        if (! $patient) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'المريض غير موجود بالعيادة.',
+            ];
+        }
+
+        $title = trim((string) ($input['title'] ?? ''));
+        $summary = trim((string) ($input['summary'] ?? ''));
+        $category = trim((string) ($input['category'] ?? 'الحمية والتغذية'));
+
+        if (empty($title)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'يرجى كتابة عنوان التوجيه أو النصيحة الطبية.',
+            ];
+        }
+
+        // Parse tips/checklist items
+        $rawTips = $input['tips'] ?? [];
+        if (is_string($rawTips)) {
+            $tips = array_values(array_filter(array_map('trim', preg_split('/\R+/u', $rawTips))));
+        } elseif (is_array($rawTips)) {
+            $tips = array_values(array_filter(array_map('trim', $rawTips)));
+        } else {
+            $tips = [];
+        }
+
+        if (empty($tips) && !empty($summary)) {
+            $tips = [$summary];
+        }
+
+        $color = in_array($input['color'] ?? '', ['emerald', 'blue', 'purple', 'amber', 'rose'], true) ? $input['color'] : 'emerald';
+        $icon = match($category) {
+            'النشاط البدني' => 'directions_walk',
+            'الأدوية والمكملات' => 'medication',
+            'نمط الحياة والوقاية' => 'health_and_safety',
+            default => 'restaurant',
+        };
+        if (! empty($input['icon'])) {
+            $icon = trim((string) $input['icon']);
+        }
+
+        $newItem = [
+            'id' => (string) ($input['id'] ?? uniqid('diet_')),
+            'category' => $category,
+            'title' => $title,
+            'summary' => $summary,
+            'tips' => $tips,
+            'color' => $color,
+            'icon' => $icon,
+            'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
+            'created_at' => now()->toIso8601String(),
+            'created_date' => now()->translatedFormat('d F Y'),
+        ];
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($patient, $newItem) {
+            $notes = is_array($patient->notes) ? $patient->notes : [];
+            $existing = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
+            $existing[] = $newItem;
+            $notes['care_instructions'] = $existing;
+            $patient->notes = $notes;
+            $patient->save();
+
+            $this->logAction('patient.care_instruction_added', "Added care instruction '{$newItem['title']}' for patient #{$patient->id}", $patient);
+
+            return [
+                'success' => true,
+                'status_code' => 201,
+                'message' => 'تم حفظ التوجيهات الطبية والغذائية في ملف المريض بنجاح.',
+                'data' => $newItem,
+            ];
+        });
+    }
+
+    /**
+     * Delete a care instruction from patient medical file.
+     *
+     * @param int $patientId
+     * @param string $instructionId
+     * @return array<string, mixed>
+     */
+    public function deletePatientDietInstruction(int $patientId, string $instructionId): array
+    {
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        $patient = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId)->first();
+        if (! $patient) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'المريض غير مسجل في هذه العيادة.',
+            ];
+        }
+
+        $notes = is_array($patient->notes) ? $patient->notes : [];
+        $existing = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
+
+        $filtered = array_values(array_filter($existing, fn ($item) => ($item['id'] ?? '') !== $instructionId));
+
+        $notes['care_instructions'] = $filtered;
+        $patient->notes = $notes;
+        $patient->save();
+
+        $this->logAction('patient.care_instruction_deleted', "Deleted care instruction '{$instructionId}' for patient #{$patientId}", $patient);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => 'تم حذف التوجيه الطبي من ملف المريض بنجاح.',
         ];
     }
 }

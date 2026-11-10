@@ -275,14 +275,6 @@ class MobileFullJourneyTest extends TestCase
         $slotsResp->assertOk();
     }
 
-    public function test_step14_home_visit_screen_renders_clean_header(): void
-    {
-        $response = $this->withSession(['active_clinic_id' => $this->clinic->id])
-            ->get('/mobile/booking/home-visit?clinic_id=' . $this->clinic->id);
-        $response->assertOk();
-        $this->assertCleanHeader($response);
-    }
-
     public function test_step15_patient_submits_appointment_booking(): void
     {
         $token = $this->patient->createToken('patient-token', ["clinic:{$this->clinic->id}"])->plainTextToken;

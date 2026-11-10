@@ -77,6 +77,7 @@ class BranchService
      */
     public function update(Branch $branch, array $data): Branch
     {
+        $oldStatus = $branch->status;
         $branch->update($data);
 
         $this->activityLogService->log(
@@ -85,6 +86,10 @@ class BranchService
             "تم تحديث بيانات الفرع '{$branch->name}' بواسطة Master Admin.",
             $branch
         );
+
+        if ($oldStatus === 'active' && isset($data['status']) && $data['status'] === 'inactive') {
+            $this->notifyPatientsForDeactivatedBranch($branch);
+        }
 
         return $branch;
     }
@@ -98,6 +103,7 @@ class BranchService
      */
     public function toggleStatus(Branch $branch, string $status): Branch
     {
+        $oldStatus = $branch->status;
         $branch->update(['status' => $status]);
 
         $this->activityLogService->log(
@@ -107,7 +113,102 @@ class BranchService
             $branch
         );
 
+        if ($oldStatus === 'active' && $status === 'inactive') {
+            $this->notifyPatientsForDeactivatedBranch($branch);
+        }
+
         return $branch;
+    }
+
+    /**
+     * Notify patients with future booked appointments when a branch is deactivated.
+     *
+     * @param Branch $branch
+     * @return int Number of affected patients notified
+     */
+    public function notifyPatientsForDeactivatedBranch(Branch $branch): int
+    {
+        $today = now()->toDateString();
+
+        // Query upcoming appointments booked on this branch
+        $appointments = \App\Models\Appointment::withoutGlobalScopes()
+            ->where('branch_id', $branch->id)
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->where('appointment_date', '>=', $today)
+            ->with(['patient', 'clinic'])
+            ->get();
+
+        if ($appointments->isEmpty()) {
+            return 0;
+        }
+
+        $notifiedCount = 0;
+
+        foreach ($appointments as $appointment) {
+            $patient = $appointment->patient;
+            if (! $patient) {
+                continue;
+            }
+
+            $bookingCode = $appointment->booking_code ?? "APT-{$appointment->id}";
+            $appointmentDate = $appointment->appointment_date ? \Carbon\Carbon::parse($appointment->appointment_date)->format('Y/m/d') : '';
+
+            $title = 'تنبيه بخصوص موعدكم في فرع ' . $branch->name;
+            $message = "نود إحاطتكم بأنه تم إيقاف العمل مؤقتاً بفرع ({$branch->name}). موعدكم رقم ({$bookingCode}) بتاريخ ({$appointmentDate}) بحاجة إلى إعادة جدولة لفرع آخر أو موعد لاحق.";
+            $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
+
+            // 1. In-app Mobile Notification
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                $alreadyNotified = \Modules\Notification\Models\MobilePatientNotification::withoutGlobalScopes()
+                    ->where('clinic_id', $branch->clinic_id)
+                    ->where('patient_id', $patient->id)
+                    ->where('reference_type', 'appointment')
+                    ->where('reference_id', $appointment->id)
+                    ->where('type', 'branch_deactivation')
+                    ->whereDate('created_at', now()->toDateString())
+                    ->exists();
+
+                if (! $alreadyNotified) {
+                    \Modules\Notification\Models\MobilePatientNotification::create([
+                        'clinic_id'      => $branch->clinic_id,
+                        'patient_id'     => $patient->id,
+                        'type'           => 'branch_deactivation',
+                        'reference_type' => 'appointment',
+                        'reference_id'   => $appointment->id,
+                        'title'          => $title,
+                        'message'        => $message,
+                        'action_url'     => $actionUrl,
+                        'action_label'   => 'إعادة الجدولة',
+                        'icon'           => 'store',
+                        'color'          => 'amber',
+                    ]);
+                    $notifiedCount++;
+                }
+            }
+
+            // 2. Dispatch push notification / external alert if PushNotificationService is bound
+            try {
+                if (class_exists(\App\Services\PushNotificationService::class) && app()->bound(\App\Services\PushNotificationService::class)) {
+                    app(\App\Services\PushNotificationService::class)->sendToPatient(
+                        $patient->id,
+                        $title,
+                        $message,
+                        ['action_url' => $actionUrl, 'appointment_id' => $appointment->id]
+                    );
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[BranchDeactivationNotify] Push failed: ' . $e->getMessage());
+            }
+        }
+
+        $this->activityLogService->log(
+            $branch->clinic_id,
+            'branch_deactivation_patients_notified',
+            "تم فحص المواعيد المستقبلية لفرع '{$branch->name}' وإرسال تنبيهات إعادة الجدولة لـ {$notifiedCount} مريض.",
+            $branch
+        );
+
+        return $notifiedCount;
     }
 
     /**

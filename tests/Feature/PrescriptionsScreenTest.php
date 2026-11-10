@@ -101,36 +101,4 @@ class PrescriptionsScreenTest extends TestCase
         // Button action assertions
         $response->assertSee('تأكيد وإرسال طلب صرف الروشتة');
     }
-
-    /**
-     * Test emergency SOS & cardiac triage screen renders successfully with all components.
-     */
-    public function test_emergency_sos_screen_renders_successfully(): void
-    {
-        $response = $this->get('/mobile/profile/emergency-sos');
-
-        $response->assertStatus(200);
-
-        // Header assertions
-        $response->assertSee('طوارئ القلب والدعم العاجل');
-        $response->assertSee('بروتوكول التعامل مع الحالات الطارئة');
-
-        // Hero card assertions
-        $response->assertSee('إذا كنت تعاني من ألم شديد بالصدر');
-        $response->assertSee('الإسعاف (123)');
-        $response->assertSee('طوارئ العيادة');
-
-        // Guidelines card assertions
-        $response->assertSee('تعليمات عاجلة لحين وصول الرعاية الطبية');
-        $response->assertSee('التزام الهدوء والجلوس في وضع مائل بزاوية 45 درجة');
-
-        // Doctor direct hotline assertions
-        $response->assertSee('الخط المباشر للطبيب المعالج');
-        $response->assertSee('د. أحمد خليل');
-
-        // Nearest hospitals assertions
-        $response->assertSee('أقرب مراكز طوارئ مجهزة للقسطرة');
-        $response->assertSee('مستشفى دار الفؤاد - مصر الجديدة');
-        $response->assertSee('مستشفى السلام الدولي - المعادي');
-    }
 }

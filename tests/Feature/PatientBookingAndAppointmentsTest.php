@@ -371,17 +371,6 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
-    public function mobile_home_visit_screen_renders_successfully()
-    {
-        $response = $this->get('/mobile/booking/home-visit');
-
-        $response->assertStatus(200);
-        $response->assertSee('الزيارة المنزلية');
-        $response->assertSee('احجز زيارة منزلية');
-        $response->assertSee('خدمة الكشف في المنزل');
-    }
-
-    /** @test */
     public function mobile_booking_success_screen_renders_with_real_appointment()
     {
         $tomorrow = Carbon::tomorrow()->format('Y-m-d');

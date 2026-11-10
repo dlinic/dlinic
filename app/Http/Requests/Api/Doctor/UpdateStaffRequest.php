@@ -79,6 +79,10 @@ class UpdateStaffRequest extends FormRequest
                     return $query->where('clinic_id', $clinicId);
                 }),
             ],
+            'shift_start_time' => 'nullable|string',
+            'shift_end_time'   => 'nullable|string',
+            'shift_days'       => 'nullable|array',
+            'shift_days.*'     => 'string',
         ];
     }
 

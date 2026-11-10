@@ -16,6 +16,18 @@ class TelehealthPreCallCheckScreenTest extends TestCase
     public function test_pre_call_check_screen_loads_successfully_with_data(): void
     {
         $clinic = Clinic::factory()->create(['doctor_name' => 'طبيب العيادة']);
+        $feature = \App\Models\Feature::firstOrCreate(['key' => 'video-consultations'], [
+            'name' => 'Video Consultations',
+            'price' => 0,
+            'is_active' => true,
+        ]);
+        \App\Models\ClinicFeature::create([
+            'clinic_id' => $clinic->id,
+            'feature_id' => $feature->id,
+            'price' => 0,
+            'is_enabled' => true,
+            'is_active' => true,
+        ]);
         $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
 
         $response = $this->actingAs($patient, 'patient')
@@ -35,6 +47,18 @@ class TelehealthPreCallCheckScreenTest extends TestCase
     public function test_pre_call_check_screen_contains_modular_components_and_controls(): void
     {
         $clinic = Clinic::factory()->create();
+        $feature = \App\Models\Feature::firstOrCreate(['key' => 'video-consultations'], [
+            'name' => 'Video Consultations',
+            'price' => 0,
+            'is_active' => true,
+        ]);
+        \App\Models\ClinicFeature::create([
+            'clinic_id' => $clinic->id,
+            'feature_id' => $feature->id,
+            'price' => 0,
+            'is_enabled' => true,
+            'is_active' => true,
+        ]);
         $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
 
         $response = $this->actingAs($patient, 'patient')

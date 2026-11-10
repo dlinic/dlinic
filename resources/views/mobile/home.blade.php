@@ -6,6 +6,46 @@
 
     <!-- 2. Home Screen Content Scrollable Container -->
     <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
+        <!-- 🔹 In-App Hero Banners Carousel -->
+        @if(isset($banners) && $banners->isNotEmpty())
+            <div class="relative w-full overflow-hidden rounded-3xl shadow-sm">
+                <div class="flex overflow-x-auto snap-x snap-mandatory hide-scrollbar gap-3 pb-1">
+                    @foreach($banners as $banner)
+                        <div class="snap-center shrink-0 w-full relative overflow-hidden rounded-3xl p-4 transition-transform active:scale-[0.99]"
+                             style="background-color: {{ $banner->background_color ?? '#10b981' }}; min-height: 120px;">
+                            <div class="flex items-center justify-between gap-3 text-white">
+                                <div class="space-y-1.5 flex-1 z-10">
+                                    @if($banner->badge_text)
+                                        <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-white">
+                                            {{ $banner->badge_text }}
+                                        </span>
+                                    @endif
+                                    <h3 class="text-base font-bold leading-tight">{{ $banner->title }}</h3>
+                                    @if($banner->subtitle)
+                                        <p class="text-xs text-white/80 line-clamp-2 leading-relaxed">{{ $banner->subtitle }}</p>
+                                    @endif
+                                    @if($banner->link_type !== 'none' && $banner->link_action)
+                                        <div class="pt-1">
+                                            <a href="{{ $banner->link_type === 'route' ? (Route::has($banner->link_action) ? route($banner->link_action) : $banner->link_action) : $banner->link_action }}"
+                                               class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 bg-white text-slate-800 rounded-xl shadow-xs hover:bg-slate-50 transition-colors">
+                                                <span>استكشف العرض</span>
+                                                <i class="fa fa-arrow-left text-[10px]"></i>
+                                            </a>
+                                        </div>
+                                    @endif
+                                </div>
+                                @if($banner->image_path)
+                                    <div class="w-24 h-24 shrink-0 rounded-2xl overflow-hidden bg-white/10 flex items-center justify-center">
+                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" class="w-full h-full object-cover">
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <!-- 🔹 3. Patient Health Cockpit Card -->
         <x-mobile.home.patient-card 
             :patientName="$patient?->name ?? 'مريضنا العزيز'"
@@ -25,7 +65,9 @@
             :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? 'العيادة')"
             :prescriptionCount="$prescriptionCount"
             :labReportCount="$labReportCount"
-            :hasVideoEnabled="$clinic ? $clinic->hasVideoConsultationsEnabled() : false"
+            :hasVideoEnabled="$clinic ? ($clinic->hasVideoConsultationsEnabled() || $clinic->hasFeature('video-consultations')) : false"
+            :hasStoreEnabled="$clinic ? $clinic->hasFeature('clinic-store') : false"
+            :hasWaitlistEnabled="$clinic ? ($clinic->hasFeature('smart-queue') || $clinic->hasFeature('online-booking')) : false"
         />
         <a href="/mobile/ui-kit" class="hidden" aria-hidden="true">مكتبة المكونات الموحدة (UI Kit)</a>
 

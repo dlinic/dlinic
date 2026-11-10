@@ -33,7 +33,6 @@ export default {
         'admin_rx_medicines',
         'admin_content',
         'admin_finance',
-        'admin_reviews',
         'admin_notifications',
         'admin_coupons',
         'admin_printable_rx',
@@ -58,15 +57,12 @@ export default {
         'reports',
         'tracker',
         'history',
-        'emergency',
         'services',
         'branches',
         'profile',
         'edit_profile',
-        'family',
         'payment_methods',
         'insurance',
-        'home_visit',
         'onboarding',
         'settings',
         'help',
@@ -156,13 +152,6 @@ export const LiveDoctorFinance = {
     initialScreen: 'admin_finance',
   },
   name: '💰 11. التقارير المالية والخزينة (Finance & Revenue)',
-};
-
-export const LiveDoctorReviews = {
-  args: {
-    initialScreen: 'admin_reviews',
-  },
-  name: '⭐ 12. تقييمات وآراء المرضى (Patient Reviews)',
 };
 
 export const LiveDoctorBroadcast = {

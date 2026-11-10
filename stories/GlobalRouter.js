@@ -19,7 +19,6 @@ import { createPrescriptionsScreen } from './PrescriptionsScreen.js';
 import { createLabReportsScreen } from './LabReportsScreen.js';
 import { createNotificationsCenterScreen } from './NotificationsCenterScreen.js';
 import { createMedicalHistoryScreen } from './MedicalHistoryScreen.js';
-import { createEmergencySOSScreen } from './EmergencySOSScreen.js';
 import { createPatientFeedbackSuggestionsScreen } from './PatientFeedbackSuggestionsScreen.js';
 import { createBloodPressureTrackerScreen } from './BloodPressureTrackerScreen.js';
 import { createClinicServicesScreen } from './ClinicServicesScreen.js';
@@ -27,12 +26,10 @@ import { createPaymentMethodsScreen } from './PaymentMethodsScreen.js';
 import { createHealthArticlesTipsScreen } from './HealthArticlesTipsScreen.js';
 import { createArticleDetailScreen } from './ArticleDetailScreen.js';
 import { createDoctorStoryVideoScreen } from './DoctorStoryVideoScreen.js';
-import { createFamilyMembersScreen } from './FamilyMembersScreen.js';
 import { createBranchLocatorMapScreen } from './BranchLocatorMapScreen.js';
 import { createAppSettingsScreen } from './AppSettingsScreen.js';
 import { createHelpCenterFAQScreen } from './HelpCenterFAQScreen.js';
 import { createInsurancePartnersScreen } from './InsurancePartnersScreen.js';
-import { createHomeVisitBookingScreen } from './HomeVisitBookingScreen.js';
 import { createOnboardingWelcomeScreen } from './OnboardingWelcomeScreen.js';
 import { createDietNutritionGuideScreen } from './DietNutritionGuideScreen.js';
 import { createReferralProgramScreen } from './ReferralProgramScreen.js';
@@ -82,7 +79,6 @@ import { createDoctorServicesPricingScreen } from './doctor_admin/DoctorServices
 import { createDoctorRxMedicinesHubScreen } from './doctor_admin/DoctorRxMedicinesHubScreen.js';
 import { createDoctorContentStoriesScreen } from './doctor_admin/DoctorContentStoriesScreen.js';
 import { createDoctorFinanceReportsScreen } from './doctor_admin/DoctorFinanceReportsScreen.js';
-import { createDoctorPatientReviewsScreen } from './doctor_admin/DoctorPatientReviewsScreen.js';
 import { createDoctorBroadcastNotificationsScreen } from './doctor_admin/DoctorBroadcastNotificationsScreen.js';
 import { createDoctorPromoCouponsScreen } from './doctor_admin/DoctorPromoCouponsScreen.js';
 import { createDoctorPrintableRxScreen } from './doctor_admin/DoctorPrintableRxScreen.js';
@@ -110,7 +106,6 @@ export const allScreenRenderers = {
     admin_rx_medicines: () => createDoctorRxMedicinesHubScreen(),
     admin_content: () => createDoctorContentStoriesScreen(),
     admin_finance: () => createDoctorFinanceReportsScreen(),
-    admin_reviews: () => createDoctorPatientReviewsScreen(),
     admin_notifications: () => createDoctorBroadcastNotificationsScreen(),
     admin_coupons: () => createDoctorPromoCouponsScreen(),
     admin_printable_rx: () => createDoctorPrintableRxScreen(),
@@ -138,7 +133,6 @@ export const allScreenRenderers = {
     reports: () => createLabReportsScreen(),
     tracker: () => createBloodPressureTrackerScreen(),
     history: () => createMedicalHistoryScreen(),
-    emergency: () => createEmergencySOSScreen(),
     feedback: () => createPatientFeedbackSuggestionsScreen(),
     review: () => createPatientFeedbackSuggestionsScreen(),
     services: () => createClinicServicesScreen(),
@@ -151,11 +145,9 @@ export const allScreenRenderers = {
     nutrition: () => createDietNutritionGuideScreen(),
     instructions: () => createDietNutritionGuideScreen(),
     diet_instructions: () => createDietNutritionGuideScreen(),
-    family: () => createFamilyMembersScreen(),
     payment_methods: () => createPaymentMethodsScreen(),
     insurance: () => createInsurancePartnersScreen(),
     referral: () => createReferralProgramScreen(),
-    home_visit: () => createHomeVisitBookingScreen(),
     onboarding: () => createOnboardingWelcomeScreen(),
     auth_welcome: () => createAuthWelcomeScreen(),
     login: () => createLoginScreen(),
@@ -547,7 +539,6 @@ export function handleGlobalClick(e) {
             if (href.includes('profile/prescriptions') || href.includes('prescription')) { navigateToScreen(rootPhone, 'prescriptions'); return; }
             if (href.includes('profile/lab-reports') || href.includes('lab') || href.includes('report')) { navigateToScreen(rootPhone, 'reports'); return; }
             if (href.includes('profile/diet-instructions') || href.includes('nutrition') || href.includes('instruction')) { navigateToScreen(rootPhone, 'nutrition'); return; }
-            if (href.includes('profile/family-members') || href.includes('family')) { navigateToScreen(rootPhone, 'family'); return; }
             if (href.includes('profile/payment-methods') || href.includes('payment-method')) { navigateToScreen(rootPhone, 'payment_methods'); return; }
             if (href.includes('profile/insurance') || href.includes('insurance')) { navigateToScreen(rootPhone, 'insurance'); return; }
             if (href.includes('profile/referral') || href.includes('referral')) { navigateToScreen(rootPhone, 'referral'); return; }
@@ -555,7 +546,6 @@ export function handleGlobalClick(e) {
             // General Profile
             if (href.includes('profile')) { navigateToScreen(rootPhone, 'profile'); return; }
             if (href.includes('waitlist')) { navigateToScreen(rootPhone, 'waitlist'); return; }
-            if (href.includes('emergency') || href.includes('sos')) { navigateToScreen(rootPhone, 'emergency'); return; }
             if (href.includes('service')) { navigateToScreen(rootPhone, 'services'); return; }
             if (href.includes('branch')) { navigateToScreen(rootPhone, 'branches'); return; }
             if (href.includes('workspace')) { navigateToScreen(rootPhone, 'workspaces'); return; }
@@ -683,11 +673,6 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'tracker');
             return;
         }
-        if (text.includes('طوارئ القلب') || text.includes('الدعم العاجل') || text.includes('طلب مساعدة طبية عاجلة')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'emergency');
-            return;
-        }
         if (text.includes('طابور العيادة اللحظي') || text.includes('طابور العيادة') || text.includes('تتبع الطابور') || text.includes('متابعة دوري')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'queue_tracker');
@@ -762,11 +747,6 @@ export function handleGlobalClick(e) {
             navigateToScreen(rootPhone, 'waitlist');
             return;
         }
-        if (text.includes('طلب كشف منزلي') || text.includes('زيارة منزلية')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'home_visit');
-            return;
-        }
         if (text.includes('دليل خدمات وباقات العيادة') || text.includes('خدمات العيادة') || text.includes('كافة الخدمات')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'services');
@@ -790,11 +770,6 @@ export function handleGlobalClick(e) {
         if (text.includes('الحمية والتغذية') || text.includes('حمية القلب')) {
             e.preventDefault(); e.stopPropagation();
             navigateToScreen(rootPhone, 'nutrition');
-            return;
-        }
-        if (text.includes('أفراد العائلة') || text.includes('إضافة فرد جديد')) {
-            e.preventDefault(); e.stopPropagation();
-            navigateToScreen(rootPhone, 'family');
             return;
         }
         if (text.includes('السجل المرضي') || text.includes('الحساسية')) {

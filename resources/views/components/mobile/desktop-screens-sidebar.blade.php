@@ -20,10 +20,8 @@
     try {
         $capsSidebar = app(\App\Services\Mobile\DoctorAdminHubService::class)->getClinicCapabilities();
         $isPediatricSidebar = $capsSidebar['is_pediatric'] ?? true;
-        $hasVaccinesSidebar = $capsSidebar['has_vaccines'] ?? true;
     } catch (\Throwable $e) {
         $isPediatricSidebar = true;
-        $hasVaccinesSidebar = true;
     }
 
     $sections = [
@@ -45,8 +43,8 @@
             'title' => 'القسم 1: شاشات التهيئة وبوابة الدخول',
             'icon' => 'rocket_launch',
             'color' => 'emerald',
-            'completed' => 12,
-            'total' => 12,
+            'completed' => 14,
+            'total' => 14,
             'isOpen' => str_contains($currentUrl, 'onboarding') || str_contains($currentUrl, 'auth-welcome') || str_contains($currentUrl, 'active-doctor') || str_contains($currentUrl, 'choose-doctor') || str_contains($currentUrl, 'workspaces') || str_contains($currentUrl, 'scan-qr') || str_contains($currentUrl, 'login') || str_contains($currentUrl, 'register') || str_contains($currentUrl, 'password') || str_contains($currentUrl, 'complete-profile'),
             'screens' => [
                 ['name' => '01_OnboardingWelcomeScreen', 'label' => 'شاشة الترحيب والبداية', 'url' => '/mobile/onboarding', 'status' => 'completed', 'icon' => 'waving_hand'],
@@ -61,6 +59,8 @@
                 ['name' => '10_WorkspaceSelectorScreen', 'label' => 'شاشة العيادات المضافة', 'url' => '/mobile/workspaces', 'status' => 'completed', 'icon' => 'hub'],
                 ['name' => '11_ScanWorkspaceQrScreen', 'label' => 'مسح QR كود العيادة', 'url' => '/mobile/scan-qr', 'status' => 'completed', 'icon' => 'qr_code_scanner'],
                 ['name' => '12_AuthWelcomeScreen', 'label' => 'بوابة الدخول البديلة', 'url' => '/mobile/auth-welcome', 'status' => 'completed', 'icon' => 'key'],
+                ['name' => '13_ClinicSuspendedScreen', 'label' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب', 'url' => '/mobile/suspended-preview', 'status' => 'completed', 'icon' => 'pause_circle'],
+                ['name' => '14_FeatureDisabledScreen', 'label' => 'الميزة غير مفعلة باشتراك العيادة', 'url' => '/mobile/feature-disabled-preview', 'status' => 'completed', 'icon' => 'lock'],
             ]
         ],
         [
@@ -68,8 +68,8 @@
             'title' => 'القسم 2: رحلة المريض والحجز',
             'icon' => 'calendar_month',
             'color' => 'blue',
-            'completed' => 14,
-            'total' => 14,
+            'completed' => 13,
+            'total' => 13,
             'isOpen' => str_contains($currentUrl, 'booking') || str_contains($currentUrl, 'services') || str_contains($currentUrl, 'doctor-profile') || str_contains($currentUrl, 'appointments'),
             'screens' => [
                 ['name' => '01_HomeScreen', 'label' => 'الصفحة الرئيسية للعيادة', 'url' => '/mobile/home', 'status' => 'completed', 'icon' => 'home'],
@@ -78,7 +78,6 @@
                 ['name' => '06_BookingScreen', 'label' => 'حجز كشف وموعد بالعيادة', 'url' => '/mobile/booking', 'status' => 'completed', 'icon' => 'calendar_today'],
                 ['name' => '04_DoctorCertificatesAwardsScreen', 'label' => 'الشهادات والاعتمادات الطبية', 'url' => '/mobile/booking/doctor-certificates', 'status' => 'completed', 'icon' => 'workspace_premium'],
                 ['name' => '05_DoctorStoryVideoScreen', 'label' => 'استوري وفيديوهات الطبيب', 'url' => '/mobile/booking/doctor-stories', 'status' => 'completed', 'icon' => 'play_circle'],
-                ['name' => '07_HomeVisitBookingScreen', 'label' => 'طلب الكشف المنزلي', 'url' => '/mobile/booking/home-visit', 'status' => 'completed', 'icon' => 'home_health'],
                 ['name' => '08_BookingPaymentScreen', 'label' => 'سداد وحجز الكشف أونلاين', 'url' => '/mobile/booking/payment', 'status' => 'completed', 'icon' => 'payment'],
                 ['name' => '09_BookingSuccessScreen', 'label' => 'تأكيد الحجز وتذكرة الكشف', 'url' => '/mobile/booking/success', 'status' => 'completed', 'icon' => 'check_circle'],
                 ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'completed', 'icon' => 'confirmation_number'],
@@ -93,8 +92,8 @@
             'title' => 'القسم 3: الملف الطبي والتحاليل',
             'icon' => 'clinical_notes',
             'color' => 'indigo',
-            'completed' => 9,
-            'total' => 9,
+            'completed' => 7,
+            'total' => 7,
             'isOpen' => str_contains($currentUrl, 'profile'),
             'screens' => [
                 ['name' => '01_PatientProfileMedicalHistory', 'label' => 'الملف الطبي والتاريخ المرضي', 'url' => '/mobile/profile', 'status' => 'completed', 'icon' => 'badge'],
@@ -103,9 +102,7 @@
                 ['name' => '04_BloodPressureTrackerScreen', 'label' => 'متابعة قياس الضغط والنبض', 'url' => '/mobile/profile/blood-pressure', 'status' => 'completed', 'icon' => 'vital_signs'],
                 ['name' => '05_DietNutritionGuideScreen', 'label' => 'إرشادات التغذية والحمية', 'url' => '/mobile/profile/diet-instructions', 'status' => 'completed', 'icon' => 'nutrition'],
                 ['name' => '06_AllergiesChronicDiseases', 'label' => 'سجل الحساسية والأمراض المزمنة', 'url' => '/mobile/profile/medical-history', 'status' => 'completed', 'icon' => 'coronavirus'],
-                ['name' => '07_FamilyMembersHealthScreen', 'label' => 'ملفات أفراد العائلة', 'url' => '/mobile/profile/family-members', 'status' => 'completed', 'icon' => 'groups'],
                 ['name' => '08_MedicationRefillRequest', 'label' => 'طلب إعادة تكرار الروشتة', 'url' => '/mobile/profile/refill-request', 'status' => 'completed', 'icon' => 'medication'],
-                ['name' => '09_EmergencySOSTriageScreen', 'label' => 'طوارئ القلب والدعم العاجل', 'url' => '/mobile/profile/emergency-sos', 'status' => 'completed', 'icon' => 'e911_emergency'],
             ]
         ],
         [
@@ -146,8 +143,8 @@
             'title' => 'القسم 6: لوحة تحكم الطبيب (Doctor Hub)',
             'icon' => 'admin_panel_settings',
             'color' => 'blue',
-            'completed' => $hasVaccinesSidebar ? 28 : 27,
-            'total' => $hasVaccinesSidebar ? 28 : 27,
+            'completed' => 27,
+            'total' => 27,
             'isOpen' => str_contains($currentUrl, 'doctor-admin'),
             'screens' => array_values(array_filter([
                 ['name' => '01_DoctorAdminHubDashboard', 'label' => 'لوحة تحكم الطبيب الرئيسية', 'url' => '/mobile/doctor-admin/dashboard', 'status' => 'completed', 'icon' => 'dashboard'],
@@ -155,9 +152,10 @@
                 ['name' => '04_DoctorChatInbox', 'label' => $isPediatricSidebar ? 'استشارات الشات الطبي للأمهات' : 'استشارات الشات الطبي والمراجعين', 'url' => '/mobile/doctor-admin/chat-inbox', 'status' => 'completed', 'icon' => 'chat'],
                 ['name' => '05_DoctorVideoCalls', 'label' => 'استشارات الفيديو كول', 'url' => '/mobile/doctor-admin/video-calls', 'status' => 'completed', 'icon' => 'video_call'],
                 ['name' => '08_DoctorQAManagementScreen', 'label' => $isPediatricSidebar ? 'بنك الأسئلة واستشارات الأمهات' : 'بنك الأسئلة واستشارات الطبية', 'url' => '/mobile/doctor-admin/qa-management', 'status' => 'completed', 'icon' => 'quiz'],
-                $hasVaccinesSidebar ? ['name' => '09_DoctorVaccinesColdChainTracker', 'label' => 'سجل التطعيمات ومخزون الأمصال', 'url' => '/mobile/doctor-admin/vaccines-tracker', 'status' => 'completed', 'icon' => 'vaccines'] : null,
                 ['name' => '13_StaffManagementScreen', 'label' => 'إدارة الطاقم والموظفين', 'url' => '/mobile/doctor-admin/staff', 'status' => 'completed', 'icon' => 'group'],
                 ['name' => '14_ClinicBranchesSchedule', 'label' => 'إدارة الفروع ومواعيد العمل', 'url' => '/mobile/doctor-admin/schedules', 'status' => 'completed', 'icon' => 'apartment'],
+                ['name' => '14b_DoctorPendingApprovals', 'label' => 'اعتمادات الحجوزات المعلقة', 'url' => '/mobile/doctor-admin/pending-approvals', 'status' => 'completed', 'icon' => 'pending_actions'],
+                ['name' => '14c_DoctorFutureCalendar', 'label' => 'رزنامة مواعيد العيادة المستقبلية', 'url' => '/mobile/doctor-admin/calendar', 'status' => 'completed', 'icon' => 'calendar_month'],
                 ['name' => '15_ClinicServicesPricing', 'label' => 'إدارة الخدمات والأسعار والباقات', 'url' => '/mobile/doctor-admin/services-pricing', 'status' => 'completed', 'icon' => 'sell'],
                 ['name' => '15b_DoctorServiceCategoriesScreen', 'label' => 'تصنيفات الخدمات', 'url' => '/mobile/doctor-admin/service-categories', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '16_AppFeaturesToggleScreen', 'label' => 'التحكم في تفعيل ميزات التطبيق', 'url' => '/mobile/doctor-admin/features-toggle', 'status' => 'completed', 'icon' => 'toggle_on'],
@@ -168,7 +166,7 @@
                 ['name' => '19_ClinicFinanceRevenueReports', 'label' => 'التقارير المالية والخزينة', 'url' => '/mobile/doctor-admin/finance', 'status' => 'completed', 'icon' => 'attach_money'],
                 ['name' => '20_DoctorBroadcastNotifications', 'label' => 'إرسال الإشعارات الجماعية', 'url' => '/mobile/doctor-admin/broadcast', 'status' => 'completed', 'icon' => 'campaign'],
                 ['name' => '21_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
-                // ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'], // مخفي من الدليل مع الحفاظ على الكود
+                ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '25_RolesAndPermissionsScreen', 'label' => 'الأدوار والصلاحيات', 'url' => '/mobile/doctor-admin/roles', 'status' => 'completed', 'icon' => 'admin_panel_settings'],
             ])),
         ],

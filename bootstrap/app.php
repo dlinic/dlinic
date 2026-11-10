@@ -33,21 +33,21 @@ $app = Application::configure(basePath: dirname(__DIR__))
         then: function () {
             \Illuminate\Support\Facades\Broadcast::routes(['middleware' => ['web', 'auth:sanctum']]);
             require __DIR__.'/../routes/channels.php';
-            Route::middleware('web')
+            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])
                 ->group(base_path('routes/mobile.php'));
-            Route::middleware('web')
+            Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])
                 ->group(base_path('routes/dlinic.php'));
 
             // Explicitly mount module API routes to guarantee availability across all runtimes
             Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Auth/routes/api.php'));
             Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Clinic/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Appointment/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Payment/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Chat/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/VideoCall/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/ClinicVideo/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Patient/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Notification/routes/api.php'));
+            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Appointment/routes/api.php'));
+            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Payment/routes/api.php'));
+            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Chat/routes/api.php'));
+            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/VideoCall/routes/api.php'));
+            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/ClinicVideo/routes/api.php'));
+            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Patient/routes/api.php'));
+            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Notification/routes/api.php'));
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -72,6 +72,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'ensure.doctor' => \App\Http\Middleware\EnsureUserIsDoctor::class,
             'staff.permission' => \App\Http\Middleware\CheckStaffPermission::class,
             'identify.tenant' => \App\Http\Middleware\IdentifyTenant::class,
+            'ensure.clinic.active' => \App\Http\Middleware\EnsureClinicIsActive::class,
+            'clinic.feature' => \App\Http\Middleware\EnsureClinicFeatureEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -103,6 +105,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
             // 2. Mobile routes (/mobile/*): protect users from raw server exceptions
             if ($request->is('mobile/*')) {
+                if ($e instanceof \Illuminate\Validation\ValidationException) {
+                    return null;
+                }
+
                 \Illuminate\Support\Facades\Log::error('[MobileException] '.$e->getMessage(), [
                     'url' => $request->fullUrl(),
                     'trace' => $e->getTraceAsString(),

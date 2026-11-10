@@ -1,9 +1,26 @@
-@props(['active' => 'home'])
+@props(['active' => 'home', 'clinic' => null])
+
+@php
+    if (! $clinic) {
+        $clinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
+    }
+    if (! $clinic) {
+        $resolvedClinicId = request('clinic_id')
+            ?? session('active_clinic_id')
+            ?? session(\App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY)
+            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null)
+            ?? (auth('staff')->check() ? auth('staff')->user()?->clinic_id : null);
+        if ($resolvedClinicId && is_numeric($resolvedClinicId)) {
+            $clinic = \App\Models\Clinic::find((int) $resolvedClinicId);
+        }
+    }
+    $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
+@endphp
 
 {{-- 
     ==============================================================================
     🌟 Unified Mobile Bottom Navigation Bar
-    Fixed mobile navigation with active state indicators & accessibility support.
+    Fixed mobile navigation with active state indicators & dynamic feature flags.
     ==============================================================================
 --}}
 <nav aria-label="شريط التنقل السفلي" class="w-full transition-colors">
@@ -27,7 +44,8 @@
             <span class="text-[11px] mt-0.5">المواعيد</span>
         </a>
 
-        <!-- 3. Medical Chat -->
+        @if($isChatEnabled)
+        <!-- 3. Medical Chat (Dynamic Feature Flag) -->
         <a href="/mobile/chat" 
            aria-label="المحادثة والدردشة الطبية"
            aria-current="{{ $active === 'chat' ? 'page' : 'false' }}"
@@ -36,6 +54,7 @@
             <span class="text-[11px] mt-0.5">المحادثة</span>
             <span class="absolute top-1 right-1/4 w-2 h-2 bg-clinic-warning rounded-full ring-2 ring-clinic-card" title="رسائل جديدة"></span>
         </a>
+        @endif
 
         <!-- 4. Notifications -->
         <a href="/mobile/notifications" 

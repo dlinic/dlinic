@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('subscriptions.patient_payments') }}
@@ -71,6 +71,7 @@
                                     <th>{{ __('subscriptions.paid_amount_label') }}</th>
                                     <th>{{ __('subscriptions.transaction_status_label') }}</th>
                                     <th>{{ __('subscriptions.transaction_date_label') }}</th>
+                                    <th>الإجراءات وتسوية الاسترداد</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -98,15 +99,81 @@
                                     </td>
                                     <td class="font-weight-bold text-success">{{ number_format($payment->amount, 2) }} {{ __('clinics.egp') }}</td>
                                     <td>
-                                        <span class="badge {{ $payment->status === 'paid' ? 'badge-success' : ($payment->status === 'pending' ? 'badge-warning' : 'badge-danger') }}">
-                                            {{ strtoupper($payment->status) }}
-                                        </span>
+                                        @if($payment->status === 'paid')
+                                            <span class="badge badge-success">مدفوع (PAID)</span>
+                                        @elseif($payment->status === 'refunded')
+                                            <span class="badge badge-secondary" title="{{ $payment->refund_reason ?? 'تم الاسترداد' }}">
+                                                <i class="fa fa-undo"></i> مسترد (REFUNDED)
+                                            </span>
+                                        @elseif($payment->status === 'pending')
+                                            <span class="badge badge-warning">معلق (PENDING)</span>
+                                        @else
+                                            <span class="badge badge-danger">{{ strtoupper($payment->status) }}</span>
+                                        @endif
                                     </td>
                                     <td><small>{{ $payment->created_at ? $payment->created_at->format('Y-m-d H:i') : '-' }}</small></td>
+                                    <td>
+                                        @if($payment->status === 'paid')
+                                            <button type="button" class="btn btn-sm btn-outline-danger" data-toggle="modal" data-target="#refundModal{{ $payment->id }}">
+                                                <i class="fa fa-undo"></i> استرداد المبلغ
+                                            </button>
+
+                                            <!-- Refund Modal -->
+                                            <div class="modal fade" id="refundModal{{ $payment->id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                                                <div class="modal-dialog" role="document">
+                                                    <div class="modal-content text-right">
+                                                        <form method="POST" action="{{ route('admin.patient-payments.refund', $payment->id) }}">
+                                                            @csrf
+                                                            <div class="modal-header bg-danger text-white">
+                                                                <h5 class="modal-title"><i class="fa fa-undo"></i> استرداد الدفعة لحساب المريض</h5>
+                                                                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                                                                    <span aria-hidden="true">&times;</span>
+                                                                </button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="alert alert-warning small">
+                                                                    <i class="fa fa-info-circle mr-1"></i>
+                                                                    سيتم إرجاع المبلغ لحساب المريض في Paymob، وتحديث حالة المعاملة والموعد المرتبط تلقائياً.
+                                                                </div>
+
+                                                                <div class="form-group">
+                                                                    <label class="control-label font-weight-bold">المبلغ المدفوع أصلاً:</label>
+                                                                    <div class="form-control-plaintext font-weight-bold text-success">{{ number_format($payment->amount, 2) }} ج.م</div>
+                                                                </div>
+
+                                                                <div class="form-group">
+                                                                    <label class="control-label font-weight-bold">مبلغ الاسترداد (ج.م) <span class="text-danger">*</span></label>
+                                                                    <input type="number" step="0.01" max="{{ $payment->amount }}" name="refund_amount" class="form-control" value="{{ $payment->amount }}" required>
+                                                                </div>
+
+                                                                <div class="form-group">
+                                                                    <label class="control-label font-weight-bold">سبب الاسترداد (إلغاء كشف / شكوى مريض) <span class="text-danger">*</span></label>
+                                                                    <textarea name="refund_reason" rows="3" class="form-control" placeholder="يرجى كتابة سبب استرداد المبلغ..." required></textarea>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
+                                                                <button type="submit" class="btn btn-danger"><i class="fa fa-check"></i> تأكيد تنفيذ الاسترداد</button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @elseif($payment->status === 'refunded')
+                                            <span class="text-muted small">
+                                                <i class="fa fa-check-circle text-success"></i> تم الاسترداد
+                                                @if($payment->refund_reason)
+                                                    <div class="text-secondary font-italic" style="font-size: 11px;">({{ Str::limit($payment->refund_reason, 25) }})</div>
+                                                @endif
+                                            </span>
+                                        @else
+                                            <span class="text-muted small">—</span>
+                                        @endif
+                                    </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted p-4">{{ __('subscriptions.no_patient_payments') }}</td>
+                                    <td colspan="9" class="text-center text-muted p-4">{{ __('subscriptions.no_patient_payments') }}</td>
                                 </tr>
                                 @endforelse
                             </tbody>

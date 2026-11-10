@@ -36,6 +36,20 @@
             </a>
         </li>
         <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.doctor-kyc.*') ? 'active' : '' }}" href="{{ route('admin.doctor-kyc.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">verified_user</span>
+                <span class="app-menu__label">اعتماد تراخيص الأطباء (KYC)</span>
+                @php
+                    $pendingKycAside = \Illuminate\Support\Facades\Schema::hasTable('clinic_staff') 
+                        ? \App\Models\ClinicStaff::where('staff_type', 'doctor')->where('kyc_status', 'pending')->count() 
+                        : 0;
+                @endphp
+                @if($pendingKycAside > 0)
+                    <span class="badge badge-warning badge-pill mr-auto ml-1" style="font-size: 10px;">{{ $pendingKycAside }}</span>
+                @endif
+            </a>
+        </li>
+        <li>
             <a class="app-menu__item {{ request()->routeIs('admin.branches.*') ? 'active' : '' }}" href="{{ route('admin.branches.index') }}">
                 <span class="material-symbols-outlined app-menu__icon">location_on</span>
                 <span class="app-menu__label">{{ __('branches.branches') }}</span>
@@ -100,8 +114,14 @@
                 <span class="app-menu__label">{{ __('subscriptions.platform_payment_gateway') }}</span>
             </a>
         </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.clinic-payment-gateways.*') ? 'active' : '' }}" href="{{ route('admin.clinic-payment-gateways.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">point_of_sale</span>
+                <span class="app-menu__label">بوابات دفع العيادات (Paymob Sub-Accounts)</span>
+            </a>
+        </li>
 
-        <!-- 4. Mobile Apps Factory -->
+        <!-- 4. Mobile Apps Factory & Versioning -->
         <li class="app-menu__section">
             <span>{{ __('dashboard.mobile_apps') }}</span>
         </li>
@@ -111,8 +131,38 @@
                 <span class="app-menu__label">{{ __('apps.white_label_factory') }}</span>
             </a>
         </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.app-versions.*') ? 'active' : '' }}" href="{{ route('admin.app-versions.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">system_update</span>
+                <span class="app-menu__label">إصدارات التطبيق والتحديث الإجباري</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.clinic-apps.telemetry') ? 'active' : '' }}" href="{{ route('admin.clinic-apps.telemetry') }}">
+                <span class="material-symbols-outlined app-menu__icon">bug_report</span>
+                <span class="app-menu__label">سجلات الأعطال والتيليمتري (Crash Logs)</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.banners.*') ? 'active' : '' }}" href="{{ route('admin.banners.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">view_carousel</span>
+                <span class="app-menu__label">بنرات الصفحة الرئيسية للموبايل</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.mobile-sessions.*') ? 'active' : '' }}" href="{{ route('admin.mobile-sessions.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">devices</span>
+                <span class="app-menu__label">الجلسات والأجهزة المصرحة</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.maintenance.*') ? 'active' : '' }}" href="{{ route('admin.maintenance.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">build_circle</span>
+                <span class="app-menu__label">وضع صيانة التطبيق الشامل</span>
+            </a>
+        </li>
 
-        <!-- 5. System Notifications -->
+        <!-- 5. System Notifications & Push Broadcast -->
         <li class="app-menu__section">
             <span>{{ __('notifications.system_and_alerts') }}</span>
         </li>
@@ -126,6 +176,35 @@
                 @if($asideUnread > 0)
                     <span class="badge badge-danger badge-pill mr-auto ml-1" style="font-size: 10px;">{{ $asideUnread }}</span>
                 @endif
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.platform-broadcasts.*') ? 'active' : '' }}" href="{{ route('admin.platform-broadcasts.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">campaign</span>
+                <span class="app-menu__label">البث اللحظي العام (Push FCM)</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.push-templates.*') ? 'active' : '' }}" href="{{ route('admin.push-templates.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">dynamic_feed</span>
+                <span class="app-menu__label">قوالب الإشعارات التلقائية (Triggers)</span>
+            </a>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.sms-monitor.*') ? 'active' : '' }}" href="{{ route('admin.sms-monitor.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">sms</span>
+                <span class="app-menu__label">مراقبة الـ SMS ومكافحة السبام</span>
+            </a>
+        </li>
+
+        <!-- 6. Content Moderation -->
+        <li class="app-menu__section">
+            <span>رقابة المحتوى الطبي</span>
+        </li>
+        <li>
+            <a class="app-menu__item {{ request()->routeIs('admin.moderation.*') ? 'active' : '' }}" href="{{ route('admin.moderation.index') }}">
+                <span class="material-symbols-outlined app-menu__icon">policy</span>
+                <span class="app-menu__label">رقابة المحتوى الطبي</span>
             </a>
         </li>
     </ul>

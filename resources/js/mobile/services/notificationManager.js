@@ -46,38 +46,90 @@ export async function requestNotificationPermission() {
 }
 
 /**
- * Registers device token with the Laravel backend.
+ * Registers device token with the Laravel backend (/api/v1/notifications/device-token).
  * @param {string} token
- * @param {string} platform
+ * @param {string|null} platform
  * @returns {Promise<boolean>}
  */
-export async function registerDeviceTokenWithBackend(token, platform = 'web') {
+export async function registerDeviceTokenWithBackend(token, platform = null) {
     if (!token) return false;
+    localStorage.setItem(STORAGE_KEY_TOKEN, token);
 
-    // Only register if user is logged in
-    const authToken = getAuthToken();
-    if (!authToken) {
-        console.log('[NotificationManager] No authenticated user session; token stored locally until login.');
-        localStorage.setItem(STORAGE_KEY_TOKEN, token);
-        return false;
+    if (!platform) {
+        const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+        if (/iPad|iPhone|iPod/.test(ua)) {
+            platform = 'ios';
+        } else {
+            platform = 'android';
+        }
     }
 
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const authToken = getAuthToken();
+    let isRegistered = false;
+
+    // 1. Primary: Send to canonical endpoint /api/v1/notifications/device-token
     try {
-        const res = await api.post('/v1/notifications/device-token', {
-            device_token: token,
-            platform: platform,
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        };
+        if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+        const res = await fetch('/api/v1/notifications/device-token', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ device_token: token, platform }),
         });
 
-        if (res && res.success) {
-            localStorage.setItem(STORAGE_KEY_TOKEN, token);
-            return true;
+        if (res.ok) {
+            isRegistered = true;
         }
+    } catch (_) {}
 
-        return false;
+    // 2. Secondary: Mobile session route (supports web session cookies & NativePHP)
+    try {
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        };
+        if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+        const res = await fetch('/mobile/device-token', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ device_token: token, platform }),
+        });
+
+        if (res.ok) {
+            isRegistered = true;
+        }
+    } catch (_) {}
+
+    return isRegistered;
+}
+
+/**
+ * Automatically synchronizes cached or native FCM token with the backend upon login.
+ * @returns {Promise<boolean>}
+ */
+export async function syncDeviceTokenOnAuth() {
+    try {
+        const token = localStorage.getItem(STORAGE_KEY_TOKEN)
+            || (typeof window !== 'undefined' && typeof window.AndroidBridge !== 'undefined' && typeof window.AndroidBridge.getFcmToken === 'function' ? window.AndroidBridge.getFcmToken() : null)
+            || (typeof window !== 'undefined' ? window.fcmDeviceToken : null);
+
+        if (token) {
+            return await registerDeviceTokenWithBackend(token);
+        } else if (typeof initPushNotifications === 'function') {
+            initPushNotifications().catch(() => {});
+        }
     } catch (e) {
-        console.error('[NotificationManager] Failed to register token with backend:', e);
-        return false;
+        console.warn('[NotificationManager] Automatic device token sync skipped:', e);
     }
+    return false;
 }
 
 /**
@@ -89,17 +141,34 @@ export async function removeDeviceTokenFromBackend(token = null) {
     const tokenToRemove = token || localStorage.getItem(STORAGE_KEY_TOKEN);
     if (!tokenToRemove) return true;
 
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const authToken = getAuthToken();
+
     try {
-        await api.delete('/v1/notifications/device-token', {
-            device_token: tokenToRemove,
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        };
+        if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+        await fetch('/mobile/device-token', {
+            method: 'DELETE',
+            headers,
+            body: JSON.stringify({ device_token: tokenToRemove }),
         });
-        localStorage.removeItem(STORAGE_KEY_TOKEN);
-        return true;
-    } catch (e) {
-        console.warn('[NotificationManager] Could not remove token from backend:', e);
-        localStorage.removeItem(STORAGE_KEY_TOKEN);
-        return false;
+    } catch (_) {}
+
+    if (authToken) {
+        try {
+            await api.delete('/v1/notifications/device-token', {
+                device_token: tokenToRemove,
+            });
+        } catch (_) {}
     }
+
+    localStorage.removeItem(STORAGE_KEY_TOKEN);
+    return true;
 }
 
 /**

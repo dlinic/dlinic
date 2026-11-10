@@ -26,6 +26,20 @@ class DoctorAdminQaManagementTest extends TestCase
         $this->seed(QaCategoriesSeeder::class);
 
         $this->clinic = Clinic::first() ?? Clinic::factory()->create();
+
+        $feature = \App\Models\Feature::firstOrCreate(['key' => 'video-consultations'], [
+            'name' => 'مكالمات الفيديو والاستشارات الطبية',
+            'is_active' => true,
+        ]);
+        \App\Models\ClinicFeature::firstOrCreate([
+            'clinic_id' => $this->clinic->id,
+            'feature_id' => $feature->id,
+        ], [
+            'price' => 500.00,
+            'is_enabled' => true,
+            'is_active' => true,
+        ]);
+
         $this->doctor = ClinicStaff::factory()->create([
             'clinic_id' => $this->clinic->id,
             'name' => 'د. حسام الدين شريف',
