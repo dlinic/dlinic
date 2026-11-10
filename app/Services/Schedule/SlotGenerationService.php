@@ -241,6 +241,8 @@ class SlotGenerationService
     {
         $morningSlots = [];
         $eveningSlots = [];
+        $isToday = ($date === Carbon::today()->format('Y-m-d'));
+        $currentTime = Carbon::now()->format('H:i:s');
 
         foreach ($shifts as $shift) {
             $shift = (object) $shift;
@@ -256,19 +258,26 @@ class SlotGenerationService
                 $slotEnd = $currentStart->copy()->addMinutes($duration)->format('H:i:s');
 
                 $isBooked = Appointment::where('branch_id', $branchId)
-                    ->where('clinic_staff_id', $clinicStaffId)
+                    ->where(function ($q) use ($clinicStaffId) {
+                        $q->where('clinic_staff_id', $clinicStaffId)
+                            ->orWhereNull('clinic_staff_id');
+                    })
                     ->whereDate('appointment_date', $date)
-                    ->whereIn('status', ['confirmed', 'pending'])
+                    ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->where('start_time', '<', $slotEnd)
                     ->where('end_time', '>', $slotStart)
                     ->exists();
+
+                $isPast = $isToday && ($slotStart < $currentTime);
+                $isAvailable = ! $isBooked && ! $isPast;
+                $status = $isBooked ? 'booked' : ($isPast ? 'past' : 'available');
 
                 $slotData = [
                     'time' => $this->formatTimeToArabic($slotStart),
                     'start_time' => $slotStart,
                     'end_time' => $slotEnd,
-                    'is_available' => ! $isBooked,
-                    'status' => $isBooked ? 'booked' : 'available',
+                    'is_available' => $isAvailable,
+                    'status' => $status,
                 ];
 
                 if ($slotStart < self::EVENING_CUTOFF) {

@@ -211,9 +211,26 @@ class ScheduleManagementService
             : (class_exists(\App\Services\PushNotificationService::class) ? app(\App\Services\PushNotificationService::class) : null);
 
         foreach ($appointments as $appointment) {
+            $fromStatus = $appointment->status;
             $appointment->status = 'cancelled';
             $appointment->rejection_reason = "عطلة طارئة / تعديل مواعيد العمل: {$reason}";
             $appointment->save();
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) {
+                DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('appointment_histories')) {
+                try {
+                    \App\Models\AppointmentHistory::withoutGlobalScopes()->create([
+                        'clinic_id' => $appointment->clinic_id,
+                        'appointment_id' => $appointment->id,
+                        'from_status' => $fromStatus,
+                        'to_status' => 'cancelled',
+                        'reason' => "عطلة طارئة / تعديل مواعيد العمل: {$reason}",
+                    ]);
+                } catch (\Throwable) {}
+            }
 
             $patient = $appointment->patient;
             if ($patient) {
