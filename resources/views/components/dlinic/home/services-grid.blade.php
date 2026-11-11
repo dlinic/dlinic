@@ -119,7 +119,8 @@
             </div>
         </a>
 
-        <!-- 6. قائمة الانتظار الذكية -->
+        <!-- قائمة الانتظار الذكية مؤجلة حتى ربطها بقاعدة البيانات. -->
+        <div class="hidden" aria-hidden="true">
         <a href="/mobile/booking/waitlist" class="bg-gradient-to-l from-amber-500/10 via-dlinic-card to-dlinic-card rounded-2xl p-3 flex items-center justify-between border border-amber-500/20 hover:border-amber-500/50 transition-all group active:scale-[0.99] shadow-2xs">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
@@ -137,6 +138,7 @@
                 <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
             </div>
         </a>
+        </div>
 
     </div>
 

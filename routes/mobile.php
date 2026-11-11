@@ -158,6 +158,11 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         $branches = $clinic
             ? $clinic->branches()->where('status', 'active')->orderBy('name')->get()
             : collect();
+        $coupons = $clinic ? $clinic->coupons()->where('is_active', true)
+            ->where(fn ($query) => $query->whereNull('start_date')->orWhereDate('start_date', '<=', now()->toDateString()))
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', now()->toDateString()))
+            ->where(fn ($query) => $query->whereNull('max_uses')->orWhereColumn('used_count', '<', 'max_uses'))
+            ->latest()->get() : collect();
         $services = $bookingService->getAvailableServices($clinic?->id);
         $services = array_values(array_filter($services, function ($service) {
             return !isset($service['is_active']) || (bool) $service['is_active'] === true;
@@ -173,7 +178,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         }
         unset($service);
 
-        return view('mobile.doctor-profile', compact('doctor', 'clinic', 'branches', 'services'));
+        return view('mobile.doctor-profile', compact('doctor', 'clinic', 'branches', 'services', 'coupons'));
     })->name('doctor-profile');
 
     // Clinic services are scoped to the current workspace and sourced from its catalog.
@@ -220,6 +225,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
 
     // Appointment Booking Flow & Section 2 Screens
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':online-booking'])->group(function () {
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
         ->get('/booking', [BookingController::class, 'index'])->name('booking');
     Route::middleware(['auth:sanctum', 'throttle:booking-create'])->post('/booking', [BookingController::class, 'store'])->name('booking.store');
@@ -238,6 +244,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         Route::get('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'waitlist'])->name('booking.waitlist');
         Route::get('/booking/reschedule-cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'rescheduleCancel'])->name('booking.reschedule-cancel');
     });
+    });
 
     // 01_PatientProfileMedicalHistory (Patient Profile & Records)
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
@@ -254,12 +261,10 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
     Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
     Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
-    Route::get('/profile/insurance', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'insurance'])->name('profile.insurance');
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->group(function () {
         Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
         Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
     });
-    Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
     Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
     });
 
@@ -311,7 +316,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->get('/tracker', fn () => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
     Route::get('/nutrition', fn () => redirect()->route('mobile.profile.diet-instructions'))->name('nutrition');
     Route::get('/branches', fn () => redirect()->route('mobile.doctor-profile'))->name('branches');
-    Route::get('/referral', fn () => redirect()->route('mobile.profile.referral'))->name('referral');
 
     // Section 5: Clinic Store & Medical Supplies Flow
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store'])->group(function () {
@@ -429,6 +433,8 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
 
         // Patient Directory (Section 6)
         Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
+        Route::get('/doctor-admin/lab-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'incomingLabReports'])->name('doctor-admin.lab-reports');
+        Route::get('/doctor-admin/vitals-monitor', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'vitalsMonitor'])->name('doctor-admin.vitals-monitor');
         Route::get('/doctor-admin/patients/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientDetails'])->whereNumber('id')->name('doctor-admin.patients.show');
         Route::get('/doctor-admin/patients/{id}/emr', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmr'])->whereNumber('id')->name('doctor-admin.patients.emr');
         Route::get('/doctor-admin/patients/{id}/emr/quick', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmrQuick'])->whereNumber('id')->name('doctor-admin.patients.emr.quick');
@@ -442,11 +448,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         Route::get('/doctor-admin/refills', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refills'])->name('doctor-admin.refills');
         Route::post('/doctor-admin/refills/{id}/approve', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'approveRefill'])->whereNumber('id')->name('doctor-admin.refills.approve');
         Route::post('/doctor-admin/refills/{id}/reject', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rejectRefill'])->whereNumber('id')->name('doctor-admin.refills.reject');
-
-        // Referral & Loyalty Rewards Manager (Section 6)
-        Route::get('/doctor-admin/referrals', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'referrals'])->name('doctor-admin.referrals');
-        Route::post('/doctor-admin/referrals/settings', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateReferralSettings'])->name('doctor-admin.referrals.settings');
-        Route::post('/doctor-admin/referrals/adjust-points', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'adjustReferralPoints'])->name('doctor-admin.referrals.adjust-points');
 
         // Clinic Payment Methods & Payouts (Section 6)
         Route::get('/doctor-admin/payment-methods', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'paymentMethods'])->name('doctor-admin.payment-methods');

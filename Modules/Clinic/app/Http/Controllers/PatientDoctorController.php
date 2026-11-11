@@ -58,11 +58,11 @@ class PatientDoctorController extends Controller
             ? ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->find($doctorId)
             : $clinic->doctorOwner();
 
-        if (!$doctor || ($doctor->kyc_status && $doctor->kyc_status !== 'approved')) {
+        if (!$doctor || $doctor->kyc_status !== 'approved') {
             $approvedDoctor = ClinicStaff::where('clinic_id', $clinic->id)
                 ->where('staff_type', 'doctor')
                 ->where(function ($q) {
-                    $q->whereNull('kyc_status')->orWhere('kyc_status', 'approved');
+                    $q->where('kyc_status', 'approved');
                 })
                 ->where('is_active', true)
                 ->first();
@@ -76,7 +76,7 @@ class PatientDoctorController extends Controller
             return [$clinic, null, 'لا يوجد أطباء معتمدون في هذه العيادة حالياً.'];
         }
 
-        if ($doctor->kyc_status && $doctor->kyc_status !== 'approved') {
+        if ($doctor->kyc_status !== 'approved') {
             return [$clinic, null, 'الطبيب قيد مراجعة وتدقيق التراخيص المهنية ولم يتم اعتماده بعد.'];
         }
 

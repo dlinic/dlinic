@@ -53,6 +53,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Register IdentifyTenant to run on every request (global)
         $middleware->append(\App\Http\Middleware\IdentifyTenant::class);
+        $middleware->append(\App\Http\Middleware\EnforceMobilePlatformPolicies::class);
 
         $middleware->encryptCookies(except: [
             'myclinic_preferences_configured',

@@ -219,6 +219,12 @@ class UnifiedAuthService
         return null;
     }
 
+    protected function isPhoneBlocked(string $phone): bool
+    {
+        return \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
+            && \App\Models\BlockedPhone::isBlocked($phone);
+    }
+
     /**
      * Get OTP generation lock lease in seconds to ensure the lock remains held across external SMS calls.
      */
@@ -495,6 +501,9 @@ class UnifiedAuthService
         }
 
         $phone = self::normalizePhone($phone);
+        if ($this->isPhoneBlocked($phone)) {
+            return $this->errorResponse('PHONE_BLOCKED', 'تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.', 'This phone number is blocked.', 403);
+        }
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
         }
@@ -521,6 +530,10 @@ class UnifiedAuthService
                 'Sorry, this account is currently disabled by administration.',
                 403
             );
+        }
+
+        if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
+            return $this->errorResponse('DOCTOR_KYC_REQUIRED', 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.', 'Doctor license verification is required.', 403);
         }
 
         $prefUpdates = [
@@ -943,6 +956,9 @@ class UnifiedAuthService
         ?string $themeMode = null
     ): array {
         $phone = self::normalizePhone($phone);
+        if ($this->isPhoneBlocked($phone)) {
+            return $this->errorResponse('PHONE_BLOCKED', 'تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.', 'This phone number is blocked.', 403);
+        }
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
         }

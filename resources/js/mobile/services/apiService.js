@@ -356,6 +356,11 @@ async function request(endpoint, options = {}) {
         'Accept-Language': currentLocale,
         ...options.headers,
     };
+    const appVersion = document.querySelector('meta[name="app-version"]')?.content || '1.0.0';
+    const userAgent = navigator.userAgent || '';
+    headers['X-App-Version'] = appVersion;
+    headers['X-App-Platform'] = /iPad|iPhone|iPod/.test(userAgent) ? 'ios' : (/android/i.test(userAgent) ? 'android' : 'web');
+    headers['X-App-Type'] = window.location.pathname.includes('/doctor-admin') ? 'doctor' : 'patient';
 
     // 3. Inject Laravel CSRF token header
     const csrf = getCsrfToken();

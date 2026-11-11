@@ -112,7 +112,8 @@
         </a>
         @endif
 
-        @if ($hasWaitlistEnabled)
+        {{-- قائمة الانتظار الذكية مؤجلة حتى ربطها بقاعدة البيانات. --}}
+        @if (false && $hasWaitlistEnabled)
         <!-- 6. قائمة الانتظار الذكية (Smart VIP Waitlist - Full Width) -->
         <a href="/mobile/booking/waitlist" class="bg-gradient-to-l from-amber-500/10 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-amber-500/25 hover:border-amber-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
             <div class="flex items-center gap-3 min-w-0">

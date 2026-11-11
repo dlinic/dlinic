@@ -245,17 +245,6 @@
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
             </a>
 
-            <!-- 12. برنامج الإحالة والمكافآت -->
-            <a href="/mobile/referral" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 border border-orange-500/15 group-hover:bg-orange-500 group-hover:text-white flex items-center justify-center transition-all shrink-0">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">card_giftcard</span>
-                    </div>
-                    <span class="text-xs truncate">برنامج الإحالة والمكافآت</span>
-                </div>
-                <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0" aria-hidden="true">chevron_left</span>
-            </a>
-
             <!-- 13. عياداتي المضافة (Workspaces Link) -->
             <a href="/mobile/workspaces" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">

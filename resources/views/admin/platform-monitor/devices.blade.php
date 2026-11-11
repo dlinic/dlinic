@@ -1,0 +1,8 @@
+@extends('layouts.admin.app')
+@section('title', 'الأجهزة وتسليم الإشعارات')
+@section('content')
+<div class="app-title"><div><h1>الأجهزة وتسليم الإشعارات</h1><p>أرقام التوكنات المسجلة وحملات البث. حالة التسليم لكل جهاز غير متاحة في السجلات الحالية.</p></div></div>
+<div class="row">@foreach(['total'=>'كل التوكنات','ios'=>'iOS','android'=>'Android','unknown'=>'منصة غير محددة'] as $key=>$label)<div class="col-md-3"><div class="widget-small primary"><div class="info"><h4>{{ $label }}</h4><p><b>{{ number_format($stats[$key]) }}</b></p></div></div></div>@endforeach</div>
+<div class="tile"><h3>أحدث توكنات الأجهزة</h3><div class="table-responsive"><table class="table"><thead><tr><th>المنصة</th><th>صاحب الحساب</th><th>تاريخ التسجيل</th></tr></thead><tbody>@forelse($recentTokens as $token)<tr><td>{{ strtoupper($token->platform ?? 'غير معروف') }}</td><td>{{ class_basename($token->tokenable_type) }} #{{ $token->tokenable_id }}</td><td>{{ $token->created_at?->format('Y-m-d H:i') }}</td></tr>@empty<tr><td colspan="3">لا توجد بيانات.</td></tr>@endforelse</tbody></table></div>{{ $recentTokens->links() }}</div>
+<div class="tile"><h3>حملات البث</h3><table class="table"><thead><tr><th>العنوان</th><th>العيادة</th><th>المنصة</th><th>أجهزة مستهدفة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>@foreach($campaigns as $campaign)<tr><td>{{ $campaign->title }}</td><td>{{ $campaign->clinic?->name ?? 'كل المنصة' }}</td><td>{{ $campaign->platform }}</td><td>{{ $campaign->tokens_count }}</td><td>{{ $campaign->status }}</td><td>{{ $campaign->created_at->format('Y-m-d H:i') }}</td></tr>@endforeach</tbody></table>{{ $campaigns->links() }}</div>
+@endsection

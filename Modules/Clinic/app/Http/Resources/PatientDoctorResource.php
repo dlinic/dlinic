@@ -28,6 +28,8 @@ class PatientDoctorResource extends JsonResource
             'specialty'            => $doctor->specialty,
             'experience_years'     => $doctor->experience_years,
             'featured_certificate' => $doctor->featured_certificate,
+            'is_verified'          => $doctor->kyc_status === 'approved',
+            'verification_status'  => $doctor->kyc_status ?? 'pending',
             'bio'                  => $doctor->bio,
             'is_available_now'     => (bool) ($availability['is_available_now'] ?? false),
             'availability_status'  => $availability['availability_status'] ?? 'unknown',

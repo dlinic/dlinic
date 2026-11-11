@@ -150,6 +150,12 @@ Route::group([
             Route::resource('platform-broadcasts', PlatformBroadcastController::class)->only(['index', 'create', 'store', 'show']);
             Route::post('push-templates/{push_template}/toggle-status', [\App\Http\Controllers\Admin\PushTemplateController::class, 'toggleStatus'])->name('push-templates.toggle-status');
             Route::resource('push-templates', \App\Http\Controllers\Admin\PushTemplateController::class)->only(['index', 'edit', 'update']);
+            Route::get('account-deletion-requests', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'index'])->name('account-deletion-requests.index');
+            Route::post('account-deletion-requests/{deletionRequest}', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'update'])->name('account-deletion-requests.update');
+            Route::get('platform-monitor/telehealth', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'telehealth'])->name('platform-monitor.telehealth');
+            Route::get('platform-monitor/devices', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'devices'])->name('platform-monitor.devices');
+            Route::get('platform-monitor/app-modes', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'modes'])->name('platform-monitor.modes');
+            Route::post('platform-monitor/app-modes/{clinicApp}', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'updateMode'])->name('platform-monitor.app-modes.update');
 
             // 1.2 SMS & OTP Monitor and Anti-Spam Guard (مراقبة استهلاك رسائل الـ SMS ومكافحة هجمات التخمين)
             Route::get('sms-monitor', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'index'])->name('sms-monitor.index');

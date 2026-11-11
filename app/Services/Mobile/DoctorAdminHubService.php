@@ -546,6 +546,20 @@ class DoctorAdminHubService
             $result[$key] = $val;
         }
 
+        // Keep the settings screen in sync with the operational schedule rows.
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('schedules')) {
+            $schedule = \Illuminate\Support\Facades\DB::table('schedules')
+                ->where('clinic_id', $clinic->id)
+                ->orderBy('id')
+                ->first();
+            if ($schedule) {
+                $result['slot_duration'] = (int) $schedule->slot_duration;
+                if ($schedule->capacity !== null) {
+                    $result['max_queue_capacity'] = (int) $schedule->capacity;
+                }
+            }
+        }
+
         return $result;
     }
 
@@ -604,6 +618,24 @@ class DoctorAdminHubService
 
                 $filtered[$key] = $cleanVal;
                 session(["doctor_{$key}" => $cleanVal]);
+            }
+        }
+
+        // Slot duration and per-shift capacity are stored on schedules, which
+        // are scoped to a clinic, branch and (optionally) staff member.
+        $clinic = $this->getActiveClinic();
+        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('schedules')) {
+            $scheduleUpdates = [];
+            if (isset($filtered['slot_duration'])) {
+                $scheduleUpdates['slot_duration'] = $filtered['slot_duration'];
+            }
+            if (isset($filtered['max_queue_capacity'])) {
+                $scheduleUpdates['capacity'] = $filtered['max_queue_capacity'];
+            }
+            if ($scheduleUpdates) {
+                \Illuminate\Support\Facades\DB::table('schedules')
+                    ->where('clinic_id', $clinic->id)
+                    ->update($scheduleUpdates);
             }
         }
 
@@ -2378,7 +2410,6 @@ HTML;
                             \Illuminate\Support\Facades\DB::connection($conn)->table('clinic_features')
                                 ->where('clinic_id', $clinic->id)
                                 ->where('feature_id', $featureId)
-                                ->where('is_enabled', 1)
                                 ->update($updateData);
                         }
                     }
@@ -4840,6 +4871,12 @@ HTML;
         unset($feat, $sec);
 
         $this->setClinicState('features_toggle', $current);
+
+        if ($clinic) {
+            \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
+            \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_active_features");
+            \Illuminate\Support\Facades\Cache::forget("doctor_hub_c{$clinic->id}_features_toggle_data");
+        }
 
         $this->logAction(
             'features_toggle_updated',

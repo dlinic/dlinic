@@ -131,6 +131,7 @@
                 <span class="app-menu__label">{{ __('apps.white_label_factory') }}</span>
             </a>
         </li>
+        <li><a class="app-menu__item {{ request()->routeIs('admin.platform-monitor.app-modes') ? 'active' : '' }}" href="{{ route('admin.platform-monitor.modes') }}"><span class="material-symbols-outlined app-menu__icon">swap_horiz</span><span class="app-menu__label">نمط التطبيق لكل عيادة</span></a></li>
         <li>
             <a class="app-menu__item {{ request()->routeIs('admin.app-versions.*') ? 'active' : '' }}" href="{{ route('admin.app-versions.index') }}">
                 <span class="material-symbols-outlined app-menu__icon">system_update</span>
@@ -184,6 +185,9 @@
                 <span class="app-menu__label">البث اللحظي العام (Push FCM)</span>
             </a>
         </li>
+        <li><a class="app-menu__item {{ request()->routeIs('admin.platform-monitor.devices') ? 'active' : '' }}" href="{{ route('admin.platform-monitor.devices') }}"><span class="material-symbols-outlined app-menu__icon">devices_other</span><span class="app-menu__label">الأجهزة وتسليم الإشعارات</span></a></li>
+        <li><a class="app-menu__item {{ request()->routeIs('admin.platform-monitor.telehealth') ? 'active' : '' }}" href="{{ route('admin.platform-monitor.telehealth') }}"><span class="material-symbols-outlined app-menu__icon">video_chat</span><span class="app-menu__label">مراقبة الاستشارات اللحظية</span></a></li>
+        <li><a class="app-menu__item {{ request()->routeIs('admin.account-deletion-requests.*') ? 'active' : '' }}" href="{{ route('admin.account-deletion-requests.index') }}"><span class="material-symbols-outlined app-menu__icon">person_remove</span><span class="app-menu__label">طلبات حذف الحسابات</span></a></li>
         <li>
             <a class="app-menu__item {{ request()->routeIs('admin.push-templates.*') ? 'active' : '' }}" href="{{ route('admin.push-templates.index') }}">
                 <span class="material-symbols-outlined app-menu__icon">dynamic_feed</span>

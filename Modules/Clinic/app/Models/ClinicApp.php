@@ -16,6 +16,7 @@ class ClinicApp extends Model
     protected $fillable = [
         'clinic_id',
         'app_name',
+        'app_mode',
         'icon',
         'splash_screen',
         'primary_color',

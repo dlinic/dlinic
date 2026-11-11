@@ -51,48 +51,6 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
-        <!-- 4. بطاقة التأمين الطبي -->
-        <a href="/mobile/profile/insurance"
-           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
-            <div class="flex items-center gap-3 min-w-0">
-                <div
-                    class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/20 group-hover:scale-110 transition-transform">
-                    <span class="material-symbols-outlined text-[18px]">health_and_safety</span>
-                </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">التأمين الطبي والشركاء</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">بيانات التغطية المسجلة في الملف</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-mono">
-                    {{ $stats['insurance_provider'] ?? 'غير مسجل' }}
-                </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
-            </div>
-        </a>
-
-        <!-- 5. برنامج الإحالة ونقاط المكافأة -->
-        <a href="/mobile/profile/referral"
-           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
-            <div class="flex items-center gap-3 min-w-0">
-                <div
-                    class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20 group-hover:scale-110 transition-transform">
-                    <span class="material-symbols-outlined text-[18px]">card_giftcard</span>
-                </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">دعوة أصدقاء ونقاط مكافأة</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">شارك رابط العيادة واكسب خصومات كشف</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-mono">
-                    {{ $stats['referral_points'] ?? 0 }} نقطة
-                </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
-            </div>
-        </a>
-
         <!-- 5.5. متجر العيادة والطلبات السابقة -->
         <a href="/mobile/store/orders-history"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">

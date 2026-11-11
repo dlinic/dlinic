@@ -41,6 +41,17 @@ class EnsureTokenMatchesClinicWorkspace
             abort(401, 'يجب تسجيل الدخول أولاً.');
         }
 
+        if ($user instanceof \Modules\Clinic\Models\ClinicStaff && $user->staff_type === 'doctor' && $user->kyc_status !== 'approved') {
+            $user->currentAccessToken()->delete();
+            abort(403, 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.');
+        }
+
+        if (\Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
+            && \App\Models\BlockedPhone::isBlocked((string) ($user->phone ?? ''))) {
+            $user->currentAccessToken()->delete();
+            abort(403, 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.');
+        }
+
         // Allow central admin bypass
         if (app(\App\Services\Tenancy\TenantManager::class)->isCentralBypassEnabled()) {
             return $next($request);

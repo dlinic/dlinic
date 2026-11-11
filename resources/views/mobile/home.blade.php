@@ -49,6 +49,7 @@
         <!-- 🔹 3. Patient Health Cockpit Card -->
         <x-mobile.home.patient-card 
             :patientName="$patient?->name ?? 'مريضنا العزيز'"
+            :patientAvatar="$patientAvatar"
             :patientId="'#' . ($patient?->id ?? '—')"
             :statusSummary="$healthSummary"
             :bp="$bloodPressure"

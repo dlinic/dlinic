@@ -95,6 +95,7 @@ function setupGlobalMobileBehaviors() {
 
     // 1c. Initialize App Version Verification & Force Update Policy
     initVersionChecker();
+    document.addEventListener('mobile:navigated', () => checkAppVersion());
 
     // 1d. Automatically sync FCM device token if authenticated
     try {

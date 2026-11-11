@@ -156,6 +156,7 @@ class ClinicAppService
                 'app_name' => $app->app_name,
                 'clinic_id' => $clinic->id,
                 'clinic_slug' => $clinic->slug,
+                'app_mode' => $app->app_mode ?: 'white_label',
                 'version' => $app->version ?? '1.0.0',
                 'build_number' => $newBuildNumber,
                 'android_package_name' => $app->android_package_name,

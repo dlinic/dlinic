@@ -52,6 +52,20 @@ class EnsureMobilePatientAccess
         if (! $patient instanceof Patient) {
             $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         }
+        if ($patient instanceof Patient && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
+            && \App\Models\BlockedPhone::isBlocked((string) $patient->phone)) {
+            $token = $patient->currentAccessToken();
+            if ($token) $token->delete();
+            if (method_exists(auth('patient'), 'forgetUser')) {
+                auth('patient')->forgetUser();
+            }
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'code' => 'PHONE_BLOCKED', 'message' => 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.'], 403);
+            }
+
+            return redirect()->route('mobile.login')->withErrors(['phone' => 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.']);
+        }
         if (! $patient && $request->user() instanceof Patient) {
             $patient = $request->user();
         }

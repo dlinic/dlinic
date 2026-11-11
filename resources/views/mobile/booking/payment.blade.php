@@ -20,7 +20,7 @@
         />
 
         <!-- 🌟 2.2 كوبون الخصم أو كود التخفيض -->
-        <x-mobile.booking.payment.coupon-box />
+        <x-mobile.booking.payment.coupon-box :coupons="$data['coupons'] ?? []" />
 
         <!-- 🌟 2.3 اختيار طريقة السداد -->
         <x-mobile.booking.payment.methods-selector

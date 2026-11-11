@@ -48,7 +48,21 @@ export async function checkAppVersion() {
             store_url: storeUrl,
             title,
             message,
+            maintenance_mode: maintenanceMode,
+            maintenance_message: maintenanceMessage,
         } = resData.data;
+
+        if (maintenanceMode) {
+            showUpdateModal({
+                isForce: true,
+                clientVersion: clientVer || appVersion,
+                latestVersion: latestVer || appVersion,
+                storeUrl: '#',
+                title: 'التطبيق تحت الصيانة',
+                message: maintenanceMessage || 'التطبيق متوقف مؤقتاً لأعمال الصيانة.',
+            });
+            return;
+        }
 
         if (!isAvailable && !isForce) {
             return;

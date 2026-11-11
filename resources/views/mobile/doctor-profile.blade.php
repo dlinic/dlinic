@@ -73,6 +73,22 @@
             @endif
 
             <section class="mx-4 mt-3 rounded-2xl border border-clinic-border bg-clinic-card p-4">
+                <h2 class="text-sm font-black text-clinic-text">عروض وكوبونات العيادة الحالية</h2>
+                @if ($coupons->isEmpty())
+                    <p class="mt-2 text-xs text-clinic-muted">لا توجد عروض متاحة حالياً.</p>
+                @else
+                    <div class="mt-3 space-y-2">
+                        @foreach ($coupons as $coupon)
+                            <article class="flex items-center justify-between gap-3 rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3">
+                                <div><p class="text-xs font-black text-clinic-primary" dir="ltr">{{ $coupon->code }}</p><p class="mt-1 text-[11px] text-clinic-muted">خصم {{ $coupon->discount_type === 'percentage' ? number_format((float) $coupon->discount_value, 0).'%' : number_format((float) $coupon->discount_value, 2).' ج.م' }}</p></div>
+                                @if ($coupon->expires_at)<span class="text-[10px] text-clinic-muted">حتى {{ $coupon->expires_at->format('Y/m/d') }}</span>@endif
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+
+            <section class="mx-4 mt-3 rounded-2xl border border-clinic-border bg-clinic-card p-4">
                 <h2 class="text-sm font-black text-clinic-text">الخدمات والأسعار</h2>
                 @if (empty($services))
                     <p class="mt-2 text-xs text-clinic-muted">لا توجد خدمات منشورة لهذه العيادة حالياً.</p>

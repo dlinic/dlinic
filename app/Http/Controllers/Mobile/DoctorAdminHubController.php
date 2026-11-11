@@ -1197,6 +1197,7 @@ class DoctorAdminHubController extends Controller
 
         $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
         $res = $videoService->storeVideo($clinicId, $request->validated(), $request->file('video'));
+        if (! empty($res['success'])) { $this->notifyClinicPatientsOfContent($clinicId, 'فيديو جديد من العيادة', 'تم نشر فيديو جديد، شاهده الآن.', 'clinic_video', 'play_circle'); }
 
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
@@ -1211,6 +1212,18 @@ class DoctorAdminHubController extends Controller
         return redirect()->back()->with('status', $res['message']);
     }
 
+    private function notifyClinicPatientsOfContent(int $clinicId, string $title, string $message, string $referenceType, string $icon): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) return;
+        \App\Models\Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon) {
+            \Modules\Notification\Models\MobilePatientNotification::create([
+                'clinic_id' => $clinicId, 'patient_id' => $patientId, 'type' => 'clinic_content',
+                'reference_type' => $referenceType, 'title' => $title, 'message' => $message,
+                'action_url' => route('mobile.booking.doctor-stories', ['clinic_id' => $clinicId]),
+                'action_label' => 'مشاهدة', 'icon' => $icon, 'color' => 'primary',
+            ]);
+        });
+    }
     public function deleteVideo(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
@@ -1243,6 +1256,7 @@ class DoctorAdminHubController extends Controller
             $payload['duration_seconds'] = $payload['duration'];
         }
         $res = $storyService->storeStory($clinicId, $payload, $request->file('video'));
+        if (! empty($res['success'])) { $this->notifyClinicPatientsOfContent($clinicId, 'حالة جديدة من العيادة', 'نشر الطبيب حالة جديدة، شاهدها الآن.', 'story', 'amp_stories'); }
 
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
@@ -1443,6 +1457,43 @@ class DoctorAdminHubController extends Controller
         $data = $this->adminHubService->getPatientDirectoryData($filters);
 
         return view('mobile.doctor-admin.patients', compact('data'));
+    }
+
+    /** Incoming reports and patient-submitted vital readings for the active clinic. */
+    public function incomingLabReports(): View
+    {
+        $clinicId = $this->adminHubService->getActiveClinic()?->id;
+        $reports = collect();
+        if ($clinicId && \Illuminate\Support\Facades\Schema::hasTable('lab_reports')) {
+            $reports = \Modules\Patient\Models\LabReport::query()
+                ->with('patient:id,name,phone')->where('clinic_id', $clinicId)
+                ->latest()->paginate(20);
+        }
+
+        return view('mobile.doctor-admin.lab-reports', compact('reports'));
+    }
+
+    public function vitalsMonitor(): View
+    {
+        $clinicId = $this->adminHubService->getActiveClinic()?->id;
+        $readings = collect();
+        if ($clinicId) {
+            $readings = \Modules\Patient\Models\Patient::query()
+                ->where('clinic_id', $clinicId)->get(['id', 'name', 'phone', 'notes'])
+                ->flatMap(function ($patient) {
+                    return collect($patient->notes['blood_pressure_readings'] ?? [])
+                        ->filter(fn ($reading) => is_array($reading) && isset($reading['systolic'], $reading['diastolic']))
+                        ->map(function ($reading) use ($patient) {
+                            $reading['patient_id'] = $patient->id;
+                            $reading['patient_name'] = $patient->name;
+                            $reading['patient_phone'] = $patient->phone;
+                            $reading['is_critical'] = (int) $reading['systolic'] >= 180 || (int) $reading['diastolic'] >= 120;
+                            return $reading;
+                        });
+                })->sortByDesc('created_at')->values();
+        }
+
+        return view('mobile.doctor-admin.vitals-monitor', compact('readings'));
     }
 
     /**
@@ -1648,63 +1699,6 @@ class DoctorAdminHubController extends Controller
 
         return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
     }
-
-    /**
-     * Display referral program management.
-     */
-    public function referrals(Request $request): View
-    {
-        $data = $this->adminHubService->getReferralProgramData();
-        return view('mobile.doctor-admin.referrals', compact('data'));
-    }
-
-    /**
-     * Update referral program settings.
-     */
-    public function updateReferralSettings(Request $request): JsonResponse|RedirectResponse
-    {
-        $validated = $request->validate([
-            'is_enabled' => 'nullable|boolean',
-            'points_per_referral' => 'nullable|integer|min:1',
-            'point_cash_value' => 'nullable|numeric|min:0.01',
-            'patient_discount_percent' => 'nullable|integer|min:0|max:100',
-            'min_spend_for_reward' => 'nullable|numeric|min:0',
-            'auto_generate_codes' => 'nullable|boolean',
-        ]);
-
-        $result = $this->adminHubService->updateReferralProgramSettings($validated);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result);
-        }
-
-        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message']);
-    }
-
-    /**
-     * Adjust referral points for a patient.
-     */
-    public function adjustReferralPoints(Request $request): JsonResponse|RedirectResponse
-    {
-        $validated = $request->validate([
-            'patient_id' => 'required|integer',
-            'points' => 'required|integer',
-            'reason' => 'nullable|string|max:255',
-        ]);
-
-        $result = $this->adminHubService->adjustPatientReferralPoints(
-            (int) $validated['patient_id'],
-            (int) $validated['points'],
-            $validated['reason'] ?? ''
-        );
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
-        }
-
-        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message']);
-    }
-
     /**
      * Display clinic payment methods and payout settings.
      */

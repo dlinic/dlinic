@@ -44,6 +44,16 @@ class EnsureDoctorAdminAccess
                 abort(403, 'حساب الموظف غير نشط.');
             }
 
+            if (\Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
+                && \App\Models\BlockedPhone::isBlocked((string) $staff->phone)) {
+                $staff->currentAccessToken()?->delete();
+                abort(403, 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.');
+            }
+
+            if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
+                abort(403, 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.');
+            }
+
             if ($staff->staff_type !== 'doctor') {
                 $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
                     || $request->is('mobile/doctor-admin/staff*')

@@ -6,6 +6,13 @@
         </h4>
         <span id="coupon-status-badge" class="hidden text-[9px] text-emerald-600 font-bold">مُفعّل</span>
     </div>
+    @if (!empty($coupons))
+        <div class="flex flex-wrap gap-2" aria-label="العروض والكوبونات المتاحة">
+            @foreach ($coupons as $coupon)
+                <button type="button" class="available-coupon rounded-xl border border-clinic-primary/30 bg-clinic-primary/5 px-3 py-2 text-[10px] font-bold text-clinic-primary" data-code="{{ $coupon['code'] }}">{{ $coupon['code'] }} · {{ $coupon['discount_type'] === 'percentage' ? number_format($coupon['discount_value'], 0).'%' : number_format($coupon['discount_value'], 2).' ج.م' }}</button>
+            @endforeach
+        </div>
+    @endif
     <div class="flex items-center gap-2">
         <input type="text" id="coupon-input" placeholder="أدخل كود الكوبون" class="w-full bg-clinic-bg-subtle/80 border border-clinic-border rounded-2xl py-2.5 px-3 text-xs font-bold font-mono uppercase" />
         <button type="button" id="apply-coupon-btn" class="px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl">تطبيق</button>
@@ -21,6 +28,8 @@
     const errorEl = document.getElementById('coupon-error');
     let applied = false;
     let appliedDiscount = 0;
+
+    document.querySelectorAll('.available-coupon').forEach(option => option.addEventListener('click', () => { input.value = option.dataset.code || ''; applied = false; button?.click(); }));
 
     button?.addEventListener('click', async function() {
         if (applied) {

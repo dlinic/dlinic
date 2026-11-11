@@ -76,24 +76,6 @@ class PatientSubScreensController extends Controller
     }
 
     /**
-     * 9. Health Insurance Card Screen
-     */
-    public function insurance(\Illuminate\Http\Request $request): View
-    {
-        $data = $this->subScreensService->getInsuranceData($request);
-        return view('mobile.profile.insurance', compact('data'));
-    }
-
-    /**
-     * 10. Loyalty Rewards & Referral Program Screen
-     */
-    public function referral(\Illuminate\Http\Request $request): View
-    {
-        $data = $this->subScreensService->getReferralData($request);
-        return view('mobile.profile.referral', compact('data'));
-    }
-
-    /**
      * 11. Blood Pressure & Vitals Tracker Screen
      */
     public function bloodPressure(\Illuminate\Http\Request $request): View

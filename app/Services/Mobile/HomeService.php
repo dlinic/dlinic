@@ -50,7 +50,13 @@ class HomeService
                 if (Schema::hasTable('appointments')) {
                     $upcomingAppointment = Appointment::where('clinic_id', $clinic->id)
                         ->where('patient_id', $patient->id)
-                        ->where('appointment_date', '>=', Carbon::today()->toDateString())
+                        ->where(function ($query) {
+                            $query->where('appointment_date', '>', Carbon::today()->toDateString())
+                                ->orWhere(function ($today) {
+                                    $today->where('appointment_date', Carbon::today()->toDateString())
+                                        ->where('start_time', '>=', Carbon::now()->format('H:i:s'));
+                                });
+                        })
                         ->whereIn('status', ['confirmed', 'pending', 'scheduled'])
                         ->orderBy('appointment_date', 'asc')
                         ->orderBy('start_time', 'asc')
@@ -125,6 +131,7 @@ class HomeService
         return [
             'clinic' => $clinic,
             'patient' => $patient,
+            'patientAvatar' => $notes['avatar_url'] ?? asset('images/default-avatar.svg'),
             'banners' => $banners,
             'healthSummary' => ! empty($notes['demo_data_notice'])
                 ? $notes['demo_data_notice']
@@ -159,21 +166,27 @@ class HomeService
                 ];
                 $scheduledDays = $schedules->pluck('day_of_week')->map(fn ($day) => strtolower((string) $day))->unique();
                 $days = collect($dayNames)->filter(fn ($name, $key) => $scheduledDays->contains($key))->implode('، ');
-                $start = $schedules->min('start_time');
-                $end = $schedules->max('end_time');
                 $todayKey = strtolower(Carbon::now()->format('l'));
-                $todaySchedule = $schedules->first(fn ($schedule) => strtolower($schedule->day_of_week) === $todayKey);
+                $todaySchedules = $schedules->filter(fn ($schedule) => strtolower($schedule->day_of_week) === $todayKey);
                 $now = Carbon::now()->format('H:i:s');
+                $timeRanges = $schedules
+                    ->map(fn ($schedule) => [$schedule->start_time, $schedule->end_time])
+                    ->unique(fn ($range) => $range[0].'-'.$range[1])
+                    ->sortBy(fn ($range) => $range[0]);
+                $formattedRanges = $timeRanges->map(fn ($range) =>
+                    Carbon::parse($range[0])->locale('ar')->translatedFormat('g:i A').' - '.
+                    Carbon::parse($range[1])->locale('ar')->translatedFormat('g:i A')
+                );
 
                 return [
                     'id' => $b->id,
                     'name' => $b->name,
                     'address' => $b->address,
                     'working_days' => $days ?: 'المواعيد غير مسجلة',
-                    'working_hours' => $start && $end
-                        ? Carbon::parse($start)->locale('ar')->translatedFormat('g:i A').' - '.Carbon::parse($end)->locale('ar')->translatedFormat('g:i A')
+                    'working_hours' => $formattedRanges->isNotEmpty()
+                        ? $formattedRanges->implode('، ')
                         : 'غير مسجلة',
-                    'is_open' => $todaySchedule && $now >= $todaySchedule->start_time && $now < $todaySchedule->end_time,
+                    'is_open' => $todaySchedules->contains(fn ($schedule) => $now >= $schedule->start_time && $now < $schedule->end_time),
                 ];
             })->toArray(),
         ];

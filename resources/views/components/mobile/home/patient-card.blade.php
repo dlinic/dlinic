@@ -1,6 +1,7 @@
 @props([
     'patientId' => '—',
     'patientName' => 'مريضنا العزيز',
+    'patientAvatar' => null,
     'statusSummary' => 'ملخص البيانات المسجلة في ملفك لدى العيادة.',
     'bp' => 'غير مسجل',
     'bpStatus' => 'غير مسجل',
@@ -31,8 +32,12 @@
                 </div>
                 <h2 id="patient-greeting" class="text-base font-black text-white tracking-tight">أهلاً بك، {{ $patientName }} 👋</h2>
             </div>
-            <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-white shrink-0 shadow-xs">
-                <span class="material-symbols-outlined text-[22px] animate-pulse-subtle" aria-hidden="true">ecg_heart</span>
+            <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 overflow-hidden flex items-center justify-center text-white shrink-0 shadow-xs">
+                @if ($patientAvatar)
+                    <img src="{{ $patientAvatar }}" alt="صورة {{ $patientName }}" class="w-full h-full object-cover">
+                @else
+                    <span class="material-symbols-outlined text-[22px] animate-pulse-subtle" aria-hidden="true">ecg_heart</span>
+                @endif
             </div>
         </div>
 

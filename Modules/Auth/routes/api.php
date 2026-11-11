@@ -34,6 +34,7 @@ Route::prefix('v1/auth')->group(function () {
         Route::match(['post', 'patch', 'put'], '/user-preferences', [UnifiedAuthController::class, 'updatePreferences']);
         Route::post('/workspace/join', [UnifiedAuthController::class, 'joinWorkspaceClinic']);
         Route::post('/logout', [UnifiedAuthController::class, 'logout']);
+        Route::post('/account-deletion-request', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'store'])->name('api.v1.auth.account-deletion-request');
     });
 
     // Authenticated Endpoints (Sanctum + Workspace checking)

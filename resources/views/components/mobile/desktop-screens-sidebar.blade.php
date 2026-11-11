@@ -69,7 +69,7 @@
             'icon' => 'calendar_month',
             'color' => 'blue',
             'completed' => 13,
-            'total' => 13,
+            'total' => 12,
             'isOpen' => str_contains($currentUrl, 'booking') || str_contains($currentUrl, 'services') || str_contains($currentUrl, 'doctor-profile') || str_contains($currentUrl, 'appointments'),
             'screens' => [
                 ['name' => '01_HomeScreen', 'label' => 'الصفحة الرئيسية للعيادة', 'url' => '/mobile/home', 'status' => 'completed', 'icon' => 'home'],
@@ -83,7 +83,8 @@
                 ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'completed', 'icon' => 'confirmation_number'],
                 ['name' => '11_MyAppointmentsScreen', 'label' => 'قائمة مواعيدي وتاريخ الكشوفات', 'url' => '/mobile/appointments', 'status' => 'completed', 'icon' => 'event_note'],
                 ['name' => '12_RealtimeQueueTrackerScreen', 'label' => 'متابعة طابور العيادة اللحظي', 'url' => '/mobile/booking/queue-tracker', 'status' => 'completed', 'icon' => 'hourglass_top'],
-                ['name' => '13_WaitlistScreen', 'label' => 'قائمة الانتظار الذكية', 'url' => '/mobile/booking/waitlist', 'status' => 'completed', 'icon' => 'notifications_active'],
+                // قائمة الانتظار الذكية مؤجلة حتى ربطها بقاعدة البيانات.
+                ['name' => '13_WaitlistScreen', 'label' => 'قائمة الانتظار الذكية', 'url' => '/mobile/booking/waitlist', 'status' => 'deferred', 'icon' => 'notifications_active'],
                 ['name' => '14_RescheduleCancelAppointment', 'label' => 'تعديل أو إلغاء الموعد', 'url' => '/mobile/booking/reschedule-cancel', 'status' => 'completed', 'icon' => 'edit_calendar'],
             ]
         ],
@@ -268,6 +269,7 @@
                 <!-- محتوى الشاشات للقسم (Dropdown Content) -->
                 <div class="desktop-section-content {{ $section['isOpen'] ? '' : 'hidden' }} border-t border-slate-800/70 p-2 space-y-1 bg-slate-900/60">
                     @foreach ($section['screens'] as $screen)
+                        @if (($screen['status'] ?? '') !== 'deferred')
                         @php
                             $screenClean = trim($screen['url'], '/');
                             $currentPath = trim(request()->path(), '/');
@@ -318,6 +320,7 @@
                                     class="material-symbols-outlined text-[13px] {{ $isCurrent ? 'text-white' : 'text-slate-500 group-hover:text-clinic-primary' }}">arrow_back</span>
                             </div>
                         </a>
+                        @endif
                     @endforeach
                 </div>
             </div>

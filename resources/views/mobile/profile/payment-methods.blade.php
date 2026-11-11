@@ -18,7 +18,7 @@
                 <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
                     <span class="material-symbols-outlined text-4xl text-clinic-muted">credit_card_off</span>
                     <h3 class="text-sm font-black text-clinic-text">لا توجد وسائل دفع محفوظة</h3>
-                    <p class="text-xs text-clinic-muted">لم يتم ربط بطاقة أو محفظة بهذا الحساب.</p>
+                    <p class="text-xs text-clinic-muted">لا توجد بطاقات محفوظة في خزينة Paymob لهذا الحساب.</p>
                 </div>
             @endif
 
@@ -47,6 +47,7 @@
             </div>
 
             <!-- 3. المحافظ الإلكترونية وإنستاباي -->
+            @if (!empty($data['wallets']))
             <div class="space-y-2 pt-2">
                 <span class="text-xs font-black text-clinic-text block px-1">المحافظ الإلكترونية وإنستاباي:</span>
                 <div class="space-y-2">
@@ -68,6 +69,7 @@
                     @endforeach
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </x-mobile.layout>

@@ -21,6 +21,10 @@
                 <div class="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDgwIDQwIj48cGF0aCBkPSJNMCAyMEgxNUwyMCA1TDI1IDM1TDMwIDE1TDM1IDI1TDQwIDIwSDgwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+')] bg-[length:80px_40px] pointer-events-none"></div>
 
                 <div class="relative z-10 space-y-3.5">
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{{ route('mobile.doctor-admin.lab-reports') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold">🧪 التحاليل الواردة</a>
+                        <a href="{{ route('mobile.doctor-admin.vitals-monitor') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold">🩺 مراقبة القياسات</a>
+                    </div>
                     <!-- رأس الكارت: الترحيب والحالة السريرية -->
                     <div class="flex justify-between items-center">
                         <div class="space-y-1">
@@ -485,28 +489,15 @@
                     </a>
                 </div>
 
-                <!-- موديول 3: المالية والولاء والتسويق -->
+                <!-- موديول 3: المالية والتسويق -->
                 <div class="bg-clinic-card rounded-2xl border border-clinic-border divide-y divide-clinic-border/60 shadow-2xs overflow-hidden">
                     <div class="bg-clinic-bg-subtle/80 px-3.5 py-2 flex items-center justify-between">
                         <span class="text-[10px] font-black text-clinic-text flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">loyalty</span>
-                            <span>المالية والتسويق وبرامج الولاء</span>
+                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">account_balance_wallet</span>
+                            <span>المالية والتسويق</span>
                         </span>
                         <span class="text-[9px] text-clinic-muted font-bold">4 أقسام</span>
                     </div>
-
-                    <a href="{{ route('mobile.doctor-admin.referrals') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shrink-0 group-hover:bg-purple-500 group-hover:text-white transition-colors">
-                                <span class="material-symbols-outlined text-[17px]">share_reviews</span>
-                            </div>
-                            <div>
-                                <span class="text-xs font-bold text-clinic-text block group-hover:text-purple-600 transition-colors">برنامج الإحالة ومكافآت المرضى</span>
-                                <span class="text-[9.5px] text-clinic-muted block">نقاط الولاء ودعوة الأصدقاء وحوافز كشف العيادة</span>
-                            </div>
-                        </div>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
-                    </a>
 
                     <a href="{{ route('mobile.doctor-admin.payment-methods') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">

@@ -6,6 +6,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlockedPhone;
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,8 +86,9 @@ class SmsMonitorController extends Controller
             ? now()->addDays((int) $validated['expiry_days'])
             : null;
 
+        $phone = \App\Services\Auth\UnifiedAuthService::normalizePhone($validated['phone']);
         BlockedPhone::updateOrCreate(
-            ['phone' => $validated['phone']],
+            ['phone' => $phone],
             [
                 'reason'     => $validated['reason'],
                 'blocked_by' => auth('web')->id(),
@@ -92,8 +96,10 @@ class SmsMonitorController extends Controller
             ]
         );
 
+        $this->revokeSessionsForPhone($phone);
+
         return redirect()->route('admin.sms-monitor.index')
-            ->with('success', "تم حظر الرقم ({$validated['phone']}) ومنعه من طلب رموز OTP.");
+            ->with('success', "تم حظر الرقم ({$phone}) ومنعه من تسجيل الدخول واستخدام الجلسات النشطة.");
     }
 
     /**
@@ -107,5 +113,34 @@ class SmsMonitorController extends Controller
 
         return redirect()->route('admin.sms-monitor.index')
             ->with('success', "تم فك الحظر عن الرقم ({$phone}) بنجاح.");
+    }
+
+    /** Revoke already issued mobile access tokens when a number is blocked. */
+    private function revokeSessionsForPhone(string $phone): void
+    {
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        $clinics = Clinic::on(config('tenancy.central_connection', 'central'))->get();
+
+        try {
+            \App\Models\PatientGlobalProfile::on(config('tenancy.central_connection', 'central'))
+                ->where('phone', $phone)->get()->each(fn ($profile) => $profile->tokens()->delete());
+
+            if (config('tenancy.multi_database', true) && ! app()->runningUnitTests()) {
+                foreach ($clinics as $clinic) {
+                    try {
+                        $tenantManager->setTenant($clinic);
+                        ClinicStaff::withoutGlobalScopes()->where('phone', $phone)->get()->each(fn ($staff) => $staff->tokens()->delete());
+                        Patient::withoutGlobalScopes()->where('phone', $phone)->get()->each(fn ($patient) => $patient->tokens()->delete());
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Unable to revoke blocked phone tokens for a tenant.', ['clinic_id' => $clinic->id]);
+                    }
+                }
+            } else {
+                ClinicStaff::withoutGlobalScopes()->where('phone', $phone)->get()->each(fn ($staff) => $staff->tokens()->delete());
+                Patient::withoutGlobalScopes()->where('phone', $phone)->get()->each(fn ($patient) => $patient->tokens()->delete());
+            }
+        } finally {
+            $tenantManager->forget();
+        }
     }
 }
