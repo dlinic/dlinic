@@ -53,6 +53,7 @@
                     <input type="text" name="customer_name" required maxlength="120" value="{{ $data['customer_name'] }}" placeholder="اسم المستلم" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text" />
                     <input type="tel" name="customer_phone" required maxlength="30" value="{{ $data['customer_phone'] }}" placeholder="رقم هاتف المستلم" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text" dir="ltr" />
                     <textarea name="delivery_address" required maxlength="500" placeholder="عنوان التوصيل" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text">{{ $data['delivery_address'] }}</textarea>
+                    <textarea name="notes" maxlength="1000" placeholder="ملاحظات إضافية للتوصيل (اختياري، مثلاً: علامة مميزة أو موعد مفضل)" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text"></textarea>
                     <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">local_shipping</span>
                         <span>إرسال الطلب إلى العيادة ({{ number_format($data['total']) }} ج.م، الدفع عند الاستلام)</span>
