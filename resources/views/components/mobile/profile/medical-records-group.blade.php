@@ -131,5 +131,26 @@
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
         </a>
+
+        <!-- 7. ملفات أفراد العائلة والتابعين -->
+        <a href="/mobile/profile/family-members"
+           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+                <div
+                    class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20 group-hover:scale-110 transition-transform">
+                    <span class="material-symbols-outlined text-[18px]">family_restroom</span>
+                </div>
+                <div class="text-right min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">ملفات أفراد العائلة والتابعين</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">إدارة ومتابعة السجلات الصحية للأبناء والأسرة</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 font-mono">
+                    {{ $stats['family_members'] ?? 0 }} أفراد
+                </span>
+                <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
+            </div>
+        </a>
     </div>
 </div>

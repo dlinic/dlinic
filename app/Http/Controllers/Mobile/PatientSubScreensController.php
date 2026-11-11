@@ -58,6 +58,97 @@ class PatientSubScreensController extends Controller
     }
 
     /**
+     * 6. Family Members & Dependents Screen
+     */
+    public function familyMembers(\Illuminate\Http\Request $request): View
+    {
+        $data = $this->subScreensService->getFamilyMembersData($request);
+        return view('mobile.profile.family-members', compact('data'));
+    }
+
+    public function addFamilyMember(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $patient = auth('patient')->user() ?? auth()->user();
+        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+
+        $validated = $request->validate([
+            'name' => ['required_without:child_name', 'nullable', 'string', 'max:120'],
+            'child_name' => ['required_without:name', 'nullable', 'string', 'max:120'],
+            'gender' => ['nullable', 'in:male,female,ذكر,أنثى'],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'dob' => ['nullable', 'date', 'before:today'],
+            'age' => ['nullable', 'integer', 'between:0,130'],
+            'relation' => ['nullable', 'string', 'max:80'],
+            'blood_type' => ['nullable', 'in:A+,A-,B+,B-,AB+,AB-,O+,O-,غير معروف'],
+            'national_id' => ['nullable', 'string', 'max:30'],
+            'medical_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+        $name = trim((string) ($validated['name'] ?? $validated['child_name']));
+
+        $member = \Modules\Patient\Models\PatientDependent::create([
+            'clinic_id' => $clinicId,
+            'patient_id' => $patient->id,
+            'name' => $name,
+            'relationship' => $validated['relation'] ?? 'تابع',
+            'age' => $validated['age'] ?? null,
+            'blood_type' => $validated['blood_type'] ?? null,
+            'national_id' => $validated['national_id'] ?? null,
+            'medical_notes' => $validated['medical_notes'] ?? null,
+        ]);
+
+        $msg = 'تمت إضافة ملف ' . $name . ' بنجاح وربطه بالأسرة.';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'member' => $member,
+            ], 201);
+        }
+
+        return redirect()->route('mobile.profile.family-members')->with('status', $msg);
+    }
+
+    public function removeFamilyMember(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $patient = auth('patient')->user() ?? auth()->user();
+        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+
+        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+
+        $member = \Modules\Patient\Models\PatientDependent::where('id', $id)
+            ->where('patient_id', $patient->id)
+            ->where('clinic_id', $clinicId)
+            ->first();
+
+        if (! $member) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ملف التابع غير موجود أو غير مرتبط بحسابك.',
+                ], 404);
+            }
+            abort(404, 'ملف التابع غير موجود أو غير مرتبط بحسابك.');
+        }
+
+        $memberName = $member->name;
+        $member->delete();
+
+        $msg = 'تم إلغاء ربط ملف ' . $memberName . ' بنجاح.';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+            ]);
+        }
+
+        return redirect()->route('mobile.profile.family-members')->with('status', $msg);
+    }
+
+    /**
      * 7. Medication Refill Request Screen
      */
     public function refillRequest(\Illuminate\Http\Request $request): View

@@ -22,6 +22,9 @@ class PatientSubScreensService
         if (! $patient instanceof Patient && $request->user() instanceof Patient) {
             $patient = $request->user();
         }
+        if ($patient instanceof Patient) {
+            $patient = $patient->fresh() ?? $patient;
+        }
 
         if ($request->attributes->get('clinicflows_preview_patient')) {
             return [null, null, 'غير محدد', 'غير محدد', 'غير محدد'];
@@ -222,6 +225,48 @@ class PatientSubScreensService
             'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => !empty($instructions) ? ($instructions[count($instructions) - 1]['created_date'] ?? 'محدث') : null],
             'categories' => $categories,
             'instructions' => $instructions,
+        ];
+    }
+
+    public function getFamilyMembersData(?Request $request = null): array
+    {
+        [$patient, $clinic] = $this->resolveContext($request);
+        if (! $patient || request()->attributes->get('clinicflows_preview_patient')) {
+            return $this->demoFamilyMembersData();
+        }
+
+        $dependents = $patient && \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+            ? PatientDependent::where('clinic_id', $patient->clinic_id)
+                ->where('patient_id', $patient->id)
+                ->orderBy('name')
+                ->get()
+                ->map(fn (PatientDependent $member) => [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'relationship' => $member->relationship ?: 'تابع',
+                    'category' => $member->age === null ? 'adult' : ($member->age < 18 ? 'child' : 'adult'),
+                    'age' => $member->age !== null ? $member->age.' سنة' : null,
+                    'blood_type' => $member->blood_type,
+                    'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
+                    'avatar' => asset('images/default-avatar.svg'),
+                    'allergies' => null,
+                    'chronic_condition' => null,
+                    'medical_notes' => $member->medical_notes,
+                    'prescriptions_count' => 0,
+                    'upcoming_appointments' => 0,
+                    'has_insurance' => false,
+                    'insurance_provider' => null,
+                ])->values()->all()
+            : [];
+
+        return [
+            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'summary' => [
+                'total_members' => count($dependents),
+                'upcoming_appointments' => 0,
+                'active_prescriptions' => 0,
+            ],
+            'members' => $dependents,
         ];
     }
 
@@ -582,5 +627,18 @@ class PatientSubScreensService
         })->filter()->values();
 
         return $values->isNotEmpty() ? $values->implode('، ') : null;
+    }
+
+    private function demoFamilyMembersData(): array
+    {
+        return [
+            'clinic_name' => 'عيادة د. أحمد خليل التخصصية',
+            'summary' => ['total_members' => 3, 'upcoming_appointments' => 1, 'active_prescriptions' => 1],
+            'members' => [
+                ['id' => 8473, 'name' => 'فاطمة أحمد', 'relationship' => 'الزوجة', 'category' => 'adult', 'age' => '39 سنة', 'blood_type' => 'A+', 'file_number' => '#8473', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => 'لا توجد حساسية معروفة', 'chronic_condition' => 'كونكور 5 مجم (علاج منتظم)', 'medical_notes' => null, 'prescriptions_count' => 1, 'upcoming_appointments' => 0, 'has_insurance' => true, 'insurance_provider' => 'بوبا للتأمين الطبي'],
+                ['id' => 8474, 'name' => 'يوسف محمد عبد الله', 'relationship' => 'الابن', 'category' => 'child', 'age' => '12 سنة', 'blood_type' => 'O+', 'file_number' => '#8474', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => 'حساسية بنسلين (حرج)', 'chronic_condition' => 'حساسية صدرية موسمية', 'medical_notes' => 'تطعيمات المدارس محدثة', 'vaccinations_status' => 'كشف أطفال وأنف وأذن', 'prescriptions_count' => 0, 'upcoming_appointments' => 1, 'has_insurance' => true, 'insurance_provider' => 'بوبا للتأمين الطبي'],
+                ['id' => 8475, 'name' => 'سلمى محمد عبد الله', 'relationship' => 'الابنة', 'category' => 'child', 'age' => '6 سنوات', 'blood_type' => 'A+', 'file_number' => '#8475', 'avatar' => asset('images/default-avatar.svg'), 'allergies' => null, 'chronic_condition' => null, 'medical_notes' => 'الجرعة التنشيطية لمرحلة الروضة', 'prescriptions_count' => 0, 'upcoming_appointments' => 0, 'has_insurance' => false, 'insurance_provider' => null],
+            ],
+        ];
     }
 }

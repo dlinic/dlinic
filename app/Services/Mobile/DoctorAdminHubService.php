@@ -6872,6 +6872,20 @@ HTML;
                 'date' => isset($r['created_at']) ? \Carbon\Carbon::parse($r['created_at'])->translatedFormat('d F H:i') : '',
             ]);
 
+        $familyMembers = \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+            ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $clinicId)
+                ->where('patient_id', $patient->id)
+                ->get()
+                ->map(fn ($m) => [
+                    'id' => $m->id,
+                    'name' => $m->name,
+                    'relationship' => $m->relationship ?: 'تابع',
+                    'age' => $m->age !== null ? $m->age . ' سنة' : 'غير مسجل',
+                    'blood_type' => $m->blood_type,
+                    'medical_notes' => $m->medical_notes,
+                ])->values()->all()
+            : [];
+
         return [
             'success' => true,
             'status_code' => 200,
@@ -6897,12 +6911,14 @@ HTML;
             'lab_reports' => $labReports,
             'blood_pressure_readings' => $bpReadings,
             'care_instructions' => is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [],
+            'family_members' => $familyMembers,
             'stats' => [
                 'total_visits' => $appointments->count(),
                 'completed_visits' => $appointments->where('status', 'completed')->count(),
                 'prescriptions_count' => $prescriptions->count(),
                 'lab_reports_count' => $labReports->count(),
                 'care_instructions_count' => count(is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : []),
+                'family_members_count' => count($familyMembers),
             ],
         ];
     }

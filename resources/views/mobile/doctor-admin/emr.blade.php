@@ -116,6 +116,10 @@
                     <span class="text-[8px] font-bold text-clinic-muted block">الإرشادات</span>
                     <span class="text-xs font-black font-mono text-emerald-600">{{ count($data['care_instructions'] ?? []) }}</span>
                 </div>
+                <div class="bg-clinic-card rounded-2xl p-2 border border-clinic-border shadow-2xs space-y-0.5">
+                    <span class="text-[8px] font-bold text-clinic-muted block">العائلة</span>
+                    <span class="text-xs font-black font-mono text-indigo-600">{{ count($data['family_members'] ?? []) }}</span>
+                </div>
             </div>
 
             {{-- 3. تبويبات السجل السريري (Tabs) --}}
@@ -149,6 +153,12 @@
                         :class="activeTab === 'vitals' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle'"
                         class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer">
                     العلامات الحيوية
+                </button>
+                <button type="button" 
+                        @click="activeTab = 'family'"
+                        :class="activeTab === 'family' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle'"
+                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer">
+                    ملف العائلة ({{ count($data['family_members'] ?? []) }})
                 </button>
             </div>
 
@@ -292,6 +302,33 @@
                 @empty
                     <div class="bg-clinic-card rounded-2xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">
                         لا توجد قراءات علامات حيوية مسجلة مؤخراً.
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- تبويب ملف العائلة والتابعين --}}
+            <div x-show="activeTab === 'family'" x-transition class="space-y-2.5">
+                @forelse ($data['family_members'] ?? [] as $member)
+                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-right">
+                        <div class="flex items-center justify-between border-b border-clinic-border/50 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[18px] text-indigo-600">group</span>
+                                <h4 class="text-xs font-black text-clinic-text">{{ $member['name'] }}</h4>
+                            </div>
+                            <span class="text-[9px] font-black px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20">
+                                {{ $member['relationship'] }}
+                            </span>
+                        </div>
+                        <div class="text-[10px] text-clinic-muted space-y-1">
+                            <p>العمر: <strong class="text-clinic-text font-bold">{{ $member['age'] }}</strong> • فصيلة الدم: <strong class="text-clinic-text font-mono">{{ $member['blood_type'] ?: 'غير مسجلة' }}</strong></p>
+                            @if(!empty($member['medical_notes']))
+                                <p class="text-amber-600 dark:text-amber-400 font-bold">ملاحظات: {{ $member['medical_notes'] }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="bg-clinic-card rounded-3xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">
+                        لا يوجد تابعون أو أفراد أسرة مسجلون تحت حساب هذا المريض.
                     </div>
                 @endforelse
             </div>
