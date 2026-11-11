@@ -589,6 +589,56 @@ class PushNotificationService
     }
 
     /**
+     * Smart attendance reminder notification for upcoming appointment (e.g. 24 hours or 2 hours ahead).
+     */
+    public function notifyUpcomingAppointmentReminder(Appointment $appointment, int $hoursAhead = 24): void
+    {
+        if (! $appointment->patient_id) {
+            return;
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
+        $doctorName = $appointment->doctor?->name ?? $appointment->clinic?->doctor_name ?? 'طبيب العيادة';
+        $date = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+        $time = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '';
+        $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+
+        if ($hoursAhead <= 3) {
+            $title = "تذكير: موعد كشفك بعد ساعتين - {$clinicName}";
+            $body = "نذكرك بموعد كشفك اليوم الساعة {$timeArabic} مع {$doctorName} بفرع {$branchName}. نرجو الحضور قبل الموعد بـ 15 دقيقة.";
+        } else {
+            $title = "تذكير بموعد الكشف غداً - {$clinicName}";
+            $body = "نذكرك بموعدك غداً ({$date}) الساعة {$timeArabic} مع {$doctorName} بفرع {$branchName}. يرجى تأكيد حضورك أو إعادة الجدولة إن طرأ ظرف.";
+        }
+
+        $payload = [
+            'type' => 'appointment_attendance_reminder',
+            'appointment_id' => (string) $appointment->id,
+            'booking_code' => (string) $appointment->booking_code,
+            'clinic_id' => (string) $appointment->clinic_id,
+            'hours_ahead' => (string) $hoursAhead,
+            'action_url' => "/mobile/booking/appointment-details?appointment_id={$appointment->id}",
+            'confirm_url' => "/api/v1/appointments/{$appointment->id}/confirm-attendance",
+            'reschedule_url' => "/mobile/booking/reschedule-cancel?appointment_id={$appointment->id}",
+        ];
+
+        if (! empty($tokens)) {
+            $this->send($tokens, $title, $body, $payload);
+        } else {
+            \Illuminate\Support\Facades\Log::info('[AttendanceReminder] No device tokens for patient, reminder notification logged:', [
+                'patient_id' => $appointment->patient_id,
+                'appointment_id' => $appointment->id,
+                'title' => $title,
+                'body' => $body,
+            ]);
+        }
+    }
+
+    /**
      * New appointment request notification.
      */
     public function notifyNewAppointment(Appointment $appointment, $actingUser = null): void

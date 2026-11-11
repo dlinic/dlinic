@@ -127,17 +127,33 @@
 
             <!-- 🌟 2.4 جدول مواعيد اليوم المحدد (Selected Date Agenda) -->
             <div class="space-y-2.5">
-                <!-- عنوان اليوم المحدد مع العداد -->
-                <div class="flex items-center justify-between px-1">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-clinic-primary"></span>
-                        <h4 class="text-xs font-black text-clinic-text" id="selected-date-heading">
-                            مواعيد: {{ $data['selected_date_formatted'] }}
-                        </h4>
+                <!-- عنوان اليوم المحدد مع العداد وأزرار الإجراءات السريعة -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+                    <div class="flex items-center justify-between sm:justify-start gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-clinic-primary"></span>
+                            <h4 class="text-xs font-black text-clinic-text" id="selected-date-heading">
+                                مواعيد: {{ $data['selected_date_formatted'] }}
+                            </h4>
+                        </div>
+                        <span class="text-[10px] text-clinic-muted font-bold font-mono" id="selected-date-count">
+                            {{ count($data['selected_appointments']) }} موعد
+                        </span>
                     </div>
-                    <span class="text-[10px] text-clinic-muted font-bold font-mono" id="selected-date-count">
-                        {{ count($data['selected_appointments']) }} موعد
-                    </span>
+
+                    <div class="flex items-center gap-1.5 self-end sm:self-auto">
+                        <!-- زر حجز كشف مباشر للمريض -->
+                        <button type="button" onclick="openWalkInModal()" class="px-2.5 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-2xs cursor-pointer" title="حجز مباشر لمريض بالعيادة (Walk-in)">
+                            <span class="material-symbols-outlined text-[15px]">person_add</span>
+                            <span>+ حجز مباشر</span>
+                        </button>
+
+                        <!-- زر إلغاء مواعيد اليوم لظرف طارئ -->
+                        <button type="button" id="cancel-day-btn" onclick="openCancelDayModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-500/20 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-2xs cursor-pointer {{ count($data['selected_appointments']) > 0 ? '' : 'hidden' }}" title="إلغاء جميع مواعيد اليوم لظرف طارئ">
+                            <span class="material-symbols-outlined text-[15px]">event_busy</span>
+                            <span>إلغاء اليوم 🚨</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- قائمة المواعيد المجدولة لليوم -->
@@ -207,21 +223,58 @@
                                 @endif
                             </div>
 
-                            <!-- فرع العيادة والمعالج -->
-                            <div class="flex items-center justify-between text-[10px] text-clinic-muted font-medium pt-1 border-t border-clinic-border/40">
-                                <span>{{ $apt['branch_name'] }} • د. {{ $apt['doctor_name'] }}</span>
-                                @if ($apt['is_video'] && !empty($apt['video_url']))
-                                    <a href="{{ $apt['video_url'] }}"
-                                       class="text-sky-600 font-bold flex items-center gap-0.5 hover:underline">
-                                        <span class="material-symbols-outlined text-[13px]">videocam</span>
-                                        <span>غرفة الفيديو</span>
-                                    </a>
-                                @elseif ($apt['status'] === 'pending')
-                                    <a href="{{ route('mobile.doctor-admin.pending-approvals') }}"
-                                       class="text-amber-600 font-bold flex items-center gap-0.5 hover:underline">
-                                        <span class="material-symbols-outlined text-[13px]">pending_actions</span>
-                                        <span>اعتماد الحجز</span>
-                                    </a>
+                            <!-- فرع العيادة والمعالج والإجراءات السريعة -->
+                            <div class="flex flex-col gap-2 pt-2 border-t border-clinic-border/40">
+                                <div class="flex items-center justify-between text-[10px] text-clinic-muted font-medium">
+                                    <span>{{ $apt['branch_name'] }} • د. {{ $apt['doctor_name'] }}</span>
+                                    @if ($apt['is_video'] && !empty($apt['video_url']))
+                                        <a href="{{ $apt['video_url'] }}"
+                                           class="text-sky-600 font-bold flex items-center gap-0.5 hover:underline">
+                                            <span class="material-symbols-outlined text-[13px]">videocam</span>
+                                            <span>غرفة الفيديو</span>
+                                        </a>
+                                    @elseif ($apt['status'] === 'pending')
+                                        <a href="{{ route('mobile.doctor-admin.pending-approvals') }}"
+                                           class="text-amber-600 font-bold flex items-center gap-0.5 hover:underline">
+                                            <span class="material-symbols-outlined text-[13px]">pending_actions</span>
+                                            <span>اعتماد الحجز</span>
+                                        </a>
+                                    @endif
+                                </div>
+
+                                <!-- شريط الإجراءات: تغيير الميعاد، عدم حضور، إلغاء طارئ -->
+                                @if (!in_array($apt['status'], ['completed', 'cancelled', 'rejected', 'no_show']))
+                                    <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-dashed border-clinic-border/50">
+                                        @if (!empty($apt['can_no_show']))
+                                            <button type="button"
+                                                    onclick="markAppointmentNoShow({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}')"
+                                                    class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
+                                                    title="تسجيل المريض كغائب لم يحضر">
+                                                <span class="material-symbols-outlined text-[13px]">person_off</span>
+                                                <span>عدم حضور</span>
+                                            </button>
+                                        @endif
+
+                                        @if (!empty($apt['can_reschedule']))
+                                            <button type="button"
+                                                    onclick="openRescheduleModal({{ $apt['id'] }}, '{{ $apt['appointment_date'] }}', '{{ $apt['start_time'] }}', '{{ addslashes($apt['patient_name']) }}')"
+                                                    class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
+                                                    title="تغيير موعد الكشف">
+                                                <span class="material-symbols-outlined text-[13px]">edit_calendar</span>
+                                                <span>تغيير الميعاد</span>
+                                            </button>
+                                        @endif
+
+                                        @if (!empty($apt['can_cancel']))
+                                            <button type="button"
+                                                    onclick="openCancelModal({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}', '{{ $apt['booking_code'] }}', {{ !empty($apt['is_paid']) ? 'true' : 'false' }}, {{ $apt['paid_amount'] ?? 0 }})"
+                                                    class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
+                                                    title="إلغاء الموعد لظرف طارئ مع استرداد المبلغ">
+                                                <span class="material-symbols-outlined text-[13px]">close</span>
+                                                <span>إلغاء الموعد</span>
+                                            </button>
+                                        @endif
+                                    </div>
                                 @endif
                             </div>
 
@@ -249,8 +302,525 @@
         </div>
     </div>
 
+    <!-- 🌟 4. مودال تسجيل كشف مباشر بالعيادة (Walk-in Booking Modal) -->
+    <div id="walkin-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto text-right animate-slide-up">
+            <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
+                        <span class="material-symbols-outlined text-[18px]">person_add</span>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-black text-clinic-text">حجز كشف مباشر (Walk-in)</h4>
+                        <span class="text-[10px] text-clinic-muted block">تسجيل مريض بدون تطبيق مباشرة بالاستقبال</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeWalkInModal()" class="w-7 h-7 rounded-lg text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <form id="walkin-form" onsubmit="event.preventDefault(); submitWalkInAppointment();" class="space-y-3">
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-text block">اسم المريض <span class="text-rose-500">*</span></label>
+                    <input type="text" id="walkin-patient-name" required placeholder="اسم المريض ثلاثي..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-text block">رقم الهاتف <span class="text-rose-500">*</span></label>
+                        <input type="tel" id="walkin-patient-phone" required placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden text-right" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-text block">السن (اختياري)</label>
+                        <input type="text" id="walkin-patient-age" placeholder="مثال: 32 سنة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-text block">الفرع <span class="text-rose-500">*</span></label>
+                    <select id="walkin-branch-id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
+                        @foreach ($data['branches'] ?? [] as $b)
+                            <option value="{{ $b->id }}">{{ $b->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-text block">الخدمة الطبية <span class="text-rose-500">*</span></label>
+                    <select id="walkin-service-id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
+                        @foreach ($data['services'] ?? [] as $s)
+                            <option value="{{ $s->id }}">{{ $s->title }} - {{ number_format($s->price, 0) }} ج.م</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-text block">تاريخ الكشف</label>
+                        <input type="date" id="walkin-date" value="{{ $data['selected_date'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-text block">وقت الكشف</label>
+                        <input type="time" id="walkin-time" value="{{ now()->format('H:i') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-text block">ملاحظات إضافية</label>
+                    <textarea id="walkin-notes" rows="2" placeholder="ملاحظات شكوى المريض أو سبب الحضور..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2 text-xs font-medium text-clinic-text focus:border-clinic-primary outline-hidden resize-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
+                    <button type="button" onclick="closeWalkInModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="submit" id="submit-walkin-btn" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-clinic-primary to-clinic-primary-hover shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                        <span>تأكيد الحجز المباشر ⚡</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 🌟 5. مودال تغيير موعد الكشف (Reschedule Modal) -->
+    <div id="reschedule-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-right animate-slide-up">
+            <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
+                        <span class="material-symbols-outlined text-[18px]">edit_calendar</span>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-black text-clinic-text">تغيير موعد الكشف</h4>
+                        <span id="reschedule-patient-name" class="text-[10px] text-clinic-muted block font-bold"></span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeRescheduleModal()" class="w-7 h-7 rounded-lg text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <form id="reschedule-form" onsubmit="event.preventDefault(); submitReschedule();" class="space-y-3">
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-text block">تاريخ الموعد الجديد <span class="text-rose-500">*</span></label>
+                    <input type="date" id="reschedule-date" required min="{{ date('Y-m-d') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[11px] font-bold text-clinic-text block">وقت الموعد الجديد <span class="text-rose-500">*</span></label>
+                    <input type="time" id="reschedule-time" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
+                    <button type="button" onclick="closeRescheduleModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="submit" id="submit-reschedule-btn" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-clinic-primary to-clinic-primary-hover shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px]">save</span>
+                        <span>حفظ الموعد الجديد</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 🌟 6. مودال إلغاء موعد معين لظرف طارئ (Cancel Appointment Modal with Refund) -->
+    <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-right animate-slide-up">
+            <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20">
+                        <span class="material-symbols-outlined text-[18px]">event_busy</span>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-black text-clinic-text">إلغاء موعد لظرف طارئ</h4>
+                        <span id="cancel-modal-patient" class="text-[10px] text-clinic-muted block font-bold"></span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCancelModal()" class="w-7 h-7 rounded-lg text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <!-- تنبيه الاسترداد المالي والإشعار -->
+            <div id="cancel-refund-notice" class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-[11px] text-amber-700 dark:text-amber-400 font-medium space-y-1">
+                <div class="flex items-center gap-1 font-bold">
+                    <span class="material-symbols-outlined text-[16px]">notifications_active</span>
+                    <span>سيتم إرسال إشعار فوري لهاتف المريض</span>
+                </div>
+                <p id="cancel-refund-text" class="text-[10px] text-clinic-muted">سيتم تحرير الخانة للمرضى الآخرين وتنفيذ الاسترداد المالي بناءً على وسيلة السداد المستخدمة.</p>
+            </div>
+
+            <!-- أسباب سريعة جاهزة -->
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-bold text-clinic-text block">أسباب سريعة شائعة للإلغاء:</label>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="selectCancelReason('اعتذار طارئ من الطبيب المعالج')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        اعتذار طارئ للطبيب
+                    </button>
+                    <button type="button" onclick="selectCancelReason('ظرف عائلي مفاجئ للطبيب')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        ظرف عائلي مفاجئ
+                    </button>
+                    <button type="button" onclick="selectCancelReason('عطل فني في أجهزة وأدوات العيادة')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        عطل فني بالعيادة
+                    </button>
+                    <button type="button" onclick="selectCancelReason('إلغاء الحجز بناءً على اتصال وطلب المريض')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        بناءً على طلب المريض
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-[11px] font-bold text-clinic-text block">سبب الإلغاء بالتفصيل</label>
+                <textarea id="cancel-reason-input" rows="2" placeholder="اكتب سبب الإلغاء ليتم إرساله للمريض..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text focus:border-rose-500 outline-hidden resize-none"></textarea>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
+                <button type="button" onclick="closeCancelModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
+                    تراجع
+                </button>
+                <button type="button" id="submit-cancel-btn" onclick="submitCancelAppointment()" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px]">event_busy</span>
+                    <span>تأكيد إلغاء الموعد</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 7. مودال إلغاء يوم كامل لظرف طارئ (Cancel Day Modal) -->
+    <div id="cancel-day-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-rose-500/30 p-5 space-y-4 shadow-2xl text-right animate-slide-up">
+            <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20">
+                        <span class="material-symbols-outlined text-[20px]">warning</span>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-black text-rose-600">إلغاء جميع مواعيد اليوم 🚨</h4>
+                        <span id="cancel-day-target-date" class="text-[10.5px] text-clinic-muted font-bold block"></span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCancelDayModal()" class="w-7 h-7 rounded-lg text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <div class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-3.5 space-y-2 text-rose-700 dark:text-rose-400">
+                <div class="flex items-center gap-1.5 font-black text-xs">
+                    <span class="material-symbols-outlined text-[17px]">emergency_home</span>
+                    <span>تحذير إجراء جماعي طارئ</span>
+                </div>
+                <p class="text-[11px] leading-relaxed">
+                    هذا الإجراء سيقوم بإلغاء <strong id="cancel-day-count-preview" class="text-rose-800 dark:text-rose-300 underline">جميع المواعيد القائمة</strong> في هذا اليوم، ورد المدفوعات الإلكترونية تلقائياً للمرضى، وإرسال إشعار فوري جماعي لهواتفهم.
+                </p>
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-[11px] font-bold text-clinic-text block">الفرع المستهدف:</label>
+                <select id="cancel-day-branch-id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
+                    @foreach ($data['branches'] ?? [] as $b)
+                        <option value="{{ $b->id }}">{{ $b->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
+                <button type="button" onclick="closeCancelDayModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
+                    تراجع
+                </button>
+                <button type="button" id="confirm-cancel-day-btn" onclick="submitCancelDay()" class="px-4 py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px]">dangerous</span>
+                    <span>نعم، إلغاء مواعيد هذا اليوم بالكامل</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        let currentSelectedDate = '{{ $data['selected_date'] }}';
+        let targetAppointmentId = null;
+
+        function showAppToast(msg, type = 'info') {
+            if (window.showToast) {
+                window.showToast(msg, type);
+                return;
+            }
+            alert(msg);
+        }
+
+        // 🌟 1. Walk-in Modal Functions
+        function openWalkInModal() {
+            document.getElementById('walkin-date').value = currentSelectedDate;
+            document.getElementById('walkin-modal').classList.remove('hidden');
+        }
+
+        function closeWalkInModal() {
+            document.getElementById('walkin-modal').classList.add('hidden');
+            document.getElementById('walkin-form')?.reset();
+        }
+
+        async function submitWalkInAppointment() {
+            const name = document.getElementById('walkin-patient-name')?.value?.trim();
+            const phone = document.getElementById('walkin-patient-phone')?.value?.trim();
+            const age = document.getElementById('walkin-patient-age')?.value?.trim();
+            const branchId = document.getElementById('walkin-branch-id')?.value;
+            const serviceId = document.getElementById('walkin-service-id')?.value;
+            const date = document.getElementById('walkin-date')?.value || currentSelectedDate;
+            const time = document.getElementById('walkin-time')?.value;
+            const notes = document.getElementById('walkin-notes')?.value?.trim();
+
+            if (!name || !phone) {
+                showAppToast('يرجى إدخال اسم ورقم هاتف المريض', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('submit-walkin-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ الحجز...</span>`;
+
+            try {
+                const response = await fetch('/mobile/doctor-admin/appointments/walk-in', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        patient_name: name,
+                        patient_phone: phone,
+                        branch_id: branchId ? parseInt(branchId) : null,
+                        service_id: serviceId ? parseInt(serviceId) : null,
+                        appointment_date: date,
+                        start_time: time,
+                        notes: (notes ? notes + ' | ' : '') + (age ? `السن: ${age}` : '')
+                    })
+                });
+
+                const res = await response.json();
+
+                if (res.success) {
+                    showAppToast('تم تسجيل المريض وحجز الموعد بنجاح ⚡', 'success');
+                    closeWalkInModal();
+                    await refreshCurrentDateEvents();
+                } else {
+                    showAppToast(res.message || 'تعذر إتمام الحجز المباشر', 'error');
+                }
+            } catch (err) {
+                showAppToast('حدث خطأ أثناء معالجة الحجز المباشر.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">check_circle</span><span>تأكيد الحجز المباشر ⚡</span>`;
+            }
+        }
+
+        // 🌟 2. Mark No-Show Function
+        async function markAppointmentNoShow(id, patientName) {
+            if (!confirm(`هل أنت متأكد من تسجيل المريض "${patientName}" كغائب لم يحضر (No-Show)؟`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/mobile/doctor-admin/appointments/${id}/no-show`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const res = await response.json();
+
+                if (res.success) {
+                    showAppToast('تم تسجيل المريض كغائب (لم يحضر) وتحرير الخانة بنجاح', 'info');
+                    await refreshCurrentDateEvents();
+                } else {
+                    showAppToast(res.message || 'تعذر تسجيل عدم الحضور', 'error');
+                }
+            } catch (err) {
+                showAppToast('حدث خطأ أثناء تسجيل عدم الحضور.', 'error');
+            }
+        }
+
+        // 🌟 3. Reschedule Functions
+        function openRescheduleModal(id, date, time, patientName) {
+            targetAppointmentId = id;
+            document.getElementById('reschedule-patient-name').textContent = patientName;
+            document.getElementById('reschedule-date').value = date;
+            document.getElementById('reschedule-time').value = time;
+            document.getElementById('reschedule-modal').classList.remove('hidden');
+        }
+
+        function closeRescheduleModal() {
+            document.getElementById('reschedule-modal').classList.add('hidden');
+            targetAppointmentId = null;
+        }
+
+        async function submitReschedule() {
+            if (!targetAppointmentId) return;
+
+            const date = document.getElementById('reschedule-date')?.value;
+            const time = document.getElementById('reschedule-time')?.value;
+
+            if (!date || !time) {
+                showAppToast('يرجى تحديد التاريخ والوقت الجديدين', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('submit-reschedule-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ التعديل...</span>`;
+
+            try {
+                const response = await fetch(`/mobile/doctor-admin/appointments/${targetAppointmentId}/reschedule`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        appointment_date: date,
+                        start_time: time
+                    })
+                });
+
+                const res = await response.json();
+
+                if (res.success) {
+                    showAppToast('تم تغيير موعد الكشف بنجاح 📅', 'success');
+                    closeRescheduleModal();
+                    await refreshCurrentDateEvents();
+                } else {
+                    showAppToast(res.message || 'تعذر تغيير الموعد', 'error');
+                }
+            } catch (err) {
+                showAppToast('حدث خطأ أثناء تعديل الموعد.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">save</span><span>حفظ الموعد الجديد</span>`;
+            }
+        }
+
+        // 🌟 4. Emergency Cancel Functions
+        function openCancelModal(id, patientName, bookingCode, isPaid, paidAmount) {
+            targetAppointmentId = id;
+            document.getElementById('cancel-modal-patient').textContent = `${patientName} (${bookingCode})`;
+            const refundNotice = document.getElementById('cancel-refund-notice');
+            const refundText = document.getElementById('cancel-refund-text');
+            if (isPaid && paidAmount > 0) {
+                refundNotice.classList.remove('hidden');
+                refundText.textContent = `المريض مسدد مبلغ ${paidAmount} ج.م، سيتم تحويل العملية للاسترداد المالي وفق السياسات وإشعار المريض.`;
+            } else {
+                refundText.textContent = 'لم يتم تسجيل دفع إلكتروني لهذا الموعد. سيتم فك حجز الخانة وإشعار المريض.';
+            }
+            document.getElementById('cancel-reason-input').value = '';
+            document.getElementById('cancel-modal').classList.remove('hidden');
+        }
+
+        function closeCancelModal() {
+            document.getElementById('cancel-modal').classList.add('hidden');
+            targetAppointmentId = null;
+        }
+
+        function selectCancelReason(reason) {
+            document.getElementById('cancel-reason-input').value = reason;
+        }
+
+        async function submitCancelAppointment() {
+            if (!targetAppointmentId) return;
+
+            const reason = document.getElementById('cancel-reason-input')?.value?.trim();
+            const btn = document.getElementById('submit-cancel-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ الإلغاء...</span>`;
+
+            try {
+                const response = await fetch(`/mobile/doctor-admin/appointments/${targetAppointmentId}/cancel`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ reason: reason })
+                });
+
+                const res = await response.json();
+
+                if (res.success) {
+                    showAppToast('تم إلغاء الموعد وإخطار المريض بنجاح', 'success');
+                    closeCancelModal();
+                    await refreshCurrentDateEvents();
+                } else {
+                    showAppToast(res.message || 'تعذر إلغاء الموعد', 'error');
+                }
+            } catch (err) {
+                showAppToast('حدث خطأ أثناء إلغاء الموعد.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">event_busy</span><span>تأكيد إلغاء الموعد</span>`;
+            }
+        }
+
+        // 🌟 5. Cancel Day Functions
+        function openCancelDayModal() {
+            document.getElementById('cancel-day-target-date').textContent = `تاريخ: ${currentSelectedDate}`;
+            document.getElementById('cancel-day-modal').classList.remove('hidden');
+        }
+
+        function closeCancelDayModal() {
+            document.getElementById('cancel-day-modal').classList.add('hidden');
+        }
+
+        async function submitCancelDay() {
+            const branchId = document.getElementById('cancel-day-branch-id')?.value;
+            const btn = document.getElementById('confirm-cancel-day-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ إلغاء اليوم...</span>`;
+
+            try {
+                const response = await fetch('/mobile/doctor-admin/calendar/cancel-day', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        branch_id: branchId ? parseInt(branchId) : 1,
+                        date: currentSelectedDate,
+                        confirmed: true
+                    })
+                });
+
+                const res = await response.json();
+
+                if (res.success) {
+                    showAppToast(res.message || 'تم إلغاء جميع مواعيد اليوم بنجاح 🚨', 'success');
+                    closeCancelDayModal();
+                    await refreshCurrentDateEvents();
+                } else {
+                    showAppToast(res.message || 'تعذر إلغاء مواعيد اليوم', 'error');
+                }
+            } catch (err) {
+                showAppToast('حدث خطأ أثناء إلغاء مواعيد اليوم.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">dangerous</span><span>نعم، إلغاء مواعيد هذا اليوم بالكامل</span>`;
+            }
+        }
+
+        async function refreshCurrentDateEvents() {
+            await selectCalendarDate(currentSelectedDate, null);
+        }
+
         async function selectCalendarDate(dateStr, cellEl) {
+            currentSelectedDate = dateStr;
+
             // تحديث تصميم الخلية المحددة فوراً
             document.querySelectorAll('.calendar-day-cell').forEach(el => {
                 el.classList.remove('bg-clinic-primary', 'text-white', 'font-black', 'shadow-xs', 'ring-2', 'ring-clinic-primary/30');
@@ -275,6 +845,7 @@
             const listContainer = document.getElementById('appointments-timeline-list');
             const headingEl = document.getElementById('selected-date-heading');
             const countEl = document.getElementById('selected-date-count');
+            const cancelDayBtn = document.getElementById('cancel-day-btn');
 
             if (listContainer) {
                 listContainer.innerHTML = `
@@ -294,6 +865,14 @@
                 if (res.success) {
                     if (headingEl) headingEl.textContent = `مواعيد: ${res.date_formatted}`;
                     if (countEl) countEl.textContent = `${res.count} موعد`;
+
+                    if (cancelDayBtn) {
+                        if (res.count > 0) {
+                            cancelDayBtn.classList.remove('hidden');
+                        } else {
+                            cancelDayBtn.classList.add('hidden');
+                        }
+                    }
 
                     if (listContainer) {
                         if (!res.appointments || res.appointments.length === 0) {
@@ -329,6 +908,34 @@
                                        </div>`
                                     : '';
 
+                                const isInactive = ['completed', 'cancelled', 'rejected', 'no_show'].includes(apt.status);
+                                let actionButtons = '';
+                                if (!isInactive) {
+                                    const safeName = (apt.patient_name || '').replace(/'/g, "\\'");
+                                    actionButtons = `
+                                        <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-dashed border-clinic-border/50">
+                                            ${apt.can_no_show ? `
+                                                <button type="button" onclick="markAppointmentNoShow(${apt.id}, '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="تسجيل المريض كغائب لم يحضر">
+                                                    <span class="material-symbols-outlined text-[13px]">person_off</span>
+                                                    <span>عدم حضور</span>
+                                                </button>
+                                            ` : ''}
+                                            ${apt.can_reschedule ? `
+                                                <button type="button" onclick="openRescheduleModal(${apt.id}, '${apt.appointment_date}', '${apt.start_time}', '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="تغيير موعد الكشف">
+                                                    <span class="material-symbols-outlined text-[13px]">edit_calendar</span>
+                                                    <span>تغيير الميعاد</span>
+                                                </button>
+                                            ` : ''}
+                                            ${apt.can_cancel ? `
+                                                <button type="button" onclick="openCancelModal(${apt.id}, '${safeName}', '${apt.booking_code}', ${apt.is_paid ? 'true' : 'false'}, ${apt.paid_amount || 0})" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="إلغاء الموعد لظرف طارئ مع استرداد المبلغ">
+                                                    <span class="material-symbols-outlined text-[13px]">close</span>
+                                                    <span>إلغاء الموعد</span>
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    `;
+                                }
+
                                 return `
                                     <div class="bg-clinic-card rounded-2xl border border-clinic-border/80 p-3 space-y-2.5 shadow-2xs text-right">
                                         <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2">
@@ -358,9 +965,12 @@
                                             </div>
                                             ${phoneActions}
                                         </div>
-                                        <div class="flex items-center justify-between text-[10px] text-clinic-muted font-medium pt-1 border-t border-clinic-border/40">
-                                            <span>${apt.branch_name} • د. ${apt.doctor_name}</span>
-                                            ${actionLink}
+                                        <div class="flex flex-col gap-2 pt-2 border-t border-clinic-border/40">
+                                            <div class="flex items-center justify-between text-[10px] text-clinic-muted font-medium">
+                                                <span>${apt.branch_name} • د. ${apt.doctor_name}</span>
+                                                ${actionLink}
+                                            </div>
+                                            ${actionButtons}
                                         </div>
                                     </div>
                                 `;

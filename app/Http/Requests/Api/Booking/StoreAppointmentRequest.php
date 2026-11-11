@@ -75,6 +75,7 @@ class StoreAppointmentRequest extends FormRequest
             'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'patient_name' => ['nullable', 'string', 'max:255'],
+            'patient_phone' => ['nullable', 'string', 'max:30'],
             'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet,moyasar_mada,moyasar_applepay,moyasar_creditcard,moyasar_stcpay,moyasar_sadad'],
             'is_followup' => ['nullable', 'boolean'],
             'consultation_type' => ['nullable', 'in:in_clinic,video_call,online,video'],

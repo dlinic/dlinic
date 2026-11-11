@@ -33,22 +33,39 @@
         <!-- Reason Selection -->
         <div class="space-y-2">
             <label class="text-[11px] font-bold text-clinic-text block">يرجى تحديد سبب الإلغاء:</label>
-            <div class="space-y-1.5 text-xs">
-                <label
-                    class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" value="ظرف طارئ غير متوقع" checked class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium">ظرف طارئ غير متوقع</span>
+            <div class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
+                    <input type="radio" name="cancel_reason" data-category="emergency" value="ظرف طارئ غير متوقع" checked class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">ظرف طارئ غير متوقع</span>
                 </label>
-                <label
-                    class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" value="تغيير الموعد لتاريخ آخر" class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium">تغيير الموعد لتاريخ آخر</span>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
+                    <input type="radio" name="cancel_reason" data-category="schedule_conflict" value="تعارض مواعيد ورغبة في تغيير التاريخ" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">تعارض مواعيد ورغبة في تغيير التاريخ</span>
                 </label>
-                <label
-                    class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" value="تحسنت الحالة الصحية بفضل الله" class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium">تحسنت الحالة الصحية بفضل الله</span>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
+                    <input type="radio" name="cancel_reason" data-category="health_improved" value="تحسنت الحالة الصحية بفضل الله" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">تحسنت الحالة الصحية بفضل الله</span>
                 </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
+                    <input type="radio" name="cancel_reason" data-category="financial" value="ظروف مادية أو تكلفة الكشف" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">ظروف مادية أو تكلفة الكشف</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
+                    <input type="radio" name="cancel_reason" data-category="distance_traffic" value="صعوبة في المواصلات أو بعد المسافة" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">صعوبة في المواصلات أو بعد المسافة</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
+                    <input type="radio" name="cancel_reason" data-category="other" value="أسباب أخرى" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">أسباب أخرى</span>
+                </label>
+            </div>
+            <!-- Custom Details Input -->
+            <div class="pt-1">
+                <input type="text"
+                       id="cancel-custom-notes-input"
+                       placeholder="ملاحظات أو توضيح إضافي (اختياري)..."
+                       maxlength="200"
+                       class="w-full text-[11px] p-2.5 rounded-xl border border-clinic-border/80 bg-clinic-card text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary">
             </div>
         </div>
 
@@ -121,6 +138,8 @@
             confirmCancelBtn.addEventListener('click', function () {
                 const checkedRadio = document.querySelector('input[name="cancel_reason"]:checked');
                 const reason = checkedRadio ? checkedRadio.value : 'ظرف طارئ';
+                const category = checkedRadio ? (checkedRadio.getAttribute('data-category') || 'emergency') : 'emergency';
+                const customNotes = document.getElementById('cancel-custom-notes-input')?.value?.trim() || '';
 
                 confirmCancelBtn.disabled = true;
                 confirmCancelBtn.innerHTML = `
@@ -133,15 +152,22 @@
                     alert(msg);
                 };
 
+                const payload = {
+                    cancellation_category: category,
+                    cancellation_reason: customNotes || reason,
+                    reason: customNotes ? `${reason}: ${customNotes}` : reason,
+                    custom_notes: customNotes
+                };
+
                 const requestPromise = (api && typeof api.post === 'function')
-                    ? api.post(`/v1/appointments/${cancelAppointmentId}/cancel`, {reason})
+                    ? api.post(`/v1/appointments/${cancelAppointmentId}/cancel`, payload)
                     : fetch(`/api/v1/appointments/${cancelAppointmentId}/cancel`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
                         },
-                        body: JSON.stringify({reason})
+                        body: JSON.stringify(payload)
                     }).then(res => res.json());
 
                 requestPromise

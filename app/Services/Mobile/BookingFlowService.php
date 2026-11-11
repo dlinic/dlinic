@@ -366,6 +366,8 @@ class BookingFlowService
                     'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.',
                 ],
                 'qr_code' => $this->localQrCode($code),
+                'is_confirmed_by_patient' => (bool) $appointment->confirmed_by_patient_at,
+                'confirmed_by_patient_at' => $appointment->confirmed_by_patient_at?->format('Y-m-d H:i'),
                 'video_call' => $appointment->videoCall ? [
                     'is_video_call' => true,
                     'id' => $appointment->videoCall->id,

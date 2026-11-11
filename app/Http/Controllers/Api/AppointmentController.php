@@ -220,7 +220,22 @@ class AppointmentController extends Controller
         $result = $this->appointmentService->cancelAppointment(
             $id,
             $request->user(),
-            $request->validated('reason')
+            $request->validated()
+        );
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Patient confirms attendance ahead of time to reduce no-show risk.
+     *
+     * POST /api/v1/appointments/{id}/confirm-attendance
+     */
+    public function confirmAttendance(Request $request, int $id): JsonResponse
+    {
+        $result = $this->appointmentService->confirmPatientAttendance(
+            $id,
+            $request->user()
         );
 
         return response()->json($result, $result['status_code'] ?? 200);

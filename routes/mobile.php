@@ -360,6 +360,13 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         // Clinic Future Calendar & Schedule
         Route::get('/doctor-admin/calendar', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'calendar'])->name('doctor-admin.calendar');
         Route::get('/doctor-admin/calendar/events', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'calendarEvents'])->name('doctor-admin.calendar.events');
+        Route::post('/doctor-admin/calendar/cancel-day', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'cancelDay'])->name('doctor-admin.calendar.cancel-day');
+
+        // Appointment Lifecycle & Walk-in Actions (Walk-in, No-show, Emergency Cancel, Reschedule)
+        Route::post('/doctor-admin/appointments/walk-in', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeWalkInAppointment'])->name('doctor-admin.appointments.walk-in');
+        Route::post('/doctor-admin/appointments/{id}/no-show', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markAppointmentNoShow'])->whereNumber('id')->name('doctor-admin.appointments.no-show');
+        Route::post('/doctor-admin/appointments/{id}/cancel', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'cancelAppointment'])->whereNumber('id')->name('doctor-admin.appointments.cancel');
+        Route::post('/doctor-admin/appointments/{id}/reschedule', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rescheduleAppointment'])->whereNumber('id')->name('doctor-admin.appointments.reschedule');
 
         Route::get('/doctor-admin/services-pricing', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'servicesPricing'])->name('doctor-admin.services-pricing');
         Route::get('/doctor-admin/service-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'serviceCategories'])->name('doctor-admin.service-categories');

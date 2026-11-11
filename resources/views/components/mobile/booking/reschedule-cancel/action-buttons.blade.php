@@ -13,6 +13,8 @@
      x-data="{
          showCancelModal: false,
          isCancelling: false,
+         cancellationCategory: 'emergency',
+         cancellationReason: '',
          handleCancel() {
              this.isCancelling = true;
              const api = window.api || window.clinicApi;
@@ -24,7 +26,13 @@
                  return;
              }
 
-             api.post(`/v1/appointments/${rescheduleAppointmentId}/cancel`, { reason: 'إلغاء من شاشة إدارة الموعد' })
+             const payload = {
+                 cancellation_category: this.cancellationCategory,
+                 cancellation_reason: this.cancellationReason,
+                 reason: this.cancellationReason || 'إلغاء من شاشة إدارة الموعد'
+             };
+
+             api.post(`/v1/appointments/${rescheduleAppointmentId}/cancel`, payload)
                  .then((res) => {
                      if (window.showToast) window.showToast(res.message || 'تم إلغاء الموعد.', 'success');
                      setTimeout(() => { window.location.href = '/mobile/appointments'; }, 600);

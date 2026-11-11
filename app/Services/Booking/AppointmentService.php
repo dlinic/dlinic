@@ -1002,7 +1002,7 @@ class AppointmentService
     /**
      * Cancel an appointment. Patient can cancel their own; staff can cancel any in their clinic.
      */
-    public function cancelAppointment(int $appointmentId, $actingUser, ?string $reason = null): array
+    public function cancelAppointment(int $appointmentId, $actingUser, string|array|null $reason = null): array
     {
         $appointment = Appointment::with(['branch', 'doctor', 'patient'])->find($appointmentId);
 
@@ -1020,6 +1020,40 @@ class AppointmentService
 
         if (in_array($appointment->status, ['completed', 'cancelled'], true)) {
             return $this->error(400, 'لا يمكن إلغاء موعد مكتمل أو تم إلغاؤه مسبقاً.');
+        }
+
+        $category = null;
+        $reasonText = null;
+
+        if (is_array($reason)) {
+            $category = $reason['cancellation_category'] ?? null;
+            $reasonText = $reason['cancellation_reason'] ?? $reason['reason'] ?? $reason['custom_notes'] ?? null;
+            if (! $reasonText && $category) {
+                $categoryLabels = [
+                    'emergency'         => 'ظرف طارئ غير متوقع',
+                    'schedule_conflict' => 'تعارض في المواعيد أو الرغبة في تغيير التاريخ',
+                    'health_improved'   => 'تحسنت الحالة الصحية بفضل الله',
+                    'financial'         => 'ظروف مادية أو تكلفة الكشف',
+                    'distance_traffic'  => 'صعوبة في المواصلات أو بعد المسافة',
+                    'other'             => 'أسباب شخصية أخرى',
+                ];
+                $reasonText = $categoryLabels[$category] ?? $category;
+            }
+        } elseif (is_string($reason)) {
+            $reasonText = trim($reason);
+            $categoryMap = [
+                'ظرف طارئ غير متوقع'             => 'emergency',
+                'ظرف طارئ'                       => 'emergency',
+                'تغيير الموعد لتاريخ آخر'         => 'schedule_conflict',
+                'تحسنت الحالة الصحية بفضل الله' => 'health_improved',
+                'emergency'                     => 'emergency',
+                'schedule_conflict'             => 'schedule_conflict',
+                'health_improved'               => 'health_improved',
+                'financial'                     => 'financial',
+                'distance_traffic'              => 'distance_traffic',
+                'other'                         => 'other',
+            ];
+            $category = $categoryMap[$reasonText] ?? null;
         }
 
         $isEligibleForRefund = true;
@@ -1051,7 +1085,7 @@ class AppointmentService
                 $refundResult = $this->attemptOnlineRefund(
                     $appointment,
                     (float) $appointment->paid_amount,
-                    $reason ?: 'إلغاء الموعد'
+                    $reasonText ?: 'إلغاء الموعد'
                 );
 
                 if ($refundResult['success']) {
@@ -1067,13 +1101,27 @@ class AppointmentService
         }
 
         $fromStatus = $appointment->status;
-        $appointment->update([
-            'status' => 'cancelled',
-            'payment_status' => $appointment->payment_status,
-            'rejection_reason' => $reason ?: ($refundNotice ?: 'تم الإلغاء بناءً على طلب المستخدم.'),
-        ]);
+        $effectiveReason = $reasonText ?: ($refundNotice ?: 'تم الإلغاء بناءً على طلب المستخدم.');
+
+        $updateData = [
+            'status'           => 'cancelled',
+            'payment_status'   => $appointment->payment_status,
+            'rejection_reason' => $effectiveReason,
+        ];
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'cancellation_category')) {
+            $updateData['cancellation_category'] = $category;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'cancellation_reason')) {
+            $updateData['cancellation_reason'] = $reasonText;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'cancelled_at')) {
+            $updateData['cancelled_at'] = Carbon::now();
+        }
+
+        $appointment->update($updateData);
         $this->releaseReservation($appointment);
-        $this->recordTransition($appointment, $fromStatus, 'cancelled', $actingUser, $reason ?: 'appointment.cancelled');
+        $this->recordTransition($appointment, $fromStatus, 'cancelled', $actingUser, $effectiveReason);
 
         // Resolve linked patient dispute if exists
         if (\Illuminate\Support\Facades\Schema::hasTable('patient_disputes')) {
@@ -1088,7 +1136,7 @@ class AppointmentService
         }
 
         // Send Push Notification
-        $this->pushNotification->notifyAppointmentCancelled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser, $reason);
+        $this->pushNotification->notifyAppointmentCancelled($appointment->fresh(['branch.clinic', 'doctor', 'patient']), $actingUser, $effectiveReason);
 
         return [
             'success' => true,
@@ -2759,6 +2807,221 @@ class AppointmentService
         }
 
         return $count;
+    }
+
+    /**
+     * Send smart attendance reminders for upcoming confirmed appointments.
+     * Dispatches 24-hour ahead and 2-hour ahead reminders to reduce no-show rate.
+     */
+    public function sendUpcomingAppointmentReminders(?int $clinicId = null): array
+    {
+        $now = Carbon::now();
+        $tomorrowDate = Carbon::today()->addDay()->format('Y-m-d');
+        $todayDate = Carbon::today()->format('Y-m-d');
+
+        $sent24hCount = 0;
+        $sent2hCount = 0;
+
+        // 1. 24-Hours Ahead Reminder (For appointments tomorrow)
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'attendance_reminder_24h_sent_at')) {
+            $appointmentsTomorrow = Appointment::withoutGlobalScopes()
+                ->with(['branch', 'doctor', 'patient', 'clinic'])
+                ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+                ->where('status', 'confirmed')
+                ->whereDate('appointment_date', $tomorrowDate)
+                ->whereNull('attendance_reminder_24h_sent_at')
+                ->get();
+
+            foreach ($appointmentsTomorrow as $apt) {
+                $apt->update(['attendance_reminder_24h_sent_at' => $now]);
+
+                try {
+                    $this->pushNotification->notifyUpcomingAppointmentReminder($apt, 24);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('[AttendanceReminder] 24h push failed:', ['id' => $apt->id, 'error' => $e->getMessage()]);
+                }
+
+                $this->dispatchWhatsAppAttendanceReminder($apt, 24);
+                $sent24hCount++;
+            }
+        }
+
+        // 2. 2-Hours Ahead Reminder (For appointments today within 45 to 180 minutes)
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'attendance_reminder_2h_sent_at')) {
+            $maxTimeStr = $now->copy()->addMinutes(180)->format('H:i:s');
+            $minTimeStr = $now->copy()->addMinutes(45)->format('H:i:s');
+
+            $appointmentsToday = Appointment::withoutGlobalScopes()
+                ->with(['branch', 'doctor', 'patient', 'clinic'])
+                ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+                ->where('status', 'confirmed')
+                ->whereDate('appointment_date', $todayDate)
+                ->where('start_time', '>=', $minTimeStr)
+                ->where('start_time', '<=', $maxTimeStr)
+                ->whereNull('attendance_reminder_2h_sent_at')
+                ->get();
+
+            foreach ($appointmentsToday as $apt) {
+                $apt->update(['attendance_reminder_2h_sent_at' => $now]);
+
+                try {
+                    $this->pushNotification->notifyUpcomingAppointmentReminder($apt, 2);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('[AttendanceReminder] 2h push failed:', ['id' => $apt->id, 'error' => $e->getMessage()]);
+                }
+
+                $this->dispatchWhatsAppAttendanceReminder($apt, 2);
+                $sent2hCount++;
+            }
+        }
+
+        return [
+            'reminders_24h_sent' => $sent24hCount,
+            'reminders_2h_sent'  => $sent2hCount,
+            'total_sent'         => $sent24hCount + $sent2hCount,
+        ];
+    }
+
+    /**
+     * Send WhatsApp attendance reminder if service is available.
+     */
+    protected function dispatchWhatsAppAttendanceReminder(Appointment $appointment, int $hoursAhead = 24): void
+    {
+        $phone = $appointment->patient?->phone;
+        if (! $phone || ! class_exists(\App\Services\OtpSenderService::class)) {
+            return;
+        }
+
+        try {
+            $clinicName = $appointment->clinic?->name ?? 'العيادة';
+            $doctorName = $appointment->doctor?->name ?? $appointment->clinic?->doctor_name ?? 'طبيب العيادة';
+            $date = is_string($appointment->appointment_date) ? $appointment->appointment_date : $appointment->appointment_date?->format('Y-m-d');
+            $time = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '';
+            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+
+            $message = $hoursAhead <= 3
+                ? "تذكير: موعد كشفك اليوم في {$clinicName} مع {$doctorName} الساعة {$timeArabic}. نرجو الحضور قبل الموعد بـ 15 دقيقة."
+                : "تذكير بموعد الكشف: نذكرك بموعدك غداً ({$date}) الساعة {$timeArabic} في {$clinicName} مع {$doctorName}. للتأكيد أو إعادة الجدولة يرجى استخدام تطبيق العيادة.";
+
+            app(\App\Services\OtpSenderService::class)->send($phone, $message, 'whatsapp');
+        } catch (\Throwable) {
+            // Fail silent for external WhatsApp integration
+        }
+    }
+
+    /**
+     * Patient confirms they will attend the scheduled appointment.
+     */
+    public function confirmPatientAttendance(int $appointmentId, $actingUser): array
+    {
+        $appointment = Appointment::with(['branch', 'doctor', 'patient'])->find($appointmentId);
+
+        if (! $appointment) {
+            return $this->error(404, 'الموعد المحدد غير موجود.');
+        }
+
+        if (! $this->canActOnAppointment($appointment, $actingUser)) {
+            return $this->error(403, 'غير مصرح لك بتأكيد حضور هذا الموعد.');
+        }
+
+        if (in_array($appointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
+            return $this->error(400, 'لا يمكن تأكيد الحضور لموعد بهذه الحالة.');
+        }
+
+        $now = Carbon::now();
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'confirmed_by_patient_at')) {
+            $appointment->update([
+                'confirmed_by_patient_at' => $now,
+            ]);
+        }
+
+        $this->recordTransition($appointment, $appointment->status, $appointment->status, $actingUser, 'patient.confirmed_attendance');
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم تأكيد حضورك لموعد الكشف بنجاح، نتطلع لزيارتكم الكريمة!',
+            'data'        => [
+                'appointment_id'          => $appointment->id,
+                'confirmed_by_patient_at' => $now->toDateTimeString(),
+            ],
+        ];
+    }
+
+    /**
+     * Aggregate cancellation statistics and reasons for clinic analytics and reports.
+     */
+    public function getCancellationAnalytics(?int $clinicId = null, ?string $from = null, ?string $to = null): array
+    {
+        $query = Appointment::withoutGlobalScopes()
+            ->where('status', 'cancelled')
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId));
+
+        if ($from) {
+            $query->whereDate('appointment_date', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('appointment_date', '<=', $to);
+        }
+
+        $totalCancelled = (clone $query)->count();
+
+        $categories = [
+            'emergency'         => ['label' => 'ظرف طارئ غير متوقع', 'count' => 0, 'percentage' => 0.0],
+            'schedule_conflict' => ['label' => 'تعارض مواعيد ورغبة في تغيير التاريخ', 'count' => 0, 'percentage' => 0.0],
+            'health_improved'   => ['label' => 'تحسن الحالة الصحية بفضل الله', 'count' => 0, 'percentage' => 0.0],
+            'financial'         => ['label' => 'ظروف مادية أو تكلفة الكشف', 'count' => 0, 'percentage' => 0.0],
+            'distance_traffic'  => ['label' => 'صعوبة في المواصلات أو بعد المسافة', 'count' => 0, 'percentage' => 0.0],
+            'other'             => ['label' => 'أسباب أخرى', 'count' => 0, 'percentage' => 0.0],
+            'unspecified'       => ['label' => 'غير محدد', 'count' => 0, 'percentage' => 0.0],
+        ];
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'cancellation_category')) {
+            $counts = (clone $query)
+                ->selectRaw('COALESCE(cancellation_category, "unspecified") as category, count(*) as total')
+                ->groupBy('category')
+                ->pluck('total', 'category')
+                ->toArray();
+
+            foreach ($counts as $cat => $count) {
+                $key = array_key_exists($cat, $categories) ? $cat : 'other';
+                $categories[$key]['count'] += (int) $count;
+            }
+        } else {
+            $categories['unspecified']['count'] = $totalCancelled;
+        }
+
+        if ($totalCancelled > 0) {
+            foreach ($categories as $catKey => &$data) {
+                $data['percentage'] = round(($data['count'] / $totalCancelled) * 100, 1);
+            }
+            unset($data);
+        }
+
+        $recentCancellations = (clone $query)
+            ->with(['patient', 'doctor', 'branch'])
+            ->latest('updated_at')
+            ->limit(10)
+            ->get()
+            ->map(function ($apt) {
+                return [
+                    'id'                    => $apt->id,
+                    'booking_code'          => $apt->booking_code,
+                    'patient_name'          => $apt->patient?->name ?? 'مريض',
+                    'doctor_name'           => $apt->doctor?->name ?? 'طبيب العيادة',
+                    'appointment_date'      => is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date?->format('Y-m-d'),
+                    'cancellation_category' => $apt->cancellation_category ?? 'unspecified',
+                    'cancellation_reason'   => $apt->cancellation_reason ?? $apt->rejection_reason ?? 'تم الإلغاء',
+                    'cancelled_at'          => $apt->cancelled_at ? $apt->cancelled_at->toDateTimeString() : $apt->updated_at?->toDateTimeString(),
+                ];
+            })
+            ->toArray();
+
+        return [
+            'total_cancelled'      => $totalCancelled,
+            'categories'           => $categories,
+            'recent_cancellations' => $recentCancellations,
+        ];
     }
 
     /**

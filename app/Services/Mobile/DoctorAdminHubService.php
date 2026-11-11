@@ -5864,6 +5864,256 @@ HTML;
     }
 
     /**
+     * Create an in-clinic walk-in appointment by doctor or receptionist.
+     */
+    public function storeWalkInAppointment(array $input): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+        }
+
+        $branchId = isset($input['branch_id']) && ! empty($input['branch_id'])
+            ? (int) $input['branch_id']
+            : ($clinic->branches()->where('status', 'active')->value('id') ?? $clinic->branches()->value('id'));
+
+        if (! $branchId) {
+            return ['success' => false, 'status_code' => 422, 'message' => 'لا يوجد فرع نشط متاح للحجز في هذه العيادة.'];
+        }
+
+        $doctorStaffId = isset($input['clinic_staff_id']) && ! empty($input['clinic_staff_id'])
+            ? (int) $input['clinic_staff_id']
+            : ($staff->staff_type === 'doctor' ? (int) $staff->id : ($this->getActiveDoctor()?->id ?? (int) $staff->id));
+
+        $appointmentDate = ! empty($input['appointment_date'])
+            ? (string) $input['appointment_date']
+            : Carbon::today()->toDateString();
+
+        $startTime = ! empty($input['start_time'])
+            ? Carbon::parse($input['start_time'])->format('H:i')
+            : Carbon::now()->format('H:i');
+
+        $endTime = ! empty($input['end_time'])
+            ? Carbon::parse($input['end_time'])->format('H:i')
+            : Carbon::parse($startTime)->addMinutes(20)->format('H:i');
+
+        $serviceId = isset($input['service_id']) && ! empty($input['service_id']) ? (int) $input['service_id'] : null;
+        if (! $serviceId) {
+            $serviceId = \App\Models\Service::where('clinic_id', $clinic->id)->where('is_active', true)->value('id');
+        }
+
+        $bookingPayload = [
+            'branch_id' => $branchId,
+            'clinic_staff_id' => $doctorStaffId,
+            'patient_name' => trim((string) ($input['patient_name'] ?? 'مريض بالعيادة')),
+            'patient_phone' => trim((string) ($input['patient_phone'] ?? '')),
+            'service_id' => $serviceId,
+            'appointment_date' => $appointmentDate,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
+            'notes' => trim((string) ($input['notes'] ?? 'حجز مباشر من استقبال العيادة (Walk-in)')),
+            'payment_method' => 'cash',
+            'consultation_type' => 'in_clinic',
+            'is_followup' => ! empty($input['is_followup']),
+        ];
+
+        if (isset($input['patient_id']) && ! empty($input['patient_id'])) {
+            $bookingPayload['patient_id'] = (int) $input['patient_id'];
+        }
+
+        $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+        $res = $appointmentService->bookAppointment($bookingPayload, $staff);
+
+        if (($res['success'] ?? false) === true) {
+            $appointmentId = $res['data']['id'] ?? ($res['data']['appointment']['id'] ?? null);
+            $this->logAction('appointment.walkin_created', "Created walk-in appointment #{$appointmentId} for {$bookingPayload['patient_name']}");
+        }
+
+        return $res;
+    }
+
+    /**
+     * Mark an appointment as No-Show by clinic staff.
+     */
+    public function markAppointmentNoShow(int $id): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinic, $staff) {
+            $appointment = \App\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $appointment) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+            }
+
+            if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true)) {
+                return ['success' => false, 'status_code' => 422, 'message' => 'يمكن تسجيل الغياب للمواعيد المؤكدة فقط. الحالة الحالية: ' . $appointment->status];
+            }
+
+            $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+            $res = $appointmentService->markNoShow($id, $staff);
+
+            if (($res['success'] ?? false) === true) {
+                $this->logAction('appointment.no_show', "Marked appointment #{$appointment->id} as no-show", $appointment);
+            }
+
+            return $res;
+        });
+    }
+
+    /**
+     * Cancel a specific appointment with emergency reason and refund processing.
+     */
+    public function cancelAppointment(int $id, ?string $reason = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+        }
+
+        $cleanReason = trim($reason ?? '');
+        if (empty($cleanReason)) {
+            $cleanReason = 'تم إلغاء الموعد لظرف طارئ من قِبل إدارة العيادة.';
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinic, $staff, $cleanReason) {
+            $appointment = \App\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $appointment) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+            }
+
+            if (in_array($appointment->status, ['completed', 'cancelled'], true)) {
+                return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن إلغاء موعد مكتمل أو تم إلغاؤه مسبقاً. الحالة الحالية: ' . $appointment->status];
+            }
+
+            $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+            $res = $appointmentService->cancelAppointment($id, $staff, $cleanReason);
+
+            if (($res['success'] ?? false) === true) {
+                $this->logAction('appointment.cancelled', "Cancelled appointment #{$appointment->id} with reason: {$cleanReason}", $appointment);
+            }
+
+            return $res;
+        });
+    }
+
+    /**
+     * Reschedule an appointment to a new date and time slot.
+     */
+    public function rescheduleAppointment(int $id, array $data): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+        }
+
+        $appointment = \App\Models\Appointment::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->where('id', $id)
+            ->first();
+
+        if (! $appointment) {
+            return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+        }
+
+        if (in_array($appointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
+            return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن إعادة جدولة موعد بهذه الحالة: ' . $appointment->status];
+        }
+
+        $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+        $res = $appointmentService->rescheduleAppointment($id, $data, $staff);
+
+        if (($res['success'] ?? false) === true) {
+            $this->logAction('appointment.rescheduled', "Rescheduled appointment #{$appointment->id} to {$data['appointment_date']} {$data['start_time']}", $appointment);
+        }
+
+        return $res;
+    }
+
+    /**
+     * Cancel all appointments for an entire day in a branch with preview and execution.
+     */
+    public function cancelDay(int $branchId, string $date, bool $confirmed = false): array
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+        }
+
+        $staff = auth('staff')->user() ?? $this->getActiveDoctor();
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        }
+
+        if (! $staff instanceof \App\Models\ClinicStaff) {
+            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+        }
+
+        $branch = \App\Models\Branch::where('id', $branchId)->where('clinic_id', $clinic->id)->first();
+        if (! $branch) {
+            return ['success' => false, 'status_code' => 404, 'message' => 'الفرع المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+        }
+
+        $appointmentService = app(\App\Services\Booking\AppointmentService::class);
+        $res = $appointmentService->cancelDay($branchId, $date, $staff, $confirmed);
+
+        if ($confirmed && (($res['success'] ?? false) === true)) {
+            $affected = $res['affected_count'] ?? 0;
+            $this->logAction('appointment.day_cancelled', "Cancelled all appointments on {$date} for branch #{$branchId} (Affected: {$affected})");
+        }
+
+        return $res;
+    }
+
+    /**
      * Retrieve calendar schedule data (monthly grid, appointments, day timeline).
      */
     public function getCalendarData(?\Illuminate\Http\Request $request = null): array
@@ -5971,6 +6221,9 @@ HTML;
             'selected_date_formatted' => $selectedDateFormatted,
             'calendar_days' => $days,
             'selected_appointments' => $selectedAppointments,
+            'branches' => $clinic ? \App\Models\Branch::where('clinic_id', $clinic->id)->where('status', 'active')->get() : collect(),
+            'services' => $clinic ? \App\Models\Service::where('clinic_id', $clinic->id)->where('is_active', true)->get() : collect(),
+            'doctors' => $clinic ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('is_active', true)->where('staff_type', 'doctor')->get() : collect(),
             'month_summary' => [
                 'total' => $monthAppointments->count(),
                 'confirmed' => $monthAppointments->where('status', 'confirmed')->count(),
@@ -6072,15 +6325,24 @@ HTML;
                     default => 'medical_services',
                 };
 
+                $canNoShow = in_array($apt->status, ['confirmed', 'rescheduled'], true);
+                $canReschedule = in_array($apt->status, ['confirmed', 'pending', 'rescheduled'], true);
+                $canCancel = in_array($apt->status, ['confirmed', 'pending', 'rescheduled'], true);
+                $isPaid = in_array($apt->payment_status, ['paid', 'partial_paid'], true);
+                $paidAmount = (float) ($apt->paid_amount ?? 0);
+
                 $list[] = [
                     'id' => $apt->id,
                     'booking_code' => $apt->booking_code,
                     'patient_id' => $apt->patient_id,
                     'patient_name' => $apt->patient?->name ?? 'مريض بالعيادة',
                     'patient_phone' => $apt->patient?->phone ?? '',
+                    'service_id' => $apt->service_id,
                     'service_name' => $apt->service?->title ?? $apt->service?->name ?? 'كشف واستشارة طبية',
+                    'branch_id' => $apt->branch_id,
                     'branch_name' => $apt->branch?->name ?? 'الفرع الرئيسي',
                     'doctor_name' => $apt->doctor?->name ?? $this->getActiveDoctorName(),
+                    'appointment_date' => $apt->appointment_date ? (is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date->format('Y-m-d')) : $dateStr,
                     'start_time' => $apt->start_time,
                     'time_formatted' => $timeFormatted,
                     'status' => $apt->status,
@@ -6093,6 +6355,11 @@ HTML;
                     'notes' => $apt->notes,
                     'is_video' => $apt->consultation_type === 'video',
                     'video_url' => $apt->consultation_type === 'video' ? "/mobile/telehealth/video-call/{$apt->id}" : null,
+                    'is_paid' => $isPaid,
+                    'paid_amount' => $paidAmount,
+                    'can_no_show' => $canNoShow,
+                    'can_reschedule' => $canReschedule,
+                    'can_cancel' => $canCancel,
                 ];
             }
 
