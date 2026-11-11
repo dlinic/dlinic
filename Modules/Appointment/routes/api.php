@@ -60,6 +60,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         Route::post('/v1/staff/queue/{id}/hold',     [QueueController::class, 'hold']);
         Route::post('/v1/staff/queue/{id}/recall',   [QueueController::class, 'recall']);
         Route::post('/v1/staff/queue/{id}/call',     [QueueController::class, 'callSpecific']);
+        Route::post('/v1/staff/queue/walk-in',       [QueueController::class, 'registerWalkIn']);
     });
 
     // Patient & Staff shared: book, list, cancel, reschedule, pay

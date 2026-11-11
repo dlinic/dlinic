@@ -38,9 +38,20 @@ class QueueService
     ): array {
         $targetClinicId = $clinicId ?? $patient->clinic_id;
 
+        $patientIds = [$patient->id];
+        if (!empty($patient->global_profile_id)) {
+            $linkedIds = Patient::withoutGlobalScopes()
+                ->where('global_profile_id', $patient->global_profile_id)
+                ->pluck('id')
+                ->all();
+            if (!empty($linkedIds)) {
+                $patientIds = array_values(array_unique(array_merge($patientIds, $linkedIds)));
+            }
+        }
+
         $query = Appointment::with(['branch', 'doctor', 'clinic', 'service'])
-            ->where(function ($q) use ($patient) {
-                $q->where('patient_id', $patient->id);
+            ->where(function ($q) use ($patientIds) {
+                $q->whereIn('patient_id', $patientIds);
             })
             ->when($targetClinicId, fn($q) => $q->where('clinic_id', $targetClinicId));
 
@@ -326,62 +337,78 @@ class QueueService
      */
     public function checkInPatient(ClinicStaff $staff, int $appointmentId): array
     {
-        $appointment = Appointment::withoutGlobalScopes()
-            ->with(['patient', 'doctor', 'clinic', 'branch'])
-            ->where('clinic_id', $staff->clinic_id)
-            ->find($appointmentId);
+        return DB::transaction(function () use ($staff, $appointmentId) {
+            $appointment = Appointment::withoutGlobalScopes()
+                ->with(['patient', 'doctor', 'clinic', 'branch'])
+                ->where('clinic_id', $staff->clinic_id)
+                ->lockForUpdate()
+                ->find($appointmentId);
 
-        if (!$appointment) {
-            return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'الموعد المحدد غير موجود.',
-            ];
-        }
-
-        if (in_array($appointment->queue_status, ['in_consultation', 'completed'], true)) {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'المريض مسجل بالفعل كـ ' . ($appointment->queue_status === 'completed' ? 'كشف مكتمل' : 'داخل غرفة الكشف حالياً') . '.',
-            ];
-        }
-
-        $appointment->update([
-            'queue_status'  => 'checked_in',
-            'checked_in_at' => Carbon::now(),
-        ]);
-
-        // Send confirmation notification to patient
-        if ($appointment->patient) {
-            try {
-                $this->pushNotification->sendToUser(
-                    $appointment->patient,
-                    'تم تأكيد الحضور',
-                    "أهلاً بك في العيادة، تم تأكيد حضورك بنجاح لكشف رقم {$appointment->queue_number}. يرجى الانتظار في الصالة حتى استدعاء دورك.",
-                    [
-                        'type'           => 'queue_checked_in',
-                        'appointment_id' => $appointment->id,
-                        'queue_number'   => (int)$appointment->queue_number,
-                    ]
-                );
-            } catch (\Throwable $e) {
-                Log::warning('Push notification check-in error: ' . $e->getMessage());
+            if (!$appointment) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => 'الموعد المحدد غير موجود.',
+                ];
             }
-        }
 
-        return [
-            'success'     => true,
-            'status_code' => 200,
-            'message'     => "تم تسجيل حضور المريض (رقم الدور: {$appointment->queue_number}) بالعيادة بنجاح.",
-            'data'        => [
-                'appointment_id' => $appointment->id,
-                'queue_number'   => (int)$appointment->queue_number,
-                'queue_status'   => 'checked_in',
-                'checked_in_at'  => $appointment->checked_in_at?->toIso8601String(),
-                'patient_name'   => $appointment->patient?->name,
-            ],
-        ];
+            if (in_array($appointment->status, ['cancelled', 'rejected'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'لا يمكن تسجيل حضور لموعد ملغي أو مرفوض.',
+                ];
+            }
+
+            if (in_array($appointment->queue_status, ['in_consultation', 'completed'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'المريض مسجل بالفعل كـ ' . ($appointment->queue_status === 'completed' ? 'كشف مكتمل' : 'داخل غرفة الكشف حالياً') . '.',
+                ];
+            }
+
+            $appointment->update([
+                'queue_status'  => 'checked_in',
+                'checked_in_at' => Carbon::now(),
+            ]);
+
+            // Send confirmation notification to patient strictly after transaction commit
+            if ($appointment->patient) {
+                $patient = $appointment->patient;
+                $queueNumber = (int) $appointment->queue_number;
+                $appointmentIdVal = (int) $appointment->id;
+                DB::afterCommit(function () use ($patient, $queueNumber, $appointmentIdVal) {
+                    try {
+                        $this->pushNotification->sendToUser(
+                            $patient,
+                            'تم تأكيد الحضور',
+                            "أهلاً بك في العيادة، تم تأكيد حضورك بنجاح لكشف رقم {$queueNumber}. يرجى الانتظار في الصالة حتى استدعاء دورك.",
+                            [
+                                'type'           => 'queue_checked_in',
+                                'appointment_id' => $appointmentIdVal,
+                                'queue_number'   => $queueNumber,
+                            ]
+                        );
+                    } catch (\Throwable $e) {
+                        Log::warning('Push notification check-in error: ' . $e->getMessage());
+                    }
+                });
+            }
+
+            return [
+                'success'     => true,
+                'status_code' => 200,
+                'message'     => "تم تسجيل حضور المريض (رقم الدور: {$appointment->queue_number}) بالعيادة بنجاح.",
+                'data'        => [
+                    'appointment_id' => $appointment->id,
+                    'queue_number'   => (int)$appointment->queue_number,
+                    'queue_status'   => 'checked_in',
+                    'checked_in_at'  => $appointment->checked_in_at?->toIso8601String(),
+                    'patient_name'   => $appointment->patient?->name,
+                ],
+            ];
+        });
     }
 
     // =========================================================================
@@ -460,17 +487,18 @@ class QueueService
                 'called_in_at' => Carbon::now(),
             ]);
 
-            // Notify called patient directly
-            $this->notifyTurnArrived($nextPatient);
-
-            // 4. Trigger Smart Notification for patient 3 turns away
-            $this->notifyApproachingPatient(
-                (int)$nextPatient->queue_number,
-                $clinicId,
-                $branchId,
-                $clinicStaffId,
-                $today
-            );
+            // Notify called patient and approaching patient strictly after transaction commit
+            $nextQueueNumber = (int)$nextPatient->queue_number;
+            DB::afterCommit(function () use ($nextPatient, $nextQueueNumber, $clinicId, $branchId, $clinicStaffId, $today) {
+                $this->notifyTurnArrived($nextPatient);
+                $this->notifyApproachingPatient(
+                    $nextQueueNumber,
+                    $clinicId,
+                    $branchId,
+                    $clinicStaffId,
+                    $today
+                );
+            });
 
             return [
                 'success'           => true,
@@ -502,50 +530,74 @@ class QueueService
      */
     public function holdPatient(ClinicStaff $staff, int $appointmentId, ?string $reason = null): array
     {
-        $appointment = Appointment::withoutGlobalScopes()
-            ->with(['patient', 'doctor'])
-            ->where('clinic_id', $staff->clinic_id)
-            ->find($appointmentId);
+        return DB::transaction(function () use ($staff, $appointmentId, $reason) {
+            $appointment = Appointment::withoutGlobalScopes()
+                ->with(['patient', 'doctor'])
+                ->where('clinic_id', $staff->clinic_id)
+                ->lockForUpdate()
+                ->find($appointmentId);
 
-        if (!$appointment) {
-            return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'الموعد المحدد غير موجود.',
-            ];
-        }
-
-        $appointment->update([
-            'queue_status' => 'on_hold',
-        ]);
-
-        if ($appointment->patient) {
-            try {
-                $this->pushNotification->sendToUser(
-                    $appointment->patient,
-                    'تأجيل الدور مؤقتاً',
-                    "لقد حان دور موعدك رقم {$appointment->queue_number} ولكن لم يتم تأكيد حضورك بالعيادة بعد. تم وضع دورك بالانتظار المؤقت لحين وصولك.",
-                    [
-                        'type'           => 'queue_held',
-                        'appointment_id' => $appointment->id,
-                        'queue_number'   => (int)$appointment->queue_number,
-                    ]
-                );
-            } catch (\Throwable $e) {
-                Log::warning('Push notification hold error: ' . $e->getMessage());
+            if (!$appointment) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => 'الموعد المحدد غير موجود.',
+                ];
             }
-        }
 
-        return [
-            'success'     => true,
-            'status_code' => 200,
-            'message'     => "تم وضع المريض رقم {$appointment->queue_number} في قائمة الانتظار المؤقت (Hold).",
-            'data'        => [
-                'appointment_id' => $appointment->id,
-                'queue_number'   => (int)$appointment->queue_number,
-                'queue_status'   => 'on_hold',
-            ],
-        ];
+            if (in_array($appointment->status, ['cancelled', 'rejected'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'لا يمكن وضع موعد ملغي أو مرفوض في الانتظار المؤقت.',
+                ];
+            }
+
+            if ($appointment->queue_status === 'completed') {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'المريض مسجل بالفعل ككشف مكتمل ولا يمكن تأجيله.',
+                ];
+            }
+
+            $appointment->update([
+                'queue_status' => 'on_hold',
+            ]);
+
+            if ($appointment->patient) {
+                $patient = $appointment->patient;
+                $queueNumber = (int) $appointment->queue_number;
+                $appId = (int) $appointment->id;
+                DB::afterCommit(function () use ($patient, $queueNumber, $appId) {
+                    try {
+                        $this->pushNotification->sendToUser(
+                            $patient,
+                            'تأجيل الدور مؤقتاً',
+                            "لقد حان دور موعدك رقم {$queueNumber} ولكن لم يتم تأكيد حضورك بالعيادة بعد. تم وضع دورك بالانتظار المؤقت لحين وصولك.",
+                            [
+                                'type'           => 'queue_held',
+                                'appointment_id' => $appId,
+                                'queue_number'   => $queueNumber,
+                            ]
+                        );
+                    } catch (\Throwable $e) {
+                        Log::warning('Push notification hold error: ' . $e->getMessage());
+                    }
+                });
+            }
+
+            return [
+                'success'     => true,
+                'status_code' => 200,
+                'message'     => "تم وضع المريض رقم {$appointment->queue_number} في قائمة الانتظار المؤقت (Hold).",
+                'data'        => [
+                    'appointment_id' => $appointment->id,
+                    'queue_number'   => (int)$appointment->queue_number,
+                    'queue_status'   => 'on_hold',
+                ],
+            ];
+        });
     }
 
     // =========================================================================
@@ -557,34 +609,53 @@ class QueueService
      */
     public function recallPatient(ClinicStaff $staff, int $appointmentId): array
     {
-        $appointment = Appointment::withoutGlobalScopes()
-            ->with(['patient', 'doctor'])
-            ->where('clinic_id', $staff->clinic_id)
-            ->find($appointmentId);
+        return DB::transaction(function () use ($staff, $appointmentId) {
+            $appointment = Appointment::withoutGlobalScopes()
+                ->with(['patient', 'doctor'])
+                ->where('clinic_id', $staff->clinic_id)
+                ->lockForUpdate()
+                ->find($appointmentId);
 
-        if (!$appointment) {
+            if (!$appointment) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => 'الموعد المحدد غير موجود.',
+                ];
+            }
+
+            if (in_array($appointment->status, ['cancelled', 'rejected'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'لا يمكن استعادة دور موعد ملغي أو مرفوض.',
+                ];
+            }
+
+            if ($appointment->queue_status === 'completed') {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'المريض مسجل بالفعل ككشف مكتمل ولا يمكن استعادته.',
+                ];
+            }
+
+            $appointment->update([
+                'queue_status'  => 'checked_in',
+                'checked_in_at' => Carbon::now(),
+            ]);
+
             return [
-                'success' => false,
-                'status_code' => 404,
-                'message' => 'الموعد المحدد غير موجود.',
+                'success'     => true,
+                'status_code' => 200,
+                'message'     => "تم تسجيل حضور المريض رقم {$appointment->queue_number} وإدراجه بأولوية الدخول القادمة.",
+                'data'        => [
+                    'appointment_id' => $appointment->id,
+                    'queue_number'   => (int)$appointment->queue_number,
+                    'queue_status'   => 'checked_in',
+                ],
             ];
-        }
-
-        $appointment->update([
-            'queue_status'  => 'checked_in',
-            'checked_in_at' => Carbon::now(),
-        ]);
-
-        return [
-            'success'     => true,
-            'status_code' => 200,
-            'message'     => "تم تسجيل حضور المريض رقم {$appointment->queue_number} وإدراجه بأولوية الدخول القادمة.",
-            'data'        => [
-                'appointment_id' => $appointment->id,
-                'queue_number'   => (int)$appointment->queue_number,
-                'queue_status'   => 'checked_in',
-            ],
-        ];
+        });
     }
 
     // =========================================================================
@@ -613,6 +684,14 @@ class QueueService
                 ];
             }
 
+            if (in_array($target->status, ['cancelled', 'rejected'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'لا يمكن استدعاء موعد ملغي أو مرفوض.',
+                ];
+            }
+
             // Complete current serving if any
             $currentServing = Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
@@ -637,8 +716,10 @@ class QueueService
                 'called_in_at' => Carbon::now(),
             ]);
 
-            // Notify called patient directly
-            $this->notifyTurnArrived($target);
+            // Notify called patient directly strictly after transaction commit
+            DB::afterCommit(function () use ($target) {
+                $this->notifyTurnArrived($target);
+            });
 
             return [
                 'success'           => true,
@@ -710,31 +791,150 @@ class QueueService
     public function finishConsultation(ClinicStaff $staff, int $appointmentId): array
     {
         $clinicId = (int)$staff->clinic_id;
-        $target = Appointment::withoutGlobalScopes()
-            ->with(['patient', 'doctor'])
-            ->where('clinic_id', $clinicId)
-            ->find($appointmentId);
 
-        if (!$target) {
-            return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود.'];
+        return DB::transaction(function () use ($clinicId, $appointmentId) {
+            $target = Appointment::withoutGlobalScopes()
+                ->with(['patient', 'doctor'])
+                ->where('clinic_id', $clinicId)
+                ->lockForUpdate()
+                ->find($appointmentId);
+
+            if (!$target) {
+                return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود.'];
+            }
+
+            if (in_array($target->status, ['cancelled', 'rejected'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'لا يمكن إنهاء كشف لموعد ملغي أو مرفوض.',
+                ];
+            }
+
+            $target->update([
+                'queue_status' => 'completed',
+                'status'       => 'completed',
+                'served_at'    => Carbon::now(),
+            ]);
+
+            return [
+                'success'     => true,
+                'status_code' => 200,
+                'message'     => "تم إنهاء كشف المريض رقم {$target->queue_number} بنجاح.",
+                'data'        => [
+                    'id'           => $target->id,
+                    'queue_number' => (int)$target->queue_number,
+                    'queue_status' => 'completed',
+                ],
+            ];
+        });
+    }
+
+    /**
+     * Register a walk-in patient directly into today's queue atomically.
+     */
+    public function registerWalkIn(ClinicStaff $staff, array $data): array
+    {
+        $clinicId = (int)$staff->clinic_id;
+        $name = trim($data['patient_name'] ?? '');
+        $phone = trim($data['patient_phone'] ?? '');
+
+        if ($name === '' || $phone === '') {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'اسم المريض ورقم الهاتف مطلوبان لتسجيل الحضور الفوري.',
+            ];
         }
 
-        $target->update([
-            'queue_status' => 'completed',
-            'status'       => 'completed',
-            'served_at'    => Carbon::now(),
-        ]);
+        $branchId = isset($data['branch_id']) ? (int)$data['branch_id'] : ($staff->branch_id ?? null);
+        if (!$branchId) {
+            $branch = \App\Models\Branch::where('clinic_id', $clinicId)->first();
+            $branchId = $branch?->id;
+        }
 
-        return [
-            'success'     => true,
-            'status_code' => 200,
-            'message'     => "تم إنهاء كشف المريض رقم {$target->queue_number} بنجاح.",
-            'data'        => [
-                'id'           => $target->id,
-                'queue_number' => (int)$target->queue_number,
-                'queue_status' => 'completed',
-            ],
-        ];
+        $doctorId = isset($data['clinic_staff_id']) ? (int)$data['clinic_staff_id'] : null;
+        if (!$doctorId && strtolower($staff->staff_type) === 'doctor') {
+            $doctorId = (int)$staff->id;
+        }
+        if (!$doctorId) {
+            $doctor = ClinicStaff::where('clinic_id', $clinicId)
+                ->where('staff_type', 'doctor')
+                ->first();
+            $doctorId = $doctor?->id;
+        }
+
+        $serviceId = isset($data['service_id']) ? (int)$data['service_id'] : null;
+        if (!$serviceId) {
+            $service = \App\Models\Service::where('clinic_id', $clinicId)->first();
+            $serviceId = $service?->id;
+        }
+
+        $today = Carbon::today()->toDateString();
+        $notes = $data['notes'] ?? 'حجز فوري بالاستقبال (Walk-in)';
+
+        return DB::transaction(function () use ($clinicId, $branchId, $doctorId, $serviceId, $name, $phone, $today, $notes) {
+            // Find or create Patient for this clinic
+            $patient = Patient::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->where('phone', $phone)
+                ->first();
+
+            if (!$patient) {
+                $patient = Patient::create([
+                    'clinic_id' => $clinicId,
+                    'name' => $name,
+                    'phone' => $phone,
+                ]);
+            }
+
+            // Atomic sequential queue number calculation for today with row-level lock
+            $maxQueue = Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->where('branch_id', $branchId)
+                ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
+                ->whereDate('appointment_date', $today)
+                ->lockForUpdate()
+                ->max('queue_number');
+
+            $assignedQueueNumber = ($maxQueue ? (int)$maxQueue : 0) + 1;
+
+            $bookingCode = 'WLK-' . strtoupper(substr(md5(uniqid((string)mt_rand(), true)), 0, 6));
+
+            $appointment = Appointment::create([
+                'clinic_id'        => $clinicId,
+                'branch_id'        => $branchId,
+                'patient_id'       => $patient->id,
+                'clinic_staff_id'  => $doctorId,
+                'service_id'       => $serviceId,
+                'appointment_date' => $today,
+                'start_time'       => Carbon::now()->format('H:i:s'),
+                'end_time'         => Carbon::now()->addMinutes(15)->format('H:i:s'),
+                'status'           => 'confirmed',
+                'queue_number'     => $assignedQueueNumber,
+                'queue_status'     => 'checked_in',
+                'checked_in_at'    => Carbon::now(),
+                'booking_code'     => $bookingCode,
+                'payment_method'   => 'cash',
+                'payment_status'   => 'unpaid',
+                'notes'            => $notes,
+            ]);
+
+            return [
+                'success'     => true,
+                'status_code' => 201,
+                'message'     => "تم تسجيل المريض بنجاح بالدور رقم {$assignedQueueNumber}.",
+                'data'        => [
+                    'appointment_id' => $appointment->id,
+                    'booking_code'   => $appointment->booking_code,
+                    'queue_number'   => (int)$appointment->queue_number,
+                    'queue_status'   => 'checked_in',
+                    'patient_name'   => $patient->name,
+                    'patient_phone'  => $patient->phone,
+                    'checked_in_at'  => $appointment->checked_in_at?->toIso8601String(),
+                ],
+            ];
+        });
     }
 
     /**

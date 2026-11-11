@@ -29,22 +29,19 @@ class EnsureDoctorAdminAccess
         // 1. Check if authenticated as staff
         if (auth()->guard('staff')->check()) {
             $staff = auth()->guard('staff')->user();
-            $targetClinicId = $request->header('X-Clinic-ID') ? (int) $request->header('X-Clinic-ID') : $staff->clinic_id;
+            $requestedClinicId = $request->header('X-Clinic-ID')
+                ?? $request->header('X-Clinic-Id')
+                ?? $request->input('clinic_id')
+                ?? $request->query('clinic_id');
 
-            if ($isCouponRoute && ! $staff->is_active) {
+            if ($requestedClinicId && (int) $requestedClinicId !== (int) $staff->clinic_id) {
+                abort(403, 'لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى.');
+            }
+
+            $targetClinicId = (int) $staff->clinic_id;
+
+            if (! $staff->is_active) {
                 abort(403, 'حساب الموظف غير نشط.');
-            }
-
-            if ($isCouponRoute && (int) $targetClinicId !== (int) $staff->clinic_id) {
-                abort(403, 'لا يمكن الوصول إلى كوبونات عيادة أخرى.');
-            }
-
-            if ($isFinanceRoute && ! $staff->is_active) {
-                abort(403, 'حساب الموظف غير نشط.');
-            }
-
-            if ($isFinanceRoute && (int) $targetClinicId !== (int) $staff->clinic_id) {
-                abort(403, 'لا يمكن الوصول إلى تقارير مالية لعيادة أخرى.');
             }
 
             if ($staff->staff_type !== 'doctor') {
@@ -64,8 +61,8 @@ class EnsureDoctorAdminAccess
                     || $request->routeIs('mobile.doctor-admin.services-pricing*')
                     || $request->is('mobile/doctor-admin/services-pricing*');
 
-                $isAppointmentsRoute = $request->routeIs('mobile.doctor-admin.pending-approvals*', 'mobile.doctor-admin.calendar*', 'mobile.doctor-admin.appointments.*')
-                    || $request->is('mobile/doctor-admin/pending-approvals*', 'mobile/doctor-admin/calendar*', 'mobile/doctor-admin/appointments/*');
+                $isAppointmentsRoute = $request->routeIs('mobile.doctor-admin.pending-approvals*', 'mobile.doctor-admin.calendar*', 'mobile.doctor-admin.appointments.*', 'mobile.doctor-admin.queue*')
+                    || $request->is('mobile/doctor-admin/pending-approvals*', 'mobile/doctor-admin/calendar*', 'mobile/doctor-admin/appointments/*', 'mobile/doctor-admin/queue*');
 
                 $isPatientsRoute = $request->routeIs('mobile.doctor-admin.patients*')
                     || $request->is('mobile/doctor-admin/patients*');
@@ -117,7 +114,7 @@ class EnsureDoctorAdminAccess
                             ->exists();
                     } elseif ($isAppointmentsRoute) {
                         $hasPermission = $staff->role->permissions()
-                            ->whereIn('key', ['manage_appointments', 'confirm_appointments', 'manage_clinic_settings'])
+                            ->whereIn('key', ['manage_appointments', 'confirm_appointments', 'check_in_patient', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
                     } elseif ($isPatientsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isVideoCallsRoute) {
@@ -225,7 +222,12 @@ class EnsureDoctorAdminAccess
         }
 
         // 2. Check if authenticated as patient (Patients MUST NOT access doctor admin under any circumstance)
-        if (auth()->guard('patient')->check()) {
+        $isPatient = auth()->guard('patient')->check()
+            || ($request->user() instanceof \App\Models\Patient)
+            || ($request->user('sanctum') instanceof \App\Models\Patient)
+            || ($request->user('patient') instanceof \App\Models\Patient);
+
+        if ($isPatient) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
@@ -279,8 +281,8 @@ class EnsureDoctorAdminAccess
                             || $request->routeIs('mobile.doctor-admin.services-pricing*')
                             || $request->is('mobile/doctor-admin/services-pricing*');
 
-                        $isAppointmentsRoute = $request->routeIs('mobile.doctor-admin.pending-approvals*', 'mobile.doctor-admin.calendar*', 'mobile.doctor-admin.appointments.*')
-                            || $request->is('mobile/doctor-admin/pending-approvals*', 'mobile/doctor-admin/calendar*', 'mobile/doctor-admin/appointments/*');
+                        $isAppointmentsRoute = $request->routeIs('mobile.doctor-admin.pending-approvals*', 'mobile.doctor-admin.calendar*', 'mobile.doctor-admin.appointments.*', 'mobile.doctor-admin.queue*')
+                            || $request->is('mobile/doctor-admin/pending-approvals*', 'mobile/doctor-admin/calendar*', 'mobile/doctor-admin/appointments/*', 'mobile/doctor-admin/queue*');
 
                         $isPatientsRoute = $request->routeIs('mobile.doctor-admin.patients*')
                             || $request->is('mobile/doctor-admin/patients*');
@@ -313,7 +315,7 @@ class EnsureDoctorAdminAccess
                                     ->exists();
                             } elseif ($isAppointmentsRoute) {
                                 $hasPermission = $staff->role->permissions()
-                                    ->whereIn('key', ['manage_appointments', 'confirm_appointments', 'manage_clinic_settings'])
+                                    ->whereIn('key', ['manage_appointments', 'confirm_appointments', 'check_in_patient', 'manage_clinic_settings'])
                                     ->where('is_active', true)
                                     ->exists();
                             } elseif ($isPatientsRoute || $isPrescriptionsRoute || $isVideoCallsRoute) {
