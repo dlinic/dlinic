@@ -307,17 +307,36 @@ class AppointmentService
                 $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
                 if ($isTimeSlotEnabled) {
-                    $clash = Appointment::where('branch_id', $branchId)
-                        ->whereDate('appointment_date', $date)
+                    $clashQuery = Appointment::whereDate('appointment_date', $date)
                         ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                         ->where('start_time', '<', $formattedEnd)
-                        ->where('end_time', '>', $formattedStart)
-                        ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                        ->lockForUpdate()
-                        ->exists();
+                        ->where('end_time', '>', $formattedStart);
+
+                    if ($clinicStaffId) {
+                        $clashQuery->where('clinic_id', $clinicId)->where('clinic_staff_id', $clinicStaffId);
+                    } else {
+                        $clashQuery->where('branch_id', $branchId);
+                    }
+
+                    $clash = $clashQuery->lockForUpdate()->exists();
 
                     if ($clash) {
                         return 'clash';
+                    }
+
+                    if ($clinicStaffId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+                        $videoClash = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
+                            ->where('clinic_staff_id', $clinicStaffId)
+                            ->whereDate('call_date', $date)
+                            ->activeSlotLocks()
+                            ->where('start_time', '<', $formattedEnd)
+                            ->where('end_time', '>', $formattedStart)
+                            ->lockForUpdate()
+                            ->exists();
+
+                        if ($videoClash) {
+                            return 'clash';
+                        }
                     }
 
                     if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations') && $clinicStaffId !== null) {
@@ -1424,18 +1443,37 @@ class AppointmentService
             $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
             if ($isTimeSlotEnabled) {
-                $clash = Appointment::where('branch_id', $targetBranchId)
-                    ->where('id', '!=', $appointment->id)
+                $clashQuery = Appointment::where('id', '!=', $appointment->id)
                     ->whereDate('appointment_date', $newDate)
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->where('start_time', '<', $formattedEnd)
-                    ->where('end_time', '>', $formattedStart)
-                    ->when($clinicStaffId, fn ($q, $id) => $q->where('clinic_staff_id', $id))
-                    ->lockForUpdate()
-                    ->exists();
+                    ->where('end_time', '>', $formattedStart);
+
+                if ($clinicStaffId) {
+                    $clashQuery->where('clinic_id', $clinicId)->where('clinic_staff_id', $clinicStaffId);
+                } else {
+                    $clashQuery->where('branch_id', $targetBranchId);
+                }
+
+                $clash = $clashQuery->lockForUpdate()->exists();
 
                 if ($clash) {
                     return 'clash';
+                }
+
+                if ($clinicStaffId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+                    $videoClash = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
+                        ->where('clinic_staff_id', $clinicStaffId)
+                        ->whereDate('call_date', $newDate)
+                        ->activeSlotLocks()
+                        ->where('start_time', '<', $formattedEnd)
+                        ->where('end_time', '>', $formattedStart)
+                        ->lockForUpdate()
+                        ->exists();
+
+                    if ($videoClash) {
+                        return 'clash';
+                    }
                 }
             } else {
                 $shift = $this->findShiftForAppointment(

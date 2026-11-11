@@ -22,21 +22,32 @@ class SlotGenerationService
     /**
      * توليد الـ Slots المتاحة ليوم معيّن لفرع وطبيب.
      */
-    public function generateSlots(int $branchId, int $clinicStaffId, string $date, ?int $clinicId = null): array
+    public function generateSlots(
+        int $branchId,
+        int $clinicStaffId,
+        string $date,
+        ?int $clinicId = null,
+        string $consultationType = 'in_clinic'
+    ): array
     {
         if (! $clinicId && $branchId) {
             $clinicId = (int) Branch::where('id', $branchId)->value('clinic_id');
+        }
+        if (! $clinicId && $clinicStaffId) {
+            $clinicId = (int) \App\Models\ClinicStaff::where('id', $clinicStaffId)->value('clinic_id');
         }
 
         if ($clinicId) {
             app(\App\Services\Booking\AppointmentService::class)->cancelExpiredPaymentAppointments($clinicId);
         }
 
+        $isVideo = in_array($consultationType, ['video_call', 'video', 'online'], true);
+
         $setting = null;
         if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
             $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
         }
-        $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
+        $isTimeSlotEnabled = $isVideo ? true : ($setting ? (bool) $setting->is_time_slot_enabled : true);
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
 
         // فحص نافذة الحجز المسبق (Booking Window Check)
@@ -56,7 +67,7 @@ class SlotGenerationService
             }
         }
 
-        $workingShifts = $this->resolveWorkingShifts($branchId, $clinicStaffId, $date);
+        $workingShifts = $this->resolveWorkingShifts($branchId, $clinicStaffId, $date, $consultationType, $clinicId);
 
         if ($workingShifts === null) {
             return [
@@ -126,7 +137,7 @@ class SlotGenerationService
             ];
         }
 
-        [$morningSlots, $eveningSlots] = $this->buildSlots($workingShifts, $branchId, $clinicStaffId, $date);
+        [$morningSlots, $eveningSlots] = $this->buildSlots($workingShifts, $branchId, $clinicStaffId, $date, $clinicId, $consultationType);
 
         return [
             'success' => true,
@@ -139,11 +150,69 @@ class SlotGenerationService
     }
 
     /**
-     * يحدد الشيفتات الفعلية لليوم المطلوب مع مراعاة الاستثناءات.
+     * يحدد الشيفتات الفعلية لليوم المطلوب مع مراعاة الاستثناءات واستقلالية مواعيد الفيديو.
      */
-    public function resolveWorkingShifts(int $branchId, int $clinicStaffId, string $date): ?array
-    {
+    public function resolveWorkingShifts(
+        int $branchId,
+        int $clinicStaffId,
+        string $date,
+        string $consultationType = 'in_clinic',
+        ?int $clinicId = null
+    ): ?array {
         $dayName = strtolower(date('l', strtotime($date)));
+
+        if (in_array($consultationType, ['video_call', 'video', 'online'], true)) {
+            if (! $clinicId && $clinicStaffId) {
+                $clinicId = (int) \App\Models\ClinicStaff::where('id', $clinicStaffId)->value('clinic_id');
+            }
+            if (! $clinicId && $branchId) {
+                $clinicId = (int) Branch::where('id', $branchId)->value('clinic_id');
+            }
+
+            if ($branchId) {
+                $exception = ScheduleException::where('branch_id', $branchId)
+                    ->where('clinic_staff_id', $clinicStaffId)
+                    ->whereDate('date', $date)
+                    ->first();
+                if ($exception && $exception->is_closed) {
+                    return null;
+                }
+            }
+
+            if (! \Illuminate\Support\Facades\Schema::hasTable('video_calls_schedules')) {
+                return [];
+            }
+
+            $query = \Illuminate\Support\Facades\DB::table('video_calls_schedules')
+                ->where('clinic_id', $clinicId)
+                ->where('day_of_week', $dayName)
+                ->where('is_active', true);
+
+            if ($clinicStaffId) {
+                $hasDoc = (clone $query)->where('clinic_staff_id', $clinicStaffId)->exists();
+                if ($hasDoc) {
+                    $query->where('clinic_staff_id', $clinicStaffId);
+                }
+            }
+
+            $videoSchedules = $query->orderBy('start_time')->get();
+
+            $shifts = [];
+            foreach ($videoSchedules as $vs) {
+                $duration = (int) ($vs->slot_duration ?? 30);
+                if ($duration <= 0) {
+                    $duration = 30;
+                }
+                $shifts[] = (object) [
+                    'start_time' => $vs->start_time,
+                    'end_time' => $vs->end_time,
+                    'slot_duration' => $duration,
+                    'capacity' => null,
+                ];
+            }
+
+            return $shifts;
+        }
 
         // 1. استثناء خاص بالطبيب في هذا التاريخ
         $exception = ScheduleException::where('branch_id', $branchId)
@@ -235,10 +304,23 @@ class SlotGenerationService
     }
 
     /**
-     * يبني قائمة الـ Slots مقسّمة لصباح ومساء.
+     * يبني قائمة الـ Slots مقسّمة لصباح ومساء مع منع التعارض التبادلي بين العيادة والفيديو.
      */
-    public function buildSlots(array $shifts, int $branchId, int $clinicStaffId, string $date): array
-    {
+    public function buildSlots(
+        array $shifts,
+        int $branchId,
+        int $clinicStaffId,
+        string $date,
+        ?int $clinicId = null,
+        string $consultationType = 'in_clinic'
+    ): array {
+        if (! $clinicId && $branchId) {
+            $clinicId = (int) Branch::where('id', $branchId)->value('clinic_id');
+        }
+        if (! $clinicId && $clinicStaffId) {
+            $clinicId = (int) \App\Models\ClinicStaff::where('id', $clinicStaffId)->value('clinic_id');
+        }
+
         $morningSlots = [];
         $eveningSlots = [];
         $isToday = ($date === Carbon::today()->format('Y-m-d'));
@@ -257,16 +339,42 @@ class SlotGenerationService
                 $slotStart = $currentStart->format('H:i:s');
                 $slotEnd = $currentStart->copy()->addMinutes($duration)->format('H:i:s');
 
-                $isBooked = Appointment::where('branch_id', $branchId)
-                    ->where(function ($q) use ($clinicStaffId) {
-                        $q->where('clinic_staff_id', $clinicStaffId)
-                            ->orWhereNull('clinic_staff_id');
-                    })
-                    ->whereDate('appointment_date', $date)
+                $isBooked = false;
+
+                // 1. فحص حجوزات المواعيد في العيادة عبر كافة الفروع للطبيب
+                $apptQuery = Appointment::whereDate('appointment_date', $date)
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->where('start_time', '<', $slotEnd)
-                    ->where('end_time', '>', $slotStart)
-                    ->exists();
+                    ->where('end_time', '>', $slotStart);
+
+                if ($clinicStaffId && $clinicId) {
+                    $apptQuery->where('clinic_id', $clinicId)->where('clinic_staff_id', $clinicStaffId);
+                } elseif ($branchId) {
+                    $apptQuery->where('branch_id', $branchId)
+                        ->where(function ($q) use ($clinicStaffId) {
+                            $q->where('clinic_staff_id', $clinicStaffId)
+                                ->orWhereNull('clinic_staff_id');
+                        });
+                }
+
+                if ($apptQuery->exists()) {
+                    $isBooked = true;
+                }
+
+                // 2. فحص حجوزات الفيديو النشطة للطبيب (Cross-Clash Prevention)
+                if (! $isBooked && $clinicStaffId && $clinicId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+                    $videoClash = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
+                        ->where('clinic_staff_id', $clinicStaffId)
+                        ->whereDate('call_date', $date)
+                        ->activeSlotLocks()
+                        ->where('start_time', '<', $slotEnd)
+                        ->where('end_time', '>', $slotStart)
+                        ->exists();
+
+                    if ($videoClash) {
+                        $isBooked = true;
+                    }
+                }
 
                 $isPast = $isToday && ($slotStart < $currentTime);
                 $isAvailable = ! $isBooked && ! $isPast;

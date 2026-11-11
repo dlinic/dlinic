@@ -433,14 +433,15 @@ class BookingService
 
             // 🔹 If Online Video Consultation: ALWAYS Time Slots with duration (15 / 30 / 60 min)
             if ($consultationType === 'video_call') {
-                $videoSchedule = \Illuminate\Support\Facades\DB::table('video_calls_schedules')
+                $videoSchedules = \Illuminate\Support\Facades\DB::table('video_calls_schedules')
                     ->where('clinic_id', $clinicId)
                     ->where('is_active', true)
                     ->where('day_of_week', $dayName)
                     ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
-                    ->first();
+                    ->orderBy('start_time')
+                    ->get();
 
-                if (! $videoSchedule) {
+                if ($videoSchedules->isEmpty()) {
                     return [
                         'is_time_slot_enabled' => true,
                         'booking_mode' => 'time_slots',
@@ -450,61 +451,87 @@ class BookingService
                     ];
                 }
 
-                $slotDuration = (int) ($videoSchedule->slot_duration ?? 30);
-                if ($slotDuration <= 0) {
-                    $settingDuration = \Illuminate\Support\Facades\DB::table('clinic_video_settings')
-                        ->where('clinic_id', $clinicId)
-                        ->value('duration_minutes');
-                    $slotDuration = (int) ($settingDuration ?: 30);
-                }
-
-                $startTime = Carbon::parse($targetDate.' '.$videoSchedule->start_time);
-                $endTime = Carbon::parse($targetDate.' '.$videoSchedule->end_time);
-
-                $bookedTimes = \App\Models\Appointment::where('clinic_id', $clinicId)
+                $doctorAppointments = \App\Models\Appointment::where('clinic_id', $clinicId)
+                    ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
                     ->where('appointment_date', $targetDate)
-                    ->where('consultation_type', 'video_call')
-                    ->whereIn('status', ['pending', 'confirmed'])
-                    ->pluck('start_time')
-                    ->map(fn ($t) => substr((string) $t, 0, 5))
-                    ->toArray();
+                    ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
+                    ->get(['start_time', 'end_time']);
+
+                $videoLocks = collect();
+                if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+                    $videoLocks = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
+                        ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
+                        ->whereDate('call_date', $targetDate)
+                        ->activeSlotLocks()
+                        ->get(['start_time', 'end_time']);
+                }
 
                 $morning = [];
                 $evening = [];
-                $curr = clone $startTime;
+                $isToday = ($targetDate === Carbon::today()->format('Y-m-d'));
+                $currentTime = Carbon::now()->format('H:i:s');
 
-                while ($curr->lt($endTime)) {
-                    $slotStart = $curr->format('H:i');
-                    $isAvailable = ! in_array($slotStart, $bookedTimes, true);
-
-                    $displayTime = $curr->format('g:i');
-                    $period = $curr->format('A') === 'AM' ? 'ص' : 'م';
-                    $formattedTime = $displayTime.' '.$period;
-
-                    $slotItem = [
-                        'id' => $slotStart,
-                        'time' => $formattedTime,
-                        'time_24' => $slotStart,
-                        'value' => $slotStart,
-                        'period' => $curr->format('A') === 'AM' ? 'morning' : 'evening',
-                        'is_available' => $isAvailable,
-                        'duration' => $slotDuration,
-                    ];
-
-                    if ($curr->hour < 12) {
-                        $morning[] = $slotItem;
-                    } else {
-                        $evening[] = $slotItem;
+                foreach ($videoSchedules as $videoSchedule) {
+                    $slotDuration = (int) ($videoSchedule->slot_duration ?? 30);
+                    if ($slotDuration <= 0) {
+                        $settingDuration = \Illuminate\Support\Facades\DB::table('clinic_video_settings')
+                            ->where('clinic_id', $clinicId)
+                            ->value('duration_minutes');
+                        $slotDuration = (int) ($settingDuration ?: 30);
                     }
 
-                    $curr->addMinutes($slotDuration);
+                    $startTime = Carbon::parse($targetDate.' '.$videoSchedule->start_time);
+                    $endTime = Carbon::parse($targetDate.' '.$videoSchedule->end_time);
+                    $curr = clone $startTime;
+
+                    while ($curr->copy()->addMinutes($slotDuration)->lte($endTime)) {
+                        $slotStart = $curr->format('H:i');
+                        $slotStartFull = $curr->format('H:i:s');
+                        $slotEndFull = $curr->copy()->addMinutes($slotDuration)->format('H:i:s');
+
+                        $isApptClashing = $doctorAppointments->contains(function ($appt) use ($slotStartFull, $slotEndFull) {
+                            $aStart = date('H:i:s', strtotime($appt->start_time));
+                            $aEnd = date('H:i:s', strtotime($appt->end_time));
+                            return ($slotStartFull < $aEnd) && ($slotEndFull > $aStart);
+                        });
+
+                        $isVideoClashing = $videoLocks->contains(function ($lock) use ($slotStartFull, $slotEndFull) {
+                            $lStart = date('H:i:s', strtotime($lock->start_time));
+                            $lEnd = date('H:i:s', strtotime($lock->end_time));
+                            return ($slotStartFull < $lEnd) && ($slotEndFull > $lStart);
+                        });
+
+                        $isPast = $isToday && ($slotStartFull < $currentTime);
+                        $isAvailable = ! $isApptClashing && ! $isVideoClashing && ! $isPast;
+
+                        $displayTime = $curr->format('g:i');
+                        $period = $curr->format('A') === 'AM' ? 'ص' : 'م';
+                        $formattedTime = $displayTime.' '.$period;
+
+                        $slotItem = [
+                            'id' => $slotStart,
+                            'time' => $formattedTime,
+                            'time_24' => $slotStart,
+                            'value' => $slotStart,
+                            'period' => $curr->format('A') === 'AM' ? 'morning' : 'evening',
+                            'is_available' => $isAvailable,
+                            'duration' => $slotDuration,
+                        ];
+
+                        if ($curr->hour < 12) {
+                            $morning[] = $slotItem;
+                        } else {
+                            $evening[] = $slotItem;
+                        }
+
+                        $curr->addMinutes($slotDuration);
+                    }
                 }
 
                 return [
                     'is_time_slot_enabled' => true,
                     'booking_mode' => 'time_slots',
                     'working_hours' => null,
-                    'slot_duration' => $slotDuration,
                     'morning' => $morning,
                     'evening' => $evening,
                 ];

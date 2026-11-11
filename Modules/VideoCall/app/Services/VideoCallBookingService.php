@@ -142,8 +142,8 @@ class VideoCallBookingService
             ];
         }
 
-        // Lock & check slot availability
-        if (!$this->scheduleService->isSlotAvailable($clinicId, $clinicStaffId, $date, $startTime, $endTime)) {
+        // Lock & check slot availability (excluding this appointment)
+        if (!$this->scheduleService->isSlotAvailable($clinicId, $clinicStaffId, $date, $startTime, $endTime, (int) $appointment->id)) {
             return [
                 'success'     => false,
                 'message'     => 'الموعد المختار غير متاح أو محجوز حالياً.',

@@ -7,6 +7,7 @@ namespace Modules\VideoCall\Services;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\Appointment\Models\Appointment;
 use Modules\VideoCall\Models\VideoCall;
 use Modules\VideoCall\Models\VideoCallSchedule;
 
@@ -80,6 +81,17 @@ class VideoCallScheduleService
             ->activeSlotLocks()
             ->get(['start_time', 'end_time']);
 
+        $existingAppointments = collect();
+        if (class_exists(Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            $existingAppointments = Appointment::where('clinic_id', $clinicId)
+                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->whereDate('appointment_date', $date)
+                ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                ->get(['start_time', 'end_time']);
+        }
+
+        $isToday = ($date === Carbon::today()->format('Y-m-d'));
+        $currentTime = Carbon::now()->format('H:i:s');
         $slots = [];
 
         foreach ($schedules as $schedule) {
@@ -91,13 +103,21 @@ class VideoCallScheduleService
                 $slotStart = $start->format('H:i:s');
                 $slotEnd   = $start->copy()->addMinutes($duration)->format('H:i:s');
 
-                $isClashing = $existingBookings->contains(function ($booking) use ($slotStart, $slotEnd) {
+                $isPast = $isToday && ($slotStart < $currentTime);
+
+                $isVideoClashing = $existingBookings->contains(function ($booking) use ($slotStart, $slotEnd) {
                     $bStart = date('H:i:s', strtotime($booking->start_time));
                     $bEnd   = date('H:i:s', strtotime($booking->end_time));
                     return ($slotStart < $bEnd) && ($slotEnd > $bStart);
                 });
 
-                if (!$isClashing) {
+                $isApptClashing = $existingAppointments->contains(function ($booking) use ($slotStart, $slotEnd) {
+                    $bStart = date('H:i:s', strtotime($booking->start_time));
+                    $bEnd   = date('H:i:s', strtotime($booking->end_time));
+                    return ($slotStart < $bEnd) && ($slotEnd > $bStart);
+                });
+
+                if (!$isVideoClashing && !$isApptClashing && !$isPast) {
                     $slots[] = [
                         'start_time' => substr($slotStart, 0, 5),
                         'end_time'   => substr($slotEnd, 0, 5),
@@ -114,13 +134,31 @@ class VideoCallScheduleService
 
     /**
      * Check if a specific slot is available.
+     * Enforces schedule existence and cross-clash prevention against both video calls and appointments.
      */
-    public function isSlotAvailable(int $clinicId, ?int $clinicStaffId, string $date, string $startTime, string $endTime): bool
+    public function isSlotAvailable(int $clinicId, ?int $clinicStaffId, string $date, string $startTime, string $endTime, ?int $excludeAppointmentId = null): bool
     {
         $formattedStart = date('H:i:s', strtotime($startTime));
         $formattedEnd   = date('H:i:s', strtotime($endTime));
 
-        $clashExists = VideoCall::where('clinic_id', $clinicId)
+        $carbonDate = Carbon::parse($date);
+        $dayName = strtolower($carbonDate->englishDayOfWeek);
+
+        // 1. Must be within doctor's active online schedule
+        $inSchedule = VideoCallSchedule::where('clinic_id', $clinicId)
+            ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->where('day_of_week', $dayName)
+            ->where('is_active', true)
+            ->where('start_time', '<=', $formattedStart)
+            ->where('end_time', '>=', $formattedEnd)
+            ->exists();
+
+        if (!$inSchedule) {
+            return false;
+        }
+
+        // 2. Video Call clashing check
+        $videoClash = VideoCall::where('clinic_id', $clinicId)
             ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->whereDate('call_date', $date)
             ->activeSlotLocks()
@@ -128,6 +166,26 @@ class VideoCallScheduleService
             ->where('end_time', '>', $formattedStart)
             ->exists();
 
-        return !$clashExists;
+        if ($videoClash) {
+            return false;
+        }
+
+        // 3. In-clinic Appointment clashing check
+        if (class_exists(Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            $appointmentClash = Appointment::where('clinic_id', $clinicId)
+                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->when($excludeAppointmentId, fn($q) => $q->where('id', '!=', $excludeAppointmentId))
+                ->whereDate('appointment_date', $date)
+                ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                ->where('start_time', '<', $formattedEnd)
+                ->where('end_time', '>', $formattedStart)
+                ->exists();
+
+            if ($appointmentClash) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
