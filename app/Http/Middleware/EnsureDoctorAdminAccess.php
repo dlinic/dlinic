@@ -174,14 +174,24 @@ class EnsureDoctorAdminAccess
                     abort(403, 'غير مصرح: ليس لديك صلاحية الاطلاع على التقارير المالية والإيرادات.');
                 }
 
-                if ($isPrescriptionsRoute || $isVideoCallsRoute) {
+                if ($isPrescriptionsRoute || $isRefillsRoute || $isVideoCallsRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة مكالمات الفيديو.',
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو.',
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة مكالمات الفيديو.');
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو.');
+                }
+
+                if ($isPatientsRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.');
                 }
 
                 if ($isChatRoute) {
