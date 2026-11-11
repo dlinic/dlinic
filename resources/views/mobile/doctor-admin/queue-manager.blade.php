@@ -144,6 +144,13 @@
                                         <span class="material-symbols-outlined text-[17px]">notifications_active</span>
                                     </button>
 
+                                    <!-- زر تسجيل عدم حضور (No-Show) -->
+                                    @if (!empty($qp['appointment_id']) || !empty($qp['id']))
+                                        <button type="button" onclick="markQueueNoShow('{{ $qp['appointment_id'] ?? $qp['id'] }}', '{{ addslashes($qp['name']) }}')" class="w-8 h-8 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="تسجيل عدم حضور (No-Show)">
+                                            <span class="material-symbols-outlined text-[16px]">person_off</span>
+                                        </button>
+                                    @endif
+
                                     <!-- أيقونة السحب لترتيب الأدوار (Drag Handle) -->
                                     <div class="drag-handle w-8 h-8 rounded-xl bg-clinic-bg-subtle/80 hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border/50 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all shadow-2xs select-none" title="اسحب لإعادة ترتيب الدور">
                                         <span class="material-symbols-outlined text-[18px]">drag_indicator</span>
@@ -408,89 +415,84 @@
             }, 300);
         }
 
-        let nextGeneratedTicket = 16;
-        function submitWalkInPatient() {
+        async function submitWalkInPatient() {
             const name = document.getElementById('walkin-name')?.value?.trim();
-            const phone = document.getElementById('walkin-phone')?.value?.trim() || '01000000000';
-            const age = document.getElementById('walkin-age')?.value?.trim() || '25 سنة';
+            const phone = document.getElementById('walkin-phone')?.value?.trim();
+            const age = document.getElementById('walkin-age')?.value?.trim() || '';
             const service = document.getElementById('walkin-service')?.value || 'كشف عيادة مستعجل';
 
-            if (!name) {
-                if (window.showToast) window.showToast('يرجى كتابة اسم المريض لتسجيل الحجز المباشر ⚠️', 'warning');
+            if (!name || !phone) {
+                if (window.showToast) window.showToast('يرجى كتابة اسم ورقم هاتف المريض لتسجيل الحجز المباشر ⚠️', 'warning');
                 return;
             }
 
-            const ticket = nextGeneratedTicket++;
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-
-            const list = document.getElementById('live-queue-patient-list');
-            if (list) {
-                const newRow = document.createElement('div');
-                newRow.id = `patient-row-${ticket}`;
-                newRow.setAttribute('data-ticket', ticket);
-                newRow.setAttribute('data-status', 'waiting');
-                newRow.className = 'patient-queue-card bg-clinic-card rounded-2xl border border-clinic-border/80 p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-right animate-fadeIn';
-                newRow.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="ticket-badge w-10 h-10 rounded-2xl bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 shadow-2xs font-mono font-black flex items-center justify-center text-xs shrink-0">
-                                #${ticket}
-                            </span>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <h4 class="text-xs font-black text-clinic-text truncate">${name}</h4>
-                                    <span class="bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[9px] font-bold px-1.5 py-0.2 rounded-md">حجز عيادة</span>
-                                </div>
-                                <p class="text-[10px] text-clinic-muted font-bold truncate mt-0.5">${service} • <span class="font-mono text-clinic-primary">${age}</span></p>
-                            </div>
-                        </div>
-                        <div class="status-badge-container shrink-0">
-                            <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-slate-500/10 text-slate-500 dark:text-slate-400 border border-slate-500/20 px-2.5 py-1 rounded-xl">
-                                بالانتظار (جديد)
-                            </span>
-                        </div>
-                    </div>
-                    <div class="pt-2 border-t border-clinic-border/50 flex items-center justify-between text-xs gap-2">
-                        <div class="flex items-center gap-1 text-[11px] text-clinic-muted font-mono font-bold shrink-0">
-                            <span class="material-symbols-outlined text-[14px] text-clinic-primary">schedule</span>
-                            <span>الوصول: ${timeStr}</span>
-                        </div>
-                        <div class="action-buttons-container flex items-center gap-1.5">
-                            <button type="button" onclick="admitPatientToRoom('${ticket}', '${name}')" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="دخول غرفة الكشف">
-                                <span class="material-symbols-outlined text-[17px]">meeting_room</span>
-                            </button>
-                            <button type="button" onclick="sendPatientNotification('${ticket}', '${name}')" class="w-8 h-8 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="إرسال إشعار واهتزاز لهاتف المريض">
-                                <span class="material-symbols-outlined text-[17px]">notifications_active</span>
-                            </button>
-                            <div class="drag-handle w-8 h-8 rounded-xl bg-clinic-bg-subtle/80 hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border/50 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all shadow-2xs select-none" title="اسحب لإعادة ترتيب الدور">
-                                <span class="material-symbols-outlined text-[18px]">drag_indicator</span>
-                            </div>
-                            <a href="tel:${phone}" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border/60 flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0" title="اتصال">
-                                <span class="material-symbols-outlined text-[15px] text-emerald-600">call</span>
-                            </a>
-                        </div>
-                    </div>
-                `;
-                list.appendChild(newRow);
-                initQueueDragAndDrop();
+            const btn = document.querySelector('button[onclick="submitWalkInPatient()"]');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>جارٍ إدراج المريض...</span>`;
             }
 
-            // Reset inputs & close modal
-            document.getElementById('walkin-name').value = '';
-            document.getElementById('walkin-phone').value = '';
-            document.getElementById('walkin-age').value = '';
-            closeWalkInModal();
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
-            // Update badge counts
-            const summaryCountEl = document.getElementById('summary-waiting-count');
-            if (summaryCountEl) {
-                const current = parseInt(summaryCountEl.textContent) || 3;
-                summaryCountEl.textContent = current + 1;
+            try {
+                const response = await fetch('/mobile/doctor-admin/appointments/walk-in', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        patient_name: name,
+                        patient_phone: phone,
+                        notes: `حجز مباشر بالاستقبال (Walk-in) - الخدمة: ${service} | السن: ${age}`
+                    })
+                });
+
+                const res = await response.json();
+
+                if (res.success) {
+                    if (window.showToast) window.showToast(`تم تسجيل حجز Walk-in للمريض (${name}) بنجاح ⚡`, 'success');
+                    closeWalkInModal();
+                    setTimeout(() => window.location.reload(), 600);
+                } else {
+                    if (window.showToast) window.showToast(res.message || 'تعذر إدراج المريض', 'error');
+                }
+            } catch (err) {
+                if (window.showToast) window.showToast('حدث خطأ أثناء حفظ الحجز المباشر.', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">add_task</span><span>إدراج المريض فوراً في طابور اليوم ⚡</span>`;
+                }
             }
+        }
 
-            if (window.showToast) {
-                window.showToast(`تم تسجيل حجز Walk-in للمريض (${name}) برقم تذكرة #${ticket} بنجاح 🎟️`, 'success');
+        async function markQueueNoShow(appointmentId, patientName) {
+            if (!confirm(`هل أنت متأكد من تسجيل المريض "${patientName}" كغائب لم يحضر (No-Show)؟`)) return;
+
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+            try {
+                const response = await fetch(`/mobile/doctor-admin/appointments/${appointmentId}/no-show`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const res = await response.json();
+
+                if (res.success) {
+                    if (window.showToast) window.showToast('تم تسجيل عدم حضور المريض بنجاح', 'info');
+                    setTimeout(() => window.location.reload(), 500);
+                } else {
+                    if (window.showToast) window.showToast(res.message || 'تعذر تسجيل عدم الحضور', 'error');
+                }
+            } catch (e) {
+                if (window.showToast) window.showToast('حدث خطأ أثناء تسجيل عدم الحضور.', 'error');
             }
         }
 

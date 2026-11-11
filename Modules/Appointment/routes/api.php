@@ -69,6 +69,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     Route::get('/v1/appointments/{id}',                [AppointmentController::class, 'show']);
     Route::get('/v1/patient/appointments',             [AppointmentController::class, 'patientAppointments']);
     Route::post('/v1/appointments/{id}/cancel',        [AppointmentController::class, 'cancel']);
+    Route::post('/v1/appointments/{id}/confirm-attendance', [AppointmentController::class, 'confirmAttendance']);
     Route::post('/v1/appointments/{id}/reschedule',    [AppointmentController::class, 'reschedule']);
     Route::post('/v1/appointments/{id}/pay',           [AppointmentController::class, 'pay'])->middleware('throttle:payment-init');
     Route::get('/v1/appointments/{id}/payment-status',  [AppointmentController::class, 'paymentStatus']);

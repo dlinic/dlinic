@@ -1330,6 +1330,91 @@ class DoctorAdminHubController extends Controller
     }
 
     /**
+     * Create an in-clinic walk-in appointment by doctor or receptionist.
+     */
+    public function storeWalkInAppointment(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'patient_name' => 'required|string|max:255',
+            'patient_phone' => 'required|string|max:30',
+            'branch_id' => 'nullable|integer',
+            'service_id' => 'nullable|integer',
+            'clinic_staff_id' => 'nullable|integer',
+            'appointment_date' => 'nullable|date_format:Y-m-d',
+            'start_time' => 'nullable|date_format:H:i',
+            'notes' => 'nullable|string|max:1000',
+            'patient_id' => 'nullable|integer',
+        ]);
+
+        $res = $this->adminHubService->storeWalkInAppointment($validated);
+        $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 201 : 422);
+
+        return response()->json($res, $statusCode);
+    }
+
+    /**
+     * Mark an appointment as No-Show.
+     */
+    public function markAppointmentNoShow(Request $request, int $id): JsonResponse
+    {
+        $res = $this->adminHubService->markAppointmentNoShow($id);
+        $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
+
+        return response()->json($res, $statusCode);
+    }
+
+    /**
+     * Cancel an appointment for emergency reason with patient notification and refund.
+     */
+    public function cancelAppointment(Request $request, int $id): JsonResponse
+    {
+        $reason = $request->input('reason');
+        $res = $this->adminHubService->cancelAppointment($id, $reason);
+        $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
+
+        return response()->json($res, $statusCode);
+    }
+
+    /**
+     * Reschedule an appointment to a new date and time.
+     */
+    public function rescheduleAppointment(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'appointment_date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'nullable|date_format:H:i',
+            'branch_id' => 'nullable|integer',
+        ]);
+
+        $res = $this->adminHubService->rescheduleAppointment($id, $validated);
+        $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
+
+        return response()->json($res, $statusCode);
+    }
+
+    /**
+     * Cancel all appointments for an entire day with preview or execution.
+     */
+    public function cancelDay(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'branch_id' => 'required|integer',
+            'date' => 'required|date_format:Y-m-d',
+            'confirmed' => 'nullable|boolean',
+        ]);
+
+        $branchId = (int) $validated['branch_id'];
+        $date = (string) $validated['date'];
+        $confirmed = (bool) ($validated['confirmed'] ?? false);
+
+        $res = $this->adminHubService->cancelDay($branchId, $date, $confirmed);
+        $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
+
+        return response()->json($res, $statusCode);
+    }
+
+    /**
      * Display clinic calendar and future appointment schedule.
      */
     public function calendar(Request $request): View
