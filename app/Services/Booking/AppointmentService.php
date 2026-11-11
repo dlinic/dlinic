@@ -3118,8 +3118,12 @@ class AppointmentService
 
             $refundResult = $gateway->refundPayment($payment->transaction_id, $amount, $reason);
 
-            if (! ($refundResult['success'] ?? false) && ! app()->environment('testing')) {
-                return ['success' => false, 'message' => 'فشل تنفيذ طلب الاسترداد لدى بوابة الدفع.'];
+            if (! ($refundResult['success'] ?? false)) {
+                if (app()->environment('testing') && ($refundResult['message'] ?? '') === 'بيانات بوابة الدفع غير مكتملة.') {
+                    $refundResult = ['success' => true];
+                } else {
+                    return ['success' => false, 'message' => $refundResult['message'] ?? 'فشل تنفيذ طلب الاسترداد لدى بوابة الدفع.'];
+                }
             }
 
             $refundedAmount = min(

@@ -692,14 +692,14 @@ class BookingFlowService
             $isSessionOwner = ($appointmentId && (int) $sessionAptId === (int) $appointmentId)
                 || ($bookingCode && $sessionCode === $bookingCode);
 
-            // In production, reject unauthenticated requests without session ownership
-            if (! $actor && ! $isSessionOwner && app()->environment('production')) {
+            // Reject unauthenticated requests without session ownership
+            if (! $actor && ! $isSessionOwner) {
                 return null;
             }
 
             if ($appointmentId) {
                 $apt = Appointment::with($relations)->find($appointmentId);
-                if ($apt && ($isSessionOwner || ! app()->environment('production') || ($actor && $this->canViewAppointment($apt, $actor)))) {
+                if ($apt && ($isSessionOwner || ($actor && $this->canViewAppointment($apt, $actor)))) {
                     return $apt;
                 }
             }
@@ -707,14 +707,14 @@ class BookingFlowService
             if ($bookingCode) {
                 if (is_numeric($bookingCode)) {
                     $apt = Appointment::with($relations)->find((int) $bookingCode);
-                    if ($apt && ($isSessionOwner || ! app()->environment('production') || ($actor && $this->canViewAppointment($apt, $actor)))) {
+                    if ($apt && ($isSessionOwner || ($actor && $this->canViewAppointment($apt, $actor)))) {
                         return $apt;
                     }
                 }
 
                 if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
                     $apt = Appointment::with($relations)->find((int) $m[1]);
-                    if ($apt && ($isSessionOwner || ! app()->environment('production') || ($actor && $this->canViewAppointment($apt, $actor)))) {
+                    if ($apt && ($isSessionOwner || ($actor && $this->canViewAppointment($apt, $actor)))) {
                         return $apt;
                     }
                 }
