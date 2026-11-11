@@ -222,6 +222,16 @@ class EnsureDoctorAdminAccess
                     abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.');
                 }
 
+                if ($isBroadcastRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.');
+                }
+
                 if (! app()->environment('production')) {
                     $staff->staff_type = 'doctor';
                     session([

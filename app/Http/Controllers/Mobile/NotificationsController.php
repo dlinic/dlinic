@@ -29,7 +29,7 @@ class NotificationsController extends Controller
             abort(401, 'يجب تسجيل الدخول لعرض التنبيهات.');
         }
 
-        $clinicId = (int) (session('active_clinic_id') ?? $patient->clinic_id ?? 1);
+        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
         $notifications = collect();
 
         if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
@@ -73,20 +73,22 @@ class NotificationsController extends Controller
             return response()->json(['success' => false], 401);
         }
 
+        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+
         MobilePatientNotification::query()
-            ->where('clinic_id', (int) (session('active_clinic_id') ?? $patient->clinic_id ?? 1))
+            ->where('clinic_id', $clinicId)
             ->where('patient_id', $patient->id)
             ->whereNull('read_at')
             ->update(['read_at' => now(), 'updated_at' => now()]);
 
-        return response()->json(['success' => true]);
+        return response()->json(['success' => true, 'message' => 'تم تحديد جميع الإشعارات كمقروءة.']);
     }
 
     public function destroy(Request $request, int $notificationId)
     {
         $this->ownedNotification($request, $notificationId)->delete();
 
-        return response()->json(['success' => true]);
+        return response()->json(['success' => true, 'message' => 'تم حذف الإشعار بنجاح.']);
     }
 
     private function ownedNotification(Request $request, int $notificationId): MobilePatientNotification
@@ -94,8 +96,10 @@ class NotificationsController extends Controller
         $patient = auth('patient')->user() ?? $request->user() ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         abort_unless($patient instanceof Patient, 401);
 
+        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+
         return MobilePatientNotification::query()
-            ->where('clinic_id', (int) (session('active_clinic_id') ?? $patient->clinic_id ?? 1))
+            ->where('clinic_id', $clinicId)
             ->where('patient_id', $patient->id)
             ->whereKey($notificationId)
             ->firstOrFail();

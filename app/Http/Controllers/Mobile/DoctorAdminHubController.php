@@ -1403,9 +1403,10 @@ class DoctorAdminHubController extends Controller
         $notification = $staff->notifications()->where('id', $id)->first();
         if ($notification) {
             $notification->markAsRead();
+            return response()->json(['success' => true]);
         }
 
-        return response()->json(['success' => true]);
+        return response()->json(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
     }
 
     /**
@@ -1438,9 +1439,10 @@ class DoctorAdminHubController extends Controller
         $notification = $staff->notifications()->where('id', $id)->first();
         if ($notification) {
             $notification->delete();
+            return response()->json(['success' => true]);
         }
 
-        return response()->json(['success' => true]);
+        return response()->json(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
     }
 
     /**
