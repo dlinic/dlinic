@@ -298,7 +298,7 @@ class TelehealthController extends Controller
                         $folder = ($msgType === 'voice') ? 'chat/voices' : 'chat/attachments';
                     }
 
-                    $origName = $item['name'] ?: ($msgType === 'voice' ? 'voice-note.webm' : ($msgType === 'video' ? 'video.mp4' : 'attachment.bin'));
+                    $origName = basename(trim((string) ($item['name'] ?: ($msgType === 'voice' ? 'voice-note.webm' : ($msgType === 'video' ? 'video.mp4' : 'attachment.bin')))));
                     $extension = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
 
                     if (! $extension) {
@@ -306,7 +306,7 @@ class TelehealthController extends Controller
                             'image/jpeg', 'image/jpg' => 'jpg',
                             'image/png' => 'png',
                             'image/webp' => 'webp',
-                            'image/gif' => 'gif',
+                            'image/gif' => 'png',
                             'video/mp4' => 'mp4',
                             'video/webm' => 'webm',
                             'video/quicktime' => 'mov',
@@ -320,8 +320,13 @@ class TelehealthController extends Controller
                             'audio/3gpp', 'audio/3gp' => '3gp',
                             'audio/amr' => 'amr',
                             'audio/wav' => 'wav',
-                            default => 'bin',
+                            default => '',
                         };
+                    }
+
+                    $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
+                    if (! in_array($extension, $allowedExtensions, true)) {
+                        return response()->json(['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.'], 422);
                     }
 
                     $storedFileName = \Illuminate\Support\Str::random(40).'.'.$extension;
@@ -329,7 +334,7 @@ class TelehealthController extends Controller
                     \Illuminate\Support\Facades\Storage::disk('public')->put($attachmentPath, $decodedData);
                     \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData);
 
-                    $fileName = $item['name'] ?: $origName;
+                    $fileName = basename(trim((string) ($item['name'] ?: $origName)));
                     $fileSize = $item['size'];
                     if (! $fileSize) {
                         $bytes = strlen($decodedData);

@@ -80,6 +80,9 @@ class EnsureMobilePatientAccess
                     'mobile.booking.reschedule-cancel',
                     'mobile.booking.waitlist',
                     'mobile.store.checkout',
+                    'mobile.telehealth.chat.messages',
+                    'mobile.telehealth.chat.send',
+                    'mobile.telehealth.chat.attachment',
                 ], true)
                 || $request->query->has('appointment_id')
                 || $request->query->has('booking_code')

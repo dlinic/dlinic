@@ -184,6 +184,16 @@ class EnsureDoctorAdminAccess
                     abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة مكالمات الفيديو.');
                 }
 
+                if ($isChatRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.');
+                }
+
                 if (! app()->environment('production')) {
                     $staff->staff_type = 'doctor';
                     session([

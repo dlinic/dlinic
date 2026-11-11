@@ -45,6 +45,14 @@ class ChatController extends Controller
     public function conversations(Request $request): JsonResponse
     {
         $user = $this->resolveUser($request);
+
+        if ($user instanceof ClinicStaff && ! $user->hasPermission('manage_chat')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.',
+            ], 403);
+        }
+
         $paginated = $this->chatService->listConversations($user, $request->integer('per_page', 20));
 
         return response()->json([
@@ -70,6 +78,13 @@ class ChatController extends Controller
     public function start(StartConversationRequest $request): JsonResponse
     {
         $user = $this->resolveUser($request);
+
+        if ($user instanceof ClinicStaff && ! $user->hasPermission('manage_chat')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لبدء محادثات العيادة.',
+            ], 403);
+        }
 
         if ($user instanceof ClinicStaff) {
             $patientId = (int) $request->validated('patient_id');
