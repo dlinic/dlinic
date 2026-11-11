@@ -22,7 +22,12 @@ class DoctorAdminHubService
         }
 
         try {
-            // 0. Explicit X-Clinic-ID header takes highest precedence
+            $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
+            if ($authUser && isset($authUser->clinic_id) && $authUser->clinic) {
+                return $authUser->clinic;
+            }
+
+            // 0. Explicit X-Clinic-ID header takes highest precedence for unauthenticated / guest preview
             $headerClinicId = request()->header('X-Clinic-ID') ?? request()->header('x-clinic-id');
             if ($headerClinicId) {
                 $clinic = Clinic::find($headerClinicId);
@@ -31,11 +36,6 @@ class DoctorAdminHubService
 
                     return $clinic;
                 }
-            }
-
-            $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
-            if ($authUser && isset($authUser->clinic_id) && $authUser->clinic) {
-                return $authUser->clinic;
             }
 
             // 1. Check if a specialty query parameter is explicitly requested (e.g. ?specialty=dentistry or ?specialty=general)

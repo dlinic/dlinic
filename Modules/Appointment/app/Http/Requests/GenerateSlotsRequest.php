@@ -16,9 +16,10 @@ class GenerateSlotsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'branch_id'       => ['required', 'integer', 'exists:branches,id'],
-            'clinic_staff_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
-            'date'            => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'branch_id'         => ['required', 'integer', 'exists:branches,id'],
+            'clinic_staff_id'   => ['nullable', 'integer', 'exists:clinic_staff,id'],
+            'date'              => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'consultation_type' => ['nullable', 'string', 'in:in_clinic,video_call,online,video'],
         ];
     }
 

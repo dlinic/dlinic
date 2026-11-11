@@ -176,6 +176,32 @@ class QueueController extends Controller
         return response()->json($result, $result['status_code'] ?? 200);
     }
 
+    /**
+     * Register a walk-in patient directly into today's queue.
+     *
+     * POST /api/v1/staff/queue/walk-in
+     */
+    public function registerWalkIn(Request $request): JsonResponse
+    {
+        $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+        }
+
+        $validated = $request->validate([
+            'patient_name'    => 'required|string|max:100',
+            'patient_phone'   => 'required|string|max:20',
+            'branch_id'       => 'nullable|integer',
+            'clinic_staff_id' => 'nullable|integer',
+            'service_id'      => 'nullable|integer',
+            'notes'           => 'nullable|string|max:500',
+        ]);
+
+        $result = $this->queueService->registerWalkIn($staff, $validated);
+
+        return response()->json($result, $result['status_code'] ?? 200);
+    }
+
     // =========================================================================
     // Helpers
     // =========================================================================

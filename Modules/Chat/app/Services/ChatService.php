@@ -64,6 +64,10 @@ class ChatService
      */
     public function listConversations(ClinicStaff|Patient $user, int $perPage = 20)
     {
+        if ($user instanceof ClinicStaff && ! $user->hasPermission('manage_chat')) {
+            return ChatConversation::whereRaw('1 = 0')->paginate($perPage);
+        }
+
         $query = ChatConversation::query()
             ->with(['patient:id,name,phone', 'staff:id,name'])
             ->withLastMessage()
@@ -230,7 +234,8 @@ class ChatService
     public function canAccess(ChatConversation $conversation, ClinicStaff|Patient $user): bool
     {
         if ($user instanceof ClinicStaff) {
-            return (int) $conversation->clinic_id === (int) $user->clinic_id;
+            return (int) $conversation->clinic_id === (int) $user->clinic_id
+                && $user->hasPermission('manage_chat');
         }
 
         return (int) $conversation->patient_id === (int) $user->id;
