@@ -102,21 +102,33 @@ class WebRtcSignalingService
      */
     public function endCallSession(VideoCall $videoCall, $actingUser): VideoCall
     {
-        $videoCall->update([
-            'status'      => 'ended',
-            'call_status' => 'completed',
-            'ended_at'    => now(),
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($videoCall, $actingUser) {
+            $videoCall->update([
+                'status'      => 'ended',
+                'call_status' => 'completed',
+                'ended_at'    => now(),
+            ]);
+
+            // Synchronize parent appointment status to completed
+            if ($videoCall->appointment_id) {
+                $appointment = $videoCall->appointment ?? \App\Models\Appointment::find($videoCall->appointment_id);
+                if ($appointment && ! in_array((string) $appointment->status, ['cancelled', 'rejected'], true)) {
+                    $appointment->update(['status' => 'completed']);
+                }
+            }
+
+            $senderType = ($actingUser instanceof ClinicStaff) ? 'doctor' : 'patient';
+            \Modules\VideoCall\Models\VideoCallSignal::create([
+                'clinic_id' => $videoCall->clinic_id,
+                'video_call_id' => $videoCall->id,
+                'sender_type' => $senderType,
+                'sender_id' => (int) $actingUser->id,
+                'type' => 'call-ended',
+                'payload' => ['ended_by' => $senderType],
+            ]);
+        });
 
         $senderType = ($actingUser instanceof ClinicStaff) ? 'doctor' : 'patient';
-        \Modules\VideoCall\Models\VideoCallSignal::create([
-            'clinic_id' => $videoCall->clinic_id,
-            'video_call_id' => $videoCall->id,
-            'sender_type' => $senderType,
-            'sender_id' => (int) $actingUser->id,
-            'type' => 'call-ended',
-            'payload' => ['ended_by' => $senderType],
-        ]);
         try {
             broadcast(new VideoCallSignalingEvent(
                 roomId: $videoCall->room_id,

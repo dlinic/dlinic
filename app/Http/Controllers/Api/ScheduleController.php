@@ -263,9 +263,10 @@ class ScheduleController extends Controller
     public function generateSlots(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'branch_id'       => 'required|integer|exists:branches,id',
-            'clinic_staff_id' => 'nullable|integer|exists:clinic_staff,id',
-            'date'            => 'required|date_format:Y-m-d|after_or_equal:today',
+            'branch_id'         => 'required|integer|exists:branches,id',
+            'clinic_staff_id'   => 'nullable|integer|exists:clinic_staff,id',
+            'date'              => 'required|date_format:Y-m-d|after_or_equal:today',
+            'consultation_type' => 'nullable|string|in:in_clinic,video_call,online,video',
         ]);
 
         if ($validator->fails()) {
@@ -297,7 +298,8 @@ class ScheduleController extends Controller
             ], 403);
         }
 
-        $result = $this->slotService->generateSlots($branchId, $clinicStaffId, $request->date);
+        $consultationType = (string) $request->input('consultation_type', 'in_clinic');
+        $result = $this->slotService->generateSlots($branchId, $clinicStaffId, $request->date, (int) $clinicId, $consultationType);
 
         return response()->json($result);
     }

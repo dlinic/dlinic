@@ -110,6 +110,29 @@ class DoctorAdminHubController extends Controller
         return response()->json($res, $res['status_code'] ?? 200);
     }
 
+    public function queueRegisterWalkIn(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+        if (! $staff) {
+            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+        }
+
+        $validated = $request->validate([
+            'patient_name'    => 'required|string|max:100',
+            'patient_phone'   => 'required|string|max:20',
+            'branch_id'       => 'nullable|integer',
+            'clinic_staff_id' => 'nullable|integer',
+            'service_id'      => 'nullable|integer',
+            'notes'           => 'nullable|string|max:500',
+        ]);
+
+        $queueService = app(\Modules\Appointment\Services\QueueService::class);
+        $res = $queueService->registerWalkIn($staff, $validated);
+
+        return response()->json($res, $res['status_code'] ?? 200);
+    }
+
     public function settings(): View
     {
         $data = $this->adminHubService->getSettingsData();
@@ -782,6 +805,13 @@ class DoctorAdminHubController extends Controller
         $data = $this->adminHubService->getStoreProductsAdminData();
 
         return view('mobile.doctor-admin.store-products', compact('data'));
+    }
+
+    public function storeOrders(): View
+    {
+        $data = $this->adminHubService->getStoreOrdersAdminData();
+
+        return view('mobile.doctor-admin.store-orders', compact('data'));
     }
 
     public function chatInbox(): View

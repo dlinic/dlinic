@@ -18,15 +18,22 @@ class AuthLoginResource extends JsonResource
         $userResource = null;
         if ($this->resource['guard'] === 'staff') {
             $userResource = new ClinicStaffResource($this->resource['user']);
+            if (! empty($this->resource['enabled_feature_ids']) && is_array($this->resource['enabled_feature_ids'])) {
+                $userResource->withEnabledFeatureIds($this->resource['enabled_feature_ids']);
+            }
         } else {
             $userResource = new PatientResource($this->resource['user']);
         }
+
+        $role = $this->resource['guard'] === 'staff'
+            ? ($this->resource['user']?->staff_type ?? 'doctor')
+            : 'patient';
 
         return [
             'success' => true,
             'message' => $this->resource['message'],
             'guard' => $this->resource['guard'],
-            'role' => $this->resource['guard'] === 'staff' ? 'doctor' : 'patient',
+            'role' => $role,
             'clinic_id' => $this->resource['clinic_id'] ?? $this->resource['user']?->clinic_id,
             'token' => $this->resource['token'],
             'is_new_patient' => $this->resource['is_new_patient'] ?? false,

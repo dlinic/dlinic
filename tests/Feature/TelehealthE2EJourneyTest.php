@@ -399,4 +399,196 @@ class TelehealthE2EJourneyTest extends TestCase
         $response->assertSee('الاستشارات الطبية المرئية (فيديو)');
         $response->assertSee('حجز موعد كشف أونلاين جديد');
     }
+
+    /**
+     * المسار الثامن: دورة حياة الجلسة (بدء الكشف، إنهاؤه، والتحديث الذري لحالة الموعد)
+     */
+    public function test_call_session_lifecycle_from_start_to_end_and_appointment_completion(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'consultation_type' => 'video_call',
+            'appointment_date' => Carbon::now()->format('Y-m-d'),
+            'start_time' => Carbon::now()->subMinutes(2)->format('H:i:s'),
+            'end_time' => Carbon::now()->addMinutes(28)->format('H:i:s'),
+            'status' => 'confirmed',
+            'amount' => 350.00,
+        ]);
+
+        $videoCall = VideoCall::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'appointment_id' => $appointment->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'patient_id' => $this->patient->id,
+            'room_id' => 'room_lifecycle_'.uniqid(),
+            'status' => 'scheduled',
+            'call_status' => 'confirmed',
+            'scheduled_start_at' => now()->subMinutes(2),
+            'scheduled_end_at' => now()->addMinutes(28),
+        ]);
+
+        // 1. بدء جلسة المكالمة من قبل الطبيب
+        Sanctum::actingAs($this->doctorStaff, ['*']);
+        $startResponse = $this->withHeaders(['X-Clinic-ID' => $this->clinicWithVideo->id])
+            ->postJson('/api/v1/video-calls/'.$videoCall->id.'/start');
+
+        $startResponse->assertOk()
+            ->assertJsonPath('success', true);
+
+        $videoCall->refresh();
+        $this->assertSame('ongoing', $videoCall->status);
+        $this->assertNotNull($videoCall->started_at);
+
+        // 2. إنهاء جلسة المكالمة
+        $endResponse = $this->withHeaders(['X-Clinic-ID' => $this->clinicWithVideo->id])
+            ->postJson('/api/v1/video-calls/'.$videoCall->id.'/end');
+
+        $endResponse->assertOk()
+            ->assertJsonPath('success', true);
+
+        $videoCall->refresh();
+        $appointment->refresh();
+
+        // التحقق من الانتقال الذري للحالة إلى مكتمل
+        $this->assertSame('ended', $videoCall->status);
+        $this->assertSame('completed', $videoCall->call_status);
+        $this->assertNotNull($videoCall->ended_at);
+        $this->assertSame('completed', $appointment->status);
+    }
+
+    /**
+     * المسار التاسع: قيام الطبيب بإصدار روشتة وتوصية طبية إلكترونية فور انتهاء المكالمة
+     */
+    public function test_doctor_issues_prescription_linked_to_video_consultation(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'consultation_type' => 'video_call',
+            'appointment_date' => Carbon::now()->format('Y-m-d'),
+            'start_time' => Carbon::now()->subMinutes(10)->format('H:i:s'),
+            'end_time' => Carbon::now()->addMinutes(20)->format('H:i:s'),
+            'status' => 'confirmed',
+            'amount' => 350.00,
+        ]);
+
+        $videoCall = VideoCall::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'appointment_id' => $appointment->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'patient_id' => $this->patient->id,
+            'room_id' => 'room_rx_'.uniqid(),
+            'status' => 'ongoing',
+            'call_status' => 'confirmed',
+            'scheduled_start_at' => now()->subMinutes(10),
+            'scheduled_end_at' => now()->addMinutes(20),
+        ]);
+
+        $response = $this->actingAs($this->doctorStaff, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinicWithVideo->id,
+                'active_doctor_id' => $this->doctorStaff->id,
+            ])
+            ->postJson(route('mobile.doctor-admin.video-calls.prescription', ['id' => $videoCall->id]), [
+                'title' => 'التهاب حاد في الحلق والشعب الهوائية',
+                'recommendations' => 'شرب السوائل الدافئة والراحة التامة لمدة 3 أيام مع فحص الحرارة يومياً.',
+                'medications' => [
+                    [
+                        'name' => 'أوجمنتين 1 جم',
+                        'dose' => 'قرص كل 12 ساعة بعد الأكل',
+                        'instructions' => 'لمدة 7 أيام متواصلة',
+                    ],
+                    [
+                        'name' => 'بنادول إكسترا',
+                        'dose' => 'قرص عند اللزوم (أقصى جرعة 6 أقراص يومياً)',
+                        'instructions' => 'لتسكين الألم وخفض الحرارة',
+                    ],
+                ],
+                'is_refillable' => false,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true);
+
+        // التحقق من إنشاء الروشتة وربطها بالمكالمة والموعد
+        $this->assertDatabaseHas('prescriptions', [
+            'clinic_id' => $this->clinicWithVideo->id,
+            'patient_id' => $this->patient->id,
+            'doctor_id' => $this->doctorStaff->id,
+            'video_call_id' => $videoCall->id,
+            'appointment_id' => $appointment->id,
+            'title' => 'التهاب حاد في الحلق والشعب الهوائية',
+        ]);
+
+        $videoCall->refresh();
+        $this->assertSame('completed', $videoCall->call_status);
+    }
+
+    /**
+     * المسار العاشر: استعراض المريض للروشتة الإلكترونية والأدوية في أرشيف الروشتات
+     */
+    public function test_patient_views_post_call_prescription_in_prescriptions_archive(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'consultation_type' => 'video_call',
+            'appointment_date' => Carbon::now()->format('Y-m-d'),
+            'start_time' => Carbon::now()->format('H:i:s'),
+            'end_time' => Carbon::now()->addMinutes(30)->format('H:i:s'),
+            'status' => 'completed',
+            'amount' => 350.00,
+        ]);
+
+        $videoCall = VideoCall::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'appointment_id' => $appointment->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'patient_id' => $this->patient->id,
+            'room_id' => 'room_archive_'.uniqid(),
+            'status' => 'ended',
+            'call_status' => 'completed',
+        ]);
+
+        \Modules\Patient\Models\Prescription::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'patient_id' => $this->patient->id,
+            'doctor_id' => $this->doctorStaff->id,
+            'appointment_id' => $appointment->id,
+            'video_call_id' => $videoCall->id,
+            'title' => 'متابعة ما بعد استشارة الفيديو',
+            'prescription_date' => now()->toDateString(),
+            'notes' => json_encode([
+                'recommendations' => 'متابعة قياس ضغط الدم يومياً',
+                'medications' => [
+                    [
+                        'name' => 'كونكور 5 مجم',
+                        'dose' => 'قرص صباحاً على الريق',
+                        'instructions' => 'يومياً بانتظام',
+                    ],
+                ],
+                'source' => 'telehealth_video_call',
+            ], JSON_UNESCAPED_UNICODE),
+            'file_name' => 'prescription.pdf',
+            'file_path' => 'prescriptions/test.pdf',
+            'is_refillable' => false,
+        ]);
+
+        $response = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinicWithVideo->id])
+            ->get(route('mobile.profile.prescriptions'));
+
+        $response->assertOk();
+        $response->assertSee('متابعة ما بعد استشارة الفيديو');
+        $response->assertSee('كونكور 5 مجم');
+        $response->assertSee('قرص صباحاً على الريق');
+        $response->assertSee('د. سارة أحمد حسن');
+    }
 }

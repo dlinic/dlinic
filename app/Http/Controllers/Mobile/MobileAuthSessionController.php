@@ -73,12 +73,17 @@ class MobileAuthSessionController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->forget(['active_doctor_id', 'active_staff_id', 'patient_id']);
         $request->session()->put([
             MobileBrowserSession::GUARD_KEY => $data['user_type'],
             MobileBrowserSession::TOKEN_ID_KEY => (int) $token->getKey(),
             MobileBrowserSession::CLINIC_ID_KEY => (int) $clinic->id,
             'active_clinic_id' => (int) $clinic->id,
         ]);
+        if ($data['user_type'] === 'staff') {
+            $request->session()->put('active_doctor_id', (int) $user->id);
+            $request->session()->put('active_staff_id', (int) $user->id);
+        }
         $user->withAccessToken($token);
         auth($data['user_type'])->setUser($user);
 

@@ -245,7 +245,8 @@ class ScheduleController extends Controller
             ], 403);
         }
 
-        $result = $this->slotService->generateSlots($branchId, $clinicStaffId, $request->validated('date'), (int) $clinicId);
+        $consultationType = (string) ($request->validated('consultation_type') ?? $request->input('consultation_type', 'in_clinic'));
+        $result = $this->slotService->generateSlots($branchId, $clinicStaffId, $request->validated('date'), (int) $clinicId, $consultationType);
 
         $status = (isset($result['success']) && !$result['success']) ? 422 : 200;
 
@@ -260,9 +261,10 @@ class ScheduleController extends Controller
     public function getCalendarDays(Request $request): JsonResponse
     {
         $request->validate([
-            'branch_id'       => ['nullable', 'integer', 'exists:branches,id'],
-            'clinic_staff_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
-            'days_count'      => ['nullable', 'integer', 'min:1', 'max:90'],
+            'branch_id'         => ['nullable', 'integer', 'exists:branches,id'],
+            'clinic_staff_id'   => ['nullable', 'integer', 'exists:clinic_staff,id'],
+            'days_count'        => ['nullable', 'integer', 'min:1', 'max:90'],
+            'consultation_type' => ['nullable', 'string', 'in:in_clinic,video_call,online,video'],
         ]);
 
         $clinicId      = $this->resolveClinicId($request);
@@ -287,17 +289,41 @@ class ScheduleController extends Controller
 
         $totalDays = $request->input('days_count') ? (int) $request->input('days_count') : ($bookingWindowDays ?? 30);
 
-        // Fetch active schedules for doctor
-        $schedules = Schedule::where('branch_id', $branchId)
-            ->where('is_active', true)
-            ->when($clinicStaffId, function ($q) use ($clinicStaffId) {
-                $q->where(function ($sub) use ($clinicStaffId) {
-                    $sub->where('clinic_staff_id', $clinicStaffId)->orWhereNull('clinic_staff_id');
-                });
-            })
-            ->get();
+        $consultationType = (string) $request->input('consultation_type', 'in_clinic');
+        $isVideo = in_array($consultationType, ['video_call', 'video', 'online'], true);
 
-        $activeDays = $schedules->pluck('day_of_week')->map(fn($d) => strtolower(trim((string)$d)))->unique()->toArray();
+        if ($isVideo && \Illuminate\Support\Facades\Schema::hasTable('video_calls_schedules')) {
+            $videoQuery = \Illuminate\Support\Facades\DB::table('video_calls_schedules')
+                ->where('clinic_id', $clinicId)
+                ->where('is_active', true);
+
+            if ($clinicStaffId) {
+                $hasDocSched = (clone $videoQuery)->where('clinic_staff_id', $clinicStaffId)->exists();
+                if ($hasDocSched) {
+                    $videoQuery->where('clinic_staff_id', $clinicStaffId);
+                }
+            }
+
+            $activeDays = $videoQuery
+                ->pluck('day_of_week')
+                ->map(fn($d) => strtolower(trim((string)$d)))
+                ->unique()
+                ->values()
+                ->toArray();
+            $schedules = collect();
+        } else {
+            // Fetch active schedules for doctor
+            $schedules = Schedule::where('branch_id', $branchId)
+                ->where('is_active', true)
+                ->when($clinicStaffId, function ($q) use ($clinicStaffId) {
+                    $q->where(function ($sub) use ($clinicStaffId) {
+                        $sub->where('clinic_staff_id', $clinicStaffId)->orWhereNull('clinic_staff_id');
+                    });
+                })
+                ->get();
+
+            $activeDays = $schedules->pluck('day_of_week')->map(fn($d) => strtolower(trim((string)$d)))->unique()->toArray();
+        }
 
         $today = Carbon::today();
         $arabicDays = [

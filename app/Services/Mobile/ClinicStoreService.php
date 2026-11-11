@@ -112,7 +112,8 @@ class ClinicStoreService
                 'id' => $product->id,
                 'name' => $product->name,
                 'price' => (float) $product->price,
-                'quantity' => min((int) $product->stock, min(20, max(1, (int) ($cart[$product->id] ?? 1)))),
+                'quantity' => min(20, max(1, (int) ($cart[$product->id] ?? 1))),
+                'available_stock' => (int) $product->stock,
                 'image' => $product->image,
             ])->filter(fn ($item) => $item['quantity'] > 0)->values()->all();
     }
@@ -226,8 +227,14 @@ class ClinicStoreService
         if (! $patient || ! $orderId) {
             return [];
         }
-        $order = StoreOrder::with('items')->where('clinic_id', $clinic->id)->where('patient_id', $patient->id)
-            ->where('order_number', $orderId)->first();
+        $order = StoreOrder::with('items')
+            ->where('clinic_id', $clinic->id)
+            ->where('patient_id', $patient->id)
+            ->where(function ($query) use ($orderId) {
+                $query->where('order_number', $orderId)
+                    ->orWhere('id', is_numeric($orderId) ? (int) $orderId : 0);
+            })
+            ->first();
         return $order ? $this->formatOrder($order, $clinic) : [];
     }
 
@@ -331,14 +338,32 @@ class ClinicStoreService
         if (str_contains($name, 'حرارة') || str_contains($name, 'ميزان')) {
             return '/images/store/thermometer.svg';
         }
-        if (str_contains($name, 'ضغط') || str_contains($name, 'جهاز')) {
+        if (str_contains($name, 'سكر') || str_contains($name, 'جلوكوز')) {
+            return '/images/store/glucose-meter.svg';
+        }
+        if (str_contains($name, 'استنشاق') || str_contains($name, 'نيبولايزر') || str_contains($name, 'بخار')) {
+            return '/images/store/nebulizer.svg';
+        }
+        if (str_contains($name, 'أكسجين') || str_contains($name, 'نبض') || str_contains($name, 'أوكسيميتر')) {
+            return '/images/store/pulse-oximeter.svg';
+        }
+        if (str_contains($name, 'ضغط')) {
             return '/images/store/blood-pressure.svg';
+        }
+        if (str_contains($name, 'بشرة') || str_contains($name, 'ترطيب') || str_contains($category, 'بشرة') || str_contains($category, 'جلدية')) {
+            return '/images/store/skin-care.svg';
+        }
+        if (str_contains($name, 'طفل') || str_contains($name, 'رضيع') || str_contains($category, 'أطفال') || str_contains($category, 'أم')) {
+            return '/images/store/baby-care.svg';
         }
         if (str_contains($name, 'إسعافات') || str_contains($name, 'حقيبة') || str_contains($category, 'مستلزمات')) {
             return '/images/store/first-aid.svg';
         }
         if (str_contains($name, 'فيتامين') || str_contains($category, 'مكملات')) {
             return '/images/store/vitamins.svg';
+        }
+        if (str_contains($name, 'جهاز')) {
+            return '/images/store/blood-pressure.svg';
         }
 
         return '/images/store/medical-supplies.svg';

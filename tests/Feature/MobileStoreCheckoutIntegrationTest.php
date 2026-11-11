@@ -62,6 +62,16 @@ class MobileStoreCheckoutIntegrationTest extends TestCase
             'is_active' => true,
         ]);
 
+        $storeFeature = \App\Models\Feature::firstOrCreate(
+            ['key' => 'clinic-store'],
+            ['name' => 'متجر العيادة والمستلزمات الطبية', 'price' => 100, 'price_type' => 'monthly', 'is_active' => true]
+        );
+
+        \App\Models\ClinicFeature::updateOrCreate(
+            ['clinic_id' => $clinic->id, 'feature_id' => $storeFeature->id],
+            ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
+        );
+
         $this->actingAs($patient, 'patient')
             ->postJson('/mobile/store/cart/items', [
                 'clinic_id' => $clinic->id,

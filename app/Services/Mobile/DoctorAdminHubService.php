@@ -22,7 +22,12 @@ class DoctorAdminHubService
         }
 
         try {
-            // 0. Explicit X-Clinic-ID header takes highest precedence
+            $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
+            if ($authUser && isset($authUser->clinic_id) && $authUser->clinic) {
+                return $authUser->clinic;
+            }
+
+            // 0. Explicit X-Clinic-ID header takes highest precedence for unauthenticated / guest preview
             $headerClinicId = request()->header('X-Clinic-ID') ?? request()->header('x-clinic-id');
             if ($headerClinicId) {
                 $clinic = Clinic::find($headerClinicId);
@@ -31,11 +36,6 @@ class DoctorAdminHubService
 
                     return $clinic;
                 }
-            }
-
-            $authUser = request()->user() ?? (auth()->guard('staff')->check() ? auth()->guard('staff')->user() : null);
-            if ($authUser && isset($authUser->clinic_id) && $authUser->clinic) {
-                return $authUser->clinic;
             }
 
             // 1. Check if a specialty query parameter is explicitly requested (e.g. ?specialty=dentistry or ?specialty=general)
@@ -1704,6 +1704,14 @@ HTML;
                 'call_status' => 'completed',
                 'ended_at' => $videoCall->ended_at ?: now(),
             ]);
+
+            // Synchronize parent appointment status to completed
+            if ($videoCall->appointment_id) {
+                $appointment = $videoCall->appointment ?? \App\Models\Appointment::find($videoCall->appointment_id);
+                if ($appointment && ! in_array((string) $appointment->status, ['cancelled', 'rejected'], true)) {
+                    $appointment->update(['status' => 'completed']);
+                }
+            }
 
             // Send notification to patient
             if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
@@ -3765,7 +3773,9 @@ HTML;
                 ->where('clinic_id', $clinic->id)->latest()->limit(100)->get()
                 ->map(fn ($order) => [
                     'id' => $order->order_number,
+                    'db_id' => $order->id,
                     'customer' => $order->customer_name,
+                    'phone' => $order->customer_phone,
                     'items' => $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->implode('، '),
                     'total' => number_format((float) $order->total, 2).' ج.م',
                     'status' => match ($order->status) {
@@ -3774,6 +3784,7 @@ HTML;
                     },
                     'status_key' => $order->status,
                     'address' => $order->delivery_address,
+                    'date' => $order->created_at?->diffForHumans() ?? 'اليوم',
                 ])->values()->all();
 
             return ['pending_orders' => count(array_filter($orders, fn ($order) => in_array($order['status_key'], ['pending', 'confirmed', 'preparing'], true))), 'orders' => $orders];
@@ -5307,7 +5318,13 @@ HTML;
             ];
             $order = \Illuminate\Support\Facades\DB::connection('tenant')->transaction(function () use ($clinic, $orderId, $status, $transitions) {
                 $order = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()->with('items')
-                    ->where('clinic_id', $clinic->id)->where('order_number', $orderId)->lockForUpdate()->first();
+                    ->where('clinic_id', $clinic->id)
+                    ->where(function ($query) use ($orderId) {
+                        $query->where('order_number', $orderId)
+                            ->orWhere('id', is_numeric($orderId) ? (int) $orderId : 0);
+                    })
+                    ->lockForUpdate()
+                    ->first();
                 if (! $order) {
                     return null;
                 }

@@ -21,7 +21,7 @@ class PatientLoginRequest extends FormRequest
             'password' => ['required', 'string'],
             'clinic_id' => $this->clinicIdRule(),
             'device_token' => ['nullable', 'string'],
-            'platform' => ['nullable', 'string'],
+            'platform' => ['nullable', 'string', 'in:android,ios'],
             'remember_me' => ['nullable', 'boolean'],
             'locale' => ['nullable', 'string', 'in:ar,en'],
             'theme_mode' => ['nullable', 'string', 'in:light,dark'],
@@ -39,6 +39,7 @@ class PatientLoginRequest extends FormRequest
             'password.string' => $isEn ? 'Password must be a string.' : 'كلمة المرور يجب أن تكون نصاً.',
             'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
             'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : 'العيادة المحددة غير موجودة.',
+            'platform.in' => $isEn ? 'Invalid device platform.' : 'نوع منصة الجهاز غير صالح.',
             'remember_me.boolean' => $isEn ? 'Remember me must be true or false.' : 'قيمة تذكرني يجب أن تكون صواباً أو خطأ.',
         ];
     }
