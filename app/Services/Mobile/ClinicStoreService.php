@@ -193,6 +193,7 @@ class ClinicStoreService
                 'customer_name' => trim((string) $data['customer_name']),
                 'customer_phone' => trim((string) $data['customer_phone']),
                 'delivery_address' => trim((string) $data['delivery_address']),
+                'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
                 'subtotal' => $subtotal,
                 'shipping' => 0,
                 'total' => $subtotal,
@@ -217,6 +218,50 @@ class ClinicStoreService
         });
 
         session()->forget($this->sessionKey('cart', (int) $clinic->id));
+        return $this->formatOrder($order, $clinic);
+    }
+
+    public function cancelOrder(string|int $orderId, ?int $clinicId = null): array
+    {
+        $clinic = $this->resolveClinic($clinicId);
+        $patient = $this->currentPatient();
+        abort_unless($patient && (int) $patient->clinic_id === (int) $clinic->id, 401, 'سجّل الدخول لإلغاء الطلب.');
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
+            abort(404, 'الطلب غير موجود.');
+        }
+
+        $order = DB::transaction(function () use ($clinic, $patient, $orderId) {
+            $order = StoreOrder::withoutGlobalScopes()->with('items')
+                ->where('clinic_id', $clinic->id)
+                ->where('patient_id', $patient->id)
+                ->where(function ($query) use ($orderId) {
+                    $query->where('order_number', (string) $orderId)
+                        ->orWhere('id', is_numeric($orderId) ? (int) $orderId : 0);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($order, 404, 'الطلب غير موجود أو لا تملك صلاحية الوصول إليه.');
+
+            if ($order->status !== 'pending') {
+                abort(422, 'لا يمكن إلغاء الطلب بعد بدء تجهيزه أو بعد تسليمه.');
+            }
+
+            foreach ($order->items as $item) {
+                if ($item->product_id) {
+                    StoreProduct::withoutGlobalScopes()
+                        ->where('clinic_id', $clinic->id)
+                        ->whereKey($item->product_id)
+                        ->increment('stock', $item->quantity);
+                }
+            }
+
+            $order->update(['status' => 'cancelled']);
+
+            return $order->fresh('items');
+        });
+
         return $this->formatOrder($order, $clinic);
     }
 
@@ -409,6 +454,7 @@ class ClinicStoreService
             'courier_name' => null,
             'courier_phone' => null,
             'delivery_address' => $order->delivery_address,
+            'notes' => $order->notes,
             'customer_name' => $order->customer_name,
             'customer_phone' => $order->customer_phone,
             'payment_method' => 'الدفع عند الاستلام',

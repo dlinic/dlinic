@@ -60,11 +60,23 @@ class MobileDeviceTokenController extends Controller
             'device_token' => ['required', 'string', 'max:500'],
         ]);
 
-        DeviceToken::where('token', $validated['device_token'])->delete();
+        $user = auth('patient')->user()
+            ?? auth('staff')->user()
+            ?? auth('sanctum')->user()
+            ?? auth('web')->user()
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request)
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff($request)
+            ?? $request->user();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'تم حذف توكن الجهاز بنجاح.',
-        ]);
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'المستخدم غير مسجل الدخول.',
+            ], 401);
+        }
+
+        $res = $this->authService->removeDeviceToken($user, $validated['device_token']);
+
+        return response()->json($res, $res['status_code'] ?? 200);
     }
 }

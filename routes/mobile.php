@@ -258,6 +258,9 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::get('/profile/lab-reports', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'labReports'])->name('profile.lab-reports');
     Route::post('/profile/lab-reports/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadLabReport'])->name('profile.lab-reports.upload');
     Route::get('/profile/diet-instructions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'dietInstructions'])->name('profile.diet-instructions');
+    Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'familyMembers'])->name('profile.family-members');
+    Route::post('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addFamilyMember'])->name('profile.family-members.store');
+    Route::delete('/profile/family-members/{id}', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'removeFamilyMember'])->whereNumber('id')->name('profile.family-members.destroy');
     Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
     Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
     Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
@@ -329,6 +332,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
             Route::post('/store/reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'saveReview'])->name('store.reviews.store');
             Route::post('/store/checkout', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'checkout'])->name('store.checkout');
             Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
+            Route::post('/store/orders/{orderId}/cancel', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cancelOrder'])->name('store.order.cancel');
             Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
             Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
         });

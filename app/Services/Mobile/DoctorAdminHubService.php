@@ -3821,39 +3821,10 @@ HTML;
             return ['pending_orders' => count(array_filter($orders, fn ($order) => in_array($order['status_key'], ['pending', 'confirmed', 'preparing'], true))), 'orders' => $orders];
         }
 
-        $capabilities = $this->getClinicCapabilities();
-        $isPediatric = $capabilities['is_pediatric'];
-        $specialtySlug = $capabilities['specialty_slug'];
-
-        if ($isPediatric) {
-            $defaultOrders = [
-                ['id' => 'ORD-9482', 'customer' => 'أم آدم (ندى أحمد)', 'items' => 'جهاز نيبولايزر محمول + في-دروب', 'total' => '1,495 ج.م', 'status' => 'خرج للشحن', 'status_key' => 'shipping', 'address' => 'مدينة نصر - الحي السابع'],
-                ['id' => 'ORD-9480', 'customer' => 'أم مريم (سلوى كريم)', 'items' => 'محلول جفاف + ترمومتر رقمي', 'total' => '685 ج.م', 'status' => 'قيد التجهيز', 'status_key' => 'preparing', 'address' => 'التجمع الخامس - حي اللوتس'],
-                ['id' => 'ORD-9475', 'customer' => 'أم فريدة (سارة عاطف)', 'items' => 'فيتامين د3 Vi-Drop + قطارة سيليكون', 'total' => '115 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'المعادي - دجلة'],
-                ['id' => 'ORD-9471', 'customer' => 'م. حسام الدين عبد الله', 'items' => 'جهاز قياس حرارة رقمي بالأشعة', 'total' => '650 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'الشروق - الحي الثاني'],
-            ];
-        } elseif (in_array($specialtySlug, ['dental', 'dentistry'])) {
-            $defaultOrders = [
-                ['id' => 'ORD-9482', 'customer' => 'أحمد منصور فاروق', 'items' => 'خيط مائي للأسنان + غسول كلورهيكسيدين', 'total' => '1,935 ج.م', 'status' => 'خرج للشحن', 'status_key' => 'shipping', 'address' => 'مدينة نصر - الحي السابع'],
-                ['id' => 'ORD-9480', 'customer' => 'منى عبد العزيز السيد', 'items' => 'فرشاة سونيك كهربائية + معجون طبي', 'total' => '1,410 ج.م', 'status' => 'قيد التجهيز', 'status_key' => 'preparing', 'address' => 'التجمع الخامس - حي اللوتس'],
-                ['id' => 'ORD-9475', 'customer' => 'كريم ممدوح الشريف', 'items' => 'معجون أسنان طبي Enamel Repair (عبوتين)', 'total' => '320 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'المعادي - دجلة'],
-                ['id' => 'ORD-9471', 'customer' => 'م. حسام الدين عبد الله', 'items' => 'فرشاة أسنان سونيك احترافية', 'total' => '1,250 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'الشروق - الحي الثاني'],
-            ];
-        } else {
-            $defaultOrders = [
-                ['id' => 'ORD-9482', 'customer' => 'عصام الدين توفيق', 'items' => 'جهاز قياس ضغط دم رقمي + شرائط سكر', 'total' => '2,100 ج.م', 'status' => 'خرج للشحن', 'status_key' => 'shipping', 'address' => 'مدينة نصر - الحي السابع'],
-                ['id' => 'ORD-9480', 'customer' => 'نجلاء محمود حسني', 'items' => 'جهاز قياس السكر الذكي + فيتامين د3', 'total' => '770 ج.م', 'status' => 'قيد التجهيز', 'status_key' => 'preparing', 'address' => 'التجمع الخامس - حي اللوتس'],
-                ['id' => 'ORD-9475', 'customer' => 'سعد عاطف رضوان', 'items' => 'مكمل فيتامين د3 تركيز 50,000 وحدة', 'total' => '120 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'المعادي - دجلة'],
-                ['id' => 'ORD-9471', 'customer' => 'م. حسام الدين عبد الله', 'items' => 'ترمومتر رقمي دقيق سريع القراءة', 'total' => '180 ج.م', 'status' => 'تم التسليم', 'status_key' => 'delivered', 'address' => 'الشروق - الحي الثاني'],
-            ];
-        }
-
-        $default = [
-            'pending_orders' => 2,
-            'orders' => $defaultOrders,
+        return [
+            'pending_orders' => 0,
+            'orders' => [],
         ];
-
-        return $this->getClinicState($this->getStoreOrdersStorageKey(), $default);
     }
 
     public function getChatInboxData(): array
@@ -5353,7 +5324,7 @@ HTML;
                 'delivered' => [],
                 'cancelled' => [],
             ];
-            $order = \Illuminate\Support\Facades\DB::connection('tenant')->transaction(function () use ($clinic, $orderId, $status, $transitions) {
+            $order = \Illuminate\Support\Facades\DB::transaction(function () use ($clinic, $orderId, $status, $transitions) {
                 $order = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()->with('items')
                     ->where('clinic_id', $clinic->id)
                     ->where(function ($query) use ($orderId) {
@@ -5391,57 +5362,10 @@ HTML;
             return ['success' => true, 'message' => "تم تحديث حالة الطلب {$orderId}.", 'order' => $order->toArray()];
         }
 
-        $data = $this->getStoreOrdersAdminData();
-        $found = false;
-
-        foreach ($data['orders'] as &$ord) {
-            if ($ord['id'] === $orderId) {
-                $ord['status_key'] = $status;
-                $ord['status'] = match ($status) {
-                    'delivered' => 'تم التسليم',
-                    'shipping' => 'خرج للشحن',
-                    'cancelled' => 'ملغي',
-                    default => 'قيد التجهيز',
-                };
-                $found = true;
-                break;
-            }
-        }
-
-        if (! $found) {
-            return [
-                'success' => false,
-                'message' => "طلب المتجر رقم {$orderId} غير موجود أو تم حذفه مسبقاً.",
-                'error_code' => 404,
-            ];
-        }
-
-        $this->setClinicState($this->getStoreOrdersStorageKey(), $data);
-
-        // Sync with patient session orders if active
-        $patientOrders = session()->get('clinic_store_orders', []);
-        foreach ($patientOrders as &$pOrd) {
-            if ($pOrd['id'] === $orderId) {
-                $pOrd['status'] = match ($status) {
-                    'delivered' => 'تم التسليم',
-                    'shipping' => 'خرج للشحن',
-                    'cancelled' => 'ملغي',
-                    default => 'قيد التجهيز',
-                };
-                break;
-            }
-        }
-        session()->put('clinic_store_orders', $patientOrders);
-
-        $this->logAction(
-            'store_order_updated',
-            "تحديث حالة شحنة المتجر رقم {$orderId} إلى '{$status}'."
-        );
-
         return [
-            'success' => true,
-            'message' => "تم تحديث حالة الشحنة {$orderId} بنجاح 📦",
-            'data' => $data,
+            'success' => false,
+            'message' => "طلب المتجر رقم {$orderId} غير موجود أو تم حذفه مسبقاً.",
+            'error_code' => 404,
         ];
     }
 
@@ -6985,6 +6909,20 @@ HTML;
                 'date' => isset($r['created_at']) ? \Carbon\Carbon::parse($r['created_at'])->translatedFormat('d F H:i') : '',
             ]);
 
+        $familyMembers = \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+            ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $clinicId)
+                ->where('patient_id', $patient->id)
+                ->get()
+                ->map(fn ($m) => [
+                    'id' => $m->id,
+                    'name' => $m->name,
+                    'relationship' => $m->relationship ?: 'تابع',
+                    'age' => $m->age !== null ? $m->age . ' سنة' : 'غير مسجل',
+                    'blood_type' => $m->blood_type,
+                    'medical_notes' => $m->medical_notes,
+                ])->values()->all()
+            : [];
+
         return [
             'success' => true,
             'status_code' => 200,
@@ -7010,12 +6948,14 @@ HTML;
             'lab_reports' => $labReports,
             'blood_pressure_readings' => $bpReadings,
             'care_instructions' => is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [],
+            'family_members' => $familyMembers,
             'stats' => [
                 'total_visits' => $appointments->count(),
                 'completed_visits' => $appointments->where('status', 'completed')->count(),
                 'prescriptions_count' => $prescriptions->count(),
                 'lab_reports_count' => $labReports->count(),
                 'care_instructions_count' => count(is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : []),
+                'family_members_count' => count($familyMembers),
             ],
         ];
     }

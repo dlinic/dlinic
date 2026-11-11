@@ -117,18 +117,7 @@ class NotificationController extends Controller
 
         $historyCache = Cache::get("clinic_{$clinicId}_broadcast_history");
         if (! is_array($historyCache)) {
-            $historyCache = [
-                [
-                    'title' => 'تنبيه: إجازة العيادة يوم الأحد القادم',
-                    'description' => 'نحيطكم علماً بأن العيادة ستكون في عطلة رسمية يوم الأحد القادم.',
-                    'sent_to' => 'جميع المرضى',
-                    'target_audience' => 'patients',
-                    'date' => '28 أغسطس 2026',
-                    'target_count' => $patientsCount > 0 ? $patientsCount : 12,
-                    'dispatched_count' => $patientTokensCount,
-                    'failed_count' => 0,
-                ],
-            ];
+            $historyCache = [];
         }
 
         return response()->json([

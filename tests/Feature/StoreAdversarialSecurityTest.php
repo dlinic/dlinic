@@ -7,6 +7,7 @@ use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
 use App\Models\Feature;
 use App\Models\Patient;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Specialty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -475,5 +476,265 @@ class StoreAdversarialSecurityTest extends TestCase
 
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['customer_phone']);
+    }
+
+    /**
+     * 10. حظر الموظف الذي لا يمتلك صلاحية manage_store من الوصول لمتجر العيادة في لوحة التحكم
+     */
+    public function test_unauthorized_staff_without_store_permission_cannot_access_or_manage_store(): void
+    {
+        $staffRole = Role::create([
+            'clinic_id' => $this->clinicA->id,
+            'name' => 'موظف استقبال',
+            'slug' => 'receptionist',
+            'is_default' => false,
+        ]);
+
+        $staff = ClinicStaff::create([
+            'clinic_id' => $this->clinicA->id,
+            'role_id' => $staffRole->id,
+            'name' => 'سارة الاستقبال',
+            'phone' => '01099998888',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'secretary',
+            'is_active' => true,
+        ]);
+
+        // محاولة استعراض المنتجات في لوحة التحكم
+        $responseProducts = $this->actingAs($staff, 'staff')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get('/mobile/doctor-admin/store-products');
+        $responseProducts->assertStatus(403);
+
+        // محاولة استعراض طلبات المتجر
+        $responseOrders = $this->actingAs($staff, 'staff')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get('/mobile/doctor-admin/store-orders');
+        $responseOrders->assertStatus(403);
+
+        // محاولة إضافة منتج
+        $responseStoreProd = $this->actingAs($staff, 'staff')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->postJson('/mobile/doctor-admin/store-products', [
+                'name' => 'منتج غير مصرح',
+                'category' => 'مستلزمات',
+                'price' => 100,
+                'stock' => 10,
+            ]);
+        $responseStoreProd->assertStatus(403);
+    }
+
+    /**
+     * 11. السماح للموظف الحاصل على صلاحية manage_store بإدارة المتجر
+     */
+    public function test_authorized_staff_with_store_permission_can_access_store(): void
+    {
+        $staffRole = Role::create([
+            'clinic_id' => $this->clinicA->id,
+            'name' => 'مسؤول متجر',
+            'slug' => 'store-manager',
+            'is_default' => false,
+        ]);
+
+        $permManageStore = Permission::firstOrCreate([
+            'key' => 'manage_store',
+            'name' => 'إدارة متجر العيادة والطلبات',
+            'is_active' => true,
+        ]);
+
+        $staffRole->permissions()->attach($permManageStore->id);
+
+        $staff = ClinicStaff::create([
+            'clinic_id' => $this->clinicA->id,
+            'role_id' => $staffRole->id,
+            'name' => 'محمد مسؤول المخزن',
+            'phone' => '01088887777',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'nurse',
+            'is_active' => true,
+        ]);
+
+        $responseProducts = $this->actingAs($staff, 'staff')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get('/mobile/doctor-admin/store-products');
+        $responseProducts->assertOk();
+
+        $responseOrders = $this->actingAs($staff, 'staff')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get('/mobile/doctor-admin/store-orders');
+        $responseOrders->assertOk();
+    }
+
+    /**
+     * 12. مكافحة الفبركة: عند عدم وجود طلبات بالعيادة يتم إرجاع مصفوفة فارغة بدون بيانات وهمية
+     */
+    public function test_zero_data_fabrication_empty_store_orders_returns_empty_array(): void
+    {
+        $response = $this->actingAs($this->doctorStaffB, 'staff')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicB->id)
+            ->get('/mobile/doctor-admin/store-orders');
+
+        $response->assertOk();
+        $response->assertDontSee('أم آدم');
+        $response->assertDontSee('ORD-9482');
+    }
+
+    /**
+     * 13. إلغاء المريض لطلبه في حالة pending مع استعادة المخزون تلقائياً
+     */
+    public function test_patient_can_cancel_pending_order_and_stock_is_restored(): void
+    {
+        // 1. المريض يشتري قطعتين من المنتج أ (المخزون الأساسي 5)
+        $this->actingAs($this->patientA, 'patient')
+            ->postJson('/mobile/store/cart/items', [
+                'product_id' => $this->productA->id,
+                'quantity' => 2,
+                'clinic_id' => $this->clinicA->id,
+            ]);
+
+        $checkoutResponse = $this->actingAs($this->patientA, 'patient')
+            ->postJson('/mobile/store/checkout', [
+                'customer_name' => 'أحمد مصطفى',
+                'customer_phone' => '01011111111',
+                'delivery_address' => 'القاهرة - المعادي',
+                'notes' => 'برجاء الاتصال قبل الوصول',
+                'clinic_id' => $this->clinicA->id,
+            ]);
+
+        $checkoutResponse->assertOk();
+        $orderNumber = $checkoutResponse->json('order.order_id') ?? $checkoutResponse->json('order.id');
+
+        // التحقق من نقصان المخزون إلى 3
+        $this->productA->refresh();
+        $this->assertEquals(3, $this->productA->stock);
+
+        // 2. المريض يقوم بإلغاء الطلب
+        $cancelResponse = $this->actingAs($this->patientA, 'patient')
+            ->postJson("/mobile/store/orders/{$orderNumber}/cancel", [
+                'clinic_id' => $this->clinicA->id,
+            ]);
+
+        $cancelResponse->assertOk();
+        $this->assertEquals('cancelled', $cancelResponse->json('order.status_key'));
+
+        // 3. التحقق من استعادة المخزون إلى 5 في قاعدة البيانات
+        $this->productA->refresh();
+        $this->assertEquals(5, $this->productA->stock);
+    }
+
+    /**
+     * 14. منع IDOR: المريض ب لا يمكنه إلغاء طلب يخص المريض أ
+     */
+    public function test_patient_cannot_cancel_another_patients_order(): void
+    {
+        $orderA = StoreOrder::create([
+            'clinic_id' => $this->clinicA->id,
+            'patient_id' => $this->patientA->id,
+            'order_number' => 'ORD-PATIENT-A-TEST',
+            'customer_name' => 'أحمد مصطفى',
+            'customer_phone' => '01011111111',
+            'delivery_address' => 'القاهرة - المعادي',
+            'subtotal' => 750.00,
+            'shipping' => 0.00,
+            'total' => 750.00,
+            'payment_method' => 'cash_on_delivery',
+            'payment_status' => 'unpaid',
+            'status' => 'pending',
+        ]);
+
+        $orderA->items()->create([
+            'product_id' => $this->productA->id,
+            'product_name' => $this->productA->name,
+            'unit_price' => 750.00,
+            'quantity' => 1,
+            'line_total' => 750.00,
+        ]);
+
+        // المريض ب يحاول إلغاء طلب المريض أ
+        $response = $this->actingAs($this->patientB, 'patient')
+            ->postJson("/mobile/store/orders/{$orderA->order_number}/cancel", [
+                'clinic_id' => $this->clinicA->id,
+            ]);
+
+        $this->assertTrue(in_array($response->status(), [401, 403, 404], true));
+
+        // التأكد من بقاء حالة الطلب pending وعدم تغييره
+        $orderA->refresh();
+        $this->assertEquals('pending', $orderA->status);
+    }
+
+    /**
+     * 15. منع إلغاء الطلب إذا تجاوز حالة pending (مثلاً confirmed أو delivered)
+     */
+    public function test_patient_cannot_cancel_non_pending_order(): void
+    {
+        $order = StoreOrder::create([
+            'clinic_id' => $this->clinicA->id,
+            'patient_id' => $this->patientA->id,
+            'order_number' => 'ORD-ALREADY-CONFIRMED',
+            'customer_name' => 'أحمد مصطفى',
+            'customer_phone' => '01011111111',
+            'delivery_address' => 'القاهرة - المعادي',
+            'subtotal' => 750.00,
+            'shipping' => 0.00,
+            'total' => 750.00,
+            'payment_method' => 'cash_on_delivery',
+            'payment_status' => 'unpaid',
+            'status' => 'confirmed', // تم التأكيد من العيادة
+        ]);
+
+        $order->items()->create([
+            'product_id' => $this->productA->id,
+            'product_name' => $this->productA->name,
+            'unit_price' => 750.00,
+            'quantity' => 1,
+            'line_total' => 750.00,
+        ]);
+
+        $response = $this->actingAs($this->patientA, 'patient')
+            ->postJson("/mobile/store/orders/{$order->order_number}/cancel", [
+                'clinic_id' => $this->clinicA->id,
+            ]);
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('لا يمكن إلغاء الطلب', $response->json('message'));
+    }
+
+    /**
+     * 16. حفظ واستعراض ملاحظات التوصيل (Order Notes)
+     */
+    public function test_checkout_with_notes_persists_and_displays_in_tracking(): void
+    {
+        $this->actingAs($this->patientA, 'patient')
+            ->postJson('/mobile/store/cart/items', [
+                'product_id' => $this->productA->id,
+                'quantity' => 1,
+                'clinic_id' => $this->clinicA->id,
+            ]);
+
+        $notesContent = 'العمارة رقم 4، الدور الثالث شقة 12، الاتصال قبل الحضور';
+
+        $checkoutResponse = $this->actingAs($this->patientA, 'patient')
+            ->postJson('/mobile/store/checkout', [
+                'customer_name' => 'أحمد مصطفى',
+                'customer_phone' => '01011111111',
+                'delivery_address' => 'القاهرة - المعادي',
+                'notes' => $notesContent,
+                'clinic_id' => $this->clinicA->id,
+            ]);
+
+        $checkoutResponse->assertOk();
+        $orderNumber = $checkoutResponse->json('order.order_id') ?? $checkoutResponse->json('order.id');
+
+        $this->assertDatabaseHas('clinic_store_orders', [
+            'order_number' => $orderNumber,
+            'notes' => $notesContent,
+        ]);
+
+        $trackingResponse = $this->actingAs($this->patientA, 'patient')
+            ->get("/mobile/store/order-tracking?order_id={$orderNumber}&clinic_id={$this->clinicA->id}");
+
+        $trackingResponse->assertOk();
+        $trackingResponse->assertSee($notesContent);
     }
 }

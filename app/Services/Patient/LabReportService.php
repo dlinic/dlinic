@@ -43,19 +43,24 @@ class LabReportService
     }
 
     /**
-     * جلب تفاصيل تقرير محدد مع التحقق من صلاحية المريض
+     * جلب تفاصيل تقرير محدد مع التحقق من صلاحية المريض والعيادة
      *
      * @param int $id
      * @param int|null $patientId
+     * @param int|null $clinicId
      * @return LabReport
      */
-    public function getLabReportDetails(int $id, ?int $patientId = null): LabReport
+    public function getLabReportDetails(int $id, ?int $patientId = null, ?int $clinicId = null): LabReport
     {
         $report = LabReport::with(['doctor:id,name,title', 'patient:id,name,phone', 'clinic:id,name'])
             ->findOrFail($id);
 
         if ($patientId !== null && (int) $report->patient_id !== $patientId) {
             abort(403, 'غير مصرح لك بالوصول إلى هذا التقرير.');
+        }
+
+        if ($clinicId !== null && (int) $report->clinic_id !== $clinicId) {
+            abort(403, 'غير مصرح لك بالوصول إلى بيانات عيادة أخرى.');
         }
 
         return $report;
@@ -103,11 +108,12 @@ class LabReportService
      *
      * @param int $id
      * @param int|null $patientId
+     * @param int|null $clinicId
      * @return StreamedResponse
      */
-    public function downloadLabReport(int $id, ?int $patientId = null): StreamedResponse
+    public function downloadLabReport(int $id, ?int $patientId = null, ?int $clinicId = null): StreamedResponse
     {
-        $report = $this->getLabReportDetails($id, $patientId);
+        $report = $this->getLabReportDetails($id, $patientId, $clinicId);
 
         return $this->fileService->download(
             filePath: $report->file_path,
@@ -121,11 +127,12 @@ class LabReportService
      *
      * @param int $id
      * @param int|null $patientId
+     * @param int|null $clinicId
      * @return bool
      */
-    public function deleteLabReport(int $id, ?int $patientId = null): bool
+    public function deleteLabReport(int $id, ?int $patientId = null, ?int $clinicId = null): bool
     {
-        $report = $this->getLabReportDetails($id, $patientId);
+        $report = $this->getLabReportDetails($id, $patientId, $clinicId);
 
         $this->fileService->delete($report->file_path, 'public');
 

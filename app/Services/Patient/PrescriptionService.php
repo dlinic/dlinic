@@ -44,19 +44,24 @@ class PrescriptionService
     }
 
     /**
-     * جلب تفاصيل روشتة محددة مع التحقق من ملكيتها للمريض
+     * جلب تفاصيل روشتة محددة مع التحقق من ملكيتها للمريض والعيادة
      *
      * @param int $id
      * @param int|null $patientId
+     * @param int|null $clinicId
      * @return Prescription
      */
-    public function getPrescriptionDetails(int $id, ?int $patientId = null): Prescription
+    public function getPrescriptionDetails(int $id, ?int $patientId = null, ?int $clinicId = null): Prescription
     {
         $prescription = Prescription::with(['doctor:id,name,title', 'patient:id,name,phone', 'clinic:id,name'])
             ->findOrFail($id);
 
         if ($patientId !== null && (int) $prescription->patient_id !== $patientId) {
             abort(403, 'غير مصرح لك بالوصول إلى هذه الروشتة.');
+        }
+
+        if ($clinicId !== null && (int) $prescription->clinic_id !== $clinicId) {
+            abort(403, 'غير مصرح لك بالوصول إلى بيانات عيادة أخرى.');
         }
 
         return $prescription;
@@ -117,11 +122,12 @@ class PrescriptionService
      *
      * @param int $id
      * @param int|null $patientId
+     * @param int|null $clinicId
      * @return StreamedResponse
      */
-    public function downloadPrescription(int $id, ?int $patientId = null): StreamedResponse
+    public function downloadPrescription(int $id, ?int $patientId = null, ?int $clinicId = null): StreamedResponse
     {
-        $prescription = $this->getPrescriptionDetails($id, $patientId);
+        $prescription = $this->getPrescriptionDetails($id, $patientId, $clinicId);
 
         return $this->fileService->download(
             filePath: $prescription->file_path,
@@ -135,11 +141,12 @@ class PrescriptionService
      *
      * @param int $id
      * @param int|null $patientId
+     * @param int|null $clinicId
      * @return bool
      */
-    public function deletePrescription(int $id, ?int $patientId = null): bool
+    public function deletePrescription(int $id, ?int $patientId = null, ?int $clinicId = null): bool
     {
-        $prescription = $this->getPrescriptionDetails($id, $patientId);
+        $prescription = $this->getPrescriptionDetails($id, $patientId, $clinicId);
 
         $this->fileService->delete($prescription->file_path, 'public');
 

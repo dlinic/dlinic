@@ -58,7 +58,10 @@ class PatientLabReportController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $patient = $this->resolveActingUserPatient($request);
-        $report = $this->labReportService->getLabReportDetails($id, $patient?->id);
+        $user = $request->user();
+        $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
+
+        $report = $this->labReportService->getLabReportDetails($id, $patient?->id, $clinicId);
 
         return response()->json([
             'success' => true,
@@ -73,8 +76,10 @@ class PatientLabReportController extends Controller
     public function download(Request $request, int $id): StreamedResponse
     {
         $patient = $this->resolveActingUserPatient($request);
+        $user = $request->user();
+        $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
 
-        return $this->labReportService->downloadLabReport($id, $patient?->id);
+        return $this->labReportService->downloadLabReport($id, $patient?->id, $clinicId);
     }
 
     /**

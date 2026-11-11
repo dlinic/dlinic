@@ -28,6 +28,7 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Carbon::setTestNow(Carbon::today()->setTime(10, 0, 0));
 
         $this->artisan('migrate', [
             '--path' => 'Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php',
@@ -122,6 +123,12 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
                 'is_active' => true,
             ]);
         }
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     public function test_staff_can_create_walk_in_appointment_for_unregistered_patient(): void
