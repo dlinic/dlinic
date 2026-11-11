@@ -85,6 +85,9 @@ class EnsureDoctorAdminAccess
                 $isNotificationsRoute = $request->routeIs('mobile.doctor-admin.notifications*')
                     || $request->is('mobile/doctor-admin/notifications*');
 
+                $isStoreRoute = $request->routeIs('mobile.doctor-admin.store*')
+                    || $request->is('mobile/doctor-admin/store*');
+
                 $hasPermission = false;
                 if ($staff->role) {
                     if ($isStaffManagementRoute) {
@@ -132,12 +135,17 @@ class EnsureDoctorAdminAccess
                             ->whereIn('key', ['view_payments', 'manage_billing', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
+                    } elseif ($isStoreRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->whereIn('key', ['manage_store', 'manage_clinic_settings'])
+                            ->where('is_active', true)
+                            ->exists();
                     } elseif ($isNotificationsRoute) {
                         $hasPermission = true;
                     }
                 }
 
-                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isNotificationsRoute) && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isNotificationsRoute || $isStoreRoute) && $hasPermission) {
                     session([
                         'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
@@ -174,14 +182,24 @@ class EnsureDoctorAdminAccess
                     abort(403, 'غير مصرح: ليس لديك صلاحية الاطلاع على التقارير المالية والإيرادات.');
                 }
 
-                if ($isPrescriptionsRoute || $isVideoCallsRoute) {
+                if ($isPrescriptionsRoute || $isRefillsRoute || $isVideoCallsRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة مكالمات الفيديو.',
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو.',
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة مكالمات الفيديو.');
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو.');
+                }
+
+                if ($isPatientsRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.');
                 }
 
                 if ($isChatRoute) {
@@ -192,6 +210,26 @@ class EnsureDoctorAdminAccess
                         ], 403);
                     }
                     abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.');
+                }
+
+                if ($isStoreRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.');
+                }
+
+                if ($isBroadcastRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.');
                 }
 
                 if (! app()->environment('production')) {

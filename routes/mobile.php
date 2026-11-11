@@ -325,6 +325,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
             Route::post('/store/reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'saveReview'])->name('store.reviews.store');
             Route::post('/store/checkout', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'checkout'])->name('store.checkout');
             Route::get('/store/order-tracking', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'orderTracking'])->name('store.order-tracking');
+            Route::post('/store/orders/{orderId}/cancel', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'cancelOrder'])->name('store.order.cancel');
             Route::get('/store/orders-history', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'ordersHistory'])->name('store.orders-history');
             Route::get('/store/wishlist-reviews', [\App\Http\Controllers\Mobile\ClinicStoreController::class, 'wishlistReviews'])->name('store.wishlist-reviews');
         });

@@ -59,7 +59,10 @@ class PatientPrescriptionController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $patient = $this->resolveActingUserPatient($request);
-        $prescription = $this->prescriptionService->getPrescriptionDetails($id, $patient?->id);
+        $user = $request->user();
+        $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
+
+        $prescription = $this->prescriptionService->getPrescriptionDetails($id, $patient?->id, $clinicId);
 
         return response()->json([
             'success' => true,
@@ -74,8 +77,10 @@ class PatientPrescriptionController extends Controller
     public function download(Request $request, int $id): StreamedResponse
     {
         $patient = $this->resolveActingUserPatient($request);
+        $user = $request->user();
+        $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
 
-        return $this->prescriptionService->downloadPrescription($id, $patient?->id);
+        return $this->prescriptionService->downloadPrescription($id, $patient?->id, $clinicId);
     }
 
     /**
@@ -124,7 +129,10 @@ class PatientPrescriptionController extends Controller
     public function destroy(Request $request, int $id): JsonResponse
     {
         $patient = $this->resolveActingUserPatient($request);
-        $this->prescriptionService->deletePrescription($id, $patient?->id);
+        $user = $request->user();
+        $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
+
+        $this->prescriptionService->deletePrescription($id, $patient?->id, $clinicId);
 
         return response()->json([
             'success' => true,

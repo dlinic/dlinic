@@ -138,6 +138,7 @@ class ClinicStoreController extends Controller
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['required', 'string', new \App\Rules\ValidPhoneNumber()],
             'delivery_address' => ['required', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:1000'],
             'clinic_id' => ['nullable', 'integer', 'min:1'],
         ]);
         $clinicId = $this->resolveActiveClinicId($request);
@@ -161,6 +162,25 @@ class ClinicStoreController extends Controller
             'order_id' => $targetOrderId,
             'clinic_id' => $clinicId,
         ]))->with('status', 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.');
+    }
+
+    public function cancelOrder(Request $request, string $orderId): \Illuminate\Http\JsonResponse|RedirectResponse
+    {
+        $clinicId = $this->resolveActiveClinicId($request);
+        $order = $this->clinicStoreService->cancelOrder($orderId, $clinicId);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم إلغاء الطلب بنجاح واستعادة المنتجات إلى المخزون.',
+                'order' => $order,
+            ]);
+        }
+
+        return redirect()->route('mobile.store.order-tracking', array_filter([
+            'order_id' => $orderId,
+            'clinic_id' => $clinicId,
+        ]))->with('status', 'تم إلغاء الطلب بنجاح واستعادة المنتجات إلى المخزون.');
     }
 
     public function orderTracking(Request $request): View

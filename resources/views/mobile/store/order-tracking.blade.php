@@ -55,6 +55,13 @@
                 </div>
                 @endif
 
+                @if (!empty($data['notes']))
+                <div class="space-y-1">
+                    <span class="text-[10px] text-clinic-muted font-bold block">ملاحظات التوصيل:</span>
+                    <p class="text-xs text-clinic-text bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/50">{{ $data['notes'] }}</p>
+                </div>
+                @endif
+
                 @if (!empty($data['estimated_delivery']))
                 <div class="space-y-1">
                     <span class="text-[10px] text-clinic-muted font-bold block">الوقت التقديري للوصول:</span>
@@ -100,6 +107,16 @@
                     @endforeach
                 </div>
             </div>
+
+            @if (($data['status_key'] ?? '') === 'pending')
+            <form action="{{ route('mobile.store.order.cancel', ['orderId' => $data['order_id'], 'clinic_id' => $clinic?->id]) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من رغبتك في إلغاء هذا الطلب؟');" class="w-full">
+                @csrf
+                <button type="submit" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/40 dark:text-rose-400 text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">cancel</span>
+                    <span>إلغاء الطلب واسترجاع المنتجات</span>
+                </button>
+            </form>
+            @endif
 
             <a href="{{ route('mobile.store.orders-history', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">receipt_long</span>
