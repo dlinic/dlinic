@@ -23,6 +23,8 @@ return new class extends Migration
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة المُقيَّمة
             $table->unsignedTinyInteger('rating'); // التقييم من 1 إلى 5 نجوم
             $table->text('comment')->nullable(); // تعليق المريض الاختياري
+            $table->boolean('is_published')->default(true)->index();
+            $table->text('moderation_note')->nullable();
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
         }

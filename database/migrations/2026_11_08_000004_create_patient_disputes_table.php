@@ -19,20 +19,6 @@ return new class extends Migration
 
         foreach ($connections as $connection) {
             try {
-                // reviews updates
-                if (Schema::connection($connection)->hasTable('reviews')) {
-                    if (!Schema::connection($connection)->hasColumn('reviews', 'is_published')) {
-                        Schema::connection($connection)->table('reviews', function (Blueprint $table) {
-                            $table->boolean('is_published')->default(true)->after('comment')->index();
-                        });
-                    }
-                    if (!Schema::connection($connection)->hasColumn('reviews', 'moderation_note')) {
-                        Schema::connection($connection)->table('reviews', function (Blueprint $table) {
-                            $table->text('moderation_note')->nullable()->after('is_published');
-                        });
-                    }
-                }
-
                 // patient_disputes table
                 if (!Schema::connection($connection)->hasTable('patient_disputes')) {
                     Schema::connection($connection)->create('patient_disputes', function (Blueprint $table) {
@@ -70,11 +56,6 @@ return new class extends Migration
 
         foreach ($connections as $connection) {
             try {
-                if (Schema::connection($connection)->hasTable('reviews')) {
-                    Schema::connection($connection)->table('reviews', function (Blueprint $table) {
-                        $table->dropColumn(['is_published', 'moderation_note']);
-                    });
-                }
                 Schema::connection($connection)->dropIfExists('patient_disputes');
             } catch (\Throwable $e) {
                 // Ignore

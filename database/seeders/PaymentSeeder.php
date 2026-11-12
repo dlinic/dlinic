@@ -142,27 +142,35 @@ class PaymentSeeder extends Seeder
 
         foreach ($paymentSamples as $sample) {
             $appointment = Appointment::create([
-                'clinic_id'        => 1,
-                'branch_id'        => $sample['branch']->id,
-                'patient_id'       => $sample['patient']->id,
-                'clinic_staff_id'  => $doctor->id,
-                'service_id'       => $sample['service_id'],
-                'appointment_date' => $sample['date'],
-                'start_time'       => $sample['time'],
-                'end_time'         => Carbon::parse($sample['time'])->addMinutes(30)->toTimeString(),
-                'status'           => $sample['status'] === 'paid' ? 'confirmed' : 'pending',
-                'notes'            => 'حجز كشف وموعد مع بوابة الدفع الإلكتروني Paymob',
+                'clinic_id'          => 1,
+                'branch_id'          => $sample['branch']->id,
+                'patient_id'         => $sample['patient']->id,
+                'clinic_staff_id'    => $doctor->id,
+                'service_id'         => $sample['service_id'],
+                'consultation_type'  => 'in_clinic',
+                'appointment_date'   => $sample['date'],
+                'start_time'         => $sample['time'],
+                'end_time'           => Carbon::parse($sample['time'])->addMinutes(30)->toTimeString(),
+                'status'             => $sample['status'] === 'paid' ? 'confirmed' : 'pending',
+                'queue_status'       => $sample['status'] === 'paid' ? 'waiting' : 'waiting',
+                'payment_method'     => 'card',
+                'payment_status'     => $sample['status'],
+                'paid_amount'        => $sample['status'] === 'paid' ? $sample['amount'] : 0.00,
+                'notes'              => 'حجز كشف وموعد مع بوابة الدفع الإلكتروني Paymob',
             ]);
 
             Payment::create([
-                'appointment_id'  => $appointment->id,
-                'patient_id'      => $sample['patient']->id,
-                'amount'          => $sample['amount'],
-                'currency'        => 'EGP',
-                'paymob_order_id' => $sample['order_id'],
-                'transaction_id'  => $sample['trans_id'],
-                'status'          => $sample['status'],
-                'paid_at'         => $sample['paid_at'],
+                'clinic_id'        => 1,
+                'appointment_id'   => $appointment->id,
+                'patient_id'       => $sample['patient']->id,
+                'amount'           => $sample['amount'],
+                'currency'         => 'EGP',
+                'payment_method'   => 'card',
+                'gateway_name'     => 'paymob',
+                'paymob_order_id'  => $sample['order_id'],
+                'transaction_id'   => $sample['trans_id'],
+                'status'           => $sample['status'],
+                'paid_at'          => $sample['paid_at'],
             ]);
         }
     }

@@ -23,6 +23,7 @@ return new class extends Migration
             $table->text('doctor_note')->nullable();
             $table->json('tags')->nullable();
             $table->string('status')->default('pending')->index(); // pending, answered, rejected
+            $table->text('moderation_reason')->nullable();
             $table->boolean('is_published')->default(false)->index();
             $table->boolean('is_anonymous')->default(true);
             $table->unsignedInteger('views_count')->default(0);

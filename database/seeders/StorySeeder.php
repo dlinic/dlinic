@@ -15,107 +15,155 @@ class StorySeeder extends Seeder
     public function run(): void
     {
         $tenantManager = app(TenantManager::class);
-        $clinic = Clinic::find(1);
+        $clinics = Clinic::all();
 
-        if (!$clinic) {
-            $this->command?->error('Clinic with ID 1 not found.');
+        if ($clinics->isEmpty()) {
+            $this->command?->error('No clinics found. Please seed clinics first.');
             return;
         }
 
-        $tenantManager->setTenant($clinic);
+        $now = Carbon::now();
 
-        // Ensure storage directory exists
-        $targetDir = storage_path('app/public/stories/1');
-        if (!File::exists($targetDir)) {
-            File::makeDirectory($targetDir, 0755, true);
-        }
+        foreach ($clinics as $clinic) {
+            $tenantManager->setTenant($clinic);
 
-        // Source sample video if exists
-        $sourceVideo = storage_path('app/public/clinic_videos/1/OXG8t411E7G2rbpAQoeCp9iZbV4zYu1n7a8ZY23P.mp4');
+            $targetDir = storage_path('app/public/stories/' . $clinic->id);
+            if (!File::exists($targetDir)) {
+                File::makeDirectory($targetDir, 0755, true);
+            }
 
-        $storyFiles = [
-            'story_1.mp4',
-            'story_2.mp4',
-            'story_3.mp4',
-            'story_4.mp4',
-        ];
+            $storyFiles = [
+                'story_1.mp4',
+                'story_2.mp4',
+                'story_3.mp4',
+                'story_4.mp4',
+            ];
 
-        foreach ($storyFiles as $file) {
-            $dest = $targetDir . '/' . $file;
-            if (!File::exists($dest)) {
-                if (File::exists($sourceVideo)) {
-                    File::copy($sourceVideo, $dest);
-                } else {
-                    // Create dummy file if source doesn't exist
-                    File::put($dest, 'dummy video content');
+            foreach ($storyFiles as $file) {
+                $dest = $targetDir . '/' . $file;
+                if (!File::exists($dest)) {
+                    File::put($dest, 'sample clinical educational story video stream');
                 }
+            }
+
+            $branches = Branch::where('clinic_id', $clinic->id)->pluck('id')->all();
+            $primaryBranchId = !empty($branches) ? $branches[0] : null;
+            $secondaryBranchId = count($branches) > 1 ? $branches[1] : $primaryBranchId;
+
+            try {
+                \Illuminate\Support\Facades\DB::connection('tenant')->statement('SET FOREIGN_KEY_CHECKS=0;');
+                \Illuminate\Support\Facades\DB::connection('tenant')->table('story_views')->where('clinic_id', $clinic->id)->delete();
+                \Illuminate\Support\Facades\DB::connection('tenant')->table('story_likes')->where('clinic_id', $clinic->id)->delete();
+                \Illuminate\Support\Facades\DB::connection('tenant')->table('stories')->where('clinic_id', $clinic->id)->delete();
+                \Illuminate\Support\Facades\DB::connection('tenant')->statement('SET FOREIGN_KEY_CHECKS=1;');
+            } catch (\Throwable $e) {
+                // Ignore connection errors if table is clean
+            }
+
+            $isPediatrics = str_contains($clinic->slug, 'pediatric') || str_contains($clinic->name, 'أطفال');
+
+            if ($isPediatrics) {
+                $stories = [
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $primaryBranchId,
+                        'title'            => 'نصائح هامة لتغذية الأطفال الرضع في الشهور الأولى',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_1.mp4',
+                        'duration_seconds' => 35,
+                        'views_count'      => 85,
+                        'likes_count'      => 24,
+                        'uploaded_at'      => $now->copy()->subHours(5),
+                        'expires_at'       => $now->copy()->subHours(5)->addHours(24),
+                    ],
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $secondaryBranchId,
+                        'title'            => 'كيفية التعامل السريع مع ارتفاع درجات الحرارة المفاجئ عند الرضيع',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_2.mp4',
+                        'duration_seconds' => 45,
+                        'views_count'      => 142,
+                        'likes_count'      => 38,
+                        'uploaded_at'      => $now->copy()->subHours(3),
+                        'expires_at'       => $now->copy()->subHours(3)->addHours(24),
+                    ],
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $primaryBranchId,
+                        'title'            => 'تحديث جدول التطعيمات الإضافية والتحصينات الوقائية لعام 2026',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_3.mp4',
+                        'duration_seconds' => 28,
+                        'views_count'      => 96,
+                        'likes_count'      => 19,
+                        'uploaded_at'      => $now->copy()->subHours(1),
+                        'expires_at'       => $now->copy()->subHours(1)->addHours(24),
+                    ],
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $secondaryBranchId,
+                        'title'            => 'جولة في أحدث غرف الكشف وركن الألعاب الترفيهي للأطفال',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_4.mp4',
+                        'duration_seconds' => 22,
+                        'views_count'      => 64,
+                        'likes_count'      => 15,
+                        'uploaded_at'      => $now->copy()->subMinutes(25),
+                        'expires_at'       => $now->copy()->subMinutes(25)->addHours(24),
+                    ],
+                ];
+            } else {
+                $stories = [
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $primaryBranchId,
+                        'title'            => 'الطريقة الصحيحة لغسيل وتنظيف الأسنان والعناية باللثة الحساسة',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_1.mp4',
+                        'duration_seconds' => 40,
+                        'views_count'      => 110,
+                        'likes_count'      => 32,
+                        'uploaded_at'      => $now->copy()->subHours(6),
+                        'expires_at'       => $now->copy()->subHours(6)->addHours(24),
+                    ],
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $secondaryBranchId,
+                        'title'            => 'خطوات زراعة الأسنان الفورية الرقمية الموجهة بدون جراحة تقليدية',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_2.mp4',
+                        'duration_seconds' => 50,
+                        'views_count'      => 185,
+                        'likes_count'      => 54,
+                        'uploaded_at'      => $now->copy()->subHours(4),
+                        'expires_at'       => $now->copy()->subHours(4)->addHours(24),
+                    ],
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $primaryBranchId,
+                        'title'            => 'إرشادات هامة للحفاظ على نتائج تبييض الأسنان بالليزر',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_3.mp4',
+                        'duration_seconds' => 30,
+                        'views_count'      => 120,
+                        'likes_count'      => 29,
+                        'uploaded_at'      => $now->copy()->subHours(2),
+                        'expires_at'       => $now->copy()->subHours(2)->addHours(24),
+                    ],
+                    [
+                        'clinic_id'        => $clinic->id,
+                        'branch_id'        => $secondaryBranchId,
+                        'title'            => 'جولة داخل وحدة التعقيم المركزية وأجهزة الأشعة المقطعية ثلاثية الأبعاد',
+                        'video_path'       => 'stories/' . $clinic->id . '/story_4.mp4',
+                        'duration_seconds' => 25,
+                        'views_count'      => 90,
+                        'likes_count'      => 21,
+                        'uploaded_at'      => $now->copy()->subMinutes(30),
+                        'expires_at'       => $now->copy()->subMinutes(30)->addHours(24),
+                    ],
+                ];
+            }
+
+            foreach ($stories as $storyData) {
+                Story::create($storyData);
             }
         }
 
-        $branches = Branch::pluck('id')->all();
-        $primaryBranchId = !empty($branches) ? $branches[0] : null;
-        $secondaryBranchId = count($branches) > 1 ? $branches[1] : $primaryBranchId;
-
-        // Reset and clean up existing stories for clinic 1 so IDs start from 1
-        \Illuminate\Support\Facades\DB::connection('tenant')->statement('SET FOREIGN_KEY_CHECKS=0;');
-        \Illuminate\Support\Facades\DB::connection('tenant')->table('story_views')->truncate();
-        \Illuminate\Support\Facades\DB::connection('tenant')->table('story_likes')->truncate();
-        \Illuminate\Support\Facades\DB::connection('tenant')->table('stories')->truncate();
-        \Illuminate\Support\Facades\DB::connection('tenant')->statement('SET FOREIGN_KEY_CHECKS=1;');
-
-        $now = Carbon::now();
-
-        $stories = [
-            [
-                'clinic_id' => 1,
-                'branch_id' => $primaryBranchId,
-                'title' => 'نصائح هامة لتغذية الأطفال الرضع في الشهور الأولى',
-                'video_path' => 'stories/1/story_1.mp4',
-                'duration_seconds' => 35,
-                'views_count' => 18,
-                'likes_count' => 5,
-                'uploaded_at' => $now->copy()->subHours(5),
-                'expires_at' => $now->copy()->subHours(5)->addHours(24),
-            ],
-            [
-                'clinic_id' => 1,
-                'branch_id' => $secondaryBranchId,
-                'title' => 'كيفية التعامل مع ارتفاع درجات الحرارة المفاجئ عند الطفل',
-                'video_path' => 'stories/1/story_2.mp4',
-                'duration_seconds' => 45,
-                'views_count' => 42,
-                'likes_count' => 12,
-                'uploaded_at' => $now->copy()->subHours(3),
-                'expires_at' => $now->copy()->subHours(3)->addHours(24),
-            ],
-            [
-                'clinic_id' => 1,
-                'branch_id' => $primaryBranchId,
-                'title' => 'تحديث جدول التطعيمات الإضافية لعام 2026',
-                'video_path' => 'stories/1/story_3.mp4',
-                'duration_seconds' => 28,
-                'views_count' => 29,
-                'likes_count' => 9,
-                'uploaded_at' => $now->copy()->subHours(1),
-                'expires_at' => $now->copy()->subHours(1)->addHours(24),
-            ],
-            [
-                'clinic_id' => 1,
-                'branch_id' => $secondaryBranchId,
-                'title' => 'جولة في العيادة وركن الألعاب الترفيهي الجديد للأطفال',
-                'video_path' => 'stories/1/story_4.mp4',
-                'duration_seconds' => 20,
-                'views_count' => 15,
-                'likes_count' => 4,
-                'uploaded_at' => $now->copy()->subMinutes(20),
-                'expires_at' => $now->copy()->subMinutes(20)->addHours(24),
-            ],
-        ];
-
-        foreach ($stories as $storyData) {
-            Story::create($storyData);
-        }
-
-        $this->command?->info('Successfully seeded 4 stories for Clinic ID 1.');
+        $tenantManager->switchCentral();
+        $this->command?->info('Successfully seeded realistic clinical stories for all clinics.');
     }
 }

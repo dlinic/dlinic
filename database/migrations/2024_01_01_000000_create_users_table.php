@@ -21,6 +21,8 @@ return new class extends Migration
                 $table->uuid('uuid')->unique(); // المعرف الـ UUID الفريد
                 $table->string('name'); // الاسم
                 $table->string('email')->unique(); // البريد الإلكتروني
+                $table->string('locale', 10)->default('ar'); // لغة الواجهة المفضلة
+                $table->string('theme_mode', 20)->default('light'); // المظهر (فاتح / داكن)
                 $table->string('phone')->nullable()->unique(); // رقم الهاتف
                 $table->timestamp('email_verified_at')->nullable(); // تاريخ توثيق البريد الإلكتروني
                 $table->string('password'); // كلمة المرور

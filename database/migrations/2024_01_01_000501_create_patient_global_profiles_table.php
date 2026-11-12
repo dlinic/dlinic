@@ -28,6 +28,8 @@ return new class extends Migration
                 $table->string('phone')->unique(); // رقم الجوال — المعرف الحقيقي للهوية العامة، فريد عالميًا
                 $table->string('name'); // الاسم
                 $table->string('email')->nullable(); // البريد الإلكتروني
+                $table->string('locale', 10)->default('ar'); // لغة الواجهة المفضلة
+                $table->string('theme_mode', 20)->default('light'); // المظهر (فاتح / داكن)
                 $table->string('password'); // كلمة مرور واحدة فقط لكل حياة المريض داخل Dlinic
                 $table->date('birth_date')->nullable(); // تاريخ الميلاد
                 $table->unsignedTinyInteger('age')->nullable(); // السن

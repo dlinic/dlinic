@@ -18,7 +18,9 @@ class DatabaseSeeder extends Seeder
             FeatureSeeder::class,
             PermissionSeeder::class,
             PackageSeeder::class,
+            PlatformSettingSeeder::class,
             ClinicSeeder::class,
+            StorySeeder::class,
             QaCategoriesSeeder::class,
             ClinicStoreSeeder::class,
         ]);

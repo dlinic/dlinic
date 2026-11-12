@@ -24,8 +24,18 @@ return new class extends Migration
                 $table->string('name'); // اسم الموظف
                 $table->string('title')->nullable(); // اللقب الطبي/الوظيفي
                 $table->string('specialty')->nullable(); // التخصص الدقيق للطبيب
+                $table->string('medical_syndicate_number')->nullable();
+                $table->string('syndicate_card_path')->nullable();
+                $table->string('medical_license_number')->nullable();
+                $table->string('medical_license_path')->nullable();
+                $table->string('facility_license_path')->nullable();
+                $table->string('kyc_status', 30)->default('approved');
+                $table->text('kyc_notes')->nullable();
+                $table->timestamp('kyc_verified_at')->nullable();
+                $table->unsignedBigInteger('kyc_verified_by')->nullable();
                 $table->unsignedSmallInteger('experience_years')->nullable(); // سنوات الخبرة
                 $table->string('featured_certificate')->nullable(); // الشهادة أو الزمالة البارزة
+                $table->text('memberships')->nullable();
                 $table->text('bio')->nullable(); // النبذة التعريفية
                 $table->string('avatar')->nullable(); // مسار الصورة الشخصية
                 $table->string('phone'); // رقم جوال الموظف (يُستخدم للدخول)
