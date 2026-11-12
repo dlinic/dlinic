@@ -18,6 +18,7 @@ return new class extends Migration
         Schema::create('clinic_apps', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
+            $table->string('app_mode', 20)->default('white_label');
             $table->string('app_name'); // اسم التطبيق كما يظهر على المتجرين
             $table->string('icon')->nullable(); // مسار أيقونة التطبيق
             $table->string('splash_screen')->nullable(); // مسار شاشة البداية
@@ -27,6 +28,8 @@ return new class extends Migration
             $table->string('ios_bundle_id')->unique()->nullable(); // معرف حزمة iOS الفريد
             $table->string('version')->nullable(); // رقم إصدار التطبيق
             $table->unsignedInteger('build_number')->nullable(); // رقم البناء (يتزايد تلقائيًا)
+            $table->string('last_reported_version')->nullable();
+            $table->string('last_reported_build_id')->nullable();
             $table->text('store_description')->nullable(); // وصف التطبيق في المتجر
             $table->text('store_keywords')->nullable(); // الكلمات المفتاحية للمتجر
             $table->enum('status', ['draft', 'building', 'ready', 'submitted', 'in_review', 'published', 'rejected'])->default('draft'); // حالة التطبيق
@@ -34,6 +37,8 @@ return new class extends Migration
             $table->string('app_store_url')->nullable(); // رابط المتجر على App Store
             $table->text('rejection_reason')->nullable(); // سبب الرفض إن وجد
             $table->longText('build_logs')->nullable(); // سجل عمليات البناء Build Logs
+            $table->timestamp('last_telemetry_ping_at')->nullable();
+            $table->unsignedInteger('crash_reports_count')->default(0);
             $table->json('build_artifacts')->nullable(); // روابط ملفات البناء AAB/IPA/Config
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });

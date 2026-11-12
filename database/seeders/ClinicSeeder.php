@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\AccountDeletionRequest;
 use App\Models\ActivityLog;
 use App\Models\Appointment;
 use App\Models\Branch;
@@ -12,20 +13,27 @@ use App\Models\Clinic;
 use App\Models\ClinicApp;
 use App\Models\ClinicAppointmentSetting;
 use App\Models\ClinicBilling;
+use App\Models\ClinicCoupon;
 use App\Models\ClinicFeature;
+use App\Models\ClinicPaymentGateway;
 use App\Models\ClinicStaff;
 use App\Models\ClinicVideo;
 use App\Models\ClinicVideoSetting;
 use App\Models\DeviceToken;
 use App\Models\DoctorAward;
 use App\Models\DoctorCertificate;
+use App\Models\DoctorPayoutRequest;
 use App\Models\Feature;
+use App\Models\LabReport;
+use App\Models\MedicationRefillRequest;
 use App\Models\Package;
 use App\Models\Patient;
+use App\Models\PatientDispute;
 use App\Models\PatientGlobalProfile;
 use App\Models\PatientOtp;
 use App\Models\Payment;
 use App\Models\Permission;
+use App\Models\Prescription;
 use App\Models\Review;
 use App\Models\Role;
 use App\Models\Schedule;
@@ -36,6 +44,9 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\VideoCall;
 use App\Models\VideoCallSchedule;
+use App\Models\VideoCategory;
+use Modules\Notification\Models\MobilePatientNotification;
+use Modules\Patient\Models\PatientDependent;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -79,6 +90,8 @@ class ClinicSeeder extends Seeder
                 'phone'             => '01011223344',
                 'name'              => 'عمر طارق الخولي',
                 'email'             => 'omar.kholy@gmail.com',
+                'locale'            => 'ar',
+                'theme_mode'        => 'light',
                 'password'          => bcrypt('123456789'),
                 'birth_date'        => '1992-05-14',
                 'age'               => 34,
@@ -90,6 +103,8 @@ class ClinicSeeder extends Seeder
                 'phone'             => '01022334455',
                 'name'              => 'ياسمين عادل إبراهيم',
                 'email'             => 'yasmine.adel@gmail.com',
+                'locale'            => 'ar',
+                'theme_mode'        => 'light',
                 'password'          => bcrypt('123456789'),
                 'birth_date'        => '1996-09-21',
                 'age'               => 30,
@@ -101,6 +116,8 @@ class ClinicSeeder extends Seeder
                 'phone'             => '01133445566',
                 'name'              => 'د. مصطفى كمال الدين',
                 'email'             => 'mostafa.kamal@gmail.com',
+                'locale'            => 'ar',
+                'theme_mode'        => 'light',
                 'password'          => bcrypt('123456789'),
                 'birth_date'        => '1988-11-03',
                 'age'               => 38,
@@ -112,6 +129,8 @@ class ClinicSeeder extends Seeder
                 'phone'             => '01244556677',
                 'name'              => 'نورهان سعيد حسني',
                 'email'             => 'nourhan.saeed@gmail.com',
+                'locale'            => 'ar',
+                'theme_mode'        => 'light',
                 'password'          => bcrypt('123456789'),
                 'birth_date'        => '2000-02-18',
                 'age'               => 26,
@@ -123,6 +142,8 @@ class ClinicSeeder extends Seeder
                 'phone'             => '01555667788',
                 'name'              => 'كريم عبد الله العطار',
                 'email'             => 'kareem.attar@gmail.com',
+                'locale'            => 'ar',
+                'theme_mode'        => 'light',
                 'password'          => bcrypt('123456789'),
                 'birth_date'        => '1994-07-29',
                 'age'               => 32,
@@ -134,6 +155,8 @@ class ClinicSeeder extends Seeder
                 'phone'             => '01066778899',
                 'name'              => 'هبة سامي عبد العزيز',
                 'email'             => 'heba.samy@gmail.com',
+                'locale'            => 'ar',
+                'theme_mode'        => 'light',
                 'password'          => bcrypt('123456789'),
                 'birth_date'        => '1990-12-10',
                 'age'               => 35,
@@ -167,6 +190,7 @@ class ClinicSeeder extends Seeder
                     'primary_color'       => '#0284C7',
                     'secondary_color'     => '#E0F2FE',
                     'description'         => 'مجمع طبي متكامل لطب وجراحة الأطفال والحديثي الولادة، وتقديم استشارات التغذية والتطعيمات ومتابعة النمو السليم تحت إشراف نخبة من أساتذة طب الأطفال.',
+                    'logo'                => 'logos/elamal_pediatrics.png',
                     'status'              => 'active',
                     'app_store_status'    => null,
                     'google_play_status'  => null,
@@ -180,14 +204,23 @@ class ClinicSeeder extends Seeder
                 'package' => $proPkg,
                 // Staff: Exactly 1 Doctor, 1 Nurse, 1 Secretary
                 'doctor' => [
-                    'name'                 => 'د. سارة أحمد حسن',
-                    'phone'                => '01234567890',
-                    'email'                => 'sara.ahmed@gmail.com',
-                    'title'                => 'استشاري أول طب الأطفال والحديثي الولادة',
-                    'specialty'            => 'طب الأطفال والمبتسرين',
-                    'experience_years'     => 16,
-                    'featured_certificate' => 'دكتوراه طب الأطفال - جامعة القاهرة، وزميل الكلية الملكية البريطانية (MRCPCH)',
-                    'bio'                  => 'استشاري طب الأطفال وحديثي الولادة بمستشفيات جامعة القاهرة. خبرة تزيد عن 16 عاماً في رعاية الأطفال والخدج، علاج حساسية الصدر والربو، ومتابعة برامج التغذية والنمو السليم.',
+                    'name'                     => 'د. سارة أحمد حسن',
+                    'phone'                    => '01234567890',
+                    'email'                    => 'sara.ahmed@gmail.com',
+                    'title'                    => 'استشاري أول طب الأطفال والحديثي الولادة',
+                    'specialty'                => 'طب الأطفال والمبتسرين',
+                    'medical_syndicate_number' => '148290',
+                    'medical_license_number'   => 'ML-2012-8841',
+                    'kyc_status'               => 'approved',
+                    'kyc_verified_at'          => Carbon::now()->subMonths(6),
+                    'avatar'                   => 'avatars/doctors/dr_sara.png',
+                    'memberships'              => 'عضو الجمعية المصرية لطب الأطفال وحديثي الولادة، زميل الجمعية الأوروبية لأمراض الأطفال',
+                    'locale'                   => 'ar',
+                    'theme_mode'               => 'light',
+                    'last_login_at'            => Carbon::now()->subMinutes(20),
+                    'experience_years'         => 16,
+                    'featured_certificate'     => 'دكتوراه طب الأطفال - جامعة القاهرة، وزميل الكلية الملكية البريطانية (MRCPCH)',
+                    'bio'                      => 'استشاري طب الأطفال وحديثي الولادة بمستشفيات جامعة القاهرة. خبرة تزيد عن 16 عاماً في رعاية الأطفال والخدج، علاج حساسية الصدر والربو، ومتابعة برامج التغذية والنمو السليم.',
                     'certificates' => [
                         ['name' => 'دكتوراه في طب الأطفال ورعاية المبتسرين', 'institution' => 'كلية الطب - جامعة القاهرة', 'year' => 2012],
                         ['name' => 'زمالة الكلية الملكية لطب الأطفال وصحة الطفل (MRCPCH)', 'institution' => 'لندن - المملكة المتحدة', 'year' => 2015],
@@ -199,16 +232,27 @@ class ClinicSeeder extends Seeder
                     ],
                 ],
                 'nurse' => [
-                    'name'  => 'أ. محمود خالد إبراهيم',
-                    'phone' => '01098765432',
-                    'email' => 'nurse.elamal@gmail.com',
-                    'title' => 'أخصائي تمريض ورعاية أطفال',
+                    'name'                   => 'أ. محمود خالد إبراهيم',
+                    'phone'                  => '01098765432',
+                    'email'                  => 'nurse.elamal@gmail.com',
+                    'title'                  => 'أخصائي تمريض ورعاية أطفال',
+                    'medical_license_number' => 'NL-2018-9921',
+                    'kyc_status'             => 'approved',
+                    'kyc_verified_at'        => Carbon::now()->subMonths(6),
+                    'avatar'                 => 'avatars/staff/nurse_1.png',
+                    'locale'                 => 'ar',
+                    'theme_mode'             => 'light',
+                    'last_login_at'          => Carbon::now()->subHours(2),
                 ],
                 'secretary' => [
-                    'name'  => 'أ. نور الهدى محمود',
-                    'phone' => '01187654321',
-                    'email' => 'sec.elamal@gmail.com',
-                    'title' => 'مسؤولة الاستقبال وتنسيق المواعيد',
+                    'name'          => 'أ. نور الهدى محمود',
+                    'phone'         => '01187654321',
+                    'email'         => 'sec.elamal@gmail.com',
+                    'title'         => 'مسؤولة الاستقبال وتنسيق المواعيد',
+                    'avatar'        => 'avatars/staff/secretary_1.png',
+                    'locale'        => 'ar',
+                    'theme_mode'    => 'light',
+                    'last_login_at' => Carbon::now()->subMinutes(10),
                 ],
                 // Exactly 2 Branches
                 'branches' => [
@@ -319,6 +363,7 @@ class ClinicSeeder extends Seeder
                     'primary_color'       => '#0D9488',
                     'secondary_color'     => '#CCFBF1',
                     'description'         => 'أحدث مركز متخصص في زراعة وتجميل الأسنان الرقمية، هوليوود سمايل، تقويم الأسنان الشفاف، وجراحات الفم بالليزر بأحدث التقنيات الألمانية المعتمدة.',
+                    'logo'                => 'logos/elsherif_dental.png',
                     'status'              => 'active',
                     'app_store_status'    => 'published',
                     'google_play_status'  => 'published',
@@ -330,14 +375,23 @@ class ClinicSeeder extends Seeder
                 'package' => $entPkg,
                 // Staff: Exactly 1 Doctor, 1 Nurse, 1 Secretary
                 'doctor' => [
-                    'name'                 => 'أ.د. أحمد محمود مصطفى',
-                    'phone'                => '01012345678',
-                    'email'                => 'ahmed.mustafa@gmail.com',
-                    'title'                => 'أستاذ واستشاري جراحة وتجميل الفم والأسنان',
-                    'specialty'            => 'زراعة وتجميل الأسنان وجراحة الفك',
-                    'experience_years'     => 22,
-                    'featured_certificate' => 'دكتوراه جراحة الفم والأسنان، وزميل الكونجرس الدولي لزراعة الأسنان (ICOI)',
-                    'bio'                  => 'أستاذ جراحة الفم والأسنان بكلية طب الأسنان. رائد في تصميم الابتسامة الرقمية (Digital Smile Design) وزراعة الأسنان الفورية الموجهة بالحاسوب بدون جراحة تقليدية.',
+                    'name'                     => 'أ.د. أحمد محمود مصطفى',
+                    'phone'                    => '01012345678',
+                    'email'                    => 'ahmed.mustafa@gmail.com',
+                    'title'                    => 'أستاذ واستشاري جراحة وتجميل الفم والأسنان',
+                    'specialty'                => 'زراعة وتجميل الأسنان وجراحة الفك',
+                    'medical_syndicate_number' => '119854',
+                    'medical_license_number'   => 'ML-2008-4102',
+                    'kyc_status'               => 'approved',
+                    'kyc_verified_at'          => Carbon::now()->subMonths(10),
+                    'avatar'                   => 'avatars/doctors/dr_ahmed.png',
+                    'memberships'              => 'رئيس الجمعية العربية لزراعة الأسنان الرقمية، عضو الأكاديمية الأمريكية لتجميل الأسنان (AACD)',
+                    'locale'                   => 'ar',
+                    'theme_mode'               => 'light',
+                    'last_login_at'            => Carbon::now()->subMinutes(15),
+                    'experience_years'         => 22,
+                    'featured_certificate'     => 'دكتوراه جراحة الفم والأسنان، وزميل الكونجرس الدولي لزراعة الأسنان (ICOI)',
+                    'bio'                      => 'أستاذ جراحة الفم والأسنان بكلية طب الأسنان. رائد في تصميم الابتسامة الرقمية (Digital Smile Design) وزراعة الأسنان الفورية الموجهة بالحاسوب بدون جراحة تقليدية.',
                     'certificates' => [
                         ['name' => 'دكتوراه جراحة الفم وزراعة الأسنان', 'institution' => 'كلية طب الأسنان - جامعة عين شمس', 'year' => 2008],
                         ['name' => 'دبلوم تصميم الابتسامة الرقمية والجراحات المجهرية', 'institution' => 'معهد طب الأسنان التجميلي - فرانكفورت', 'year' => 2014],
@@ -349,16 +403,27 @@ class ClinicSeeder extends Seeder
                     ],
                 ],
                 'nurse' => [
-                    'name'  => 'أ. يوسف عادل طه',
-                    'phone' => '01298765432',
-                    'email' => 'nurse.elsherif@gmail.com',
-                    'title' => 'فني تمريض جراحة الفم ومسؤول التعقيم',
+                    'name'                   => 'أ. يوسف عادل طه',
+                    'phone'                  => '01298765432',
+                    'email'                  => 'nurse.elsherif@gmail.com',
+                    'title'                  => 'فني تمريض جراحة الفم ومسؤول التعقيم',
+                    'medical_license_number' => 'NL-2019-7714',
+                    'kyc_status'             => 'approved',
+                    'kyc_verified_at'        => Carbon::now()->subMonths(8),
+                    'avatar'                 => 'avatars/staff/nurse_2.png',
+                    'locale'                 => 'ar',
+                    'theme_mode'             => 'light',
+                    'last_login_at'          => Carbon::now()->subHours(1),
                 ],
                 'secretary' => [
-                    'name'  => 'أ. مريم مصطفى الجوهري',
-                    'phone' => '01587654321',
-                    'email' => 'sec.elsherif@gmail.com',
-                    'title' => 'مسؤولة العلاقات العامة وتنسيق الحجوزات',
+                    'name'          => 'أ. مريم مصطفى الجوهري',
+                    'phone'         => '01587654321',
+                    'email'         => 'sec.elsherif@gmail.com',
+                    'title'         => 'مسؤولة العلاقات العامة وتنسيق الحجوزات',
+                    'avatar'        => 'avatars/staff/secretary_2.png',
+                    'locale'        => 'ar',
+                    'theme_mode'    => 'light',
+                    'last_login_at' => Carbon::now()->subMinutes(5),
                 ],
                 // Exactly 2 Branches
                 'branches' => [
@@ -552,43 +617,63 @@ class ClinicSeeder extends Seeder
 
             // ── Staff Members (Exactly 1 Doctor, 1 Nurse, 1 Secretary) ─
             $doctorStaff = ClinicStaff::create([
-                'clinic_id'            => $clinic->id,
-                'role_id'              => $doctorRole->id,
-                'staff_type'           => 'doctor',
-                'name'                 => $cfg['doctor']['name'],
-                'phone'                => $cfg['doctor']['phone'],
-                'email'                => $cfg['doctor']['email'],
-                'title'                => $cfg['doctor']['title'],
-                'specialty'            => $cfg['doctor']['specialty'],
-                'experience_years'     => $cfg['doctor']['experience_years'],
-                'featured_certificate' => $cfg['doctor']['featured_certificate'],
-                'bio'                  => $cfg['doctor']['bio'],
-                'password'             => bcrypt('123456789'),
-                'is_active'            => true,
+                'clinic_id'                => $clinic->id,
+                'role_id'                  => $doctorRole->id,
+                'staff_type'               => 'doctor',
+                'name'                     => $cfg['doctor']['name'],
+                'phone'                    => $cfg['doctor']['phone'],
+                'email'                    => $cfg['doctor']['email'],
+                'title'                    => $cfg['doctor']['title'],
+                'specialty'                => $cfg['doctor']['specialty'],
+                'medical_syndicate_number' => $cfg['doctor']['medical_syndicate_number'] ?? null,
+                'medical_license_number'   => $cfg['doctor']['medical_license_number'] ?? null,
+                'kyc_status'               => $cfg['doctor']['kyc_status'] ?? 'approved',
+                'kyc_verified_at'          => $cfg['doctor']['kyc_verified_at'] ?? now(),
+                'avatar'                   => $cfg['doctor']['avatar'] ?? null,
+                'memberships'              => $cfg['doctor']['memberships'] ?? null,
+                'locale'                   => $cfg['doctor']['locale'] ?? 'ar',
+                'theme_mode'               => $cfg['doctor']['theme_mode'] ?? 'light',
+                'last_login_at'            => $cfg['doctor']['last_login_at'] ?? null,
+                'experience_years'         => $cfg['doctor']['experience_years'],
+                'featured_certificate'     => $cfg['doctor']['featured_certificate'],
+                'bio'                      => $cfg['doctor']['bio'],
+                'password'                 => bcrypt('123456789'),
+                'is_active'                => true,
             ]);
 
             $nurseStaff = ClinicStaff::create([
-                'clinic_id'  => $clinic->id,
-                'role_id'    => $nurseRole->id,
-                'staff_type' => 'nurse',
-                'name'       => $cfg['nurse']['name'],
-                'phone'      => $cfg['nurse']['phone'],
-                'email'      => $cfg['nurse']['email'],
-                'title'      => $cfg['nurse']['title'],
-                'password'   => bcrypt('123456789'),
-                'is_active'  => true,
+                'clinic_id'              => $clinic->id,
+                'role_id'                => $nurseRole->id,
+                'staff_type'             => 'nurse',
+                'name'                   => $cfg['nurse']['name'],
+                'phone'                  => $cfg['nurse']['phone'],
+                'email'                  => $cfg['nurse']['email'],
+                'title'                  => $cfg['nurse']['title'],
+                'medical_license_number' => $cfg['nurse']['medical_license_number'] ?? null,
+                'kyc_status'             => $cfg['nurse']['kyc_status'] ?? 'approved',
+                'kyc_verified_at'        => $cfg['nurse']['kyc_verified_at'] ?? now(),
+                'avatar'                 => $cfg['nurse']['avatar'] ?? null,
+                'locale'                 => $cfg['nurse']['locale'] ?? 'ar',
+                'theme_mode'             => $cfg['nurse']['theme_mode'] ?? 'light',
+                'last_login_at'          => $cfg['nurse']['last_login_at'] ?? null,
+                'password'               => bcrypt('123456789'),
+                'is_active'              => true,
             ]);
 
             $secretaryStaff = ClinicStaff::create([
-                'clinic_id'  => $clinic->id,
-                'role_id'    => $secRole->id,
-                'staff_type' => 'secretary',
-                'name'       => $cfg['secretary']['name'],
-                'phone'      => $cfg['secretary']['phone'],
-                'email'      => $cfg['secretary']['email'],
-                'title'      => $cfg['secretary']['title'],
-                'password'   => bcrypt('123456789'),
-                'is_active'  => true,
+                'clinic_id'     => $clinic->id,
+                'role_id'       => $secRole->id,
+                'staff_type'    => 'secretary',
+                'name'          => $cfg['secretary']['name'],
+                'phone'         => $cfg['secretary']['phone'],
+                'email'         => $cfg['secretary']['email'],
+                'title'         => $cfg['secretary']['title'],
+                'avatar'        => $cfg['secretary']['avatar'] ?? null,
+                'locale'        => $cfg['secretary']['locale'] ?? 'ar',
+                'theme_mode'    => $cfg['secretary']['theme_mode'] ?? 'light',
+                'last_login_at' => $cfg['secretary']['last_login_at'] ?? null,
+                'password'      => bcrypt('123456789'),
+                'is_active'     => true,
             ]);
 
             // Staff OTPs (Password reset simulation)
@@ -905,6 +990,8 @@ class ClinicSeeder extends Seeder
                         'name'              => $gp->name,
                         'phone'             => $gp->phone,
                         'email'             => $gp->email,
+                        'locale'            => 'ar',
+                        'theme_mode'        => 'light',
                         'birth_date'        => $gp->birth_date,
                         'gender'            => $gp->gender,
                         'age'               => $gp->age,
@@ -941,6 +1028,8 @@ class ClinicSeeder extends Seeder
                         'name'              => $pData['name'],
                         'phone'             => $pData['phone'],
                         'email'             => $pData['email'],
+                        'locale'            => 'ar',
+                        'theme_mode'        => 'light',
                         'birth_date'        => $pData['birth_date'],
                         'gender'            => $pData['gender'],
                         'age'               => $pData['age'],
@@ -986,35 +1075,59 @@ class ClinicSeeder extends Seeder
                 ['days' => 7,   'start' => '17:00:00', 'end' => '17:30:00', 'status' => 'cancelled', 'branch' => 0, 'service' => 0, 'patient' => 5, 'rejection_reason' => 'اعتذار المريض لظروف سفر طارئة وتم التنسيق لإعادة الحجز لاحقاً.'],
             ];
 
-            foreach ($appointmentSpecs as $spec) {
+            foreach ($appointmentSpecs as $aIndex => $spec) {
                 $targetBranch  = $branches[$spec['branch']] ?? $branches[0];
                 $targetService = $allServices[$spec['service']] ?? $allServices[0];
                 $targetPatient = $patients[$spec['patient']] ?? $patients[0];
 
                 $aptDate = Carbon::now()->addDays($spec['days'])->toDateString();
 
+                $isCompleted = ($spec['status'] === 'completed');
+                $isConfirmed = ($spec['status'] === 'confirmed');
+                $isCancelled = ($spec['status'] === 'cancelled');
+
                 $appointment = Appointment::create([
-                    'clinic_id'        => $clinic->id,
-                    'branch_id'        => $targetBranch->id,
-                    'patient_id'       => $targetPatient->id,
-                    'clinic_staff_id'  => $doctorStaff->id,
-                    'service_id'       => $targetService->id,
-                    'appointment_date' => $aptDate,
-                    'start_time'       => $spec['start'],
-                    'end_time'         => $spec['end'],
-                    'status'           => $spec['status'],
-                    'notes'            => 'حجز إلكتروني عبر التطبيق - ' . $targetService->title,
-                    'rejection_reason' => $spec['rejection_reason'] ?? null,
+                    'clinic_id'               => $clinic->id,
+                    'branch_id'               => $targetBranch->id,
+                    'patient_id'              => $targetPatient->id,
+                    'clinic_staff_id'         => $doctorStaff->id,
+                    'service_id'              => $targetService->id,
+                    'consultation_type'       => 'in_clinic',
+                    'appointment_date'        => $aptDate,
+                    'start_time'              => $spec['start'],
+                    'end_time'                => $spec['end'],
+                    'status'                  => $spec['status'],
+                    'queue_number'            => $isCompleted ? ($aIndex + 1) : ($isConfirmed ? ($aIndex + 1) : null),
+                    'queue_status'            => $isCompleted ? 'served' : ($isCancelled ? 'cancelled' : 'waiting'),
+                    'checked_in_at'           => $isCompleted ? Carbon::parse($aptDate . ' ' . $spec['start'])->subMinutes(12) : null,
+                    'called_in_at'            => $isCompleted ? Carbon::parse($aptDate . ' ' . $spec['start']) : null,
+                    'served_at'               => $isCompleted ? Carbon::parse($aptDate . ' ' . $spec['end']) : null,
+                    'payment_method'          => $isCompleted ? ($aIndex % 2 === 0 ? 'card' : 'cash') : ($isConfirmed ? 'card' : 'cash'),
+                    'payment_status'          => ($isCompleted || $isConfirmed) ? 'paid' : ($isCancelled ? 'refunded' : 'unpaid'),
+                    'paid_amount'             => ($isCompleted || $isConfirmed) ? $targetService->price : 0.00,
+                    'deposit_amount'          => 0.00,
+                    'remaining_amount'        => 0.00,
+                    'is_followup'             => ($spec['service'] === 1),
+                    'payment_deadline_at'     => $spec['status'] === 'pending' ? Carbon::now()->addHours(6) : null,
+                    'confirmed_by_patient_at' => $isConfirmed ? Carbon::now()->subHours(4) : null,
+                    'cancellation_category'   => $isCancelled ? 'patient_request' : null,
+                    'cancellation_reason'     => $isCancelled ? ($spec['rejection_reason'] ?? 'اعتذار المريض لظروف سفر طارئة') : null,
+                    'cancelled_at'            => $isCancelled ? Carbon::now()->subDays(1) : null,
+                    'notes'                   => 'حجز إلكتروني عبر التطبيق - ' . $targetService->title,
+                    'rejection_reason'        => $spec['rejection_reason'] ?? null,
                 ]);
 
                 // Payments for completed and confirmed appointments
                 if (in_array($spec['status'], ['completed', 'confirmed'])) {
+                    $payMethod = ($spec['status'] === 'completed' && $aIndex % 2 === 1) ? 'cash' : 'card';
                     Payment::create([
                         'clinic_id'        => $clinic->id,
                         'appointment_id'   => $appointment->id,
                         'patient_id'       => $targetPatient->id,
                         'amount'           => $targetService->price,
                         'currency'         => 'EGP',
+                        'payment_method'   => $payMethod,
+                        'gateway_name'     => 'paymob',
                         'paymob_order_id'  => 'PMB-' . $clinic->id . '-' . $appointment->id . '-' . rand(10000, 99999),
                         'transaction_id'   => 'TXN-' . rand(10000000, 99999999),
                         'status'           => $spec['status'] === 'completed' ? 'paid' : (rand(0, 1) ? 'paid' : 'pending'),
@@ -1025,11 +1138,13 @@ class ClinicSeeder extends Seeder
                 // Reviews for completed appointments
                 if ($spec['status'] === 'completed' && isset($spec['rating'])) {
                     Review::create([
-                        'appointment_id' => $appointment->id,
-                        'patient_id'     => $targetPatient->id,
-                        'clinic_id'      => $clinic->id,
-                        'rating'         => $spec['rating'],
-                        'comment'        => $spec['review'],
+                        'appointment_id'  => $appointment->id,
+                        'patient_id'      => $targetPatient->id,
+                        'clinic_id'       => $clinic->id,
+                        'rating'          => $spec['rating'],
+                        'comment'         => $spec['review'],
+                        'is_published'    => true,
+                        'moderation_note' => null,
                     ]);
                 }
             }
@@ -1121,24 +1236,336 @@ class ClinicSeeder extends Seeder
                 ]);
             }
 
-            // ── Clinic Videos (Stories / Reels) ──────────────────────
+            // ── Video Categories & Clinic Videos ─────────────────────
+            $vCat1 = VideoCategory::create([
+                'clinic_id' => $clinic->id,
+                'name'      => 'نصائح وإرشادات طبية',
+            ]);
+            $vCat2 = VideoCategory::create([
+                'clinic_id' => $clinic->id,
+                'name'      => 'جولات وتعريف بالعيادة',
+            ]);
+            $vCat3 = VideoCategory::create([
+                'clinic_id' => $clinic->id,
+                'name'      => 'إجراءات علاجية وقصص تعافي',
+            ]);
+
             ClinicVideo::create([
-                'clinic_id'        => $clinic->id,
-                'branch_id'        => $branches[0]->id,
-                'video_path'       => 'videos/' . $clinic->slug . '_tour.mp4',
-                'description'      => 'جولة تعريفية داخل أحدث غرف الكشف ووحدات التعقيم المجهزة في ' . $clinic->name . '.',
-                'duration_seconds' => 45,
-                'uploaded_at'      => Carbon::now()->subDays(2),
-                'expires_at'       => Carbon::now()->addDays(5),
+                'clinic_id'          => $clinic->id,
+                'branch_id'          => $branches[0]->id,
+                'video_category_id'  => $vCat2->id,
+                'title'              => 'جولة تعريفية داخل أحدث غرف الكشف ووحدات التعقيم',
+                'video_path'         => 'videos/' . $clinic->slug . '_tour.mp4',
+                'description'        => 'جولة تعريفية داخل أحدث غرف الكشف ووحدات التعقيم المجهزة في ' . $clinic->name . '.',
+                'hashtags'           => ['عيادة_طبية', 'جولة_افتراضية', 'تعقيم_طبي', 'رعاية_صحية'],
+                'duration_seconds'   => 45,
+                'views_count'        => 1420,
+                'likes_count'        => 385,
+                'saves_count'        => 94,
+                'uploaded_at'        => Carbon::now()->subDays(2),
+                'expires_at'         => Carbon::now()->addDays(5),
+                'moderation_status'  => 'approved',
             ]);
             ClinicVideo::create([
-                'clinic_id'        => $clinic->id,
-                'branch_id'        => $branches[1]->id,
-                'video_path'       => 'videos/' . $clinic->slug . '_tips.mp4',
-                'description'      => 'نصائح وإرشادات طبية هامة يقدمها ' . $doctorStaff->name . ' للوقاية والمتابعة الدورية.',
-                'duration_seconds' => 55,
-                'uploaded_at'      => Carbon::now()->subDay(),
-                'expires_at'       => Carbon::now()->addDays(6),
+                'clinic_id'          => $clinic->id,
+                'branch_id'          => $branches[1]->id,
+                'video_category_id'  => $vCat1->id,
+                'title'              => 'إرشادات ونصائح وقائية هامة يقدمها ' . $doctorStaff->name,
+                'video_path'         => 'videos/' . $clinic->slug . '_tips.mp4',
+                'description'        => 'نصائح وإرشادات طبية هامة يقدمها ' . $doctorStaff->name . ' للوقاية والمتابعة الدورية.',
+                'hashtags'           => ['نصائح_طبية', 'استشارة', 'صحة', 'وقاية'],
+                'duration_seconds'   => 55,
+                'views_count'        => 2180,
+                'likes_count'        => 620,
+                'saves_count'        => 185,
+                'uploaded_at'        => Carbon::now()->subDay(),
+                'expires_at'         => Carbon::now()->addDays(6),
+                'moderation_status'  => 'approved',
+            ]);
+
+            // ── Clinic Payment Gateway (Paymob Tenant Level) ──────────
+            ClinicPaymentGateway::create([
+                'clinic_id'             => $clinic->id,
+                'clinic_staff_id'       => null,
+                'gateway_name'          => 'paymob',
+                'is_active'             => true,
+                'api_key'               => 'ZXlKaGJHY2lPaUpTVXpVeE5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SjBlWEFpT2lKbGJtNWxkQ0lzSW1saGRDSTZNVGN5TmpFMU9UYzJOU3dpYVhOeklqb2laWGh3YVhKbGN5SXNJbTVoYldVaU9pSmthV3hwYm1salgyTnZZbXh2Ym1Wa0lpd2lhWE4wSWpvaU1EUXdOelE1TURVaWZRLkFEZXhSZGFL',
+                'integration_id_card'    => $cIndex === 0 ? '4289104' : '4289114',
+                'integration_id_wallet'  => $cIndex === 0 ? '4289105' : '4289115',
+                'iframe_id'              => $cIndex === 0 ? '841209' : '841219',
+                'hmac_secret'            => 'B4839210984ABFC82910FE' . $clinic->id,
+                'currency'               => 'EGP',
+                'extra_settings'         => [
+                    'cash_collection_enabled' => true,
+                    'instapay_enabled'        => true,
+                ],
+            ]);
+
+            // ── Clinic Discount Coupons ──────────────────────────────
+            $coupons = $cIndex === 0 ? [
+                [
+                    'clinic_id'      => $clinic->id,
+                    'code'           => 'AMAL20',
+                    'discount_type'  => 'percentage',
+                    'discount_value' => 20.00,
+                    'start_date'     => Carbon::now()->subMonths(1)->toDateString(),
+                    'expires_at'     => Carbon::now()->addMonths(3)->toDateString(),
+                    'is_active'      => true,
+                    'max_uses'       => 200,
+                    'used_count'     => 34,
+                ],
+                [
+                    'clinic_id'      => $clinic->id,
+                    'code'           => 'WELCOME50',
+                    'discount_type'  => 'fixed',
+                    'discount_value' => 50.00,
+                    'start_date'     => Carbon::now()->subMonths(1)->toDateString(),
+                    'expires_at'     => Carbon::now()->addMonths(6)->toDateString(),
+                    'is_active'      => true,
+                    'max_uses'       => 100,
+                    'used_count'     => 18,
+                ],
+            ] : [
+                [
+                    'clinic_id'      => $clinic->id,
+                    'code'           => 'SMILE15',
+                    'discount_type'  => 'percentage',
+                    'discount_value' => 15.00,
+                    'start_date'     => Carbon::now()->subMonths(1)->toDateString(),
+                    'expires_at'     => Carbon::now()->addMonths(3)->toDateString(),
+                    'is_active'      => true,
+                    'max_uses'       => 150,
+                    'used_count'     => 22,
+                ],
+                [
+                    'clinic_id'      => $clinic->id,
+                    'code'           => 'SHERIF100',
+                    'discount_type'  => 'fixed',
+                    'discount_value' => 100.00,
+                    'start_date'     => Carbon::now()->subMonths(1)->toDateString(),
+                    'expires_at'     => Carbon::now()->addMonths(6)->toDateString(),
+                    'is_active'      => true,
+                    'max_uses'       => 80,
+                    'used_count'     => 14,
+                ],
+            ];
+
+            foreach ($coupons as $cpn) {
+                ClinicCoupon::create($cpn);
+            }
+
+            // ── Prescriptions (Medical Rx) ───────────────────────────
+            if ($cIndex === 0) {
+                Prescription::create([
+                    'clinic_id'         => $clinic->id,
+                    'patient_id'        => $patients[0]->id,
+                    'doctor_id'         => $doctorStaff->id,
+                    'title'             => 'روشتة علاج التهاب الحلق والشعب الهوائية الحاد',
+                    'prescription_date' => Carbon::now()->subDays(10)->toDateString(),
+                    'file_path'         => 'prescriptions/' . $clinic->id . '/rx_pediatric_01.pdf',
+                    'file_name'         => 'روشتة_كشف_أطفال_عمر_الخولي.pdf',
+                    'file_type'         => 'pdf',
+                    'file_size'         => 245000,
+                    'notes'             => "1. سيتال نقط بالفم: 10 نقاط كل 6 ساعات عند اللزوم لتسكين الألم وخفض الحرارة.\n2. زيرتك شراب: 2.5 مل بالفم مرة واحدة مساءً قبل النوم لمدة 5 أيام.\n3. أوجمنتين معلق 228 ملجم: 5 مل كل 12 ساعة بعد الرضاعة لمدة 7 أيام متواصلة.\n4. استنشاق بخار بمحلول ملح فسيولوجي مرتين يومياً.",
+                ]);
+                Prescription::create([
+                    'clinic_id'         => $clinic->id,
+                    'patient_id'        => $patients[1]->id,
+                    'doctor_id'         => $doctorStaff->id,
+                    'title'             => 'روشتة وقائية ودعم التغذية والمناعة',
+                    'prescription_date' => Carbon::now()->subDays(8)->toDateString(),
+                    'file_path'         => 'prescriptions/' . $clinic->id . '/rx_pediatric_02.pdf',
+                    'file_name'         => 'روشتة_ياسمين_عادل_فيتامينات.pdf',
+                    'file_type'         => 'pdf',
+                    'file_size'         => 185000,
+                    'notes'             => "1. في-دروب (Vi-Drop): 4 نقاط بالفم يومياً بانتظام لدعم العظام والتسنين.\n2. كالسيوم مع فيتامين د معلق: 5 مل صباحاً بعد الرضاعة.",
+                ]);
+            } else {
+                Prescription::create([
+                    'clinic_id'         => $clinic->id,
+                    'patient_id'        => $patients[0]->id,
+                    'doctor_id'         => $doctorStaff->id,
+                    'title'             => 'روشتة ما بعد جراحة وزراعة الأسنان الرقمية',
+                    'prescription_date' => Carbon::now()->subDays(10)->toDateString(),
+                    'file_path'         => 'prescriptions/' . $clinic->id . '/rx_dental_01.pdf',
+                    'file_name'         => 'روشتة_زراعة_أسنان.pdf',
+                    'file_type'         => 'pdf',
+                    'file_size'         => 230000,
+                    'notes'             => "1. أوجمنتين أقراص 1 جم: قرص كل 12 ساعة بعد الأكل لمدة 6 أيام.\n2. كتافلام أقراص 50 ملجم: قرص كل 8 ساعات عند اللزوم بعد الأكل لتسكين الألم ومضاد للالتهاب.\n3. غسول فم أوركس (Orex): مضمضة لمدة 30 ثانية 3 مرات يومياً بعد مرور 24 ساعة من الإجراء الجراحي.",
+                ]);
+            }
+
+            // ── Lab Reports (Medical Diagnostics) ────────────────────
+            if ($cIndex === 0) {
+                LabReport::create([
+                    'clinic_id'    => $clinic->id,
+                    'patient_id'   => $patients[0]->id,
+                    'doctor_id'    => $doctorStaff->id,
+                    'title'        => 'تحليل صورة دم كاملة (Complete Blood Count - CBC)',
+                    'lab_name'     => 'معامل البرج للتحاليل الطبية',
+                    'report_date'  => Carbon::now()->subDays(11)->toDateString(),
+                    'status'       => 'طبيعي',
+                    'file_path'    => 'lab_reports/' . $clinic->id . '/cbc_report.pdf',
+                    'file_name'    => 'تقرير_صورة_دم_كاملة.pdf',
+                    'file_type'    => 'pdf',
+                    'file_size'    => 410000,
+                    'notes'        => 'الهيموجلوبين: 12.3 جم/ديسيلتر (طبيعي)، كرات الدم البيضاء: 7100 (طبيعي)، الصفائح الدموية: 275000 (طبيعي). لا توجد علامات عدوى حادة.',
+                ]);
+                LabReport::create([
+                    'clinic_id'    => $clinic->id,
+                    'patient_id'   => $patients[1]->id,
+                    'doctor_id'    => $doctorStaff->id,
+                    'title'        => 'تحليل فيتامين د 25-هيدروكسي ومخزون الحديد (Ferritin)',
+                    'lab_name'     => 'معامل المختبر',
+                    'report_date'  => Carbon::now()->subDays(9)->toDateString(),
+                    'status'       => 'يحتاج مراجعة',
+                    'file_path'    => 'lab_reports/' . $clinic->id . '/ferritin_vitd.pdf',
+                    'file_name'    => 'تحليل_فيتامين_د_ومخزون_الحديد.pdf',
+                    'file_type'    => 'pdf',
+                    'file_size'    => 380000,
+                    'notes'        => 'فيتامين د: 19 نانوغرام/مل (نقص طفيف يحتاج تعويض)، مخزون الحديد فيريتين: 34 نانوغرام/مل (مقبول). ينصح بالاستمرار على جرعة في-دروب المقررة.',
+                ]);
+            } else {
+                LabReport::create([
+                    'clinic_id'    => $clinic->id,
+                    'patient_id'   => $patients[0]->id,
+                    'doctor_id'    => $doctorStaff->id,
+                    'title'        => 'أشعة بانوراما رقمية ثلاثية الأبعاد للفكين (CBCT Panoramic X-Ray)',
+                    'lab_name'     => 'مركز كايرو سكان للأشعة التخصصية',
+                    'report_date'  => Carbon::now()->subDays(11)->toDateString(),
+                    'status'       => 'طبيعي',
+                    'file_path'    => 'lab_reports/' . $clinic->id . '/dental_cbct_xray.pdf',
+                    'file_name'    => 'اشعة_بانوراما_رقمية_الفكين.pdf',
+                    'file_type'    => 'pdf',
+                    'file_size'    => 1250000,
+                    'notes'        => 'كثافة عظام الفك العلوي والسفلي ممتازة، لا توجد جيوب لثوية عميقة أو تشوهات جذرية، والفك جاهز لتركيب الغرسات الألمانية بأمان.',
+                ]);
+            }
+
+            // ── Patient Dependents (Family Members) ──────────────────
+            if ($clinic->app_type === 'workspace') {
+                PatientDependent::create([
+                    'clinic_id'     => $clinic->id,
+                    'patient_id'    => $patients[0]->id,
+                    'name'          => 'يوسف عمر طارق الخولي',
+                    'relationship'  => 'ابن',
+                    'age'           => 4,
+                    'blood_type'    => 'A+',
+                    'national_id'   => '32005140108921',
+                    'medical_notes' => 'حساسية طفيفة من غبار الطلع في فصل الربيع، التطعيمات الأساسية مكتملة.',
+                ]);
+                PatientDependent::create([
+                    'clinic_id'     => $clinic->id,
+                    'patient_id'    => $patients[1]->id,
+                    'name'          => 'نور كريم عبد الله',
+                    'relationship'  => 'ابنة',
+                    'age'           => 2,
+                    'blood_type'    => 'O+',
+                    'national_id'   => '32209210107812',
+                    'medical_notes' => 'تم أخذ تطعيم الروتا والمكورات الرئوية الإضافية.',
+                ]);
+            }
+
+            // ── Medication Refill Requests ───────────────────────────
+            $firstRx = Prescription::where('clinic_id', $clinic->id)->first();
+            if ($firstRx) {
+                MedicationRefillRequest::create([
+                    'clinic_id'        => $clinic->id,
+                    'patient_id'       => $patients[0]->id,
+                    'prescription_id'  => $firstRx->id,
+                    'delivery_method'  => 'pickup',
+                    'delivery_address' => 'استلام من مقر العيادة بفرع ' . $branches[0]->name,
+                    'patient_note'     => 'أود إعادة صرف وتكرار العلاج لمدة أسبوع إضافي قبل السفر.',
+                    'status'           => 'approved',
+                    'reviewed_by'      => $doctorStaff->id,
+                    'review_note'      => 'تمت مراجعة الحالة والموافقة على تكرار العلاج لنفس المدة.',
+                    'reviewed_at'      => Carbon::now()->subHours(6),
+                ]);
+            }
+
+            // ── Mobile Patient In-App Notifications ───────────────────
+            MobilePatientNotification::create([
+                'clinic_id'      => $clinic->id,
+                'patient_id'     => $patients[0]->id,
+                'type'           => 'appointment',
+                'reference_type' => 'appointment',
+                'reference_id'   => 1,
+                'title'          => 'تم تأكيد موعدك بنجاح',
+                'message'        => 'موعد كشفك القادم في ' . $clinic->name . ' يوم السبت الساعة 11:00 صباحاً بفرع ' . $branches[0]->name . '.',
+                'action_url'     => '/patient/appointments/1',
+                'action_label'   => 'تفاصيل الموعد',
+                'icon'           => 'event_available',
+                'color'          => 'emerald',
+                'read_at'        => Carbon::now()->subHours(3),
+            ]);
+            MobilePatientNotification::create([
+                'clinic_id'      => $clinic->id,
+                'patient_id'     => $patients[0]->id,
+                'type'           => 'lab_report',
+                'reference_type' => 'lab_report',
+                'reference_id'   => 1,
+                'title'          => 'تقرير التحليل المعملي جاهز للاطلاع',
+                'message'        => 'قام المختبر باعتماد ورفع نتيجة التحليل الطبي إلى ملفك الصحي.',
+                'action_url'     => '/patient/medical-records',
+                'action_label'   => 'عرض التحليل',
+                'icon'           => 'science',
+                'color'          => 'blue',
+                'read_at'        => null,
+            ]);
+            MobilePatientNotification::create([
+                'clinic_id'      => $clinic->id,
+                'patient_id'     => $patients[1]->id,
+                'type'           => 'reminder',
+                'reference_type' => 'appointment',
+                'reference_id'   => 2,
+                'title'          => 'تذكير بموعد الكشف غداً',
+                'message'        => 'نذكركم بموعدكم غداً الساعة 06:30 مساءً. يرجى الحضور قبل الموعد بـ 15 دقيقة.',
+                'action_url'     => '/patient/appointments/2',
+                'action_label'   => 'تأكيد الحضور',
+                'icon'           => 'alarm',
+                'color'          => 'amber',
+                'read_at'        => null,
+            ]);
+
+            // ── Doctor Payout Requests ───────────────────────────────
+            DoctorPayoutRequest::create([
+                'clinic_id'             => $clinic->id,
+                'clinic_staff_id'       => $doctorStaff->id,
+                'requested_amount'      => 1400.00,
+                'payout_method'         => 'instapay',
+                'account_details'       => ['ipa' => $doctorStaff->phone . '@instapay', 'bank' => 'البنك التجاري الدولي (CIB)'],
+                'status'                => 'approved',
+                'doctor_note'           => 'تحويل أرباح استشارات الفيديو المكتملة للأسبوع المنصرم.',
+                'admin_note'            => 'تمت المراجعة والتسوية المالية بنجاح.',
+                'transaction_reference' => 'INSTA-PAY-8841920',
+                'processed_at'          => Carbon::now()->subDay(),
+                'processed_by'          => $admin->id,
+            ]);
+
+            // ── Patient Disputes ─────────────────────────────────────
+            PatientDispute::create([
+                'clinic_id'       => $clinic->id,
+                'patient_id'      => $patients[2]->id,
+                'appointment_id'  => null,
+                'dispute_type'    => 'refund',
+                'subject'         => 'طلب استرداد رسوم موعد تم إلغاؤه مسبقاً',
+                'description'     => 'قمت بدفع رسوم الكشف بالفيزا وتم إلغاء الحجز قبل الموعد بـ 24 ساعة نظراً لظرف عائلي طارئ.',
+                'status'          => 'resolved',
+                'priority'        => 'medium',
+                'admin_notes'     => 'تم التحقق من سجل الإلغاء والرد الفوري وإرجاع كامل المبلغ لرصيد البطاقة البنكية.',
+                'resolved_at'     => Carbon::now()->subHours(12),
+                'resolved_by'     => $admin->id,
+            ]);
+
+            // ── Account Deletion Requests ────────────────────────────
+            AccountDeletionRequest::create([
+                'clinic_id'         => $clinic->id,
+                'patient_id'        => $patients[5]->id,
+                'patient_name'      => $patients[5]->name,
+                'patient_phone'     => $patients[5]->phone,
+                'status'            => 'pending',
+                'legal_hold_reason' => null,
+                'admin_note'        => 'الطلب في فترة الانتظار النظامية (14 يوماً) قبل الحذف النهائي للسجلات غير المحمية قانونياً.',
             ]);
 
             // ── Support Tickets ──────────────────────────────────────

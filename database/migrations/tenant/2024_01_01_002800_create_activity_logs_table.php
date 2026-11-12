@@ -27,6 +27,7 @@ return new class extends Migration
             $table->unsignedBigInteger('subject_id')->nullable(); // معرف الكيان المتأثر بالعملية
             $table->json('old_values')->nullable(); // القيم قبل التغيير
             $table->json('new_values')->nullable(); // القيم بعد التغيير
+            $table->json('metadata')->nullable();
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
         }

@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -10,12 +9,6 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('clinic_appointment_settings')) {
-            if (!Schema::hasColumn('clinic_appointment_settings', 'preparation_instructions')) {
-                Schema::table('clinic_appointment_settings', function (Blueprint $table) {
-                    $table->json('preparation_instructions')->nullable()->after('deposit_amount');
-                });
-            }
-
             // إضافة بيانات إرشادات التحضير للكشف الافتراضية للسجلات الموجودة
             $defaultInstructions = json_encode([
                 'title' => 'إرشادات التحضير للكشف الطبي',
@@ -36,12 +29,5 @@ return new class extends Migration
         }
     }
 
-    public function down(): void
-    {
-        if (Schema::hasTable('clinic_appointment_settings') && Schema::hasColumn('clinic_appointment_settings', 'preparation_instructions')) {
-            Schema::table('clinic_appointment_settings', function (Blueprint $table) {
-                $table->dropColumn('preparation_instructions');
-            });
-        }
-    }
+    public function down(): void {}
 };

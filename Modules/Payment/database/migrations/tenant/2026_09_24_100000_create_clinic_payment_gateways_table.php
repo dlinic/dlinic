@@ -16,6 +16,7 @@ return new class extends Migration
             Schema::create('clinic_payment_gateways', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('clinic_id')->index();
+                $table->unsignedBigInteger('clinic_staff_id')->nullable()->index();
                 $table->string('gateway_name', 50)->default('paymob');
                 $table->boolean('is_active')->default(false);
 
@@ -30,7 +31,7 @@ return new class extends Migration
                 $table->json('extra_settings')->nullable();
                 $table->timestamps();
 
-                $table->unique(['clinic_id', 'gateway_name'], 'clinic_gateway_unique');
+                $table->unique(['clinic_id', 'clinic_staff_id', 'gateway_name'], 'clinic_staff_gateway_unique');
             });
         }
     }

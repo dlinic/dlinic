@@ -20,6 +20,11 @@ return new class extends Migration
                 $table->decimal('followup_fee', 10, 2)->default(0.00);
                 $table->string('deposit_type', 20)->default('none');
                 $table->decimal('deposit_amount', 10, 2)->default(0.00);
+                $table->json('preparation_instructions')->nullable();
+                $table->unsignedSmallInteger('cancellation_refund_days')->default(0);
+                $table->unsignedSmallInteger('cancellation_refund_hours')->default(0);
+                $table->boolean('vacation_mode')->default(false);
+                $table->text('vacation_message')->nullable();
                 $table->timestamps();
 
                 $table->unique('clinic_id');

@@ -146,5 +146,88 @@ class QaCategoriesSeeder extends Seeder
                 ]
             );
         }
+
+        // Seed Dental FAQs for Clinic 2 (Dental Center) if exists
+        $clinic2 = Clinic::skip(1)->first();
+        if ($clinic2) {
+            $dentalCategories = [
+                [
+                    'name' => 'زراعة وتجميل الأسنان',
+                    'slug' => 'dental-implants',
+                    'icon' => 'dentistry',
+                    'sort_order' => 1,
+                    'is_active' => true,
+                ],
+                [
+                    'name' => 'تبييض الأسنان وهوليوود سمايل',
+                    'slug' => 'teeth-whitening',
+                    'icon' => 'flare',
+                    'sort_order' => 2,
+                    'is_active' => true,
+                ],
+                [
+                    'name' => 'تقويم الأسنان الشفاف',
+                    'slug' => 'orthodontics',
+                    'icon' => 'straighten',
+                    'sort_order' => 3,
+                    'is_active' => true,
+                ],
+            ];
+
+            $dentalCategoryMap = [];
+            foreach ($dentalCategories as $catData) {
+                $cat = QaCategory::updateOrCreate(
+                    ['slug' => $catData['slug'] . '-' . $clinic2->id],
+                    array_merge($catData, ['clinic_id' => $clinic2->id])
+                );
+                $dentalCategoryMap[$catData['slug']] = $cat->id;
+            }
+
+            $dentalFaqs = [
+                [
+                    'category_slug' => 'dental-implants',
+                    'question' => 'متى يمكنني تناول الطعام الطبيعي بعد جلسة زراعة الأسنان الفورية؟',
+                    'details' => 'أجريت زراعة سن فوري بالأمس وأود معرفة متى أعود للأكل بصورة طبيعية.',
+                    'answer' => 'يُنصح بتناول أطعمة لينة ودافئة خلال أول 48 إلى 72 ساعة وتجنب المضغ المباشر على موضع الغرسة، ثم العودة للنظام الطبيعي تدريجياً مع تجنب المأكولات الصلبة جداً في أول أسبوعين.',
+                    'doctor_note' => 'المضمضة برفق بالماء والملح أو الغسول الموصوف بعد الوجبات أمر ضروري للتعقيم والتئام اللثة.',
+                    'tags' => ['زراعة الأسنان', 'نصائح ما بعد الجراحة', 'تغذية'],
+                    'likes_count' => 320,
+                    'views_count' => 4100,
+                    'published_at' => Carbon::now()->subDays(4),
+                ],
+                [
+                    'category_slug' => 'teeth-whitening',
+                    'question' => 'كم تدوم نتيجة تبييض الأسنان بالليزر وكيف أحافظ عليها من التصبغ؟',
+                    'details' => 'أرغب في عمل جلسة تبييض زووم ولكن أخشى عودة الاصفرار سريعاً.',
+                    'answer' => 'تدوم نتائج التبييض عادة من سنة إلى سنتين بالالتزام بالقواعد البسيطة: التقليل من الشاي والقهوة والمشروبات الغازية الملونة، والامتناع عن التدخين، والحرص على تنظيف الأسنان بمعجون وقائي مرتين يومياً.',
+                    'doctor_note' => 'الالتزام بنظام غذائي أبيض (تجنب الأطعمة الغنية بالصلصات الملونة) لأول 48 ساعة بعد الجلسة يضمن ثبات اللون لأقصى فترة.',
+                    'tags' => ['تبييض الأسنان', 'زووم 4', 'ابتسامة هوليوود'],
+                    'likes_count' => 290,
+                    'views_count' => 3800,
+                    'published_at' => Carbon::now()->subDays(8),
+                ],
+            ];
+
+            foreach ($dentalFaqs as $faq) {
+                $catId = $dentalCategoryMap[$faq['category_slug']] ?? null;
+                QaQuestion::updateOrCreate(
+                    ['question' => $faq['question']],
+                    [
+                        'clinic_id' => $clinic2->id,
+                        'category_id' => $catId,
+                        'details' => $faq['details'],
+                        'answer' => $faq['answer'],
+                        'doctor_note' => $faq['doctor_note'],
+                        'tags' => $faq['tags'],
+                        'status' => 'answered',
+                        'is_published' => true,
+                        'is_anonymous' => true,
+                        'views_count' => $faq['views_count'],
+                        'likes_count' => $faq['likes_count'],
+                        'published_at' => $faq['published_at'],
+                    ]
+                );
+            }
+        }
     }
 }

@@ -45,7 +45,9 @@ return new class extends Migration
             $table->enum('rescheduled_by', ['staff', 'patient'])->nullable(); // القائم بإعادة الجدولة
             $table->timestamp('started_at')->nullable(); // وقت بدء المكالمة فعليًا
             $table->timestamp('ended_at')->nullable(); // وقت انتهاء المكالمة
+            $table->timestamp('access_expires_at')->nullable();
             $table->timestamps(); // تاريخ الإنشاء والتحديث
+            $table->index(['clinic_id', 'appointment_id'], 'video_calls_clinic_appointment_idx');
         });
     }
 

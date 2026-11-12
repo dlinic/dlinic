@@ -24,6 +24,7 @@ return new class extends Migration
             $table->decimal('amount', 10, 2); // مبلغ الدفعة
             $table->decimal('refunded_amount', 10, 2)->default(0.00); // المبلغ المسترد
             $table->string('refund_reason', 255)->nullable(); // سبب الاسترداد
+            $table->timestamp('refunded_at')->nullable();
             $table->string('refund_type', 50)->nullable(); // نوع الاسترداد (full, partial)
             $table->string('currency', 10)->default('EGP'); // عملة الدفع
             $table->string('payment_method', 50)->default('cash'); // طريقة الدفع (cash, card, wallet)
