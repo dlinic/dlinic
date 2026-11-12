@@ -116,6 +116,7 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
             'staff_type' => 'doctor',
             'status' => 'active',
             'is_active' => true,
+            'kyc_status' => 'approved',
         ]);
 
         $this->doctor2 = ClinicStaff::create([
@@ -128,6 +129,7 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
             'staff_type' => 'doctor',
             'status' => 'active',
             'is_active' => true,
+            'kyc_status' => 'approved',
         ]);
 
         $this->staffWithoutPerms = ClinicStaff::create([
