@@ -116,6 +116,7 @@ class TelehealthAdversarialSecurityTest extends TestCase
             'phone' => '01011112222',
             'password' => bcrypt('password123'),
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'is_active' => true,
         ]);
 
@@ -126,6 +127,7 @@ class TelehealthAdversarialSecurityTest extends TestCase
             'phone' => '01033334444',
             'password' => bcrypt('password123'),
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'is_active' => true,
         ]);
 

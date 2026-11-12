@@ -32,7 +32,10 @@
 
         <!-- 🔹 3. Pinned Bottom Action Dock -->
         <div class="shrink-0 p-4 pt-2.5 pb-5 bg-clinic-bg/95 backdrop-blur-md border-t border-clinic-border/60 z-30 shadow-lg">
-            <x-mobile.telehealth.pre-call.pre-call-dock />
+            <x-mobile.telehealth.pre-call.pre-call-dock 
+                :videoCallUrl="$data['video_call_url'] ?? route('mobile.telehealth.video-call')"
+                :audioCallUrl="$data['audio_call_url'] ?? route('mobile.telehealth.audio-call')"
+            />
         </div>
     </div>
 

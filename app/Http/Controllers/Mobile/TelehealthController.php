@@ -65,9 +65,11 @@ class TelehealthController extends Controller
         return view('mobile.telehealth.qa', compact('data'));
     }
 
-    public function preCallCheck(): View
+    public function preCallCheck(\Illuminate\Http\Request $request): View
     {
-        $data = $this->telehealthService->getPreCallCheckData();
+        $roomId = $request->query('room_id') ?? $request->route('roomId');
+        $callType = (string) $request->query('type', 'video');
+        $data = $this->telehealthService->getPreCallCheckData($roomId, $callType);
 
         return view('mobile.telehealth.pre-call-check', compact('data'));
     }

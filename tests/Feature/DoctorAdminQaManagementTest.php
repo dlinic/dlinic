@@ -44,6 +44,7 @@ class DoctorAdminQaManagementTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'name' => 'د. حسام الدين شريف',
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'password' => 'password123',
             'is_active' => true,
         ]);

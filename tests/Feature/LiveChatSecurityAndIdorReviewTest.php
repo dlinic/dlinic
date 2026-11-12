@@ -96,6 +96,7 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
             'clinic_id' => $this->clinicA->id,
             'role_id' => $roleDoctorA->id,
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'name' => 'د. سارة محمود',
             'email' => 'dr_sara@clinic-a.test',
             'phone' => '01019998888',
@@ -114,6 +115,7 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
             'clinic_id' => $this->clinicB->id,
             'role_id' => $roleDoctorB->id,
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'name' => 'د. أحمد فتحي',
             'email' => 'dr_ahmed@clinic-b.test',
             'phone' => '01029997777',
@@ -394,7 +396,7 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
 
         $messageInConv2 = ChatMessage::create([
             'chat_conversation_id' => $this->conversationA2->id,
-            'sender_type' => 'doctor',
+            'sender_type' => 'staff',
             'sender_id' => $this->doctorA->id,
             'type' => 'attachment',
             'attachment_path' => 'chat/attachments/conv2_file.pdf',

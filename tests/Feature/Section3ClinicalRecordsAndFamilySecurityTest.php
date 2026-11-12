@@ -36,9 +36,6 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
         $this->artisan('migrate', [
             '--path' => 'Modules/Patient/database/migrations/tenant/2026_10_29_000001_create_patient_dependents_table.php',
         ]);
-        $this->artisan('migrate', [
-            '--path' => 'Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php',
-        ]);
 
         $specialty = Specialty::create([
             'name' => 'الباطنة والقلب',

@@ -68,6 +68,7 @@ class DoctorAdminChatInboxTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'role_id' => $roleDoctor->id,
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'name' => 'د. سارة محمود',
             'email' => 'doctor@clinic.com',
             'phone' => '01019998888',

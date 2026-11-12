@@ -461,14 +461,45 @@ class TelehealthService
     /**
      * Get Telehealth Pre-Call Check Data
      */
-    public function getPreCallCheckData(): array
+    public function getPreCallCheckData(?string $roomId = null, string $callType = 'video'): array
     {
         $clinic = $this->resolveClinic();
         $doctorName = $this->resolveDoctorName($clinic);
+        $appointmentTime = null;
+
+        $videoConsultData = $this->getVideoConsultationData($roomId);
+        if (! empty($videoConsultData['doctor_name']) && $videoConsultData['doctor_name'] !== 'طبيب العيادة') {
+            $doctorName = $videoConsultData['doctor_name'];
+        }
+
+        $resolvedRoomId = $videoConsultData['room_id'] ?? $roomId;
+        if (! empty($videoConsultData['upcoming_appointment']['date']) && ! empty($videoConsultData['upcoming_appointment']['time'])) {
+            $appointmentTime = $videoConsultData['upcoming_appointment']['date'] . ' ' . $videoConsultData['upcoming_appointment']['time'];
+        }
+
+        $isDoctor = auth('staff')->check();
+
+        if ($resolvedRoomId) {
+            $videoCallUrl = route('mobile.telehealth.video-call', ['roomId' => $resolvedRoomId]);
+            $audioCallUrl = $isDoctor
+                ? route('mobile.doctor-admin.telehealth.audio-call', ['room_id' => $resolvedRoomId])
+                : route('mobile.telehealth.audio-call', ['room_id' => $resolvedRoomId]);
+        } else {
+            $videoCallUrl = $isDoctor
+                ? route('mobile.doctor-admin.video-calls')
+                : route('mobile.telehealth.video-call');
+            $audioCallUrl = $isDoctor
+                ? route('mobile.doctor-admin.telehealth.audio-call')
+                : route('mobile.telehealth.audio-call');
+        }
 
         return [
             'doctor_name' => $doctorName,
-            'appointment_time' => null,
+            'appointment_time' => $appointmentTime,
+            'room_id' => $resolvedRoomId,
+            'video_call_url' => $videoCallUrl,
+            'audio_call_url' => $audioCallUrl,
+            'call_type' => $callType,
             'checklist' => [
                 ['name' => 'الكاميرا وجودة الصورة', 'status' => 'لم يتم الفحص', 'icon' => 'videocam', 'ok' => false],
                 ['name' => 'الميكروفون ونقاء الصوت', 'status' => 'لم يتم الفحص', 'icon' => 'mic', 'ok' => false],
