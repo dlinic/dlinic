@@ -18,11 +18,6 @@
 
 import { applyClinicColors } from './themeManager.js';
 import { t, getLocale } from './i18n.js';
-import {
-    mockClinicConfig,
-    mockBranches,
-    mockAvailableSlots
-} from '../mocks/clinicMockData.js';
 
 // Base URL prefix for all internal Laravel API routes
 const API_BASE_URL = '/api';
@@ -1318,9 +1313,9 @@ export async function fetchBranches() {
         if (res && res.success) {
             return res;
         }
-        throw new Error('Branches endpoint offline');
+        return { success: false, data: [] };
     } catch (e) {
-        return mockBranches;
+        return { success: false, data: [] };
     }
 }
 
@@ -1334,9 +1329,9 @@ export async function fetchAvailableSlots(date, branchId) {
         if (res && res.success) {
             return res;
         }
-        throw new Error('Slots endpoint offline');
+        return { success: false, data: [] };
     } catch (e) {
-        return mockAvailableSlots;
+        return { success: false, data: [] };
     }
 }
 

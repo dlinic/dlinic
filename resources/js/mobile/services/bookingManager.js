@@ -234,8 +234,8 @@ export function initBookingManager() {
     // Auto-fill authenticated patient info if available
     const authUser = getAuthUser();
     if (patientNameInput) {
-        if (!patientNameInput.value || patientNameInput.value === 'محمد عبد الله') {
-            if (authUser?.name) patientNameInput.value = authUser.name;
+        if (!patientNameInput.value && authUser?.name) {
+            patientNameInput.value = authUser.name;
         }
         state.patientName = patientNameInput.value.trim();
         patientNameInput.addEventListener('input', (e) => {
@@ -244,8 +244,8 @@ export function initBookingManager() {
         });
     }
     if (patientPhoneInput) {
-        if (!patientPhoneInput.value || patientPhoneInput.value === '01012345678') {
-            if (authUser?.phone) patientPhoneInput.value = authUser.phone;
+        if (!patientPhoneInput.value && authUser?.phone) {
+            patientPhoneInput.value = authUser.phone;
         }
         state.patientPhone = patientPhoneInput.value.trim();
         patientPhoneInput.addEventListener('input', (e) => {

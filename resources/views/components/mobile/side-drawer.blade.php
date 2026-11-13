@@ -1,22 +1,14 @@
 @props([
-    'patientName' => 'محمد عبد الله',
-    'patientFileNo' => '#8472',
-    'patientPhone' => '01012345678',
-    'patientAvatar' => 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+    'patientName' => null,
+    'patientFileNo' => null,
+    'patientPhone' => null,
+    'patientAvatar' => null,
     'doctorName' => null,
     'activeTab' => 'home',
     'clinic' => null,
 ])
 
 @php
-    if (empty($doctorName)) {
-        try {
-            $doctorName = app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveDoctorName();
-        } catch (\Throwable $e) {
-            $doctorName = 'طبيب العيادة المعالج';
-        }
-    }
-
     if (! $clinic) {
         $clinic = app(\App\Services\Tenancy\TenantManager::class)->getTenant();
     }
@@ -30,10 +22,49 @@
             $clinic = \App\Models\Clinic::find((int) $resolvedClinicId);
         }
     }
+
+    if (empty($doctorName)) {
+        try {
+            $doctorName = $clinic?->doctor_name ?? app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveDoctorName();
+        } catch (\Throwable $e) {
+            $doctorName = 'طبيب العيادة المعالج';
+        }
+    }
+
     $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
     $isTelehealthEnabled = $clinic ? ($clinic->hasFeature('video-consultations') || $clinic->hasVideoConsultationsEnabled()) : true;
     $isStoreEnabled = $clinic ? $clinic->hasFeature('clinic-store') : true;
     $isTrackerEnabled = $clinic ? $clinic->hasFeature('health-tracker') : true;
+
+    // Resolve authenticated identity dynamically
+    if (auth('patient')->check() && auth('patient')->user() instanceof \App\Models\Patient) {
+        $authPatient = auth('patient')->user();
+        $patientName = $patientName ?: $authPatient->name;
+        $patientPhone = $patientPhone ?: $authPatient->phone;
+        $pNotes = is_array($authPatient->notes) ? $authPatient->notes : [];
+        $fileNum = $authPatient->file_number ?? ($pNotes['file_number'] ?? str_pad((string) $authPatient->id, 4, '0', STR_PAD_LEFT));
+        $patientFileNo = $patientFileNo ?: '#' . $fileNum;
+        $patientAvatar = $patientAvatar ?: ($pNotes['avatar_url'] ?? asset('images/default-avatar.svg'));
+    } elseif (auth('staff')->check() && auth('staff')->user() instanceof \App\Models\ClinicStaff) {
+        $authStaff = auth('staff')->user();
+        $patientName = $patientName ?: $authStaff->name;
+        $patientPhone = $patientPhone ?: ($authStaff->phone ?? '');
+        $patientFileNo = $patientFileNo ?: ($authStaff->role?->name ?? 'طاقم العيادة');
+        $patientAvatar = $patientAvatar ?: asset('images/default-doctor.svg');
+    } else {
+        $patientName = $patientName ?: 'زائر العيادة';
+        $patientPhone = $patientPhone ?: '';
+        $patientFileNo = $patientFileNo ?: '#ضيف';
+        $patientAvatar = $patientAvatar ?: asset('images/default-avatar.svg');
+    }
+
+    // Resolve dynamic WhatsApp contact URL
+    $rawPhone = $clinic?->whatsapp_number ?? $clinic?->doctor_phone ?? $clinic?->phone ?? '';
+    $cleanWaDigits = preg_replace('/[^0-9]/', '', (string) $rawPhone);
+    if ($cleanWaDigits !== '' && str_starts_with($cleanWaDigits, '01')) {
+        $cleanWaDigits = '2' . $cleanWaDigits;
+    }
+    $whatsappUrl = $cleanWaDigits ? 'https://wa.me/' . $cleanWaDigits : '#';
 @endphp
 
 {{--
@@ -282,7 +313,7 @@
 
         <!-- 🔹 أسفل المنيو: واتساب وتفاصيل الحساب -->
         <div class="p-3.5 border-t border-clinic-border bg-clinic-bg-subtle/50 space-y-2 flex-shrink-0">
-            <a href="https://wa.me/201012345678" target="_blank" class="w-full py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-98 transition-all">
+            <a href="{{ $whatsappUrl }}" target="_blank" class="w-full py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-98 transition-all">
                 <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat</span>
                 <span>واتساب العيادة المباشر</span>
             </a>

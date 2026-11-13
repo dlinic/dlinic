@@ -2,9 +2,12 @@
     'name' => 'طبيب العيادة المعالج',
     'specialty' => 'استشاري التخصص والرعاية الطبية المتخصصة',
     'avatar' => '/images/default-doctor.svg',
-    'experience' => '12+ سنة',
+    'experience' => '10+ سنوات',
     'degree' => 'استشاري',
     'branchesCount' => '1 فرع',
+    'doctorCode' => null,
+    'clinicName' => null,
+    'certificates' => [],
 ])
 
 <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden transition-all text-center">
@@ -31,27 +34,30 @@
         <!-- بادجات الاعتمادات والفروع المنظمة في صفين متوازنين -->
         <div class="flex flex-col items-center gap-1.5 justify-center">
             <div class="flex items-center gap-1.5 justify-center">
+                @if ($doctorCode)
                 <span class="px-2.5 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-muted font-mono font-bold border border-clinic-border/60 text-[10px]">
-                    #8472
+                    {{ $doctorCode }}
                 </span>
+                @endif
+                @if ($clinicName)
                 <span
                     class="px-2.5 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-text font-bold border border-clinic-border/60 text-[10px] flex items-center gap-1">
                     <span class="material-symbols-outlined text-[13px] text-clinic-primary">location_on</span>
-                    <span>عيادة المعادي والتجمع</span>
+                    <span>{{ $clinicName }}</span>
                 </span>
+                @endif
             </div>
+            @if (!empty($certificates))
             <div class="flex items-center gap-1.5 justify-center">
+                @foreach ($certificates as $cert)
                 <a href="/mobile/booking/doctor-certificates"
                    class="px-2.5 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold border border-clinic-primary/20 text-[10px] flex items-center gap-1 hover:bg-clinic-primary hover:text-white transition-colors">
                     <span class="material-symbols-outlined text-[12px]">workspace_premium</span>
-                    <span>البورد الأمريكي</span>
+                    <span>{{ is_array($cert) ? ($cert['title'] ?? $cert['name'] ?? '') : $cert }}</span>
                 </a>
-                <a href="/mobile/booking/doctor-certificates"
-                   class="px-2.5 py-0.5 rounded-lg bg-clinic-primary-soft text-clinic-primary font-bold border border-clinic-primary/20 text-[10px] flex items-center gap-1 hover:bg-clinic-primary hover:text-white transition-colors">
-                    <span class="material-symbols-outlined text-[12px]">school</span>
-                    <span>زمالة طب القلب</span>
-                </a>
+                @endforeach
             </div>
+            @endif
         </div>
 
         <!-- شريط البيانات الثلاثي الموحد -->

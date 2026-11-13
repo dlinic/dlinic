@@ -739,7 +739,10 @@ class DoctorAdminHubService
                 // Strict isolation: Logged-in doctor sees ONLY their own appointments.
                 // Managers/Admins see clinic-wide appointments.
                 if ($doctor && ($doctor->staff_type ?? '') === 'doctor') {
-                    $query->where('clinic_staff_id', $doctor->id);
+                    $query->where(function ($q) use ($doctor) {
+                        $q->where('clinic_staff_id', $doctor->id)
+                            ->orWhere('doctor_id', $doctor->id);
+                    });
                 }
 
                 $appointments = $query->with(['patient', 'service'])
@@ -2063,14 +2066,14 @@ HTML;
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color ?? '#f0fdfa',
                 'doctor_name' => $clinic->doctor_name,
-                'doctor_phone' => $clinic->doctor_phone ?? '01012345678',
-                'doctor_email' => $clinic->doctor_email ?? 'clinic@example.com',
+                'doctor_phone' => $clinic->doctor_phone,
+                'doctor_email' => $clinic->doctor_email,
                 'specialty_name' => $specName,
                 'specialty_slug' => $specSlug,
                 'app_type' => $clinic->app_type ?? 'workspace',
                 'app_type_label' => ($clinic->app_type === 'white_label') ? 'تطبيق مستقل (White-label)' : 'منظومة مشتركة (Workspace)',
                 'workspace_short_code' => $clinic->workspace_short_code ?? ('CLINIC'.$clinic->id),
-                'address' => $mainBranch?->address ?? 'شارع التحرير، الدقي، الجيزة',
+                'address' => $mainBranch?->address,
                 'google_maps_url' => $mainBranch?->google_maps_url,
                 'branches' => $clinic->branches->map(fn ($b) => [
                     'id' => $b->id,
@@ -2093,65 +2096,76 @@ HTML;
                     'auto_renew' => (bool) ($activeSub?->auto_renew ?? true),
                     'is_read_only' => true,
                 ],
-                'features' => ! empty($enabledFeatures) ? $enabledFeatures : $this->getDefaultFeaturesMock(),
+                'features' => ! empty($enabledFeatures) ? $enabledFeatures : $this->getDefaultFeatures(),
             ];
         }
 
-        // Fallback mock data when DB has no clinic records
+        // Clean fallback when DB has no clinic records
+        $clinicName = $this->getActiveClinicName();
+        $doctorName = $this->getActiveDoctorName();
+
         return [
-            'clinic_id' => 1,
-            'name' => $this->getActiveClinicName(),
-            'slug' => 'general-clinic',
+            'clinic_id' => null,
+            'name' => $clinicName,
+            'slug' => 'clinic',
             'description' => 'عيادة تخصصية متكاملة تقدم أعلى مستويات الرعاية الطبية وفق أفضل المعايير الإكلينيكية المعتمدة.',
             'logo' => null,
             'logo_url' => null,
             'primary_color' => '#0d9488',
             'secondary_color' => '#f0fdfa',
-            'doctor_name' => $this->getActiveDoctorName(),
-            'doctor_phone' => '01012345678',
-            'doctor_email' => 'clinic@example.com',
+            'doctor_name' => $doctorName,
+            'doctor_phone' => null,
+            'doctor_email' => null,
             'specialty_name' => $specialtyName,
             'specialty_slug' => $specialtySlug,
             'app_type' => 'workspace',
             'app_type_label' => 'منظومة مشتركة (Workspace)',
-            'workspace_short_code' => 'CLINIC01',
-            'address' => 'شارع التحرير، الدقي، الجيزة',
+            'workspace_short_code' => 'CLINIC',
+            'address' => null,
             'google_maps_url' => null,
-            'branches' => [
-                [
-                    'id' => 1,
-                    'name' => 'الفرع الرئيسي',
-                    'phone' => '01012345678',
-                    'address' => 'شارع التحرير، الدقي، الجيزة',
-                    'google_maps_url' => null,
-                ],
-            ],
-            'status' => 'active',
-            'can_edit' => true,
+            'branches' => [],
+            'status' => 'inactive',
+            'can_edit' => false,
             'subscription' => [
-                'package_name' => 'باقة النخبة (Enterprise Clinic)',
-                'billing_cycle' => 'سنوي',
-                'amount' => 12000,
-                'starts_at' => '2026-01-01',
-                'ends_at' => '2026-12-31',
-                'days_remaining' => 115,
-                'status' => 'active',
-                'status_label' => 'نشط',
-                'auto_renew' => true,
+                'package_name' => 'باقة تجريبية',
+                'billing_cycle' => 'شهري',
+                'amount' => 0,
+                'starts_at' => now()->format('Y-m-d'),
+                'ends_at' => now()->addMonth()->format('Y-m-d'),
+                'days_remaining' => 30,
+                'status' => 'inactive',
+                'status_label' => 'غير نشط',
+                'auto_renew' => false,
                 'is_read_only' => true,
             ],
-            'features' => $this->getDefaultFeaturesMock(),
+            'features' => $this->getDefaultFeatures(),
         ];
     }
 
-    protected function getDefaultFeaturesMock(): array
+    /**
+     * Retrieve active clinic features from the database.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function getDefaultFeatures(): array
     {
-        return [
-            ['id' => 1, 'key' => 'telehealth', 'name' => 'الاستشارات المرئية عن بُعد (Telehealth)', 'description' => 'استقبال مكالمات الفيديو وحجز الكشوفات الأونلاين', 'price_type' => 'monthly', 'is_read_only' => true],
-            ['id' => 2, 'key' => 'online-payments', 'name' => 'المدفوعات الإلكترونية المباشرة', 'description' => 'بوابات دفع Visa, Mastercard وفوري ومحافظ الموبايل', 'price_type' => 'monthly', 'is_read_only' => true],
-            ['id' => 3, 'key' => 'smart_queue', 'name' => 'شاشة الطابور اللحظي الذكي', 'description' => 'تنظيم ترتيب دخول المرضى بالعيادة وشاشة الانتظار', 'price_type' => 'free', 'is_read_only' => true],
-            ['id' => 4, 'key' => 'clinic-stories-video', 'name' => 'فيديوهات وقصص العيادة القصيرة', 'description' => 'محتوى توعوي وفيديوهات تعريفية للمرضى داخل التطبيق', 'price_type' => 'free', 'is_read_only' => true],
-        ];
+        if (! class_exists(\App\Models\Feature::class)) {
+            return [];
+        }
+
+        $features = \App\Models\Feature::where('is_active', true)->get();
+        if ($features->isEmpty()) {
+            return [];
+        }
+
+        return $features->map(fn ($f) => [
+            'id' => $f->id,
+            'key' => $f->key ?? $f->code ?? ('feat_' . $f->id),
+            'name' => $f->name,
+            'description' => $f->description ?? '',
+            'price_type' => $f->price_type ?? 'free',
+            'is_read_only' => true,
+        ])->values()->all();
     }
 
     public function updateClinicProfileData(Clinic $clinic, array $data, $logoFile = null, $doctorPhotoFile = null): Clinic
@@ -7462,11 +7476,11 @@ HTML;
             'vodafone_cash_enabled' => true,
             'instapay_enabled' => true,
             'cash_on_arrival_enabled' => true,
-            'payout_bank_name' => 'البنك الأهلي المصري',
-            'payout_account_holder' => $clinic?->name ?? 'عيادة الأمل',
-            'payout_iban' => 'EG380002000100000012345678901',
-            'payout_wallet_phone' => '01012345678',
-            'payout_instapay_ipa' => 'clinic@instapay',
+            'payout_bank_name' => '',
+            'payout_account_holder' => $clinic?->name ?? '',
+            'payout_iban' => '',
+            'payout_wallet_phone' => $clinic?->doctor_phone ?? $clinic?->phone ?? '',
+            'payout_instapay_ipa' => $clinic?->slug ? ($clinic->slug . '@instapay') : '',
         ];
 
         $paymentMethods = $this->getClinicState('clinic_payment_methods', $defaultMethods);
