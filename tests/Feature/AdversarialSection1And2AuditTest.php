@@ -64,6 +64,7 @@ class AdversarialSection1And2AuditTest extends TestCase
             'phone' => '01011112222',
             'password' => bcrypt('Secret123!'),
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'is_active' => true,
         ]);
         $this->service1 = Service::create([
@@ -73,6 +74,35 @@ class AdversarialSection1And2AuditTest extends TestCase
             'price' => 200.00,
             'is_active' => true,
         ]);
+
+        $chatFeature = \App\Models\Feature::firstOrCreate(['key' => 'medical-chat'], [
+            'name' => 'المحادثات الطبية',
+            'price' => 0,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+        $bookingFeature = \App\Models\Feature::firstOrCreate(['key' => 'online-booking'], [
+            'name' => 'الحجز الإلكتروني',
+            'price' => 0,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+        $videoFeature = \App\Models\Feature::firstOrCreate(['key' => 'video-consultations'], [
+            'name' => 'الاستشارات المرئية',
+            'price' => 0,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+        foreach ([$chatFeature, $bookingFeature, $videoFeature] as $feat) {
+            \App\Models\ClinicFeature::firstOrCreate([
+                'clinic_id' => $this->clinic1->id,
+                'feature_id' => $feat->id,
+            ], [
+                'price' => 0,
+                'is_enabled' => true,
+                'is_active' => true,
+            ]);
+        }
 
         // Clinic 2 (Separate tenant)
         $this->clinic2 = Clinic::create([
@@ -99,6 +129,7 @@ class AdversarialSection1And2AuditTest extends TestCase
             'phone' => '01033334444',
             'password' => bcrypt('Secret123!'),
             'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
             'is_active' => true,
         ]);
 

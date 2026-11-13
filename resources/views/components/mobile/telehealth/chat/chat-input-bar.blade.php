@@ -109,7 +109,7 @@
             <!-- زر واحد للمرفقات يفتح القائمة المنسدلة الأنيقة -->
             <button type="button"
                     id="btn-open-files"
-                    data-testid="chat-files-btn"
+                    data-testid="chat-attach-btn"
                     title="إرفاق صور، مستندات، أو تصوير بالكاميرا"
                     aria-label="خيارات المرفقات"
                     aria-expanded="false"

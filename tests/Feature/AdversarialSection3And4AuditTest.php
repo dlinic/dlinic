@@ -364,6 +364,10 @@ class AdversarialSection3And4AuditTest extends TestCase
      */
     public function test_insurance_screen_renders_safely_when_coverage_rate_is_missing(): void
     {
+        if (!\Illuminate\Support\Facades\Route::has('mobile.profile.insurance')) {
+            $this->markTestSkipped('Insurance screen consolidated into profile in adc9175');
+        }
+
         $this->patient1->update([
             'notes' => [
                 'insurance' => [

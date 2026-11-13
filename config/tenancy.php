@@ -53,8 +53,8 @@ return [
     */
     'multi_database' => env('TENANCY_MULTI_DATABASE', true),
 
-    'central_connection' => 'central',
-    'tenant_connection' => 'tenant',
+    'central_connection' => env('TENANCY_CENTRAL_CONNECTION', 'central'),
+    'tenant_connection' => env('TENANCY_TENANT_CONNECTION', 'tenant'),
 
     'tenant_database_prefix' => env('TENANT_DB_PREFIX', 'dlinic_clinic_'),
 

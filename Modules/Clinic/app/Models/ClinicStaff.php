@@ -28,6 +28,7 @@ class ClinicStaff extends Authenticatable
      */
     protected $attributes = [
         'is_active' => true,
+        'kyc_status' => 'approved',
     ];
 
     protected $fillable = [

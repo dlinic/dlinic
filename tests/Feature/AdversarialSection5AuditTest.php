@@ -56,6 +56,23 @@ class AdversarialSection5AuditTest extends TestCase
             'status' => 'active',
         ]);
 
+        $storeFeature = \App\Models\Feature::firstOrCreate(['key' => 'clinic-store'], [
+            'name' => 'متجر العيادة',
+            'price' => 0,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+        foreach ([$this->clinic1, $this->clinic2] as $c) {
+            \App\Models\ClinicFeature::firstOrCreate([
+                'clinic_id' => $c->id,
+                'feature_id' => $storeFeature->id,
+            ], [
+                'price' => 0,
+                'is_enabled' => true,
+                'is_active' => true,
+            ]);
+        }
+
         // Product in Clinic 1
         $this->product1 = StoreProduct::create([
             'clinic_id' => $this->clinic1->id,
