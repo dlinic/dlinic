@@ -60,15 +60,14 @@ class PatientProfileScreenTest extends TestCase
         $response->assertSee('إعدادات الحساب والتطبيق');
         $response->assertSee('الحساب والخدمات');
         $response->assertSee('قائمة الأطباء وعياداتي');
-        $response->assertDontSee('أفراد العائلة والتابعين');
         $response->assertSee('طرق الدفع والمحافظ');
-        $response->assertSee('التأمين الطبي والشركاء');
-        $response->assertSee('دعوة أصدقاء ونقاط مكافأة');
+        $response->assertSee('طلبات ومشتريات المتجر');
 
         // 7. Clinic & Support
         $response->assertSee('عن العيادة والدعم الطبي');
         $response->assertSee('عن العيادة وفروع العمل');
-        $response->assertSee('مركز المساعدة والأسئلة الشائعة');
+        $response->assertSee('المحادثة والاستشارة الطبية');
+        $response->assertSee('بنك الأسئلة الشائعة واستشر الطبيب');
 
         // 8. Logout
         $response->assertSee('تسجيل الخروج من الحساب');
@@ -86,12 +85,12 @@ class PatientProfileScreenTest extends TestCase
         $this->get('/mobile/profile/blood-pressure')->assertOk();
         $this->get('/mobile/profile/diet-instructions')->assertOk();
         $this->get('/mobile/profile/medical-history')->assertOk();
-        $this->get('/mobile/profile/family-members')->assertStatus(404);
+        $this->get('/mobile/profile/family-members')->assertOk();
         $this->get('/mobile/profile/refill-request')->assertOk();
 
         // Additional profile sub-screens
         $this->get('/mobile/profile/payment-methods')->assertOk();
-        $this->get('/mobile/profile/insurance')->assertOk();
         $this->get('/mobile/profile/referral')->assertOk();
+        $this->get('/mobile/profile/edit')->assertOk();
     }
 }
