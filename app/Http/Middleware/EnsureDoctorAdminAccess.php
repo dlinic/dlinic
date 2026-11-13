@@ -25,6 +25,9 @@ class EnsureDoctorAdminAccess
         $isQaRoute = $request->routeIs('mobile.doctor-admin.qa*')
             || $request->is('mobile/doctor-admin/qa*');
 
+        $isAnalyticsRoute = $request->routeIs('mobile.doctor-admin.analytics*')
+            || $request->is('mobile/doctor-admin/analytics*');
+
         if (! auth()->guard('staff')->check()) {
             app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff($request);
         }
@@ -158,12 +161,17 @@ class EnsureDoctorAdminAccess
                             ->whereIn('key', ['manage_chat', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
+                    } elseif ($isAnalyticsRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->whereIn('key', ['view_analytics', 'manage_reports', 'manage_clinic_settings'])
+                            ->where('is_active', true)
+                            ->exists();
                     } elseif ($isNotificationsRoute) {
                         $hasPermission = true;
                     }
                 }
 
-                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isNotificationsRoute || $isStoreRoute || $isQaRoute) && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isAnalyticsRoute || $isNotificationsRoute || $isStoreRoute || $isQaRoute) && $hasPermission) {
                     session([
                         'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
@@ -174,6 +182,16 @@ class EnsureDoctorAdminAccess
                         } catch (\Throwable $e) {}
                     }
                     return $next($request);
+                }
+
+                if ($isAnalyticsRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لعرض تقارير وتحليلات العيادة.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لعرض تقارير وتحليلات العيادة.');
                 }
 
                 if ($isCouponRoute) {

@@ -22,6 +22,10 @@
 
                 <div class="relative z-10 space-y-3.5">
                     <div class="flex flex-wrap gap-2">
+                        <a href="{{ route('mobile.doctor-admin.analytics') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5 hover:bg-white/25 transition-all">
+                            <span>📊</span>
+                            <span>التحليلات والذكاء الإداري</span>
+                        </a>
                         <a href="{{ route('mobile.doctor-admin.lab-reports') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold">🧪 التحاليل الواردة</a>
                         <a href="{{ route('mobile.doctor-admin.vitals-monitor') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold">🩺 مراقبة القياسات</a>
                     </div>
@@ -520,6 +524,19 @@
                             <div>
                                 <span class="text-xs font-bold text-clinic-text block group-hover:text-amber-600 transition-colors">كوبونات الخصم والعروض الترويجية</span>
                                 <span class="text-[9.5px] text-clinic-muted block">إنشاء وتحديد نسب الخصم ومواعيد صلاحية الأكواد</span>
+                            </div>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.analytics') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">insights</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-clinic-text block group-hover:text-purple-600 transition-colors">لوحة التقارير والذكاء الإداري</span>
+                                <span class="text-[9.5px] text-clinic-muted block">نسب الحضور والإلغاء، أوقات الذروة، ونمو المرضى</span>
                             </div>
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>

@@ -965,6 +965,55 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.revenue-report', compact('data'));
     }
 
+    /**
+     * Clinic Analytics & Business Intelligence Dashboard.
+     */
+    public function analytics(Request $request): View|JsonResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+
+        abort_unless(
+            $authUser && (
+                $authUser->staff_type === 'doctor' ||
+                $authUser->hasPermission('view_analytics') ||
+                $authUser->hasPermission('manage_reports') ||
+                $authUser->hasPermission('manage_clinic_settings')
+            ),
+            403,
+            'غير مصرح: ليس لديك الصلاحية لعرض تقارير وتحليلات العيادة.'
+        );
+
+        $clinic = $this->adminHubService->getActiveClinic();
+        if (! $clinic) {
+            abort(404, 'العيادة غير موجودة.');
+        }
+
+        // Anti-IDOR / Tenant Isolation check:
+        if ($authUser->clinic_id && (int) $authUser->clinic_id !== (int) $clinic->id) {
+            abort(403, 'غير مصرح: لا يمكنك استعراض تحليلات عيادة أخرى.');
+        }
+
+        $filters = [
+            'branch_id'  => $request->query('branch_id') ?? $request->input('branch_id'),
+            'period'     => $request->query('period') ?? $request->input('period'),
+            'start_date' => $request->query('start_date') ?? $request->input('start_date'),
+            'end_date'   => $request->query('end_date') ?? $request->input('end_date'),
+        ];
+
+        $analyticsService = app(\App\Services\Doctor\ClinicAnalyticsService::class);
+        $data = $analyticsService->getAnalyticsData($clinic, $filters);
+
+        if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'data'    => $data,
+            ]);
+        }
+
+        return view('mobile.doctor-admin.analytics', compact('data'));
+    }
+
     public function broadcast(\Illuminate\Http\Request $request): View|\Illuminate\Http\JsonResponse
     {
         if ($headerClinicId = $request->header('X-Clinic-ID')) {
