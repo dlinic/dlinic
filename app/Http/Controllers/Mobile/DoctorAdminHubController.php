@@ -2316,4 +2316,52 @@ class DoctorAdminHubController extends Controller
 
         return redirect()->route('mobile.doctor-admin.patients.diet-instructions', $id)->with('success', $result['message']);
     }
+
+    // =========================================================================
+    // 9. Referral & Loyalty Program Actions
+    // =========================================================================
+
+    /**
+     * Display referral & loyalty program manager.
+     */
+    public function referrals(Request $request): View
+    {
+        $data = $this->adminHubService->getReferralProgramData();
+
+        return view('mobile.doctor-admin.referrals', compact('data'));
+    }
+
+    /**
+     * Update referral program settings.
+     */
+    public function updateReferralSettings(Request $request): RedirectResponse
+    {
+        $result = $this->adminHubService->updateReferralProgramSettings($request->all());
+
+        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message'] ?? 'تم تحديث الإعدادات.');
+    }
+
+    /**
+     * Adjust referral points for a specific patient.
+     */
+    public function adjustReferralPoints(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'patient_id' => 'required|integer',
+            'points' => 'required|integer',
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $result = $this->adminHubService->adjustPatientReferralPoints(
+            (int) $request->patient_id,
+            (int) $request->points,
+            (string) ($request->reason ?? '')
+        );
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشل تعديل النقاط.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.referrals')->with('success', 'تم تعديل نقاط المريض بنجاح.');
+    }
 }

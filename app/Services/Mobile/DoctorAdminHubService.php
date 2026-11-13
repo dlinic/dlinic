@@ -7333,7 +7333,7 @@ HTML;
         foreach ($patients as $p) {
             $notes = is_array($p->notes) ? $p->notes : [];
             $ref = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
-            $points = (int) ($ref['total_points'] ?? 0);
+            $points = (int) ($ref['total_points'] ?? ($notes['referral_points'] ?? 0));
             $successCount = (int) ($ref['successful_referrals'] ?? 0);
             $code = $ref['referral_code'] ?? ('REF' . str_pad((string) $p->id, 5, '0', STR_PAD_LEFT));
 

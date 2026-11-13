@@ -385,4 +385,48 @@ class PatientSubScreensController extends Controller
         }
         return back()->with('success', 'تم حفظ القياس في ملفك.');
     }
+
+    /**
+     * 15. Patient Referral & Loyalty Rewards Screen
+     */
+    public function referral(\Illuminate\Http\Request $request): View
+    {
+        $patient = auth('patient')->user() ?? auth()->user();
+        if (! $patient instanceof \App\Models\Patient) {
+            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        }
+
+        $adminHubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+        $clinic = $adminHubService->getActiveClinic();
+        $settings = $adminHubService->getClinicState('referral_program_settings', [
+            'is_enabled' => true,
+            'points_per_referral' => 100,
+            'point_cash_value' => 0.5,
+            'patient_discount_percent' => 15,
+            'min_spend_for_reward' => 150,
+        ]);
+
+        $notes = is_array($patient?->notes) ? $patient->notes : [];
+        $ref = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
+        $points = (int) ($ref['total_points'] ?? ($notes['referral_points'] ?? 0));
+        $successCount = (int) ($ref['successful_referrals'] ?? 0);
+        $code = $ref['referral_code'] ?? ('REF' . str_pad((string) ($patient?->id ?? 1), 5, '0', STR_PAD_LEFT));
+        $cashValue = $points * (float) ($settings['point_cash_value'] ?? 0.5);
+
+        $data = [
+            'patient' => $patient,
+            'clinic' => $clinic,
+            'clinic_name' => $clinic?->name ?? 'العيادة الطبية',
+            'referral_code' => $code,
+            'points' => $points,
+            'cash_value' => $cashValue,
+            'cash_value_formatted' => number_format($cashValue, 1) . ' ج.م',
+            'successful_referrals' => $successCount,
+            'settings' => $settings,
+            'share_link' => url('/?ref=' . $code),
+            'history' => is_array($ref['history'] ?? null) ? $ref['history'] : [],
+        ];
+
+        return view('mobile.profile.referral', compact('data'));
+    }
 }
