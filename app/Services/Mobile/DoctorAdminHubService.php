@@ -7566,6 +7566,7 @@ HTML;
         $formatNumber = static fn (float $num): string => number_format($num, 2);
 
         $totalElectronicRevenue = 0.0;
+        $totalCashRevenue = 0.0;
         $totalRefunded = 0.0;
 
         if (\Illuminate\Support\Facades\Schema::hasTable('payments')) {
@@ -7575,6 +7576,12 @@ HTML;
                     ->whereIn('status', ['paid', 'completed', 'success'])
                     ->where('payment_method', '!=', 'cash')
                     ->where('payment_method', '!=', 'cash_on_arrival')
+                    ->sum('amount');
+
+                $totalCashRevenue = (float) \App\Models\Payment::withoutGlobalScopes()
+                    ->where('clinic_id', $targetClinicId)
+                    ->whereIn('status', ['paid', 'completed', 'success'])
+                    ->whereIn('payment_method', ['cash', 'cash_on_arrival'])
                     ->sum('amount');
 
                 $totalRefunded = (float) \App\Models\Payment::withoutGlobalScopes()
@@ -7597,7 +7604,19 @@ HTML;
             } catch (\Throwable $e) {}
         }
 
+        if ($totalCashRevenue == 0.0 && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            try {
+                $totalCashRevenue = (float) \App\Models\Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $targetClinicId)
+                    ->where('payment_status', 'paid')
+                    ->whereIn('payment_method', ['cash', 'cash_on_arrival'])
+                    ->sum('paid_amount');
+            } catch (\Throwable $e) {}
+        }
+
         $netElectronicRevenue = max(0.0, $totalElectronicRevenue - $totalRefunded);
+        $totalDirectRevenue = $totalElectronicRevenue + $totalCashRevenue;
+        $netDirectRevenue = max(0.0, $totalDirectRevenue - $totalRefunded);
 
         $totalWithdrawn = 0.0;
         $totalPending = 0.0;
@@ -7653,6 +7672,16 @@ HTML;
         $availableBalance = max(0.0, $netElectronicRevenue - ($totalWithdrawn + $totalPending));
 
         return [
+            'settlement_mode' => 'direct_merchant',
+            'settlement_notice' => 'المدفوعات الإلكترونية تدخل مباشرة في حساب Paymob/المصرفي الخاص بالعيادة، والمدفوعات النقدية تُحصل مباشرة في خزينة الاستقبال.',
+            'total_electronic_revenue' => $totalElectronicRevenue,
+            'total_electronic_revenue_formatted' => $formatNumber($totalElectronicRevenue) . ' ' . $currencyUnit,
+            'total_cash_revenue' => $totalCashRevenue,
+            'total_cash_revenue_formatted' => $formatNumber($totalCashRevenue) . ' ' . $currencyUnit,
+            'total_direct_revenue' => $totalDirectRevenue,
+            'total_direct_revenue_formatted' => $formatNumber($totalDirectRevenue) . ' ' . $currencyUnit,
+            'net_direct_revenue' => $netDirectRevenue,
+            'net_direct_revenue_formatted' => $formatNumber($netDirectRevenue) . ' ' . $currencyUnit,
             'available_balance' => $availableBalance,
             'available_balance_formatted' => $formatNumber($availableBalance) . ' ' . $currencyUnit,
             'net_electronic_revenue' => $netElectronicRevenue,
