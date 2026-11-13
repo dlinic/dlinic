@@ -5456,6 +5456,17 @@ HTML;
             }
             $this->logAction('store_order_updated', "تحديث حالة الطلب {$orderId} إلى '{$status}'.");
 
+            try {
+                $pushService = class_exists(\Modules\Notification\Services\PushNotificationService::class)
+                    ? app(\Modules\Notification\Services\PushNotificationService::class)
+                    : (class_exists(\App\Services\PushNotificationService::class) ? app(\App\Services\PushNotificationService::class) : null);
+                if ($pushService && method_exists($pushService, 'notifyStoreOrderStatusChanged')) {
+                    $pushService->notifyStoreOrderStatusChanged($order, $status);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[DoctorAdminHubService] Failed notifying store order update: ' . $e->getMessage());
+            }
+
             return ['success' => true, 'message' => "تم تحديث حالة الطلب {$orderId}.", 'order' => $order->toArray()];
         }
 

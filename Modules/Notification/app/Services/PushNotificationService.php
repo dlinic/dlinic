@@ -570,22 +570,39 @@ class PushNotificationService
             return;
         }
 
-        $tokens = $this->getPatientTokens($appointment->patient_id);
-        if (empty($tokens)) {
-            return;
-        }
-
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
         $title = "تنبيه قرب انتهاء مهلة السداد - {$clinicName}";
         $body = "تنبيه: متبقي أقل من {$remainingHours} ساعات لإتمام سداد حجزك قبل إلغائه تلقائياً وإتاحته لمرضى آخرين.";
 
-        $this->send($tokens, $title, $body, [
-            'type' => 'payment_deadline_reminder',
-            'appointment_id' => (string) $appointment->id,
-            'booking_code' => (string) $appointment->booking_code,
-            'clinic_id' => (string) $appointment->clinic_id,
-            'remaining_hours' => (string) $remainingHours,
-        ]);
+        // In-app card
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id' => $appointment->clinic_id,
+                    'patient_id' => $appointment->patient_id,
+                    'type' => 'payment_deadline_reminder',
+                    'title' => $title,
+                    'message' => $body,
+                    'icon' => 'schedule',
+                    'color' => 'warning',
+                    'action_url' => route('mobile.booking.payment', ['booking_code' => $appointment->booking_code]),
+                    'action_label' => 'سداد الآن',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[PaymentReminder] Failed saving in-app notification: ' . $e->getMessage());
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        if (! empty($tokens)) {
+            $this->send($tokens, $title, $body, [
+                'type' => 'payment_deadline_reminder',
+                'appointment_id' => (string) $appointment->id,
+                'booking_code' => (string) $appointment->booking_code,
+                'clinic_id' => (string) $appointment->clinic_id,
+                'remaining_hours' => (string) $remainingHours,
+            ]);
+        }
     }
 
     /**
@@ -597,7 +614,6 @@ class PushNotificationService
             return;
         }
 
-        $tokens = $this->getPatientTokens($appointment->patient_id);
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
         $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
         $doctorName = $appointment->doctor?->name ?? $appointment->clinic?->doctor_name ?? 'طبيب العيادة';
@@ -615,6 +631,48 @@ class PushNotificationService
             $body = "نذكرك بموعدك غداً ({$date}) الساعة {$timeArabic} مع {$doctorName} بفرع {$branchName}. يرجى تأكيد حضورك أو إعادة الجدولة إن طرأ ظرف.";
         }
 
+        // Dynamic template integration
+        try {
+            if (class_exists(\App\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+                $triggerKey = $hoursAhead <= 3 ? 'appointment_reminder_2h' : 'appointment_reminder_24h';
+                $template = \App\Models\PushNotificationTemplate::where('trigger_key', $triggerKey)->where('is_active', true)->first();
+                if ($template) {
+                    $rendered = $template->render([
+                        'clinic_name'  => $clinicName,
+                        'doctor_name'  => $doctorName,
+                        'branch_name'  => $branchName,
+                        'patient_name' => $appointment->patient?->name ?? 'عزيزي المريض',
+                        'date'         => $date,
+                        'time'         => $timeArabic,
+                    ]);
+                    $title = $rendered['title'];
+                    $body = $rendered['body'];
+                }
+            }
+        } catch (\Throwable) {
+            // Graceful fallback to default strings
+        }
+
+        // In-app card
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id' => $appointment->clinic_id,
+                    'patient_id' => $appointment->patient_id,
+                    'type' => 'appointment_attendance_reminder',
+                    'title' => $title,
+                    'message' => $body,
+                    'icon' => 'alarm',
+                    'color' => 'primary',
+                    'action_url' => "/mobile/booking/appointment-details?appointment_id={$appointment->id}",
+                    'action_label' => 'تفاصيل الموعد',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[AttendanceReminder] Failed saving in-app notification: ' . $e->getMessage());
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
         $payload = [
             'type' => 'appointment_attendance_reminder',
             'appointment_id' => (string) $appointment->id,
@@ -634,6 +692,174 @@ class PushNotificationService
                 'appointment_id' => $appointment->id,
                 'title' => $title,
                 'body' => $body,
+            ]);
+        }
+    }
+
+    /**
+     * Store order status change notification for purchasing patient.
+     */
+    public function notifyStoreOrderStatusChanged($order, string $newStatus): void
+    {
+        if (! $order || ! $order->patient_id) {
+            return;
+        }
+
+        $clinicName = $order->clinic?->name ?? 'العيادة';
+        $statusLabels = [
+            'confirmed' => 'تم تأكيد طلبك',
+            'preparing' => 'جاري تجهيز طلبك في الصيدلية',
+            'shipping'  => 'طلبك في الطريق إليك (جاري الشحن)',
+            'delivered' => 'تم تسليم طلبك بنجاح',
+            'cancelled' => 'تم إلغاء طلبك',
+        ];
+        $statusText = $statusLabels[$newStatus] ?? "تحديث حالة الطلب: {$newStatus}";
+        $title = "تحديث طلب المتجر #{$order->order_number} - {$clinicName}";
+        $body = "{$statusText}. يمكنك متابعة مسار الشحنة والتفاصيل مباشرة من التطبيق.";
+
+        // In-app card
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id' => $order->clinic_id,
+                    'patient_id' => $order->patient_id,
+                    'type' => 'store_order_status_update',
+                    'title' => $title,
+                    'message' => $body,
+                    'icon' => $newStatus === 'delivered' ? 'task_alt' : ($newStatus === 'cancelled' ? 'cancel' : 'local_shipping'),
+                    'color' => $newStatus === 'delivered' ? 'success' : ($newStatus === 'cancelled' ? 'danger' : 'primary'),
+                    'action_url' => "/mobile/store/tracking?order_id={$order->order_number}",
+                    'action_label' => 'تتبع الطلب',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[StoreOrderNotification] Failed saving in-app notification: ' . $e->getMessage());
+        }
+
+        // FCM Push
+        $tokens = $this->getPatientTokens($order->patient_id);
+        if (! empty($tokens)) {
+            $this->send($tokens, $title, $body, [
+                'type' => 'store_order_status_update',
+                'order_id' => (string) $order->id,
+                'order_number' => (string) $order->order_number,
+                'clinic_id' => (string) $order->clinic_id,
+                'status' => (string) $newStatus,
+                'action_url' => "/mobile/store/tracking?order_id={$order->order_number}",
+            ]);
+        }
+    }
+
+    /**
+     * Notify clinic staff/doctor when a new store order is placed.
+     */
+    public function notifyNewStoreOrder($order): void
+    {
+        if (! $order) {
+            return;
+        }
+
+        $clinicId = (int) $order->clinic_id;
+        $title = "طلب شراء جديد في متجر العيادة #{$order->order_number}";
+        $body = "قام العميل {$order->customer_name} بطلب منتجات بقيمة {$order->total} ج.م.";
+
+        $staffList = ClinicStaff::where('clinic_id', $clinicId)->where('is_active', true)->get();
+        foreach ($staffList as $staff) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+                    $staff->notifications()->create([
+                        'id' => \Illuminate\Support\Str::uuid()->toString(),
+                        'type' => 'App\Notifications\Staff\NewStoreOrderNotification',
+                        'data' => [
+                            'order_id' => $order->id,
+                            'order_number' => $order->order_number,
+                            'customer_name' => $order->customer_name,
+                            'total' => $order->total,
+                            'message' => $body,
+                            'action_url' => '/mobile/doctor-admin/overview',
+                        ],
+                        'read_at' => null,
+                    ]);
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        $staffTokens = DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])
+            ->whereIn('tokenable_id', $staffList->pluck('id')->toArray())
+            ->pluck('token')
+            ->toArray();
+
+        if (! empty($staffTokens)) {
+            $this->send($staffTokens, $title, $body, [
+                'type' => 'new_store_order',
+                'order_id' => (string) $order->id,
+                'order_number' => (string) $order->order_number,
+                'clinic_id' => (string) $clinicId,
+            ]);
+        }
+    }
+
+    /**
+     * Notify patient of live queue turn progression.
+     */
+    public function notifyQueueTurnProgress(Appointment $appointment, int $queueTurn, int $remainingAhead = 1): void
+    {
+        if (! $appointment->patient_id) {
+            return;
+        }
+
+        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $title = "اقترب دورك في العيادة! - {$clinicName}";
+        $body = $remainingAhead <= 1
+            ? "عزيزي المريض، دورك الآن هو التالي (رقم #{$queueTurn}). يرجى الاستعداد للدخول لغرفة الكشف."
+            : "عزيزي المريض، متبقي {$remainingAhead} مرضى قبل دورك (رقم #{$queueTurn}). يرجى التواجد في صالة الانتظار.";
+
+        // Dynamic template check
+        try {
+            if (class_exists(\App\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+                $template = \App\Models\PushNotificationTemplate::where('trigger_key', 'queue_turn_progress')->where('is_active', true)->first();
+                if ($template) {
+                    $rendered = $template->render([
+                        'clinic_name'  => $clinicName,
+                        'patient_name' => $appointment->patient?->name ?? 'عزيزي المريض',
+                        'queue_turn'   => $queueTurn,
+                    ]);
+                    $title = $rendered['title'];
+                    $body = $rendered['body'];
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        // In-app card
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id' => $appointment->clinic_id,
+                    'patient_id' => $appointment->patient_id,
+                    'type' => 'queue_turn_progress',
+                    'title' => $title,
+                    'message' => $body,
+                    'icon' => 'notifications_active',
+                    'color' => 'primary',
+                    'action_url' => '/mobile/booking/queue-tracker',
+                    'action_label' => 'شاشة الانتظار',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[QueueProgressNotification] Failed saving in-app notification: ' . $e->getMessage());
+        }
+
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        if (! empty($tokens)) {
+            $this->send($tokens, $title, $body, [
+                'type' => 'queue_turn_progress',
+                'appointment_id' => (string) $appointment->id,
+                'queue_number' => (string) $queueTurn,
+                'remaining_ahead' => (string) $remainingAhead,
+                'clinic_id' => (string) $appointment->clinic_id,
+                'action_url' => '/mobile/booking/queue-tracker',
             ]);
         }
     }

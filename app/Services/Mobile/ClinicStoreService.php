@@ -218,6 +218,18 @@ class ClinicStoreService
         });
 
         session()->forget($this->sessionKey('cart', (int) $clinic->id));
+
+        try {
+            $pushService = class_exists(\Modules\Notification\Services\PushNotificationService::class)
+                ? app(\Modules\Notification\Services\PushNotificationService::class)
+                : (class_exists(\App\Services\PushNotificationService::class) ? app(\App\Services\PushNotificationService::class) : null);
+            if ($pushService && method_exists($pushService, 'notifyNewStoreOrder')) {
+                $pushService->notifyNewStoreOrder($order);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ClinicStoreService] Failed notifying new store order: ' . $e->getMessage());
+        }
+
         return $this->formatOrder($order, $clinic);
     }
 
