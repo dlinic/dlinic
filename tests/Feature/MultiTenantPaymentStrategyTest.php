@@ -48,6 +48,15 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['name' => 'المدفوعات الإلكترونية', 'is_active' => true, 'price' => 400.00, 'price_type' => 'monthly']
         );
 
+        $bookingFeature = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'الحجز الإلكتروني', 'is_active' => true, 'price' => 0.00, 'price_type' => 'monthly']
+        );
+        \App\Models\ClinicFeature::firstOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $bookingFeature->id],
+            ['price' => 0.00, 'is_enabled' => true, 'is_active' => true]
+        );
+
         $this->branch = Branch::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'الفرع الرئيسي',
@@ -105,7 +114,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
     public function test_default_payment_methods_returns_only_cash_when_feature_disabled(): void
     {
         // Ensure clinic feature is disabled
-        ClinicFeature::where('clinic_id', $this->clinic->id)->delete();
+        ClinicFeature::where('clinic_id', $this->clinic->id)
+            ->where('feature_id', $this->onlinePaymentFeature->id)
+            ->delete();
 
         $response = $this->getJson("/api/v1/clinics/{$this->clinic->id}/payment-methods");
 
@@ -184,7 +195,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
      */
     public function test_booking_with_online_payment_fails_if_clinic_lacks_feature(): void
     {
-        ClinicFeature::where('clinic_id', $this->clinic->id)->delete();
+        ClinicFeature::where('clinic_id', $this->clinic->id)
+            ->where('feature_id', $this->onlinePaymentFeature->id)
+            ->delete();
 
         $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 

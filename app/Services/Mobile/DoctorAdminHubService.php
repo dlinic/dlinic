@@ -7678,7 +7678,6 @@ HTML;
         $doctor = $this->getActiveDoctor();
         $clinicId = (int) ($clinic?->id ?? 1);
 
-        $balance = $this->getElectronicBalanceData($clinicId);
         $amount = (float) ($input['amount'] ?? 0);
 
         if ($amount < 50) {
@@ -7686,14 +7685,6 @@ HTML;
                 'success' => false,
                 'status_code' => 422,
                 'message' => 'الحد الأدنى لطلب سحب الأرباح هو 50 ج.م.',
-            ];
-        }
-
-        if ($amount > $balance['available_balance']) {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => 'المبلغ المطلوب (' . number_format($amount, 2) . ' ج.م) يتجاوز الرصيد الإلكتروني المتاح للسحب (' . $balance['available_balance_formatted'] . ').',
             ];
         }
 
@@ -7751,6 +7742,25 @@ HTML;
         }
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $doctor, $amount, $payoutMethod, $accountDetails, $input) {
+            // Lock existing pending payout requests for this clinic to prevent race conditions
+            if (\Illuminate\Support\Facades\Schema::hasTable('doctor_payout_requests')) {
+                \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
+                    ->where('status', 'pending')
+                    ->lockForUpdate()
+                    ->get();
+            }
+
+            $balance = $this->getElectronicBalanceData($clinicId);
+
+            if ($amount > $balance['available_balance']) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'المبلغ المطلوب (' . number_format($amount, 2) . ' ج.م) يتجاوز الرصيد الإلكتروني المتاح للسحب (' . $balance['available_balance_formatted'] . ').',
+                ];
+            }
+
             $payout = \App\Models\DoctorPayoutRequest::create([
                 'clinic_id' => $clinicId,
                 'clinic_staff_id' => $doctor?->id,
@@ -7783,27 +7793,116 @@ HTML;
         $clinic = $this->getActiveClinic();
         $clinicId = (int) ($clinic?->id ?? 1);
 
-        $request = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
-            ->where('clinic_id', $clinicId)
-            ->where('status', 'pending')
-            ->find($requestId);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $requestId) {
+            $request = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->where('status', 'pending')
+                ->whereKey($requestId)
+                ->lockForUpdate()
+                ->first();
 
-        if (! $request) {
+            if (! $request) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => 'طلب السحب غير موجود أو لا يمكن إلغاؤه (تمت معالجته مسبقاً).',
+                ];
+            }
+
+            $request->update(['status' => 'cancelled']);
+            $this->logAction('payout.cancelled', "Cancelled pending payout request #{$requestId}", $request);
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تم إلغاء طلب السحب بنجاح واستعادة الرصيد للمحفظة.',
+            ];
+        });
+    }
+
+    /**
+     * Process (approve or reject) a doctor payout request by finance management.
+     *
+     * @param int $requestId
+     * @param string $action 'approve' | 'reject'
+     * @param array<string, mixed> $data
+     * @param mixed $processedBy
+     * @return array<string, mixed>
+     */
+    public function processPayoutRequest(int $requestId, string $action, array $data = [], $processedBy = null): array
+    {
+        $clinic = $this->getActiveClinic();
+        $clinicId = (int) ($clinic?->id ?? 1);
+
+        if (! in_array($action, ['approve', 'reject'], true)) {
             return [
                 'success' => false,
-                'status_code' => 404,
-                'message' => 'طلب السحب غير موجود أو لا يمكن إلغاؤه (تمت معالجته مسبقاً).',
+                'status_code' => 422,
+                'message' => 'إجراء المعالجة المحدد غير صالح.',
             ];
         }
 
-        $request->update(['status' => 'cancelled']);
-        $this->logAction('payout.cancelled', "Cancelled pending payout request #{$requestId}", $request);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $requestId, $action, $data, $processedBy) {
+            $request = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->whereKey($requestId)
+                ->lockForUpdate()
+                ->first();
 
-        return [
-            'success' => true,
-            'status_code' => 200,
-            'message' => 'تم إلغاء طلب السحب بنجاح واستعادة الرصيد للمحفظة.',
-        ];
+            if (! $request) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => 'طلب السحب المحدد غير موجود.',
+                ];
+            }
+
+            if ($request->status !== 'pending') {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'لا يمكن معالجة طلب السحب لأنه ليس قيد الانتظار (تم البت فيه مسبقاً).',
+                ];
+            }
+
+            $processedByName = is_object($processedBy) ? ($processedBy->name ?? 'الإدارة المالية') : (string) ($processedBy ?: 'الإدارة المالية');
+
+            if ($action === 'approve') {
+                $request->update([
+                    'status' => 'completed',
+                    'processed_at' => now(),
+                    'processed_by' => $processedByName,
+                    'transaction_reference' => !empty($data['transaction_reference']) ? trim((string) $data['transaction_reference']) : 'TXN-' . strtoupper(uniqid()),
+                    'admin_note' => !empty($data['admin_note']) ? trim((string) $data['admin_note']) : null,
+                ]);
+
+                $this->logAction('payout.approved', "Approved payout request #{$requestId} for {$request->requested_amount} EGP", $request);
+
+                return [
+                    'success' => true,
+                    'status_code' => 200,
+                    'message' => 'تمت الموافقة على طلب السحب واعتماد التحويل المالي بنجاح.',
+                    'data' => $request->fresh(),
+                ];
+            }
+
+            // Reject
+            $request->update([
+                'status' => 'rejected',
+                'processed_at' => now(),
+                'processed_by' => $processedByName,
+                'admin_note' => !empty($data['admin_note']) ? trim((string) $data['admin_note']) : 'تم رفض الطلب من قبل الإدارة المالية لعدم مطابقة البيانات.',
+            ]);
+
+            $this->logAction('payout.rejected', "Rejected payout request #{$requestId}", $request);
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تم رفض طلب السحب وإعادة الرصيد لمحفظة الطبيب.',
+                'data' => $request->fresh(),
+            ];
+        });
     }
 
     // =========================================================================
