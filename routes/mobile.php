@@ -354,7 +354,11 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
         Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
         Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');
+        Route::post('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStaff'])->name('doctor-admin.staff.store');
+        Route::post('/doctor-admin/staff/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleStaffStatus'])->whereNumber('id')->name('doctor-admin.staff.toggle-status');
         Route::get('/doctor-admin/roles', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'roles'])->name('doctor-admin.roles');
+        Route::post('/doctor-admin/roles', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeRole'])->name('doctor-admin.roles.store');
+        Route::post('/doctor-admin/roles/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateRole'])->whereNumber('id')->name('doctor-admin.roles.update');
         Route::get('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'branding'])->name('doctor-admin.branding');
         Route::post('/doctor-admin/branding', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveBranding'])->name('doctor-admin.branding.save');
         Route::get('/doctor-admin/features-toggle', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'featuresToggle'])->name('doctor-admin.features-toggle');
@@ -438,6 +442,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         // Patient Directory (Section 6)
         Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
         Route::get('/doctor-admin/lab-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'incomingLabReports'])->name('doctor-admin.lab-reports');
+        Route::post('/doctor-admin/lab-reports/{id}/review', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'reviewLabReport'])->whereNumber('id')->name('doctor-admin.lab-reports.review');
         Route::get('/doctor-admin/vitals-monitor', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'vitalsMonitor'])->name('doctor-admin.vitals-monitor');
         Route::get('/doctor-admin/patients/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientDetails'])->whereNumber('id')->name('doctor-admin.patients.show');
         Route::get('/doctor-admin/patients/{id}/emr', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmr'])->whereNumber('id')->name('doctor-admin.patients.emr');

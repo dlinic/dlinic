@@ -299,6 +299,200 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.roles', compact('data'));
     }
 
+    /**
+     * Add a new staff member.
+     */
+    public function storeStaff(Request $request): JsonResponse|RedirectResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+
+        abort_unless(
+            $authUser && (
+                $authUser->staff_type === 'doctor' ||
+                $authUser->hasPermission('manage_staff') ||
+                $authUser->hasPermission('manage_clinic_settings')
+            ),
+            403,
+            'غير مصرح: ليس لديك الصلاحية الكافية لإضافة موظف جديد.'
+        );
+
+        $validated = $request->validate([
+            'role_id'          => 'required|exists:roles,id',
+            'staff_type'       => 'required|in:secretary,nurse,assistant_doctor,accountant,other',
+            'name'             => 'required|string|max:100',
+            'phone'            => 'required|string|max:20',
+            'email'            => 'nullable|email|max:100',
+            'password'         => 'required|string|min:6',
+            'branch_ids'       => 'nullable|array',
+            'branch_ids.*'     => 'integer|exists:branches,id',
+            'shift_start_time' => 'nullable|date_format:H:i',
+            'shift_end_time'   => 'nullable|date_format:H:i',
+            'shift_days'       => 'nullable|array',
+            'shift_days.*'     => 'string|in:saturday,sunday,monday,tuesday,wednesday,thursday,friday',
+        ]);
+
+        $service = app(\App\Services\Doctor\StaffManagementService::class);
+        $result = $service->storeStaff($authUser, $validated);
+
+        if (! ($result['success'] ?? false)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json($result, $result['status_code'] ?? 400);
+            }
+            abort($result['status_code'] ?? 400, $result['message'] ?? 'فشلت إضافة الموظف.');
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        return redirect()->route('mobile.doctor-admin.staff')->with('success', $result['message']);
+    }
+
+    /**
+     * Toggle active/suspended status of a staff member.
+     */
+    public function toggleStaffStatus(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+
+        abort_unless(
+            $authUser && (
+                $authUser->staff_type === 'doctor' ||
+                $authUser->hasPermission('manage_staff') ||
+                $authUser->hasPermission('manage_clinic_settings')
+            ),
+            403,
+            'غير مصرح: ليس لديك الصلاحية لتعديل حالة الموظف.'
+        );
+
+        $isActive = $request->has('is_active') ? $request->boolean('is_active') : true;
+
+        $service = app(\App\Services\Doctor\StaffManagementService::class);
+        $result = $service->toggleStaffStatus($authUser, $id, $isActive);
+
+        if (! ($result['success'] ?? false)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json($result, $result['status_code'] ?? 400);
+            }
+            abort($result['status_code'] ?? 403, $result['message'] ?? 'فشل تعديل حالة الموظف.');
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        return redirect()->route('mobile.doctor-admin.staff')->with('success', $result['message']);
+    }
+
+    /**
+     * Store a new custom role with permissions.
+     */
+    public function storeRole(Request $request): JsonResponse|RedirectResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+
+        abort_unless(
+            $authUser && (
+                $authUser->staff_type === 'doctor' ||
+                $authUser->hasPermission('manage_staff') ||
+                $authUser->hasPermission('manage_clinic_settings')
+            ),
+            403,
+            'غير مصرح: ليس لديك الصلاحية لإدارة وتخصيص الأدوار.'
+        );
+
+        $validated = $request->validate([
+            'name'             => 'required|string|max:100',
+            'permissions'      => 'nullable|array',
+            'permissions.*'    => 'string',
+            'permission_ids'   => 'nullable|array',
+            'permission_ids.*' => 'integer|exists:permissions,id',
+        ]);
+
+        $permissions = $validated['permissions'] ?? [];
+        if (empty($permissions) && ! empty($validated['permission_ids'])) {
+            $permissions = \App\Models\Permission::whereIn('id', $validated['permission_ids'])->pluck('key')->all();
+        }
+
+        $service = app(\App\Services\Doctor\RoleManagementService::class);
+        $result = $service->storeRole($authUser, [
+            'name' => $validated['name'],
+            'permissions' => $permissions,
+        ]);
+
+        if (! ($result['success'] ?? false)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json($result, $result['status_code'] ?? 400);
+            }
+            abort($result['status_code'] ?? 400, $result['message'] ?? 'فشل إنشاء الدور.');
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        return redirect()->route('mobile.doctor-admin.roles')->with('success', $result['message']);
+    }
+
+    /**
+     * Update an existing role and its permissions.
+     */
+    public function updateRole(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $authUser = auth('staff')->user() ?? $doctor;
+
+        abort_unless(
+            $authUser && (
+                $authUser->staff_type === 'doctor' ||
+                $authUser->hasPermission('manage_staff') ||
+                $authUser->hasPermission('manage_clinic_settings')
+            ),
+            403,
+            'غير مصرح: ليس لديك الصلاحية لتعديل الأدوار.'
+        );
+
+        $validated = $request->validate([
+            'name'             => 'sometimes|string|max:100',
+            'permissions'      => 'nullable|array',
+            'permissions.*'    => 'string',
+            'permission_ids'   => 'nullable|array',
+            'permission_ids.*' => 'integer|exists:permissions,id',
+        ]);
+
+        $permissions = $validated['permissions'] ?? null;
+        if ($permissions === null && isset($validated['permission_ids'])) {
+            $permissions = \App\Models\Permission::whereIn('id', $validated['permission_ids'])->pluck('key')->all();
+        }
+
+        $service = app(\App\Services\Doctor\RoleManagementService::class);
+        $data = [];
+        if (isset($validated['name'])) {
+            $data['name'] = $validated['name'];
+        }
+        if ($permissions !== null) {
+            $data['permissions'] = $permissions;
+        }
+
+        $result = $service->updateRole($authUser, $id, $data);
+
+        if (! ($result['success'] ?? false)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json($result, $result['status_code'] ?? 400);
+            }
+            abort($result['status_code'] ?? 400, $result['message'] ?? 'فشل تحديث الدور.');
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        return redirect()->route('mobile.doctor-admin.roles')->with('success', $result['message']);
+    }
+
     public function branding(): View
     {
         $data = $this->adminHubService->getBrandingData();
@@ -1487,6 +1681,86 @@ class DoctorAdminHubController extends Controller
         }
 
         return view('mobile.doctor-admin.lab-reports', compact('reports'));
+    }
+
+    /**
+     * Submit doctor clinical review on a patient lab report.
+     */
+    public function reviewLabReport(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $doctor = $this->adminHubService->getActiveDoctor();
+        $staff = auth('staff')->user() ?? $doctor;
+
+        abort_unless(
+            $staff && (
+                $staff->staff_type === 'doctor' ||
+                $staff->hasPermission('manage_patients') ||
+                $staff->hasPermission('view_patients')
+            ),
+            403,
+            'غير مصرح: ليس لديك الصلاحية لمراجعة تقارير وتحاليل المرضى.'
+        );
+
+        $clinicId = (int) ($clinic?->id ?? $staff->clinic_id);
+
+        $report = \Modules\Patient\Models\LabReport::where('clinic_id', $clinicId)->find($id);
+        if (! $report) {
+            abort(404, 'التقرير الطبي المطلوب غير موجود في هذه العيادة.');
+        }
+
+        $validated = $request->validate([
+            'doctor_notes' => ['required', 'string', 'max:1000'],
+            'status' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $doctorNotes = trim($validated['doctor_notes']);
+        $newStatus = $validated['status'] ?? 'تمت المراجعة والتقييم';
+
+        $updatedNotes = $report->notes
+            ? ($report->notes . "\n[تقييم الطبيب]: " . $doctorNotes)
+            : "[تقييم الطبيب]: " . $doctorNotes;
+
+        $report->update([
+            'doctor_id' => $staff->id,
+            'status' => $newStatus,
+            'notes' => $updatedNotes,
+        ]);
+
+        // Dispatch patient notification
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id' => $clinicId,
+                    'patient_id' => $report->patient_id,
+                    'type' => 'lab_report_reviewed',
+                    'reference_type' => 'lab_report',
+                    'reference_id' => $report->id,
+                    'title' => 'تمت مراجعة نتائج التحاليل والأشعة 📋',
+                    'message' => 'قام الطبيب بمراجعة تقرير (' . $report->title . ') وأضاف التقييم الطبي: ' . $doctorNotes,
+                    'action_url' => route('mobile.profile.lab-reports'),
+                    'action_label' => 'عرض التقرير',
+                    'icon' => 'assignment_turned_in',
+                    'color' => 'emerald',
+                ]);
+            }
+        } catch (\Throwable $e) {}
+
+        $msg = 'تم تسجيل التقييم الطبي وإشعار المريض بنجاح.';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data' => [
+                    'id' => $report->id,
+                    'status' => $report->status,
+                    'notes' => $report->notes,
+                ],
+            ]);
+        }
+
+        return redirect()->route('mobile.doctor-admin.lab-reports')->with('success', $msg);
     }
 
     public function vitalsMonitor(): View
