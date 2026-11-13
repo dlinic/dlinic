@@ -995,19 +995,31 @@ class DoctorAdminHubController extends Controller
 
     public function sendChatMessage(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
+        $hasAttachment = $request->hasFile('file')
+            || $request->hasFile('attachment')
+            || $request->hasFile('files')
+            || ! empty($request->input('attachment_data'))
+            || ! empty($request->input('attachments'));
+
         $validated = $request->validate([
             'message' => 'nullable|string|max:2000',
             'chat_id' => 'required|integer|min:1',
             'type' => 'nullable|string|in:text,attachment,voice,video,sticker',
             'attachment' => 'nullable|file|max:25600|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,mov,avi,mkv,wav,ogg,oga,aac,3gp,3gpp,amr,webm,weba',
             'file' => 'nullable|file|max:25600|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,mov,avi,mkv,wav,ogg,oga,aac,3gp,3gpp,amr,webm,weba',
+            'files' => 'nullable|array|max:10',
+            'files.*' => 'file|max:25600|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,mov,avi,mkv,wav,ogg,oga,aac,3gp,3gpp,amr,webm,weba',
             'attachment_data' => 'nullable|string|max:34952608',
             'attachment_name' => 'nullable|string|max:255',
             'attachment_size' => 'nullable|integer|min:0|max:26214400',
+            'attachments' => 'nullable|array|max:10',
+            'attachments.*.data' => 'nullable|string|max:34952608',
+            'attachments.*.name' => 'nullable|string|max:255',
+            'attachments.*.size' => 'nullable|string|max:50',
             'duration' => 'nullable|integer|min:0',
         ]);
 
-        if (empty($validated['message']) && ! $request->hasFile('file') && ! $request->hasFile('attachment') && empty($validated['attachment_data'])) {
+        if (empty($validated['message']) && ! $hasAttachment) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.'], 422);
             }
@@ -1022,6 +1034,10 @@ class DoctorAdminHubController extends Controller
             }
 
             return redirect()->back()->withErrors(['message' => 'الملصق المحدد غير متاح.']);
+        }
+
+        if ($request->hasFile('files')) {
+            $validated['files'] = $request->file('files');
         }
 
         if ($request->hasFile('file')) {

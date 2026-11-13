@@ -159,6 +159,42 @@ class ChatController extends Controller
             return response()->json(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
         }
 
+        $uploadedFiles = $request->file('files');
+        if (is_array($uploadedFiles) && count($uploadedFiles) > 0) {
+            $totalBytes = array_sum(array_map(fn ($f) => (int) $f->getSize(), $uploadedFiles));
+            if ($totalBytes > 50 * 1024 * 1024) {
+                return response()->json(['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.'], 422);
+            }
+            $savedMessages = [];
+            foreach ($uploadedFiles as $index => $file) {
+                $mimeType = strtolower((string) $file->getMimeType());
+                $msgType = str_starts_with($mimeType, 'audio/')
+                    ? 'voice'
+                    : (str_starts_with($mimeType, 'video/') ? 'video' : 'attachment');
+                if (($validated['type'] ?? null) === 'voice' && str_starts_with($mimeType, 'audio/')) {
+                    $msgType = 'voice';
+                }
+                $result = $this->chatService->sendMessage($conversation, $user, [
+                    'message' => $index === 0 ? ($validated['message'] ?? null) : null,
+                    'type' => $msgType,
+                    'attachment' => $file,
+                    'duration' => $msgType === 'voice' ? ($validated['duration'] ?? null) : null,
+                ]);
+                $savedMessages[] = $result['data'];
+            }
+            $serializedMessages = array_map(
+                fn ($savedMessage) => (new ChatMessageResource($savedMessage))->resolve($request),
+                $savedMessages
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'تم إرسال الرسالة بنجاح.',
+                'data' => $serializedMessages[0],
+                'messages' => $serializedMessages,
+            ], 201);
+        }
+
         $base64Attachments = $validated['attachments'] ?? [];
         if ($base64Attachments === [] && ! empty($validated['attachment_data'])) {
             $base64Attachments = [[

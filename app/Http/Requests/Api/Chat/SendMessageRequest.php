@@ -24,7 +24,7 @@ class SendMessageRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:5000',
-                'required_without_all:attachment,attachments,attachment_data',
+                'required_without_all:attachment,attachments,attachment_data,files',
             ],
 
             // الملف المرفق أو التسجيل الصوتي
@@ -33,7 +33,14 @@ class SendMessageRequest extends FormRequest
                 'nullable',
                 'file',
                 'max:25600', // 25 MB max
-                'required_without_all:message,attachments,attachment_data',
+                'required_without_all:message,attachments,attachment_data,files',
+                'mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,mov,avi,mkv,wav,ogg,oga,aac,3gp,3gpp,amr,webm,weba',
+            ],
+
+            'files' => ['nullable', 'array', 'max:10', 'required_without_all:message,attachment,attachments,attachment_data'],
+            'files.*' => [
+                'file',
+                'max:25600',
                 'mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,mp3,m4a,mp4,mov,avi,mkv,wav,ogg,oga,aac,3gp,3gpp,amr,webm,weba',
             ],
 

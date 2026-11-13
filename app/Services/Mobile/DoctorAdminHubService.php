@@ -5236,59 +5236,153 @@ HTML;
 
         $chatService = app(\Modules\Chat\Services\ChatService::class);
         abort_unless($chatService->canAccess($conversation, $staff), 403);
-        try {
-            $attachmentPath = $input['attachment_path'] ?? null;
-            $fileName = $input['file_name'] ?? null;
-            $fileSize = $input['file_size'] ?? null;
-            if (! $attachment && ! empty($input['attachment_data'])) {
-                $dataUrl = (string) $input['attachment_data'];
-                if (str_contains($dataUrl, ';base64,')) {
-                    [$header, $base64Payload] = explode(';base64,', $dataUrl, 2);
-                    $mimeType = strtolower(explode(';', str_replace('data:', '', $header))[0] ?: 'application/octet-stream');
-                } else {
-                    $base64Payload = $dataUrl;
-                    $mimeType = 'application/octet-stream';
-                }
-                $decodedData = base64_decode($base64Payload, true);
-                if ($decodedData === false || $decodedData === '') {
-                    return ['success' => false, 'message' => 'تعذر قراءة الملف المرفق.', 'error_code' => 422];
-                }
-                $fileBytes = strlen($decodedData);
-                if ($fileBytes > 25 * 1024 * 1024) {
-                    return ['success' => false, 'message' => 'حجم الملف يجب ألا يتجاوز 25 ميجابايت.', 'error_code' => 422];
-                }
 
-                $fileName = basename(trim((string) ($input['attachment_name'] ?? 'attachment')));
-                $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-                $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
-                if (! in_array($extension, $allowedExtensions, true)) {
-                    return ['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.', 'error_code' => 422];
-                }
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
 
-                if (str_starts_with($mimeType, 'video/')) {
-                    $type = 'video';
-                } elseif (str_starts_with($mimeType, 'audio/')) {
-                    $type = 'voice';
+        $uploadedFiles = ! empty($input['files']) && is_array($input['files'])
+            ? array_values(array_filter($input['files']))
+            : [];
+        if ($attachment && $uploadedFiles === []) {
+            $uploadedFiles[] = $attachment;
+        }
+
+        $attachmentsList = [];
+        if (! empty($input['attachments']) && is_array($input['attachments'])) {
+            foreach ($input['attachments'] as $item) {
+                if (! empty($item['data'])) {
+                    $attachmentsList[] = [
+                        'data' => $item['data'],
+                        'name' => $item['name'] ?? null,
+                        'size' => $item['size'] ?? null,
+                    ];
                 }
-                $folder = $type === 'voice' ? 'chat/voices' : 'chat/attachments';
-                $storedName = \Illuminate\Support\Str::random(40).'.'.$extension;
-                $attachmentPath = $folder.'/'.$storedName;
-                \Illuminate\Support\Facades\Storage::disk('public')->put($attachmentPath, $decodedData);
-                \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData);
-                $fileSize = $fileBytes >= 1048576
-                    ? number_format($fileBytes / 1048576, 2).' MB'
-                    : number_format($fileBytes / 1024, 1).' KB';
             }
+        } elseif (! empty($input['attachment_data'])) {
+            $attachmentsList[] = [
+                'data' => $input['attachment_data'],
+                'name' => $input['attachment_name'] ?? null,
+                'size' => $input['attachment_size'] ?? null,
+            ];
+        }
 
-            $result = $chatService->sendMessage($conversation, $staff, [
-                'message' => $messageText ?: null,
-                'type' => $type,
-                'attachment' => $attachment,
-                'attachment_path' => $attachmentPath,
-                'file_name' => $fileName,
-                'file_size' => $fileSize,
-                'duration' => $input['duration'] ?? null,
-            ]);
+        try {
+            $savedMessages = [];
+
+            if (! empty($uploadedFiles)) {
+                $totalUploadBytes = array_sum(array_map(fn ($file) => (int) $file->getSize(), $uploadedFiles));
+                if ($totalUploadBytes > 50 * 1024 * 1024) {
+                    return ['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.', 'error_code' => 422];
+                }
+
+                foreach ($uploadedFiles as $index => $file) {
+                    if ((int) $file->getSize() > 25 * 1024 * 1024) {
+                        return ['success' => false, 'message' => 'حجم الملف الواحد يجب ألا يتجاوز 25 ميجابايت.', 'error_code' => 422];
+                    }
+
+                    $ext = strtolower($file->getClientOriginalExtension());
+                    if (! in_array($ext, $allowedExtensions, true)) {
+                        return ['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.', 'error_code' => 422];
+                    }
+
+                    $mimeType = strtolower((string) $file->getMimeType());
+                    $msgType = str_starts_with($mimeType, 'audio/')
+                        ? 'voice'
+                        : (str_starts_with($mimeType, 'video/') ? 'video' : 'attachment');
+                    if ($type === 'voice' && str_starts_with($mimeType, 'audio/')) {
+                        $msgType = 'voice';
+                    }
+
+                    $result = $chatService->sendMessage($conversation, $staff, [
+                        'message' => $index === 0 ? ($messageText ?: null) : null,
+                        'type' => $msgType,
+                        'attachment' => $file,
+                        'duration' => $msgType === 'voice' ? ($input['duration'] ?? null) : null,
+                    ]);
+                    $savedMessages[] = $result['data'];
+                }
+            } elseif (! empty($attachmentsList)) {
+                $totalBase64UploadBytes = 0;
+                foreach ($attachmentsList as $index => &$item) {
+                    $dataUrl = (string) ($item['data'] ?? '');
+                    if (str_contains($dataUrl, ';base64,')) {
+                        [$header, $base64Payload] = explode(';base64,', $dataUrl, 2);
+                        $mimeType = strtolower(explode(';', str_replace('data:', '', $header))[0] ?: 'application/octet-stream');
+                    } else {
+                        $base64Payload = $dataUrl;
+                        $mimeType = 'application/octet-stream';
+                    }
+
+                    $decodedData = base64_decode($base64Payload, true);
+                    if ($decodedData === false || $decodedData === '') {
+                        return ['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.', 'error_code' => 422];
+                    }
+
+                    $fileBytes = strlen($decodedData);
+                    $totalBase64UploadBytes += $fileBytes;
+                    if ($fileBytes > 25 * 1024 * 1024 || $totalBase64UploadBytes > 50 * 1024 * 1024) {
+                        return ['success' => false, 'message' => 'الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.', 'error_code' => 422];
+                    }
+
+                    $fileName = basename(trim((string) ($item['name'] ?? 'attachment')));
+                    $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                    if (! $extension) {
+                        $extension = match ($mimeType) {
+                            'image/jpeg', 'image/jpg' => 'jpg',
+                            'image/png' => 'png',
+                            'image/webp' => 'webp',
+                            'video/mp4' => 'mp4',
+                            'video/webm' => 'webm',
+                            'video/quicktime' => 'mov',
+                            'application/pdf' => 'pdf',
+                            'audio/webm' => 'webm',
+                            'audio/mp4', 'audio/m4a' => 'm4a',
+                            'audio/aac' => 'aac',
+                            'audio/ogg', 'audio/oga' => 'ogg',
+                            'audio/wav' => 'wav',
+                            default => '',
+                        };
+                        $fileName = $extension ? 'attachment.'.$extension : 'attachment';
+                    }
+
+                    if (! in_array($extension, $allowedExtensions, true)) {
+                        return ['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.', 'error_code' => 422];
+                    }
+
+                    $msgType = match (true) {
+                        str_starts_with($mimeType, 'video/') || in_array($extension, ['mp4', 'mov', 'avi', 'mkv', '3gp', '3gpp'], true) => 'video',
+                        str_starts_with($mimeType, 'audio/') || in_array($extension, ['mp3', 'm4a', 'wav', 'ogg', 'oga', 'aac', 'amr', 'webm', 'weba'], true) => 'voice',
+                        default => 'attachment',
+                    };
+
+                    $folder = $msgType === 'voice' ? 'chat/voices' : 'chat/attachments';
+                    $storedName = \Illuminate\Support\Str::random(40).'.'.$extension;
+                    $attachmentPath = $folder.'/'.$storedName;
+                    \Illuminate\Support\Facades\Storage::disk('public')->put($attachmentPath, $decodedData);
+                    \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData);
+
+                    $fileSize = $fileBytes >= 1048576
+                        ? number_format($fileBytes / 1048576, 2).' MB'
+                        : number_format($fileBytes / 1024, 1).' KB';
+
+                    $result = $chatService->sendMessage($conversation, $staff, [
+                        'message' => $index === 0 ? ($messageText ?: null) : null,
+                        'type' => $msgType,
+                        'attachment_path' => $attachmentPath,
+                        'file_name' => $fileName,
+                        'file_size' => $fileSize,
+                        'duration' => $msgType === 'voice' ? ($input['duration'] ?? null) : null,
+                    ]);
+                    $savedMessages[] = $result['data'];
+                }
+                unset($item);
+            } else {
+                $result = $chatService->sendMessage($conversation, $staff, [
+                    'message' => $messageText ?: null,
+                    'type' => $type,
+                    'duration' => $input['duration'] ?? null,
+                ]);
+                $savedMessages[] = $result['data'];
+            }
         } catch (\Throwable $exception) {
             report($exception);
 
@@ -5300,11 +5394,14 @@ HTML;
             "إرسال رد عبر المحادثة رقم {$conversation->id} بواسطة {$staff->name}."
         );
 
+        $formattedMessages = $this->formatInboxMessages(collect($savedMessages));
+
         return [
             'success' => true,
             'message' => 'تم حفظ الرد وإرساله للمريض.',
             'db_saved' => true,
-            'data' => $this->formatInboxMessages(collect([$result['data']]))[0],
+            'data' => $formattedMessages[0] ?? null,
+            'messages' => $formattedMessages,
         ];
     }
 
