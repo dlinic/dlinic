@@ -1,0 +1,380 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Models\Branch;
+use App\Models\Clinic;
+use App\Models\ClinicAppointmentSetting;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Role;
+use App\Models\Schedule;
+use App\Models\Service;
+use App\Models\Specialty;
+use App\Models\User;
+use App\Services\Tenancy\TenantManager;
+use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Modules\Appointment\Models\Appointment;
+use Modules\Patient\Models\LabReport;
+use Modules\Patient\Models\Prescription;
+
+class FullDemoSystemSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $this->command?->info('🌱 Seeding Full Demo System: Specialties, Super Admin, 4 Clinics, Doctors, Patients & Medical Records...');
+
+        $tenantManager = app(TenantManager::class);
+        $tenantManager->switchCentral();
+
+        // 1. Super Admin
+        $superAdmin = User::updateOrCreate(
+            ['email' => 'admin@myclinic.test'],
+            [
+                'name' => 'Super Administrator',
+                'password' => Hash::make('AdminPass123!'),
+                'is_super_admin' => true,
+                'is_suspended' => false,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        // 2. Specialties
+        $specs = [
+            'pediatrics' => ['name' => 'طب الأطفال وحديثي الولادة', 'icon' => 'baby'],
+            'internal-medicine' => ['name' => 'الأمراض الباطنية والسكر', 'icon' => 'heart-pulse'],
+            'dentistry' => ['name' => 'طب وجراحة الفم والأسنان', 'icon' => 'tooth'],
+            'general-medicine' => ['name' => 'طب الأسرة والممارسة العامة', 'icon' => 'stethoscope'],
+        ];
+
+        $specialtyModels = [];
+        foreach ($specs as $slug => $data) {
+            $specialtyModels[$slug] = Specialty::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $data['name']]
+            );
+        }
+
+        // 3. Four Full Specialized Clinics
+        $clinicsData = [
+            [
+                'slug' => 'dr-yassin-pediatrics',
+                'name' => 'عيادة د. ياسين للأطفال وحديثي الولادة',
+                'doctor_name' => 'د. ياسين الشريف',
+                'doctor_phone' => '01011111111',
+                'doctor_email' => 'yassin@pediatrics.test',
+                'specialty' => $specialtyModels['pediatrics'],
+                'primary_color' => '#0284c7',
+                'secondary_color' => '#38bdf8',
+                'services' => [
+                    ['title' => 'كشف أطفال عام ومتابعة نمو', 'price' => 250.00],
+                    ['title' => 'استشارة ومتابعة أطفال', 'price' => 100.00],
+                    ['title' => 'تطعيمات ومناعة الأطفال', 'price' => 350.00],
+                    ['title' => 'كشف أونلاين مرئي طارئ', 'price' => 200.00],
+                ],
+            ],
+            [
+                'slug' => 'dr-farida-internal',
+                'name' => 'عيادة د. فريدة للباطنة والسكر والضغط',
+                'doctor_name' => 'د. فريدة المنشاوي',
+                'doctor_phone' => '01022222222',
+                'doctor_email' => 'farida@internal.test',
+                'specialty' => $specialtyModels['internal-medicine'],
+                'primary_color' => '#0d9488',
+                'secondary_color' => '#2dd4bf',
+                'services' => [
+                    ['title' => 'كشف باطنة عام وفحص سكر', 'price' => 300.00],
+                    ['title' => 'استشارة متابعة سكر وضغط', 'price' => 120.00],
+                    ['title' => 'فحص وظائف كبد وكلى شامل', 'price' => 450.00],
+                    ['title' => 'استشارة باطنة فيديو عن بعد', 'price' => 250.00],
+                ],
+            ],
+            [
+                'slug' => 'dr-omar-dental',
+                'name' => 'مركز د. عمر لطب وزراعة وتجميل الأسنان',
+                'doctor_name' => 'د. عمر الألفي',
+                'doctor_phone' => '01033333333',
+                'doctor_email' => 'omar@dental.test',
+                'specialty' => $specialtyModels['dentistry'],
+                'primary_color' => '#4f46e5',
+                'secondary_color' => '#818cf8',
+                'services' => [
+                    ['title' => 'كشف أسنان وأشعة تشخيصية', 'price' => 200.00],
+                    ['title' => 'تنظيف وتلميع وإزالة جير', 'price' => 350.00],
+                    ['title' => 'حشو عصب بالليزر جلسة واحدة', 'price' => 800.00],
+                    ['title' => 'استشارة أسنان أونلاين', 'price' => 150.00],
+                ],
+            ],
+            [
+                'slug' => 'al-shifa-general',
+                'name' => 'عيادة الشفاء للطب العام وطب الأسرة',
+                'doctor_name' => 'د. أحمد راضي',
+                'doctor_phone' => '01044444444',
+                'doctor_email' => 'ahmed@shifa.test',
+                'specialty' => $specialtyModels['general-medicine'],
+                'primary_color' => '#059669',
+                'secondary_color' => '#34d399',
+                'services' => [
+                    ['title' => 'كشف طب عام وطب أسرة', 'price' => 180.00],
+                    ['title' => 'استشارة متابعة طب عام', 'price' => 80.00],
+                    ['title' => 'فحص دوري وقراءة تحاليل', 'price' => 150.00],
+                    ['title' => 'استشارة طبية مرئية فورية', 'price' => 160.00],
+                ],
+            ],
+        ];
+
+        $days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+        foreach ($clinicsData as $c) {
+            // Ensure in central connection to create clinic
+            $tenantManager->switchCentral();
+
+            $clinic = Clinic::updateOrCreate(
+                ['slug' => $c['slug']],
+                [
+                    'name' => $c['name'],
+                    'doctor_name' => $c['doctor_name'],
+                    'doctor_phone' => $c['doctor_phone'],
+                    'doctor_email' => $c['doctor_email'],
+                    'specialty_id' => $c['specialty']->id,
+                    'primary_color' => $c['primary_color'],
+                    'secondary_color' => $c['secondary_color'],
+                    'status' => 'active',
+                    'app_type' => 'white_label',
+                ]
+            );
+
+            $dbName = $clinic->getDatabaseName();
+
+            // Run tenant migrations for this clinic if MySQL
+            if (config('database.default') !== 'sqlite' && ! app()->runningUnitTests()) {
+                DB::connection('central')->statement("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+
+                $tenantManager->switchDatabase($dbName);
+
+                Artisan::call('migrate', [
+                    '--database' => 'tenant',
+                    '--path'     => $tenantManager->getTenantMigrationPaths(),
+                    '--force'    => true,
+                ]);
+            } else {
+                $tenantManager->switchDatabase($dbName);
+            }
+
+            // Clinic Branch
+            $branch = Branch::updateOrCreate(
+                ['clinic_id' => $clinic->id, 'name' => 'الفرع الرئيسي'],
+                [
+                    'phone' => $c['doctor_phone'],
+                    'address' => 'شارع التحرير، الدقي، الجيزة',
+                    'status' => 'active',
+                ]
+            );
+
+            // Doctor Role
+            $role = Role::firstOrCreate(
+                ['clinic_id' => $clinic->id, 'name' => 'Doctor'],
+                ['is_default' => true]
+            );
+
+            // Doctor Staff
+            $doctorStaff = ClinicStaff::updateOrCreate(
+                ['clinic_id' => $clinic->id, 'phone' => $c['doctor_phone']],
+                [
+                    'role_id' => $role->id,
+                    'name' => $c['doctor_name'],
+                    'email' => $c['doctor_email'],
+                    'password' => Hash::make('Password123'),
+                    'staff_type' => 'doctor',
+                    'is_active' => true,
+                    'kyc_status' => 'approved',
+                ]
+            );
+
+            // Weekly Schedules (Sunday to Saturday 09:00 - 21:00)
+            foreach ($days as $day) {
+                Schedule::updateOrCreate(
+                    [
+                        'branch_id' => $branch->id,
+                        'clinic_staff_id' => $doctorStaff->id,
+                        'day_of_week' => $day,
+                    ],
+                    [
+                        'clinic_id' => $clinic->id,
+                        'start_time' => '09:00:00',
+                        'end_time' => '21:00:00',
+                        'slot_duration' => 30,
+                        'is_active' => true,
+                    ]
+                );
+            }
+
+            // Services
+            $createdServices = [];
+            foreach ($c['services'] as $srv) {
+                $createdServices[] = Service::updateOrCreate(
+                    ['clinic_id' => $clinic->id, 'title' => $srv['title']],
+                    [
+                        'branch_id' => $branch->id,
+                        'price' => $srv['price'],
+                        'is_active' => true,
+                    ]
+                );
+            }
+
+            // Patients
+            $patientsData = [
+                ['name' => 'محمود حسن علي', 'phone' => '01099990001', 'gender' => 'male', 'dob' => '1990-05-15'],
+                ['name' => 'سارة خليل إبراهيم', 'phone' => '01099990002', 'gender' => 'female', 'dob' => '1995-10-20'],
+                ['name' => 'كريم نبيل مصطفى', 'phone' => '01099990003', 'gender' => 'male', 'dob' => '2000-02-10'],
+            ];
+
+            $patients = [];
+            foreach ($patientsData as $pData) {
+                $patients[] = Patient::updateOrCreate(
+                    ['clinic_id' => $clinic->id, 'phone' => $pData['phone']],
+                    [
+                        'name' => $pData['name'],
+                        'gender' => $pData['gender'],
+                        'birth_date' => $pData['dob'],
+                        'password' => Hash::make('Password123'),
+                        'phone_verified_at' => now(),
+                    ]
+                );
+            }
+
+            // Appointments & Queue
+            $today = Carbon::today()->format('Y-m-d');
+            $yesterday = Carbon::yesterday()->format('Y-m-d');
+
+            // 1. Completed Visit with Prescription and Lab Report
+            $apptCompleted = Appointment::updateOrCreate(
+                [
+                    'clinic_id' => $clinic->id,
+                    'patient_id' => $patients[0]->id,
+                    'appointment_date' => $yesterday,
+                    'start_time' => '10:00:00',
+                ],
+                [
+                    'branch_id' => $branch->id,
+                    'clinic_staff_id' => $doctorStaff->id,
+                    'service_id' => $createdServices[0]->id,
+                    'end_time' => '10:30:00',
+                    'status' => 'completed',
+                    'queue_number' => 1,
+                    'queue_status' => 'served',
+                    'payment_method' => 'cash',
+                    'payment_status' => 'paid',
+                    'paid_amount' => $createdServices[0]->price,
+                    'served_at' => Carbon::yesterday()->setTime(10, 25),
+                ]
+            );
+
+            // Digital Prescription for Completed Visit
+            $meds = [
+                ['name' => 'Amoxicillin 500mg', 'dose' => 'كبسولة واحدة', 'frequency' => 'كل 8 ساعات بعد الأكل', 'duration' => '7 أيام'],
+                ['name' => 'Panadol Extra 500mg', 'dose' => 'قرص واحد عند اللزوم', 'frequency' => 'كل 8 ساعات', 'duration' => '5 أيام'],
+                ['name' => 'Vitamin C 1000mg', 'dose' => 'قرص فوار صباحاً', 'frequency' => 'مرة واحدة يومياً', 'duration' => '10 أيام'],
+            ];
+
+            Prescription::updateOrCreate(
+                ['clinic_id' => $clinic->id, 'appointment_id' => $apptCompleted->id],
+                [
+                    'patient_id' => $patients[0]->id,
+                    'doctor_id' => $doctorStaff->id,
+                    'title' => 'روشتة علاجية - كشف عيادة',
+                    'prescription_date' => $yesterday,
+                    'notes' => json_encode(['medications' => $meds, 'general_notes' => 'الراحة التامة وتناول السوائل الدافئة'], JSON_UNESCAPED_UNICODE),
+                    'file_path' => 'prescriptions/rx_' . $clinic->id . '_demo.html',
+                ]
+            );
+
+            // Lab Report
+            LabReport::updateOrCreate(
+                ['clinic_id' => $clinic->id, 'patient_id' => $patients[0]->id, 'title' => 'تحليل صورة دم كاملة (CBC)'],
+                [
+                    'doctor_id' => $doctorStaff->id,
+                    'report_date' => $yesterday,
+                    'file_path' => 'lab_reports/cbc_' . $clinic->id . '.pdf',
+                    'file_name' => 'CBC_Report.pdf',
+                    'notes' => 'نسبة الهيموجلوبين 13.8 - كافة المؤشرات طبيعية',
+                ]
+            );
+
+            // 2. Active Today Appointment (Waiting in Queue)
+            Appointment::updateOrCreate(
+                [
+                    'clinic_id' => $clinic->id,
+                    'patient_id' => $patients[1]->id,
+                    'appointment_date' => $today,
+                    'start_time' => '11:00:00',
+                ],
+                [
+                    'branch_id' => $branch->id,
+                    'clinic_staff_id' => $doctorStaff->id,
+                    'service_id' => $createdServices[0]->id,
+                    'end_time' => '11:30:00',
+                    'status' => 'confirmed',
+                    'queue_number' => 2,
+                    'queue_status' => 'waiting',
+                    'payment_method' => 'card',
+                    'payment_status' => 'paid',
+                    'paid_amount' => $createdServices[0]->price,
+                    'checked_in_at' => Carbon::now()->subMinutes(15),
+                ]
+            );
+
+            // 3. Active Today Appointment (Called into Doctor Room)
+            Appointment::updateOrCreate(
+                [
+                    'clinic_id' => $clinic->id,
+                    'patient_id' => $patients[2]->id,
+                    'appointment_date' => $today,
+                    'start_time' => '11:30:00',
+                ],
+                [
+                    'branch_id' => $branch->id,
+                    'clinic_staff_id' => $doctorStaff->id,
+                    'service_id' => $createdServices[0]->id,
+                    'end_time' => '12:00:00',
+                    'status' => 'confirmed',
+                    'queue_number' => 3,
+                    'queue_status' => 'called',
+                    'payment_method' => 'cash',
+                    'payment_status' => 'unpaid',
+                    'checked_in_at' => Carbon::now()->subMinutes(10),
+                    'called_in_at' => Carbon::now()->subMinutes(2),
+                ]
+            );
+
+            // Clinic Persistent Settings in central connection
+            $tenantManager->switchCentral();
+            if (Schema::hasTable('clinic_settings')) {
+                DB::table('clinic_settings')->updateOrInsert(
+                    ['clinic_id' => $clinic->id, 'key' => 'general_configuration'],
+                    [
+                        'value' => json_encode([
+                            'tax_rate' => 14,
+                            'currency' => 'EGP',
+                            'theme' => 'modern',
+                            'instant_booking' => true,
+                            'slot_duration' => 30,
+                            'followup_window_days' => 14,
+                        ], JSON_UNESCAPED_UNICODE),
+                        'updated_at' => now(),
+                    ]
+                );
+            }
+        }
+
+        $tenantManager->switchCentral();
+        $this->command?->info('✅ Full Demo System Seeding Completed Successfully!');
+    }
+}
