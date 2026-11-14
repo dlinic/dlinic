@@ -24,6 +24,8 @@ return new class extends Migration
             $table->unsignedInteger('likes_count')->default(0); // عدد الإعجابات
             $table->timestamp('uploaded_at')->useCurrent(); // تاريخ النشر
             $table->timestamp('expires_at')->nullable(); // تاريخ الحذف والانتهاء (24 ساعة من تاريخ النشر)
+            $table->string('moderation_status')->default('approved')->index();
+            $table->text('moderation_reason')->nullable();
             $table->timestamps();
         });
             }
