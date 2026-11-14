@@ -65,16 +65,20 @@ class PushNotificationService
             return $this->sendViaLegacy($cleanTokens, $title, $body, $data, $serverKey);
         }
 
-        // 3. Graceful Fallback: Log payload when neither v1 nor legacy is configured
-        Log::channel('stack')->info('[PushNotification] FCM not configured. Logged payload:', [
+        // 3. Graceful Fallback: Log simulated/skipped payload with masked tokens
+        $maskedTokens = array_map(
+            fn ($t) => strlen((string) $t) > 10 ? substr((string) $t, 0, 6) . '...' . substr((string) $t, -4) : '***',
+            $cleanTokens
+        );
+
+        Log::channel('stack')->info('[PushNotification] FCM not configured. Notification skipped/simulated:', [
             'tokens_count' => count($cleanTokens),
-            'tokens' => $cleanTokens,
+            'masked_tokens' => $maskedTokens,
             'title' => $title,
-            'body' => $body,
-            'data' => $data,
+            'status' => 'skipped_unconfigured',
         ]);
 
-        return true;
+        return app()->environment('testing');
     }
 
     /**

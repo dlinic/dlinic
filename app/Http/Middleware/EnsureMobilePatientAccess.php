@@ -38,15 +38,9 @@ class EnsureMobilePatientAccess
             }
         }
 
+        // Reject raw auth token query parameter to prevent credential leakage in history / URLs
         if (! $patient && $request->query('token')) {
-            $accessToken = PersonalAccessToken::findToken((string) $request->query('token'));
-            if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {
-                $tokenable = $accessToken->tokenable;
-                if ($tokenable instanceof Patient) {
-                    $patient = $tokenable->withAccessToken($accessToken);
-                    auth('patient')->setUser($patient);
-                }
-            }
+            // Deprecated: authentication via URL query string is disabled for security
         }
 
         if (! $patient instanceof Patient) {
@@ -170,6 +164,17 @@ class EnsureMobilePatientAccess
             $request->setUserResolver(fn ($guard = null) => $patient);
             if ($isPreviewPatient) {
                 $request->attributes->set('clinicflows_preview_patient', true);
+
+                if (in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+                    if ($request->expectsJson() || $request->ajax()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'وضع المعاينة مخصص للقراءة فقط. يرجى تسجيل الدخول بحساب مريض حقيقي لتنفيذ أي تعديل.',
+                            'code' => 'PREVIEW_READ_ONLY',
+                        ], 403);
+                    }
+                    return redirect()->back()->with('error', 'وضع المعاينة مخصص للاستعراض فقط. يرجى تسجيل الدخول بحساب حقيقي لإجراء العمليات.');
+                }
             }
             session([
                 'active_clinic_id' => $patient->clinic_id ?? $clinicId,

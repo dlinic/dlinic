@@ -15,7 +15,10 @@ return new class extends Migration
         Schema::create('mobile_patient_notifications', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('clinic_id')->index();
-            $table->foreignId('patient_id')->constrained('patients')->cascadeOnDelete();
+            $table->unsignedBigInteger('patient_id')->index();
+            if (Schema::hasTable('patients')) {
+                $table->foreign('patient_id')->references('id')->on('patients')->cascadeOnDelete();
+            }
             $table->string('type', 40);
             $table->string('reference_type', 40)->nullable();
             $table->unsignedBigInteger('reference_id')->nullable();

@@ -60,7 +60,47 @@ class User extends Authenticatable implements JWTSubject
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'is_super_admin'    => 'boolean',
+            'is_suspended'      => 'boolean',
+            'suspended_at'      => 'datetime',
         ];
+    }
+
+    /**
+     * Check if user is a platform super administrator.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return (bool) $this->is_super_admin;
+    }
+
+    /**
+     * Backward-compatible alias for is_suspended.
+     */
+    public function getSuspendedAttribute(): bool
+    {
+        return (bool) ($this->attributes['is_suspended'] ?? false);
+    }
+
+    public function setSuspendedAttribute($value): void
+    {
+        $this->attributes['is_suspended'] = (bool) $value;
+        if ($value && empty($this->attributes['suspended_at'])) {
+            $this->attributes['suspended_at'] = now();
+        } elseif (!$value) {
+            $this->attributes['suspended_at'] = null;
+            $this->attributes['suspended_reason'] = null;
+        }
+    }
+
+    public function getSuspendAttribute(): bool
+    {
+        return $this->getSuspendedAttribute();
+    }
+
+    public function setSuspendAttribute($value): void
+    {
+        $this->setSuspendedAttribute($value);
     }
 
 

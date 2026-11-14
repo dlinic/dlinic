@@ -65,6 +65,14 @@ class EnsureClinicIsActive
             return true;
         }
 
+        // Payment webhooks, callbacks, and processing must proceed to finalize in-flight payments
+        if ($request->is('*webhook*') || $request->is('*callback*') ||
+            $request->is('api/v1/payments/webhook*') ||
+            $request->is('mobile/payments/callback*') ||
+            $request->is('api/v1/payments/callback*')) {
+            return true;
+        }
+
         // App version check and crash/telemetry reports must remain functional
         if ($request->is('api/v1/app/version-check*') ||
             $request->is('api/v1/telemetry/*') ||

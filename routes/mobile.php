@@ -469,6 +469,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         Route::post('/doctor-admin/payment-methods', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'savePaymentMethods'])->name('doctor-admin.payment-methods.save');
         Route::post('/doctor-admin/payout-requests', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePayoutRequest'])->name('doctor-admin.payout-requests.store');
         Route::post('/doctor-admin/payout-requests/{id}/cancel', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'cancelPayoutRequest'])->whereNumber('id')->name('doctor-admin.payout-requests.cancel');
+        Route::post('/doctor-admin/payout-requests/{id}/process', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'processPayoutRequest'])->whereNumber('id')->name('doctor-admin.payout-requests.process');
 
         // Doctor Certificates & Credentials (Section 6)
         Route::get('/doctor-admin/doctor-certificates', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'doctorCertificates'])->name('doctor-admin.doctor-certificates');

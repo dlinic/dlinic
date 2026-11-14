@@ -37,6 +37,11 @@ class LoginController extends Controller
             return redirect()->back();
         }
 
+        if ($user && !$user->isSuperAdmin()) {
+            toastr()->error('هذا الحساب غير مصرح له بالدخول كمسؤول للنظام.');
+            return redirect()->back();
+        }
+
         if (RateLimiter::tooManyAttempts($key, 5)) {
 
             if ($user) {
@@ -49,6 +54,18 @@ class LoginController extends Controller
         }
 
         if (auth()->guard('web')->attempt($request->only($login_type, 'password'), $remember_me)) {
+            $authenticatedUser = auth()->guard('web')->user();
+            if (!$authenticatedUser || !$authenticatedUser->isSuperAdmin()) {
+                auth()->guard('web')->logout();
+                toastr()->error('غير مصرح بالوصول إلى لوحة الإدارة المركزية.');
+                return redirect()->route('admin.login');
+            }
+
+            if ($authenticatedUser->is_suspended) {
+                auth()->guard('web')->logout();
+                toastr()->error('تم إيقاف الحساب من قبل إدارة المنصة.');
+                return redirect()->route('admin.login');
+            }
 
             // ✅ Clear rate limiter on success
             RateLimiter::clear($key);

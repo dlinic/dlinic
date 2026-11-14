@@ -156,11 +156,7 @@ class ChatService
 
             // مجلد التخزين بناءً على النوع: فويس نوتس أو مرفقات عامة
             $folder = $type === 'voice' ? 'chat/voices' : 'chat/attachments';
-            $attachmentPath = $attachmentFile->store($folder, 'public');
-            \Illuminate\Support\Facades\Storage::disk('local')->put(
-                $attachmentPath,
-                \Illuminate\Support\Facades\Storage::disk('public')->get($attachmentPath)
-            );
+            $attachmentPath = $attachmentFile->store($folder, 'local');
         }
 
         // 2. حفظ سجل الرسالة في قاعدة البيانات

@@ -2131,6 +2131,35 @@ class DoctorAdminHubController extends Controller
         return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
     }
 
+    /**
+     * Process (approve / reject) a doctor payout request by finance management.
+     */
+    public function processPayoutRequest(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'action' => 'required|string|in:approve,reject',
+            'transaction_reference' => 'nullable|string|max:100',
+            'admin_note' => 'nullable|string|max:500',
+        ]);
+
+        $result = $this->adminHubService->processPayoutRequest(
+            $id,
+            $validated['action'],
+            $validated,
+            $request->user()
+        );
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->with('error', $result['message'] ?? 'فشلت معالجة طلب السحب.');
+        }
+
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+    }
+
     // =========================================================================
     // 7. Doctor Certificates & Credentials Actions (Section 6)
     // =========================================================================

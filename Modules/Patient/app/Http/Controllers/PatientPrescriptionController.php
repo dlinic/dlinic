@@ -130,6 +130,27 @@ class PatientPrescriptionController extends Controller
     {
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
+
+        if ($user instanceof ClinicStaff) {
+            $isDoctor = ($user->staff_type === 'doctor');
+            $canDelete = method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo('delete_prescriptions');
+
+            if (! $isDoctor && ! $canDelete) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'غير مصرح لك بحذف الروشتات الطبية. هذه الصلاحية مخصصة للأطباء أو الموظفين المصرح لهم فقط.',
+                ], 403);
+            }
+        } elseif ($user instanceof Patient) {
+            $prescription = \Modules\Patient\Models\Prescription::whereKey($id)->first();
+            if ($prescription && $prescription->doctor_id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'لا يمكن للمريض حذف روشتة رسمية صادرة من الطبيب.',
+                ], 403);
+            }
+        }
+
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
 
         $this->prescriptionService->deletePrescription($id, $patient?->id, $clinicId);

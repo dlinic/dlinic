@@ -75,6 +75,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'identify.tenant' => \App\Http\Middleware\IdentifyTenant::class,
             'ensure.clinic.active' => \App\Http\Middleware\EnsureClinicIsActive::class,
             'clinic.feature' => \App\Http\Middleware\EnsureClinicFeatureEnabled::class,
+            'super.admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

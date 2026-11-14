@@ -260,7 +260,6 @@ class ChatController extends Controller
                 };
                 $folder = $messageType === 'voice' ? 'chat/voices' : 'chat/attachments';
                 $attachmentPath = $folder.'/'.Str::random(40).'.'.$extension;
-                Storage::disk('public')->put($attachmentPath, $decodedData);
                 Storage::disk('local')->put($attachmentPath, $decodedData);
                 $fileSize = $fileBytes >= 1048576
                     ? number_format($fileBytes / 1048576, 2).' MB'

@@ -27,17 +27,36 @@ class SendChatMessagePushNotification implements ShouldQueue
     public function __construct(
         public readonly int $conversationId,
         public readonly int $messageId,
+        public readonly ?int $clinicId = null,
     ) {}
 
     public function handle(PushNotificationService $push): void
     {
-        $conversation = ChatConversation::with(['patient', 'clinic'])->find($this->conversationId);
-        $message = ChatMessage::find($this->messageId);
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        $previousTenant = $tenantManager->getTenant();
 
-        if (! $conversation || ! $message) {
-            return;
+        try {
+            if ($this->clinicId) {
+                $clinic = \App\Models\Clinic::find($this->clinicId);
+                if ($clinic) {
+                    $tenantManager->setTenant($clinic);
+                }
+            }
+
+            $conversation = ChatConversation::with(['patient', 'clinic'])->find($this->conversationId);
+            $message = ChatMessage::find($this->messageId);
+
+            if (! $conversation || ! $message) {
+                return;
+            }
+
+            $push->notifyNewMessage($conversation, $message);
+        } finally {
+            if ($previousTenant) {
+                $tenantManager->setTenant($previousTenant);
+            } else {
+                $tenantManager->enableCentralBypass();
+            }
         }
-
-        $push->notifyNewMessage($conversation, $message);
     }
 }

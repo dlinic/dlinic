@@ -122,22 +122,41 @@ class PatientSubScreensService
             $summaryNotes = $notes;
             $type = 'record';
 
+            $startDate = $record->prescription_date ?? now();
+            $daysSinceStart = (int) $startDate->diffInDays(now(), false);
+
             if (is_string($notes) && str_starts_with(trim($notes), '{')) {
                 $decoded = json_decode($notes, true);
                 if (is_array($decoded)) {
-                    $summaryNotes = $decoded['recommendations'] ?? '';
+                    $summaryNotes = $decoded['recommendations'] ?? ($decoded['general_notes'] ?? ($decoded['text_summary'] ?? ''));
                     $meds = $decoded['medications'] ?? [];
                     if (! empty($meds) && is_array($meds)) {
                         $type = 'digital';
-                        $medications = array_map(fn ($m) => [
-                            'name' => $m['name'] ?? '',
-                            'dose' => $m['dose'] ?? '',
-                            'timing' => $m['instructions'] ?? $m['dose'] ?? 'حسب إرشادات الطبيب',
-                            'remaining_days' => 7,
-                        ], $meds);
+                        $medications = array_map(function ($m) use ($daysSinceStart) {
+                            $durationDays = 0;
+                            if (! empty($m['duration'])) {
+                                preg_match('/\d+/', (string) $m['duration'], $matches);
+                                $durationDays = isset($matches[0]) ? (int) $matches[0] : 0;
+                            }
+                            $remaining = null;
+                            if ($durationDays > 0) {
+                                $remaining = max(0, $durationDays - max(0, $daysSinceStart));
+                            }
+                            return [
+                                'name' => $m['name'] ?? '',
+                                'dose' => $m['dose'] ?? '',
+                                'timing' => $m['instructions'] ?? ($m['frequency'] ?? ($m['dose'] ?? 'حسب إرشادات الطبيب')),
+                                'remaining_days' => $remaining,
+                                'is_active' => $remaining === null || $remaining > 0,
+                            ];
+                        }, $meds);
                     }
                 }
             }
+
+            $hasActiveMeds = ! empty($medications) ? collect($medications)->contains('is_active', true) : true;
+            $isRecent = $daysSinceStart <= 30;
+            $status = ($hasActiveMeds && ($isRecent || (bool) $record->is_refillable)) ? 'نشطة' : 'مكتملة';
 
             return [
                 'id' => 'RX-'.$record->id,
@@ -146,7 +165,7 @@ class PatientSubScreensService
                 'doctor_name' => $record->doctor?->name ?? $doctorName,
                 'doctor_specialty' => $record->doctor?->specialty ?: $specialty,
                 'date' => $record->prescription_date?->translatedFormat('d F Y') ?? 'غير محدد',
-                'status' => 'نشطة',
+                'status' => $status,
                 'diagnosis' => $record->title ?: ($summaryNotes ?: 'روشتة مسجلة'),
                 'summary_notes' => $summaryNotes,
                 'medications' => $medications,

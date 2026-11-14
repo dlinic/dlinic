@@ -163,7 +163,7 @@ class TenantManager
         $command = $fresh ? 'migrate:fresh' : 'migrate';
         \Illuminate\Support\Facades\Artisan::call($command, [
             '--database' => 'tenant',
-            '--path'     => 'database/migrations/tenant',
+            '--path'     => $this->getTenantMigrationPaths(),
             '--force'    => true,
         ]);
 
@@ -177,6 +177,30 @@ class TenantManager
         } catch (\Throwable $e) {
             // Non-blocking if permissions table not migrated yet
         }
+    }
+
+    /**
+     * Get all tenant migration paths including all enabled modules.
+     *
+     * @return array<string>
+     */
+    public function getTenantMigrationPaths(): array
+    {
+        $migrationPaths = ['database/migrations/tenant'];
+
+        if (class_exists(\Nwidart\Modules\Facades\Module::class)) {
+            try {
+                foreach (\Nwidart\Modules\Facades\Module::allEnabled() as $mod) {
+                    $tenantMigPath = $mod->getPath() . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'migrations' . DIRECTORY_SEPARATOR . 'tenant';
+                    if (is_dir($tenantMigPath)) {
+                        $relPath = str_replace([base_path() . DIRECTORY_SEPARATOR, base_path() . '/'], '', $tenantMigPath);
+                        $migrationPaths[] = str_replace('\\', '/', $relPath);
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        return array_values(array_unique($migrationPaths));
     }
 
     /**

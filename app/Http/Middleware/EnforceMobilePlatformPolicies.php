@@ -13,7 +13,9 @@ class EnforceMobilePlatformPolicies
     {
         $isMobilePage = $request->is('mobile/*') || $request->path() === '/';
         if ((! $isMobilePage && ! $request->is('api/*')) || $request->is('api/v1/app/version-check')
-            || $request->is('mobile/logout') || $request->is('api/v1/auth/logout')) {
+            || $request->is('mobile/logout') || $request->is('api/v1/auth/logout')
+            || $request->is('*webhook*') || $request->is('*callback*')
+            || $request->is('api/v1/payments/webhook*') || $request->is('mobile/payments/callback*')) {
             return $next($request);
         }
 

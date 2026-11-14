@@ -11,6 +11,20 @@ use Illuminate\Support\Facades\Cache;
 
 class DoctorAdminHubService
 {
+    /**
+     * Programmatically set the active clinic and doctor context.
+     */
+    public function setActiveDoctorContext(Clinic $clinic, ?\App\Models\ClinicStaff $doctor = null): void
+    {
+        session([
+            'active_clinic_id' => $clinic->id,
+            'active_doctor_id' => $doctor?->id,
+        ]);
+        if ($doctor) {
+            auth()->guard('staff')->setUser($doctor);
+        }
+    }
+
     public function getActiveClinic(): ?Clinic
     {
         try {
@@ -380,12 +394,42 @@ class DoctorAdminHubService
 
     public function getClinicState(string $key, $default = null)
     {
-        return Cache::get($this->getClinicStorageKey($key), $default);
+        $storageKey = $this->getClinicStorageKey($key);
+        if (Cache::has($storageKey)) {
+            return Cache::get($storageKey);
+        }
+
+        $clinicId = $this->getActiveClinic()?->id ?? 1;
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_settings')) {
+            $setting = \Illuminate\Support\Facades\DB::table('clinic_settings')
+                ->where('clinic_id', $clinicId)
+                ->where('key', $key)
+                ->first();
+
+            if ($setting && $setting->value !== null) {
+                $decoded = json_decode($setting->value, true);
+                $value = (json_last_error() === JSON_ERROR_NONE) ? $decoded : $setting->value;
+                Cache::put($storageKey, $value, now()->addDays(30));
+                return $value;
+            }
+        }
+
+        return $default;
     }
 
     public function setClinicState(string $key, $value, $ttl = null): void
     {
-        Cache::put($this->getClinicStorageKey($key), $value, $ttl ?? now()->addDays(30));
+        $storageKey = $this->getClinicStorageKey($key);
+        Cache::put($storageKey, $value, $ttl ?? now()->addDays(30));
+
+        $clinicId = $this->getActiveClinic()?->id ?? 1;
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_settings')) {
+            $serialized = is_array($value) || is_object($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : (string) $value;
+            \Illuminate\Support\Facades\DB::table('clinic_settings')->updateOrInsert(
+                ['clinic_id' => $clinicId, 'key' => $key],
+                ['value' => $serialized, 'updated_at' => now()]
+            );
+        }
     }
 
     public function logAction(string $actionType, string $description, $model = null): void
@@ -6541,7 +6585,11 @@ HTML;
             $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
         }
 
-        $patients = $query->limit(100)->get();
+        $totalFiltered = (clone $query)->count();
+        $perPage = max(10, min(100, (int) ($filters['per_page'] ?? 25)));
+        $page = max(1, (int) ($filters['page'] ?? 1));
+
+        $patients = $query->forPage($page, $perPage)->get();
 
         // Fetch latest appointment for each patient for visit context
         $patientIds = $patients->pluck('id')->all();
@@ -6613,7 +6661,11 @@ HTML;
             'stats' => $stats,
             'filters' => array_merge(['filter' => $tabFilter], $filters),
             'patients' => $formattedPatients,
-            'total_count' => count($formattedPatients),
+            'total_count' => $totalFiltered,
+            'current_page' => $page,
+            'last_page' => max(1, (int) ceil($totalFiltered / $perPage)),
+            'per_page' => $perPage,
+            'has_more' => ($page * $perPage) < $totalFiltered,
         ];
     }
 
@@ -6856,18 +6908,121 @@ HTML;
             $notesContent = $notesContent ? ($notesContent . "\n\nملاحظات الطبيب: " . trim($input['general_notes'])) : trim($input['general_notes']);
         }
 
-        $prescription = \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $patientId, $doctorId, $title, $date, $isRefillable, $refillsAllowed, $notesContent) {
+        $relativeDir = "prescriptions/{$clinicId}/{$patientId}";
+        $timestamp = now()->format('Ymd_His');
+        $random = \Illuminate\Support\Str::random(6);
+        $fileName = "rx_digital_{$patientId}_{$timestamp}_{$random}.html";
+        $relativeFilePath = "{$relativeDir}/{$fileName}";
+
+        $doctorSpecialty = $doctor?->specialty ?? $clinic?->specialty?->name ?? 'استشارات طبية متخصصة';
+        $clinicName = e($clinic?->name ?? 'العيادة التخصصية');
+        $doctorName = e($doctor?->name ?? 'طبيب العيادة');
+        $patientName = e($patient->name ?? 'المريض');
+        $patientAge = e($patient->age ? $patient->age . ' سنة' : 'غير مسجل');
+        $patientPhone = e($patient->phone ?? '-');
+        $safeTitle = e($title);
+        $safeNotes = nl2br(e($notesContent));
+
+        $medsRows = '';
+        if (! empty($medications)) {
+            foreach ($medications as $idx => $med) {
+                $num = $idx + 1;
+                $mName = e($med['name'] ?? '');
+                $mDose = e($med['dose'] ?? '-');
+                $mFreq = e($med['frequency'] ?? ($med['instructions'] ?? '-'));
+                $mDur = e($med['duration'] ?? '-');
+                $medsRows .= "
+                <tr style='border-bottom: 1px solid #e2e8f0;'>
+                    <td style='padding: 10px 14px; font-weight: 700; color: #1e293b; text-align: right;'>{$num}</td>
+                    <td style='padding: 10px 14px; font-weight: 800; color: #0f172a; text-align: right;'>{$mName}</td>
+                    <td style='padding: 10px 14px; color: #334155; text-align: right;'>{$mDose} - {$mFreq} ({$mDur})</td>
+                </tr>";
+            }
+        } else {
+            $medsRows = "<tr><td colspan='3' style='padding: 14px; text-align: center; color: #64748b;'>يرجى اتباع التوصيات والتعليمات الطبية المرفقة أدناه.</td></tr>";
+        }
+
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>روشتة طبية إلكترونية - {$clinicName}</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; padding: 24px; direction: rtl; text-align: right; }
+        .rx-card { max-width: 650px; margin: auto; background: #fff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .header { border-bottom: 2px solid #2563eb; padding-bottom: 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+        th { background: #f1f5f9; padding: 10px 14px; text-align: right; font-size: 13px; color: #475569; }
+    </style>
+</head>
+<body>
+    <div class="rx-card">
+        <div class="header">
+            <div>
+                <h2 style="margin: 0; color: #1e293b;">{$clinicName}</h2>
+                <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">الطبيب المعالج: د. {$doctorName} ({$doctorSpecialty})</p>
+            </div>
+            <div style="text-align: left; font-size: 12px; color: #64748b;">
+                <div>التاريخ: {$date}</div>
+                <div>رقم الملف: #{$patientId}</div>
+            </div>
+        </div>
+        <div style="background: #f8fafc; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px;">
+            <strong>المريض:</strong> {$patientName} &nbsp;|&nbsp; <strong>السن:</strong> {$patientAge} &nbsp;|&nbsp; <strong>الهاتف:</strong> {$patientPhone}
+        </div>
+        <h3 style="color: #2563eb; margin-bottom: 8px;">💊 الوصفة الدوائية</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>اسم الدواء</th>
+                    <th>الجرعة والتكرار والمدة</th>
+                </tr>
+            </thead>
+            <tbody>
+                {$medsRows}
+            </tbody>
+        </table>
+        <div style="margin-top: 16px; background: #f8fafc; border-radius: 10px; padding: 12px 16px; font-size: 13px;">
+            <strong>ملاحظات وتوصيات:</strong><br>
+            {$safeNotes}
+        </div>
+        <div style="margin-top: 24px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 12px;">
+            وثيقة طبية رسمية صادرة إلكترونياً من العيادة وتغني عن الوصفة الورقية.
+        </div>
+    </div>
+</body>
+</html>
+HTML;
+
+        try {
+            \Illuminate\Support\Facades\Storage::disk('public')->put($relativeFilePath, $html);
+        } catch (\Throwable $e) {}
+
+        $structuredPayload = [
+            'title' => $title,
+            'prescription_date' => $date,
+            'recommendations' => trim($input['general_notes'] ?? ''),
+            'general_notes' => trim($input['general_notes'] ?? ''),
+            'medications' => $medications,
+            'text_summary' => $notesContent,
+        ];
+        $storedNotes = json_encode($structuredPayload, JSON_UNESCAPED_UNICODE);
+
+        $prescription = \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $patientId, $doctorId, $title, $date, $isRefillable, $refillsAllowed, $storedNotes, $relativeFilePath, $fileName, $html) {
             $rx = \App\Models\Prescription::create([
                 'clinic_id' => $clinicId,
                 'patient_id' => $patientId,
                 'doctor_id' => $doctorId,
                 'title' => $title,
                 'prescription_date' => $date,
-                'file_path' => 'prescriptions/digital_rx_' . $clinicId . '_' . $patientId . '_' . time() . '.pdf',
-                'file_name' => 'روشتة_إلكترونية_' . date('Ymd_His') . '.pdf',
-                'file_type' => 'pdf',
-                'file_size' => 1024,
-                'notes' => $notesContent ?: 'روشتة طبية معتمدة صادرة من الطبيب المعالج.',
+                'file_path' => $relativeFilePath,
+                'file_name' => $fileName,
+                'file_type' => 'html',
+                'file_size' => strlen($html),
+                'notes' => $storedNotes,
                 'is_refillable' => $isRefillable,
                 'refills_allowed' => $refillsAllowed,
                 'refills_used' => 0,
@@ -7537,19 +7692,34 @@ HTML;
 
         $this->setClinicState('clinic_payment_methods', $methods);
 
-        // Update gateway if inputs provided
-        if (! empty($input['gateway_api_key']) && \Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
-            \Illuminate\Support\Facades\DB::table('clinic_payment_gateways')->updateOrInsert(
-                ['clinic_id' => $clinicId, 'gateway_name' => 'paymob'],
-                [
-                    'is_active' => (bool) ($input['gateway_active'] ?? false),
-                    'api_key' => $input['gateway_api_key'],
-                    'integration_id_card' => $input['gateway_integration_card'] ?? null,
-                    'integration_id_wallet' => $input['gateway_integration_wallet'] ?? null,
-                    'iframe_id' => $input['gateway_iframe_id'] ?? null,
-                    'updated_at' => now(),
-                ]
-            );
+        // Update gateway settings using Eloquent model for automatic encryption and decoupled active toggling
+        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+            $gateway = \Modules\Payment\Models\ClinicPaymentGateway::firstOrNew([
+                'clinic_id' => $clinicId,
+                'gateway_name' => 'paymob',
+            ]);
+
+            if (isset($input['gateway_active'])) {
+                $gateway->is_active = (bool) $input['gateway_active'];
+            }
+
+            if (! empty($input['gateway_api_key'])) {
+                $gateway->api_key = $input['gateway_api_key'];
+            }
+
+            if (array_key_exists('gateway_integration_card', $input)) {
+                $gateway->integration_id_card = $input['gateway_integration_card'];
+            }
+
+            if (array_key_exists('gateway_integration_wallet', $input)) {
+                $gateway->integration_id_wallet = $input['gateway_integration_wallet'];
+            }
+
+            if (array_key_exists('gateway_iframe_id', $input)) {
+                $gateway->iframe_id = $input['gateway_iframe_id'];
+            }
+
+            $gateway->save();
         }
 
         $this->logAction('update_payment_methods', 'تحديث إعدادات وسائل الدفع ومستحقات العيادة');
@@ -7785,6 +7955,9 @@ HTML;
         }
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $doctor, $amount, $payoutMethod, $accountDetails, $input) {
+            // Pessimistic lock on the clinic record to serialize concurrent withdrawal attempts
+            \App\Models\Clinic::whereKey($clinicId)->lockForUpdate()->first();
+
             // Lock existing pending payout requests for this clinic to prevent race conditions
             if (\Illuminate\Support\Facades\Schema::hasTable('doctor_payout_requests')) {
                 \App\Models\DoctorPayoutRequest::withoutGlobalScopes()

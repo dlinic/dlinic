@@ -26,12 +26,28 @@ class StaffQaController extends Controller
         return $header ? (int) $header : tenant_id();
     }
 
+    protected function authorizeStaff(Request $request): ?JsonResponse
+    {
+        $user = $request->user();
+        if (!$user || !$user instanceof \App\Models\ClinicStaff) {
+            return response()->json([
+                'success' => false,
+                'message' => 'غير مصرح بهذا الإجراء. هذا المسار مخصص للطاقم الطبي فقط.',
+            ], 403);
+        }
+        return null;
+    }
+
     /**
      * 1. List pending patient questions waiting for doctor reply
      * GET /api/v1/staff/qa/pending
      */
     public function pending(Request $request): JsonResponse
     {
+        if ($authError = $this->authorizeStaff($request)) {
+            return $authError;
+        }
+
         $clinicId = $this->getClinicId($request);
 
         $query = QaQuestion::withoutGlobalScopes()
@@ -91,6 +107,10 @@ class StaffQaController extends Controller
      */
     public function reply(Request $request, int $id): JsonResponse
     {
+        if ($authError = $this->authorizeStaff($request)) {
+            return $authError;
+        }
+
         $clinicId = $this->getClinicId($request);
 
         $validator = Validator::make($request->all(), [
@@ -133,6 +153,27 @@ class StaffQaController extends Controller
             'doctor_id' => $staffUser?->id ?? $question->doctor_id,
         ]);
 
+        // Send patient notification
+        if ($question->patient_id) {
+            try {
+                \App\Models\MobilePatientNotification::create([
+                    'clinic_id' => $question->clinic_id,
+                    'patient_id' => $question->patient_id,
+                    'type' => 'qa_reply',
+                    'reference_type' => 'qa_question',
+                    'reference_id' => $question->id,
+                    'title' => 'تم الرد على استشارتك الطبية',
+                    'message' => 'قام الطبيب بالرد على سؤالك: ' . \Illuminate\Support\Str::limit($question->question, 60),
+                    'action_url' => '/mobile/telehealth/qa',
+                    'action_label' => 'عرض الإجابة',
+                    'icon' => 'medical_services',
+                    'color' => 'emerald',
+                ]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Failed to dispatch QA reply notification: ' . $e->getMessage());
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => $publish
@@ -148,6 +189,10 @@ class StaffQaController extends Controller
      */
     public function storeFaq(Request $request): JsonResponse
     {
+        if ($authError = $this->authorizeStaff($request)) {
+            return $authError;
+        }
+
         $clinicId = $this->getClinicId($request);
 
         $validator = Validator::make($request->all(), [
@@ -196,6 +241,10 @@ class StaffQaController extends Controller
      */
     public function togglePublish(Request $request, int $id): JsonResponse
     {
+        if ($authError = $this->authorizeStaff($request)) {
+            return $authError;
+        }
+
         $clinicId = $this->getClinicId($request);
 
         $question = QaQuestion::withoutGlobalScopes()
@@ -238,6 +287,10 @@ class StaffQaController extends Controller
      */
     public function updateAnswer(Request $request, int $id): JsonResponse
     {
+        if ($authError = $this->authorizeStaff($request)) {
+            return $authError;
+        }
+
         $clinicId = $this->getClinicId($request);
 
         $validator = Validator::make($request->all(), [

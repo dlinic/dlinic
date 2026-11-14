@@ -12,7 +12,7 @@ class AdminController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::query();
+        $query = User::where('is_super_admin', true);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -25,7 +25,7 @@ class AdminController extends Controller
 
         if ($request->filled('status')) {
             $status = $request->status === 'suspended' ? 1 : 0;
-            $query->where('suspend', $status);
+            $query->where('is_suspended', $status);
         }
 
         $admins = $query->latest('id')->paginate(5)->withQueryString();
@@ -40,8 +40,10 @@ class AdminController extends Controller
 
     public function store(AdminRequest $request)
     {
-        $request->merge(['password' => bcrypt($request->password)]);
-        User::create($request->validated());
+        $data = $request->validated();
+        $data['password'] = bcrypt($request->password);
+        $data['is_super_admin'] = true;
+        User::create($data);
 
         Toastr()->success(__('admins.success_add'));
         return redirect()->route('admin.admins.index');

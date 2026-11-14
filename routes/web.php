@@ -48,7 +48,7 @@ Route::group([
 
     Route::prefix('admin')
         ->as('admin.')
-        ->middleware(['auth:web'])
+        ->middleware(['auth:web', 'super.admin'])
         ->group(function () {
             Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
             // auth

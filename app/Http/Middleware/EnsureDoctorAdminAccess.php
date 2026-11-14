@@ -136,7 +136,14 @@ class EnsureDoctorAdminAccess
                             ->whereIn('key', ['manage_appointments', 'confirm_appointments', 'check_in_patient', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
-                    } elseif ($isPatientsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isVideoCallsRoute) {
+                    } elseif ($isPrescriptionsRoute || $isRefillsRoute) {
+                        $isDoctor = ($staff->staff_type === 'doctor');
+                        $hasClinicalPermission = $staff->role->permissions()
+                            ->whereIn('key', ['manage_prescriptions', 'prescribe_medications', 'manage_clinic_settings'])
+                            ->where('is_active', true)
+                            ->exists();
+                        $hasPermission = $isDoctor || $hasClinicalPermission;
+                    } elseif ($isPatientsRoute || $isVideoCallsRoute) {
                         $hasPermission = $staff->role->permissions()
                             ->whereIn('key', ['view_patients', 'manage_patients', 'join_video_calls', 'manage_appointments', 'manage_clinic_settings'])
                             ->where('is_active', true)

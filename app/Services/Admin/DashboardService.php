@@ -80,11 +80,33 @@ class DashboardService
 
             // 3. Platform Reach & Staff/Patients
             $totalMasterUsers = User::count();
-            $totalStaff = ClinicStaff::count();
-            $totalDoctors = ClinicStaff::where('staff_type', 'doctor')->count();
-            $totalSecretaries = ClinicStaff::where('staff_type', 'secretary')->count();
-            $totalPatients = Patient::count();
-            $totalAppointments = Appointment::count();
+            $totalStaff = 0;
+            $totalDoctors = 0;
+            $totalSecretaries = 0;
+            $totalPatients = 0;
+            $totalAppointments = 0;
+
+            if (config('tenancy.multi_database') && config('database.default') !== 'sqlite') {
+                $clinicsWithDatabases = Clinic::whereNotNull('database_name')->where('status', 'active')->get();
+                $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+                foreach ($clinicsWithDatabases as $tenantClinic) {
+                    try {
+                        $tenantManager->switchDatabase($tenantClinic->database_name);
+                        $totalStaff += ClinicStaff::count();
+                        $totalDoctors += ClinicStaff::where('staff_type', 'doctor')->count();
+                        $totalSecretaries += ClinicStaff::where('staff_type', 'secretary')->count();
+                        $totalPatients += Patient::count();
+                        $totalAppointments += Appointment::count();
+                    } catch (\Throwable) {}
+                }
+                $tenantManager->enableCentralBypass();
+            } else {
+                $totalStaff = ClinicStaff::count();
+                $totalDoctors = ClinicStaff::where('staff_type', 'doctor')->count();
+                $totalSecretaries = ClinicStaff::where('staff_type', 'secretary')->count();
+                $totalPatients = Patient::count();
+                $totalAppointments = Appointment::count();
+            }
 
             // 4. White-label Build Factory Metrics (Section 1.6)
             $totalApps = ClinicApp::count();

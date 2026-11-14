@@ -29,58 +29,84 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
     public array $backoff = [10, 30, 60];
 
     public function __construct(
-        public int $paymentId
+        public int $paymentId,
+        public ?int $clinicId = null,
     ) {}
 
     public function handle(PushNotificationService $pushNotification): void
     {
-        $payment = Payment::withoutGlobalScopes()->find($this->paymentId);
-        if (!$payment) {
-            Log::warning("FulfillAppointmentPaymentJob: Payment [{$this->paymentId}] not found.");
-            return;
-        }
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        $previousTenant = $tenantManager->getTenant();
 
-        if ($payment->status !== 'paid') {
-            Log::info("FulfillAppointmentPaymentJob: Payment [{$payment->id}] is not paid (current: {$payment->status}). Skipping.");
-            return;
-        }
-
-        if (!$payment->appointment_id) {
-            return;
-        }
-
-        $appointment = Appointment::withoutGlobalScopes()->find($payment->appointment_id);
-        if (!$appointment) {
-            Log::warning("FulfillAppointmentPaymentJob: Appointment [{$payment->appointment_id}] not found.");
-            return;
-        }
-
-        // The coupon redemption timestamp makes this safe when fulfillment is retried.
-        app(\App\Services\Coupons\AppointmentCouponService::class)->consume($appointment);
-
-        // Idempotency Guard (Scenario 30: Queue job executes twice)
-        // If appointment already confirmed and paid, don't re-trigger duplicate side-effects
-        $alreadyFulfilled = ($appointment->status === 'confirmed' && in_array($appointment->payment_status, ['paid', 'partial_paid'], true));
-
-        if (!$alreadyFulfilled) {
-            $remaining = (float) ($appointment->remaining_amount ?? 0.0);
-            $paymentStatus = ($remaining > 0) ? 'partial_paid' : 'paid';
-
-            $appointment->update([
-                'status'         => 'confirmed',
-                'payment_status' => $paymentStatus,
-                'paid_amount'    => (float) $payment->amount,
-                'payment_method' => $payment->payment_method ?? 'online_paymob',
-            ]);
-        $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
-        }
-
-        // Decoupled notification with isolated error handling
         try {
-            $pushNotification->notifyNewAppointment($appointment->fresh());
-        } catch (\Throwable $e) {
-            Log::warning("FulfillAppointmentPaymentJob: Notification delivery failed for Appointment [{$appointment->id}]: " . $e->getMessage());
-            // Notification failure does NOT crash the fulfillment of payment
+            if ($this->clinicId) {
+                $clinic = \App\Models\Clinic::find($this->clinicId);
+                if ($clinic) {
+                    $tenantManager->setTenant($clinic);
+                }
+            }
+
+            $payment = Payment::withoutGlobalScopes()->find($this->paymentId);
+            if (!$payment) {
+                Log::warning("FulfillAppointmentPaymentJob: Payment [{$this->paymentId}] not found.");
+                return;
+            }
+
+            if (! $this->clinicId && $payment->clinic_id) {
+                $clinic = \App\Models\Clinic::find($payment->clinic_id);
+                if ($clinic) {
+                    $tenantManager->setTenant($clinic);
+                }
+            }
+
+            if ($payment->status !== 'paid') {
+                Log::info("FulfillAppointmentPaymentJob: Payment [{$payment->id}] is not paid (current: {$payment->status}). Skipping.");
+                return;
+            }
+
+            if (!$payment->appointment_id) {
+                return;
+            }
+
+            $appointment = Appointment::withoutGlobalScopes()->find($payment->appointment_id);
+            if (!$appointment) {
+                Log::warning("FulfillAppointmentPaymentJob: Appointment [{$payment->appointment_id}] not found.");
+                return;
+            }
+
+            // The coupon redemption timestamp makes this safe when fulfillment is retried.
+            app(\App\Services\Coupons\AppointmentCouponService::class)->consume($appointment);
+
+            // Idempotency Guard (Scenario 30: Queue job executes twice)
+            // If appointment already confirmed and paid, don't re-trigger duplicate side-effects
+            $alreadyFulfilled = ($appointment->status === 'confirmed' && in_array($appointment->payment_status, ['paid', 'partial_paid'], true));
+
+            if (!$alreadyFulfilled) {
+                $remaining = (float) ($appointment->remaining_amount ?? 0.0);
+                $paymentStatus = ($remaining > 0) ? 'partial_paid' : 'paid';
+
+                $appointment->update([
+                    'status'         => 'confirmed',
+                    'payment_status' => $paymentStatus,
+                    'paid_amount'    => (float) $payment->amount,
+                    'payment_method' => $payment->payment_method ?? 'online_paymob',
+                ]);
+                $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
+            }
+
+            // Decoupled notification with isolated error handling
+            try {
+                $pushNotification->notifyNewAppointment($appointment->fresh());
+            } catch (\Throwable $e) {
+                Log::warning("FulfillAppointmentPaymentJob: Notification delivery failed for Appointment [{$appointment->id}]: " . $e->getMessage());
+                // Notification failure does NOT crash the fulfillment of payment
+            }
+        } finally {
+            if ($previousTenant) {
+                $tenantManager->setTenant($previousTenant);
+            } else {
+                $tenantManager->enableCentralBypass();
+            }
         }
     }
 }

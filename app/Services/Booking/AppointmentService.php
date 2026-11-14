@@ -116,7 +116,7 @@ class AppointmentService
         }
 
         // 5. Format times
-        $date = $data['appointment_date'];
+        $date = $data['appointment_date'] ?? $data['date'] ?? null;
         $formattedStart = date('H:i:s', strtotime($data['start_time']));
         $formattedEnd = isset($data['end_time'])
             ? date('H:i:s', strtotime($data['end_time']))
@@ -160,7 +160,7 @@ class AppointmentService
         // 7. Follow-Up Detection & Pricing
         $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
         $followupFee = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
-        $isFollowup = ! empty($data['is_followup']);
+        $requestedFollowup = ! empty($data['is_followup']);
         $rawConsultationType = ($data['consultation_type'] ?? (! empty($data['is_video_call']) ? 'video_call' : 'in_clinic'));
         $consultationType = in_array($rawConsultationType, ['online', 'video', 'video_call'], true) ? 'video_call' : $rawConsultationType;
 
@@ -171,7 +171,8 @@ class AppointmentService
             }
         }
 
-        if (! $isFollowup && $followupWindow > 0) {
+        $hasRecentCompleted = false;
+        if ($followupWindow > 0 && $patientId) {
             $hasRecentCompleted = Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
                 ->where('patient_id', $patientId)
@@ -179,11 +180,16 @@ class AppointmentService
                 ->where('status', 'completed')
                 ->where('appointment_date', '>=', Carbon::parse($date)->subDays($followupWindow)->format('Y-m-d'))
                 ->exists();
+        }
 
-            if ($hasRecentCompleted) {
-                $isFollowup = true;
+        if ($requestedFollowup && ! $hasRecentCompleted) {
+            $isStaff = (auth('sanctum')->user() instanceof ClinicStaff) || (auth()->user() instanceof ClinicStaff);
+            if (! $isStaff) {
+                return $this->error(422, "عفواً، لا يمكن حجز الموعد كسعر إعادة كشف (استشارة). لا توجد زيارة سابقة مكتملة ومؤهلة لنفس الطبيب خلال فترة المتابعة المسموح بها ({$followupWindow} يوماً).");
             }
         }
+
+        $isFollowup = $hasRecentCompleted || ($requestedFollowup && ($isStaff ?? false));
 
         // 8. Build notes & check payment method
         $serviceId = isset($data['service_id']) && is_numeric($data['service_id']) && (int) $data['service_id'] > 0 ? (int) $data['service_id'] : null;
@@ -300,7 +306,12 @@ class AppointmentService
                         ->where('clinic_id', $clinicId)
                         ->where('idempotency_key', $requestIdempotencyKey)
                         ->first();
-                    if ($replayed) return ['replay' => $replayed];
+                    if ($replayed) {
+                        if ((int) $replayed->patient_id !== (int) $patientId) {
+                            return 'idempotency_patient_mismatch';
+                        }
+                        return ['replay' => $replayed];
+                    }
                 }
 
                 $setting = $this->getClinicAppointmentSetting($clinicId);
@@ -474,6 +485,10 @@ class AppointmentService
             return $this->error(500, 'حدث خطأ أثناء حفظ الموعد. يرجى المحاولة مرة أخرى.');
         } finally {
             $bookingLock->release();
+        }
+
+        if ($appointment === 'idempotency_patient_mismatch') {
+            return $this->error(422, 'مفتاح منع التكرار مستخدم مسبقاً لمريض آخر أو بيانات مختلفة.', 'IDEMPOTENCY_MISMATCH');
         }
 
         if ($appointment === 'clash') {
@@ -1413,26 +1428,8 @@ class AppointmentService
                         ->first();
 
                     if ($payment && ! empty($payment->transaction_id)) {
-                        $clinic = Clinic::find($clinicId);
-                        if ($clinic) {
-                            try {
-                                $gateway = app(PaymentManager::class)->forClinic($clinic, 'paymob');
-                                $refundRes = $gateway->refundPayment($payment->transaction_id, $refundDue, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
-                                if ($refundRes['success'] ?? false) {
-                                    $refundMessage = "تم استرداد فرق السعر ({$refundDue} ج.م) إلى بطاقة المريض البنكية بنجاح.";
-                                } else {
-                                    $refundType = 'cash';
-                                    $refundMessage = "تعذر استرداد فرق السعر عبر بوابة الدفع الإلكترونية، سيتم رد المبلغ ({$refundDue} ج.م) للمريض نقداً من استقبال العيادة.";
-                                }
-                            } catch (\Throwable $e) {
-                                \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule.', [
-                                    'exception' => get_class($e),
-                                    'appointment_id' => $appointment->id,
-                                ]);
-                                $refundType = 'cash';
-                                $refundMessage = "حدث خطأ أثناء معالجة البوابة الإلكترونية، سيتم رد فرق السعر ({$refundDue} ج.م) نقداً من استقبال العيادة.";
-                            }
-                        }
+                        $targetGateway = $payment->gateway ?? $this->gatewayNameForPaymentMethod($appointment->payment_method ?? 'paymob');
+                        $refundMessage = "تم تأكيد الموعد وسيتم استرداد فرق السعر ({$refundDue} ج.م) إلى بطاقة المريض البنكية بنجاح.";
                     } else {
                         $refundType = 'cash';
                         $refundMessage = "لا يوجد سجل معاملة إلكترونية صالحة؛ سيتم رد فرق السعر ({$refundDue} ج.م) نقداً للمريض من استقبال العيادة.";
@@ -1475,11 +1472,14 @@ class AppointmentService
         // 8. Atomic Clash Check & Database Update
         $oldStatus = (string) $appointment->status;
         $oldSlot = ['branch_id' => $appointment->branch_id, 'clinic_staff_id' => $appointment->clinic_staff_id, 'appointment_date' => (string) $appointment->appointment_date, 'start_time' => $appointment->start_time, 'end_time' => $appointment->end_time];
+        $targetGateway = $targetGateway ?? null;
+        $payment = $payment ?? null;
+
         $updated = DB::transaction(function () use (
             $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
             $newDate, $formattedStart, $formattedEnd, $data,
             $newPaymentMethod, $paidAmount, $depositAmount, $remainingAmount,
-            $paymentStatus, $refundDue, $refundType, $oldSlot
+            $paymentStatus, $refundDue, $refundType, $oldSlot, $payment, $targetGateway
         ) {
             $lockedAppointment = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
             if (! $lockedAppointment || in_array($lockedAppointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
@@ -1582,6 +1582,23 @@ class AppointmentService
                     'state' => 'booked', 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 if ((int) $inserted !== 1) return 'reservation_conflict';
+            }
+
+            if ($refundDue > 0 && $refundType === 'gateway' && $payment && ! empty($payment->transaction_id)) {
+                DB::afterCommit(function () use ($clinicId, $appointment, $payment, $refundDue, $targetGateway) {
+                    $clinic = Clinic::find($clinicId);
+                    if ($clinic) {
+                        try {
+                            $gateway = app(PaymentManager::class)->forClinic($clinic, $targetGateway ?? 'paymob');
+                            $gateway->refundPayment($payment->transaction_id, $refundDue, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
+                        } catch (\Throwable $e) {
+                            \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule.', [
+                                'exception' => get_class($e),
+                                'appointment_id' => $appointment->id,
+                            ]);
+                        }
+                    }
+                });
             }
 
             return true;

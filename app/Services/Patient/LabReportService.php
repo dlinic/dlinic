@@ -77,11 +77,11 @@ class LabReportService
      */
     public function uploadLabReport(UploadedFile $file, array $data, int $clinicId, int $patientId): LabReport
     {
-        // 1. رفع الملف الفعلي عبر الـ FileService العامة
+        // 1. رفع الملف الفعلي عبر الـ FileService إلى التخزين الخاص الآمن
         $uploaded = $this->fileService->upload(
             file: $file,
             directory: "lab_reports/{$clinicId}/{$patientId}",
-            disk: 'public'
+            disk: 'local'
         );
 
         // 2. إنشاء وتخزين سجل التقرير في قاعدة البيانات
@@ -118,7 +118,7 @@ class LabReportService
         return $this->fileService->download(
             filePath: $report->file_path,
             downloadName: $report->file_name ?: ($report->title . '.' . ($report->file_type ?: 'pdf')),
-            disk: 'public'
+            disk: 'local'
         );
     }
 

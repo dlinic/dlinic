@@ -52,13 +52,15 @@ class FileService
      * @param string $disk القرص المستخدم
      * @return StreamedResponse
      */
-    public function download(string $filePath, ?string $downloadName = null, string $disk = 'public'): StreamedResponse
+    public function download(string $filePath, ?string $downloadName = null, string $disk = 'local'): StreamedResponse
     {
-        if (!Storage::disk($disk)->exists($filePath)) {
+        $targetDisk = Storage::disk($disk)->exists($filePath) ? $disk : (Storage::disk('public')->exists($filePath) ? 'public' : $disk);
+
+        if (!Storage::disk($targetDisk)->exists($filePath)) {
             abort(404, 'الملف المطلوب غير موجود في وحدة التخزين.');
         }
 
-        return Storage::disk($disk)->download($filePath, $downloadName);
+        return Storage::disk($targetDisk)->download($filePath, $downloadName);
     }
 
     /**
@@ -68,10 +70,18 @@ class FileService
      * @param string $disk
      * @return bool
      */
-    public function delete(?string $filePath, string $disk = 'public'): bool
+    public function delete(?string $filePath, string $disk = 'local'): bool
     {
-        if ($filePath && Storage::disk($disk)->exists($filePath)) {
+        if (! $filePath) {
+            return false;
+        }
+
+        if (Storage::disk($disk)->exists($filePath)) {
             return Storage::disk($disk)->delete($filePath);
+        }
+
+        if (Storage::disk('public')->exists($filePath)) {
+            return Storage::disk('public')->delete($filePath);
         }
 
         return false;
