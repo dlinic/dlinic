@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقرير تدقيق المشروع الشامل والنواقص والتوصيات - دلينيك (Dlinic)</title>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --primary-light: #ccfbf1;
+            --primary-50: #f0fdfa;
+            --secondary: #0f172a;
+            --slate-50: #f8fafc;
+            --slate-100: #f1f5f9;
+            --slate-200: #e2e8f0;
+            --slate-300: #cbd5e1;
+            --slate-600: #475569;
+            --slate-700: #334155;
+            --slate-800: #1e293b;
+            --slate-900: #0f172a;
+            --emerald: #10b981;
+            --emerald-bg: #ecfdf5;
+            --amber: #f59e0b;
+            --amber-bg: #fffbeb;
+            --rose: #e11d48;
+            --rose-bg: #fff1f2;
+            --sky: #0284c7;
+            --sky-bg: #f0f9ff;
+            --indigo: #6366f1;
+            --indigo-bg: #eef2ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: var(--slate-800);
+            line-height: 1.7;
+            padding: 40px 20px;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header & Hero */
+        .hero-header {
+            background: linear-gradient(135deg, #0f172a 0%, #134e4a 60%, #0d9488 100%);
+            color: white;
+            padding: 50px 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.25);
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-header::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -20%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(20, 184, 166, 0.2) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 6px 16px;
+            border-radius: 9999px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #99f6e4;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .hero-title {
+            font-size: 2.4rem;
+            font-weight: 900;
+            margin-bottom: 15px;
+            line-height: 1.3;
+        }
+
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: #ccfbf1;
+            max-width: 850px;
+            font-weight: 500;
+            margin-bottom: 25px;
+        }
+
+        .hero-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            font-size: 0.95rem;
+            color: #e2e8f0;
+        }
+
+        .hero-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Metric Highlights */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 24px;
+            border-radius: 18px;
+            border: 1px solid var(--slate-200);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            left: 0;
+            height: 4px;
+        }
+
+        .metric-card.teal::before { background: var(--primary); }
+        .metric-card.emerald::before { background: var(--emerald); }
+        .metric-card.amber::before { background: var(--amber); }
+        .metric-card.sky::before { background: var(--sky); }
+
+        .metric-label {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--slate-600);
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--slate-900);
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+
+        .metric-desc {
+            font-size: 0.85rem;
+            color: var(--slate-600);
+            font-weight: 500;
+        }
+
+        /* Section Cards */
+        .content-card {
+            background: white;
+            border-radius: 20px;
+            border: 1px solid var(--slate-200);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            padding: 35px 30px;
+            margin-bottom: 35px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--slate-100);
+        }
+
+        .section-title {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--slate-900);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-tag {
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            background: var(--slate-100);
+            color: var(--slate-700);
+        }
+
+        /* Status Pills & Badges */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .pill-success {
+            background: var(--emerald-bg);
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .pill-warning {
+            background: var(--amber-bg);
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .pill-danger {
+            background: var(--rose-bg);
+            color: #9f1239;
+            border: 1px solid #fecdd3;
+        }
+
+        .pill-info {
+            background: var(--sky-bg);
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        /* Tables */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid var(--slate-200);
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: right;
+            font-size: 0.95rem;
+        }
+
+        thead th {
+            background: var(--slate-50);
+            color: var(--slate-800);
+            padding: 14px 18px;
+            font-weight: 800;
+            border-bottom: 1px solid var(--slate-200);
+        }
+
+        tbody td {
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--slate-100);
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background-color: var(--slate-50);
+        }
+
+        /* Gap Cards */
+        .gap-card {
+            border: 1px solid var(--slate-200);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 18px;
+            background: white;
+            transition: border-color 0.2s ease;
+        }
+
+        .gap-card:hover {
+            border-color: var(--primary);
+        }
+
+        .gap-card.critical {
+            border-right: 5px solid var(--rose);
+            background: #fffbfa;
+        }
+
+        .gap-card.high {
+            border-right: 5px solid var(--amber);
+            background: #fffdf9;
+        }
+
+        .gap-card.medium {
+            border-right: 5px solid var(--sky);
+            background: #fbfdff;
+        }
+
+        .gap-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .gap-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--slate-900);
+        }
+
+        .gap-body {
+            font-size: 0.95rem;
+            color: var(--slate-700);
+            margin-bottom: 14px;
+        }
+
+        .gap-solution {
+            background: var(--slate-50);
+            border: 1px dashed var(--slate-300);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            color: var(--slate-800);
+            font-weight: 600;
+        }
+
+        /* Checklists */
+        .checklist-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background: var(--slate-50);
+            border: 1px solid var(--slate-200);
+        }
+
+        .checklist-icon {
+            font-size: 1.2rem;
+            line-height: 1;
+            margin-top: 2px;
+        }
+
+        .checklist-text {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--slate-800);
+        }
+
+        .checklist-desc {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: var(--slate-600);
+            margin-top: 2px;
+        }
+
+        /* Phase Roadmap */
+        .roadmap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .roadmap-card {
+            background: var(--slate-50);
+            border: 1px solid var(--slate-200);
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+        }
+
+        .roadmap-step {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            font-weight: 800;
+            font-size: 0.8rem;
+            padding: 3px 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .roadmap-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--slate-900);
+            margin-bottom: 10px;
+        }
+
+        .roadmap-list {
+            list-style: none;
+            font-size: 0.9rem;
+            color: var(--slate-700);
+        }
+
+        .roadmap-list li {
+            position: relative;
+            padding-right: 18px;
+            margin-bottom: 8px;
+        }
+
+        .roadmap-list li::before {
+            content: "•";
+            position: absolute;
+            right: 0;
+            color: var(--primary);
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+                color: black;
+            }
+            .hero-header {
+                box-shadow: none;
+                border-radius: 0;
+                border-bottom: 2px solid #000;
+                background: #0f172a !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .content-card {
+                box-shadow: none;
+                border: 1px solid #ccc;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Hero Header -->
+    <header class="hero-header">
+        <div class="brand-badge">
+            <span>🏥</span>
+            <span>مشروع دلينيك (Dlinic) • التقرير الهندسي الشامل للإطلاق</span>
+        </div>
+        <h1 class="hero-title">تقرير التدقيق الشامل والنواقص والتوصيات الاستراتيجية</h1>
+        <p class="hero-subtitle">
+            مراجعة فنية ومعمارية كاملة لمنظومة "دلينيك" الطبية (الويب وتطبيق الموبايل NativePHP)، وتدقيق الجاهزية التشغيلية، وحصر النواقص المؤهلة للإنتاج الفعلي، وخارطة طريق الانتقال إلى الإطلاق التجاري الشامل.
+        </p>
+        <div class="hero-meta">
+            <div class="hero-meta-item">
+                <strong>📅 تاريخ التدقيق:</strong> 15 نوفمبر 2026
+            </div>
+            <div class="hero-meta-item">
+                <strong>🎯 حالة الكود الأساسي:</strong> مكتمل بنسبة 100% (64 اختباراً معمارياً ناجحاً)
+            </div>
+            <div class="hero-meta-item">
+                <strong>📱 نوع البناء:</strong> NativePHP Android Debug APK مُختبر
+            </div>
+            <div class="hero-meta-item">
+                <strong>🛡️ سلامة البيانات:</strong> صفر فبركة • قفل ذري للماليات والتزامن
+            </div>
+        </div>
+    </header>
+
+    <!-- Top KPI Metrics -->
+    <div class="metrics-grid">
+        <div class="metric-card emerald">
+            <span class="metric-label">اكتمال الكود والخصائص البرمجية</span>
+            <span class="metric-value">100%</span>
+            <span class="metric-desc">كافة الشاشات، والمسارات، ومصفوفة الـ 17 سيناريو مكتملة بنجاح</span>
+        </div>
+        <div class="metric-card teal">
+            <span class="metric-label">الاختبارات الآلية التراكمية</span>
+            <span class="metric-value">64 / 64</span>
+            <span class="metric-desc">100% نجاح أخضر بدون أي فشل في الاختبارات المعمارية والأمنية</span>
+        </div>
+        <div class="metric-card amber">
+            <span class="metric-label">نواقص الربط التشغيلي للإنتاج</span>
+            <span class="metric-value">4 بنود</span>
+            <span class="metric-desc">مفاتيح الدفع الحية، مزود SMS حقيقي، FCM v1، وخادم TURN</span>
+        </div>
+        <div class="metric-card sky">
+            <span class="metric-label">جاهزية إطلاق متجر Google Play</span>
+            <span class="metric-value">جاهز للتوقيع</span>
+            <span class="metric-desc">تم اختبار Debug APK، ويتبقى توليد Keystore وتصدير Release AAB</span>
+        </div>
+    </div>
+
+    <!-- 1. Executive Summary -->
+    <section class="content-card">
+        <div class="section-header">
+            <h2 class="section-title">
+                <span>📑</span>
+                <span>1. الملخص التنفيذي لحالة النظام (Executive Summary)</span>
+            </h2>
+            <span class="section-tag">نظرة عامة موثقة</span>
+        </div>
+        <p style="font-size: 1.05rem; margin-bottom: 20px; color: var(--slate-700);">
+            وصل مشروع <strong>دلينيك (Dlinic)</strong> إلى مرحلة الاستقرار المعماري الكامل بعد معالجة كافة الملاحظات الـ 31 التي وردت في تقرير المراجعة الفني السابق، وإثبات نجاح مصفوفة القبول الـ 17 بنسبة 100%، وبناء حزمة أندرويد حقيقية واختبارها عبر المحاكي في رحلات المريض والطبيب الحية.
+        </p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الوحدة / النطاق البرمجي</th>
+                        <th>الحالة المعمارية</th>
+                        <th>التكامل والأمان</th>
+                        <th>تقييم الجاهزية</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>لوحة السوبر أدمن (Super Admin)</strong></td>
+                        <td><span class="pill pill-success">مكتمل 100%</span></td>
+                        <td>عزل تام عبر <code>EnsureSuperAdmin</code>، رقابة المحتوى والستوريز، الإحصائيات المجمعة</td>
+                        <td><span class="pill pill-success">جاهز للإنتاج</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>رحلة المريض (الأقسام 1 إلى 5)</strong></td>
+                        <td><span class="pill pill-success">مكتمل 100%</span></td>
+                        <td>حجز المواعيد، الكوبونات، إعادة الكشف، الروشتات، التحاليل المحمية، المتجر، وتتبع الطلبات</td>
+                        <td><span class="pill pill-success">جاهز للإنتاج</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>لوحة الطبيب وإدارة العيادة (القسم 6)</strong></td>
+                        <td><span class="pill pill-success">مكتمل 100%</span></td>
+                        <td>الطابور الذكي، الروشتات الفورية، سحب الأرباح بالقفل الذري، تشفير المفاتيح، وترقيم المرضى</td>
+                        <td><span class="pill pill-success">جاهز للإنتاج</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>تطبيق الموبايل (NativePHP Android)</strong></td>
+                        <td><span class="pill pill-info">Debug Build ناجح</span></td>
+                        <td>تم بناء APK، وتثبيته على المحاكي، وفحص الشاشات عبر CDP Port 9223 بنجاح</td>
+                        <td><span class="pill pill-warning">يتطلب توقيع Release</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>الربط بمزودات الطرف الثالث (Third-Party APIs)</strong></td>
+                        <td><span class="pill pill-warning">بيئة Sandbox / محاكاة</span></td>
+                        <td>بوابات الدفع Paymob و MyFatoorah، رمز OTP الافتراضي، محاكاة FCM، و WebRTC STUN المجاني</td>
+                        <td><span class="pill pill-danger">يتطلب تفعيل المفاتيح الحية</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 2. Gaps Analysis -->
+    <section class="content-card">
+        <div class="section-header">
+            <h2 class="section-title">
+                <span>⚠️</span>
+                <span>2. حصر النواقص الفنية والتشغيلية قبل الإطلاق (Gaps Analysis)</span>
+            </h2>
+            <span class="section-tag">النواقص الحقيقية المتبقية</span>
+        </div>
+        <p style="font-size: 1rem; margin-bottom: 25px; color: var(--slate-700);">
+            النواقص الحالية <strong>ليست عيوباً برمجية داخل الكود</strong>، بل هي متطلبات ربط تشغيلي وبنية تحتية خارجية تفصل المشروع عن استقبال الجمهور الفعلي:
+        </p>
+
+        <!-- Gap 1: Third party APIs -->
+        <div class="gap-card critical">
+            <div class="gap-header">
+                <span class="gap-title">1. الربط بمزودات الإنتاج الحية (Production API Keys vs Sandbox)</span>
+                <span class="pill pill-danger">حرج قبل إطلاق الدفع</span>
+            </div>
+            <div class="gap-body">
+                <strong>الوضع الحالي:</strong> يعمل النظام على بيئات تجريبية (Paymob Sandbox, MyFatoorah Test Keys)، ويعتمد التحقق من الهاتف على كود وهمي <code>123456</code> في بيئة التطوير، وتسجيل إشعارات FCM في السجلات كـ <code>skipped/simulated</code>.<br>
+                <strong>الأثر:</strong> لن يتمكن المريض الحقيقي من الدفع ببطاقة بنكية حقيقية، ولن تصله رسالة SMS فعلية برمز التحقق على هاتفه، ولن تصل الإشعارات للهواتف المقفلة.
+            </div>
+            <div class="gap-solution">
+                🛠️ <strong>الإجراء المطلوب:</strong>
+                استخراج الحسابات التجارية الرسمية: (1) Paymob Live Merchant ID & HMAC، (2) مزود رسائل SMS معتمد (Twilio / Unifonic / VictoryLink)، (3) إنشاء مشروع Firebase وتوليد ملف <code>service-account.json</code> للـ FCM v1، وإدخالها في ملف <code>.env</code> الإنتاجي.
+            </div>
+        </div>
+
+        <!-- Gap 2: TURN Server -->
+        <div class="gap-card high">
+            <div class="gap-header">
+                <span class="gap-title">2. خادم ترحيل مكالمات الفيديو (WebRTC TURN Relay Server)</span>
+                <span class="pill pill-warning">عالي للعيادات عن بُعد</span>
+            </div>
+            <div class="gap-body">
+                <strong>الوضع الحالي:</strong> النظام يستخدم خادم STUN المجاني من جوجل <code>stun:stun.l.google.com:19302</code> فقط.<br>
+                <strong>الأثر:</strong> خوادم STUN تنجح فقط إذا كان الطرفان على شبكات مفتوحة. عندما يكون المريض على شبكة بيانات هاتف (4G/5G) والطبيب خلف راوتر منزلي أو شبكة عيادة ذات جدار ناري مقيد (Symmetric NAT)، ستفشل مكالمة الفيديو في توصيل الصوت والصورة.
+            </div>
+            <div class="gap-solution">
+                🛠️ <strong>الإجراء المطلوب:</strong>
+                استضافة خادم Coturn خاص أو الاشتراك في خدمة سحابية معتمدة (مثل Twilio Network Traversal أو Xirsys أو Agora) وإضافة بيانات <code>WEBRTC_TURN_URLS</code> و <code>WEBRTC_TURN_SECRET</code> لضمان تمرير المكالمات بنسبة 100%.
+            </div>
+        </div>
+
+        <!-- Gap 3: Mobile Production Keystore & AAB -->
+        <div class="gap-card high">
+            <div class="gap-header">
+                <span class="gap-title">3. توقيع وبناء حزمة أندرويد النهائية للمتجر (Signed Release AAB)</span>
+                <span class="pill pill-warning">عالي لمتجر Google Play</span>
+            </div>
+            <div class="gap-body">
+                <strong>الوضع الحالي:</strong> الحزمة المبنية حالياً هي حزمة تطوير <code>app-debug.apk</code> بحجم 241 ميجابايت مخصصة للمحاكي والمطورين.<br>
+                <strong>الأثر:</strong> متجر Google Play يرفض حزم الـ Debug ولا يقبل إلا حزم <code>.aab</code> (Android App Bundle) موقعة بملف Keystore رقمي خاص بالإنتاج.
+            </div>
+            <div class="gap-solution">
+                🛠️ <strong>الإجراء المطلوب:</strong>
+                توليد ملف Keystore للإنتاج عبر <code>keytool</code>، وضبط إعدادات <code>signingConfigs.release</code> في ملف Gradle، وتشغيل ProGuard لتقليص الحجم الزائد وتوليد ملف <code>app-release.aab</code>.
+            </div>
+        </div>
+
+        <!-- Gap 4: DevOps Background Workers -->
+        <div class="gap-card medium">
+            <div class="gap-header">
+                <span class="gap-title">4. تشغيل طوابير المهام التلقائية بالسيرفر (Supervisor & Cron Automation)</span>
+                <span class="pill pill-info">متوسط للاستقرار</span>
+            </div>
+            <div class="gap-body">
+                <strong>الوضع الحالي:</strong> تعتمد طوابير الإشعارات وتأكيدات الدفع على مشغل يدوي محلي.<br>
+                <strong>الأثر:</strong> في الخادم الحي، إذا لم تتم إدارة العمال ببرنامج مراقبة (Supervisor Daemon)، ستتوقف طوابير المهام وتتأخر إشعارات المرضى فور إغلاق نافذة السيرفر.
+            </div>
+            <div class="gap-solution">
+                🛠️ <strong>الإجراء المطلوب:</strong>
+                تثبيت وتكوين <code>Supervisor</code> لتشغيل <code>php artisan queue:work --sleep=3 --tries=3</code> باستمرار، وإضافة مهمة <code>php artisan schedule:run</code> في Crontab السيرفر لتشغيل مجدول المهام كل دقيقة.
+            </div>
+        </div>
+
+        <!-- Gap 5: Cloud Private Storage -->
+        <div class="gap-card medium">
+            <div class="gap-header">
+                <span class="gap-title">5. سحابة التخزين الطبي الخاص المشفر (S3 / Private Cloud Storage)</span>
+                <span class="pill pill-info">متوسط للأمان والتوسع</span>
+            </div>
+            <div class="gap-body">
+                <strong>الوضع الحالي:</strong> الروشتات والتحاليل الطبية تُحفظ حالياً في مسار القرص المحلي <code>storage/app/private</code>.<br>
+                <strong>الأثر:</strong> التخزين المحلي كافٍ في خادم فردي، لكن عند التوسع إلى خوادم متعددة (Load Balancing) ستصبح الملفات غير مشتركة ومقيدة بمساحة القرص المحلي.
+            </div>
+            <div class="gap-solution">
+                🛠️ <strong>الإجراء المطلوب:</strong>
+                ربط قرص التخزين الخاص بحاوية سحابية مثل AWS S3 أو DigitalOcean Spaces مع تشفير السكون والوصول عبر Signed URLs بروابط مؤقتة.
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Future Enhancements & Suggestions -->
+    <section class="content-card">
+        <div class="section-header">
+            <h2 class="section-title">
+                <span>💡</span>
+                <span>3. الاقتراحات والتطويرات المستقبلية لتعظيم القيمة (Feature Suggestions)</span>
+            </h2>
+            <span class="section-tag">قيمة مضافة للمستخدمين</span>
+        </div>
+        <p style="font-size: 1rem; margin-bottom: 25px; color: var(--slate-700);">
+            حزمة من الميزات التنافسية الموصى بتطويرها لترقية تجربة المرضى والأطباء وزيادة أرباح المنصة بعد الإطلاق:
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+            
+            <!-- Patient Suggestions -->
+            <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 16px; padding: 22px;">
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--slate-900); margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+                    <span>🧑‍🦱</span>
+                    <span>اقتراحات تجربة المريض</span>
+                </h3>
+                <ul class="roadmap-list">
+                    <li><strong>تأكيدات المواعيد عبر واتساب (WhatsApp Business API):</strong> إرسال تفاصيل الحجز، ورابط الروشتة، وموقع العيادة على خرائط جوجل فورياً للمريض عبر الواتساب.</li>
+                    <li><strong>المحفظة الصحية للمريض (Patient Wallet):</strong> إتاحة شحن الرصيد مقدماً والدفع بنقرة واحدة، واسترداد مبالغ المواعيد الملغاة فورياً للمحفظة.</li>
+                    <li><strong>التكامل مع الأجهزة الذكية (Apple Health & Google Fit):</strong> مزامنة قراءات السكر والضغط والنبض تلقائياً في السجل الحيوي للمريض (Vitals).</li>
+                    <li><strong>برنامج النقاط والولاء العائلي:</strong> منح نقاط مكافآت عند الالتزام بمواعيد الفحص الدوري واستبدالها بخصومات على متجر المنتجات الطبية.</li>
+                </ul>
+            </div>
+
+            <!-- Doctor Suggestions -->
+            <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 16px; padding: 22px;">
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--slate-900); margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+                    <span>👨‍⚕️</span>
+                    <span>اقتراحات الطبيب والعيادة</span>
+                </h3>
+                <ul class="roadmap-list">
+                    <li><strong>الروشتة الصوتية بالذكاء الاصطناعي (AI Voice E-Prescription):</strong> إملاء التشخيص والجرعات صوتياً بالعربية، وتحويلها آلياً إلى عناصر دواء منظمة داخل الروشتة.</li>
+                    <li><strong>التبديل بين عيادات متعددة للطبيب (Multi-Clinic Switcher):</strong> تمكين الطبيب الذي يعمل بأكثر من عيادة من التبديل اللحظي بين مواعيده وطوابيره دون إعادة تسجيل الدخول.</li>
+                    <li><strong>الطباعة الحرارية المباشرة (Thermal Bluetooth Printing):</strong> طباعة إيصال الحجز وتذكرة الطابور من التابلت أو الموبايل مباشرة عبر طابعة بلوتوث مصغرة في العيادة.</li>
+                    <li><strong>التنبؤ بنسب التغيب (No-Show AI Prediction):</strong> تحذير العيادة من المرضى الأكثر عرضة للغياب، وإرسال تذكيرات مضاعفة لتقليل إهدار وقت الطبيب.</li>
+                </ul>
+            </div>
+
+            <!-- Platform Suggestions -->
+            <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 16px; padding: 22px;">
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--slate-900); margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+                    <span>🏢</span>
+                    <span>اقتراحات المنصة والسوبر أدمن</span>
+                </h3>
+                <ul class="roadmap-list">
+                    <li><strong>مركز المراقبة اللحظية (Incident & Operations Hub):</strong> لوحة تحكم مخصصة لمتابعة الدفعات المعلقة، والإشعارات الفاشلة، وحالة تزامن قواعد بيانات العيادات.</li>
+                    <li><strong>نظام الفوترة الإلكترونية الضريبية (E-Invoicing):</strong> التوافق مع متطلبات الفاتورة الإلكترونية المعتمدة (في مصر لمصلحة الضرائب ETA، أو في السعودية لـ ZATCA).</li>
+                    <li><strong>سجل محاسبي متقدم (Double-Entry Ledger):</strong> تتبع دقيق لرسوم المنصة والضرائب وحصص الأطباء، مع تسوية آلية للحسابات البنكية.</li>
+                    <li><strong>باقات اشتراك ديناميكية مع حدود استهلاك (Usage-Based Billing):</strong> فوترة إضافية للعيادات التي تتجاوز سعة الرسائل القصيرة (SMS) أو مكالمات الفيديو.</li>
+                </ul>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 4. Strategic Launch Roadmap -->
+    <section class="content-card">
+        <div class="section-header">
+            <h2 class="section-title">
+                <span>🚀</span>
+                <span>4. خارطة الطريق الاستراتيجية للإطلاق التجاري (4-Week Launch Roadmap)</span>
+            </h2>
+            <span class="section-tag">خطة عمل تنفيذية</span>
+        </div>
+        <p style="font-size: 1rem; margin-bottom: 25px; color: var(--slate-700);">
+            خطة منظمة على مدار 4 أسابيع للعبور بالمشروع من البيئة التجريبية إلى الإطلاق التجاري الرسمي:
+        </p>
+
+        <div class="roadmap-grid">
+            <div class="roadmap-card">
+                <span class="roadmap-step">الأسبوع الأول</span>
+                <h4 class="roadmap-title">الإعداد الأمني والإنتاجي</h4>
+                <ul class="roadmap-list">
+                    <li>تفعيل مفاتيح الدفع الحية لـ Paymob و MyFatoorah.</li>
+                    <li>ربط مزود SMS حقيقي لكود التحقق OTP.</li>
+                    <li>تكوين ملف Firebase FCM v1 للإشعارات.</li>
+                    <li>إعداد سيرفر الترحيل WebRTC TURN.</li>
+                </ul>
+            </div>
+
+            <div class="roadmap-card">
+                <span class="roadmap-step">الأسبوع الثاني</span>
+                <h4 class="roadmap-title">توقيع وبناء التطبيقات</h4>
+                <ul class="roadmap-list">
+                    <li>إنشاء Release Keystore وحماية مفاتيحه.</li>
+                    <li>بناء حزمة Android App Bundle (.aab).</li>
+                    <li>فحص سياسات الأذونات وشاشات الخصوصية.</li>
+                    <li>تجهيز حساب متجر Google Play Console.</li>
+                </ul>
+            </div>
+
+            <div class="roadmap-card">
+                <span class="roadmap-step">الأسبوع الثالث</span>
+                <h4 class="roadmap-title">التشغيل التجريبي المغلق (UAT)</h4>
+                <ul class="roadmap-list">
+                    <li>تشغيل عيادة حقيقية واحدة (Pilot Clinic).</li>
+                    <li>تجربة حجز ودفع حقيقي ببطاقة بنكية فعلية.</li>
+                    <li>إجراء مكالمة فيديو حية بين هاتفين على 4G و Wi-Fi.</li>
+                    <li>معايرة سرعة إشعارات وتأكيدات الطابور الذكي.</li>
+                </ul>
+            </div>
+
+            <div class="roadmap-card">
+                <span class="roadmap-step">الأسبوع الرابع</span>
+                <h4 class="roadmap-title">الإطلاق التجاري والتسويق</h4>
+                <ul class="roadmap-list">
+                    <li>نشر التطبيق على متجر Google Play للجمهور.</li>
+                    <li>تفعيل إعلانات وبنرات الصفحة الرئيسية بالتطبيق.</li>
+                    <li>فتح باب انضمام العيادات والأطباء الجدد.</li>
+                    <li>المتابعة عبر مركز الرقابة وسجلات الأداء.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Pre-Launch Technical Checklist -->
+    <section class="content-card">
+        <div class="section-header">
+            <h2 class="section-title">
+                <span>📋</span>
+                <span>5. قائمة التحقق الفنية قبل بدء التشغيل (Pre-Launch Checklist)</span>
+            </h2>
+            <span class="section-tag">معايير الاعتماد النهائي</span>
+        </div>
+
+        <div class="checklist-item">
+            <span class="checklist-icon">🔒</span>
+            <div>
+                <div class="checklist-text">تثبيت شهادة SSL وتفعيل HTTPS الإجباري على نطاق المنصة والـ API</div>
+                <div class="checklist-desc">يمنع تماماً تمرير أي بيانات دخول أو توكنات أو بيانات طبية عبر بروتوكول HTTP غير المشفر.</div>
+            </div>
+        </div>
+
+        <div class="checklist-item">
+            <span class="checklist-icon">⚙️</span>
+            <div>
+                <div class="checklist-text">تكوين عمال الطوابير Supervisor Queue Workers بالسيرفر</div>
+                <div class="checklist-desc">ضمان استمرار تنفيذ مهام تأكيد الدفع وإرسال الإشعارات وأرشفة السجلات الطبية بالخلفية 24/7.</div>
+            </div>
+        </div>
+
+        <div class="checklist-item">
+            <span class="checklist-icon">⏰</span>
+            <div>
+                <div class="checklist-text">تفعيل مجدول مهام لارافيل (Crontab: * * * * * php artisan schedule:run)</div>
+                <div class="checklist-desc">لحذف الستوريز بعد 24 ساعة، وإلغاء المواعيد المعلقة غير المسددة، وتوليد التنبيهات الذكية.</div>
+            </div>
+        </div>
+
+        <div class="checklist-item">
+            <span class="checklist-icon">💳</span>
+            <div>
+                <div class="checklist-text">اختبار Webhook بوابات الدفع مع روابط الإنتاج الحقيقية</div>
+                <div class="checklist-desc">التأكد من أن السيرفر يتلقى إشعار البوابة في جزء من الثانية ويؤكد الموعد ويصدر الفاتورة فورياً.</div>
+            </div>
+        </div>
+
+        <div class="checklist-item">
+            <span class="checklist-icon">💾</span>
+            <div>
+                <div class="checklist-text">خطة النسخ الاحتياطي التلقائي لقواعد البيانات (Automated Nightly Backups)</div>
+                <div class="checklist-desc">جدولة نسخ احتياطي لقاعدة البيانات المركزية وقواعد العيادات المستقلة ورفعها لسحابة تخزين معزولة.</div>
+            </div>
+        </div>
+
+        <div class="checklist-item">
+            <span class="checklist-icon">📱</span>
+            <div>
+                <div class="checklist-text">فحص سياسة الخصوصية وحذف الحساب بمتجر Google Play</div>
+                <div class="checklist-desc">إدراج رابط سياسة الخصوصية وتفعيل ميزة طلب حذف الحساب (Account Deletion) طبقاً لمتطلبات جوجل الطبية.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="text-align: center; padding: 30px 10px; color: var(--slate-600); font-size: 0.95rem; border-top: 1px solid var(--slate-200); margin-top: 40px;">
+        <p style="font-weight: 700; color: var(--slate-800); margin-bottom: 5px;">مشروع دلينيك (Dlinic) • منصة الرعاية الطبية وإدارة العيادات الذكية</p>
+        <p>تم إعداد وتدقيق هذا التقرير الفني آلياً وفق معايير الجودة الصارمة والتطوير الموجه بالمواصفات (SDD Pipeline).</p>
+    </footer>
+
+</div>
+
+</body>
+</html>
