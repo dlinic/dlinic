@@ -297,16 +297,16 @@ class AppointmentService
             'booking_actor_type' => (string) $bookedByType,
             'booking_actor_id' => (int) $bookedById,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        $bookingLockFingerprint = $requestIdempotencyKey !== ''
-            ? implode('|', ['key', $clinicId, $patientId, $bookedByType, $bookedById, $requestIdempotencyKey])
-            : implode('|', [
-                $patientId,
-                $branchId,
-                $clinicStaffId ?? 'any',
-                $date,
-                $formattedStart,
-                $formattedEnd,
-            ]);
+        // Lock at the shared scheduling-resource level, not the patient level.
+        // Different patients booking the same branch/day must contend on one lock;
+        // serializing a branch's bookings for that day also covers overlapping
+        // time ranges whose exact start/end values differ.
+        $bookingLockFingerprint = implode('|', [
+            'branch-day',
+            (int) $clinicId,
+            (int) $branchId,
+            (string) $date,
+        ]);
         $bookingLock = Cache::lock(
             'appointment-create:'.(int) $clinicId.':'.hash('sha256', $bookingLockFingerprint),
             60
