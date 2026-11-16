@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace Modules\Clinic\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Requests\StoreRoleRequest;
 use Modules\Clinic\Http\Requests\StoreStaffRequest;
 use Modules\Clinic\Http\Requests\UpdateStaffRequest;
 use Modules\Clinic\Http\Requests\ToggleStaffStatusRequest;
+use Modules\Clinic\Http\Requests\UpdateStaffPermissionsRequest;
 use Modules\Clinic\Services\RoleManagementService;
 use Modules\Clinic\Services\StaffManagementService;
+use Modules\Clinic\Http\Resources\ClinicApiPayloadResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DoctorStaffManagementController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected RoleManagementService $roleService,
         protected StaffManagementService $staffService
@@ -34,7 +40,7 @@ class DoctorStaffManagementController extends Controller
     {
         $permissions = $this->roleService->listPermissions($request->user());
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data'    => $permissions,
         ]);
@@ -53,7 +59,7 @@ class DoctorStaffManagementController extends Controller
     {
         $roles = $this->roleService->listRoles($request->user());
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data'    => $roles,
         ]);
@@ -69,13 +75,13 @@ class DoctorStaffManagementController extends Controller
         $role = $this->roleService->showRole($request->user(), $id);
 
         if (!$role) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'الدور المطلوب غير موجود في هذه العيادة.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data'    => $role,
         ]);
@@ -90,7 +96,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->roleService->storeRole($request->user(), $request->validated());
 
-        return response()->json($result, 201);
+        return $this->respond($request, $result, 201);
     }
 
     /**
@@ -102,7 +108,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->roleService->updateRole($request->user(), $id, $request->validated());
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -114,7 +120,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->roleService->destroyRole($request->user(), $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     // -------------------------------------------------------------------------
@@ -130,7 +136,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->staffService->listStaff($request->user(), $request);
 
-        return response()->json($result);
+        return $this->respond($request, $result);
     }
 
     /**
@@ -142,7 +148,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->staffService->showStaff($request->user(), $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -154,7 +160,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->staffService->storeStaff($request->user(), $request->validated());
 
-        return response()->json($result, 201);
+        return $this->respond($request, $result, 201);
     }
 
     /**
@@ -166,7 +172,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->staffService->updateStaff($request->user(), $id, $request->validated());
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -182,7 +188,7 @@ class DoctorStaffManagementController extends Controller
             $request->boolean('is_active')
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -194,7 +200,7 @@ class DoctorStaffManagementController extends Controller
     {
         $result = $this->staffService->destroyStaff($request->user(), $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -202,20 +208,15 @@ class DoctorStaffManagementController extends Controller
      *
      * PUT/POST /api/v1/doctor/staff/{id}/permissions
      */
-    public function updateStaffPermissions(Request $request, int $id): JsonResponse
+    public function updateStaffPermissions(UpdateStaffPermissionsRequest $request, int $id): JsonResponse
     {
-        $request->validate([
-            'permissions'   => ['present', 'array'],
-            'permissions.*' => ['string'],
-        ]);
-
         $result = $this->staffService->updateStaffPermissions(
             $request->user(),
             $id,
-            $request->input('permissions', [])
+            $request->validated('permissions', [])
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -227,9 +228,14 @@ class DoctorStaffManagementController extends Controller
     {
         $branches = $this->staffService->listBranches($request->user());
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data'    => $branches,
         ]);
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200): JsonResponse
+    {
+        return $this->moduleApiResponse((new ClinicApiPayloadResource($payload))->resolve($request), $status);
     }
 }

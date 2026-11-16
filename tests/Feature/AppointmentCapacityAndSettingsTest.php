@@ -16,6 +16,8 @@ use App\Models\Specialty;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Feature;
 
 class AppointmentCapacityAndSettingsTest extends TestCase
 {
@@ -50,6 +52,15 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             'slug' => 'al-nour',
             'status' => 'active',
         ]);
+
+        $onlineBooking = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'Online booking', 'description' => 'Test booking feature', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $onlineBooking->id],
+            ['is_enabled' => true, 'is_active' => true, 'price' => 0]
+        );
 
         $this->branch = Branch::create([
             'clinic_id' => $this->clinic->id,

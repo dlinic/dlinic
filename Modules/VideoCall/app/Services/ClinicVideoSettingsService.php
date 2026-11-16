@@ -4,67 +4,107 @@ declare(strict_types=1);
 
 namespace Modules\VideoCall\Services;
 
-use Modules\Clinic\Models\ClinicFeature;
-use Modules\Clinic\Models\Feature;
+use App\Models\Clinic;
 use Modules\VideoCall\Models\ClinicVideoSetting;
 
 class ClinicVideoSettingsService
 {
-    public const FEATURE_KEY = 'video-consultations';
+    private const DEFAULTS = [
+        'is_enabled' => true,
+        'booking_mode' => 'require_approval',
+        'consultation_fee' => 300.00,
+        'duration_minutes' => 30,
+        'payment_window_hours' => 3,
+    ];
 
-    /**
-     * Check if video consultations feature is active for this clinic.
-     */
-    public function isFeatureEnabled(int $clinicId): bool
+    public function findClinic(mixed $requestedClinicId, mixed $userClinicId, mixed $sessionClinicId): ?Clinic
     {
-        $feature = Feature::where('key', self::FEATURE_KEY)->first();
-        if (!$feature) {
-            return false;
+        if ($requestedClinicId) {
+            return Clinic::find($requestedClinicId);
+        }
+        if ($userClinicId) {
+            return Clinic::find($userClinicId);
+        }
+        if ($sessionClinicId) {
+            return Clinic::find($sessionClinicId);
         }
 
-        $query = ClinicFeature::where('clinic_id', $clinicId)
-            ->where('feature_id', $feature->id)
-            ->where('is_enabled', true);
-
-        if (\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active')) {
-            $query->where('is_active', true);
-        }
-
-        return $query->exists();
+        return Clinic::first();
     }
 
-    /**
-     * Get or create clinic video settings.
-     */
-    public function getSettings(int $clinicId): ClinicVideoSetting
+    public function show(int $clinicId): array
     {
-        return ClinicVideoSetting::firstOrCreate(
-            ['clinic_id' => $clinicId],
-            [
-                'booking_mode'         => 'require_approval',
-                'consultation_fee'     => 300.00,
-                'duration_minutes'     => 30,
-                'payment_window_hours' => 3,
-                'is_enabled'           => true,
-            ]
-        );
+        $setting = $this->getSettings($clinicId);
+
+        return [
+            'success' => true,
+            'message' => 'تم جلب إعدادات استشارات الفيديو للعيادة بنجاح.',
+            'data' => $this->format($setting),
+        ];
     }
 
-    /**
-     * Update settings for clinic.
-     */
+    public function update(int $clinicId, array $data): array
+    {
+        $setting = $this->updateSettings($clinicId, $data);
+
+        return [
+            'success' => true,
+            'message' => 'تم تحديث إعدادات استشارات الفيديو بنجاح.',
+            'data' => $this->format($setting),
+        ];
+    }
+
     public function updateSettings(int $clinicId, array $data): ClinicVideoSetting
     {
-        $settings = $this->getSettings($clinicId);
+        $setting = $this->getSettings($clinicId);
+        $fields = [];
 
-        $settings->update([
-            'booking_mode'         => $data['booking_mode'] ?? $settings->booking_mode,
-            'consultation_fee'     => isset($data['consultation_fee']) ? (float)$data['consultation_fee'] : $settings->consultation_fee,
-            'duration_minutes'     => isset($data['duration_minutes']) ? (int)$data['duration_minutes'] : $settings->duration_minutes,
-            'payment_window_hours' => isset($data['payment_window_hours']) ? (int)$data['payment_window_hours'] : $settings->payment_window_hours,
-            'is_enabled'           => isset($data['is_enabled']) ? (bool)$data['is_enabled'] : $settings->is_enabled,
-        ]);
+        foreach (['is_enabled', 'booking_mode', 'consultation_fee', 'duration_minutes', 'payment_window_hours'] as $key) {
+            if (! array_key_exists($key, $data)) {
+                continue;
+            }
+            if ($key === 'booking_mode' && empty($data[$key])) {
+                continue;
+            }
+            $fields[$key] = match ($key) {
+                'is_enabled' => (bool) $data[$key],
+                'booking_mode' => (string) $data[$key],
+                'consultation_fee' => (float) $data[$key],
+                'duration_minutes', 'payment_window_hours' => (int) $data[$key],
+            };
+        }
 
-        return $settings;
+        if ($fields !== []) {
+            $setting->update($fields);
+            $setting->refresh();
+        }
+
+        return $setting;
+    }
+
+    public function isFeatureEnabled(int $clinicId): bool
+    {
+        return (bool) $this->getSettings($clinicId)->is_enabled;
+    }
+
+    public function getSettings(int $clinicId): ClinicVideoSetting
+    {
+        return ClinicVideoSetting::firstOrCreate(['clinic_id' => $clinicId], self::DEFAULTS);
+    }
+
+    private function format(ClinicVideoSetting $setting): array
+    {
+        return [
+            'id' => $setting->id,
+            'clinic_id' => (int) $setting->clinic_id,
+            'is_enabled' => (bool) $setting->is_enabled,
+            'booking_mode' => (string) $setting->booking_mode,
+            'booking_mode_label' => $setting->booking_mode === 'auto_confirm' ? 'تأكيد فوري بعد الدفع' : 'تتطلب موافقة العيادة أولاً',
+            'consultation_fee' => (float) $setting->consultation_fee,
+            'duration_minutes' => (int) $setting->duration_minutes,
+            'payment_window_hours' => (int) $setting->payment_window_hours,
+            'created_at' => $setting->created_at?->toISOString(),
+            'updated_at' => $setting->updated_at?->toISOString(),
+        ];
     }
 }

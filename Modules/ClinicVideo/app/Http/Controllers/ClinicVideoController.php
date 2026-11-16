@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\ClinicVideo\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\ClinicVideo\Http\Requests\StoreClinicVideoRequest;
@@ -19,6 +21,8 @@ use Modules\ClinicVideo\Http\Resources\ClinicVideoResource;
  */
 class ClinicVideoController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -44,7 +48,7 @@ class ClinicVideoController extends Controller
         $videos = $this->videoService->listVideos($clinicId, $branchId, $onlyActive);
         $recentUploadsCount = $this->videoService->getRecentUploadsCount($clinicId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => $clinicId,
             'count'     => $videos->count(),
@@ -70,13 +74,13 @@ class ClinicVideoController extends Controller
         $video = $this->videoService->findVideoForClinic($clinicId, $id);
 
         if (! $video) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفيديو المطلوب غير موجود أو غير مصرح لك بالوصول إليه.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => new ClinicVideoResource($video),
         ]);
@@ -98,7 +102,7 @@ class ClinicVideoController extends Controller
             $request->file('video')
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -113,6 +117,6 @@ class ClinicVideoController extends Controller
 
         $result = $this->videoService->deleteVideo($clinicId, $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 }

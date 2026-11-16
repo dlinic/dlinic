@@ -2,6 +2,8 @@
 
 namespace Modules\Clinic\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use Modules\Patient\Models\Patient;
 use Modules\Clinic\Services\WorkspaceService;
@@ -21,6 +23,8 @@ use Modules\Clinic\Http\Resources\WorkspaceClinicResource;
  */
 class WorkspaceController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     protected WorkspaceService $workspaceService;
 
     public function __construct(WorkspaceService $workspaceService)
@@ -42,13 +46,13 @@ class WorkspaceController extends Controller
         try {
             $clinic = $this->workspaceService->resolveQrToken($tokenOrCode);
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'clinic' => new WorkspaceClinicResource($clinic),
         ]);
@@ -63,7 +67,7 @@ class WorkspaceController extends Controller
      */
     public function staffCheckPhone(StaffCheckPhoneRequest $request)
     {
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'إذا كان رقم الهاتف مرتبطاً بحساب طاقم نشط، يرجى المتابعة لإدخال بيانات الاعتماد وتأكيد الدخول.',
             'requires_auth' => true,
@@ -83,7 +87,7 @@ class WorkspaceController extends Controller
         $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
 
         if (! $isPatient && ! $isGlobal) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
             ], 403);
@@ -95,13 +99,13 @@ class WorkspaceController extends Controller
                 $request->getValidatedClinicId()
             );
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => PatientWorkspaceResource::collection($records),
         ]);
@@ -121,7 +125,7 @@ class WorkspaceController extends Controller
         $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
 
         if (! $isPatient && ! $isGlobal) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
             ], 403);
@@ -133,13 +137,13 @@ class WorkspaceController extends Controller
                 (int) $request->validated('clinic_id')
             );
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 422);
         }
 
-        return response()->json($result);
+        return $this->moduleApiResponse($result);
     }
 
     /**
@@ -155,7 +159,7 @@ class WorkspaceController extends Controller
         $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
 
         if (! $isPatient && ! $isGlobal) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
             ], 403);
@@ -167,7 +171,7 @@ class WorkspaceController extends Controller
                 $request->getValidatedClinicId()
             );
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
                 'errors' => $e->errors(),
@@ -177,13 +181,13 @@ class WorkspaceController extends Controller
                 'exception' => $e,
             ]);
 
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'تعذر تحميل بيانات العيادة الحالية. يرجى المحاولة لاحقاً.',
             ], 500);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => $data,
         ]);

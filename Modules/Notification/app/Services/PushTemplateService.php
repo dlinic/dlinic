@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Notification\Services;
+
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Modules\Notification\Models\PushNotificationTemplate;
+
+class PushTemplateService
+{
+    public function paginate(array $filters): LengthAwarePaginator
+    {
+        PushNotificationTemplate::seedDefaultTemplates();
+        $query = PushNotificationTemplate::query()->latest();
+
+        if (! empty($filters['audience'])) {
+            $query->where('target_audience', $filters['audience']);
+        }
+        if (! empty($filters['status'])) {
+            $query->where('is_active', $filters['status'] === 'active');
+        }
+
+        return $query->paginate(10)->withQueryString();
+    }
+
+    public function update(PushNotificationTemplate $template, array $data, bool $isActive): void
+    {
+        $data['is_active'] = $isActive;
+        $template->update($data);
+    }
+
+    public function toggle(PushNotificationTemplate $template): bool
+    {
+        $template->update(['is_active' => ! $template->is_active]);
+
+        return (bool) $template->is_active;
+    }
+}

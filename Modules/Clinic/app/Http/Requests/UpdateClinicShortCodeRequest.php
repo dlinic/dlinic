@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Clinic\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateClinicShortCodeRequest extends FormRequest
+{
+    public function authorize(): bool { return true; }
+    public function rules(): array
+    {
+        $clinic = $this->route('clinic');
+        $clinicId = is_object($clinic) ? $clinic->getKey() : $clinic;
+
+        return [
+            'workspace_short_code' => [
+                'required', 'string', 'max:50', 'regex:/^[\p{L}\p{N}\s#\-]+$/u',
+                'unique:clinics,workspace_short_code,'.$clinicId,
+            ],
+        ];
+    }
+    public function messages(): array
+    {
+        return ['workspace_short_code.regex' => __('clinics.invalid_short_code_chars')];
+    }
+}

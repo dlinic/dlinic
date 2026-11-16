@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Appointment\Http\Requests\StoreCategoryRequest;
@@ -17,6 +19,8 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -50,7 +54,7 @@ class CategoryController extends Controller
             $request->input('branch_id')
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'                => true,
             'clinic_id'              => $clinicId,
             'count'                  => $result['categories']->count(),
@@ -80,7 +84,7 @@ class CategoryController extends Controller
             $request->input('branch_id')
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'                => true,
             'clinic_id'              => $clinicId,
             'count'                  => $result['categories']->count(),
@@ -101,7 +105,7 @@ class CategoryController extends Controller
 
         $result = $this->categoryService->createCategory($clinicId, $request->validated());
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data'    => new CategoryResource($result['category']),
@@ -129,13 +133,13 @@ class CategoryController extends Controller
         $category = $this->categoryService->findCategory($clinicId, $id, true, $onlyActive);
 
         if (!$category) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'التصنيف المطلوب غير موجود أو غير مصرح لك بالوصول إليه.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => new CategoryResource($category),
         ]);
@@ -154,13 +158,13 @@ class CategoryController extends Controller
         $result = $this->categoryService->updateCategory($clinicId, $id, $request->validated());
 
         if (!$result['success']) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => $result['message'],
             ], $result['status_code']);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data'    => new CategoryResource($result['category']),
@@ -180,7 +184,7 @@ class CategoryController extends Controller
         $result = $this->categoryService->deleteCategory($clinicId, $id);
 
         if (!$result['success']) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success'        => false,
                 'message'        => $result['message'],
                 'services_count' => $result['services_count'] ?? null,
@@ -188,7 +192,7 @@ class CategoryController extends Controller
             ], $result['status_code']);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
         ]);

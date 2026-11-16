@@ -2,6 +2,8 @@
 
 namespace Modules\Auth\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Resources\Auth\ClinicStaffResource;
 use Modules\Auth\Services\UnifiedAuthService;
@@ -11,6 +13,8 @@ use Illuminate\Http\Request;
 
 class StaffAuthController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected UnifiedAuthService $authService
     ) {}
@@ -28,12 +32,12 @@ class StaffAuthController extends Controller
         );
 
         if (!$result['success']) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'message' => $result['message'],
             ], $result['status_code']);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'message' => $result['message'],
             'token'   => $result['token'],
             'staff'   => new ClinicStaffResource($result['staff']),
@@ -49,7 +53,7 @@ class StaffAuthController extends Controller
     {
         $result = $this->authService->logout($request->user());
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'message' => $result['message'],
         ], 200);
     }

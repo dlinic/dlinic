@@ -2,6 +2,8 @@
 
 namespace Modules\Auth\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use Modules\Auth\Services\UnifiedAuthService;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +14,8 @@ use Modules\Auth\Http\Resources\LegacyPatientAuthResource;
 
 class PatientAuthController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected UnifiedAuthService $authService
     ) {}
@@ -38,7 +42,7 @@ class PatientAuthController extends Controller
             $payload['otp_debug_code'] = $result['otp_debug_code'];
         }
 
-        return response()->json($payload, $result['status_code']);
+        return $this->moduleApiResponse($payload, $result['status_code']);
     }
 
     /**
@@ -55,12 +59,12 @@ class PatientAuthController extends Controller
         );
 
         if (! $result['success']) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'message' => $result['message'],
             ], $result['status_code']);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'message' => $result['message'],
             'is_new_register' => $result['is_new_register'],
             'token' => $result['token'],
@@ -77,7 +81,7 @@ class PatientAuthController extends Controller
     {
         $result = $this->authService->logout($request->user());
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'message' => $result['message'],
         ], 200);
     }

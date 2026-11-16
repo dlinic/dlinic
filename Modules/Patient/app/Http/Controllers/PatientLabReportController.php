@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Patient\Models\Patient;
@@ -22,6 +24,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PatientLabReportController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -35,7 +39,7 @@ class PatientLabReportController extends Controller
     public function index(Request $request): JsonResponse
     {
         if (! $this->canReadMedicalFiles($request)) {
-            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
         }
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
@@ -47,7 +51,7 @@ class PatientLabReportController extends Controller
             search: $request->input('search')
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم استرجاع التقارير والتحاليل بنجاح.',
             'count'   => $reports->count(),
@@ -62,7 +66,7 @@ class PatientLabReportController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         if (! $this->canReadMedicalFiles($request)) {
-            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
         }
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
@@ -70,7 +74,7 @@ class PatientLabReportController extends Controller
 
         $report = $this->labReportService->getLabReportDetails($id, $patient?->id, $clinicId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => new LabReportResource($report),
         ]);
@@ -122,7 +126,7 @@ class PatientLabReportController extends Controller
                 ->whereIn('key', ['manage_patients', 'manage_prescriptions'])
                 ->where('is_active', true)
                 ->exists() ?? false)) {
-            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية رفع تقرير طبي للمريض.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية رفع تقرير طبي للمريض.'], 403);
         }
 
         $patient = $this->resolveActingUserPatient($request);
@@ -130,13 +134,13 @@ class PatientLabReportController extends Controller
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
 
         if (!$patientId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يجب تحديد معرف المريض.',
             ], 422);
         }
         if (! Patient::where('clinic_id', $clinicId)->whereKey($patientId)->exists()) {
-            return response()->json(['success' => false, 'message' => 'المريض المحدد غير مسجل في هذه العيادة.'], 404);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'المريض المحدد غير مسجل في هذه العيادة.'], 404);
         }
 
         $data = $request->validated();
@@ -154,7 +158,7 @@ class PatientLabReportController extends Controller
             patientId: $patientId
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم رفع وحفظ التقرير الطبي بنجاح.',
             'data'    => new LabReportResource($report),

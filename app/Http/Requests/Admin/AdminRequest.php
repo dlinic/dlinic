@@ -29,7 +29,7 @@ class AdminRequest extends FormRequest
             'name'         => ['required', 'string', 'max:91'],
             'email'        => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($adminId)],
             'password'     => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
-            'old_password' => [$this->filled('password') ? 'required' : 'nullable'],
+            'old_password' => [$admin && $this->filled('password') ? 'required' : 'nullable'],
             'phone'        => ['required', 'regex:/^01[0-9]{9}$/'],
             'suspended'    => ['boolean'],
         ];

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Clinic\Models\ClinicStaff;
@@ -22,6 +24,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PatientPrescriptionController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -35,7 +39,7 @@ class PatientPrescriptionController extends Controller
     public function index(Request $request): JsonResponse
     {
         if (! $this->canReadMedicalFiles($request)) {
-            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على الروشتات الطبية.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على الروشتات الطبية.'], 403);
         }
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
@@ -47,7 +51,7 @@ class PatientPrescriptionController extends Controller
             search: $request->input('search')
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم استرجاع الروشتات الطبية بنجاح.',
             'count'   => $prescriptions->count(),
@@ -62,7 +66,7 @@ class PatientPrescriptionController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         if (! $this->canReadMedicalFiles($request)) {
-            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على الروشتات الطبية.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على الروشتات الطبية.'], 403);
         }
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
@@ -70,7 +74,7 @@ class PatientPrescriptionController extends Controller
 
         $prescription = $this->prescriptionService->getPrescriptionDetails($id, $patient?->id, $clinicId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => new PrescriptionResource($prescription),
         ]);
@@ -102,13 +106,13 @@ class PatientPrescriptionController extends Controller
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
 
         if (!$patientId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يجب تحديد معرف المريض.',
             ], 422);
         }
         if (! Patient::where('clinic_id', $clinicId)->whereKey($patientId)->exists()) {
-            return response()->json(['success' => false, 'message' => 'المريض المحدد غير مسجل في هذه العيادة.'], 404);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'المريض المحدد غير مسجل في هذه العيادة.'], 404);
         }
 
         $actingUser = $request->user();
@@ -118,7 +122,7 @@ class PatientPrescriptionController extends Controller
                 ->whereIn('key', ['manage_prescriptions', 'manage_patients'])
                 ->where('is_active', true)
                 ->exists() ?? false)) {
-            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية رفع روشتة للمريض.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية رفع روشتة للمريض.'], 403);
         }
         $doctorId = null;
         if ($actingUser instanceof ClinicStaff && $actingUser->staff_type === 'doctor') {
@@ -137,7 +141,7 @@ class PatientPrescriptionController extends Controller
             doctorId: $doctorId
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم رفع وحفظ الروشتة الطبية بنجاح.',
             'data'    => new PrescriptionResource($prescription),
@@ -158,7 +162,7 @@ class PatientPrescriptionController extends Controller
             $canDelete = $user->hasPermission('delete_prescriptions') || $user->hasPermission('manage_prescriptions');
 
             if (! $isDoctor && ! $canDelete) {
-                return response()->json([
+                return $this->moduleApiResponse([
                     'success' => false,
                     'message' => 'غير مصرح لك بحذف الروشتات الطبية. هذه الصلاحية مخصصة للأطباء أو الموظفين المصرح لهم فقط.',
                 ], 403);
@@ -166,7 +170,7 @@ class PatientPrescriptionController extends Controller
         } elseif ($user instanceof Patient) {
             $prescription = \Modules\Patient\Models\Prescription::whereKey($id)->first();
             if ($prescription && $prescription->doctor_id) {
-                return response()->json([
+                return $this->moduleApiResponse([
                     'success' => false,
                     'message' => 'لا يمكن للمريض حذف روشتة رسمية صادرة من الطبيب.',
                 ], 403);
@@ -177,7 +181,7 @@ class PatientPrescriptionController extends Controller
 
         $this->prescriptionService->deletePrescription($id, $patient?->id, $clinicId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم حذف الروشتة الطبية بنجاح.',
         ]);

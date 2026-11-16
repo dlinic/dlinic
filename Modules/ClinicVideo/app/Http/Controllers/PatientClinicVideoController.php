@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\ClinicVideo\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Patient\Models\Patient;
@@ -27,6 +29,8 @@ use Modules\ClinicVideo\Http\Resources\VideoCategoryResource;
  */
 class PatientClinicVideoController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -48,7 +52,7 @@ class PatientClinicVideoController extends Controller
 
         $data = $this->videoService->getPatientVideosData($clinicId, $patient?->id, $selectedTab, $branchId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => $clinicId,
             'data'      => $data,
@@ -68,13 +72,13 @@ class PatientClinicVideoController extends Controller
         $video = $this->videoService->findActiveVideoForPatient($clinicId, $id, $patient?->id);
 
         if (! $video) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => new ClinicVideoResource($video),
         ]);
@@ -90,7 +94,7 @@ class PatientClinicVideoController extends Controller
         $clinicId = $this->resolveActingClinicId($request, $user);
 
         if (! ($user instanceof Patient)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'خاصية الإعجاب بالفيديوهات متاحة فقط للمرضى.',
             ], 403);
@@ -99,7 +103,7 @@ class PatientClinicVideoController extends Controller
         $patient = $this->resolveActingPatient($request, $user);
         $result = $this->videoService->toggleLike($clinicId, $id, (int) $patient->id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -112,7 +116,7 @@ class PatientClinicVideoController extends Controller
         $clinicId = $this->resolveActingClinicId($request, $user);
 
         if (! ($user instanceof Patient)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'خاصية حفظ الفيديوهات في القائمة متاحة فقط للمرضى.',
             ], 403);
@@ -121,7 +125,7 @@ class PatientClinicVideoController extends Controller
         $patient = $this->resolveActingPatient($request, $user);
         $result = $this->videoService->toggleSave($clinicId, $id, (int) $patient->id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -142,7 +146,7 @@ class PatientClinicVideoController extends Controller
         );
 
         if ($seconds <= 0) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يجب إرسال مدة المشاهدة بالثواني (seconds_watched) كقيمة رقمية موجبة.',
             ], 422);
@@ -157,7 +161,7 @@ class PatientClinicVideoController extends Controller
             $request->userAgent()
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -171,7 +175,7 @@ class PatientClinicVideoController extends Controller
 
         $categories = $this->videoService->listCategories($clinicId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => $clinicId,
             'data'      => VideoCategoryResource::collection($categories),
@@ -188,7 +192,7 @@ class PatientClinicVideoController extends Controller
         $clinicId = $this->resolveActingClinicId($request, $user);
 
         if (! ($user instanceof Patient)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'قائمة الفيديوهات المحفوظة متاحة فقط للمرضى.',
             ], 403);
@@ -197,7 +201,7 @@ class PatientClinicVideoController extends Controller
         $patient = $this->resolveActingPatient($request, $user);
         $videos = $this->videoService->listSavedVideos($clinicId, (int) $patient->id);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => $clinicId,
             'count'     => $videos->count(),

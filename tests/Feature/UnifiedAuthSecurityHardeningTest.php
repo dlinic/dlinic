@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use App\Models\PatientOtp;
 use App\Models\Role;
 use App\Models\Specialty;

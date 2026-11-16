@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\ClinicVideo\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\ClinicVideo\Http\Requests\StoreStoryRequest;
@@ -23,6 +25,8 @@ use Modules\ClinicVideo\Http\Resources\StoryResource;
  */
 class DoctorStoryController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -43,7 +47,7 @@ class DoctorStoryController extends Controller
 
         $stories = $this->storyService->listActiveStories($clinicId, null, $branchId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'     => true,
             'clinic_id'   => $clinicId,
             'count'       => $stories->count(),
@@ -66,13 +70,13 @@ class DoctorStoryController extends Controller
         $story = $this->storyService->findActiveStory($clinicId, $id);
 
         if (! $story) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الستوري المطلوبة غير موجودة أو انتهت صلاحيتها.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => $clinicId,
             'data'      => new StoryResource($story),
@@ -95,7 +99,7 @@ class DoctorStoryController extends Controller
             $request->file('video')
         );
 
-        return response()->json($result, $result['status_code'] ?? 201);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 201);
     }
 
     /**
@@ -110,6 +114,6 @@ class DoctorStoryController extends Controller
 
         $result = $this->storyService->deleteStory($clinicId, $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 }

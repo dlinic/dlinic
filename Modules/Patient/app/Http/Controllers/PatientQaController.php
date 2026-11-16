@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use Modules\Patient\Models\Patient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Modules\Patient\Services\PatientQaService;
+use Modules\Patient\Http\Requests\SubmitPatientQuestionRequest;
+use Modules\Patient\Http\Resources\PatientQaPayloadResource;
 
 class PatientQaController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -33,7 +38,7 @@ class PatientQaController extends Controller
 
         $data = $this->qaService->getOverview($patientId, $deviceUuid, $clinicId);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data' => $data,
         ]);
@@ -47,7 +52,7 @@ class PatientQaController extends Controller
     {
         $categories = $this->qaService->getCategoriesWithCounts($this->resolveClinicId($request));
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data' => $categories,
         ]);
@@ -74,7 +79,7 @@ class PatientQaController extends Controller
         if ($request->boolean('paginate', false)) {
             $paginated = $this->qaService->getPaginatedFaqs($filters, $perPage, $patientId, $deviceUuid, $clinicId);
 
-            return response()->json([
+            return $this->respond($request, [
                 'success' => true,
                 'data' => $paginated->items(),
                 'meta' => [
@@ -88,7 +93,7 @@ class PatientQaController extends Controller
 
         $faqs = $this->qaService->getFaqsList($filters, $patientId, $deviceUuid, $clinicId);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data' => $faqs,
             'count' => count($faqs),
@@ -99,41 +104,20 @@ class PatientQaController extends Controller
      * 4. Patient Submits Question to Doctor
      * POST /api/v1/patient/qa/questions
      */
-    public function submitQuestion(Request $request): JsonResponse
+    public function submitQuestion(SubmitPatientQuestionRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'title' => 'sometimes|required_without:question|string|min:5|max:255',
-            'question' => 'sometimes|required_without:title|string|min:5|max:255',
-            'details' => 'nullable|string|max:3000',
-            'category_id' => 'nullable',
-            'ask_category' => 'nullable|string',
-            'is_anonymous' => 'nullable|boolean',
-        ], [
-            'title.required_without' => 'يرجى كتابة عنوان السؤال أو الاستشارة.',
-            'question.required_without' => 'يرجى كتابة عنوان السؤال أو الاستشارة.',
-            'title.min' => 'عنوان السؤال يجب أن يحتوي على 5 أحرف على الأقل.',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => $validator->errors()->first(),
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
         $patientId = $this->resolvePatientId($request);
         if (! $patientId) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->respond($request, ['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
         }
         $clinicId = $this->resolveClinicId($request);
         if (! $clinicId) {
-            return response()->json(['success' => false, 'message' => 'لا توجد عيادة نشطة مرتبطة بهذا الحساب.'], 422);
+            return $this->respond($request, ['success' => false, 'message' => 'لا توجد عيادة نشطة مرتبطة بهذا الحساب.'], 422);
         }
 
-        $question = $this->qaService->submitPatientQuestion($validator->validated(), $patientId, $clinicId);
+        $question = $this->qaService->submitPatientQuestion($request->validated(), $patientId, $clinicId);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم إرسال سؤالك إلى العيادة للمراجعة.',
             'data' => [
@@ -153,14 +137,14 @@ class PatientQaController extends Controller
     {
         $patientId = $this->resolvePatientId($request);
         if (! $patientId) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->respond($request, ['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
         }
         $deviceUuid = $request->header('X-Device-UUID', $request->input('device_uuid', session()->getId()));
         $clinicId = $this->resolveClinicId($request);
 
         $result = $this->qaService->toggleLike($id, $patientId, $deviceUuid, $clinicId);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data' => $result,
         ]);
@@ -174,7 +158,7 @@ class PatientQaController extends Controller
     {
         $views = $this->qaService->incrementView($id, $this->resolveClinicId($request));
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data' => [
                 'question_id' => $id,
@@ -192,7 +176,7 @@ class PatientQaController extends Controller
         $patientId = $this->resolvePatientId($request);
 
         if (! $patientId) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'يرجى تسجيل الدخول كمريض للاطلاع على سجل استشاراتك.',
             ], 401);
@@ -200,7 +184,7 @@ class PatientQaController extends Controller
 
         $questions = $this->qaService->getPatientQuestions($patientId, $this->resolveClinicId($request));
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'data' => $questions,
         ]);
@@ -237,6 +221,11 @@ class PatientQaController extends Controller
         return $clinicId && Clinic::whereKey($clinicId)->where('status', 'active')->exists()
             ? $clinicId
             : null;
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200): JsonResponse
+    {
+        return $this->moduleApiResponse((new PatientQaPayloadResource($payload))->resolve($request), $status);
     }
 
     protected function currentPatient(Request $request): ?Patient

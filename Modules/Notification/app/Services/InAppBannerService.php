@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Notification\Services;
+
+use App\Models\Clinic;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Modules\Notification\Models\InAppBanner;
+
+class InAppBannerService
+{
+    public function paginate(array $filters): LengthAwarePaginator
+    {
+        $query = InAppBanner::with('clinic')->ordered();
+        if (! empty($filters['clinic_id'])) {
+            $query->where('clinic_id', $filters['clinic_id']);
+        }
+        if (! empty($filters['status'])) {
+            $query->where('is_active', $filters['status'] === 'active');
+        }
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")
+                ->orWhere('subtitle', 'like', "%{$search}%"));
+        }
+
+        return $query->paginate(15)->withQueryString();
+    }
+
+    public function clinics()
+    {
+        return Clinic::orderBy('name')->get();
+    }
+
+    public function store(array $data, ?UploadedFile $image, bool $isActive): InAppBanner
+    {
+        $data = $this->prepareData($data, $image, $isActive);
+
+        return InAppBanner::create($data);
+    }
+
+    public function update(InAppBanner $banner, array $data, ?UploadedFile $image, bool $isActive): void
+    {
+        if ($image && $banner->image_path && Storage::disk('public')->exists($banner->image_path)) {
+            Storage::disk('public')->delete($banner->image_path);
+        }
+        $banner->update($this->prepareData($data, $image, $isActive));
+    }
+
+    public function delete(InAppBanner $banner): void
+    {
+        if ($banner->image_path && Storage::disk('public')->exists($banner->image_path)) {
+            Storage::disk('public')->delete($banner->image_path);
+        }
+        $banner->delete();
+    }
+
+    public function toggle(InAppBanner $banner): bool
+    {
+        $banner->update(['is_active' => ! $banner->is_active]);
+
+        return (bool) $banner->is_active;
+    }
+
+    private function prepareData(array $data, ?UploadedFile $image, bool $isActive): array
+    {
+        if ($image) {
+            $data['image_path'] = $image->store('banners', 'public');
+        }
+        $data['is_active'] = $isActive;
+        $data['background_color'] = $data['background_color'] ?? '#10b981';
+        $data['display_order'] = (int) ($data['display_order'] ?? 0);
+
+        return $data;
+    }
+}

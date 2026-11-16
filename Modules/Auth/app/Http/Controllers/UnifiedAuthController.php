@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Auth\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use Modules\Auth\Http\Requests\CheckPhoneRequest;
 use Modules\Auth\Http\Requests\CompletePatientProfileRequest;
@@ -16,6 +18,8 @@ use Modules\Auth\Http\Requests\RegisterDeviceTokenRequest;
 use Modules\Auth\Http\Requests\RemoveDeviceTokenRequest;
 use Modules\Auth\Http\Requests\ResendOtpRequest;
 use Modules\Auth\Http\Requests\ResetPasswordRequest;
+use Modules\Auth\Http\Requests\VerifyResetOtpRequest;
+use Modules\Auth\Http\Requests\UpdateUserPreferencesRequest;
 use Modules\Auth\Http\Requests\StaffLoginRequest;
 use Modules\Auth\Http\Resources\AuthLoginResource;
 use Modules\Auth\Http\Resources\CheckPhoneResource;
@@ -33,6 +37,8 @@ use Illuminate\Http\Request;
  */
 class UnifiedAuthController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected UnifiedAuthService $authService
     ) {
@@ -50,7 +56,7 @@ class UnifiedAuthController extends Controller
         $result = $this->authService->checkPhone($request->validated('phone'), $clinicId);
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 400);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 400);
         }
 
         return (new CheckPhoneResource($result))->response()->setStatusCode(200);
@@ -70,7 +76,7 @@ class UnifiedAuthController extends Controller
             $clinicId
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -93,7 +99,7 @@ class UnifiedAuthController extends Controller
         );
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 400);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 400);
         }
 
         return (new AuthLoginResource($result))->response()->setStatusCode(200);
@@ -109,7 +115,7 @@ class UnifiedAuthController extends Controller
         $clinicId = $this->authService->resolveCurrentClinicId($request);
         $result = $this->authService->patientRegisterStep1($request->validated(), $clinicId);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -130,7 +136,7 @@ class UnifiedAuthController extends Controller
         );
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 400);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 400);
         }
 
         return (new AuthLoginResource($result))->response()->setStatusCode(200);
@@ -166,7 +172,7 @@ class UnifiedAuthController extends Controller
         );
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 400);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 400);
         }
 
         return (new AuthLoginResource($result))->response()->setStatusCode(200);
@@ -185,7 +191,7 @@ class UnifiedAuthController extends Controller
             $clinicId
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -193,13 +199,9 @@ class UnifiedAuthController extends Controller
      *
      * POST /api/v1/auth/verify-reset-otp
      */
-    public function verifyResetOtp(Request $request): JsonResponse
+    public function verifyResetOtp(VerifyResetOtpRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'phone' => ['required', 'string'],
-            'otp_code' => ['required', 'string'],
-            'clinic_id' => ['nullable', 'integer'],
-        ]);
+        $validated = $request->validated();
 
         $clinicId = $this->authService->resolveCurrentClinicId($request);
         $result = $this->authService->verifyResetOtp(
@@ -208,7 +210,7 @@ class UnifiedAuthController extends Controller
             $clinicId
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -228,13 +230,13 @@ class UnifiedAuthController extends Controller
                 $request->validated('reset_token') ? (string) $request->validated('reset_token') : null
             );
 
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
         } catch (\Throwable $e) {
             \Log::error('[UnifiedAuthController] resetPassword exception: '.$e->getMessage(), [
                 'exception' => $e,
             ]);
 
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'status_code' => 500,
                 'message' => \Modules\Auth\Services\UnifiedAuthService::isEnglish()
@@ -257,7 +259,7 @@ class UnifiedAuthController extends Controller
             $request->validated('short_code')
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -273,10 +275,10 @@ class UnifiedAuthController extends Controller
         );
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 400);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 400);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'user' => new PatientResource($result['user']),
@@ -296,7 +298,7 @@ class UnifiedAuthController extends Controller
             $request->validated('platform')
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -311,7 +313,7 @@ class UnifiedAuthController extends Controller
             (string) $request->validated('device_token')
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -324,7 +326,7 @@ class UnifiedAuthController extends Controller
         $deviceToken = $request->input('device_token');
         $result = $this->authService->logout($request->user(), $deviceToken ? (string) $deviceToken : null);
 
-        return response()->json($result, 200);
+        return $this->moduleApiResponse($result, 200);
     }
 
     /**
@@ -332,20 +334,15 @@ class UnifiedAuthController extends Controller
      *
      * POST /api/v1/auth/user-preferences
      */
-    public function updatePreferences(Request $request): JsonResponse
+    public function updatePreferences(UpdateUserPreferencesRequest $request): JsonResponse
     {
-        $request->validate([
-            'locale' => 'nullable|string|in:ar,en',
-            'theme_mode' => 'nullable|string|in:light,dark',
-        ]);
-
         $user = $request->user();
         $result = $this->authService->updateUserPreferences(
             $user,
-            $request->input('locale'),
-            $request->input('theme_mode')
+            $request->validated('locale'),
+            $request->validated('theme_mode')
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 }

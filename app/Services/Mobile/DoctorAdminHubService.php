@@ -1529,7 +1529,7 @@ class DoctorAdminHubService
     public function generateDigitalPrescriptionDocument(
         Clinic $clinic,
         \App\Models\ClinicStaff $doctor,
-        \App\Models\Patient $patient,
+        \Modules\Patient\Models\Patient $patient,
         \Modules\VideoCall\Models\VideoCall $videoCall,
         string $title,
         string $recommendations,
@@ -1689,11 +1689,11 @@ HTML;
         ?\Illuminate\Http\UploadedFile $uploadedFile = null
     ): \Modules\Patient\Models\Prescription {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCall, $data, $staff, $clinic, $uploadedFile) {
-            $patient = $videoCall->patient ?? \App\Models\Patient::where('clinic_id', $clinic->id)->find($videoCall->patient_id);
+            $patient = $videoCall->patient ?? \Modules\Patient\Models\Patient::where('clinic_id', $clinic->id)->find($videoCall->patient_id);
             if (! $patient && $videoCall->patient_id) {
-                $patient = \App\Models\Patient::find($videoCall->patient_id);
+                $patient = \Modules\Patient\Models\Patient::find($videoCall->patient_id);
             }
-            abort_unless($patient instanceof \App\Models\Patient, 422, 'تعذر العثور على سجل المريض المرتبط بالمكالمة.');
+            abort_unless($patient instanceof \Modules\Patient\Models\Patient, 422, 'تعذر العثور على سجل المريض المرتبط بالمكالمة.');
 
             $patientId = $patient->id;
             $clinicId = $clinic->id;

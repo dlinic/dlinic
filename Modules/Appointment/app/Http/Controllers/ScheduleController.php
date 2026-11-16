@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Appointment\Http\Resources\ScheduleResource;
@@ -18,12 +20,15 @@ use Modules\Appointment\Http\Requests\GenerateSlotsRequest;
 use Modules\Appointment\Http\Requests\GetScheduleRequest;
 use Modules\Appointment\Http\Requests\StoreScheduleExceptionRequest;
 use Modules\Appointment\Http\Requests\StoreScheduleRequest;
+use Modules\Appointment\Http\Requests\CalendarDaysRequest;
 use Modules\Appointment\Http\Resources\ScheduleExceptionResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ScheduleController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -65,14 +70,14 @@ class ScheduleController extends Controller
         );
 
         if (!$this->scheduleService->checkBranchClinic($branchId, (int) $user->clinic_id)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
             ], 403);
         }
 
         if ($clinicStaffId && !ClinicStaff::where('id', $clinicStaffId)->where('clinic_id', $user->clinic_id)->exists()) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الطبيب المحدد لا ينتمي لهذه العيادة.',
             ], 403);
@@ -80,7 +85,7 @@ class ScheduleController extends Controller
 
         $result = $this->scheduleService->storeSchedule($branchId, $clinicStaffId, $request->validated('schedules'));
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -100,7 +105,7 @@ class ScheduleController extends Controller
         );
 
         if (!$clinicId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
             ], 403);
@@ -108,7 +113,7 @@ class ScheduleController extends Controller
 
         $schedules = $this->scheduleService->getSchedule($branchId, $clinicStaffId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => ScheduleResource::collection($schedules),
         ]);
@@ -131,14 +136,14 @@ class ScheduleController extends Controller
         );
 
         if (!$this->scheduleService->checkBranchClinic($branchId, (int) $user->clinic_id)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
             ], 403);
         }
 
         if ($clinicStaffId && !ClinicStaff::where('id', $clinicStaffId)->where('clinic_id', $user->clinic_id)->exists()) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الطبيب المحدد لا ينتمي لهذه العيادة.',
             ], 403);
@@ -146,7 +151,7 @@ class ScheduleController extends Controller
 
         $exception = $this->scheduleService->storeException($branchId, $clinicStaffId, $request->validated());
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم حفظ الاستثناء بنجاح.',
             'data'    => new ScheduleExceptionResource($exception),
@@ -170,7 +175,7 @@ class ScheduleController extends Controller
         );
 
         if (!$clinicId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
             ], 403);
@@ -178,7 +183,7 @@ class ScheduleController extends Controller
 
         $exceptions = $this->scheduleService->listExceptions($branchId, $clinicStaffId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => ScheduleExceptionResource::collection($exceptions),
         ]);
@@ -202,7 +207,7 @@ class ScheduleController extends Controller
             ->first();
 
         if (!$exception) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الاستثناء غير موجود أو لا تملك صلاحية حذفه.',
             ], 404);
@@ -210,7 +215,7 @@ class ScheduleController extends Controller
 
         $exception->delete();
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم حذف الاستثناء بنجاح.',
         ]);
@@ -232,14 +237,14 @@ class ScheduleController extends Controller
         );
 
         if (!$clinicStaffId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'لم يتم العثور على طبيب مسجل لهذه العيادة لتوليد المواعيد.',
             ], 422);
         }
 
         if (!$clinicId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
             ], 403);
@@ -250,7 +255,7 @@ class ScheduleController extends Controller
 
         $status = (isset($result['success']) && !$result['success']) ? 422 : 200;
 
-        return response()->json($result, $status);
+        return $this->moduleApiResponse($result, $status);
     }
 
     /**
@@ -258,15 +263,8 @@ class ScheduleController extends Controller
      *
      * GET /api/v1/schedules/calendar-days
      */
-    public function getCalendarDays(Request $request): JsonResponse
+    public function getCalendarDays(CalendarDaysRequest $request): JsonResponse
     {
-        $request->validate([
-            'branch_id'         => ['nullable', 'integer', 'exists:branches,id'],
-            'clinic_staff_id'   => ['nullable', 'integer', 'exists:clinic_staff,id'],
-            'days_count'        => ['nullable', 'integer', 'min:1', 'max:90'],
-            'consultation_type' => ['nullable', 'string', 'in:in_clinic,video_call,online,video'],
-        ]);
-
         $clinicId      = $this->resolveClinicId($request);
         $rawBranchId   = $request->input('branch_id') ?: $request->input('branch');
         $branchId      = (int) ($rawBranchId ?: \Modules\Clinic\Models\Branch::where('clinic_id', $clinicId)->where('status', 'active')->value('id') ?: \Modules\Clinic\Models\Branch::where('clinic_id', $clinicId)->value('id'));
@@ -277,7 +275,7 @@ class ScheduleController extends Controller
         );
 
         if (!$clinicId || !$branchId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الفرع المحدد غير متاح أو لا ينتمي لهذه العيادة.',
             ], 403);
@@ -391,7 +389,7 @@ class ScheduleController extends Controller
             ];
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'             => true,
             'booking_mode'        => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
             'is_time_slot_enabled'=> $isTimeSlotEnabled,

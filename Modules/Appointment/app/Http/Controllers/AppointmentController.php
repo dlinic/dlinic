@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
 use Modules\Appointment\Http\Requests\CancelAppointmentRequest;
@@ -15,12 +17,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Appointment\Http\Requests\CancelDayAppointmentRequest;
 use Modules\Appointment\Http\Requests\RejectAppointmentRequest;
+use Modules\Appointment\Http\Resources\AppointmentPayloadResource;
 
 /**
  * Thin controller — all business logic lives in AppointmentService.
  */
 class AppointmentController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -51,7 +56,7 @@ class AppointmentController extends Controller
 
         $result = $this->appointmentService->bookAppointment($bookingData, $user);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     // -------------------------------------------------------------------------
@@ -87,7 +92,7 @@ class AppointmentController extends Controller
             max(1, min(100, $request->integer('per_page', 15)))
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -105,7 +110,7 @@ class AppointmentController extends Controller
 
         $result = $this->appointmentService->getAppointmentDetails($id, $user);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -118,14 +123,14 @@ class AppointmentController extends Controller
         $user = $request->user();
 
         if (! $user instanceof Patient) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح للمرضى فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح للمرضى فقط.'], 403);
         }
 
         $patient = $this->resolveActingPatient($request, $user);
         $clinicId = $this->resolveActingClinicId($request, $patient);
         $result = $this->appointmentService->getPatientAppointments($patient, $clinicId);
 
-        return response()->json(['success' => true, 'data' => $result]);
+        return $this->respond($request, ['success' => true, 'data' => $result]);
     }
 
     // -------------------------------------------------------------------------
@@ -141,7 +146,7 @@ class AppointmentController extends Controller
     {
         $result = $this->appointmentService->confirmAppointment($id, $request->user());
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -157,7 +162,7 @@ class AppointmentController extends Controller
             $request->validated('reason')
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -169,7 +174,7 @@ class AppointmentController extends Controller
     {
         $result = $this->appointmentService->completeAppointment($id, $request->user());
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -181,7 +186,7 @@ class AppointmentController extends Controller
     {
         $result = $this->appointmentService->markNoShow($id, $request->user());
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -200,7 +205,7 @@ class AppointmentController extends Controller
             (bool) $request->validated('confirmed', false)
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     // -------------------------------------------------------------------------
@@ -220,7 +225,7 @@ class AppointmentController extends Controller
             $request->validated()
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -235,7 +240,7 @@ class AppointmentController extends Controller
             $request->user()
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -251,7 +256,7 @@ class AppointmentController extends Controller
             $request->user()
         );
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -268,7 +273,7 @@ class AppointmentController extends Controller
 
         $channel = (string) $request->input('channel', 'card');
         if (! in_array($channel, ['card', 'wallet', 'moyasar_mada', 'moyasar_applepay', 'moyasar_creditcard', 'moyasar_stcpay', 'moyasar_sadad'], true)) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'status_code' => 422,
                 'message' => 'وسيلة الدفع المحددة غير مدعومة.',
@@ -276,7 +281,7 @@ class AppointmentController extends Controller
         }
         $result = $this->appointmentService->initiatePatientPayment($id, $user, $channel);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -290,7 +295,7 @@ class AppointmentController extends Controller
         $reason = $request->input('reason');
         $result = $this->appointmentService->refundAppointment($id, $request->user(), $refundType, $reason);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -307,7 +312,7 @@ class AppointmentController extends Controller
 
         $appointment = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()->with(['service', 'patient', 'clinic'])->find($id);
         if (! $appointment) {
-            return response()->json(['message' => 'الموعد غير موجود'], 404);
+            return $this->respond($request, ['message' => 'الموعد غير موجود'], 404);
         }
 
         $allowed = match (true) {
@@ -317,7 +322,7 @@ class AppointmentController extends Controller
         };
 
         if (! $allowed) {
-            return response()->json(['message' => 'غير مصرح لك بعرض حالة دفع هذا الموعد.'], 403);
+            return $this->respond($request, ['message' => 'غير مصرح لك بعرض حالة دفع هذا الموعد.'], 403);
         }
 
         $payment = \Modules\Payment\Models\Payment::withoutGlobalScopes()
@@ -326,7 +331,7 @@ class AppointmentController extends Controller
             ->latest()
             ->first();
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'appointment_id' => $appointment->id,
             'booking_code' => $appointment->booking_code,
@@ -346,5 +351,10 @@ class AppointmentController extends Controller
                 'paid_at' => $payment->paid_at?->toIso8601String(),
             ] : null,
         ], 200);
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200): JsonResponse
+    {
+        return $this->moduleApiResponse((new AppointmentPayloadResource($payload))->resolve($request), $status);
     }
 }

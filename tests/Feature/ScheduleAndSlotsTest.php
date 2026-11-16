@@ -15,6 +15,8 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Feature;
 
 class ScheduleAndSlotsTest extends TestCase
 {
@@ -47,6 +49,15 @@ class ScheduleAndSlotsTest extends TestCase
             'slug' => 'al-salam',
             'status' => 'active',
         ]);
+
+        $onlineBooking = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'Online booking', 'description' => 'Test booking feature', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $onlineBooking->id],
+            ['is_enabled' => true, 'is_active' => true, 'price' => 0]
+        );
 
         // Create Branch
         $this->branch = Branch::create([

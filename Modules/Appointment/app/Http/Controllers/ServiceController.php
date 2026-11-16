@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Appointment\Http\Requests\StoreServiceRequest;
@@ -16,6 +18,8 @@ use Illuminate\Http\Request;
 
 class ServiceController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -44,7 +48,7 @@ class ServiceController extends Controller
             $request->input('category_id')
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => $clinicId,
             'count'     => $services->count(),
@@ -74,7 +78,7 @@ class ServiceController extends Controller
             $request->input('category_id')
         );
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => $clinicId,
             'count'     => $services->count(),
@@ -95,14 +99,14 @@ class ServiceController extends Controller
         $result = $this->serviceService->createService($clinicId, $request->validated());
 
         if (!$result['success']) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => $result['message'],
                 'errors'  => $result['errors'] ?? null,
             ], $result['status_code']);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data'    => new ServiceResource($result['service']),
@@ -126,13 +130,13 @@ class ServiceController extends Controller
         $service = $this->serviceService->findService($clinicId, $id);
 
         if (!$service) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الخدمة المطلوبة غير موجودة أو غير مصرح لك بالوصول إليها.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data'    => new ServiceResource($service),
         ]);
@@ -151,14 +155,14 @@ class ServiceController extends Controller
         $result = $this->serviceService->updateService($clinicId, $id, $request->validated());
 
         if (!$result['success']) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => $result['message'],
                 'errors'  => $result['errors'] ?? null,
             ], $result['status_code']);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data'    => new ServiceResource($result['service']),
@@ -178,13 +182,13 @@ class ServiceController extends Controller
         $deleted = $this->serviceService->deleteService($clinicId, $id);
 
         if (!$deleted) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الخدمة المطلوبة غير موجودة أو غير مصرح لك بحذفها.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم حذف الخدمة بنجاح.',
         ]);
@@ -203,7 +207,7 @@ class ServiceController extends Controller
         $service = $this->serviceService->toggleServiceStatus($clinicId, $id);
 
         if (!$service) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'الخدمة المطلوبة غير موجودة أو غير مصرح لك بتعديل حالتها.',
             ], 404);
@@ -211,7 +215,7 @@ class ServiceController extends Controller
 
         $statusText = $service->is_active ? 'تفعيل' : 'تعطيل';
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'message'   => "تم {$statusText} الخدمة بنجاح.",
             'is_active' => $service->is_active,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Clinic\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use App\Services\ActivityLogService;
@@ -13,9 +15,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest;
 use Modules\Clinic\Models\ClinicPolicy;
+use Modules\Clinic\Http\Resources\ClinicApiPayloadResource;
 
 class ClinicPolicyController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected ActivityLogService $activityLogService,
         protected TenantManager $tenantManager
@@ -35,7 +40,7 @@ class ClinicPolicyController extends Controller
         $clinic = $this->resolveClinicFromContext($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على بيانات العيادة.',
             ], 404);
@@ -47,7 +52,7 @@ class ClinicPolicyController extends Controller
         $user = $request->user();
         $canEdit = $this->userCanEdit($user);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم استرجاع الشروط والأحكام بنجاح.',
             'data'    => $this->formatManagementPolicyData($policy, $clinic, $canEdit),
@@ -64,7 +69,7 @@ class ClinicPolicyController extends Controller
         $clinic = $this->resolveClinicFromContext($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على بيانات العيادة.',
             ], 404);
@@ -72,7 +77,7 @@ class ClinicPolicyController extends Controller
 
         $user = $request->user();
         if (!$this->userCanEdit($user)) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام للعيادة.',
             ], 403);
@@ -108,7 +113,7 @@ class ClinicPolicyController extends Controller
 
         $policy->load('updatedBy:id,name,staff_type');
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم تحديث وحفظ الشروط والأحكام للعيادة بنجاح.',
             'data'    => $this->formatManagementPolicyData($policy, $clinic, true),
@@ -125,7 +130,7 @@ class ClinicPolicyController extends Controller
         $clinic = $this->resolveClinicFromContext($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على بيانات العيادة.',
             ], 404);
@@ -137,7 +142,7 @@ class ClinicPolicyController extends Controller
         $user = $request->user();
         $canEdit = $this->userCanEdit($user);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم استرجاع سياسة الخصوصية بنجاح.',
             'data'    => $this->formatManagementPolicyData($policy, $clinic, $canEdit),
@@ -154,7 +159,7 @@ class ClinicPolicyController extends Controller
         $clinic = $this->resolveClinicFromContext($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على بيانات العيادة.',
             ], 404);
@@ -162,7 +167,7 @@ class ClinicPolicyController extends Controller
 
         $user = $request->user();
         if (!$this->userCanEdit($user)) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'ليس لديك صلاحية لإدارة وتعديل سياسة الخصوصية للعيادة.',
             ], 403);
@@ -198,7 +203,7 @@ class ClinicPolicyController extends Controller
 
         $policy->load('updatedBy:id,name,staff_type');
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم تحديث وحفظ سياسة الخصوصية للعيادة بنجاح.',
             'data'    => $this->formatManagementPolicyData($policy, $clinic, true),
@@ -220,7 +225,7 @@ class ClinicPolicyController extends Controller
         $clinic = $this->resolvePublicClinic($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'العيادة غير موجودة أو غير نشطة.',
             ], 404);
@@ -230,7 +235,7 @@ class ClinicPolicyController extends Controller
 
         $policy = ClinicPolicy::getOrCreatePolicy($clinic->id, ClinicPolicy::TYPE_TERMS, $clinic);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم استرجاع الشروط والأحكام بنجاح.',
             'data'    => $this->formatPublicPolicyData($policy, $clinic),
@@ -248,7 +253,7 @@ class ClinicPolicyController extends Controller
         $clinic = $this->resolvePublicClinic($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'العيادة غير موجودة أو غير نشطة.',
             ], 404);
@@ -258,7 +263,7 @@ class ClinicPolicyController extends Controller
 
         $policy = ClinicPolicy::getOrCreatePolicy($clinic->id, ClinicPolicy::TYPE_PRIVACY, $clinic);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم استرجاع سياسة الخصوصية بنجاح.',
             'data'    => $this->formatPublicPolicyData($policy, $clinic),
@@ -291,6 +296,11 @@ class ClinicPolicyController extends Controller
         }
 
         return Clinic::where('status', 'active')->first();
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200): JsonResponse
+    {
+        return $this->moduleApiResponse((new ClinicApiPayloadResource($payload))->resolve($request), $status);
     }
 
     /**
