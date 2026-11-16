@@ -6,10 +6,10 @@ namespace Modules\Chat\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Chat\SendMessageRequest;
-use App\Models\ChatConversation;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Chat\Http\Requests\SendMessageRequest;
+use Modules\Chat\Models\ChatConversation;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -330,7 +330,7 @@ class ChatController extends Controller
         $conversation = ChatConversation::findOrFail($id);
         abort_unless($this->chatService->canAccess($conversation, $user), 403);
 
-        $message = \App\Models\ChatMessage::query()
+        $message = \Modules\Chat\Models\ChatMessage::query()
             ->where('chat_conversation_id', $conversation->id)
             ->whereKey($messageId)
             ->whereIn('type', ['voice', 'attachment', 'video'])

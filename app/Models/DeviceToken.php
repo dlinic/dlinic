@@ -8,4 +8,5 @@ namespace App\Models;
  */
 class DeviceToken extends \Modules\Notification\Models\DeviceToken
 {
+    use \App\Models\Concerns\UsesLegacyFactory;
 }

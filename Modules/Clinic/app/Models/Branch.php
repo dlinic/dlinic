@@ -6,14 +6,19 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
-use App\Models\Appointment;
-use App\Models\Schedule;
+use Modules\Appointment\Models\Appointment;
+use Modules\Appointment\Models\Schedule;
 use Modules\Appointment\Models\ScheduleException;
 use Modules\Appointment\Models\Service;
 use Modules\ClinicVideo\Models\ClinicVideo;
 
 class Branch extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Clinic\Database\Factories\BranchFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'branches';

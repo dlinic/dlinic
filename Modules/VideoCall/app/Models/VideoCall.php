@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\VideoCall\Models;
 
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +14,11 @@ use Modules\Appointment\Models\Appointment;
 
 class VideoCall extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\VideoCall\Database\Factories\VideoCallFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'video_calls';

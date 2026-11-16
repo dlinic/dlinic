@@ -6,8 +6,8 @@ namespace Modules\ClinicVideo\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Http\Requests\Api\VideoCategory\VideoCategoryRequest;
-use App\Services\Clinic\VideoCategoryService;
+use Modules\ClinicVideo\Http\Requests\VideoCategoryRequest;
+use Modules\ClinicVideo\Services\VideoCategoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\ClinicVideo\Http\Resources\VideoCategoryResource;

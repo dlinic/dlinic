@@ -1,0 +1,625 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ClinicVideo\Services;
+
+use Modules\Clinic\Models\Branch;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\ClinicVideo\Models\ClinicVideo;
+use Modules\ClinicVideo\Models\ClinicVideoLike;
+use Modules\ClinicVideo\Models\ClinicVideoSave;
+use Modules\ClinicVideo\Models\ClinicVideoView;
+use Modules\Clinic\Models\Feature;
+use Modules\ClinicVideo\Models\VideoCategory;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Modules\ClinicVideo\Http\Resources\ClinicVideoResource;
+
+class ClinicVideoService
+{
+    public const FEATURE_KEY = 'clinic-stories-video';
+    public const MAX_VIDEOS_PER_WEEK = 3;
+    public const MAX_DURATION_SECONDS = 60;
+    public const EXPIRATION_DAYS = 7;
+    public const MIN_WATCH_SECONDS_FOR_VIEW = 10;
+
+    /**
+     * Check if the clinic-stories-video feature is enabled for the clinic.
+     */
+    public function isFeatureEnabled(int $clinicId): bool
+    {
+        $feature = Feature::where('key', self::FEATURE_KEY)->first();
+        if (! $feature) {
+            return false;
+        }
+
+        return ClinicFeature::where('clinic_id', $clinicId)
+            ->where('feature_id', $feature->id)
+            ->where('is_enabled', true)
+            ->exists();
+    }
+
+    /**
+     * Get active or all videos for a clinic, optionally filtered by branch.
+     */
+    public function listVideos(int $clinicId, ?int $branchId = null, bool $onlyActive = true, ?int $patientId = null): Collection
+    {
+        $query = ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+            ->withPatientInteractions($patientId)
+            ->where('clinic_id', $clinicId);
+
+        if ($branchId) {
+            $query->where(function ($q) use ($branchId) {
+                $q->where('branch_id', $branchId)
+                  ->orWhereNull('branch_id'); // Videos shared with all branches
+            });
+        }
+
+        if ($onlyActive) {
+            $query->active();
+        }
+
+        return $query->latest('uploaded_at')->get();
+    }
+
+    /**
+     * Get video by ID ensuring strict clinic tenant isolation.
+     */
+    public function findVideoForClinic(int $clinicId, int $videoId, ?int $patientId = null): ?ClinicVideo
+    {
+        return ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+            ->withPatientInteractions($patientId)
+            ->where('clinic_id', $clinicId)
+            ->where('id', $videoId)
+            ->first();
+    }
+
+    /**
+     * Get active video for patient ensuring strict clinic tenant isolation.
+     */
+    public function findActiveVideoForPatient(int $clinicId, int $videoId, ?int $patientId = null): ?ClinicVideo
+    {
+        return ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+            ->withPatientInteractions($patientId)
+            ->where('clinic_id', $clinicId)
+            ->where('id', $videoId)
+            ->active()
+            ->first();
+    }
+
+    /**
+     * List categories for clinic.
+     */
+    public function listCategories(int $clinicId): Collection
+    {
+        return VideoCategory::where(function ($q) use ($clinicId) {
+            $q->where('clinic_id', $clinicId)
+              ->orWhereNull('clinic_id');
+        })->orderBy('name')->get();
+    }
+
+    /**
+     * Build grouped videos structure for patient view with tabs, categories, and all_videos.
+     */
+    public function getPatientVideosData(int $clinicId, ?int $patientId = null, mixed $selectedTab = null, ?int $branchId = null): array
+    {
+        // 1. Fetch all active videos for the clinic
+        $allVideos = $this->listVideos($clinicId, $branchId, true, $patientId);
+
+        // 2. Fetch categories for this clinic
+        $categories = $this->listCategories($clinicId);
+
+        // 3. Map categories with their videos
+        $categoryGroups = $categories->map(function ($cat) use ($allVideos) {
+            $catVideos = $allVideos->where('video_category_id', $cat->id)->values();
+            return [
+                'id'           => $cat->id,
+                'name'         => $cat->name,
+                'videos_count' => $catVideos->count(),
+                'videos'       => ClinicVideoResource::collection($catVideos),
+            ];
+        });
+
+        // 4. Construct tabs (All + each category)
+        $tabs = collect([
+            [
+                'id'    => 'all',
+                'name'  => 'الكل',
+                'count' => $allVideos->count(),
+            ],
+        ]);
+
+        foreach ($categoryGroups as $cg) {
+            $tabs->push([
+                'id'    => (string) $cg['id'],
+                'name'  => $cg['name'],
+                'count' => $cg['videos_count'],
+            ]);
+        }
+
+        // 5. Determine filtered videos based on requested tab/category
+        $selectedVideos = $allVideos;
+        $activeTab = $selectedTab && $selectedTab !== 'all' ? (string) $selectedTab : 'all';
+
+        if ($activeTab !== 'all') {
+            $catId = (int) $activeTab;
+            $selectedVideos = $allVideos->where('video_category_id', $catId)->values();
+            $categoryGroups = $categoryGroups->where('id', $catId)->values();
+        }
+
+        $result = [
+            'active_tab' => $activeTab,
+            'tabs'       => $tabs->values(),
+            'categories' => $categoryGroups->values(),
+            'videos'     => ClinicVideoResource::collection($selectedVideos),
+        ];
+
+        if ($activeTab === 'all') {
+            $result['all_videos'] = ClinicVideoResource::collection($allVideos);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Toggle Like for a patient on a video.
+     */
+    public function toggleLike(int $clinicId, int $videoId, int $patientId): array
+    {
+        $video = $this->findActiveVideoForPatient($clinicId, $videoId, $patientId);
+
+        if (! $video) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
+            ];
+        }
+
+        $existingLike = ClinicVideoLike::where('clinic_video_id', $videoId)
+            ->where('patient_id', $patientId)
+            ->first();
+
+        if ($existingLike) {
+            $existingLike->delete();
+            $video->decrement('likes_count');
+            $isLiked = false;
+            $message = 'تم إلغاء الإعجاب بالفيديو.';
+        } else {
+            ClinicVideoLike::create([
+                'clinic_id'       => $clinicId,
+                'clinic_video_id' => $videoId,
+                'patient_id'      => $patientId,
+            ]);
+            $video->increment('likes_count');
+            $isLiked = true;
+            $message = 'تم تسجيل الإعجاب بالفيديو بنجاح.';
+        }
+
+        $freshVideo = $video->fresh();
+        $likesCount = max(0, (int) $freshVideo->likes_count);
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => $message,
+            'data'        => [
+                'video_id'    => $video->id,
+                'is_liked'    => $isLiked,
+                'likes_count' => $likesCount,
+            ],
+        ];
+    }
+
+    /**
+     * Toggle Save (Bookmark) for a patient on a video.
+     */
+    public function toggleSave(int $clinicId, int $videoId, int $patientId): array
+    {
+        $video = $this->findActiveVideoForPatient($clinicId, $videoId, $patientId);
+
+        if (! $video) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
+            ];
+        }
+
+        $existingSave = ClinicVideoSave::where('clinic_video_id', $videoId)
+            ->where('patient_id', $patientId)
+            ->first();
+
+        if ($existingSave) {
+            $existingSave->delete();
+            $video->decrement('saves_count');
+            $isSaved = false;
+            $message = 'تمت إزالة الفيديو من قائمة المحفوظات.';
+        } else {
+            ClinicVideoSave::create([
+                'clinic_id'       => $clinicId,
+                'clinic_video_id' => $videoId,
+                'patient_id'      => $patientId,
+            ]);
+            $video->increment('saves_count');
+            $isSaved = true;
+            $message = 'تم حفظ الفيديو في القائمة بنجاح.';
+        }
+
+        $freshVideo = $video->fresh();
+        $savesCount = max(0, (int) $freshVideo->saves_count);
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => $message,
+            'data'        => [
+                'video_id'    => $video->id,
+                'is_saved'    => $isSaved,
+                'saves_count' => $savesCount,
+            ],
+        ];
+    }
+
+    /**
+     * Record video view with >= 10 seconds condition.
+     */
+    public function recordView(
+        int $clinicId,
+        int $videoId,
+        ?int $patientId,
+        int $secondsWatched,
+        ?string $ip = null,
+        ?string $userAgent = null
+    ): array {
+        $video = $this->findActiveVideoForPatient($clinicId, $videoId, $patientId);
+
+        if (! $video) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
+            ];
+        }
+
+        $isCounted = $secondsWatched >= self::MIN_WATCH_SECONDS_FOR_VIEW;
+
+        ClinicVideoView::create([
+            'clinic_id'       => $clinicId,
+            'clinic_video_id' => $videoId,
+            'patient_id'      => $patientId,
+            'seconds_watched' => $secondsWatched,
+            'counted'         => $isCounted,
+            'ip_address'      => $ip,
+            'user_agent'      => $userAgent,
+        ]);
+
+        if ($isCounted) {
+            $video->increment('views_count');
+            $freshViews = (int) $video->fresh()->views_count;
+            return [
+                'success'     => true,
+                'status_code' => 200,
+                'counted'     => true,
+                'message'     => 'تم احتساب المشاهدة بنجاح.',
+                'data'        => [
+                    'video_id'        => $video->id,
+                    'counted'         => true,
+                    'seconds_watched' => $secondsWatched,
+                    'views_count'     => $freshViews,
+                ],
+            ];
+        }
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'counted'     => false,
+            'message'     => 'لم يتم احتساب المشاهدة لأن مدة المشاهدة أقل من 10 ثوانٍ.',
+            'data'        => [
+                'video_id'        => $video->id,
+                'counted'         => false,
+                'seconds_watched' => $secondsWatched,
+                'views_count'     => (int) $video->views_count,
+            ],
+        ];
+    }
+
+    /**
+     * Get saved videos for patient.
+     */
+    public function listSavedVideos(int $clinicId, int $patientId): Collection
+    {
+        return ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+            ->withPatientInteractions($patientId)
+            ->where('clinic_id', $clinicId)
+            ->whereHas('saves', function ($q) use ($patientId) {
+                $q->where('patient_id', $patientId);
+            })
+            ->active()
+            ->latest('uploaded_at')
+            ->get();
+    }
+
+    /**
+     * Count videos uploaded in the rolling 7-day window.
+     */
+    public function getRecentUploadsCount(int $clinicId): int
+    {
+        return ClinicVideo::where('clinic_id', $clinicId)
+            ->where('uploaded_at', '>=', now()->subDays(self::EXPIRATION_DAYS))
+            ->count();
+    }
+
+    /**
+     * Check whether the clinic can upload more videos within the 7-day quota.
+     */
+    public function canUpload(int $clinicId): bool
+    {
+        return $this->getRecentUploadsCount($clinicId) < self::MAX_VIDEOS_PER_WEEK;
+    }
+
+    /**
+     * Upload and store a new clinic video with all business validations.
+     *
+     * @param  array{branch_id?: ?int, video_category_id?: ?int, title?: ?string, hashtags?: mixed, description?: ?string, duration_seconds?: ?int}  $data
+     */
+    public function storeVideo(int $clinicId, array $data, UploadedFile $file): array
+    {
+        // 1. Check feature flag
+        if (! $this->isFeatureEnabled($clinicId)) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'ميزة الفيديوهات التعريفية القصيرة غير مفعّلة لهذه العيادة.',
+            ];
+        }
+
+        // 2. Check 3-videos-per-7-days quota
+        $recentCount = $this->getRecentUploadsCount($clinicId);
+        if ($recentCount >= self::MAX_VIDEOS_PER_WEEK) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'تم الوصول إلى الحد الأقصى المسموح به (3 فيديوهات خلال 7 أيام) للعيادة.',
+                'quota'       => [
+                    'used'  => $recentCount,
+                    'limit' => self::MAX_VIDEOS_PER_WEEK,
+                ],
+            ];
+        }
+
+        // 3. Verify branch belongs to this clinic if provided
+        $branchId = ! empty($data['branch_id']) ? (int) $data['branch_id'] : null;
+        if ($branchId) {
+            $branchExists = Branch::where('clinic_id', $clinicId)->where('id', $branchId)->exists();
+            if (! $branchExists) {
+                return [
+                    'success'     => false,
+                    'status_code' => 422,
+                    'message'     => 'الفرع المحدد غير موجود أو لا ينتمي إلى هذه العيادة.',
+                ];
+            }
+        }
+
+        // 4. Verify video category belongs to this clinic if provided
+        $videoCategoryId = ! empty($data['video_category_id']) ? (int) $data['video_category_id'] : null;
+        if ($videoCategoryId) {
+            $categoryExists = VideoCategory::where(function ($q) use ($clinicId) {
+                $q->where('clinic_id', $clinicId)->orWhereNull('clinic_id');
+            })->where('id', $videoCategoryId)->exists();
+
+            if (! $categoryExists) {
+                return [
+                    'success'     => false,
+                    'status_code' => 422,
+                    'message'     => 'تصنيف الفيديو المحدد غير موجود أو لا ينتمي إلى هذه العيادة.',
+                ];
+            }
+        }
+
+        // 5. Inspect / validate video duration (max 60 seconds)
+        $durationSeconds = isset($data['duration_seconds']) ? (int) $data['duration_seconds'] : null;
+        $detectedDuration = $this->detectDurationInSeconds($file);
+
+        if ($detectedDuration !== null && $detectedDuration > self::MAX_DURATION_SECONDS) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => "مدة الفيديو ({$detectedDuration} ثانية) تتجاوز الحد الأقصى المسموح به (60 ثانية).",
+            ];
+        }
+
+        if ($durationSeconds !== null && $durationSeconds > self::MAX_DURATION_SECONDS) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'مدة الفيديو يجب ألا تتجاوز 60 ثانية.',
+            ];
+        }
+
+        $finalDuration = $durationSeconds ?? $detectedDuration ?? 1;
+
+        // 6. Store file on public disk under clinic directory
+        $storageFolder = "clinic_videos/{$clinicId}";
+        $storedPath = $file->store($storageFolder, 'public');
+
+        if (! $storedPath) {
+            return [
+                'success'     => false,
+                'status_code' => 500,
+                'message'     => 'فشل رفع ملف الفيديو إلى وحدة التخزين.',
+            ];
+        }
+
+        // 7. Calculate uploaded_at and expires_at (uploaded_at + 7 days)
+        $uploadedAt = now();
+        $expiresAt  = $uploadedAt->copy()->addDays(self::EXPIRATION_DAYS);
+
+        // 8. Save to database
+        $clinicVideo = ClinicVideo::create([
+            'clinic_id'         => $clinicId,
+            'branch_id'         => $branchId,
+            'video_category_id' => $videoCategoryId,
+            'title'             => $data['title'] ?? null,
+            'description'       => $data['description'] ?? null,
+            'hashtags'          => $data['hashtags'] ?? [],
+            'video_path'        => $storedPath,
+            'duration_seconds'  => $finalDuration,
+            'views_count'       => 0,
+            'likes_count'       => 0,
+            'saves_count'       => 0,
+            'uploaded_at'       => $uploadedAt,
+            'expires_at'        => $expiresAt,
+        ]);
+
+        $clinicVideo->load(['branch:id,name,phone', 'category:id,name']);
+
+        return [
+            'success'     => true,
+            'status_code' => 201,
+            'message'     => 'تم رفع وحفظ فيديو العيادة بنجاح.',
+            'data'        => $clinicVideo,
+            'quota'       => [
+                'used'      => $recentCount + 1,
+                'limit'     => self::MAX_VIDEOS_PER_WEEK,
+                'remaining' => max(0, self::MAX_VIDEOS_PER_WEEK - ($recentCount + 1)),
+            ],
+        ];
+    }
+
+    /**
+     * Delete video manually, enforcing clinic isolation and storage cleanup.
+     */
+    public function deleteVideo(int $clinicId, int $videoId): array
+    {
+        $video = $this->findVideoForClinic($clinicId, $videoId);
+
+        if (! $video) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الفيديو المطلوب غير موجود أو غير تابع لهذه العيادة.',
+            ];
+        }
+
+        // Delete from storage
+        if ($video->video_path && Storage::disk('public')->exists($video->video_path)) {
+            Storage::disk('public')->delete($video->video_path);
+        }
+
+        $video->delete();
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم حذف الفيديو بنجاح.',
+        ];
+    }
+
+    /**
+     * Daily Cron Job Handler: Delete expired videos with retry mechanism on storage failure.
+     *
+     * @return array{deleted: int, failed: int, total: int}
+     */
+    public function deleteExpiredVideos(): array
+    {
+        $expiredVideos = ClinicVideo::where('expires_at', '<=', now())->get();
+        $deletedCount = 0;
+        $failedCount = 0;
+
+        foreach ($expiredVideos as $video) {
+            $deletedFromStorage = false;
+
+            // Retry up to 3 times if file deletion from storage fails
+            for ($attempt = 1; $attempt <= 3; $attempt++) {
+                if (empty($video->video_path) || ! Storage::disk('public')->exists($video->video_path)) {
+                    $deletedFromStorage = true;
+                    break;
+                }
+
+                if (Storage::disk('public')->delete($video->video_path)) {
+                    $deletedFromStorage = true;
+                    break;
+                }
+
+                usleep(100000); // Wait 100ms before retrying
+            }
+
+            if ($deletedFromStorage) {
+                $video->delete();
+                $deletedCount++;
+            } else {
+                Log::warning("ClinicVideoService: Failed to delete expired video file from storage after 3 attempts: [ID: {$video->id}, Path: {$video->video_path}]");
+                $failedCount++;
+            }
+        }
+
+        return [
+            'deleted' => $deletedCount,
+            'failed'  => $failedCount,
+            'total'   => $expiredVideos->count(),
+        ];
+    }
+
+    /**
+     * Lightweight binary parser for MP4/MOV ISO files to extract movie header (mvhd) duration.
+     */
+    public function detectDurationInSeconds(UploadedFile $file): ?int
+    {
+        $path = $file->getRealPath();
+        if (! $path || ! file_exists($path)) {
+            return null;
+        }
+
+        $handle = @fopen($path, 'rb');
+        if (! $handle) {
+            return null;
+        }
+
+        // Read up to 2MB to find mvhd box
+        $buffer = @fread($handle, 2 * 1024 * 1024);
+        @fclose($handle);
+
+        if (! $buffer) {
+            return null;
+        }
+
+        $pos = strpos($buffer, 'mvhd');
+        if ($pos === false || strlen($buffer) < $pos + 28) {
+            return null;
+        }
+
+        $offset = $pos + 4; // Skip 'mvhd' tag
+        $version = ord($buffer[$offset]); // 1 byte version
+
+        if ($version === 0 && strlen($buffer) >= $offset + 20) {
+            // Version 0: 1 byte ver, 3 bytes flags, 4 bytes ctime, 4 bytes mtime, 4 bytes timescale, 4 bytes duration
+            $timescaleData = substr($buffer, $offset + 12, 4);
+            $durationData  = substr($buffer, $offset + 16, 4);
+
+            $timescale = unpack('N', $timescaleData)[1] ?? 0;
+            $duration  = unpack('N', $durationData)[1] ?? 0;
+
+            if ($timescale > 0) {
+                return (int) round($duration / $timescale);
+            }
+        } elseif ($version === 1 && strlen($buffer) >= $offset + 32) {
+            // Version 1: 1 byte ver, 3 bytes flags, 8 bytes ctime, 8 bytes mtime, 4 bytes timescale, 8 bytes duration
+            $timescaleData = substr($buffer, $offset + 20, 4);
+            $durationData  = substr($buffer, $offset + 24, 8);
+
+            $timescale = unpack('N', $timescaleData)[1] ?? 0;
+            $duration  = unpack('J', $durationData)[1] ?? 0;
+
+            if ($timescale > 0) {
+                return (int) round($duration / $timescale);
+            }
+        }
+
+        return null;
+    }
+}

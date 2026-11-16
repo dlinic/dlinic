@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+
+Route::post('v1/telemetry/crash', [\Modules\Clinic\Http\Controllers\ClinicAppConfigController::class, 'reportCrash'])->name('api.v1.telemetry.crash');
+Route::get('v1/app/version-check', [\Modules\Clinic\Http\Controllers\AppVersionCheckController::class, 'check'])->name('api.v1.app.version-check');
 use Modules\Clinic\Http\Controllers\BranchController;
 use Modules\Clinic\Http\Controllers\ClinicAppConfigController;
 use Modules\Clinic\Http\Controllers\ClinicAppointmentSettingController;

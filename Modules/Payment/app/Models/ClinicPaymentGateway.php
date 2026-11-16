@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Payment\Models;
 
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\ClinicStaff;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

@@ -9,7 +9,7 @@ use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Appointment\Http\Requests\StoreServiceRequest;
 use Modules\Appointment\Http\Requests\UpdateServiceRequest;
 use Modules\Appointment\Http\Resources\ServiceResource;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use Modules\Appointment\Services\ServiceManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

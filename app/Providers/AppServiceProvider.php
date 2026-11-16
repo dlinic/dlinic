@@ -3,21 +3,27 @@
 namespace App\Providers;
 
 use App\Models\Clinic;
-use App\Models\ClinicApp;
-use App\Models\ClinicBilling;
-use App\Models\ClinicFeature;
-use App\Models\Package;
-use App\Models\Specialty;
-use App\Observers\ClinicAppObserver;
-use App\Observers\ClinicBillingObserver;
-use App\Observers\ClinicFeatureObserver;
-use App\Observers\ClinicObserver;
-use App\Observers\PackageObserver;
-use App\Observers\SpecialtyObserver;
+use App\Models\ClinicApp as LegacyClinicApp;
+use App\Models\ClinicBilling as LegacyClinicBilling;
+use App\Models\ClinicFeature as LegacyClinicFeature;
+use App\Models\Package as LegacyPackage;
+use App\Models\Specialty as LegacySpecialty;
+use Modules\Clinic\Observers\ClinicAppObserver;
+use Modules\Payment\Observers\ClinicBillingObserver;
+use Modules\Clinic\Observers\ClinicFeatureObserver;
+use Modules\Clinic\Observers\ClinicObserver;
+use Modules\Clinic\Observers\PackageObserver;
+use Modules\Clinic\Observers\SpecialtyObserver;
+use Modules\Clinic\Models\ClinicApp as ModularClinicApp;
+use Modules\Payment\Models\ClinicBilling as ModularClinicBilling;
+use Modules\Clinic\Models\ClinicFeature as ModularClinicFeature;
+use Modules\Clinic\Models\Package as ModularPackage;
+use Modules\Clinic\Models\Specialty as ModularSpecialty;
 use App\Support\PhoneNormalizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Artisan;
@@ -42,13 +48,24 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFour();
 
+        // Preserve existing polymorphic type values while module models use their canonical namespaces.
+        Relation::morphMap([
+            \App\Models\Patient::class => \Modules\Patient\Models\Patient::class,
+            \App\Models\ClinicStaff::class => \Modules\Clinic\Models\ClinicStaff::class,
+        ]);
+
         // Register Model Observers for Cache Invalidation
         Clinic::observe(ClinicObserver::class);
-        ClinicFeature::observe(ClinicFeatureObserver::class);
-        ClinicApp::observe(ClinicAppObserver::class);
-        ClinicBilling::observe(ClinicBillingObserver::class);
-        Package::observe(PackageObserver::class);
-        Specialty::observe(SpecialtyObserver::class);
+        ModularClinicFeature::observe(ClinicFeatureObserver::class);
+        ModularClinicApp::observe(ClinicAppObserver::class);
+        ModularClinicBilling::observe(ClinicBillingObserver::class);
+        ModularPackage::observe(PackageObserver::class);
+        ModularSpecialty::observe(SpecialtyObserver::class);
+        LegacyClinicFeature::observe(ClinicFeatureObserver::class);
+        LegacyClinicApp::observe(ClinicAppObserver::class);
+        LegacyClinicBilling::observe(ClinicBillingObserver::class);
+        LegacyPackage::observe(PackageObserver::class);
+        LegacySpecialty::observe(SpecialtyObserver::class);
 
         // Auto-seed for mobile SQLite app if database has patients table but no patients
         if (! app()->runningUnitTests() && config('database.default') === 'sqlite') {

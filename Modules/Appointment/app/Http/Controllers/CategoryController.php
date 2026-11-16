@@ -10,7 +10,7 @@ use Modules\Appointment\Http\Requests\StoreCategoryRequest;
 use Modules\Appointment\Http\Requests\UpdateCategoryRequest;
 use Modules\Appointment\Http\Resources\CategoryResource;
 use Modules\Appointment\Http\Resources\ServiceResource;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use Modules\Appointment\Services\CategoryManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

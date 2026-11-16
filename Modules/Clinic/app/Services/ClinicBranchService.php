@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Clinic\Services;
 
-use App\Models\Branch;
+use Modules\Clinic\Models\Branch;
 use App\Models\Clinic;
-use App\Models\Schedule;
+use Modules\Appointment\Models\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -143,12 +143,12 @@ class ClinicBranchService
         ]);
 
         // Attach creator to the new branch if they are clinic staff
-        if ($user && ($user instanceof \App\Models\ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff)) {
+        if ($user && ($user instanceof \Modules\Clinic\Models\ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff)) {
             $branch->staff()->syncWithoutDetaching([$user->id]);
         }
 
         // Always attach the clinic's doctor(s) to the new branch
-        $doctorIds = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+        $doctorIds = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinicId)
             ->where('staff_type', 'doctor')
             ->pluck('id')
             ->toArray();
@@ -177,7 +177,7 @@ class ClinicBranchService
             ->get();
 
         if ($doctorId === null) {
-            $doctorStaff = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+            $doctorStaff = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinicId)
                 ->where('staff_type', 'doctor')
                 ->first();
             $doctorId = $doctorStaff?->id;
@@ -277,7 +277,7 @@ class ClinicBranchService
         }
 
         if ($doctorId === null) {
-            $doctorStaff = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+            $doctorStaff = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinicId)
                 ->where('staff_type', 'doctor')
                 ->first();
             $doctorId = $doctorStaff?->id;

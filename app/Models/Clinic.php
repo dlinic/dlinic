@@ -3,8 +3,12 @@
 namespace App\Models;
 
 use App\Traits\BelongsToCentral;
-use App\Models\ClinicFeature;
-use App\Models\Feature;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Feature;
+use Modules\Payment\Models\ClinicBilling;
+use Modules\Clinic\Models\Package;
+use Modules\Clinic\Models\Specialty;
+use Modules\Appointment\Models\ClinicCoupon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;

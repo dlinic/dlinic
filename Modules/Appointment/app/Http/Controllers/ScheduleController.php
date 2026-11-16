@@ -6,13 +6,13 @@ namespace Modules\Appointment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Http\Resources\Api\ScheduleResource;
-use App\Models\ClinicAppointmentSetting;
-use App\Models\ClinicStaff;
-use App\Models\Schedule;
-use App\Models\ScheduleException;
-use App\Services\Schedule\ScheduleManagementService;
-use App\Services\Schedule\SlotGenerationService;
+use Modules\Appointment\Http\Resources\ScheduleResource;
+use Modules\Appointment\Models\ClinicAppointmentSetting;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Appointment\Models\Schedule;
+use Modules\Appointment\Models\ScheduleException;
+use Modules\Appointment\Services\ScheduleManagementService;
+use Modules\Appointment\Services\SlotGenerationService;
 use Carbon\Carbon;
 use Modules\Appointment\Http\Requests\GenerateSlotsRequest;
 use Modules\Appointment\Http\Requests\GetScheduleRequest;
@@ -269,7 +269,7 @@ class ScheduleController extends Controller
 
         $clinicId      = $this->resolveClinicId($request);
         $rawBranchId   = $request->input('branch_id') ?: $request->input('branch');
-        $branchId      = (int) ($rawBranchId ?: \App\Models\Branch::where('clinic_id', $clinicId)->where('status', 'active')->value('id') ?: \App\Models\Branch::where('clinic_id', $clinicId)->value('id'));
+        $branchId      = (int) ($rawBranchId ?: \Modules\Clinic\Models\Branch::where('clinic_id', $clinicId)->where('status', 'active')->value('id') ?: \Modules\Clinic\Models\Branch::where('clinic_id', $clinicId)->value('id'));
         $clinicStaffId = $this->scheduleService->resolveDoctorStaffId(
             $request->user(), 
             (int) $clinicId, 

@@ -6,9 +6,9 @@ namespace Modules\Patient\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Models\Patient;
-use App\Models\ClinicStaff;
-use App\Services\Patient\LabReportService;
+use Modules\Patient\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Services\LabReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Patient\Http\Requests\UploadLabReportRequest;
@@ -116,7 +116,7 @@ class PatientLabReportController extends Controller
     public function upload(UploadLabReportRequest $request): JsonResponse
     {
         $actingUser = $request->user();
-        if ($actingUser instanceof \App\Models\ClinicStaff
+        if ($actingUser instanceof \Modules\Clinic\Models\ClinicStaff
             && $actingUser->staff_type !== 'doctor'
             && ! ($actingUser->role?->permissions()
                 ->whereIn('key', ['manage_patients', 'manage_prescriptions'])
@@ -140,10 +140,10 @@ class PatientLabReportController extends Controller
         }
 
         $data = $request->validated();
-        $data['doctor_id'] = $actingUser instanceof \App\Models\ClinicStaff && $actingUser->staff_type === 'doctor'
+        $data['doctor_id'] = $actingUser instanceof \Modules\Clinic\Models\ClinicStaff && $actingUser->staff_type === 'doctor'
             ? $actingUser->id
             : null;
-        $data['source'] = $actingUser instanceof \App\Models\ClinicStaff
+        $data['source'] = $actingUser instanceof \Modules\Clinic\Models\ClinicStaff
             ? ($actingUser->staff_type === 'doctor' ? 'doctor_issued' : 'staff_upload')
             : 'patient_upload';
 

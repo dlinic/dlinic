@@ -29,7 +29,7 @@ class StaffQaController extends Controller
     protected function authorizeStaff(Request $request): ?JsonResponse
     {
         $user = $request->user();
-        if (!$user || !$user instanceof \App\Models\ClinicStaff) {
+        if (!$user || !$user instanceof \Modules\Clinic\Models\ClinicStaff) {
             return response()->json([
                 'success' => false,
                 'message' => 'غير مصرح بهذا الإجراء. هذا المسار مخصص للطاقم الطبي فقط.',

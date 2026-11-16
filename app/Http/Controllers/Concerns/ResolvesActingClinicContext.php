@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Concerns;
 
-use App\Models\ClinicStaff;
-use App\Models\Patient;
 use Illuminate\Http\Request;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 
 /**
  * ResolvesActingClinicContext

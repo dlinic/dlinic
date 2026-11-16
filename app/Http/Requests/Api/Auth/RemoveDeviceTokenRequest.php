@@ -2,26 +2,6 @@
 
 namespace App\Http\Requests\Api\Auth;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class RemoveDeviceTokenRequest extends FormRequest
+class RemoveDeviceTokenRequest extends \Modules\Auth\Http\Requests\RemoveDeviceTokenRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    public function rules(): array
-    {
-        return [
-            'device_token' => 'required|string|max:512',
-        ];
-    }
-
-    public function messages(): array
-    {
-        return [
-            'device_token.required' => 'توكن الجهاز مطلوب لحذفه.',
-        ];
-    }
 }

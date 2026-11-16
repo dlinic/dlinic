@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Modules\VideoCall\Services;
 
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
-use App\Services\OtpSenderService;
-use App\Services\Payment\PaymobService;
-use App\Services\PushNotificationService;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
+use Modules\Auth\Services\OtpSenderService;
+use Modules\Payment\Services\PaymobService;
+use Modules\Notification\Services\PushNotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Modules\VideoCall\Models\VideoCall;

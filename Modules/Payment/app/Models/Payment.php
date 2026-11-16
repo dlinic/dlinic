@@ -6,11 +6,16 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
-use App\Models\Appointment;
-use App\Models\Patient;
+use Modules\Appointment\Models\Appointment;
+use Modules\Patient\Models\Patient;
 
 class Payment extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Payment\Database\Factories\PaymentFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'payments';

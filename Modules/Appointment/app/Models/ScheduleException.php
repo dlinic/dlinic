@@ -2,14 +2,19 @@
 
 namespace Modules\Appointment\Models;
 
-use App\Models\Branch;
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\Branch;
+use Modules\Clinic\Models\ClinicStaff;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\BelongsToTenant;
 
 class ScheduleException extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Appointment\Database\Factories\ScheduleExceptionFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'schedule_exceptions';

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Services;
 
-use App\Models\Appointment;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
-use App\Models\Schedule;
-use App\Models\ScheduleException;
-use App\Models\ClinicAppointmentSetting;
-use App\Services\PushNotificationService;
+use Modules\Appointment\Models\Appointment;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
+use Modules\Appointment\Models\Schedule;
+use Modules\Appointment\Models\ScheduleException;
+use Modules\Appointment\Models\ClinicAppointmentSetting;
+use Modules\Notification\Services\PushNotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -849,7 +849,7 @@ class QueueService
 
         $branchId = isset($data['branch_id']) ? (int)$data['branch_id'] : ($staff->branch_id ?? null);
         if (!$branchId) {
-            $branch = \App\Models\Branch::where('clinic_id', $clinicId)->first();
+            $branch = \Modules\Clinic\Models\Branch::where('clinic_id', $clinicId)->first();
             $branchId = $branch?->id;
         }
 
@@ -866,7 +866,7 @@ class QueueService
 
         $serviceId = isset($data['service_id']) ? (int)$data['service_id'] : null;
         if (!$serviceId) {
-            $service = \App\Models\Service::where('clinic_id', $clinicId)->first();
+            $service = \Modules\Appointment\Models\Service::where('clinic_id', $clinicId)->first();
             $serviceId = $service?->id;
         }
 

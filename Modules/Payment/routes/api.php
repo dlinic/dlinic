@@ -48,7 +48,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Staff: Mark an appointment as Paid Cash at clinic reception
     Route::middleware('staff.permission:manage_appointments')->group(function () {
         Route::post('/v1/appointments/{id}/mark-paid-cash', function (Request $request, int $id) {
-            $result = app(\App\Services\Booking\AppointmentService::class)
+            $result = app(\Modules\Appointment\Services\AppointmentService::class)
                 ->markPaidCash($id, $request->user());
 
             return response()->json($result, $result['status_code'] ?? 200);

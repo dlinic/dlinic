@@ -6,8 +6,8 @@ namespace Modules\ClinicVideo\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Http\Requests\Api\Story\StoreStoryRequest;
-use App\Services\Clinic\StoryService;
+use Modules\ClinicVideo\Http\Requests\StoreStoryRequest;
+use Modules\ClinicVideo\Services\StoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\ClinicVideo\Http\Resources\StoryResource;

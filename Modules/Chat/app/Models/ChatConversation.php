@@ -2,8 +2,8 @@
 
 namespace Modules\Chat\Models;
 
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use App\Models\Clinic;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,6 +12,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class ChatConversation extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Chat\Database\Factories\ChatConversationFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'chat_conversations';

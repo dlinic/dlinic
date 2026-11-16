@@ -6,9 +6,9 @@ namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
-use App\Models\ClinicApp;
-use App\Models\ClinicAppCrashLog;
-use App\Services\Admin\ClinicFeatureService;
+use Modules\Clinic\Models\ClinicApp;
+use Modules\Clinic\Models\ClinicAppCrashLog;
+use Modules\Clinic\Services\ClinicFeatureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -165,9 +165,9 @@ class ClinicAppConfigController extends Controller
             $userName = $authUser->name ?? null;
             $userPhone = $authUser->phone ?? null;
             if (! $userType) {
-                if ($authUser instanceof \App\Models\ClinicStaff || $authUser instanceof \Modules\Clinic\Models\ClinicStaff) {
+                if ($authUser instanceof \Modules\Clinic\Models\ClinicStaff || $authUser instanceof \Modules\Clinic\Models\ClinicStaff) {
                     $userType = 'doctor';
-                } elseif ($authUser instanceof \App\Models\Patient) {
+                } elseif ($authUser instanceof \Modules\Patient\Models\Patient) {
                     $userType = 'patient';
                 } else {
                     $userType = 'staff';

@@ -60,7 +60,7 @@ class TenantCreateDatabaseCommand extends Command
 
             $this->call('migrate', [
                 '--database' => 'tenant',
-                '--path'     => 'database/migrations/tenant',
+                '--path'     => $tenantManager->getTenantMigrationPaths(),
                 '--force'    => true,
             ]);
 

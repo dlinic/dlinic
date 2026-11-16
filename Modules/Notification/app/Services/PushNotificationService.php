@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Notification\Services;
 
-use App\Models\Appointment;
-use App\Models\Branch;
-use App\Models\ChatConversation;
-use App\Models\ChatMessage;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Appointment\Models\Appointment;
+use Modules\Clinic\Models\Branch;
+use Modules\Chat\Models\ChatConversation;
+use Modules\Chat\Models\ChatMessage;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -349,7 +349,7 @@ class PushNotificationService
      */
     public function getUserTokens(Model $user): array
     {
-        return DeviceToken::where('tokenable_type', get_class($user))
+        return DeviceToken::where('tokenable_type', $user->getMorphClass())
             ->where('tokenable_id', $user->getKey())
             ->pluck('token')
             ->toArray();
@@ -417,7 +417,10 @@ class PushNotificationService
             return [];
         }
 
-        return DeviceToken::where('tokenable_type', ClinicStaff::class)
+        return DeviceToken::whereIn('tokenable_type', [
+            \App\Models\ClinicStaff::class,
+            ClinicStaff::class,
+        ])
             ->whereIn('tokenable_id', $staffIds)
             ->pluck('token')
             ->toArray();
@@ -645,9 +648,9 @@ class PushNotificationService
 
         // Dynamic template integration
         try {
-            if (class_exists(\App\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
                 $triggerKey = $hoursAhead <= 3 ? 'appointment_reminder_2h' : 'appointment_reminder_24h';
-                $template = \App\Models\PushNotificationTemplate::where('trigger_key', $triggerKey)->where('is_active', true)->first();
+                $template = \Modules\Notification\Models\PushNotificationTemplate::where('trigger_key', $triggerKey)->where('is_active', true)->first();
                 if ($template) {
                     $rendered = $template->render([
                         'clinic_name'  => $clinicName,
@@ -829,8 +832,8 @@ class PushNotificationService
 
         // Dynamic template check
         try {
-            if (class_exists(\App\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
-                $template = \App\Models\PushNotificationTemplate::where('trigger_key', 'queue_turn_progress')->where('is_active', true)->first();
+            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+                $template = \Modules\Notification\Models\PushNotificationTemplate::where('trigger_key', 'queue_turn_progress')->where('is_active', true)->first();
                 if ($template) {
                     $rendered = $template->render([
                         'clinic_name'  => $clinicName,
@@ -1137,7 +1140,7 @@ class PushNotificationService
         return DeviceToken::updateOrCreate(
             ['token' => $token],
             [
-                'tokenable_type' => get_class($user),
+                'tokenable_type' => $user->getMorphClass(),
                 'tokenable_id' => $user->getKey(),
                 'platform' => $platform ?: 'android',
             ]
@@ -1150,7 +1153,7 @@ class PushNotificationService
     public function removeDeviceToken(Model $user, string $token): bool
     {
         return (bool) DeviceToken::where('token', $token)
-            ->where('tokenable_type', get_class($user))
+            ->where('tokenable_type', $user->getMorphClass())
             ->where('tokenable_id', $user->getKey())
             ->delete();
     }

@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class ChatMessage extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Chat\Database\Factories\ChatMessageFactory::new();
+    }
+
     use HasFactory;
 
     protected $table = 'chat_messages';

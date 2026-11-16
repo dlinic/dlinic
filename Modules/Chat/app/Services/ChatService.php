@@ -6,11 +6,11 @@ namespace Modules\Chat\Services;
 
 use App\Events\Chat\MessageSent;
 use App\Events\Chat\MessagesRead;
-use App\Jobs\SendChatMessagePushNotification;
-use App\Models\ChatConversation;
-use App\Models\ChatMessage;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Notification\Jobs\SendChatMessagePushNotification;
+use Modules\Chat\Models\ChatConversation;
+use Modules\Chat\Models\ChatMessage;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Illuminate\Http\UploadedFile;
 
 /**

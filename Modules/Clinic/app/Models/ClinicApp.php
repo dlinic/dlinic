@@ -9,6 +9,11 @@ use App\Models\Clinic;
 
 class ClinicApp extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Clinic\Database\Factories\ClinicAppFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'clinic_apps';
@@ -59,6 +64,6 @@ class ClinicApp extends Model
      */
     public function crashLogs()
     {
-        return $this->hasMany(\App\Models\ClinicAppCrashLog::class, 'clinic_app_id');
+        return $this->hasMany(\Modules\Clinic\Models\ClinicAppCrashLog::class, 'clinic_app_id');
     }
 }

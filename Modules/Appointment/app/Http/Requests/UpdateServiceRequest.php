@@ -36,8 +36,8 @@ class UpdateServiceRequest extends FormRequest
         return [
             'title'              => ['sometimes', 'required', 'string', 'max:255'],
             'price'              => ['sometimes', 'required', 'numeric', 'min:0'],
-            'branch_id'          => ['nullable', 'integer', \Illuminate\Validation\Rule::exists(\App\Models\Branch::class, 'id')],
-            'category_id'        => ['nullable', 'integer', \Illuminate\Validation\Rule::exists(\App\Models\Category::class, 'id')],
+            'branch_id'          => ['nullable', 'integer', \Illuminate\Validation\Rule::exists(\Modules\Clinic\Models\Branch::class, 'id')],
+            'category_id'        => ['nullable', 'integer', \Illuminate\Validation\Rule::exists(\Modules\Appointment\Models\Category::class, 'id')],
             'estimated_duration' => ['nullable', 'string', 'max:100'],
             'description'        => ['nullable', 'string'],
             'instructions'       => ['nullable', 'string'],

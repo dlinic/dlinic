@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\Patient\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Staff\UpdatePatientRequest;
-use App\Models\ClinicStaff;
-use App\Services\Patient\ClinicPatientService;
+use Modules\Patient\Http\Requests\UpdatePatientRequest;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Services\ClinicPatientService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

@@ -6,7 +6,7 @@ namespace Modules\Payment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\ClinicStaff;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

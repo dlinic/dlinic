@@ -6,7 +6,7 @@ namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
-use App\Models\ClinicVideoSetting;
+use Modules\VideoCall\Models\ClinicVideoSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Clinic\Http\Requests\UpdateClinicVideoSettingRequest;

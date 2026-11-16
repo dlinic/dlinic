@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Notification\Http\Controllers\MobileBannerController;
+
+Route::get('v1/mobile/banners', [MobileBannerController::class, 'index'])->name('api.v1.mobile.banners');
 use Modules\Notification\Http\Controllers\NotificationController;
 
 Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {

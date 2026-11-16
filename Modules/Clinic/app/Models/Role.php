@@ -9,6 +9,11 @@ use App\Models\Clinic;
 
 class Role extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Clinic\Database\Factories\RoleFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'roles';

@@ -3,8 +3,8 @@
 namespace Modules\Auth\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Api\Auth\ClinicStaffResource;
-use App\Services\Auth\UnifiedAuthService;
+use Modules\Clinic\Http\Resources\Auth\ClinicStaffResource;
+use Modules\Auth\Services\UnifiedAuthService;
 use Modules\Auth\Http\Requests\LegacyStaffLoginRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

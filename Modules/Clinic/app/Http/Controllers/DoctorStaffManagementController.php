@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Doctor\StoreRoleRequest;
-use App\Http\Requests\Api\Doctor\StoreStaffRequest;
-use App\Http\Requests\Api\Doctor\UpdateStaffRequest;
+use Modules\Clinic\Http\Requests\StoreRoleRequest;
+use Modules\Clinic\Http\Requests\StoreStaffRequest;
+use Modules\Clinic\Http\Requests\UpdateStaffRequest;
 use Modules\Clinic\Http\Requests\ToggleStaffStatusRequest;
-use App\Services\Doctor\RoleManagementService;
-use App\Services\Doctor\StaffManagementService;
+use Modules\Clinic\Services\RoleManagementService;
+use Modules\Clinic\Services\StaffManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

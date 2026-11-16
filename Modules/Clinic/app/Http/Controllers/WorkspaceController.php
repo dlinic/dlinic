@@ -3,8 +3,8 @@
 namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\Patient;
-use App\Services\Admin\WorkspaceService;
+use Modules\Patient\Models\Patient;
+use Modules\Clinic\Services\WorkspaceService;
 use Illuminate\Validation\ValidationException;
 use Modules\Clinic\Http\Requests\ResolveWorkspaceQrRequest;
 use Modules\Clinic\Http\Requests\StaffCheckPhoneRequest;
@@ -80,7 +80,7 @@ class WorkspaceController extends Controller
         $user = $request->user();
 
         $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
-        $isGlobal = ($user instanceof \App\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
+        $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
 
         if (! $isPatient && ! $isGlobal) {
             return response()->json([
@@ -118,7 +118,7 @@ class WorkspaceController extends Controller
         $user = $request->user();
 
         $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
-        $isGlobal = ($user instanceof \App\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
+        $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
 
         if (! $isPatient && ! $isGlobal) {
             return response()->json([
@@ -152,7 +152,7 @@ class WorkspaceController extends Controller
         $user = $request->user();
 
         $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
-        $isGlobal = ($user instanceof \App\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
+        $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
 
         if (! $isPatient && ! $isGlobal) {
             return response()->json([

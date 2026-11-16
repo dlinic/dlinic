@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Models;
 
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

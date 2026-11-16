@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Services;
 
-use App\Models\Category;
-use App\Models\Service;
+use Modules\Appointment\Models\Category;
+use Modules\Appointment\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;

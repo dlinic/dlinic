@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Patient\Models;
 
 use App\Models\Clinic;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
