@@ -5,22 +5,22 @@ declare(strict_types=1);
 namespace Modules\Auth\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Auth\CheckPhoneRequest;
-use App\Http\Requests\Api\Auth\CompletePatientProfileRequest;
-use App\Http\Requests\Api\Auth\ForgotPasswordRequest;
-use App\Http\Requests\Api\Auth\JoinWorkspaceClinicRequest;
-use App\Http\Requests\Api\Auth\PatientLoginRequest;
-use App\Http\Requests\Api\Auth\PatientRegisterStep1Request;
-use App\Http\Requests\Api\Auth\PatientRegisterStep2Request;
-use App\Http\Requests\Api\Auth\RegisterDeviceTokenRequest;
-use App\Http\Requests\Api\Auth\RemoveDeviceTokenRequest;
-use App\Http\Requests\Api\Auth\ResendOtpRequest;
-use App\Http\Requests\Api\Auth\ResetPasswordRequest;
-use App\Http\Requests\Api\Auth\StaffLoginRequest;
-use App\Http\Resources\Api\Auth\AuthLoginResource;
-use App\Http\Resources\Api\Auth\CheckPhoneResource;
-use App\Http\Resources\Api\Auth\PatientResource;
-use App\Services\Auth\UnifiedAuthService;
+use Modules\Auth\Http\Requests\CheckPhoneRequest;
+use Modules\Auth\Http\Requests\CompletePatientProfileRequest;
+use Modules\Auth\Http\Requests\ForgotPasswordRequest;
+use Modules\Auth\Http\Requests\JoinWorkspaceClinicRequest;
+use Modules\Auth\Http\Requests\PatientLoginRequest;
+use Modules\Auth\Http\Requests\PatientRegisterStep1Request;
+use Modules\Auth\Http\Requests\PatientRegisterStep2Request;
+use Modules\Auth\Http\Requests\RegisterDeviceTokenRequest;
+use Modules\Auth\Http\Requests\RemoveDeviceTokenRequest;
+use Modules\Auth\Http\Requests\ResendOtpRequest;
+use Modules\Auth\Http\Requests\ResetPasswordRequest;
+use Modules\Auth\Http\Requests\StaffLoginRequest;
+use Modules\Auth\Http\Resources\AuthLoginResource;
+use Modules\Auth\Http\Resources\CheckPhoneResource;
+use Modules\Auth\Http\Resources\PatientResource;
+use Modules\Auth\Services\UnifiedAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -237,7 +237,7 @@ class UnifiedAuthController extends Controller
             return response()->json([
                 'success' => false,
                 'status_code' => 500,
-                'message' => \App\Services\Auth\UnifiedAuthService::isEnglish()
+                'message' => \Modules\Auth\Services\UnifiedAuthService::isEnglish()
                     ? 'An unexpected error occurred while updating your password. Please try again later.'
                     : 'حدث خطأ أثناء تحديث كلمة المرور، يرجى المحاولة مرة أخرى لاحقاً.',
             ], 500);

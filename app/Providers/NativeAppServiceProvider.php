@@ -24,7 +24,7 @@ class NativeAppServiceProvider implements ProvidesPhpIni
 
             if (!\Illuminate\Support\Facades\Schema::hasTable('patients')) {
                 \Illuminate\Support\Facades\Artisan::call('migrate', [
-                    '--path' => 'database/migrations/tenant',
+                    '--path' => app(\App\Services\Tenancy\TenantManager::class)->getTenantMigrationPaths(),
                     '--force' => true,
                 ]);
             }

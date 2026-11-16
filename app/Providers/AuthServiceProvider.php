@@ -7,10 +7,10 @@ use Illuminate\Support\Facades\Gate;
 class AuthServiceProvider extends ServiceProvider
 {
     protected $policies = [
-        \App\Models\Appointment::class => \App\Policies\AppointmentPolicy::class,
-        \App\Models\Schedule::class => \App\Policies\SchedulePolicy::class,
-        \App\Models\ClinicStaff::class => \App\Policies\ClinicStaffPolicy::class,
-        \App\Models\Patient::class => \App\Policies\PatientPolicy::class,
+        \Modules\Appointment\Models\Appointment::class => \Modules\Appointment\Policies\AppointmentPolicy::class,
+        \Modules\Appointment\Models\Schedule::class => \Modules\Appointment\Policies\SchedulePolicy::class,
+        \Modules\Clinic\Models\ClinicStaff::class => \Modules\Clinic\Policies\ClinicStaffPolicy::class,
+        \Modules\Patient\Models\Patient::class => \Modules\Patient\Policies\PatientPolicy::class,
     ];
     /**
      * Register any authentication / authorization services.

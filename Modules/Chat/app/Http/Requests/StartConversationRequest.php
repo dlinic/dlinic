@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Chat\Http\Requests;
 
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\ClinicStaff;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StartConversationRequest extends FormRequest

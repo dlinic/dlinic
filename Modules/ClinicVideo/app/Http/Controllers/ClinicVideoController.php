@@ -6,9 +6,9 @@ namespace Modules\ClinicVideo\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Http\Requests\Api\ClinicVideo\StoreClinicVideoRequest;
-use App\Models\ClinicStaff;
-use App\Services\Clinic\ClinicVideoService;
+use Modules\ClinicVideo\Http\Requests\StoreClinicVideoRequest;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\ClinicVideo\Services\ClinicVideoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

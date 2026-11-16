@@ -9,6 +9,11 @@ use Modules\Patient\Models\Patient;
 
 class PatientOtp extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Auth\Database\Factories\PatientOtpFactory::new();
+    }
+
     use HasFactory;
 
     protected $table = 'patient_otps';

@@ -1,22 +1,20 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
-use App\Http\Controllers\Admin\AppVersionController;
-use App\Http\Controllers\Admin\BillingController;
-use App\Http\Controllers\Admin\BranchController;
-use App\Http\Controllers\Admin\ClinicAppController;
-use App\Http\Controllers\Admin\ClinicController;
-use App\Http\Controllers\Admin\ClinicFeatureController;
-use App\Http\Controllers\Admin\ContentModerationController;
+use Modules\Payment\Http\Controllers\Admin\BillingController;
+use Modules\Clinic\Http\Controllers\Admin\BranchController;
+use Modules\Clinic\Http\Controllers\Admin\ClinicAppController;
+use Modules\Clinic\Http\Controllers\Admin\ClinicController;
+use Modules\Clinic\Http\Controllers\Admin\ClinicFeatureController;
 use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\FeatureController;
+use Modules\Clinic\Http\Controllers\Admin\FeatureController;
 use App\Http\Controllers\Admin\LoginController;
-use App\Http\Controllers\Admin\NotificationController;
-use App\Http\Controllers\Admin\PackageController;
-use App\Http\Controllers\Admin\PermissionController;
-use App\Http\Controllers\Admin\PlatformBroadcastController;
+use Modules\Notification\Http\Controllers\NotificationController;
+use Modules\Clinic\Http\Controllers\Admin\PackageController;
+use Modules\Clinic\Http\Controllers\Admin\PermissionController;
+use Modules\Notification\Http\Controllers\PlatformBroadcastController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
-use App\Http\Controllers\Admin\SpecialtyController;
+use Modules\Clinic\Http\Controllers\Admin\SpecialtyController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -94,10 +92,10 @@ Route::group([
             Route::post('branches/toggle-status/{branch}', [BranchController::class, 'toggleStatus'])->name('branches.toggle-status');
 
             // Doctor Verification & KYC Queue (مركز تدقيق واعتماد تراخيص مزاولة المهنة للأطباء)
-            Route::get('doctor-kyc', [\App\Http\Controllers\Admin\DoctorKycController::class, 'index'])->name('doctor-kyc.index');
-            Route::get('doctor-kyc/{doctor}', [\App\Http\Controllers\Admin\DoctorKycController::class, 'show'])->name('doctor-kyc.show');
-            Route::post('doctor-kyc/{doctor}/approve', [\App\Http\Controllers\Admin\DoctorKycController::class, 'approve'])->name('doctor-kyc.approve');
-            Route::post('doctor-kyc/{doctor}/reject', [\App\Http\Controllers\Admin\DoctorKycController::class, 'reject'])->name('doctor-kyc.reject');
+            Route::get('doctor-kyc', [\Modules\Clinic\Http\Controllers\Admin\DoctorKycController::class, 'index'])->name('doctor-kyc.index');
+            Route::get('doctor-kyc/{doctor}', [\Modules\Clinic\Http\Controllers\Admin\DoctorKycController::class, 'show'])->name('doctor-kyc.show');
+            Route::post('doctor-kyc/{doctor}/approve', [\Modules\Clinic\Http\Controllers\Admin\DoctorKycController::class, 'approve'])->name('doctor-kyc.approve');
+            Route::post('doctor-kyc/{doctor}/reject', [\Modules\Clinic\Http\Controllers\Admin\DoctorKycController::class, 'reject'])->name('doctor-kyc.reject');
 
             // clinic subscriptions & invoices management
             Route::get('subscriptions/clinic-package-details/{clinic:id}', [BillingController::class, 'getClinicPackageDetails'])->name('subscriptions.clinic-package-details');
@@ -111,12 +109,12 @@ Route::group([
             Route::post('patient-payments/{payment}/refund', [BillingController::class, 'refundPatientPayment'])->name('patient-payments.refund');
 
             // platform subscription payment gateway settings (SaaS Owner Paymob)
-            Route::get('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'index'])->name('platform-payment.index');
-            Route::post('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'update'])->name('platform-payment.update');
-            Route::post('platform-payment/test', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'testConnection'])->name('platform-payment.test');
+            Route::get('platform-payment', [\Modules\Payment\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'index'])->name('platform-payment.index');
+            Route::post('platform-payment', [\Modules\Payment\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'update'])->name('platform-payment.update');
+            Route::post('platform-payment/test', [\Modules\Payment\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'testConnection'])->name('platform-payment.test');
 
             // clinic payment gateways overview (Paymob & Moyasar Sub-Accounts)
-            Route::get('clinic-payment-gateways', [\App\Http\Controllers\Admin\ClinicPaymentGatewayOverviewController::class, 'index'])->name('clinic-payment-gateways.index');
+            Route::get('clinic-payment-gateways', [\Modules\Payment\Http\Controllers\Admin\ClinicPaymentGatewayOverviewController::class, 'index'])->name('clinic-payment-gateways.index');
 
             // clinic feature flags management (1.5)
             Route::get('clinic-features', [ClinicFeatureController::class, 'index'])->name('clinic-features.index');
@@ -133,9 +131,9 @@ Route::group([
             Route::resource('clinic-apps', ClinicAppController::class)->except(['destroy']);
 
             // Mobile Active Sessions Guard (إدارة الجلسات والأجهزة المصرح لها بالموبايل)
-            Route::get('mobile-sessions', [\App\Http\Controllers\Admin\MobileSessionController::class, 'index'])->name('mobile-sessions.index');
-            Route::delete('mobile-sessions/{id}', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->name('mobile-sessions.destroy');
-            Route::post('mobile-sessions/revoke-all', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revokeAllForUser'])->name('mobile-sessions.revoke-all');
+            Route::get('mobile-sessions', [\Modules\Auth\Http\Controllers\Admin\MobileSessionController::class, 'index'])->name('mobile-sessions.index');
+            Route::delete('mobile-sessions/{id}', [\Modules\Auth\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->name('mobile-sessions.destroy');
+            Route::post('mobile-sessions/revoke-all', [\Modules\Auth\Http\Controllers\Admin\MobileSessionController::class, 'revokeAllForUser'])->name('mobile-sessions.revoke-all');
 
             // notifications management
             Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -148,36 +146,36 @@ Route::group([
 
             // 1. Platform Push Broadcast & Triggers (الإشعارات اللحظية الجماعية والقوالب التلقائية)
             Route::resource('platform-broadcasts', PlatformBroadcastController::class)->only(['index', 'create', 'store', 'show']);
-            Route::post('push-templates/{push_template}/toggle-status', [\App\Http\Controllers\Admin\PushTemplateController::class, 'toggleStatus'])->name('push-templates.toggle-status');
-            Route::resource('push-templates', \App\Http\Controllers\Admin\PushTemplateController::class)->only(['index', 'edit', 'update']);
-            Route::get('account-deletion-requests', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'index'])->name('account-deletion-requests.index');
-            Route::post('account-deletion-requests/{deletionRequest}', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'update'])->name('account-deletion-requests.update');
+            Route::post('push-templates/{push_template}/toggle-status', [\Modules\Notification\Http\Controllers\PushTemplateController::class, 'toggleStatus'])->name('push-templates.toggle-status');
+            Route::resource('push-templates', \Modules\Notification\Http\Controllers\PushTemplateController::class)->only(['index', 'edit', 'update']);
+            Route::get('account-deletion-requests', [\Modules\Patient\Http\Controllers\Admin\AccountDeletionRequestController::class, 'index'])->name('account-deletion-requests.index');
+            Route::post('account-deletion-requests/{deletionRequest}', [\Modules\Patient\Http\Controllers\Admin\AccountDeletionRequestController::class, 'update'])->name('account-deletion-requests.update');
             Route::get('platform-monitor/telehealth', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'telehealth'])->name('platform-monitor.telehealth');
             Route::get('platform-monitor/devices', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'devices'])->name('platform-monitor.devices');
             Route::get('platform-monitor/app-modes', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'modes'])->name('platform-monitor.modes');
             Route::post('platform-monitor/app-modes/{clinicApp}', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'updateMode'])->name('platform-monitor.app-modes.update');
 
             // 1.2 SMS & OTP Monitor and Anti-Spam Guard (مراقبة استهلاك رسائل الـ SMS ومكافحة هجمات التخمين)
-            Route::get('sms-monitor', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'index'])->name('sms-monitor.index');
-            Route::post('sms-monitor/block', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'blockPhone'])->name('sms-monitor.block');
-            Route::delete('sms-monitor/unblock/{id}', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->name('sms-monitor.unblock');
+            Route::get('sms-monitor', [\Modules\Auth\Http\Controllers\Admin\SmsMonitorController::class, 'index'])->name('sms-monitor.index');
+            Route::post('sms-monitor/block', [\Modules\Auth\Http\Controllers\Admin\SmsMonitorController::class, 'blockPhone'])->name('sms-monitor.block');
+            Route::delete('sms-monitor/unblock/{id}', [\Modules\Auth\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->name('sms-monitor.unblock');
 
             // 2. Mobile App Versioning & Force Update Engine (إدارة إصدارات التطبيق والتحديث الإجباري)
-            Route::post('app-versions/{app_version}/toggle-force', [AppVersionController::class, 'toggleForce'])->name('app-versions.toggle-force');
-            Route::post('app-versions/{app_version}/toggle-active', [AppVersionController::class, 'toggleActive'])->name('app-versions.toggle-active');
-            Route::resource('app-versions', AppVersionController::class);
+            Route::post('app-versions/{app_version}/toggle-force', [\Modules\Clinic\Http\Controllers\Admin\AppVersionController::class, 'toggleForce'])->name('app-versions.toggle-force');
+            Route::post('app-versions/{app_version}/toggle-active', [\Modules\Clinic\Http\Controllers\Admin\AppVersionController::class, 'toggleActive'])->name('app-versions.toggle-active');
+            Route::resource('app-versions', \Modules\Clinic\Http\Controllers\Admin\AppVersionController::class);
 
             // 2.1 In-App Hero Banners Manager (إدارة بنرات وإعلانات الصفحة الرئيسية لتطبيق الموبايل)
-            Route::post('banners/{banner}/toggle-status', [\App\Http\Controllers\Admin\InAppBannerController::class, 'toggleStatus'])->name('banners.toggle-status');
-            Route::resource('banners', \App\Http\Controllers\Admin\InAppBannerController::class);
+            Route::post('banners/{banner}/toggle-status', [\Modules\Notification\Http\Controllers\InAppBannerController::class, 'toggleStatus'])->name('banners.toggle-status');
+            Route::resource('banners', \Modules\Notification\Http\Controllers\InAppBannerController::class);
 
             // 2.2 Global Mobile Maintenance Mode (نظام وضع الصيانة الشامل لتطبيق الموبايل)
             Route::get('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'index'])->name('maintenance.index');
             Route::post('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'update'])->name('maintenance.update');
 
             // 3. Medical Content Moderation Queue (مركز الرقابة على المحتوى والفيديوهات الطبية)
-            Route::get('moderation', [ContentModerationController::class, 'index'])->name('moderation.index');
-            Route::post('moderation/{type}/{id}/status', [ContentModerationController::class, 'updateStatus'])->name('moderation.update-status');
+            Route::get('moderation', [\Modules\ClinicVideo\Http\Controllers\Admin\ContentModerationController::class, 'index'])->name('moderation.index');
+            Route::post('moderation/{type}/{id}/status', [\Modules\ClinicVideo\Http\Controllers\Admin\ContentModerationController::class, 'updateStatus'])->name('moderation.update-status');
         });
 
 });

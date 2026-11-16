@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Payment\Jobs;
 
-use App\Models\Appointment;
-use App\Models\Payment;
-use App\Services\PushNotificationService;
+use Modules\Appointment\Models\Appointment;
+use Modules\Payment\Models\Payment;
+use Modules\Notification\Services\PushNotificationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -75,7 +75,7 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
             }
 
             // The coupon redemption timestamp makes this safe when fulfillment is retried.
-            app(\App\Services\Coupons\AppointmentCouponService::class)->consume($appointment);
+            app(\Modules\Appointment\Services\AppointmentCouponService::class)->consume($appointment);
 
             // Idempotency Guard (Scenario 30: Queue job executes twice)
             // If appointment already confirmed and paid, don't re-trigger duplicate side-effects

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Services;
 
-use App\Models\Branch;
-use App\Models\Category;
-use App\Models\Service;
+use Modules\Clinic\Models\Branch;
+use Modules\Appointment\Models\Category;
+use Modules\Appointment\Models\Service;
 use Illuminate\Database\Eloquent\Collection;
 
 class ServiceManagementService

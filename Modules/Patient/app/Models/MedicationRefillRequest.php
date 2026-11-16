@@ -24,11 +24,11 @@ class MedicationRefillRequest extends Model
 
     public function patient()
     {
-        return $this->belongsTo(\App\Models\Patient::class);
+        return $this->belongsTo(\Modules\Patient\Models\Patient::class);
     }
 
     public function reviewedBy()
     {
-        return $this->belongsTo(\App\Models\ClinicStaff::class, 'reviewed_by');
+        return $this->belongsTo(\Modules\Clinic\Models\ClinicStaff::class, 'reviewed_by');
     }
 }

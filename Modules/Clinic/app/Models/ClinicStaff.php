@@ -8,8 +8,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Traits\BelongsToTenant;
 use App\Models\Clinic;
-use App\Models\Appointment;
-use App\Models\Schedule;
+use Modules\Appointment\Models\Appointment;
+use Modules\Appointment\Models\Schedule;
 use Modules\Appointment\Models\ScheduleException;
 use Modules\Chat\Models\ChatConversation;
 use Modules\Notification\Models\DeviceToken;
@@ -17,6 +17,24 @@ use Modules\Auth\Models\PatientOtp;
 
 class ClinicStaff extends Authenticatable
 {
+    public function getAvatarUrlAttribute(): string
+    {
+        if (! empty($this->avatar) && ! str_contains($this->avatar, 'default-doctor.svg')) {
+            return str_starts_with($this->avatar, 'http') ? $this->avatar : asset(ltrim($this->avatar, '/'));
+        }
+
+        if ($this->staff_type === 'doctor') {
+            return asset('images/doctors/dr_sara_portrait.png');
+        }
+
+        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
+    }
+
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Clinic\Database\Factories\ClinicStaffFactory::new();
+    }
+
     use HasApiTokens, HasFactory, Notifiable, BelongsToTenant;
 
     protected $table = 'clinic_staff';
@@ -262,7 +280,7 @@ class ClinicStaff extends Authenticatable
         }
 
         if ($permission->feature_id !== null) {
-            return \App\Models\ClinicFeature::where('clinic_id', $this->clinic_id)
+            return \Modules\Clinic\Models\ClinicFeature::where('clinic_id', $this->clinic_id)
                 ->where('feature_id', $permission->feature_id)
                 ->where('is_enabled', true)
                 ->exists();
@@ -276,7 +294,7 @@ class ClinicStaff extends Authenticatable
      */
     public function certificates()
     {
-        return $this->hasMany(\App\Models\DoctorCertificate::class, 'clinic_staff_id');
+        return $this->hasMany(\Modules\Clinic\Models\DoctorCertificate::class, 'clinic_staff_id');
     }
 
     /**
@@ -284,7 +302,7 @@ class ClinicStaff extends Authenticatable
      */
     public function awards()
     {
-        return $this->hasMany(\App\Models\DoctorAward::class, 'clinic_staff_id');
+        return $this->hasMany(\Modules\Clinic\Models\DoctorAward::class, 'clinic_staff_id');
     }
 
     /**
@@ -292,7 +310,7 @@ class ClinicStaff extends Authenticatable
      */
     public function payoutRequests()
     {
-        return $this->hasMany(\App\Models\DoctorPayoutRequest::class, 'clinic_staff_id');
+        return $this->hasMany(\Modules\Clinic\Models\DoctorPayoutRequest::class, 'clinic_staff_id');
     }
 
     /**

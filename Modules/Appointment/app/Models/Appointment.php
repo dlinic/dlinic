@@ -7,16 +7,21 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
-use App\Models\Branch;
-use App\Models\Patient;
-use App\Models\ClinicStaff;
-use App\Models\Service;
+use Modules\Clinic\Models\Branch;
+use Modules\Patient\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Appointment\Models\Service;
 use Modules\Payment\Models\Payment;
 use Modules\VideoCall\Models\VideoCall;
 use Modules\Clinic\Models\Review;
 
 class Appointment extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Appointment\Database\Factories\AppointmentFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'appointments';
@@ -165,11 +170,11 @@ class Appointment extends Model
 
     public function slotReservation()
     {
-        return $this->hasOne(\App\Models\SlotReservation::class);
+        return $this->hasOne(\Modules\Appointment\Models\SlotReservation::class);
     }
 
     public function histories()
     {
-        return $this->hasMany(\App\Models\AppointmentHistory::class);
+        return $this->hasMany(\Modules\Appointment\Models\AppointmentHistory::class);
     }
 }

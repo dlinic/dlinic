@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\Patient\Models;
 
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use App\Services\FileService;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;

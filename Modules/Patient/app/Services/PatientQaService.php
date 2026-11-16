@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Patient\Services;
 
 use App\Models\Clinic;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Patient\Models\QaCategory;
 use Modules\Patient\Models\QaQuestion;
@@ -21,7 +21,7 @@ class PatientQaService
         $clinicId = $this->resolveClinicId($clinicId);
         $clinic = $clinicId ? Clinic::whereKey($clinicId)->where('status', 'active')->first() : null;
         $doctor = $clinic
-            ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)
+            ? \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)
                 ->where('staff_type', 'doctor')
                 ->where('is_active', true)
                 ->first()

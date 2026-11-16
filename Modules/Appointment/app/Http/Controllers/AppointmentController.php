@@ -6,11 +6,11 @@ namespace Modules\Appointment\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Booking\CancelAppointmentRequest;
-use App\Http\Requests\Api\Booking\RescheduleAppointmentRequest;
-use App\Http\Requests\Api\Booking\StoreAppointmentRequest;
-use App\Models\Patient;
-use App\Services\Booking\AppointmentService;
+use Modules\Appointment\Http\Requests\CancelAppointmentRequest;
+use Modules\Appointment\Http\Requests\RescheduleAppointmentRequest;
+use Modules\Appointment\Http\Requests\StoreAppointmentRequest;
+use Modules\Patient\Models\Patient;
+use Modules\Appointment\Services\AppointmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Appointment\Http\Requests\CancelDayAppointmentRequest;
@@ -305,13 +305,13 @@ class AppointmentController extends Controller
             $user = $this->resolveActingPatient($request, $user);
         }
 
-        $appointment = \App\Models\Appointment::withoutGlobalScopes()->with(['service', 'patient', 'clinic'])->find($id);
+        $appointment = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()->with(['service', 'patient', 'clinic'])->find($id);
         if (! $appointment) {
             return response()->json(['message' => 'الموعد غير موجود'], 404);
         }
 
         $allowed = match (true) {
-            $user instanceof \App\Models\ClinicStaff => (int) $appointment->clinic_id === (int) $user->clinic_id,
+            $user instanceof \Modules\Clinic\Models\ClinicStaff => (int) $appointment->clinic_id === (int) $user->clinic_id,
             $user instanceof Patient => $this->appointmentService->canViewAppointment($appointment, $user),
             default => false,
         };
@@ -320,7 +320,7 @@ class AppointmentController extends Controller
             return response()->json(['message' => 'غير مصرح لك بعرض حالة دفع هذا الموعد.'], 403);
         }
 
-        $payment = \App\Models\Payment::withoutGlobalScopes()
+        $payment = \Modules\Payment\Models\Payment::withoutGlobalScopes()
             ->where('clinic_id', $appointment->clinic_id)
             ->where('appointment_id', $id)
             ->latest()

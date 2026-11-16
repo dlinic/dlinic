@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class DeviceToken extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Notification\Database\Factories\DeviceTokenFactory::new();
+    }
+
     use HasFactory;
 
     protected $table = 'device_tokens';
@@ -32,7 +37,7 @@ class DeviceToken extends Model
      */
     public function scopeForTokenable(Builder $query, Model $model): Builder
     {
-        return $query->where('tokenable_type', get_class($model))
+        return $query->where('tokenable_type', $model->getMorphClass())
             ->where('tokenable_id', $model->getKey());
     }
 

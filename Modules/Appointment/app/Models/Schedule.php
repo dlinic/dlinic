@@ -2,14 +2,19 @@
 
 namespace Modules\Appointment\Models;
 
-use App\Models\Branch;
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\Branch;
+use Modules\Clinic\Models\ClinicStaff;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\BelongsToTenant;
 
 class Schedule extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Appointment\Database\Factories\ScheduleFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'schedules';

@@ -7,7 +7,7 @@ namespace Modules\Patient\Http\Controllers;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;

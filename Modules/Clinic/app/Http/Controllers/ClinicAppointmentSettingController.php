@@ -6,7 +6,7 @@ namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
-use App\Models\ClinicAppointmentSetting;
+use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Appointment\Enums\DepositType;

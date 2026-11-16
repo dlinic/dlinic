@@ -4,10 +4,15 @@ namespace Modules\Clinic\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Feature;
+use Modules\Clinic\Models\Feature;
 
 class Permission extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Clinic\Database\Factories\PermissionFactory::new();
+    }
+
     use HasFactory;
 
     protected $table = 'permissions';

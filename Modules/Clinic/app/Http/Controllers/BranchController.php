@@ -4,9 +4,9 @@ namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Http\Resources\Api\BranchResource;
+use Modules\Clinic\Http\Resources\BranchResource;
 use App\Models\Clinic;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use Modules\Clinic\Http\Requests\StoreBranchRequest;
 use Modules\Clinic\Http\Requests\UpdateBranchScheduleRequest;
 use Modules\Clinic\Http\Resources\PatientBranchResource;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\VideoCall\Services;
 
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Modules\VideoCall\Events\VideoCallSignalingEvent;
 use Modules\VideoCall\Models\VideoCall;
 
@@ -111,7 +111,7 @@ class WebRtcSignalingService
 
             // Synchronize parent appointment status to completed
             if ($videoCall->appointment_id) {
-                $appointment = $videoCall->appointment ?? \App\Models\Appointment::find($videoCall->appointment_id);
+                $appointment = $videoCall->appointment ?? \Modules\Appointment\Models\Appointment::find($videoCall->appointment_id);
                 if ($appointment && ! in_array((string) $appointment->status, ['cancelled', 'rejected'], true)) {
                     $appointment->update(['status' => 'completed']);
                 }

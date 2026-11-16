@@ -1,0 +1,56 @@
+<?php
+
+namespace Modules\Clinic\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class AppVersion extends Model
+{
+    use HasFactory;
+
+    protected $table = 'app_versions';
+
+    protected $fillable = [
+        'platform',
+        'app_type',
+        'min_supported_version',
+        'latest_version',
+        'is_force_update',
+        'google_play_url',
+        'app_store_url',
+        'update_title',
+        'update_message',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_force_update' => 'boolean',
+        'is_active'       => 'boolean',
+    ];
+
+    /**
+     * Compare client version against minimum supported and latest version.
+     */
+    public function evaluateUpdate(string $clientVersion): array
+    {
+        $needsForceUpdate = $this->is_force_update || version_compare($clientVersion, $this->min_supported_version, '<');
+        $hasNewerVersion  = version_compare($clientVersion, $this->latest_version, '<');
+
+        $storeUrl = match ($this->platform) {
+            'ios'   => $this->app_store_url,
+            default => $this->google_play_url ?: $this->app_store_url,
+        };
+
+        return [
+            'force_update'          => $needsForceUpdate,
+            'update_available'      => $hasNewerVersion || $needsForceUpdate,
+            'client_version'        => $clientVersion,
+            'min_supported_version' => $this->min_supported_version,
+            'latest_version'        => $this->latest_version,
+            'store_url'             => $storeUrl,
+            'title'                 => $this->update_title ?: 'تحديث جديد متوفر',
+            'message'               => $this->update_message ?: 'يرجى ترقية التطبيق للاستفادة من أحدث التحسينات الطبية والأمنية.',
+        ];
+    }
+}

@@ -6,8 +6,8 @@ namespace Modules\Appointment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Modules\Appointment\Services\QueueService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

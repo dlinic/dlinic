@@ -3,307 +3,138 @@
 namespace Modules\Notification\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Auth\RegisterDeviceTokenRequest;
-use App\Http\Requests\Api\Auth\RemoveDeviceTokenRequest;
-use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Notification\Services\AdminNotificationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
-use Modules\Notification\Http\Requests\BroadcastNotificationRequest;
-use Modules\Notification\Models\DeviceToken;
-use Modules\Notification\Services\PushNotificationService;
+use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
     public function __construct(
-        protected PushNotificationService $pushService
+        protected AdminNotificationService $notificationService
     ) {}
 
     /**
-     * Register device FCM token for authenticated user (Patient or ClinicStaff).
-     *
-     * POST /api/v1/notifications/device-token
+     * Display full notifications management page with filters and stats.
      */
-    public function registerDeviceToken(RegisterDeviceTokenRequest $request): JsonResponse
+    public function index(Request $request): View
     {
-        $user = $request->user() ?? auth('patient')->user() ?? auth('staff')->user() ?? auth('sanctum')->user();
+        $user = auth('web')->user();
+        $filters = $request->only(['status', 'type']);
 
-        if (! $user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'غير مسجل الدخول.',
-            ], 401);
-        }
+        $notifications = $this->notificationService->getPaginated($user, $filters, 15);
 
-        $this->pushService->registerDeviceToken(
-            $user,
-            (string) $request->validated('device_token'),
-            (string) ($request->validated('platform') ?: 'android')
-        );
-
-        return response()->json([
-            'success' => true,
-            'message' => 'تم تسجيل توكن الجهاز للإشعارات بنجاح.',
-        ], 200);
-    }
-
-    /**
-     * Remove device FCM token.
-     *
-     * DELETE /api/v1/notifications/device-token
-     */
-    public function removeDeviceToken(RemoveDeviceTokenRequest $request): JsonResponse
-    {
-        $user = $request->user();
-
-        if (! $user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'غير مسجل الدخول.',
-            ], 401);
-        }
-
-        $this->pushService->removeDeviceToken(
-            $user,
-            (string) $request->validated('device_token')
-        );
-
-        return response()->json([
-            'success' => true,
-            'message' => 'تم حذف توكن الجهاز بنجاح.',
-        ], 200);
-    }
-
-    /**
-     * Get broadcast stats, target audiences counts, and recent history.
-     *
-     * GET /api/v1/notifications/broadcast
-     */
-    public function broadcastOverview(Request $request): JsonResponse
-    {
-        $user = $request->user();
-        if (! $user) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح.'], 401);
-        }
-
-        $clinicId = (int) ($request->header('X-Clinic-ID') ?: $user->clinic_id);
-        $clinic = Clinic::find($clinicId);
-        if (! $clinic) {
-            return response()->json(['success' => false, 'message' => 'معرف العيادة غير صالح.'], 404);
-        }
-
-        $patientsCount = Patient::where('clinic_id', $clinicId)->count();
-        $nursesCount = ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'nurse')->where('is_active', true)->count();
-        $secretariesCount = ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'secretary')->where('is_active', true)->count();
-
-        // Count device tokens per audience
-        $patientIds = Patient::where('clinic_id', $clinicId)->pluck('id');
-        $patientTokensCount = DeviceToken::whereIn('tokenable_type', [Patient::class, \Modules\Patient\Models\Patient::class])
-            ->whereIn('tokenable_id', $patientIds)
-            ->count();
-
-        $nurseIds = ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'nurse')->pluck('id');
-        $nurseTokensCount = DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])
-            ->whereIn('tokenable_id', $nurseIds)
-            ->count();
-
-        $secretaryIds = ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'secretary')->pluck('id');
-        $secretaryTokensCount = DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])
-            ->whereIn('tokenable_id', $secretaryIds)
-            ->count();
-
-        $historyCache = Cache::get("clinic_{$clinicId}_broadcast_history");
-        if (! is_array($historyCache)) {
-            $historyCache = [];
-        }
-
-        return response()->json([
-            'success' => true,
-            'clinic' => [
-                'id' => $clinic->id,
-                'name' => $clinic->name,
-            ],
-            'audiences' => [
-                'patients' => [
-                    'key' => 'patients',
-                    'label' => 'جميع المرضى',
-                    'count' => $patientsCount,
-                    'tokens_count' => $patientTokensCount,
-                ],
-                'nurse' => [
-                    'key' => 'nurse',
-                    'label' => 'طاقم التمريض',
-                    'count' => $nursesCount,
-                    'tokens_count' => $nurseTokensCount,
-                ],
-                'secretary' => [
-                    'key' => 'secretary',
-                    'label' => 'طاقم السكرتاريا',
-                    'count' => $secretariesCount,
-                    'tokens_count' => $secretaryTokensCount,
-                ],
-            ],
-            'recent_broadcasts' => $historyCache,
-        ], 200);
-    }
-
-    /**
-     * Broadcast notification to clinic patients or staff (nurses / secretaries).
-     *
-     * POST /api/v1/notifications/broadcast
-     */
-    public function broadcast(BroadcastNotificationRequest $request): JsonResponse
-    {
-        $user = $request->user();
-        if (! $user) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح.'], 401);
-        }
-
-        $clinicId = (int) ($request->header('X-Clinic-ID') ?: $user->clinic_id);
-        $clinic = Clinic::find($clinicId);
-        if (! $clinic || $clinic->status !== 'active') {
-            return response()->json(['success' => false, 'message' => 'معرف العيادة غير محدد أو غير نشط.'], 422);
-        }
-
-        $title = (string) $request->input('title');
-        $description = (string) ($request->input('description') ?? $request->input('body') ?? $request->input('message') ?? '');
-        $targetAudience = (string) ($request->input('target_audience') ?? 'patients');
-
-        $tokens = [];
-        $targetedCount = 0;
-        $audienceLabel = 'جميع المرضى';
-        $normalizedAudience = 'patients';
-
-        if (in_array($targetAudience, ['nurse', 'nurses', 'تمريض', 'طاقم التمريض'])) {
-            $normalizedAudience = 'nurse';
-            $audienceLabel = 'طاقم التمريض';
-            $staff = ClinicStaff::where('clinic_id', $clinicId)
-                ->where('staff_type', 'nurse')
-                ->where('is_active', true)
-                ->get();
-            $targetedCount = $staff->count();
-            $tokens = DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])
-                ->whereIn('tokenable_id', $staff->pluck('id')->toArray())
-                ->pluck('token')
-                ->toArray();
-        } elseif (in_array($targetAudience, ['secretary', 'secretaries', 'سكرتاريا', 'السكرتارية', 'طاقم السكرتاريا'])) {
-            $normalizedAudience = 'secretary';
-            $audienceLabel = 'طاقم السكرتاريا';
-            $staff = ClinicStaff::where('clinic_id', $clinicId)
-                ->where('staff_type', 'secretary')
-                ->where('is_active', true)
-                ->get();
-            $targetedCount = $staff->count();
-            $tokens = DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])
-                ->whereIn('tokenable_id', $staff->pluck('id')->toArray())
-                ->pluck('token')
-                ->toArray();
-        } else {
-            $normalizedAudience = 'patients';
-            $audienceLabel = 'جميع المرضى';
-            $patients = Patient::where('clinic_id', $clinicId)->get();
-            $targetedCount = $patients->count();
-            $tokens = DeviceToken::whereIn('tokenable_type', [Patient::class, \Modules\Patient\Models\Patient::class])
-                ->whereIn('tokenable_id', $patients->pluck('id')->toArray())
-                ->pluck('token')
-                ->toArray();
-        }
-
-        $tokens = array_values(array_filter(array_unique($tokens)));
-        $tokensCount = count($tokens);
-
-        $sent = false;
-        if (! empty($tokens)) {
-            $sent = $this->pushService->send(
-                $tokens,
-                $title,
-                $description,
-                [
-                    'type' => 'clinic_broadcast',
-                    'clinic_id' => (string) $clinicId,
-                    'target_audience' => $normalizedAudience,
-                ]
-            );
-        } else {
-            Log::info("[NotificationController] Broadcast triggered for {$audienceLabel} with 0 registered device tokens.", [
-                'clinic_id' => $clinicId,
-                'target_audience' => $normalizedAudience,
-                'targeted_count' => $targetedCount,
-                'title' => $title,
-            ]);
-            $sent = true;
-        }
-
-        // Also save into patient in-app notifications if targeting patients
-        if ($normalizedAudience === 'patients' && isset($patients)) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
-                    foreach ($patients as $p) {
-                        \Modules\Notification\Models\MobilePatientNotification::create([
-                            'clinic_id' => $clinicId,
-                            'patient_id' => $p->id,
-                            'type' => 'clinic_broadcast',
-                            'title' => $title,
-                            'message' => $description,
-                            'icon' => 'campaign',
-                            'color' => 'primary',
-                            'action_url' => '/mobile/home',
-                            'action_label' => 'العيادة',
-                        ]);
-                    }
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Failed inserting mobile_patient_notifications: ' . $e->getMessage());
-            }
-        }
-
-        $historyItem = [
-            'title' => $title,
-            'description' => $description,
-            'sent_to' => $audienceLabel,
-            'target_audience' => $normalizedAudience,
-            'date' => 'اليوم - ' . now()->format('H:i'),
-            'dispatched_count' => $tokensCount,
-            'failed_count' => 0,
-            'target_count' => $targetedCount,
+        $stats = [
+            'total'         => $user->notifications()->count(),
+            'unread'        => $user->unreadNotifications()->count(),
+            'clinics'       => $user->notifications()->where('data->type', 'clinic_created')->count(),
+            'apps'          => $user->notifications()->where('data->type', 'clinic_app_build')->count(),
+            'subscriptions' => $user->notifications()->where('data->type', 'subscription_alert')->count(),
         ];
 
-        $cacheKey = "clinic_{$clinicId}_broadcast_history";
-        $history = Cache::get($cacheKey, []);
-        if (! is_array($history)) {
-            $history = [];
-        }
-        array_unshift($history, $historyItem);
-        Cache::put($cacheKey, array_slice($history, 0, 30), now()->addDays(30));
+        return view('admin.notifications.index', compact('notifications', 'filters', 'stats'));
+    }
 
-        // Sync with DoctorAdminHubService state
-        try {
-            $adminService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-            $state = $adminService->getClinicState('broadcast_history', ['recent_broadcasts' => []]);
-            if (! isset($state['recent_broadcasts']) || ! is_array($state['recent_broadcasts'])) {
-                $state['recent_broadcasts'] = [];
-            }
-            array_unshift($state['recent_broadcasts'], $historyItem);
-            $adminService->setClinicState('broadcast_history', $state);
-        } catch (\Throwable $e) {}
+    /**
+     * AJAX endpoint: fetch unread count and recent notifications for navbar.
+     */
+    public function unreadCount(Request $request): JsonResponse
+    {
+        $user = auth('web')->user();
+
+        if (!$user) {
+            return response()->json(['unread_count' => 0, 'recent' => []]);
+        }
+
+        $unreadCount = $this->notificationService->getUnreadCount($user);
+        $recentNotifications = $this->notificationService->getRecent($user, 7)->map(function ($n) {
+            return [
+                'id'         => $n->id,
+                'title'      => $n->data['title'] ?? 'إشعار إداري',
+                'message'    => $n->data['message'] ?? '',
+                'url'        => route('admin.notifications.read', $n->id),
+                'icon'       => $n->data['icon'] ?? 'notifications',
+                'color'      => $n->data['color'] ?? 'primary',
+                'type'       => $n->data['type'] ?? 'general',
+                'is_read'    => !is_null($n->read_at),
+                'time_ago'   => $n->created_at ? $n->created_at->diffForHumans() : '',
+            ];
+        });
 
         return response()->json([
-            'success' => true,
-            'message' => 'تم إرسال الإشعار الجماعي بنجاح.',
-            'data' => [
-                'clinic_id' => $clinicId,
-                'title' => $title,
-                'description' => $description,
-                'target_audience' => $normalizedAudience,
-                'audience_label' => $audienceLabel,
-                'targeted_count' => $targetedCount,
-                'tokens_count' => $tokensCount,
-                'sent' => $tokensCount,
-                'failed' => 0,
-            ],
-        ], 200);
+            'unread_count' => $unreadCount,
+            'recent'       => $recentNotifications,
+        ]);
+    }
+
+    /**
+     * Mark a notification as read and redirect to target URL if requested.
+     */
+    public function markAsRead(Request $request, string $id): RedirectResponse|JsonResponse
+    {
+        $user = auth('web')->user();
+        $notification = $this->notificationService->markAsRead($user, $id);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم تحديد الإشعار كمقروء.',
+            ]);
+        }
+
+        $targetUrl = $notification?->data['url'] ?? route('admin.notifications.index');
+        return redirect()->to($targetUrl);
+    }
+
+    /**
+     * Mark all notifications as read for current admin.
+     */
+    public function markAllRead(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = auth('web')->user();
+        $count = $this->notificationService->markAllAsRead($user);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'count'   => $count,
+                'message' => 'تم تحديد جميع الإشعارات كمقروءة.',
+            ]);
+        }
+
+        toastr()->success("تم تحديد {$count} إشعار كمقروء.");
+        return redirect()->back();
+    }
+
+    /**
+     * Delete a notification.
+     */
+    public function destroy(Request $request, string $id): RedirectResponse|JsonResponse
+    {
+        $user = auth('web')->user();
+        $deleted = $this->notificationService->delete($user, $id);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => $deleted,
+                'message' => 'تم حذف الإشعار بنجاح.',
+            ]);
+        }
+
+        toastr()->success('تم حذف الإشعار بنجاح.');
+        return redirect()->back();
+    }
+
+    /**
+     * Clear all read notifications.
+     */
+    public function clearRead(Request $request): RedirectResponse
+    {
+        $user = auth('web')->user();
+        $count = $this->notificationService->clearAllRead($user);
+
+        toastr()->success("تم مسح {$count} إشعار مقروء بنجاح.");
+        return redirect()->back();
     }
 }

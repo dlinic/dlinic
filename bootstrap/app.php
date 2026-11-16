@@ -38,16 +38,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
             Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])
                 ->group(base_path('routes/dlinic.php'));
 
-            // Explicitly mount module API routes to guarantee availability across all runtimes
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Auth/routes/api.php'));
-            Route::middleware('api')->prefix('api')->name('api.')->group(base_path('Modules/Clinic/routes/api.php'));
-            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Appointment/routes/api.php'));
-            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Payment/routes/api.php'));
-            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Chat/routes/api.php'));
-            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/VideoCall/routes/api.php'));
-            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/ClinicVideo/routes/api.php'));
-            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Patient/routes/api.php'));
-            Route::middleware(['api', \App\Http\Middleware\EnsureClinicIsActive::class])->prefix('api')->name('api.')->group(base_path('Modules/Notification/routes/api.php'));
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\ClinicVideo\Models;
 
-use App\Models\Branch;
+use Modules\Clinic\Models\Branch;
 use App\Models\Clinic;
-use App\Models\Patient;
+use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +16,11 @@ use Illuminate\Support\Facades\Storage;
 
 class Story extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\ClinicVideo\Database\Factories\StoryFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'stories';

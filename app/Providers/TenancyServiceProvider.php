@@ -38,7 +38,8 @@ class TenancyServiceProvider extends ServiceProvider
 
         // During unit testing or SQLite mode (NativePHP / mobile embedded app), register tenant migrations
         if ($this->app->runningUnitTests() || config('database.default') === 'sqlite') {
-            $this->loadMigrationsFrom(database_path('migrations/tenant'));
+            $migrationPaths = app(TenantManager::class)->getTenantMigrationPaths();
+            $this->loadMigrationsFrom(array_map(base_path(...), $migrationPaths));
         }
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Payment\Services;
 
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\ClinicStaff;
 use Modules\Payment\Contracts\PaymentGatewayInterface;
 use Modules\Payment\Gateways\CashGateway;
 use Modules\Payment\Gateways\MoyasarGateway;
@@ -163,10 +163,10 @@ class PaymentManager
     {
         $driver = $this->gateway($gatewayName);
 
-        /** @var \App\Models\PlatformPaymentGateway|null $config */
+        /** @var \Modules\Payment\Models\PlatformPaymentGateway|null $config */
         $config = null;
         try {
-            $config = \App\Models\PlatformPaymentGateway::where('gateway_name', $gatewayName)->first();
+            $config = \Modules\Payment\Models\PlatformPaymentGateway::where('gateway_name', $gatewayName)->first();
         } catch (\Throwable $e) {
             // In testing or before migration
         }

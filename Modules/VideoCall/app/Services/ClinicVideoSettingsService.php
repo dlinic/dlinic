@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\VideoCall\Services;
 
-use App\Models\ClinicFeature;
-use App\Models\Feature;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Feature;
 use Modules\VideoCall\Models\ClinicVideoSetting;
 
 class ClinicVideoSettingsService

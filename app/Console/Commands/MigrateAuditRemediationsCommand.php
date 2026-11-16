@@ -51,9 +51,22 @@ class MigrateAuditRemediationsCommand extends Command
                 $this->info("Clinic {$clinic->id} ({$clinic->getDatabaseName()})");
 
                 foreach ($migrationFiles as $migrationFile) {
+                    $migrationPath = null;
+                    foreach ($tenantManager->getTenantMigrationPaths() as $tenantMigrationDirectory) {
+                        $candidate = $tenantMigrationDirectory.'/'.$migrationFile;
+                        if (file_exists(base_path($candidate))) {
+                            $migrationPath = $candidate;
+                            break;
+                        }
+                    }
+                    if ($migrationPath === null) {
+                        $failed = true;
+                        $this->error("Migration file not found in tenant modules: {$migrationFile}");
+                        break;
+                    }
                     $params = [
                         '--database' => config('tenancy.tenant_connection', 'tenant'),
-                        '--path' => ['database/migrations/tenant/'.$migrationFile],
+                        '--path' => [$migrationPath],
                         '--force' => true,
                         '--no-interaction' => true,
                     ];

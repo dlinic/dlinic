@@ -3,9 +3,9 @@
 namespace Modules\Clinic\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Clinic\UpdateClinicProfileRequest;
+use Modules\Clinic\Http\Requests\UpdateClinicProfileRequest;
 use App\Models\Clinic;
-use App\Models\ClinicApp;
+use Modules\Clinic\Models\ClinicApp;
 use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
 use Carbon\Carbon;

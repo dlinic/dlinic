@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\VideoCall\Services;
 
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Carbon\Carbon;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\VideoCall\Models\VideoCall;

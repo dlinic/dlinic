@@ -1,6 +1,16 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1/telehealth/qa')->group(function () {
+    Route::get('/overview', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'overview'])->name('api.v1.telehealth.qa.overview');
+    Route::get('/categories', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'categories'])->name('api.v1.telehealth.qa.categories');
+    Route::get('/faqs', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'faqs'])->name('api.v1.telehealth.qa.faqs');
+    Route::post('/questions', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'submitQuestion'])->name('api.v1.telehealth.qa.questions.submit');
+    Route::post('/faqs/{id}/like', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'toggleLike'])->name('api.v1.telehealth.qa.faqs.like');
+    Route::post('/faqs/{id}/view', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'incrementView'])->name('api.v1.telehealth.qa.faqs.view');
+    Route::get('/my-questions', [\Modules\Patient\Http\Controllers\PatientQaController::class, 'myQuestions'])->name('api.v1.telehealth.qa.my-questions');
+});
 use Modules\Patient\Http\Controllers\ClinicPatientController;
 use Modules\Patient\Http\Controllers\PatientLabReportController;
 use Modules\Patient\Http\Controllers\PatientMedicalHistoryController;

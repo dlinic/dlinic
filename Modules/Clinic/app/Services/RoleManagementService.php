@@ -1,0 +1,267 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Clinic\Services;
+
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Clinic\Models\Permission;
+use Modules\Clinic\Models\Role;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
+
+class RoleManagementService
+{
+    /**
+     * Return the IDs of features currently enabled for a given clinic.
+     */
+    public function getEnabledFeatureIds(int $clinicId): array
+    {
+        return ClinicFeature::where('clinic_id', $clinicId)
+            ->where('is_enabled', true)
+            ->pluck('feature_id')
+            ->toArray();
+    }
+
+    /**
+     * Apply a feature-flag filter to a Permission query builder.
+     */
+    public function applyFeatureFilter($query, array $enabledFeatureIds): void
+    {
+        $query->where('is_active', true)
+              ->where(function ($q) use ($enabledFeatureIds) {
+                  $q->whereNull('feature_id')
+                    ->orWhereIn('feature_id', $enabledFeatureIds);
+              });
+    }
+
+    /**
+     * List all system permissions available to this clinic.
+     */
+    public function listPermissions(ClinicStaff $doctor): array
+    {
+        $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
+
+        return Permission::where('is_active', true)
+            ->where(function ($q) use ($enabledFeatureIds) {
+                $q->whereNull('feature_id')
+                  ->orWhereIn('feature_id', $enabledFeatureIds);
+            })
+            ->get(['id', 'key', 'name', 'description'])
+            ->toArray();
+    }
+
+    /**
+     * List all clinic roles with feature-filtered permissions.
+     */
+    public function listRoles(ClinicStaff $doctor): array
+    {
+        $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
+
+        $roles = Role::where('clinic_id', $doctor->clinic_id)
+            ->with([
+                'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+                'staff',
+            ])
+            ->get();
+
+        return $roles->map(fn ($r) => $this->formatRole($r))->values()->toArray();
+    }
+
+    /**
+     * Get a single role by id.
+     */
+    public function showRole(ClinicStaff $doctor, int $id): ?array
+    {
+        $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
+
+        $role = Role::where('clinic_id', $doctor->clinic_id)
+            ->with([
+                'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+                'staff',
+            ])
+            ->find($id);
+
+        if (!$role) {
+            return null;
+        }
+
+        return $this->formatRole($role);
+    }
+
+    /**
+     * Create a new role with permissions.
+     */
+    public function storeRole(ClinicStaff $doctor, array $data): array
+    {
+        $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
+
+        $role = DB::transaction(function () use ($data, $doctor) {
+            $role = Role::create([
+                'clinic_id'  => $doctor->clinic_id,
+                'name'       => trim($data['name']),
+                'is_default' => false,
+            ]);
+
+            $this->syncRolePermissions($role, $data['permissions'] ?? []);
+
+            return $role;
+        });
+
+        $role->load([
+            'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+            'staff',
+        ]);
+
+        return [
+            'success' => true,
+            'message' => 'تم إنشاء الدور بنجاح.',
+            'data'    => $this->formatRole($role),
+        ];
+    }
+
+    /**
+     * Update an existing role and invalidate staff sessions.
+     */
+    public function updateRole(ClinicStaff $doctor, int $id, array $data): array
+    {
+        $role = Role::where('clinic_id', $doctor->clinic_id)->find($id);
+
+        if (!$role) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الدور المطلوب غير موجود في هذه العيادة.',
+            ];
+        }
+
+        if ($role->is_default) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
+            ];
+        }
+
+        $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
+
+        DB::transaction(function () use ($data, $role) {
+            $role->update(['name' => trim($data['name'])]);
+
+            $this->syncRolePermissions($role, $data['permissions'] ?? []);
+
+            $staffIds = ClinicStaff::where('role_id', $role->id)->pluck('id');
+
+            if ($staffIds->isNotEmpty()) {
+                PersonalAccessToken::whereIn('tokenable_id', $staffIds)
+                    ->whereIn('tokenable_type', [\App\Models\ClinicStaff::class, ClinicStaff::class])
+                    ->delete();
+            }
+        });
+
+        $role->load([
+            'permissions' => fn ($q) => $this->applyFeatureFilter($q, $enabledFeatureIds),
+            'staff',
+        ]);
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم تحديث الدور وصلاحياته. جميع جلسات الطاقم المرتبط بهذا الدور تم إنهاؤها لتطبيق التغييرات.',
+            'data'        => $this->formatRole($role),
+        ];
+    }
+
+    /**
+     * Delete an existing role (only if non-default and has no assigned staff).
+     */
+    public function destroyRole(ClinicStaff $doctor, int $id): array
+    {
+        $role = Role::where('clinic_id', $doctor->clinic_id)->find($id);
+
+        if (!$role) {
+            return [
+                'success'     => false,
+                'status_code' => 404,
+                'message'     => 'الدور المطلوب غير موجود في هذه العيادة.',
+            ];
+        }
+
+        if ($role->is_default) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'لا يمكن حذف الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
+            ];
+        }
+
+        $staffCount = ClinicStaff::where('role_id', $role->id)->count();
+        if ($staffCount > 0) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => 'لا يمكن حذف هذا الدور لأنه مرتبط بـ ' . $staffCount . ' من الموظفين في العيادة. يرجى نقل الموظفين لدور آخر أولاً.',
+            ];
+        }
+
+        DB::transaction(function () use ($role) {
+            $role->permissions()->detach();
+            $role->delete();
+        });
+
+        return [
+            'success'     => true,
+            'status_code' => 200,
+            'message'     => 'تم حذف الدور بنجاح.',
+        ];
+    }
+
+    /**
+     * Format a Role model into the standard API array.
+     */
+    public function formatRole(Role $role): array
+    {
+        $staffCount = $role->relationLoaded('staff') ? $role->staff->count() : $role->staff()->count();
+
+        return [
+            'id'          => $role->id,
+            'name'        => $role->name,
+            'is_default'  => (bool) $role->is_default,
+            'staff_count' => $staffCount,
+            'permissions' => $role->permissions->map(fn ($p) => [
+                'id'          => $p->id,
+                'key'         => $p->key,
+                'name'        => $p->name,
+                'description' => $p->description,
+            ])->values()->toArray(),
+        ];
+    }
+
+    /**
+     * Sync a role's permissions preserving those tied to disabled features.
+     */
+    public function syncRolePermissions(Role $role, array $permissionKeys): void
+    {
+        $enabledFeatureIds = $this->getEnabledFeatureIds((int) $role->clinic_id);
+
+        $submittedIds = Permission::whereIn('key', $permissionKeys)
+            ->where('is_active', true)
+            ->where(function ($q) use ($enabledFeatureIds) {
+                $q->whereNull('feature_id')
+                  ->orWhereIn('feature_id', $enabledFeatureIds);
+            })
+            ->pluck('id')
+            ->toArray();
+
+        $hiddenIds = $role->permissions()
+            ->whereNotNull('feature_id')
+            ->whereNotIn('feature_id', $enabledFeatureIds)
+            ->pluck('permissions.id')
+            ->toArray();
+
+        $role->permissions()->sync(
+            array_values(array_unique(array_merge($submittedIds, $hiddenIds)))
+        );
+    }
+}

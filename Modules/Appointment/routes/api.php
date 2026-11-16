@@ -7,6 +7,19 @@ use Modules\Appointment\Http\Controllers\AppointmentSettingController;
 use Modules\Appointment\Http\Controllers\ServiceController;
 use Modules\Appointment\Http\Controllers\CategoryController;
 use Modules\Appointment\Http\Controllers\QueueController;
+use Modules\Appointment\Http\Controllers\DoctorAdminCouponController;
+
+Route::middleware(['web', \App\Http\Middleware\EnsureDoctorAdminAccess::class])
+    ->prefix('v1/doctor-admin/coupons')
+    ->name('api.v1.doctor-admin.coupons.')
+    ->controller(DoctorAdminCouponController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+        Route::patch('/{id}/toggle-status', 'toggleStatus')->whereNumber('id')->name('toggle-status');
+    });
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Appointment Settings

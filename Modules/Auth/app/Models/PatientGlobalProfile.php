@@ -11,6 +11,11 @@ use Modules\Patient\Models\Patient;
 
 class PatientGlobalProfile extends Authenticatable
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Auth\Database\Factories\PatientGlobalProfileFactory::new();
+    }
+
     use HasApiTokens, HasFactory, Notifiable, BelongsToCentral;
 
     protected $table = 'patient_global_profiles';

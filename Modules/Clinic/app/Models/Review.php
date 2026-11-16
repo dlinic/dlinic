@@ -6,11 +6,16 @@ use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
-use App\Models\Patient;
-use App\Models\Appointment;
+use Modules\Patient\Models\Patient;
+use Modules\Appointment\Models\Appointment;
 
 class Review extends Model
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Clinic\Database\Factories\ReviewFactory::new();
+    }
+
     use HasFactory, BelongsToTenant;
 
     protected $table = 'reviews';

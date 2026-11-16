@@ -6,10 +6,10 @@ namespace Modules\Appointment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Models\Branch;
+use Modules\Clinic\Models\Branch;
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Modules\Appointment\Http\Requests\UpdateAppointmentSettingRequest;
 use Modules\Appointment\Models\ClinicAppointmentSetting;
 use Modules\Appointment\Enums\DepositType;

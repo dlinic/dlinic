@@ -6,9 +6,9 @@ namespace Modules\Patient\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
-use App\Services\Patient\PrescriptionService;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
+use Modules\Patient\Services\PrescriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Patient\Http\Requests\UploadPrescriptionRequest;

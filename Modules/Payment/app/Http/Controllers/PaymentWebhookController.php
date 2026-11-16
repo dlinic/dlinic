@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Modules\Payment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\Appointment;
+use Modules\Appointment\Models\Appointment;
 use App\Models\Clinic;
-use App\Models\ClinicBilling;
-use App\Models\Payment;
-use App\Models\PaymentWebhookLog;
-use App\Services\PushNotificationService;
+use Modules\Payment\Models\ClinicBilling;
+use Modules\Payment\Models\Payment;
+use Modules\Payment\Models\PaymentWebhookLog;
+use Modules\Notification\Services\PushNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -491,7 +491,7 @@ class PaymentWebhookController extends Controller
         }
 
         $doctor = $doctorId
-            ? \App\Models\ClinicStaff::where('id', $doctorId)
+            ? \Modules\Clinic\Models\ClinicStaff::where('id', $doctorId)
                 ->where('clinic_id', $clinicId)
                 ->where('is_active', true)
                 ->first()

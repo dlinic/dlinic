@@ -4,10 +4,39 @@ declare(strict_types=1);
 
 namespace Modules\Payment\Models;
 
-/**
- * Class PlatformPaymentGateway
- * Alias of App\Models\PlatformPaymentGateway for modular domain consistency.
- */
-class PlatformPaymentGateway extends \App\Models\PlatformPaymentGateway
+use App\Traits\BelongsToCentral;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class PlatformPaymentGateway extends Model
 {
+    use HasFactory, BelongsToCentral;
+
+    protected $table = 'platform_payment_gateways';
+
+    protected $fillable = [
+        'gateway_name',
+        'is_active',
+        'mode',
+        'api_key',
+        'integration_id_card',
+        'integration_id_wallet',
+        'iframe_id',
+        'hmac_secret',
+        'currency',
+        'extra_settings',
+    ];
+
+    protected $casts = [
+        'is_active'      => 'boolean',
+        'extra_settings' => 'array',
+    ];
+
+    /**
+     * Check if minimum required credentials are configured.
+     */
+    public function isConfigured(): bool
+    {
+        return !empty($this->api_key) && !empty($this->integration_id_card);
+    }
 }

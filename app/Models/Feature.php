@@ -2,77 +2,7 @@
 
 namespace App\Models;
 
-use App\Traits\BelongsToCentral;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-
-class Feature extends Model
+class Feature extends \Modules\Clinic\Models\Feature
 {
-    use HasFactory, BelongsToCentral;
-
-    protected $table = 'features';
-
-    protected $fillable = [
-        'name',
-        'key',
-        'description',
-        'price',
-        'price_type',
-        'is_active',
-    ];
-
-    protected $casts = [
-        'price' => 'decimal:2',
-        'is_active' => 'boolean',
-    ];
-
-    /**
-     * Get the route key for the model (uses key slug instead of ID).
-     */
-    public function getRouteKeyName(): string
-    {
-        return 'key';
-    }
-
-    /**
-     * Scope to return only system-active features.
-     */
-    public function scopeActive($query)
-    {
-        return $query->where('is_active', true);
-    }
-
-    /**
-     * Check if feature is currently in use by packages or clinics.
-     */
-    public function inUse(): bool
-    {
-        return $this->packages()->exists() || $this->clinicFeatures()->exists();
-    }
-
-    /**
-     * Relationship: Feature belongs to many Packages.
-     */
-    public function packages()
-    {
-        return $this->belongsToMany(Package::class, 'package_feature')->withTimestamps();
-    }
-
-    /**
-     * Relationship: Feature belongs to many Clinics via clinic_features pivot.
-     */
-    public function clinics()
-    {
-        return $this->belongsToMany(Clinic::class, 'clinic_features')
-            ->withPivot(['is_enabled', 'is_active', 'price', 'enabled_at', 'disabled_at'])
-            ->withTimestamps();
-    }
-
-    /**
-     * Relationship: Feature has many ClinicFeatures records.
-     */
-    public function clinicFeatures()
-    {
-        return $this->hasMany(ClinicFeature::class);
-    }
+    use \App\Models\Concerns\UsesLegacyFactory;
 }

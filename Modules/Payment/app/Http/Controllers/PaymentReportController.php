@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\Payment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\ClinicStaff;
-use App\Services\Payment\PaymentReportService;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Payment\Services\PaymentReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Payment\Http\Resources\PaymentResource;

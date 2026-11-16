@@ -8,16 +8,21 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Traits\BelongsToTenant;
 use App\Models\Clinic;
-use App\Models\Appointment;
-use App\Models\PatientGlobalProfile;
-use App\Models\PatientOtp;
-use App\Models\Payment;
-use App\Models\ChatConversation;
+use Modules\Appointment\Models\Appointment;
+use Modules\Auth\Models\PatientGlobalProfile;
+use Modules\Auth\Models\PatientOtp;
+use Modules\Payment\Models\Payment;
+use Modules\Chat\Models\ChatConversation;
 use Modules\Notification\Models\DeviceToken;
 use Modules\Clinic\Models\Review;
 
 class Patient extends Authenticatable
 {
+    protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
+    {
+        return \Modules\Patient\Database\Factories\PatientFactory::new();
+    }
+
     use HasApiTokens, HasFactory, Notifiable, BelongsToTenant;
 
     protected $table = 'patients';
