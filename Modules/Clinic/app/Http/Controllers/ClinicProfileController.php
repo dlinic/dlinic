@@ -2,10 +2,13 @@
 
 namespace Modules\Clinic\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Requests\UpdateClinicProfileRequest;
 use App\Models\Clinic;
 use Modules\Clinic\Models\ClinicApp;
+use Modules\Clinic\Http\Resources\ClinicApiPayloadResource;
 use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
 use Carbon\Carbon;
@@ -16,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 
 class ClinicProfileController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected FileUploadService $fileUploadService,
         protected ActivityLogService $activityLogService
@@ -32,7 +37,7 @@ class ClinicProfileController extends Controller
         $clinic = $this->resolveClinic($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على العيادة.',
             ], 404);
@@ -42,7 +47,7 @@ class ClinicProfileController extends Controller
 
         $canEdit = $this->userCanEdit($user);
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم استرجاع بيانات الملف الشخصي للعيادة بنجاح.',
             'data'    => [
@@ -67,7 +72,7 @@ class ClinicProfileController extends Controller
         $clinic = $this->resolveClinic($request);
 
         if (!$clinic) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على العيادة.',
             ], 404);
@@ -156,7 +161,7 @@ class ClinicProfileController extends Controller
 
             $clinic->load(['activeSubscription.package', 'clinicFeatures.feature']);
 
-            return response()->json([
+            return $this->respond($request, [
                 'success' => true,
                 'message' => 'تم تحديث بيانات الملف الشخصي للعيادة ومزامنتها بنجاح.',
                 'data'    => [
@@ -190,6 +195,11 @@ class ClinicProfileController extends Controller
         }
 
         return Clinic::where('status', 'active')->first();
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200): JsonResponse
+    {
+        return $this->moduleApiResponse((new ClinicApiPayloadResource($payload))->resolve($request), $status);
     }
 
     /**

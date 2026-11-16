@@ -23,7 +23,7 @@ class ClinicAppTelemetryTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         $this->clinic = Clinic::create([
             'user_id' => $this->admin->id,

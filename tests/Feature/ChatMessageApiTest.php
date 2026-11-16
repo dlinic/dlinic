@@ -92,7 +92,7 @@ class ChatMessageApiTest extends TestCase
 
     public function test_clinic_staff_can_send_text_reply(): void
     {
-        Bus::fake([\App\Jobs\SendChatMessagePushNotification::class]);
+        Bus::fake([\Modules\Notification\Jobs\SendChatMessagePushNotification::class]);
 
         $role = \App\Models\Role::create([
             'clinic_id' => $this->clinic->id,
@@ -128,7 +128,7 @@ class ChatMessageApiTest extends TestCase
             'message' => 'تمت مراجعة رسالتك وسأتابع معك.',
         ]);
 
-        Bus::assertDispatched(\App\Jobs\SendChatMessagePushNotification::class, fn ($job) => $job->conversationId === $this->conversation->id
+        Bus::assertDispatched(\Modules\Notification\Jobs\SendChatMessagePushNotification::class, fn ($job) => $job->conversationId === $this->conversation->id
             && $job->messageId === $response->json('data.id')
         );
     }

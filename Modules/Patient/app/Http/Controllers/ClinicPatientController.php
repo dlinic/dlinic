@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use Modules\Patient\Http\Requests\UpdatePatientRequest;
 use Modules\Clinic\Models\ClinicStaff;
@@ -24,6 +26,8 @@ use Modules\Patient\Http\Resources\ClinicPatientResource;
  */
 class ClinicPatientController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected ClinicPatientService $patientService
     ) {}
@@ -43,7 +47,7 @@ class ClinicPatientController extends Controller
 
         $result = $this->patientService->listPatients($staff, $filters, $perPage);
 
-        return response()->json($result, 200);
+        return $this->moduleApiResponse($result, 200);
     }
 
     /**
@@ -62,7 +66,7 @@ class ClinicPatientController extends Controller
             $result['data'] = new ClinicPatientDetailResource($result['data']);
         }
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -85,6 +89,6 @@ class ClinicPatientController extends Controller
             $result['data'] = new ClinicPatientResource($result['data']);
         }
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 }

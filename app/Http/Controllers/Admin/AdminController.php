@@ -3,32 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AdminIndexRequest;
 use App\Http\Requests\Admin\AdminRequest;
+use App\Services\Admin\SuperAdminManagementService;
 use App\Models\User;
-
-use Illuminate\Http\Request;
 
 class AdminController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(private readonly SuperAdminManagementService $superAdminManagementService) {}
+
+    public function index(AdminIndexRequest $request)
     {
-        $query = User::where('is_super_admin', true);
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('status')) {
-            $status = $request->status === 'suspended' ? 1 : 0;
-            $query->where('is_suspended', $status);
-        }
-
-        $admins = $query->latest('id')->paginate(5)->withQueryString();
+        $admins = $this->superAdminManagementService->admins($request->validated());
 
         return view('admin.admins.index', compact('admins'));
     } //end of index
@@ -40,10 +26,7 @@ class AdminController extends Controller
 
     public function store(AdminRequest $request)
     {
-        $data = $request->validated();
-        $data['password'] = bcrypt($request->password);
-        $data['is_super_admin'] = true;
-        User::create($data);
+        $this->superAdminManagementService->create($request->validated());
 
         Toastr()->success(__('admins.success_add'));
         return redirect()->route('admin.admins.index');
@@ -60,17 +43,7 @@ class AdminController extends Controller
     {
 
         //password
-        $data = $request->validated();
-
-        if (! $request->filled('password')) {
-            unset($data['password']);
-        } else {
-            $data['password'] = bcrypt($request->password);
-        }
-
-        unset($data['old_password']);
-
-        $admin->update($data);
+        $this->superAdminManagementService->update($admin, $request->validated());
 
         Toastr()->success(__('admins.success_edit'));
         return redirect()->route('admin.admins.index');
@@ -79,7 +52,7 @@ class AdminController extends Controller
     public function destroy(User $admin)
     {
 
-        $admin->delete();
+        $this->superAdminManagementService->delete($admin);
         Toastr()->success(__('admins.success_delete'));
         return redirect()->route('admin.admins.index');
     } //end of destroy

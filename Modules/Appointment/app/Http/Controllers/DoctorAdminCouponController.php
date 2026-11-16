@@ -6,13 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\ApiResponse;
 use App\Models\Clinic;
 use Modules\Appointment\Models\ClinicCoupon;
+use Modules\Appointment\Http\Requests\UpsertClinicCouponRequest;
+use Modules\Appointment\Services\ClinicCouponManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 
 class DoctorAdminCouponController extends Controller
 {
+    public function __construct(protected ClinicCouponManagementService $coupons) {}
+
     public function index(Request $request): JsonResponse
     {
         $clinicId = $this->clinicId($request);
@@ -21,25 +24,24 @@ class DoctorAdminCouponController extends Controller
         }
 
         return ApiResponse::success(
-            ClinicCoupon::query()->where('clinic_id', $clinicId)->latest()->get(),
+            $this->coupons->listForClinic($clinicId),
             'تم جلب الكوبونات بنجاح.'
         );
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(UpsertClinicCouponRequest $request): JsonResponse
     {
         $clinicId = $this->clinicId($request);
         if ($clinicId instanceof JsonResponse) {
             return $clinicId;
         }
 
-        $validated = $this->validatedData($request, $clinicId);
-        $coupon = ClinicCoupon::create($validated + ['clinic_id' => $clinicId]);
+        $coupon = $this->coupons->create($clinicId, $request->normalizedData());
 
         return ApiResponse::success($coupon, 'تم إنشاء الكوبون بنجاح.', 201);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(UpsertClinicCouponRequest $request, int $id): JsonResponse
     {
         $clinicId = $this->clinicId($request);
         if ($clinicId instanceof JsonResponse) {
@@ -51,7 +53,7 @@ class DoctorAdminCouponController extends Controller
             return $coupon;
         }
 
-        $coupon->update($this->validatedData($request, $clinicId, $coupon->id, true));
+        $coupon = $this->coupons->update($coupon, $request->normalizedData());
 
         return ApiResponse::success($coupon->fresh(), 'تم تحديث الكوبون بنجاح.');
     }
@@ -68,7 +70,7 @@ class DoctorAdminCouponController extends Controller
             return $coupon;
         }
 
-        $coupon->delete();
+        $this->coupons->delete($coupon);
 
         return ApiResponse::success(null, 'تم حذف الكوبون بنجاح.');
     }
@@ -85,8 +87,7 @@ class DoctorAdminCouponController extends Controller
             return $coupon;
         }
 
-        $coupon->is_active = ! $coupon->is_active;
-        $coupon->save();
+        $coupon = $this->coupons->toggle($coupon);
 
         return ApiResponse::success($coupon->fresh(), 'تم تحديث حالة الكوبون بنجاح.');
     }
@@ -113,50 +114,9 @@ class DoctorAdminCouponController extends Controller
 
     private function findCoupon(int $id, int $clinicId): ClinicCoupon|JsonResponse
     {
-        $coupon = ClinicCoupon::query()->where('clinic_id', $clinicId)->find($id);
+        $coupon = $this->coupons->findForClinic($id, $clinicId);
 
         return $coupon ?? ApiResponse::error(404, 'الكوبون غير موجود.', 'COUPON_NOT_FOUND');
     }
 
-    private function validatedData(Request $request, int $clinicId, ?int $ignoreId = null, bool $partial = false): array
-    {
-        $data = $request->all();
-        // Accept the current screen's short field names as well as API/database names.
-        if (array_key_exists('discount_type', $data) || array_key_exists('type', $data)) {
-            $data['discount_type'] = $data['discount_type'] ?? $data['type'];
-        }
-        if (! isset($data['discount_value']) && isset($data['value'])) {
-            $data['discount_value'] = $data['value'];
-        }
-        if (! isset($data['expires_at']) && isset($data['expires'])) {
-            $data['expires_at'] = $data['expires'];
-        }
-
-        $connection = (new ClinicCoupon())->getConnectionName();
-        $couponTable = $connection ? $connection.'.clinic_coupons' : 'clinic_coupons';
-        $rules = [
-            'code' => [$partial ? 'sometimes' : 'required', 'string', 'max:50', Rule::unique($couponTable, 'code')->where('clinic_id', $clinicId)->ignore($ignoreId)],
-            'discount_type' => [$partial ? 'sometimes' : 'required', Rule::in(['fixed', 'percentage', 'percent'])],
-            'discount_value' => [$partial ? 'sometimes' : 'required', 'numeric', 'gt:0'],
-            'start_date' => ['sometimes', 'nullable', 'date'],
-            'expires_at' => ['sometimes', 'nullable', 'date'],
-            'is_active' => ['sometimes', 'boolean'],
-            'max_uses' => ['sometimes', 'nullable', 'integer', 'min:1'],
-        ];
-
-        $validated = validator($data, $rules)->validate();
-        if (isset($validated['code'])) {
-            $validated['code'] = strtoupper(trim($validated['code']));
-        }
-        if (($validated['discount_type'] ?? null) === 'percent') {
-            $validated['discount_type'] = 'percentage';
-        }
-        if (! empty($validated['start_date']) && ! empty($validated['expires_at']) && $validated['expires_at'] < $validated['start_date']) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'expires_at' => 'تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية أو في نفس اليوم.',
-            ]);
-        }
-
-        return $validated;
-    }
 }

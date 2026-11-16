@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Patient\Models\Patient;
 use Modules\Appointment\Services\QueueService;
+use Modules\Appointment\Http\Requests\RegisterWalkInRequest;
+use Modules\Appointment\Http\Resources\AppointmentPayloadResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class QueueController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -39,7 +45,7 @@ class QueueController extends Controller
         }
 
         if (!$user instanceof Patient) {
-            return response()->json([
+            return $this->respond($request, [
                 'success' => false,
                 'message' => 'هذا المسار متاح للمرضى المسجلين فقط.',
             ], 403);
@@ -51,7 +57,7 @@ class QueueController extends Controller
 
         $result = $this->queueService->getPatientQueueStatus($user, $appointmentId, $bookingCode, $clinicId ? (int)$clinicId : null);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     // =========================================================================
@@ -67,7 +73,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
         }
 
         $filters = $request->only([
@@ -84,7 +90,7 @@ class QueueController extends Controller
 
         $result = $this->queueService->getStaffQueue($staff, $filters);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -96,12 +102,12 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
         }
 
         $result = $this->queueService->checkInPatient($staff, $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -113,7 +119,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
         }
 
         $branchId = $request->filled('branch_id') ? (int)$request->input('branch_id') : null;
@@ -121,7 +127,7 @@ class QueueController extends Controller
 
         $result = $this->queueService->callNextPatient($staff, $branchId, $clinicStaffId);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -133,13 +139,13 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
         }
 
         $reason = $request->input('reason');
         $result = $this->queueService->holdPatient($staff, $id, $reason);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -151,12 +157,12 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
         }
 
         $result = $this->queueService->recallPatient($staff, $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -168,12 +174,12 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
         }
 
         $result = $this->queueService->callSpecificPatient($staff, $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->respond($request, $result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -181,25 +187,16 @@ class QueueController extends Controller
      *
      * POST /api/v1/staff/queue/walk-in
      */
-    public function registerWalkIn(Request $request): JsonResponse
+    public function registerWalkIn(RegisterWalkInRequest $request): JsonResponse
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
         }
 
-        $validated = $request->validate([
-            'patient_name'    => 'required|string|max:100',
-            'patient_phone'   => 'required|string|max:20',
-            'branch_id'       => 'nullable|integer',
-            'clinic_staff_id' => 'nullable|integer',
-            'service_id'      => 'nullable|integer',
-            'notes'           => 'nullable|string|max:500',
-        ]);
+        $result = $this->queueService->registerWalkIn($staff, $request->validated());
 
-        $result = $this->queueService->registerWalkIn($staff, $validated);
-
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     // =========================================================================
@@ -220,5 +217,10 @@ class QueueController extends Controller
     {
         $id = $request->header('X-Clinic-ID') ?? $request->header('X-Clinic-Id');
         return $id ? (int)$id : null;
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200): JsonResponse
+    {
+        return $this->moduleApiResponse((new AppointmentPayloadResource($payload))->resolve($request), $status);
     }
 }

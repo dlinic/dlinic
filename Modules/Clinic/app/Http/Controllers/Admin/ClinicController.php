@@ -4,6 +4,11 @@ namespace Modules\Clinic\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Requests\ClinicRequest;
+use Modules\Clinic\Http\Requests\PreviewPackageChangeRequest;
+use Modules\Clinic\Http\Requests\ChangePackageRequest;
+use Modules\Clinic\Http\Requests\ToggleClinicFeatureRequest;
+use Modules\Clinic\Http\Requests\ChangeClinicAppTypeRequest;
+use Modules\Clinic\Http\Requests\UpdateClinicShortCodeRequest;
 use App\Models\Clinic;
 use Modules\Clinic\Models\ClinicFeature;
 use Modules\Clinic\Models\Feature;
@@ -156,13 +161,9 @@ class ClinicController extends Controller
     /**
      * Preview package change features list before confirming.
      */
-    public function previewPackageChange(Request $request, Clinic $clinic)
+    public function previewPackageChange(PreviewPackageChangeRequest $request, Clinic $clinic)
     {
-        $request->validate([
-            'package_id' => 'required|exists:packages,id',
-        ]);
-
-        $package = Package::findOrFail($request->package_id);
+        $package = Package::findOrFail($request->validated('package_id'));
         $preview = $this->clinicService->previewPackageChange($clinic, $package);
 
         return response()->json([
@@ -177,16 +178,11 @@ class ClinicController extends Controller
     /**
      * Confirm package change: activate new package features & disable confirmed candidate features.
      */
-    public function changePackage(Request $request, Clinic $clinic)
+    public function changePackage(ChangePackageRequest $request, Clinic $clinic)
     {
-        $request->validate([
-            'package_id'           => 'required|exists:packages,id',
-            'disable_feature_ids'   => 'nullable|array',
-            'disable_feature_ids.*' => 'exists:features,id',
-        ]);
-
-        $package = Package::findOrFail($request->package_id);
-        $disableFeatureIds = $request->disable_feature_ids ?? [];
+        $data = $request->validated();
+        $package = Package::findOrFail($data['package_id']);
+        $disableFeatureIds = $data['disable_feature_ids'] ?? [];
 
         $this->clinicService->confirmPackageChange($clinic, $package, $disableFeatureIds);
 
@@ -204,7 +200,7 @@ class ClinicController extends Controller
     /**
      * Toggle a specific Feature Flag for a clinic from clinic details view.
      */
-    public function toggleFeature(Request $request, Clinic $clinic, Feature $feature)
+    public function toggleFeature(ToggleClinicFeatureRequest $request, Clinic $clinic, Feature $feature)
     {
         $clinicFeature = ClinicFeature::firstOrNew([
             'clinic_id'  => $clinic->id,
@@ -231,12 +227,8 @@ class ClinicController extends Controller
     /**
      * Change clinic app type manually with a conscious confirmation.
      */
-    public function changeAppType(Request $request, Clinic $clinic)
+    public function changeAppType(ChangeClinicAppTypeRequest $request, Clinic $clinic)
     {
-        $request->validate([
-            'confirm_app_type_change' => 'required|accepted',
-        ]);
-
         $oldType = $clinic->app_type;
         $newType = $oldType === 'white_label' ? 'workspace' : 'white_label';
 
@@ -270,27 +262,15 @@ class ClinicController extends Controller
     /**
      * Update the workspace custom short code for a clinic.
      */
-    public function updateShortCode(Request $request, Clinic $clinic)
+    public function updateShortCode(UpdateClinicShortCodeRequest $request, Clinic $clinic)
     {
         if ($clinic->app_type !== 'workspace') {
             toastr()->error('لا يمكن تعيين كود قصير إلا لعيادة من نوع Workspace.');
             return redirect()->back();
         }
 
-        $request->validate([
-            'workspace_short_code' => [
-                'required',
-                'string',
-                'max:50',
-                'regex:/^[\p{L}\p{N}\s#\-]+$/u',
-                'unique:clinics,workspace_short_code,' . $clinic->id,
-            ],
-        ], [
-            'workspace_short_code.regex' => __('clinics.invalid_short_code_chars'),
-        ]);
-
         $clinic->update([
-            'workspace_short_code' => $request->workspace_short_code,
+            'workspace_short_code' => $request->validated('workspace_short_code'),
         ]);
 
         // Invalidate matrix caching

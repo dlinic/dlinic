@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Events\Chat\MessageSent;
 use App\Events\Chat\MessagesRead;
-use App\Models\Appointment;
+use Modules\Appointment\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;

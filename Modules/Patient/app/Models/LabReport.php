@@ -74,8 +74,8 @@ class LabReport extends Model
      */
     public function getFileUrlAttribute(): ?string
     {
-        return $this->file_path && \Illuminate\Support\Facades\Route::has('api.patient.lab-reports.download')
-            ? route('api.patient.lab-reports.download', ['id' => $this->id])
+        return $this->file_path && \Illuminate\Support\Facades\Route::has('patient.lab-reports.download')
+            ? route('patient.lab-reports.download', ['id' => $this->id])
             : null;
     }
 

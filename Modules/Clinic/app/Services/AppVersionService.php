@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Clinic\Services;
+
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Modules\Clinic\Models\AppVersion;
+
+class AppVersionService
+{
+    public function paginate(): LengthAwarePaginator
+    {
+        return AppVersion::latest()->paginate(10);
+    }
+
+    public function store(array $data): AppVersion
+    {
+        $data['is_force_update'] = (bool) ($data['is_force_update'] ?? false);
+        $data['is_active'] = (bool) ($data['is_active'] ?? true);
+
+        return AppVersion::create($data);
+    }
+
+    public function update(AppVersion $version, array $data): AppVersion
+    {
+        $data['is_force_update'] = (bool) ($data['is_force_update'] ?? false);
+        $data['is_active'] = (bool) ($data['is_active'] ?? true);
+        $version->update($data);
+
+        return $version->refresh();
+    }
+
+    public function toggleForce(AppVersion $version): AppVersion
+    {
+        $version->update(['is_force_update' => ! $version->is_force_update]);
+
+        return $version->refresh();
+    }
+
+    public function toggleActive(AppVersion $version): AppVersion
+    {
+        $version->update(['is_active' => ! $version->is_active]);
+
+        return $version->refresh();
+    }
+
+    public function delete(AppVersion $version): void
+    {
+        $version->delete();
+    }
+
+    public function check(string $platform, string $appType, string $clientVersion): ?array
+    {
+        $rule = AppVersion::where('is_active', true)
+            ->where(fn ($q) => $q->where('platform', $platform)->orWhere('platform', 'all'))
+            ->where(fn ($q) => $q->where('app_type', $appType)->orWhere('app_type', 'unified'))
+            ->orderByRaw('CASE WHEN platform = ? THEN 1 ELSE 2 END', [$platform])
+            ->orderByRaw('CASE WHEN app_type = ? THEN 1 ELSE 2 END', [$appType])
+            ->first();
+
+        return $rule?->evaluateUpdate($clientVersion);
+    }
+}

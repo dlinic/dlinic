@@ -8,15 +8,18 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Modules\Clinic\Http\Requests\AppVersionRequest;
+use Modules\Clinic\Services\AppVersionService;
 
 class AppVersionController extends Controller
 {
+    public function __construct(protected AppVersionService $versions) {}
     /**
      * Display a listing of configured app versions.
      */
     public function index(Request $request): View
     {
-        $versions = AppVersion::latest()->paginate(10);
+        $versions = $this->versions->paginate();
 
         return view('admin.app_versions.index', compact('versions'));
     }
@@ -32,30 +35,9 @@ class AppVersionController extends Controller
     /**
      * Store a newly created version rule.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(AppVersionRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'platform'              => ['required', 'in:android,ios,all'],
-            'app_type'              => ['required', 'in:patient,doctor,unified'],
-            'min_supported_version' => ['required', 'string', 'max:20'],
-            'latest_version'        => ['required', 'string', 'max:20'],
-            'is_force_update'       => ['nullable', 'boolean'],
-            'google_play_url'       => ['nullable', 'url', 'max:255'],
-            'app_store_url'         => ['nullable', 'url', 'max:255'],
-            'update_title'          => ['nullable', 'string', 'max:191'],
-            'update_message'        => ['nullable', 'string', 'max:1000'],
-            'is_active'             => ['nullable', 'boolean'],
-        ], [
-            'platform.required'              => 'يرجى تحديد نظام التشغيل.',
-            'app_type.required'              => 'يرجى تحديد نوع التطبيق.',
-            'min_supported_version.required' => 'رقم الإصدار الأدنى المدعوم مطلوب.',
-            'latest_version.required'        => 'رقم أحدث إصدار متاح مطلوب.',
-        ]);
-
-        $validated['is_force_update'] = $request->boolean('is_force_update');
-        $validated['is_active']       = $request->boolean('is_active', true);
-
-        AppVersion::create($validated);
+        $this->versions->store($request->validated());
 
         toastr()->success('تمت إضافة إعدادات إصدار التطبيق بنجاح.');
 
@@ -73,30 +55,9 @@ class AppVersionController extends Controller
     /**
      * Update existing version rule.
      */
-    public function update(Request $request, AppVersion $appVersion): RedirectResponse
+    public function update(AppVersionRequest $request, AppVersion $appVersion): RedirectResponse
     {
-        $validated = $request->validate([
-            'platform'              => ['required', 'in:android,ios,all'],
-            'app_type'              => ['required', 'in:patient,doctor,unified'],
-            'min_supported_version' => ['required', 'string', 'max:20'],
-            'latest_version'        => ['required', 'string', 'max:20'],
-            'is_force_update'       => ['nullable', 'boolean'],
-            'google_play_url'       => ['nullable', 'url', 'max:255'],
-            'app_store_url'         => ['nullable', 'url', 'max:255'],
-            'update_title'          => ['nullable', 'string', 'max:191'],
-            'update_message'        => ['nullable', 'string', 'max:1000'],
-            'is_active'             => ['nullable', 'boolean'],
-        ], [
-            'platform.required'              => 'يرجى تحديد نظام التشغيل.',
-            'app_type.required'              => 'يرجى تحديد نوع التطبيق.',
-            'min_supported_version.required' => 'رقم الإصدار الأدنى المدعوم مطلوب.',
-            'latest_version.required'        => 'رقم أحدث إصدار متاح مطلوب.',
-        ]);
-
-        $validated['is_force_update'] = $request->boolean('is_force_update');
-        $validated['is_active']       = $request->boolean('is_active', true);
-
-        $appVersion->update($validated);
+        $this->versions->update($appVersion, $request->validated());
 
         toastr()->success('تم تحديث إعدادات إصدار التطبيق بنجاح.');
 
@@ -108,9 +69,7 @@ class AppVersionController extends Controller
      */
     public function toggleForce(Request $request, AppVersion $appVersion): JsonResponse|RedirectResponse
     {
-        $appVersion->update([
-            'is_force_update' => ! $appVersion->is_force_update,
-        ]);
+        $appVersion = $this->versions->toggleForce($appVersion);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -129,9 +88,7 @@ class AppVersionController extends Controller
      */
     public function toggleActive(Request $request, AppVersion $appVersion): JsonResponse|RedirectResponse
     {
-        $appVersion->update([
-            'is_active' => ! $appVersion->is_active,
-        ]);
+        $appVersion = $this->versions->toggleActive($appVersion);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -150,7 +107,7 @@ class AppVersionController extends Controller
      */
     public function destroy(AppVersion $appVersion): RedirectResponse
     {
-        $appVersion->delete();
+        $this->versions->delete($appVersion);
 
         toastr()->success('تم حذف قاعدة الإصدار بنجاح.');
 

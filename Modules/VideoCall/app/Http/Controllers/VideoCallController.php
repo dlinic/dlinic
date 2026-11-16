@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\VideoCall\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Models\ClinicStaff;
@@ -32,6 +34,8 @@ use Modules\VideoCall\Services\WebRtcSignalingService;
 
 class VideoCallController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -76,7 +80,7 @@ class VideoCallController extends Controller
             ->orderBy('start_time', 'desc')
             ->paginate((int) $request->input('per_page', 15));
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => VideoCallResource::collection($calls),
             'meta' => [
@@ -108,13 +112,13 @@ class VideoCallController extends Controller
         $videoCall = $query->first();
 
         if (! $videoCall) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'تفاصيل مكالمة الفيديو غير موجودة.',
             ], 404);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => new VideoCallResource($videoCall),
         ]);
@@ -128,7 +132,7 @@ class VideoCallController extends Controller
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $settings = $this->settingsService->getSettings($clinicId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => new ClinicVideoSettingResource($settings),
         ]);
@@ -141,12 +145,12 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح لك بتعديل إعدادات العيادة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بتعديل إعدادات العيادة.'], 403);
         }
 
         $settings = $this->settingsService->updateSettings((int) $user->clinic_id, $request->validated());
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم تحديث إعدادات مكالمات الفيديو بنجاح.',
             'data' => new ClinicVideoSettingResource($settings),
@@ -163,7 +167,7 @@ class VideoCallController extends Controller
 
         $schedules = $this->scheduleService->getSchedules($clinicId, $staffId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => VideoCallScheduleResource::collection($schedules),
         ]);
@@ -176,7 +180,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح لك بحفظ جدول المواعيد.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بحفظ جدول المواعيد.'], 403);
         }
 
         $clinicId = (int) $user->clinic_id;
@@ -188,7 +192,7 @@ class VideoCallController extends Controller
 
         $saved = $this->scheduleService->saveWeeklySchedule($clinicId, $staffId, $request->validated('schedules'));
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم حفظ جدول مواعيد مكالمات الفيديو بنجاح.',
             'data' => VideoCallScheduleResource::collection($saved),
@@ -205,7 +209,7 @@ class VideoCallController extends Controller
 
         $slots = $this->scheduleService->getAvailableSlots($clinicId, $staffId, (string) $request->validated('date'));
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => $slots,
         ]);
@@ -222,16 +226,16 @@ class VideoCallController extends Controller
         if ($user instanceof Patient) {
             $patient = $this->resolveActingPatient($request, $user);
         } else {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء مخصص للمرضى.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'هذا الإجراء مخصص للمرضى.'], 403);
         }
 
         $result = $this->bookingService->requestBooking($patient, $request->validated());
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data' => new VideoCallResource($result['data']),
@@ -245,16 +249,16 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح لك بحجز موعد نيابة عن العيادة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بحجز موعد نيابة عن العيادة.'], 403);
         }
 
         $result = $this->bookingService->bookByStaff($user, $request->validated());
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data' => new VideoCallResource($result['data']),
@@ -268,16 +272,16 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح لك بالموافقة على الطلبات.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بالموافقة على الطلبات.'], 403);
         }
 
         $result = $this->bookingService->approveBooking($id, $user);
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data' => new VideoCallResource($result['data']),
@@ -291,16 +295,16 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح لك برفض الطلبات.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك برفض الطلبات.'], 403);
         }
 
         $result = $this->bookingService->rejectBooking($id, $user, (string) $request->validated('reason'));
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data' => new VideoCallResource($result['data']),
@@ -314,7 +318,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح لك بتعديل المواعيد.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بتعديل المواعيد.'], 403);
         }
 
         $result = $this->bookingService->rescheduleByStaff(
@@ -326,10 +330,10 @@ class VideoCallController extends Controller
         );
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data' => new VideoCallResource($result['data']),
@@ -343,17 +347,17 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof Patient)) {
-            return response()->json(['success' => false, 'message' => 'هذا الإجراء مخصص للمريض فقط.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => 'هذا الإجراء مخصص للمريض فقط.'], 403);
         }
 
         $patient = $this->resolveActingPatient($request, $user);
         $result = $this->bookingService->respondToReschedule($id, $patient, (string) $request->validated('action'));
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data' => new VideoCallResource($result['data']),
@@ -371,10 +375,10 @@ class VideoCallController extends Controller
         $result = $this->bookingService->cancelBooking($id, $userType, (int) $user->id, (string) $request->validated('reason'));
 
         if (! $result['success']) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => $result['message'],
             'data' => new VideoCallResource($result['data']),
@@ -393,7 +397,7 @@ class VideoCallController extends Controller
         $access = $videoCall ? $this->authorizedVideoCall($request, $videoCall) : null;
 
         if (! $access) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
             ], 404);
@@ -402,7 +406,7 @@ class VideoCallController extends Controller
         /** @var VideoCall $call */
         $call = $access['call'];
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => [
                 'call_id' => $call->id,
@@ -425,7 +429,7 @@ class VideoCallController extends Controller
      */
     public function getIceServers(Request $request): JsonResponse
     {
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'ice_servers' => $this->signalingService->getIceServers(false),
         ]);
@@ -438,7 +442,7 @@ class VideoCallController extends Controller
     {
         $access = $this->authorizedVideoCall($request, $id);
         if (! $access) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
             ], 404);
@@ -451,26 +455,24 @@ class VideoCallController extends Controller
             $request->user()
         );
 
-        return response()->json($result);
+        return $this->moduleApiResponse($result);
     }
 
     /**
      * Poll persisted WebRTC signals so a call does not depend on a configured
      * WebSocket server. The same participant and join-window checks apply.
      */
-    public function pollSignals(int $id, Request $request): JsonResponse
+    public function pollSignals(int $id, \Modules\VideoCall\Http\Requests\PollSignalsRequest $request): JsonResponse
     {
         $access = $this->authorizedVideoCall($request, $id, true);
         if (! $access) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
             ], 404);
         }
 
-        $validated = $request->validate([
-            'after_id' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $validated = $request->validated();
 
         $signals = \Modules\VideoCall\Models\VideoCallSignal::query()
             ->where('clinic_id', $access['call']->clinic_id)
@@ -480,7 +482,7 @@ class VideoCallController extends Controller
             ->limit(100)
             ->get(['id', 'sender_type', 'type', 'payload', 'created_at']);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'data' => $signals->map(static fn ($signal): array => [
                 'id' => (int) $signal->id,
@@ -499,7 +501,7 @@ class VideoCallController extends Controller
     {
         $access = $this->authorizedVideoCall($request, $id);
         if (! $access) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
             ], 404);
@@ -507,7 +509,7 @@ class VideoCallController extends Controller
 
         $updated = $this->signalingService->startCallSession($access['call']);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم بدء جلسة المكالمة.',
             'data' => new VideoCallResource($updated),
@@ -521,7 +523,7 @@ class VideoCallController extends Controller
     {
         $access = $this->authorizedVideoCall($request, $id, true);
         if (! $access) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
             ], 404);
@@ -529,7 +531,7 @@ class VideoCallController extends Controller
 
         $updated = $this->signalingService->endCallSession($access['call'], $request->user());
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم إنهاء جلسة المكالمة بنجاح.',
             'data' => new VideoCallResource($updated),

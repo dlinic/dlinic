@@ -4,6 +4,9 @@ namespace Modules\Clinic\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Requests\ClinicAppRequest;
+use Modules\Clinic\Http\Requests\UpdateAppBuildPlatformRequest;
+use Modules\Clinic\Http\Requests\UpdateAppPublishingStatusRequest;
+use Modules\Clinic\Http\Requests\UpdateClinicAppCrashStatusRequest;
 use App\Models\Clinic;
 use Modules\Clinic\Models\ClinicApp;
 use Modules\Clinic\Services\ClinicAppService;
@@ -104,12 +107,8 @@ class ClinicAppController extends Controller
     /**
      * Trigger a new Automated Build (Android AAB / iOS IPA / App Config JSON).
      */
-    public function triggerBuild(ClinicApp $clinic_app, Request $request)
+    public function triggerBuild(ClinicApp $clinic_app, UpdateAppBuildPlatformRequest $request)
     {
-        $request->validate([
-            'platform' => ['sometimes', 'in:android,ios,both'],
-        ]);
-
         $targetPlatform = $request->input('platform', 'both');
         $this->clinicAppService->triggerBuild($clinic_app, $targetPlatform);
 
@@ -128,16 +127,9 @@ class ClinicAppController extends Controller
     /**
      * Update publishing status (Draft, Building, Ready, Submitted, In Review, Published, Rejected).
      */
-    public function updatePublishingStatus(Request $request, ClinicApp $clinic_app)
+    public function updatePublishingStatus(UpdateAppPublishingStatusRequest $request, ClinicApp $clinic_app)
     {
-        $request->validate([
-            'status'           => ['required', 'in:draft,building,ready,submitted,in_review,published,rejected'],
-            'google_play_url'  => ['nullable', 'url', 'max:500'],
-            'app_store_url'    => ['nullable', 'url', 'max:500'],
-            'rejection_reason' => ['nullable', 'string', 'max:2000'],
-        ]);
-
-        $this->clinicAppService->updatePublishingStatus($clinic_app, $request->only(['status', 'google_play_url', 'app_store_url', 'rejection_reason']));
+        $this->clinicAppService->updatePublishingStatus($clinic_app, $request->validated());
 
         if ($request->ajax()) {
             return response()->json([
@@ -225,14 +217,10 @@ class ClinicAppController extends Controller
     /**
      * Update crash log triage status (e.g. open, investigating, resolved).
      */
-    public function updateCrashStatus(Request $request, int $id): \Illuminate\Http\RedirectResponse
+    public function updateCrashStatus(UpdateClinicAppCrashStatusRequest $request, int $id): \Illuminate\Http\RedirectResponse
     {
-        $request->validate([
-            'status' => ['required', 'string', 'in:open,investigating,resolved'],
-        ]);
-
         $crash = \Modules\Clinic\Models\ClinicAppCrashLog::findOrFail($id);
-        $crash->update(['status' => $request->input('status')]);
+        $crash->update(['status' => $request->validated('status')]);
 
         return redirect()->back()
             ->with('success', 'تم تحديث حالة تقرير العطل بنجاح.');

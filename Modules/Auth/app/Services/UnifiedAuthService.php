@@ -29,6 +29,14 @@ class UnifiedAuthService
         protected ?WorkspaceService $workspaceService = null,
         protected ?ClinicStaffNotificationService $staffNotificationService = null,
     ) {
+        // Honor explicit bindings made through the legacy application service name.
+        if (! $this->otpSenderService && app()->bound(\App\Services\OtpSenderService::class)) {
+            $legacyOtpSender = app(\App\Services\OtpSenderService::class);
+            if ($legacyOtpSender instanceof OtpSenderService) {
+                $this->otpSenderService = $legacyOtpSender;
+            }
+        }
+
         $this->workspaceService = $workspaceService ?? app(WorkspaceService::class);
         $this->staffNotificationService = $staffNotificationService ?? app(ClinicStaffNotificationService::class);
     }

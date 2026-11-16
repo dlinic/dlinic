@@ -2,6 +2,8 @@
 
 namespace Modules\Clinic\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Clinic\Http\Resources\BranchResource;
@@ -17,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 class BranchController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     use ResolvesActingClinicContext;
 
     public function __construct(
@@ -39,7 +43,7 @@ class BranchController extends Controller
             ?? optional($user)->clinic_id;
 
         if (!$clinicId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
             ], 400);
@@ -48,7 +52,7 @@ class BranchController extends Controller
         try {
             $this->branchService->authorizeClinicAccess($user, (int) $clinicId);
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 403);
@@ -57,7 +61,7 @@ class BranchController extends Controller
         $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
 
         if (!$clinic) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
             ], 404);
@@ -69,7 +73,7 @@ class BranchController extends Controller
 
         $branches = $this->branchService->getActiveBranches((int) $clinic->id);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => (int) $clinic->id,
             'count'     => $branches->count(),
@@ -97,7 +101,7 @@ class BranchController extends Controller
         );
 
         if (!$clinicId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
             ], 400);
@@ -106,7 +110,7 @@ class BranchController extends Controller
         try {
             $this->branchService->authorizeClinicAccess($user, $clinicId);
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 403);
@@ -115,7 +119,7 @@ class BranchController extends Controller
         $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
 
         if (!$clinic) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
             ], 404);
@@ -128,7 +132,7 @@ class BranchController extends Controller
         $doctorId = $request->filled('doctor_id') ? $request->integer('doctor_id') : null;
         $branches = $this->branchService->getActiveBranchesForPatient((int) $clinic->id, $doctorId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => (int) $clinic->id,
             'count'     => $branches->count(),
@@ -153,7 +157,7 @@ class BranchController extends Controller
             ?? optional($user)->clinic_id;
 
         if (!$clinicId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
             ], 400);
@@ -162,7 +166,7 @@ class BranchController extends Controller
         try {
             $this->branchService->authorizeClinicAccess($user, (int) $clinicId);
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 403);
@@ -171,7 +175,7 @@ class BranchController extends Controller
         $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
 
         if (!$clinic) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
             ], 404);
@@ -183,7 +187,7 @@ class BranchController extends Controller
 
         $branch = $this->branchService->createBranch((int) $clinic->id, $request->validated(), $user);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم إنشاء وإضافة الفرع بنجاح.',
             'data'    => new BranchResource($branch),
@@ -208,7 +212,7 @@ class BranchController extends Controller
             ?? optional($user)->clinic_id;
 
         if (!$clinicId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
             ], 400);
@@ -217,7 +221,7 @@ class BranchController extends Controller
         try {
             $this->branchService->authorizeClinicAccess($user, (int) $clinicId);
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 403);
@@ -226,7 +230,7 @@ class BranchController extends Controller
         $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
 
         if (!$clinic) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
             ], 404);
@@ -239,7 +243,7 @@ class BranchController extends Controller
         $doctorId = $request->filled('doctor_id') ? (int) $request->input('doctor_id') : null;
         $branchesData = $this->branchService->getBranchesWithSchedules((int) $clinic->id, $doctorId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success'   => true,
             'clinic_id' => (int) $clinic->id,
             'count'     => count($branchesData),
@@ -267,7 +271,7 @@ class BranchController extends Controller
             ?? optional($user)->clinic_id;
 
         if (!$clinicId) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
             ], 400);
@@ -276,7 +280,7 @@ class BranchController extends Controller
         try {
             $this->branchService->authorizeClinicAccess($user, (int) $clinicId);
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 403);
@@ -285,7 +289,7 @@ class BranchController extends Controller
         $clinic = Clinic::where('id', $clinicId)->where('status', 'active')->first();
 
         if (!$clinic) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
             ], 404);
@@ -305,7 +309,7 @@ class BranchController extends Controller
                 $doctorId
             );
         } catch (ValidationException $e) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => collect($e->errors())->flatten()->first(),
             ], 422);
@@ -313,7 +317,7 @@ class BranchController extends Controller
 
         $updatedBranch = collect($updatedBranches)->firstWhere('id', $branchId);
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم حفظ وتحديث جدول مواعيد العمل الأسبوعي للفرع بنجاح.',
             'data'    => $updatedBranch ?? $updatedBranches,

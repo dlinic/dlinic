@@ -17,19 +17,6 @@ use Modules\Auth\Models\PatientOtp;
 
 class ClinicStaff extends Authenticatable
 {
-    public function getAvatarUrlAttribute(): string
-    {
-        if (! empty($this->avatar) && ! str_contains($this->avatar, 'default-doctor.svg')) {
-            return str_starts_with($this->avatar, 'http') ? $this->avatar : asset(ltrim($this->avatar, '/'));
-        }
-
-        if ($this->staff_type === 'doctor') {
-            return asset('images/doctors/dr_sara_portrait.png');
-        }
-
-        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
-    }
-
     protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
     {
         return \Modules\Clinic\Database\Factories\ClinicStaffFactory::new();
@@ -316,16 +303,17 @@ class ClinicStaff extends Authenticatable
     /**
      * Accessor: Get avatar full URL or default placeholder.
      */
-    public function getAvatarUrlAttribute(): ?string
+    public function getAvatarUrlAttribute(): string
     {
-        if ($this->avatar) {
-            if (filter_var($this->avatar, FILTER_VALIDATE_URL)) {
-                return $this->avatar;
-            }
-            return asset('storage/' . $this->avatar);
+        if (! empty($this->avatar) && ! str_contains($this->avatar, 'default-doctor.svg')) {
+            return str_starts_with($this->avatar, 'http') ? $this->avatar : asset(ltrim($this->avatar, '/'));
         }
 
-        return asset('images/default-doctor.svg');
+        if ($this->staff_type === 'doctor') {
+            return asset('images/doctors/dr_sara_portrait.png');
+        }
+
+        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
     }
 
     /**

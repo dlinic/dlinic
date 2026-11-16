@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\Clinic\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use App\Services\Mobile\DoctorAdminHubService;
+use Modules\Clinic\Http\Resources\ClinicApiPayloadResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DoctorSettingsController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected DoctorAdminHubService $adminHubService
     ) {}
@@ -31,7 +36,7 @@ class DoctorSettingsController extends Controller
         if ($clinicId && class_exists(Clinic::class)) {
             $clinicExists = Clinic::where('id', $clinicId)->exists();
             if (!$clinicExists) {
-                return response()->json([
+                return $this->respond($request, [
                     'success' => false,
                     'message' => 'العيادة المطلوبة غير موجودة.',
                 ], 404);
@@ -40,7 +45,7 @@ class DoctorSettingsController extends Controller
 
         $data = $this->adminHubService->getSettingsData();
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => true,
             'message' => 'تم استرجاع بيانات وإعدادات الطبيب والعيادة بنجاح.',
             'data' => [
@@ -75,5 +80,10 @@ class DoctorSettingsController extends Controller
                 ],
             ],
         ]);
+    }
+
+    private function respond(Request $request, array $payload, int $status = 200): JsonResponse
+    {
+        return $this->moduleApiResponse((new ClinicApiPayloadResource($payload))->resolve($request), $status);
     }
 }

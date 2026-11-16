@@ -3,12 +3,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\LoginRequest;
-use App\Models\User;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
+use App\Services\Admin\SuperAdminLoginService;
 
 class LoginController extends Controller
 {
+    public function __construct(private readonly SuperAdminLoginService $loginService) {}
+
     public function login()
     {
 
@@ -19,58 +19,42 @@ class LoginController extends Controller
     public function postLogin(LoginRequest $request)
     {
 
-        $login      = $request->input('login');
-        $login_type = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+        $result = $this->loginService->login(
+            (string) $request->validated('login'),
+            (string) $request->validated('password'),
+            $request->has('remember')
+        );
 
-        $remember_me = $request->has('remember');
-
-        $request->merge([
-            $login_type => $login,
-        ]);
-
-        $key = 'admin-login:' . Str::lower($login);
-
-        $user = User::where($login_type, $login)->first();
-
-        if ($user && $user->suspended) {
+        if ($result['status'] === 'suspended') {
             toastr()->error('تم إيقاف الحساب من قبل النظام بعد محاولات دخول فاشلة.');
             return redirect()->back();
         }
 
-        if ($user && !$user->isSuperAdmin()) {
+        if ($result['status'] === 'unauthorized_account') {
             toastr()->error('هذا الحساب غير مصرح له بالدخول كمسؤول للنظام.');
             return redirect()->back();
         }
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            $seconds = RateLimiter::availableIn($key);
+        if ($result['status'] === 'throttled') {
+            $seconds = $result['seconds'];
             toastr()->error("محاولات دخول كثيرة. حاول مرة أخرى بعد {$seconds} ثانية.");
             return redirect()->back();
         }
 
-        if (auth()->guard('web')->attempt($request->only($login_type, 'password'), $remember_me)) {
-            $authenticatedUser = auth()->guard('web')->user();
-            if (!$authenticatedUser || !$authenticatedUser->isSuperAdmin()) {
-                auth()->guard('web')->logout();
-                toastr()->error('غير مصرح بالوصول إلى لوحة الإدارة المركزية.');
-                return redirect()->route('admin.login');
-            }
-
-            if ($authenticatedUser->is_suspended) {
-                auth()->guard('web')->logout();
-                toastr()->error('تم إيقاف الحساب من قبل إدارة المنصة.');
-                return redirect()->route('admin.login');
-            }
-
-            // ✅ Clear rate limiter on success
-            RateLimiter::clear($key);
-
+        if ($result['status'] === 'success') {
             toastr()->success('تم الدخول إلى لوحة التحكم بنجاح');
             return redirect()->route('admin.dashboard');
         }
 
-                                     // ✅ Failed attempt → increment rate limit counter
-        RateLimiter::hit($key, 120); // block duration = 2 minutes
+        if ($result['status'] === 'unauthorized_authenticated') {
+            toastr()->error('غير مصرح بالوصول إلى لوحة الإدارة المركزية.');
+            return redirect()->route('admin.login');
+        }
+
+        if ($result['status'] === 'suspended_authenticated') {
+            toastr()->error('تم إيقاف الحساب من قبل إدارة المنصة.');
+            return redirect()->route('admin.login');
+        }
 
         toastr()->error('هناك خطأ في البيانات، حاول مرة أخرى.');
         return redirect()->back();
@@ -79,7 +63,7 @@ class LoginController extends Controller
     public function logout()
     {
 
-        auth()->guard('web')->logout();
+        $this->loginService->logout();
         toastr()->warning('تم الخروج من لوحة التحكم بنجاح');
         return redirect()->route('admin.login');
     } //logout

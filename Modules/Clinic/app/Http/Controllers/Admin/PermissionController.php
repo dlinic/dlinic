@@ -4,6 +4,7 @@ namespace Modules\Clinic\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Requests\PermissionRequest;
+use Modules\Clinic\Http\Requests\UpdatePermissionStatusRequest;
 use Modules\Clinic\Models\Permission;
 use Modules\Clinic\Services\PermissionService;
 use Illuminate\Http\Request;
@@ -96,13 +97,9 @@ class PermissionController extends Controller
     /**
      * Toggle status of a system permission via AJAX.
      */
-    public function toggleStatus(Request $request, Permission $permission)
+    public function toggleStatus(UpdatePermissionStatusRequest $request, Permission $permission)
     {
-        $request->validate([
-            'is_active' => 'required|boolean',
-        ]);
-
-        $isActive = filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN);
+        $isActive = filter_var($request->validated('is_active'), FILTER_VALIDATE_BOOLEAN);
 
         $updatedPermission = $this->permissionService->toggleStatus($permission, $isActive);
 
