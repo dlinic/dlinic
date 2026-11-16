@@ -178,18 +178,26 @@ class AppointmentService
                 ->where('patient_id', $patientId)
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->where('status', 'completed')
+                ->whereDate('appointment_date', '<=', $date)
                 ->where('appointment_date', '>=', Carbon::parse($date)->subDays($followupWindow)->format('Y-m-d'))
                 ->exists();
         }
 
         if ($requestedFollowup && ! $hasRecentCompleted) {
-            $isStaff = (auth('sanctum')->user() instanceof ClinicStaff) || (auth()->user() instanceof ClinicStaff);
-            if (! $isStaff) {
+            $staffActor = $actingUser instanceof ClinicStaff ? $actingUser : null;
+            $mayOverrideFollowup = $staffActor
+                && $staffActor->is_active
+                && ($staffActor->staff_type === 'doctor' || $staffActor->hasPermission('manage_billing'));
+            if (! $mayOverrideFollowup) {
                 return $this->error(422, "عفواً، لا يمكن حجز الموعد كسعر إعادة كشف (استشارة). لا توجد زيارة سابقة مكتملة ومؤهلة لنفس الطبيب خلال فترة المتابعة المسموح بها ({$followupWindow} يوماً).");
             }
         }
 
-        $isFollowup = $hasRecentCompleted || ($requestedFollowup && ($isStaff ?? false));
+        $staffActor = $actingUser instanceof ClinicStaff ? $actingUser : null;
+        $mayOverrideFollowup = $staffActor
+            && $staffActor->is_active
+            && ($staffActor->staff_type === 'doctor' || $staffActor->hasPermission('manage_billing'));
+        $isFollowup = $hasRecentCompleted || ($requestedFollowup && (bool) $mayOverrideFollowup);
 
         // 8. Build notes & check payment method
         $serviceId = isset($data['service_id']) && is_numeric($data['service_id']) && (int) $data['service_id'] > 0 ? (int) $data['service_id'] : null;
@@ -274,6 +282,21 @@ class AppointmentService
         // requests arrive at the same time. The database clash check remains
         // authoritative after the lock is released.
         $requestIdempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        $bookingPayloadFingerprint = hash('sha256', json_encode([
+            'patient_id' => (int) $patientId,
+            'branch_id' => (int) $branchId,
+            'clinic_staff_id' => $clinicStaffId === null ? null : (int) $clinicStaffId,
+            'service_id' => $serviceId === null ? null : (int) $serviceId,
+            'date' => (string) $date,
+            'start_time' => (string) $formattedStart,
+            'end_time' => (string) $formattedEnd,
+            'payment_method' => (string) $requestedMethod,
+            'consultation_type' => (string) $consultationType,
+            'is_followup' => (bool) $isFollowup,
+            'notes' => (string) ($notes ?? ''),
+            'booking_actor_type' => (string) $bookedByType,
+            'booking_actor_id' => (int) $bookedById,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $bookingLockFingerprint = $requestIdempotencyKey !== ''
             ? implode('|', ['key', $clinicId, $patientId, $bookedByType, $bookedById, $requestIdempotencyKey])
             : implode('|', [
@@ -299,7 +322,7 @@ class AppointmentService
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment,
                 $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval, $data,
                 $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName,
-                $requestIdempotencyKey, $actingUser
+                $requestIdempotencyKey, $actingUser, $bookingPayloadFingerprint
             ) {
                 if ($requestIdempotencyKey !== '' && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'idempotency_key')) {
                     $replayed = Appointment::withoutGlobalScopes()
@@ -309,6 +332,11 @@ class AppointmentService
                     if ($replayed) {
                         if ((int) $replayed->patient_id !== (int) $patientId) {
                             return 'idempotency_patient_mismatch';
+                        }
+                        if (! \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'idempotency_fingerprint')
+                            || empty($replayed->idempotency_fingerprint)
+                            || ! hash_equals((string) $replayed->idempotency_fingerprint, (string) $bookingPayloadFingerprint)) {
+                            return 'idempotency_payload_mismatch';
                         }
                         return ['replay' => $replayed];
                     }
@@ -444,6 +472,7 @@ class AppointmentService
                     'payment_deadline_at' => $initialDeadline,
                     'notes' => $notes,
                     'idempotency_key' => $requestIdempotencyKey !== '' ? $requestIdempotencyKey : null,
+                    'idempotency_fingerprint' => $requestIdempotencyKey !== '' ? $bookingPayloadFingerprint : null,
                 ];
                 if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
                     $appointmentData['consultation_type'] = $consultationType;
@@ -489,6 +518,10 @@ class AppointmentService
 
         if ($appointment === 'idempotency_patient_mismatch') {
             return $this->error(422, 'مفتاح منع التكرار مستخدم مسبقاً لمريض آخر أو بيانات مختلفة.', 'IDEMPOTENCY_MISMATCH');
+        }
+
+        if ($appointment === 'idempotency_payload_mismatch') {
+            return $this->error(422, 'مفتاح منع التكرار مستخدم لبيانات حجز مختلفة. استخدم مفتاحاً جديداً.', 'IDEMPOTENCY_MISMATCH');
         }
 
         if ($appointment === 'clash') {
@@ -1397,6 +1430,7 @@ class AppointmentService
         }
 
         $paidAmount = (float) ($appointment->paid_amount ?? 0.0);
+        $paidAmountBeforeReschedule = $paidAmount;
         $depositAmount = $appointment->deposit_amount;
         $remainingAmount = (float) ($appointment->remaining_amount ?? 0.0);
         $paymentStatus = $appointment->payment_status;
@@ -1421,6 +1455,17 @@ class AppointmentService
 
                 if ($this->isOnlinePaymentMethod($appointment->payment_method)) {
                     $refundType = 'gateway';
+                    $hasPendingRefund = Payment::where('appointment_id', $appointment->id)
+                        ->where('status', 'paid')
+                        ->whereIn('refund_type', ['partial_pending', 'partial_retry_processing'])
+                        ->exists();
+                    if ($hasPendingRefund) {
+                        return $this->error(
+                            409,
+                            'يوجد استرداد فرق سعر سابق معلق لهذا الموعد. يلزم تسويته قبل إعادة الجدولة مرة أخرى.',
+                            'REFUND_PENDING'
+                        );
+                    }
                     $payment = Payment::where('appointment_id', $appointment->id)
                         ->where('status', 'paid')
                         ->whereNotNull('transaction_id')
@@ -1428,8 +1473,8 @@ class AppointmentService
                         ->first();
 
                     if ($payment && ! empty($payment->transaction_id)) {
-                        $targetGateway = $payment->gateway ?? $this->gatewayNameForPaymentMethod($appointment->payment_method ?? 'paymob');
-                        $refundMessage = "تم تأكيد الموعد وسيتم استرداد فرق السعر ({$refundDue} ج.م) إلى بطاقة المريض البنكية بنجاح.";
+                        $targetGateway = (string) ($payment->gateway_name ?: $this->gatewayNameForPaymentMethod($appointment->payment_method ?? 'paymob'));
+                        $refundMessage = "تم تعديل الموعد وتسجيل استرداد فرق السعر ({$refundDue} ج.م) قيد التنفيذ على وسيلة الدفع الأصلية.";
                     } else {
                         $refundType = 'cash';
                         $refundMessage = "لا يوجد سجل معاملة إلكترونية صالحة؛ سيتم رد فرق السعر ({$refundDue} ج.م) نقداً للمريض من استقبال العيادة.";
@@ -1479,7 +1524,7 @@ class AppointmentService
             $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
             $newDate, $formattedStart, $formattedEnd, $data,
             $newPaymentMethod, $paidAmount, $depositAmount, $remainingAmount,
-            $paymentStatus, $refundDue, $refundType, $oldSlot, $payment, $targetGateway
+            $paymentStatus, $refundDue, $refundType, $oldSlot, $payment, $targetGateway, $paidAmountBeforeReschedule
         ) {
             $lockedAppointment = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
             if (! $lockedAppointment || in_array($lockedAppointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
@@ -1585,18 +1630,53 @@ class AppointmentService
             }
 
             if ($refundDue > 0 && $refundType === 'gateway' && $payment && ! empty($payment->transaction_id)) {
-                DB::afterCommit(function () use ($clinicId, $appointment, $payment, $refundDue, $targetGateway) {
+                DB::afterCommit(function () use ($clinicId, $appointment, $payment, $refundDue, $targetGateway, $paidAmountBeforeReschedule) {
                     $clinic = Clinic::find($clinicId);
-                    if ($clinic) {
-                        try {
-                            $gateway = app(PaymentManager::class)->forClinic($clinic, $targetGateway ?? 'paymob');
-                            $gateway->refundPayment($payment->transaction_id, $refundDue, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
-                        } catch (\Throwable $e) {
-                            \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule.', [
-                                'exception' => get_class($e),
-                                'appointment_id' => $appointment->id,
-                            ]);
+                    try {
+                        if (! $clinic) {
+                            throw new \RuntimeException('Clinic configuration was not found.');
                         }
+                        $doctor = $appointment->doctor;
+                        $gateway = $doctor
+                            ? app(PaymentManager::class)->forDoctor($doctor, $targetGateway)
+                            : app(PaymentManager::class)->forClinic($clinic, $targetGateway);
+                        $result = $gateway->refundPayment($payment->transaction_id, $refundDue, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
+                        if (! ($result['success'] ?? false)) {
+                            throw new \RuntimeException($result['message'] ?? 'Gateway rejected the refund.');
+                        }
+                        $totalRefunded = min((float) $payment->amount, round((float) $payment->refunded_amount + $refundDue, 2));
+                        $payment->update([
+                            'refunded_amount' => $totalRefunded,
+                            'refund_reason' => 'استرداد فرق السعر لتعديل الخدمة أو الفرع',
+                            'refund_type' => $totalRefunded >= (float) $payment->amount - 0.01 ? 'full' : 'partial',
+                            'refunded_at' => now(),
+                            'status' => $totalRefunded >= (float) $payment->amount - 0.01 ? 'refunded' : 'partially_refunded',
+                        ]);
+                    } catch (\Throwable $e) {
+                        $response = is_array($payment->gateway_response) ? $payment->gateway_response : [];
+                        $response['pending_price_difference_refund'] = [
+                            'amount' => $refundDue,
+                            'gateway' => $targetGateway,
+                            'transaction_id' => $payment->transaction_id,
+                            'appointment_id' => $appointment->id,
+                            'error' => $e->getMessage(),
+                            'recorded_at' => now()->toIso8601String(),
+                        ];
+                        $payment->update([
+                            'gateway_response' => $response,
+                            'refund_reason' => 'استرداد فرق السعر معلق: '.$e->getMessage(),
+                            'refund_type' => 'partial_pending',
+                        ]);
+                        $appointment->update([
+                            'paid_amount' => $paidAmountBeforeReschedule,
+                            'payment_status' => 'paid',
+                            'remaining_amount' => 0,
+                        ]);
+                        \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule.', [
+                            'exception' => get_class($e),
+                            'appointment_id' => $appointment->id,
+                            'payment_id' => $payment->id,
+                        ]);
                     }
                 });
             }

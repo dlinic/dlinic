@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="RemediationVerificationTest" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" tests="14" assertions="20" errors="0" failures="13" skipped="0" time="17.582469">
+    <testcase name="test_review_doctor_cannot_approve_own_payout" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="33" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="5.405529">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_doctor_cannot_approve_own_payout&#13;
+Doctor approved own payout: {"success":true,"status_code":200,"message":"\u062a\u0645\u062a \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u0639\u0644\u0649 \u0637\u0644\u0628 \u0627\u0644\u0633\u062d\u0628 \u0648\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u062a\u062d\u0648\u064a\u0644 \u0627\u0644\u0645\u0627\u0644\u064a \u0628\u0646\u062c\u0627\u062d.","data":{"id":1,"clinic_id":1,"clinic_staff_id":1,"requested_amount":"100.00","payout_method":"bank_transfer","account_details":[],"status":"completed","doctor_note":null,"admin_note":null,"transaction_reference":"TXN-6AF9F2B10273E","processed_at":"2026-11-15T17:58:09.000000Z","processed_by":"\u062f. \u0623\u062d\u0645\u062f \u0645\u062d\u0645\u0648\u062f","created_at":"2026-11-15T17:58:08.000000Z","updated_at":"2026-11-15T17:58:09.000000Z"}}
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'pending'
++'completed'
+&#13;
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:39</failure>
+    </testcase>
+    <testcase name="test_review_web_viewer_cannot_enter_prescription_writer" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="43" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="1.616733"/>
+    <testcase name="test_review_staff_viewer_cannot_manage_qa" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="52" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="0.965706">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_staff_viewer_cannot_manage_qa&#13;
+Expected response status code [403] but received 200.
+Failed asserting that 200 is identical to 403.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\Concerns\AssertsStatusCodes.php:141
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:56</failure>
+    </testcase>
+    <testcase name="test_review_prescription_is_not_public" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="59" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="2" time="0.871211">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_prescription_is_not_public&#13;
+Found unexpected file or directory at path [prescriptions/1/1/rx_digital_1_20261115_195812_9FItYq.html].
+Failed asserting that true is false.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\FilesystemAdapter.php:187
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:63</failure>
+    </testcase>
+    <testcase name="test_review_failed_prescription_write_is_not_success" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="66" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="0.836715">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_failed_prescription_write_is_not_success&#13;
+A failed file write must not report successful issuance
+Failed asserting that true is false.
+&#13;
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:72</failure>
+    </testcase>
+    <testcase name="test_review_directory_honours_second_page" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="75" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="2" time="1.066647">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_directory_honours_second_page&#13;
+Failed asserting that the value at [data] fulfills the expectations defined by the closure.
+Failed asserting that false is true.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:1308
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:83</failure>
+    </testcase>
+    <testcase name="test_review_chat_job_carries_clinic" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="86" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="2" time="0.906397">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_chat_job_carries_clinic&#13;
+Failed asserting that null is identical to 1.
+&#13;
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:95</failure>
+    </testcase>
+    <testcase name="test_review_changed_idempotency_payload_is_rejected" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="98" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="2" time="0.853541">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_changed_idempotency_payload_is_rejected&#13;
+Changed payload replays the old booking
+Failed asserting that true is false.
+&#13;
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:106</failure>
+    </testcase>
+    <testcase name="test_review_api_qa_reply_creates_notification" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="109" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="2" time="0.751772">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_api_qa_reply_creates_notification&#13;
+Failed asserting that a row in the table [mobile_patient_notifications] matches the attributes {
+    "patient_id": 1,
+    "reference_id": 1,
+    "type": "qa_reply"
+}.
+
+The table is empty.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithDatabase.php:43
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:114</failure>
+    </testcase>
+    <testcase name="test_review_view_only_staff_cannot_upload_prescription" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="117" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="0.989114">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_view_only_staff_cannot_upload_prescription&#13;
+Expected response status code [403] but received 201.
+Failed asserting that 201 is identical to 403.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\Concerns\AssertsStatusCodes.php:141
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:124</failure>
+    </testcase>
+    <testcase name="test_review_guest_cannot_write_in_preview" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="127" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="1.018107">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_guest_cannot_write_in_preview&#13;
+Failed asserting that a row in the table [prescriptions] does not match the attributes {
+    "title": "Guest prescription"
+}.
+
+Found similar results: [
+    {
+        "title": "Guest prescription"
+    }
+].
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithDatabase.php:79
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:132</failure>
+    </testcase>
+    <testcase name="test_review_reschedule_refund_uses_original_provider" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="136" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="2" time="0.792719">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_reschedule_refund_uses_original_provider&#13;
+Refund must use recorded gateway_name
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'moyasar'
++'paymob'
+&#13;
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:149</failure>
+    </testcase>
+    <testcase name="test_review_viewer_cannot_write_medical_instructions" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="152" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="0.714051">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_viewer_cannot_write_medical_instructions&#13;
+Expected response status code [403] but received 201.
+Failed asserting that 201 is identical to 403.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\Concerns\AssertsStatusCodes.php:141
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:158</failure>
+    </testcase>
+    <testcase name="test_review_unchecking_gateway_disables_it" file="D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php" line="161" class="RemediationVerificationTest" classname="RemediationVerificationTest" assertions="1" time="0.794228">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">RemediationVerificationTest::test_review_unchecking_gateway_disables_it&#13;
+Failed asserting that true is false.
+&#13;
+D:\xampp\htdocs\my_clinic\scratch\review-20261115\RemediationVerificationTest.php:168</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

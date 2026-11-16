@@ -57,6 +57,7 @@ class Appointment extends Model
         'called_in_at',
         'served_at',
         'idempotency_key',
+        'idempotency_fingerprint',
         'coupon_id',
         'coupon_code',
         'coupon_discount',

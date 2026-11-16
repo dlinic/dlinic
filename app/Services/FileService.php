@@ -31,6 +31,9 @@ class FileService
         $safeName = Str::random(24) . ($extension ? '.' . $extension : '');
 
         $path = $file->storeAs($directory, $safeName, $disk);
+        if (! is_string($path) || $path === '') {
+            throw new \RuntimeException('Unable to store uploaded file.');
+        }
 
         return [
             'file_path'       => $path,

@@ -21,6 +21,7 @@ class LabReportResource extends JsonResource
             'clinic_id'           => $this->clinic_id,
             'patient_id'          => $this->patient_id,
             'doctor_id'           => $this->doctor_id,
+            'source'              => $this->source ?? 'legacy',
             'title'               => $this->title,
             'lab_name'            => $this->lab_name,
             'report_date'         => $this->report_date ? (is_string($this->report_date) ? $this->report_date : $this->report_date->format('Y-m-d')) : null,

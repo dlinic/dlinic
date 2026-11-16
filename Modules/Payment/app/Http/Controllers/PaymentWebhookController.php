@@ -319,7 +319,7 @@ class PaymentWebhookController extends Controller
         // 9. Decoupled Fulfillment & Notifications (Edge-cases 25 & 30: Isolated failure & Idempotent Jobs)
         if ($payment) {
             try {
-                \App\Jobs\FulfillAppointmentPaymentJob::dispatch((int) $payment->id);
+                \App\Jobs\FulfillAppointmentPaymentJob::dispatch((int) $payment->id, (int) $payment->clinic_id);
             } catch (\Throwable $e) {
                 Log::warning('FulfillAppointmentPaymentJob dispatch failed, falling back.', [
                     'exception' => get_class($e),

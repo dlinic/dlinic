@@ -1,0 +1,116 @@
+27:    public function __construct(
+31:    public function dashboard(): View
+38:    public function queueManager(): View
+45:    public function queueCallNext(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+59:    public function queueCallPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+86:    public function queueFinishPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+113:    public function queueRegisterWalkIn(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+136:    public function settings(): View
+143:    public function updateSettings(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+151:    public function videoCalls(): View
+161:    public function storeConsultationPrescription(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+182:        abort_unless($clinic, 422, 'تعذر تحديد العيادة النشطة.');
+186:        abort_unless($authUser instanceof \App\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف مصرح.');
+188:        abort_unless(
+227:    public function staff(): View
+233:        abort_unless(
+270:    public function roles(): View
+302:    public function branding(): View
+309:    public function clinicProfile(): View
+316:    public function updateClinicProfile(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+351:    public function featuresToggle(): View
+358:    public function schedules(): View
+387:    public function servicesPricing(): View
+417:    public function storeService(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
+460:    public function updateService(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\RedirectResponse
+509:    public function deleteService(int $id): \Illuminate\Http\RedirectResponse
+523:    public function toggleServiceStatus(int $id): \Illuminate\Http\RedirectResponse
+540:    public function serviceCategories(): View
+547:    public function storeServiceCategory(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+575:    public function updateServiceCategory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+604:    public function deleteServiceCategory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+625:    public function videoCategories(): View
+632:    public function videosUpload(): View
+639:    public function stories(): View
+646:    public function storiesUpload(): View
+651:    public function payments(Request $request): View|JsonResponse
+683:    public function refundPayment(Request $request, int $id): JsonResponse|RedirectResponse
+695:        abort_unless($clinic, 422, 'تعذر تحديد العيادة النشطة.');
+699:        abort_unless($authUser instanceof \App\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.');
+713:            abort(403, 'غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.');
+744:    public function revenueReport(Request $request): View|JsonResponse
+774:    public function broadcast(\Illuminate\Http\Request $request): View|\Illuminate\Http\JsonResponse
+796:    public function coupons(): View
+803:    public function storeProducts(): View
+810:    public function storeOrders(): View
+817:    public function chatInbox(): View
+824:    public function qaManagement(): View
+832:    public function sendBroadcast(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+871:    public function saveBranding(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+896:    public function saveFeaturesToggle(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+902:                $hasPermission = $authUser->role->permissions()
+914:                abort(403, 'غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.');
+927:    public function replyQA(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+946:    public function storeQA(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+962:    public function togglePublishQA(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+978:    public function updateAnswer(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+996:    public function sendChatMessage(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1041:    public function chatMessages(int $conversationId): \Illuminate\Http\JsonResponse
+1049:    public function downloadChatAttachment(\Illuminate\Http\Request $request, int $conversationId, int $messageId): \Symfony\Component\HttpFoundation\Response
+1053:        abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
+1071:        abort_unless(\Illuminate\Support\Facades\Storage::disk('public')->exists($message->attachment_path), 404);
+1094:    public function storeProduct(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1128:    public function toggleProductVisibility(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1146:    public function updateProduct(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1177:    public function updateOrderStatus(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1193:    public function storeVideo(\App\Http\Requests\Api\ClinicVideo\StoreClinicVideoRequest $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1215:    private function notifyClinicPatientsOfContent(int $clinicId, string $title, string $message, string $referenceType, string $icon): void
+1218:        \App\Models\Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon) {
+1227:    public function deleteVideo(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1248:    public function storeStory(\App\Http\Requests\Api\Story\StoreStoryRequest $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1277:    public function deleteStory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1298:    public function storeCoupon(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+1317:    public function pendingApprovals(Request $request): View
+1326:    public function approveAppointment(Request $request, int $id): JsonResponse
+1337:    public function rejectAppointment(Request $request, int $id): JsonResponse
+1349:    public function storeWalkInAppointment(Request $request): JsonResponse
+1372:    public function markAppointmentNoShow(Request $request, int $id): JsonResponse
+1383:    public function cancelAppointment(Request $request, int $id): JsonResponse
+1395:    public function rescheduleAppointment(Request $request, int $id): JsonResponse
+1413:    public function cancelDay(Request $request): JsonResponse
+1434:    public function calendar(Request $request): View
+1443:    public function calendarEvents(Request $request): JsonResponse
+1451:     * Enables doctor & authorized clinic staff to browse all registered patients
+1454:    public function patients(Request $request): View
+1463:    public function incomingLabReports(): View
+1476:    public function vitalsMonitor(): View
+1483:                ->flatMap(function ($patient) {
+1486:                        ->map(function ($reading) use ($patient) {
+1502:    public function patientDetails(Request $request, int $id): JsonResponse
+1519:    public function notifications(Request $request): View
+1531:    public function markNotificationRead(Request $request, string $id): JsonResponse
+1551:    public function markAllNotificationsRead(Request $request): JsonResponse
+1567:    public function deleteNotification(Request $request, string $id): JsonResponse
+1587:    public function prescriptions(Request $request): View
+1596:    public function createPrescription(Request $request): View
+1606:    public function storePrescription(Request $request): JsonResponse|RedirectResponse
+1639:    public function patientEmr(Request $request, int $id): View
+1643:            abort($data['status_code'] ?? 404, $data['message'] ?? 'الملف الطبي غير متاح.');
+1652:    public function patientEmrQuick(Request $request, int $id): JsonResponse
+1661:    public function refills(Request $request): View
+1670:    public function approveRefill(Request $request, int $id): JsonResponse|RedirectResponse
+1689:    public function rejectRefill(Request $request, int $id): JsonResponse|RedirectResponse
+1707:    public function paymentMethods(Request $request): View
+1716:    public function savePaymentMethods(Request $request): JsonResponse|RedirectResponse
+1751:    public function storePayoutRequest(Request $request): JsonResponse|RedirectResponse
+1780:    public function cancelPayoutRequest(Request $request, int $id): JsonResponse|RedirectResponse
+1802:    public function doctorCertificates(Request $request): View
+1811:    public function updateDoctorCredentials(Request $request): JsonResponse|RedirectResponse
+1838:    public function storeDoctorCertificate(Request $request): JsonResponse|RedirectResponse
+1862:    public function destroyDoctorCertificate(Request $request, int $id): JsonResponse|RedirectResponse
+1880:    public function storeDoctorAward(Request $request): JsonResponse|RedirectResponse
+1904:    public function destroyDoctorAward(Request $request, int $id): JsonResponse|RedirectResponse
+1926:    public function patientDietInstructions(Request $request, int $id): View
+1930:            abort($data['status_code'] ?? 404, $data['message'] ?? 'المريض غير مسجل.');
+1939:    public function storePatientDietInstruction(Request $request, int $id): JsonResponse|RedirectResponse
+1966:    public function destroyPatientDietInstruction(Request $request, int $id, string $instructionId): JsonResponse|RedirectResponse

@@ -430,6 +430,7 @@ class TechnicalAuditRemediationTest extends TestCase
      */
     public function test_11_prescription_issued_by_doctor_generates_valid_downloadable_file(): void
     {
+        $this->actingAs($this->doctor, 'staff');
         $hubService = app(DoctorAdminHubService::class);
         $hubService->setActiveDoctorContext($this->clinic, $this->doctor);
 
@@ -450,9 +451,17 @@ class TechnicalAuditRemediationTest extends TestCase
         $this->assertTrue($result['success']);
         $prescription = $result['prescription'];
         $this->assertNotNull($prescription->file_path);
+        $this->assertDatabaseHas('medical_document_audits', [
+            'document_type' => 'prescription',
+            'document_id' => $prescription->id,
+            'action' => 'created',
+            'source' => 'doctor_issued',
+            'actor_type' => ClinicStaff::class,
+            'actor_id' => $this->doctor->id,
+        ]);
 
         // Verify the HTML prescription file physically exists on disk
-        $this->assertTrue(Storage::disk('public')->exists($prescription->file_path));
+        $this->assertTrue(Storage::disk('local')->exists($prescription->file_path));
     }
 
     /**

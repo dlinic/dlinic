@@ -183,7 +183,7 @@ class ChatService
         // لا ننتظر OAuth أو شبكة Firebase داخل طلب الشات؛ NativePHP ينفذ طابور
         // الإشعارات في عامل خلفي مستقل عن طلبات واجهة التطبيق.
         try {
-            SendChatMessagePushNotification::dispatch($conversation->id, $chatMessage->id)
+            SendChatMessagePushNotification::dispatch($conversation->id, $chatMessage->id, $conversation->clinic_id)
                 ->onQueue('default');
         } catch (\Throwable $exception) {
             report($exception);

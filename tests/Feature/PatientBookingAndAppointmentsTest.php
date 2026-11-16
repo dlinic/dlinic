@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\Feature;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Schedule;
@@ -51,6 +52,13 @@ class PatientBookingAndAppointmentsTest extends TestCase
             'primary_color' => '#1e3a8a',
             'slug' => 'al-shifa',
             'status' => 'active',
+        ]);
+        $onlineBooking = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'Online booking', 'price' => 300, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        $this->clinic->features()->syncWithoutDetaching([
+            $onlineBooking->id => ['is_active' => true, 'is_enabled' => true, 'price' => 0],
         ]);
 
         $this->branch = Branch::create([

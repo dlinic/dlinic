@@ -1,0 +1,772 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CLI Arguments" tests="93" assertions="238" errors="14" failures="18" skipped="0" time="72.411961">
+    <testsuite name="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" tests="17" assertions="90" errors="0" failures="0" skipped="0" time="21.973990">
+      <testcase name="doctor_can_login_with_valid_credentials_and_receives_doctor_role_and_abilities" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="128" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="13" time="3.572116"/>
+      <testcase name="doctor_login_fails_when_clinic_is_suspended_or_inactive" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="165" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="6" time="0.633731"/>
+      <testcase name="doctor_login_fails_when_staff_account_is_deactivated" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="191" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="2" time="0.621670"/>
+      <testcase name="doctor_login_fails_with_invalid_password" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="207" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="2" time="0.579927"/>
+      <testcase name="doctor_can_establish_mobile_browser_session_and_access_doctor_admin" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="223" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="8" time="1.535376"/>
+      <testcase name="non_doctor_staff_is_forbidden_from_establishing_doctor_mobile_session" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="249" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="1" time="0.998106"/>
+      <testcase name="doctor_can_reset_password_via_otp_and_revokes_all_active_tokens_on_other_devices" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="263" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="9" time="1.701419"/>
+      <testcase name="doctor_cannot_use_patient_otp_to_reset_password_account_binding" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="317" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="1" time="1.368513"/>
+      <testcase name="legacy_staff_login_succeeds_for_active_doctor_and_fails_for_inactive_clinic" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="344" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="7" time="1.179185"/>
+      <testcase name="patient_can_register_via_step1_and_step2_and_auto_login" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="380" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="7" time="1.731361"/>
+      <testcase name="patient_registration_fails_when_clinic_is_suspended" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="430" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="6" time="1.242745"/>
+      <testcase name="patient_can_login_with_password_and_receives_patient_role" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="461" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="7" time="1.598272"/>
+      <testcase name="patient_login_fails_when_clinic_is_suspended" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="487" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="6" time="1.293076"/>
+      <testcase name="patient_login_rejects_invalid_platform_type" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="513" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="3" time="0.656634"/>
+      <testcase name="patient_cannot_access_doctor_admin_hub_routes" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="527" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="2" time="0.874882"/>
+      <testcase name="switching_from_doctor_to_patient_on_mobile_session_clears_doctor_state" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="547" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="7" time="1.233662"/>
+      <testcase name="logout_revokes_current_token_and_deletes_device_token" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAndPatientAuthDeepReviewTest.php" line="586" class="Tests\Feature\DoctorAndPatientAuthDeepReviewTest" classname="Tests.Feature.DoctorAndPatientAuthDeepReviewTest" assertions="3" time="1.153315"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\AdversarialSection1And2AuditTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" tests="9" assertions="14" errors="0" failures="3" skipped="0" time="11.700853">
+      <testcase name="test_idor_rejection_patient_cannot_cancel_another_patients_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="142" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="2" time="0.962730"/>
+      <testcase name="test_idor_rejection_patient_cannot_reschedule_another_patients_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="173" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="2" time="0.918963"/>
+      <testcase name="test_state_machine_completed_appointment_cannot_be_cancelled" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="204" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="2" time="0.724119"/>
+      <testcase name="test_cross_tenant_branch_mismatch_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="232" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="1" time="1.105848"/>
+      <testcase name="test_booking_in_the_past_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="253" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="1" time="1.010327">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AdversarialSection1And2AuditTest::test_booking_in_the_past_is_rejected&#13;
+Expected response status code [422] but received 403.
+Failed asserting that 403 is identical to 422.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php:267</failure>
+      </testcase>
+      <testcase name="test_chat_attachment_rejects_executable_files" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="273" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="1" time="1.296434"/>
+      <testcase name="test_open_redirect_detection_on_return_to_parameter" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="291" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="3" time="3.424500"/>
+      <testcase name="test_ensure_mobile_patient_access_generates_safe_relative_return_to" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="319" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="1" time="1.591366">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AdversarialSection1And2AuditTest::test_ensure_mobile_patient_access_generates_safe_relative_return_to&#13;
+Expected response status code [201, 301, 302, 303, 307, 308] but received 500.
+Failed asserting that false is true.&#13;
+&#13;
+The following exception occurred during the last request:
+
+PDOException: SQLSTATE[HY000]: General error: 1 no such table: clinics in D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:420
+Stack trace:
+#0 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(420): PDO-&gt;prepare('select * from "...')
+#1 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(827): Illuminate\Database\Connection-&gt;Illuminate\Database\{closure}('select * from "...', Array)
+#2 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection-&gt;runQueryCallback('select * from "...', Array, Object(Closure))
+#3 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(411): Illuminate\Database\Connection-&gt;run('select * from "...', Array, Object(Closure))
+#4 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3505): Illuminate\Database\Connection-&gt;select('select * from "...', Array, true)
+#5 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3490): Illuminate\Database\Query\Builder-&gt;runSelect()
+#6 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4080): Illuminate\Database\Query\Builder-&gt;Illuminate\Database\Query\{closure}()
+#7 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3489): Illuminate\Database\Query\Builder-&gt;onceWithColumns(Array, Object(Closure))
+#8 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(902): Illuminate\Database\Query\Builder-&gt;get(Array)
+#9 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(884): Illuminate\Database\Eloquent\Builder-&gt;getModels(Array)
+#10 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Concerns\BuildsQueries.php(366): Illuminate\Database\Eloquent\Builder-&gt;get(Array)
+#11 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(568): Illuminate\Database\Eloquent\Builder-&gt;first(Array)
+#12 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php(23): Illuminate\Database\Eloquent\Builder-&gt;find(1)
+#13 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(2544): Illuminate\Database\Eloquent\Model-&gt;forwardCallTo(Object(Illuminate\Database\Eloquent\Builder), 'find', Array)
+#14 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(2560): Illuminate\Database\Eloquent\Model-&gt;__call('find', Array)
+#15 D:\xampp\htdocs\my_clinic\app\Http\Middleware\IdentifyTenant.php(169): Illuminate\Database\Eloquent\Model::__callStatic('find', Array)
+#16 D:\xampp\htdocs\my_clinic\app\Http\Middleware\IdentifyTenant.php(83): App\Http\Middleware\IdentifyTenant-&gt;resolveHubTenant(Object(Illuminate\Http\Request))
+#17 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\IdentifyTenant-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#18 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#19 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#20 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#21 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#22 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#23 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#24 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#25 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#26 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#27 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#28 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#29 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#31 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#33 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#35 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#36 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#37 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#38 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#39 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#40 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(368): Illuminate\Foundation\Testing\TestCase-&gt;call('GET', '/mobile/telehea...', Array, Array, Array, Array)
+#41 D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php(323): Illuminate\Foundation\Testing\TestCase-&gt;get('/mobile/telehea...')
+#42 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(1657): Tests\Feature\AdversarialSection1And2AuditTest-&gt;test_ensure_mobile_patient_access_generates_safe_relative_return_to()
+#43 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(515): PHPUnit\Framework\TestCase-&gt;runTest()
+#44 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase-&gt;runBare()
+#45 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\AdversarialSection1And2AuditTest))
+#46 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase-&gt;run()
+#47 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite-&gt;run()
+#48 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#49 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\NullResultCache), Object(PHPUnit\Framework\TestSuite))
+#50 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#51 {main}
+
+Next Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 no such table: clinics (Connection: central, Database: :memory:, SQL: select * from "clinics" where "clinics"."id" = 1 limit 1) in D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+Stack trace:
+#0 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection-&gt;runQueryCallback('select * from "...', Array, Object(Closure))
+#1 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(411): Illuminate\Database\Connection-&gt;run('select * from "...', Array, Object(Closure))
+#2 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3505): Illuminate\Database\Connection-&gt;select('select * from "...', Array, true)
+#3 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3490): Illuminate\Database\Query\Builder-&gt;runSelect()
+#4 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4080): Illuminate\Database\Query\Builder-&gt;Illuminate\Database\Query\{closure}()
+#5 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(3489): Illuminate\Database\Query\Builder-&gt;onceWithColumns(Array, Object(Closure))
+#6 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(902): Illuminate\Database\Query\Builder-&gt;get(Array)
+#7 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(884): Illuminate\Database\Eloquent\Builder-&gt;getModels(Array)
+#8 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Concerns\BuildsQueries.php(366): Illuminate\Database\Eloquent\Builder-&gt;get(Array)
+#9 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(568): Illuminate\Database\Eloquent\Builder-&gt;first(Array)
+#10 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php(23): Illuminate\Database\Eloquent\Builder-&gt;find(1)
+#11 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(2544): Illuminate\Database\Eloquent\Model-&gt;forwardCallTo(Object(Illuminate\Database\Eloquent\Builder), 'find', Array)
+#12 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(2560): Illuminate\Database\Eloquent\Model-&gt;__call('find', Array)
+#13 D:\xampp\htdocs\my_clinic\app\Http\Middleware\IdentifyTenant.php(169): Illuminate\Database\Eloquent\Model::__callStatic('find', Array)
+#14 D:\xampp\htdocs\my_clinic\app\Http\Middleware\IdentifyTenant.php(83): App\Http\Middleware\IdentifyTenant-&gt;resolveHubTenant(Object(Illuminate\Http\Request))
+#15 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\IdentifyTenant-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#16 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#17 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#18 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#19 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#20 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#21 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#22 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#23 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#24 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#25 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#26 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#27 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#28 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#29 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#31 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#33 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#35 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#36 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#37 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#38 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(368): Illuminate\Foundation\Testing\TestCase-&gt;call('GET', '/mobile/telehea...', Array, Array, Array, Array)
+#39 D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php(323): Illuminate\Foundation\Testing\TestCase-&gt;get('/mobile/telehea...')
+#40 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(1657): Tests\Feature\AdversarialSection1And2AuditTest-&gt;test_ensure_mobile_patient_access_generates_safe_relative_return_to()
+#41 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(515): PHPUnit\Framework\TestCase-&gt;runTest()
+#42 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase-&gt;runBare()
+#43 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\AdversarialSection1And2AuditTest))
+#44 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase-&gt;run()
+#45 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite-&gt;run()
+#46 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#47 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\NullResultCache), Object(PHPUnit\Framework\TestSuite))
+#48 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#49 {main}
+
+----------------------------------------------------------------------------------
+
+SQLSTATE[HY000]: General error: 1 no such table: clinics (Connection: central, Database: :memory:, SQL: select * from "clinics" where "clinics"."id" = 1 limit 1)
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:200
+D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php:324</failure>
+      </testcase>
+      <testcase name="test_chat_screen_contains_standard_data_testid_selectors" file="D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php" line="344" class="Tests\Feature\AdversarialSection1And2AuditTest" classname="Tests.Feature.AdversarialSection1And2AuditTest" assertions="1" time="0.666568">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AdversarialSection1And2AuditTest::test_chat_screen_contains_standard_data_testid_selectors&#13;
+Expected response status code [200] but received 403.
+Failed asserting that 403 is identical to 200.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AdversarialSection1And2AuditTest.php:351</failure>
+      </testcase>
+    </testsuite>
+    <testsuite name="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" tests="14" assertions="14" errors="3" failures="9" skipped="0" time="7.800770">
+      <testcase name="test_double_booking_prevention_on_same_slot" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="216" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.589843">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_double_booking_prevention_on_same_slot&#13;
+Expected response status code [201] but received 403.
+Failed asserting that 403 is identical to 201.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:232</failure>
+      </testcase>
+      <testcase name="test_shift_capacity_enforcement_in_capacity_mode" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="255" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.517825">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_shift_capacity_enforcement_in_capacity_mode&#13;
+Expected response status code [201] but received 403.
+Failed asserting that 403 is identical to 201.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:281</failure>
+      </testcase>
+      <testcase name="test_booking_past_slot_on_today_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="315" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.537941">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_booking_past_slot_on_today_is_rejected&#13;
+Expected response status code [422] but received 403.
+Failed asserting that 403 is identical to 422.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:333</failure>
+      </testcase>
+      <testcase name="test_rescheduled_appointment_slot_is_marked_unavailable_in_slot_generation" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="340" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.526432">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_rescheduled_appointment_slot_is_marked_unavailable_in_slot_generation&#13;
+Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "العنصر المطلوب غير موجود.",
+    "error_code": "NOT_FOUND",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:365</failure>
+      </testcase>
+      <testcase name="test_completed_appointment_cannot_be_cancelled_or_refunded" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="386" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.754645">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_completed_appointment_cannot_be_cancelled_or_refunded&#13;
+Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "العنصر المطلوب غير موجود.",
+    "error_code": "NOT_FOUND",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:405</failure>
+      </testcase>
+      <testcase name="test_cancelled_appointment_cannot_be_confirmed_or_completed" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="429" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.535660">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_cancelled_appointment_cannot_be_confirmed_or_completed&#13;
+Expected response status code [200] but received 404.
+Failed asserting that 404 is identical to 200.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "العنصر المطلوب غير موجود.",
+    "error_code": "NOT_FOUND",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:450</failure>
+      </testcase>
+      <testcase name="test_patient_cannot_tamper_with_another_patients_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="466" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.514078">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_patient_cannot_tamper_with_another_patients_appointment&#13;
+Expected response status code [403] but received 200.
+Failed asserting that 200 is identical to 403.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:486</failure>
+      </testcase>
+      <testcase name="test_staff_cannot_manage_another_clinics_appointments" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="508" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="2" time="0.549159"/>
+      <testcase name="test_emergency_closure_exception_cancels_appointments_and_releases_reservations" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="541" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.658256">
+        <error type="ErrorException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_emergency_closure_exception_cancels_appointments_and_releases_reservations&#13;
+ErrorException: Attempt to read property "status" on null
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:262
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:586</error>
+      </testcase>
+      <testcase name="test_overlapping_shifts_in_schedule_creation_are_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="606" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="2" time="0.575231"/>
+      <testcase name="test_patient_global_profile_can_view_linked_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="640" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="0" time="0.510662">
+        <error type="TypeError">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_patient_global_profile_can_view_linked_appointment&#13;
+TypeError: App\Services\Booking\AppointmentService::canViewAppointment(): Argument #1 ($appointment) must be of type App\Models\Appointment, null given, called in D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php on line 657
+&#13;
+D:\xampp\htdocs\my_clinic\app\Services\Booking\AppointmentService.php:1802
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:657</error>
+      </testcase>
+      <testcase name="test_cannot_refund_unpaid_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="664" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.521281">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_cannot_refund_unpaid_appointment&#13;
+Expected response status code [400] but received 404.
+Failed asserting that 404 is identical to 400.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "العنصر المطلوب غير موجود.",
+    "error_code": "NOT_FOUND",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:686</failure>
+      </testcase>
+      <testcase name="test_cannot_double_refund_already_refunded_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="693" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="0" time="0.496490">
+        <error type="Error">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_cannot_double_refund_already_refunded_appointment&#13;
+Error: Call to a member function update() on null
+&#13;
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:710</error>
+      </testcase>
+      <testcase name="test_booking_window_rejection_for_dates_beyond_allowed_window" file="D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php" line="737" class="Tests\Feature\AppointmentsBookingCycleDeepReviewTest" classname="Tests.Feature.AppointmentsBookingCycleDeepReviewTest" assertions="1" time="0.513266">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\AppointmentsBookingCycleDeepReviewTest::test_booking_window_rejection_for_dates_beyond_allowed_window&#13;
+Expected response status code [422] but received 403.
+Failed asserting that 403 is identical to 422.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\AppointmentsBookingCycleDeepReviewTest.php:757</failure>
+      </testcase>
+    </testsuite>
+    <testsuite name="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" tests="10" assertions="0" errors="10" failures="0" skipped="0" time="0.000000">
+      <testcase name="test_authenticated_patient_sees_empty_state_when_zero_dependents" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="176" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_authenticated_patient_sees_empty_state_when_zero_dependents&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_authenticated_patient_can_add_dependent_successfully" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="187" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_authenticated_patient_can_add_dependent_successfully&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_patient_a_cannot_delete_patient_b_dependent_idor_protection" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="217" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_patient_a_cannot_delete_patient_b_dependent_idor_protection&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_patient_can_delete_own_dependent" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="238" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_patient_can_delete_own_dependent&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_blood_pressure_rejects_fatal_or_impossible_vital_signs" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="262" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_blood_pressure_rejects_fatal_or_impossible_vital_signs&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_blood_pressure_saves_valid_reading_and_reflects_in_doctor_emr" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="276" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_blood_pressure_saves_valid_reading_and_reflects_in_doctor_emr&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_doctor_can_assign_diet_instruction_and_patient_sees_it" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="300" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_doctor_can_assign_diet_instruction_and_patient_sees_it&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_cross_clinic_doctor_cannot_view_or_modify_patient_diet_instructions_multi_tenant_isolation" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="327" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_cross_clinic_doctor_cannot_view_or_modify_patient_diet_instructions_multi_tenant_isolation&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_doctor_emr_displays_allergy_warning_when_present" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="343" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_doctor_emr_displays_allergy_warning_when_present&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+      <testcase name="test_unauthorized_staff_without_view_patients_permission_is_blocked_from_emr" file="D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php" line="354" class="Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest" classname="Tests.Feature.Section3ClinicalRecordsAndFamilySecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Contracts\Filesystem\FileNotFoundException">Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest::test_unauthorized_staff_without_view_patients_permission_is_blocked_from_emr&#13;
+Illuminate\Contracts\Filesystem\FileNotFoundException: File does not exist at path D:\xampp\htdocs\my_clinic/Modules/Clinic/database/migrations/tenant/2026_10_29_000004_add_store_and_visit_fields.php.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Filesystem\Filesystem.php:152
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:598
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:131
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:116
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:671
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:109
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\MigrateCommand.php:88
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:211
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Command\Command.php:341
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Command.php:180
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:1094
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:356
+D:\xampp\htdocs\my_clinic\vendor\symfony\console\Application.php:195
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:451
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:675
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+D:\xampp\htdocs\my_clinic\tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest.php:39</error>
+      </testcase>
+    </testsuite>
+    <testsuite name="Tests\Feature\TelehealthAdversarialSecurityTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php" tests="6" assertions="14" errors="0" failures="2" skipped="0" time="5.013231">
+      <testcase name="test_unauthorized_patient_cannot_bootstrap_another_patients_video_room" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php" line="197" class="Tests\Feature\TelehealthAdversarialSecurityTest" classname="Tests.Feature.TelehealthAdversarialSecurityTest" assertions="2" time="1.177033"/>
+      <testcase name="test_unauthorized_patient_cannot_send_signal_to_another_patients_video_call" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php" line="211" class="Tests\Feature\TelehealthAdversarialSecurityTest" classname="Tests.Feature.TelehealthAdversarialSecurityTest" assertions="2" time="0.950912"/>
+      <testcase name="test_unauthorized_patient_cannot_poll_signals_of_another_patients_video_call" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php" line="228" class="Tests\Feature\TelehealthAdversarialSecurityTest" classname="Tests.Feature.TelehealthAdversarialSecurityTest" assertions="2" time="0.823472"/>
+      <testcase name="test_doctor_from_different_clinic_cannot_access_or_signal_call" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php" line="242" class="Tests\Feature\TelehealthAdversarialSecurityTest" classname="Tests.Feature.TelehealthAdversarialSecurityTest" assertions="1" time="0.585227">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\TelehealthAdversarialSecurityTest::test_doctor_from_different_clinic_cannot_access_or_signal_call&#13;
+Expected response status code [404] but received 403.
+Failed asserting that 403 is identical to 404.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.",
+    "error_code": "FORBIDDEN",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php:250</failure>
+      </testcase>
+      <testcase name="test_cannot_reverse_completed_call_status_via_cancel_or_reschedule" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php" line="267" class="Tests\Feature\TelehealthAdversarialSecurityTest" classname="Tests.Feature.TelehealthAdversarialSecurityTest" assertions="5" time="0.849116">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\TelehealthAdversarialSecurityTest::test_cannot_reverse_completed_call_status_via_cancel_or_reschedule&#13;
+Expected response status code [422] but received 403.
+Failed asserting that 403 is identical to 422.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.",
+    "error_code": "FORBIDDEN",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php:300</failure>
+      </testcase>
+      <testcase name="test_unauthenticated_request_to_video_call_endpoints_is_blocked" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthAdversarialSecurityTest.php" line="321" class="Tests\Feature\TelehealthAdversarialSecurityTest" classname="Tests.Feature.TelehealthAdversarialSecurityTest" assertions="2" time="0.627471"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\LiveChatSecurityAndIdorReviewTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" tests="12" assertions="18" errors="1" failures="0" skipped="0" time="9.327715">
+      <testcase name="test_patient_cannot_view_another_patient_messages_via_api" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="218" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="2" time="0.682662"/>
+      <testcase name="test_patient_cannot_send_message_in_another_patient_conversation" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="233" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="3" time="0.672450"/>
+      <testcase name="test_patient_cannot_download_another_patient_attachment_via_api" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="255" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="1" time="0.882910"/>
+      <testcase name="test_patient_cannot_download_another_patient_attachment_via_mobile_endpoint" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="282" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="1" time="1.610588"/>
+      <testcase name="test_staff_without_manage_chat_cannot_access_chat_inbox" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="308" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="1" time="0.897203"/>
+      <testcase name="test_staff_without_manage_chat_cannot_fetch_messages" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="323" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="1" time="0.642236"/>
+      <testcase name="test_staff_without_manage_chat_cannot_send_messages" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="338" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="2" time="0.637044"/>
+      <testcase name="test_staff_without_manage_chat_cannot_list_api_conversations" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="360" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="2" time="0.709611"/>
+      <testcase name="test_cross_clinic_tenant_isolation_doctor_a_cannot_access_clinic_b_conversation" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="375" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="1" time="0.622524"/>
+      <testcase name="test_cross_conversation_attachment_mismatch_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="391" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="0" time="0.694970">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\LiveChatSecurityAndIdorReviewTest::test_cross_conversation_attachment_mismatch_is_rejected&#13;
+Illuminate\Database\QueryException: SQLSTATE[23000]: Integrity constraint violation: 19 CHECK constraint failed: sender_type (Connection: sqlite, Database: :memory:, SQL: insert into "chat_messages" ("chat_conversation_id", "sender_type", "sender_id", "type", "attachment_path", "file_name", "file_size", "is_read", "updated_at", "created_at") values (2, doctor, 1, attachment, chat/attachments/conv2_file.pdf, conv2_file.pdf, 20 KB, 1, 2026-11-13 17:44:08, 2026-11-13 17:44:08))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php:395</error>
+      </testcase>
+      <testcase name="test_malicious_file_extension_in_base64_upload_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="420" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="3" time="0.602594"/>
+      <testcase name="test_unauthenticated_user_cannot_download_medical_attachment" file="D:\xampp\htdocs\my_clinic\tests\Feature\LiveChatSecurityAndIdorReviewTest.php" line="442" class="Tests\Feature\LiveChatSecurityAndIdorReviewTest" classname="Tests.Feature.LiveChatSecurityAndIdorReviewTest" assertions="1" time="0.672923"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" tests="14" assertions="53" errors="0" failures="2" skipped="0" time="9.251419">
+      <testcase name="test_staff_can_register_walk_in_patient_atomically_via_api" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="214" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="4" time="0.670732"/>
+      <testcase name="test_walk_in_registration_requires_patient_name_and_phone" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="259" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="4" time="0.647940"/>
+      <testcase name="test_doctor_admin_hub_queue_walk_in_endpoint" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="273" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="1" time="0.574003">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest::test_doctor_admin_hub_queue_walk_in_endpoint&#13;
+Expected response status code [201] but received 403.
+Failed asserting that 403 is identical to 201.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.",
+    "error_code": "FORBIDDEN",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php:283</failure>
+      </testcase>
+      <testcase name="test_cannot_check_in_cancelled_or_rejected_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="298" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="4" time="0.552670"/>
+      <testcase name="test_cannot_hold_or_recall_cancelled_or_completed_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="355" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="4" time="0.565826"/>
+      <testcase name="test_cannot_finish_cancelled_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="397" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="1" time="0.590503">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest::test_cannot_finish_cancelled_appointment&#13;
+Expected response status code [422] but received 403.
+Failed asserting that 403 is identical to 422.&#13;
+&#13;
+The following errors occurred during the last request:
+
+{
+    "success": false,
+    "data": null,
+    "message": "لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.",
+    "error_code": "FORBIDDEN",
+    "errors": []
+}
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php:417</failure>
+      </testcase>
+      <testcase name="test_call_next_patient_progresses_queue_atomically" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="428" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="12" time="0.565342"/>
+      <testcase name="test_patient_can_track_live_queue_and_estimates_correctly" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="524" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="2" time="0.593073"/>
+      <testcase name="test_patient_cannot_query_other_patients_appointment_idor_protection" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="575" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="4" time="0.635522"/>
+      <testcase name="test_patient_with_global_profile_resolves_acting_clinic_appointment" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="617" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="2" time="0.541646"/>
+      <testcase name="test_authenticated_patient_is_strictly_blocked_from_doctor_admin_hub" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="661" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="7" time="0.727215"/>
+      <testcase name="test_staff_cannot_header_spoof_or_access_another_clinic_resources" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="696" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="1" time="0.658486"/>
+      <testcase name="test_staff_cannot_access_or_advance_another_clinic_queue" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="708" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="4" time="0.615295"/>
+      <testcase name="test_receptionist_with_manage_appointments_can_access_queue_but_not_staff_or_finance" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest.php" line="753" class="Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest" classname="Tests.Feature.DoctorAdminHubAndSmartQueueDeepReviewTest" assertions="3" time="1.313166"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\DoctorAdminStaffIntegrationTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" tests="8" assertions="27" errors="0" failures="2" skipped="0" time="5.715218">
+      <testcase name="doctor_can_access_staff_management_screen_and_sees_real_database_staff" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="148" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="1" time="0.709319">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DoctorAdminStaffIntegrationTest::doctor_can_access_staff_management_screen_and_sees_real_database_staff&#13;
+Expected response status code [200] but received 403.
+Failed asserting that 403 is identical to 200.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php:157</failure>
+      </testcase>
+      <testcase name="empty_state_is_rendered_when_clinic_has_no_assistants_or_secretaries" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="169" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="1" time="0.723515">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DoctorAdminStaffIntegrationTest::empty_state_is_rendered_when_clinic_has_no_assistants_or_secretaries&#13;
+Expected response status code [200] but received 403.
+Failed asserting that 403 is identical to 200.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php:183</failure>
+      </testcase>
+      <testcase name="staff_member_with_manage_staff_permission_can_access_staff_screen" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="190" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="2" time="1.170603"/>
+      <testcase name="staff_member_without_manage_staff_permission_cannot_access_staff_screen" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="208" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="1" time="0.584512"/>
+      <testcase name="patient_cannot_access_staff_management_screen" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="222" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="2" time="0.558667"/>
+      <testcase name="doctor_can_create_new_staff_member_with_working_shifts_via_api" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="236" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="7" time="0.735135"/>
+      <testcase name="doctor_can_update_staff_member_and_working_shifts_via_api" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="268" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="6" time="0.603720"/>
+      <testcase name="doctor_can_toggle_staff_status_and_delete_staff_via_api" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminStaffIntegrationTest.php" line="297" class="Tests\Feature\DoctorAdminStaffIntegrationTest" classname="Tests.Feature.DoctorAdminStaffIntegrationTest" assertions="7" time="0.629747"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\MultiDatabaseTenancyTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\MultiDatabaseTenancyTest.php" tests="3" assertions="8" errors="0" failures="0" skipped="0" time="1.628766">
+      <testcase name="test_central_models_can_be_queried" file="D:\xampp\htdocs\my_clinic\tests\Feature\MultiDatabaseTenancyTest.php" line="23" class="Tests\Feature\MultiDatabaseTenancyTest" classname="Tests.Feature.MultiDatabaseTenancyTest" assertions="2" time="0.567727"/>
+      <testcase name="test_tenant_manager_switches_context_and_resolves_database_name" file="D:\xampp\htdocs\my_clinic\tests\Feature\MultiDatabaseTenancyTest.php" line="45" class="Tests\Feature\MultiDatabaseTenancyTest" classname="Tests.Feature.MultiDatabaseTenancyTest" assertions="5" time="0.530047"/>
+      <testcase name="test_artisan_tenants_migrate_runs_successfully" file="D:\xampp\htdocs\my_clinic\tests\Feature\MultiDatabaseTenancyTest.php" line="78" class="Tests\Feature\MultiDatabaseTenancyTest" classname="Tests.Feature.MultiDatabaseTenancyTest" assertions="1" time="0.530992"/>
+    </testsuite>
+  </testsuite>
+</testsuites>

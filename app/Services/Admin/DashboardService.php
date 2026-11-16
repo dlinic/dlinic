@@ -15,6 +15,7 @@ use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class DashboardService
 {
@@ -87,19 +88,28 @@ class DashboardService
             $totalAppointments = 0;
 
             if (config('tenancy.multi_database') && config('database.default') !== 'sqlite') {
-                $clinicsWithDatabases = Clinic::whereNotNull('database_name')->where('status', 'active')->get();
+                $clinicsByDatabase = Clinic::all()->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName());
                 $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
-                foreach ($clinicsWithDatabases as $tenantClinic) {
+                foreach ($clinicsByDatabase as $databaseName => $databaseClinics) {
                     try {
-                        $tenantManager->switchDatabase($tenantClinic->database_name);
+                        $tenantManager->switchDatabase((string) $databaseName);
                         $totalStaff += ClinicStaff::count();
                         $totalDoctors += ClinicStaff::where('staff_type', 'doctor')->count();
                         $totalSecretaries += ClinicStaff::where('staff_type', 'secretary')->count();
                         $totalPatients += Patient::count();
                         $totalAppointments += Appointment::count();
-                    } catch (\Throwable) {}
+                    } catch (\Throwable $exception) {
+                        Log::error('Unable to aggregate dashboard metrics from tenant database.', [
+                            'database' => $databaseName,
+                            'clinic_ids' => $databaseClinics->pluck('id')->all(),
+                            'exception' => $exception->getMessage(),
+                        ]);
+                    } finally {
+                        $tenantManager->switchCentral();
+                    }
                 }
                 $tenantManager->enableCentralBypass();
+                $tenantManager->switchCentral();
             } else {
                 $totalStaff = ClinicStaff::count();
                 $totalDoctors = ClinicStaff::where('staff_type', 'doctor')->count();

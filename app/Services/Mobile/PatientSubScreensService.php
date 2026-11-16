@@ -133,13 +133,17 @@ class PatientSubScreensService
                     if (! empty($meds) && is_array($meds)) {
                         $type = 'digital';
                         $medications = array_map(function ($m) use ($daysSinceStart) {
-                            $durationDays = 0;
-                            if (! empty($m['duration'])) {
-                                preg_match('/\d+/', (string) $m['duration'], $matches);
-                                $durationDays = isset($matches[0]) ? (int) $matches[0] : 0;
-                            }
                             $remaining = null;
-                            if ($durationDays > 0) {
+                            $durationText = trim((string) ($m['duration'] ?? ''));
+                            if (preg_match('/(\d+)/u', $durationText, $matches)) {
+                                $durationDays = (int) $matches[1];
+                                if (preg_match('/week|weeks|أسبوع|اسبوع/u', $durationText)) {
+                                    $durationDays *= 7;
+                                } elseif (preg_match('/month|months|شهر/u', $durationText)) {
+                                    $durationDays *= 30;
+                                } elseif (preg_match('/hour|hours|ساعة|ساعات/u', $durationText)) {
+                                    $durationDays = max(1, (int) ceil($durationDays / 24));
+                                }
                                 $remaining = max(0, $durationDays - max(0, $daysSinceStart));
                             }
                             return [
@@ -147,7 +151,7 @@ class PatientSubScreensService
                                 'dose' => $m['dose'] ?? '',
                                 'timing' => $m['instructions'] ?? ($m['frequency'] ?? ($m['dose'] ?? 'حسب إرشادات الطبيب')),
                                 'remaining_days' => $remaining,
-                                'is_active' => $remaining === null || $remaining > 0,
+                                'is_active' => $remaining === null ? null : $remaining > 0,
                             ];
                         }, $meds);
                     }
@@ -156,13 +160,20 @@ class PatientSubScreensService
 
             $hasActiveMeds = ! empty($medications) ? collect($medications)->contains('is_active', true) : true;
             $isRecent = $daysSinceStart <= 30;
-            $status = ($hasActiveMeds && ($isRecent || (bool) $record->is_refillable)) ? 'نشطة' : 'مكتملة';
+            $hasUnspecifiedDuration = collect($medications)->contains(fn ($medication) => $medication['is_active'] === null);
+            $status = $hasUnspecifiedDuration
+                ? 'تحتاج مراجعة'
+                : (($hasActiveMeds && ($isRecent || (bool) $record->is_refillable)) ? 'نشطة' : 'مكتملة');
 
             return [
                 'id' => 'RX-'.$record->id,
                 'type' => $type,
-                'source_label' => $type === 'digital' ? 'روشتة رقمية معتمدة' : 'سجل روشتة',
-                'doctor_name' => $record->doctor?->name ?? $doctorName,
+                'source_label' => match ($record->source) {
+                    'patient_upload' => 'مرفوعة من المريض',
+                    'doctor_issued' => 'صادرة من الطبيب',
+                    default => $type === 'digital' ? 'روشتة رقمية' : 'سجل روشتة',
+                },
+                'doctor_name' => $record->doctor?->name ?? ($record->source === 'patient_upload' ? 'مرفوعة من المريض' : $doctorName),
                 'doctor_specialty' => $record->doctor?->specialty ?: $specialty,
                 'date' => $record->prescription_date?->translatedFormat('d F Y') ?? 'غير محدد',
                 'status' => $status,
@@ -209,6 +220,7 @@ class PatientSubScreensService
                     'icon' => $type === 'رسم قلب' ? 'ecg_heart' : ($type === 'أشعة وموجات' ? 'image' : 'science'),
                     'color' => $type === 'رسم قلب' ? 'emerald' : ($type === 'أشعة وموجات' ? 'blue' : 'purple'),
                     'status' => $report->status ?: 'مسجل',
+                    'source' => $report->source ?: 'legacy',
                     'file_size' => $report->formatted_file_size,
                     'file_type' => strtoupper((string) $report->file_type ?: 'ملف'),
                     'file_url' => $report->file_url,

@@ -489,6 +489,10 @@ class EnsureDoctorAdminAccess
         }
 
         // 5. In Local / Simulator Environment: Allow preview but enforce strict clinic scoping
+        if (! auth()->guard('staff')->check() && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+            abort(403, 'المعاينة تتيح التصفح فقط. سجّل الدخول بحساب طبيب لتنفيذ التعديلات.');
+        }
+
         try {
             if (! \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
                 return $next($request);

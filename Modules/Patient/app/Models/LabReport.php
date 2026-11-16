@@ -23,6 +23,7 @@ class LabReport extends Model
         'clinic_id',
         'patient_id',
         'doctor_id',
+        'source',
         'title',
         'lab_name',
         'report_date',
@@ -73,7 +74,9 @@ class LabReport extends Model
      */
     public function getFileUrlAttribute(): ?string
     {
-        return app(FileService::class)->url($this->file_path);
+        return $this->file_path && \Illuminate\Support\Facades\Route::has('api.patient.lab-reports.download')
+            ? route('api.patient.lab-reports.download', ['id' => $this->id])
+            : null;
     }
 
     /**

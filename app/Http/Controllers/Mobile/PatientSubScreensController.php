@@ -242,13 +242,14 @@ class PatientSubScreensController extends Controller
         $uploaded = $fileService->upload(
             file: $request->file('file'),
             directory: "lab_reports/{$clinicId}/{$patient->id}",
-            disk: 'public'
+            disk: 'local'
         );
 
         $report = \Modules\Patient\Models\LabReport::create([
             'clinic_id'   => $clinicId,
             'patient_id'  => $patient->id,
             'doctor_id'   => null,
+            'source'      => 'patient_upload',
             'title'       => $validated['title'],
             'lab_name'    => $validated['lab_name'] ?? 'مرفوع من هاتف المريض',
             'report_date' => now()->toDateString(),
@@ -259,6 +260,8 @@ class PatientSubScreensController extends Controller
             'file_type'   => $uploaded['file_type'],
             'file_size'   => $uploaded['file_size'],
         ]);
+        app(\App\Services\Patient\MedicalDocumentAuditService::class)
+            ->record('lab_report', $report, 'created');
 
         $msg = 'تم رفع التقرير الطبي بنجاح وحفظه في ملفك الطبي ليطلع عليه طبيبك في شاشة الـ EMR.';
 

@@ -34,6 +34,9 @@ class PatientPrescriptionController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        if (! $this->canReadMedicalFiles($request)) {
+            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على الروشتات الطبية.'], 403);
+        }
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
@@ -58,6 +61,9 @@ class PatientPrescriptionController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
+        if (! $this->canReadMedicalFiles($request)) {
+            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على الروشتات الطبية.'], 403);
+        }
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
@@ -76,6 +82,7 @@ class PatientPrescriptionController extends Controller
      */
     public function download(Request $request, int $id): StreamedResponse
     {
+        abort_unless($this->canReadMedicalFiles($request), 403, 'ليس لديك صلاحية تحميل الروشتات الطبية.');
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
@@ -100,16 +107,31 @@ class PatientPrescriptionController extends Controller
                 'message' => 'يجب تحديد معرف المريض.',
             ], 422);
         }
+        if (! Patient::where('clinic_id', $clinicId)->whereKey($patientId)->exists()) {
+            return response()->json(['success' => false, 'message' => 'المريض المحدد غير مسجل في هذه العيادة.'], 404);
+        }
 
         $actingUser = $request->user();
-        $doctorId = $request->input('doctor_id') ? (int) $request->input('doctor_id') : null;
-        if (!$doctorId && $actingUser instanceof ClinicStaff && $actingUser->staff_type === 'doctor') {
+        if ($actingUser instanceof ClinicStaff
+            && $actingUser->staff_type !== 'doctor'
+            && ! ($actingUser->role?->permissions()
+                ->whereIn('key', ['manage_prescriptions', 'manage_patients'])
+                ->where('is_active', true)
+                ->exists() ?? false)) {
+            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية رفع روشتة للمريض.'], 403);
+        }
+        $doctorId = null;
+        if ($actingUser instanceof ClinicStaff && $actingUser->staff_type === 'doctor') {
             $doctorId = $actingUser->id;
         }
+        $data = $request->validated();
+        $data['source'] = $actingUser instanceof ClinicStaff
+            ? ($actingUser->staff_type === 'doctor' ? 'doctor_issued' : 'staff_upload')
+            : 'patient_upload';
 
         $prescription = $this->prescriptionService->uploadPrescription(
             file: $request->file('file'),
-            data: $request->validated(),
+            data: $data,
             clinicId: $clinicId,
             patientId: $patientId,
             doctorId: $doctorId
@@ -133,7 +155,7 @@ class PatientPrescriptionController extends Controller
 
         if ($user instanceof ClinicStaff) {
             $isDoctor = ($user->staff_type === 'doctor');
-            $canDelete = method_exists($user, 'hasPermissionTo') && $user->hasPermissionTo('delete_prescriptions');
+            $canDelete = $user->hasPermission('delete_prescriptions') || $user->hasPermission('manage_prescriptions');
 
             if (! $isDoctor && ! $canDelete) {
                 return response()->json([
@@ -159,6 +181,24 @@ class PatientPrescriptionController extends Controller
             'success' => true,
             'message' => 'تم حذف الروشتة الطبية بنجاح.',
         ]);
+    }
+
+    private function canReadMedicalFiles(Request $request): bool
+    {
+        $user = $request->user();
+        if ($user instanceof Patient) {
+            return true;
+        }
+        if (! $user instanceof ClinicStaff || ! $user->is_active) {
+            return false;
+        }
+        if ($user->staff_type === 'doctor') {
+            return true;
+        }
+
+        return $user->hasPermission('view_patients')
+            || $user->hasPermission('manage_patients')
+            || $user->hasPermission('manage_prescriptions');
     }
 
     /**
